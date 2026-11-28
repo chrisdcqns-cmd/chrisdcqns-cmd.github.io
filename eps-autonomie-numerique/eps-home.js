@@ -1980,6 +1980,7 @@
   }
   setInterval(function () { try { syncBadge(); } catch (e) {} }, 3000);
   /* 🔍 recherche rapide d'un élève (mode enseignant) : classes, activités de la classe, dispense du jour, évaluations et commentaires dans chaque appli */
+  var ACTDIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
   var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "OrienRun", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
   /* 🎯 notes de l'enseignant d'un élève, toutes activités, pour le bulletin : relevés du référentiel (eps.ref.v1, « sn|<année>|<appli>|<classe> »,
      faits par chaque appli ouverte en mode enseignant : nt = note sur 20 de M.prop, barème et répartition CCF compris ; af = [[AFL, niveau 0 à 4]]).
@@ -2018,11 +2019,17 @@
     return out;
   }
   function searchStudents() {
-    var o = overlay('<div id="epss"><h3>🔍 Rechercher un élève</h3><input class="epsd-in" id="epss-q" placeholder="Nom ou prénom…" autocomplete="off"><div id="epss-r" style="margin-top:10px"></div><div class="epsd-act"><button data-x>Fermer</button></div></div>');
+    var o0 = document.getElementById("epss"); if (o0) { var q0 = o0.querySelector("#epss-q"); if (q0) q0.focus(); return; }
+    var o = overlay('<div id="epss"><h3>🔍 Rechercher un élève ou une leçon</h3><input class="epsd-in" id="epss-q" placeholder="Nom d\'élève, titre de leçon, séquence…" autocomplete="off"><div id="epss-r" style="margin-top:10px"></div><div class="epsd-act"><button data-x>Fermer</button></div></div>');
     var q = o.querySelector("#epss-q"), res = o.querySelector("#epss-r"), P = [];
     try { (window.EPSL ? EPSL.items() : []).forEach(function (it) { EPSL.people(it).forEach(function (p) { P.push({ full: p.full, cls: it.nom, off: it.off || [] }); }); }); } catch (e) {}
+    /* 📘 leçons de toutes les activités (eps.lecons.<dossier>.v1) : titre, séquence, numéro, classes programmées */
+    var LE = []; try { Object.keys(ACTDIR).forEach(function (a) { var I = stLd("eps.lecons." + ACTDIR[a] + ".v1").items || {}; Object.keys(I).forEach(function (id) { var l = I[id]; if (!l || l.del || l.demo || !l.titre) return;
+      LE.push({ a: a, dir: ACTDIR[a], titre: String(l.titre), seq: String(l.seq || ""), num: String(l.num || ""), prog: (Array.isArray(l.prog) ? l.prog : []).map(function (p) { return p && p.c ? p.c + (p.at ? " le " + new Date(p.at).toLocaleDateString("fr-FR") : "") : ""; }).filter(Boolean), k: norm(l.titre + " " + (l.seq || "") + " " + ACTN[a]) }); }); }); } catch (e) {}
     function draw() {
-      var t = norm(q.value); if (t.length < 2) { res.innerHTML = '<p class="m">' + P.length + " élèves dans tes listes. Tape au moins 2 lettres.</p>"; return; }
+      var t = norm(q.value); if (t.length < 2) { res.innerHTML = '<p class="m">' + P.length + " élèves dans tes listes, " + LE.length + " leçons dans tes activités. Tape au moins 2 lettres.</p>"; return; }
+      var W0 = t.split(" "), LL = LE.filter(function (l) { return W0.every(function (w) { return l.k.indexOf(w) >= 0; }); }).slice(0, 10);
+      var lh = LL.length ? '<h4 style="margin:12px 0 6px">📘 Leçons</h4>' + LL.map(function (l) { return '<a href="' + BASE + l.dir + '/?console=lecons" style="display:block;text-decoration:none;color:inherit;border:1px solid #E6E1D6;border-radius:6px;padding:8px 12px;margin:0 0 6px"><b>' + esc(l.titre) + '</b> <span style="color:#6A6F78">· ' + esc(ACTN[l.a]) + (l.seq ? " · " + esc(l.seq) + (l.num ? " n° " + esc(l.num) : "") : "") + "</span>" + (l.prog.length ? '<div style="font-size:13px;color:#6A6F78;margin-top:2px">🗓 ' + esc(l.prog.slice(0, 4).join(" · ")) + "</div>" : "") + "</a>"; }).join("") : "";
       var W = t.split(" "), L = P.filter(function (p) { var n = norm(p.full); return W.every(function (w) { return n.indexOf(w) >= 0; }); }).slice(0, 12);
       res.innerHTML = L.length ? L.map(function (p) {
         var acts = Object.keys(ACTN).filter(function (a) { return p.off.indexOf(a) < 0; }).map(function (a) { return ACTN[a]; }), d = find(p.cls, p.full), E = evalsOf(p.full, p.cls);
@@ -2031,7 +2038,8 @@
           '<div style="color:#6A6F78;font-size:14px;margin-top:4px">Activités de la classe : ' + esc(acts.join(", ") || "aucune") + "</div>" +
           (function () { var O = window.EPSOB ? EPSOB.of(p.full, p.cls) : []; return O.length ? '<div style="font-size:14px;margin-top:4px">🎙 <b>' + O.length + " observation(s)</b>, dernière le " + new Date(O[O.length - 1].t).toLocaleDateString("fr-FR") + ' : <span style="color:#6A6F78">« ' + esc(O[O.length - 1].txt.slice(0, 140)) + " »</span></div>" : ""; })() +
           (E.length ? E.map(function (e) { return '<div style="font-size:14px;margin-top:4px">📋 <b>' + esc(e.app) + "</b> : " + (e.st === "ABS" ? "absent(e)" : e.st === "DISP" ? "dispensé(e)" : e.n + " critère(s) évalué(s)") + (e.auto ? " · auto-positionnement reçu" : "") + (e.comm ? '<div style="color:#6A6F78;margin-left:22px">« ' + esc(e.comm.slice(0, 160)) + (e.comm.length > 160 ? "…" : "") + " »</div>" : "") + "</div>"; }).join("") : '<div style="color:#6A6F78;font-size:14px;margin-top:4px">Pas encore d\'évaluation sur cette tablette.</div>') + "</div>"; }).join("")
-        : '<p class="m">Aucun élève trouvé.</p>';
+        : (LL.length ? "" : '<p class="m">Aucun élève ni aucune leçon trouvés.</p>');
+      res.innerHTML += lh;
     }
     q.oninput = draw; draw(); setTimeout(function () { q.focus(); }, 50);
     var bb = document.createElement("button"); bb.type = "button"; bb.textContent = "📝 Appréciations de bulletin"; bb.onclick = function () { o.remove(); bulletin(); };
@@ -2239,10 +2247,27 @@
      Filtre posé sur <html> (la racine : les fenêtres en position fixe ne bougent pas), bouton ☀ dans la barre commune et sur « Choisis ta classe ». */
   function fortOn() { try { return localStorage.getItem("eps.fort") === "1"; } catch (e) { return false; } }
   function fortApply() { var on = fortOn(); document.documentElement.classList.toggle("eps-fort", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-fortb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? "#FFD54A" : ""; b.style.color = on ? "#14171C" : ""; }); }
+  /* 🌙 thème sombre (28/11/2026 : la console le soir) : inversion douce des couleurs posée sur <html>, photos, vidéos et dessins remis à l'endroit ; gardé sur l'appareil (eps.nuit) */
+  function nuitOn() { try { return localStorage.getItem("eps.nuit") === "1"; } catch (e) { return false; } }
+  function nuitApply() { var on = nuitOn(); document.documentElement.classList.toggle("eps-nuit", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-nuitb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "🌞" : "🌙"; b.title = on ? "Revenir au thème clair" : "Thème sombre (le soir)"; }); }
+  function nuitBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-nuitb"; b.setAttribute("aria-label", "Thème sombre ou clair"); b.textContent = "🌙";
+    b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem("eps.nuit", nuitOn() ? "0" : "1"); } catch (er) {} nuitApply(); }; return b; }
+  try { var nst = document.createElement("style"); nst.textContent = "html.eps-nuit{filter:invert(.9) hue-rotate(180deg);background:#fff}html.eps-nuit.eps-fort{filter:invert(.92) hue-rotate(180deg) contrast(1.12) saturate(1.2)}html.eps-nuit img,html.eps-nuit video,html.eps-nuit canvas,html.eps-nuit picture,html.eps-nuit iframe,html.eps-nuit [data-eps-noinv]{filter:invert(1) hue-rotate(180deg)}"; document.head.appendChild(nst); nuitApply(); } catch (e) {}
+  /* 🔍 chercher partout (enseignant) : bouton 🔍 de la barre commune (#eps-find), et Ctrl+K / ⌘K sur ordinateur, depuis n'importe quelle appli */
+  document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "k" || e.key === "K") && isTeacher()) { e.preventDefault(); searchStudents(); } });
+  /* 💾 accueil : date de la dernière sauvegarde, en clair sous « Réglages » (enseignant) */
+  function bkLine() { if (!HUB) return; var rs = document.getElementById("eps-regsum"); if (!rs) return; var p = document.getElementById("eps-bk"); if (!isTeacher()) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("p"); p.id = "eps-bk"; p.style.cssText = "margin:4px 0 0;font-size:14px;font-weight:700"; rs.parentNode.insertBefore(p, rs.nextSibling); }
+    var r = rget(), f = +r.lastBackup || 0, d = function (t) { return new Date(t).toLocaleDateString("fr-FR"); }, old = function (t) { return !t || Date.now() - t > 9 * 864e5; }, xl = 0; try { xl = +localStorage.getItem("eps.cn.xlsx") || 0; } catch (e) {}
+    var drv = lastBackup ? new Date(lastBackup).getTime() : 0, ok = !old(drv) || !old(f);
+    p.style.color = ok ? "#1B7A2E" : "#9C2B10";
+    p.textContent = (ok ? "💾 " : "⚠ ") + "Sauvegarde Drive : " + (drv ? d(drv) : lastBackup === 0 ? "non installée" : "inconnue") + " · fichier sur l'appareil : " + (f ? d(f) : "jamais") + (xl ? " · carnet Excel : " + d(xl) : ""); }
+  if (HUB) setInterval(function () { try { bkLine(); } catch (e) {} }, 3000);
   function fortBtn(extra) { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-fortb"; b.setAttribute("aria-label", "Contraste fort, pour le soleil"); b.title = "Contraste fort (soleil)"; b.textContent = "☀"; if (extra) b.style.cssText = extra;
     b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem("eps.fort", fortOn() ? "0" : "1"); } catch (er) {} fortApply(); }; return b; }
   try { var fst = document.createElement("style"); fst.textContent = "html.eps-fort{filter:contrast(1.12) saturate(1.2)}html.eps-fort body *:not(svg):not(path):not(circle):not(rect):not(line){border-color:#14171C!important}html.eps-fort button,html.eps-fort .btn,html.eps-fort .tab{font-weight:800}html.eps-fort .mut,html.eps-fort small,html.eps-fort .m{color:#3B4047!important}"; document.head.appendChild(fst); fortApply();
     setInterval(function () { try { if (HUB) return; var sl = epsSlot(); if (sl && !sl.querySelector(".eps-fortb")) { sl.appendChild(fortBtn()); fortApply(); }
+      if (sl && !sl.querySelector(".eps-nuitb")) { sl.appendChild(nuitBtn()); nuitApply(); }
       var gh = document.querySelector(".epsg .epsg-hd"); if (gh && !gh.querySelector(".eps-fortb")) { var hm = gh.querySelector(".epsg-home"), fb = fortBtn("height:40px;min-width:44px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font-size:18px;cursor:pointer;margin-right:8px"); if (hm) gh.insertBefore(fb, hm); else gh.appendChild(fb); fortApply(); } } catch (e) {} }, 1500); } catch (e) {}
 
   /* ================= ▦ Style « emboîté et lissé » à l'intérieur des applis (28/11/2026, demande de l'enseignant : « je n'aime pas les éléments ronds »,
@@ -2657,7 +2682,7 @@
   }
   function searchBtn() {
     var b = document.getElementById("eps-find"), sl = epsSlot();
-    if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-find"; b.className = "epsb"; b.title = "Rechercher un élève"; b.innerHTML = "🔍"; b.onclick = searchStudents; var sy = document.getElementById("eps-sync"); sl.insertBefore(b, sy && sy.parentNode === sl ? sy : sl.firstChild); }
+    if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-find"; b.className = "epsb"; b.title = "Rechercher un élève ou une leçon (Ctrl+K)"; b.innerHTML = "🔍"; b.onclick = searchStudents; var sy = document.getElementById("eps-sync"); sl.insertBefore(b, sy && sy.parentNode === sl ? sy : sl.firstChild); }
     b.style.display = isTeacher() ? "" : "none";
   }
   setInterval(function () { try { searchBtn(); } catch (e) {} }, 3000);

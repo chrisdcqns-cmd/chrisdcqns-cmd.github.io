@@ -928,7 +928,23 @@
       var pl = R.querySelector("[data-pli]"); if (pl) { try { pl.open = localStorage.getItem("eps.eval.pli") === "1"; } catch (e) {} pl.addEventListener("toggle", function () { try { localStorage.setItem("eps.eval.pli", pl.open ? "1" : "0"); } catch (e) {} }); }
       M.bindProp(R, E, cls, redraw, o.take);
       M.bindPhrase(R, E, cls, function (txt) { try { if (A.setComment) A.setComment(E, txt); } catch (e) { console.warn(e); } redraw(); });
-      try { if (o.extraBind) o.extraBind(R); } catch (e) { console.warn(e); } };
+      try { if (o.extraBind) o.extraBind(R); } catch (e) { console.warn(e); }
+      kbBind(R, E, o); };
+    /* ⌨ raccourcis clavier sur ordinateur (28/11/2026) : ← → élève précédent / suivant, ↑ ↓ critère, 1 à 4 : degré du critère choisi (puis critère suivant) */
+    var KB = { R: null, E: null, o: null, ci: 0 };
+    function kbDesk() { try { return matchMedia("(pointer: fine)").matches; } catch (e) { return false; } }
+    function kbMark(scroll) { if (!KB.R) return; var L = KB.R.querySelectorAll("[data-crits] .epse-crit"); [].forEach.call(L, function (x, i) { x.classList.toggle("epse-kc", i === KB.ci); }); if (scroll && L[KB.ci]) try { L[KB.ci].scrollIntoView({ block: "nearest" }); } catch (e) {} }
+    function kbBind(R, E, o) { if (!kbDesk()) return; if (KB.E !== E) KB.ci = 0; KB.R = R; KB.E = E; KB.o = o;
+      if (!document.getElementById("epse-kbst")) { var st = document.createElement("style"); st.id = "epse-kbst"; st.textContent = ".epse-crit.epse-kc{outline:3px solid #1F5F8B;outline-offset:3px}.epse-kh{font-size:13px;margin:6px 0 0;color:#6A6F78}"; document.head.appendChild(st); }
+      var f = R.querySelector("[data-fiche]"); if (f && !f.querySelector(".epse-kh")) { var p = document.createElement("p"); p.className = "epse-kh"; p.textContent = "⌨ ← → élève · ↑ ↓ critère · 1 à 4 : degré"; f.appendChild(p); }
+      kbMark(false);
+      if (!KB.on) { KB.on = 1; document.addEventListener("keydown", function (ev) { var R0 = KB.R; if (!R0 || !document.body.contains(R0) || ev.ctrlKey || ev.metaKey || ev.altKey) return; var f0 = R0.querySelector("[data-fiche]"); if (!f0 || !f0.getClientRects().length) return;
+        var t = ev.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+        var md = document.querySelector('[aria-modal="true"]'); if (md && !md.contains(f0)) return;
+        var k = ev.key, L = R0.querySelectorAll("[data-crits] .epse-crit");
+        if (k === "ArrowRight" || k === "ArrowLeft") { if (KB.o && KB.o.nav) { ev.preventDefault(); KB.o.nav(k === "ArrowRight" ? 1 : -1); } return; }
+        if (k === "ArrowDown" || k === "ArrowUp") { if (!L.length) return; ev.preventDefault(); KB.ci = Math.max(0, Math.min(L.length - 1, KB.ci + (k === "ArrowDown" ? 1 : -1))); kbMark(true); return; }
+        if (/^[1-4]$/.test(k) && L[KB.ci]) { var b = L[KB.ci].querySelector('[data-d="' + (+k - 1) + '"]'); if (!b) return; ev.preventDefault(); if (b.classList.contains("on")) { if (KB.ci < L.length - 1) { KB.ci++; kbMark(true); } return; } var nx = KB.ci < L.length - 1; b.click(); if (nx) KB.ci++; setTimeout(function () { kbMark(true); }, 0); } }); } }
     M.bindProp = function (R, E, cls, redraw, take) {
       [].forEach.call(R.querySelectorAll("[data-rsc]"), function (b) { b.onclick = function () { try { localStorage.setItem(KSC, b.dataset.rsc === "last" ? "last" : "all"); } catch (e) {} redraw(); }; });
       var ra = R.querySelector("[data-resall]"); if (ra) ra.onclick = function () { M.resWin(E, cls); };
