@@ -2904,6 +2904,13 @@ window.EPSTA=window.EPST?EPST.init({app:'acro',nom:'Acrosport',color:'#1F4FA3',i
   const go=()=>{document.body.appendChild(r);upd()};if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
 })();
 </script>
+<script>
+/* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */
+window.epsTech=function(){ try{ var N={duo:"Duo",trio:"Trio",quatuor:"Quatuor",dyn:"Dynamique"}, L=[];
+  ((typeof BONUS!=="undefined"&&BONUS.prises)||[]).forEach(function(p){ L.push({t:p.label, but:"Prise de mains", img:p.img, grp:"Prises de mains"}); });
+  FIGS.forEach(function(f){ L.push({t:(N[f.f]||f.f)+" "+f.code, but:"Figure "+(N[f.f]||f.f).toLowerCase()+" · niveau "+f.lv, faire:f.d||[], img:(typeof IMGS!=="undefined"&&IMGS[f.img])||(/^data:image\//.test(f.img||"")?f.img:""), video:f.v||"", grp:(N[f.f]||f.f)+" · niveau "+f.lv}); });
+  return L; }catch(e){ return []; } };
+</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

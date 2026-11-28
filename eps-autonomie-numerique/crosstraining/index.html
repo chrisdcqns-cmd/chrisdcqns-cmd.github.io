@@ -2148,6 +2148,11 @@ if(!estProf() && aClasse() && !S.groupe) S.onglet="groupe";
 completerFiches(); indexerDrive(); majPresents().then(rendre); rendre(); synchroniser(true);
 
 </script>
+<script>
+/* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */
+window.epsTech=function(){ try{ return S.fiches.exercices.map(function(e){ var p=e.paser||{};
+  return {t:e.fr||e.en, but:(e.en&&e.fr?e.en+" · ":"")+"Muscles : "+(e.prim||[]).join(", ")+((e.sec||[]).length?" (et "+e.sec.join(", ")+")":""), faire:["P","A","S","E","R"].map(function(k){return p[k];}).filter(Boolean), secu:e.secu||"", grp:"Exercices · "+(MATERIELS[materielDe(e)]||"Poids du corps")}; }); }catch(e){ return []; } };
+</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

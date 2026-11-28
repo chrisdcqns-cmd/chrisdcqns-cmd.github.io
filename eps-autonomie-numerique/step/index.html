@@ -679,6 +679,10 @@ window.EPSTST = window.EPST ? EPST.init({app:"step", nom:"Step", color:COL, isTe
              {ico:"🎵",label:"Métronome",sub:"tempo réglable",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("metro"); }}]});
 rendre();
 </script>
+<script>
+/* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */
+window.epsTech=function(){ try{ return tousPas().map(function(p){ return {t:p.nom, but:p.d||"", faire:[p.n+" temps"+(p.src?" · source : "+p.src:"")], grp:"Pas du step"}; }); }catch(e){ return []; } };
+</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

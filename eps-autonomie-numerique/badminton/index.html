@@ -3325,6 +3325,11 @@ window.EPS_APP_LECONS=function(){const out=[],J=a=>(a||[]).filter(Boolean).join(
       sits:(l.temps||[]).map(t=>({t:t.t,cons:t.cons,crQ:J(t.crq),crQl:J(t.crl),crR:J(t.crr),simp:t.vm||'',comp:t.vp||'',ap:l.titre}))}))});
   return out};
 </script>
+<script>
+/* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */
+window.epsTechOwn=true; /* Badminton a déjà son écran « Fiches techniques » côté élève : pas de ressource commune en double */
+window.epsTech=function(){ try{ return (S.tech||[]).map(function(f){ return {t:f.nom, but:f.but||"", faire:f.cr||[], err:f.err||[], astuce:f.astuce||"", img:f.img||"", video:f.video||"", grp:f.cat||"Fiches techniques"}; }); }catch(e){ return []; } };
+</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>
