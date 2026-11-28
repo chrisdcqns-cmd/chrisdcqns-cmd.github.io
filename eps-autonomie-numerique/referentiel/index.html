@@ -150,6 +150,8 @@ table.cn td.cn-pl{background:repeating-linear-gradient(90deg,#F4F2ED 0 10px,#EAE
 table.cc{width:100%;border-collapse:collapse;font-size:14px}table.cc td,table.cc th{border-bottom:1px solid #E9E4DA;padding:6px 8px;vertical-align:top;text-align:left}
 table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:100%;min-height:64px;font:inherit;font-size:14px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:4px;padding:6px}
 .cc-up{color:#1B7A2E;font-weight:900}.cc-dn{color:#B3261E;font-weight:900}.cc-eq{color:var(--muted);font-weight:900}
+.ct-c textarea{width:100%;font:inherit;font-size:15px;line-height:1.45;box-sizing:border-box;border:1.5px solid var(--line);border-radius:4px;padding:8px}.ct-c .epsd-cpw{display:flex;gap:8px;align-items:flex-start}.ct-c .epsd-cpw textarea{flex:1}
+@media print{.ct-c{page-break-inside:avoid}.ct-c textarea{border:0;resize:none}}
 .sv{margin:6px 0 0;padding:0;list-style:none}.sv li{border-left:4px solid #E0A23C;background:#FFFBF2;padding:6px 10px;margin:0 0 4px}
 @media print{.hd,.nav,.noprint{display:none!important}html,body{background:#fff}.wrap{max-width:none;padding:0}.card{border:0;padding:0 0 10px}}
 </style>
@@ -173,7 +175,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function teach() { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }
-  var TABS = [["som", "🏠 Sommaire", "Notes"], ["cn", "📒 Carnet de notes"], ["cc", "🎓 Conseil de classe"], ["el", "👤 Élève", "Suivi"], ["cl", "👥 Classe"], ["str", "🧭 Compétences", "Compétences"], ["act", "🔗 Activités"], ["cov", "🗺 Couverture"], ["txt", "📜 Textes officiels"], ["par", "⚙ Paramètres", "Réglages"]];
+  var TABS = [["som", "🏠 Sommaire", "Notes"], ["cn", "📒 Carnet de notes"], ["cc", "🎓 Conseil de classe"], ["ct", "📓 Cahier de textes"], ["el", "👤 Élève", "Suivi"], ["cl", "👥 Classe"], ["str", "🧭 Compétences", "Compétences"], ["act", "🔗 Activités"], ["cov", "🗺 Couverture"], ["txt", "📜 Textes officiels"], ["par", "⚙ Paramètres", "Réglages"]];
   var DIRS = R.DIRS;
   function vOk(g, v) { return (g.gv !== "gt" && g.gv !== "pro") || g.gv === v; }   /* grille propre à une voie, ou commune */
   var UI = { tab: "som", voie: "gt", an: R.annee(), g: "", cls: "", el: "", mode: "og", busy: false, per: "" };
@@ -438,14 +440,15 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
   var ANOM = { esc: "Escalade", rel: "Relais Vitesse", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ori: "OrienRun", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
   var SRC = { fin: ["🏁", "Évaluations finales", "#FDE7EF"], lec: ["📅", "Leçons", "#FFF6D6"], mod: ["🧪", "Modalités", "#E6F0FF"], man: ["✏️", "Mes colonnes", "#EAF6EA"] };
   var CN0 = { trim: [["T1", "09-01", "11-30"], ["T2", "12-01", "02-28"], ["T3", "03-01", "07-10"]], sem: [["S1", "09-01", "01-31"], ["S2", "02-01", "07-10"]],
-    coef: { fin: 2, lec: 1, mod: 1, man: 1 }, seuils: [8, 10, 12, 14, 16], lec: "jour", cls: {}, pro: "sem", gt: "trim", al: 3, ec: 5, sv: { b: 2, a: 3, m: 2 } };
+    coef: { fin: 2, lec: 1, mod: 1, man: 1 }, seuils: [8, 10, 12, 14, 16], lec: "jour", cls: {}, pro: "sem", gt: "trim", al: 3, ec: 5, sv: { b: 2, a: 3, m: 2 }, ech: 14, ccd: {}, ct: { obj: 1, sit: 1, crit: 0, ind: 1, bil: 0, fin: "" } };
   var NIVC = ["#F6C9C4", "#FBDDBF", "#FFF0B8", "#E6F2D2", "#CDEABF", "#A9DB98"];
   function cnCfg() { var o = R.one("cn|cfg") || {}, c = JSON.parse(JSON.stringify(CN0));
     ["trim", "sem"].forEach(function (k) { if (Array.isArray(o[k]) && o[k].length) c[k] = o[k]; });
     if (o.coef && typeof o.coef === "object") Object.keys(c.coef).forEach(function (k) { if (isFinite(+o.coef[k])) c.coef[k] = +o.coef[k]; });
     if (Array.isArray(o.seuils) && o.seuils.length === 5) c.seuils = o.seuils.map(Number);
     ["lec", "pro", "gt"].forEach(function (k) { if (typeof o[k] === "string") c[k] = o[k]; });
-    if (o.cls && typeof o.cls === "object") c.cls = o.cls; ["al", "ec"].forEach(function (k) { if (o[k] != null && isFinite(+o[k]) && +o[k] >= 0) c[k] = +o[k]; });
+    if (o.cls && typeof o.cls === "object") c.cls = o.cls; ["al", "ec", "ech"].forEach(function (k) { if (o[k] != null && isFinite(+o[k]) && +o[k] >= 0) c[k] = +o[k]; });
+    if (o.ccd && typeof o.ccd === "object" && !Array.isArray(o.ccd)) c.ccd = o.ccd; if (o.ct && typeof o.ct === "object") { ["obj", "sit", "crit", "ind", "bil"].forEach(function (k) { if (k in o.ct) c.ct[k] = o.ct[k] ? 1 : 0; }); if (typeof o.ct.fin === "string") c.ct.fin = o.ct.fin; }
     if (o.sv && typeof o.sv === "object") ["b", "a", "m"].forEach(function (k) { if (isFinite(+o.sv[k]) && +o.sv[k] >= 0) c.sv[k] = +o.sv[k]; }); return c; }
   function cnSave(c) { c.id = "cn|cfg"; c.k = "cncfg"; R.put(c); }
   function perType(cls) { var c = cnCfg(), t = c.cls[R.ck(cls)]; return t === "trim" || t === "sem" ? t : (R.voieOf(cls) === "pro" ? c.pro : c.gt); }
@@ -644,15 +647,18 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
       '<div class="card"><h2>⚖ Coefficients des moyennes</h2><p class="mut">Moyenne de chaque source, puis moyenne pondérée par ces coefficients (0 = la source ne compte pas).</p><div class="cn-2">' + Object.keys(SRC).map(function (s) { return '<label class="f">' + SRC[s][0] + " " + SRC[s][1] + '<input class="in" data-cf="' + s + '" inputmode="decimal" value="' + fr(c.coef[s]) + '"></label>'; }).join("") + "</div></div>" +
       '<div class="card"><h2>📅 Notes de leçon</h2><div class="chips">' + [["jour", "Une colonne par leçon"], ["crit", "Une colonne par critère (participation, tenue, thème)"], ["act", "Une moyenne par activité"]].map(function (x) { return '<button type="button" class="chip' + (c.lec === x[0] ? " on" : "") + '" data-lec="' + x[0] + '">' + x[1] + "</button>"; }).join("") + '</div><p class="mut">Intitulés des critères et barème (sur 10, sur 20…) : réglages de chaque activité, 🎛 Paramètres.</p></div>' +
       '<div class="card"><h2>🎨 Couleurs</h2><p class="mut">Seuils sur 20, du rouge au vert.</p><div class="row">' + c.seuils.map(function (s, i) { return '<input class="in" data-se="' + i + '" inputmode="decimal" value="' + fr(s) + '" style="width:80px">'; }).join("") + '</div><div class="lg">' + NIVC.map(function (x) { return '<span><i style="background:' + x + '"></i></span>'; }).join("") + "</div></div>" +
-      '<div class="card"><h2>🔔 Alertes et repères</h2><div class="cn-2"><label class="f">Alerte après combien de leçons sans 📊 évaluation de leçon (0 = jamais)<input class="in" id="pal" inputmode="decimal" value="' + fr(c.al) + '"></label><label class="f">▲ ▼ écart signalé avec la moyenne de l\'élève (points sur 20, 0 = jamais)<input class="in" id="pec" inputmode="decimal" value="' + fr(c.ec) + '"></label></div>' +
+      '<div class="card"><h2>🔔 Alertes et repères</h2><div class="cn-2"><label class="f">Alerte après combien de leçons sans 📊 évaluation de leçon (0 = jamais)<input class="in" id="pal" inputmode="decimal" value="' + fr(c.al) + '"></label><label class="f">▲ ▼ écart signalé avec la moyenne de l\'élève (points sur 20, 0 = jamais)<input class="in" id="pec" inputmode="decimal" value="' + fr(c.ec) + '"></label><label class="f">⏳ Échéances sur l\'accueil (conseil de classe, fin de période) : prévenir combien de jours avant (0 = jamais)<input class="in" id="pech" inputmode="decimal" value="' + fr(c.ech) + '"></label></div>' +
       '<p class="mut" style="margin-top:10px">🎓 Conseil de classe, « élèves à surveiller » (0 = critère ignoré) :</p><div class="cn-2"><label class="f">Baisse de la moyenne d\'au moins (points)<input class="in" id="psb" inputmode="decimal" value="' + fr(c.sv.b) + '"></label><label class="f">Absences dans la période, au moins<input class="in" id="psa" inputmode="decimal" value="' + fr(c.sv.a) + '"></label><label class="f">Notes manquantes, au moins<input class="in" id="psm" inputmode="decimal" value="' + fr(c.sv.m) + '"></label></div></div>' +
+      '<div class="card"><h2>📓 Cahier de textes</h2><p class="mut">Ce que contient le texte généré pour chaque leçon.</p><div class="chips">' + [["obj", "Objectif"], ["sit", "Travail réalisé (situations)"], ["crit", "Critères de réussite"], ["ind", "Indicateurs relevés"], ["bil", "Bilan"]].map(function (x) { return '<button type="button" class="chip' + (c.ct[x[0]] ? " on" : "") + '" data-cto="' + x[0] + '" aria-pressed="' + !!c.ct[x[0]] + '">' + x[1] + "</button>"; }).join("") + '</div><label class="f" style="margin-top:10px">Phrase ajoutée à la fin de chaque texte (facultatif)<input class="in" id="pctf" maxlength="200" value="' + esc(c.ct.fin) + '" placeholder="Ex. : Prévoir sa tenue d\'EPS pour la prochaine leçon."></label></div>' +
       '<div class="row"><button type="button" class="btn p" id="parok">✓ Enregistrer</button><span class="msg" id="parm" role="status"></span></div>';
-    $("#pg").innerHTML = h; var lec = c.lec;
+    $("#pg").innerHTML = h; var lec = c.lec, cto = JSON.parse(JSON.stringify(c.ct));
+    $$("[data-cto]").forEach(function (b) { b.onclick = function () { cto[b.dataset.cto] = cto[b.dataset.cto] ? 0 : 1; b.classList.toggle("on", !!cto[b.dataset.cto]); b.setAttribute("aria-pressed", String(!!cto[b.dataset.cto])); }; });
     $$("[data-lec]").forEach(function (b) { b.onclick = function () { lec = b.dataset.lec; $$("[data-lec]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
     var rd = function (t) { var out = [], bad = false; String(t).split("\n").forEach(function (l) { l = l.trim(); if (!l) return; var m = /^(.+?)\s*:\s*(\d{1,2})\/(\d{1,2})\s*(?:→|->|-|à|au)\s*(\d{1,2})\/(\d{1,2})$/.exec(l); if (!m) { bad = true; return; } var z = function (x) { return ("0" + x).slice(-2); }; out.push([m[1].trim(), z(m[3]) + "-" + z(m[2]), z(m[5]) + "-" + z(m[4])]); }); return bad || !out.length ? null : out; };
     $("#parok").onclick = function () { var m = $("#parm"), t = rd($("#pt").value), s = rd($("#ps").value); if (!t || !s) { m.style.color = "var(--no)"; m.textContent = "Périodes : une ligne par période, ex. « T1 : 01/09 → 30/11 »."; return; }
       var cf = {}, ok = true; $$("[data-cf]").forEach(function (i) { var v = nbr(i.value); if (v == null || v < 0) ok = false; else cf[i.dataset.cf] = v; });
       var se = $$("[data-se]").map(function (i) { return nbr(i.value); }); if (!ok || se.some(function (v, i) { return v == null || (i && v <= se[i - 1]); })) { m.style.color = "var(--no)"; m.textContent = "Coefficients : des nombres ; seuils : croissants."; return; }
+      var eh = nbr($("#pech").value); if (eh == null || eh < 0) { m.style.color = "var(--no)"; m.textContent = "Échéances : un nombre de jours (0 = jamais)."; return; } c.ech = eh; cto.fin = $("#pctf").value.trim(); c.ct = cto;
       var al = nbr($("#pal").value), ec = nbr($("#pec").value), sb = nbr($("#psb").value), sa = nbr($("#psa").value), sm = nbr($("#psm").value);
       if ([al, ec, sb, sa, sm].some(function (v) { return v == null || v < 0; })) { m.style.color = "var(--no)"; m.textContent = "Alertes et repères : des nombres positifs (0 = jamais)."; return; }
       c.al = al; c.ec = ec; c.sv = { b: sb, a: sa, m: sm };
@@ -729,6 +735,59 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
   function cnXlsx(L) { var an = R.annee(); if (!L.length) { alert("Aucune classe à exporter."); return; }
     xlsx(cnSheets(L, an)).then(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "Carnet_de_notes_" + an + "_" + R.today() + ".xlsx"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
       try { localStorage.setItem("eps.cn.xlsx", String(Date.now())); } catch (e) {} }, function () { alert("Export Excel impossible : recharge la page (connexion nécessaire la première fois)."); }); }
+  /* ⏳ résumé des échéances pour l'accueil (eps-home.js echCard) : par classe, la période en cours ou à venir dont le conseil (date posée dans 🎓 Conseil de classe)
+     ou la fin tombe dans les 60 jours : élèves sans note, notes manquantes, leçons sans évaluation. Écrit dans eps.cn.ech (cet appareil). */
+  function echSave() { try { var an = R.annee(), T = R.today(), lim = addD(T, 60), cf = cnCfg(), out = [];
+      lists().filter(function (o) { return !/^D[ÉE]MO/i.test(o.nom); }).forEach(function (o) { var P = pers(o.nom, an), E = students(o.nom); if (!E.length) return; var all = null, AB = null;
+        P.forEach(function (p, i) { var cd = cf.ccd[R.ck(o.nom) + "|" + i], d = /^\d{4}-\d\d-\d\d$/.test(cd || "") ? cd : p.b; if (d < T || d > lim) return; all = all || cnCols(o.nom, an); AB = AB || absMap(o.nom);
+          var Cp = all.filter(function (c) { return perOfDay(P, c.d) === i; }), sans = 0, manq = 0;
+          E.forEach(function (e) { if (cnMoy(Cp, e.k).m == null) sans++; manq += Cp.filter(function (c) { return (c.src !== "man" || c.col.ty === "note") && !c.v[e.k] && Object.keys(c.v).length >= 2 && !(c.d && AB[c.d] && AB[c.d][e.k]); }).length; });
+          var al = 0; try { lecAlerts(edtLes(o.nom).filter(function (x) { return R.anOf(x.d) === an; }), all).forEach(function (z) { al += z.L.length; }); } catch (e) {}
+          out.push({ cls: o.nom, per: p.nom, d: d, k: d === cd ? "cc" : "fin", sans: sans, manq: manq, al: al, n: E.length }); }); });
+      localStorage.setItem("eps.cn.ech", JSON.stringify({ at: Date.now(), L: out })); } catch (e) { try { console.warn("échéances", e); } catch (x) {} } }
+  /* 📓 cahier de textes (28/11/2026, demande de l'enseignant : « génère toi-même selon ce que nous avons travaillé ») : une entrée par leçon faite
+     (emploi du temps, leçons programmées passées, évaluations de leçon, résultats notés par les élèves), texte écrit d'après la fiche de la leçon :
+     objectif, situations réellement travaillées (celles où des élèves ont noté un résultat, sinon toutes), indicateurs, thème évalué.
+     Corrigé à la main = gardé (eps.ref.v1, ct|<classe>|<jour>|<appli>) ; « ↺ Régénérer » revient au texte calculé. */
+  function ctData(cls, an) { var T = R.today(), M = {}, ck = R.ck(cls), add = function (d, app, o) { if (!/^\d{4}-\d\d-\d\d$/.test(String(d)) || d > T || R.anOf(d) !== an) return null; var k = d + "|" + (app || "~"), x = M[k] || (M[k] = { d: d, app: app || "", act: "", lec: "", theme: "", res: {} }); Object.keys(o || {}).forEach(function (z) { if (o[z] && !x[z]) x[z] = o[z]; }); return x; };
+    edtLes(cls).forEach(function (x) { add(x.d, x.app, { act: x.act }); });
+    Object.keys(R.DIRS).forEach(function (a) { var dir = R.DIRS[a], IE = sI("eps.leceval." + dir + ".v1"), LC = sI("eps.lecons." + dir + ".v1"), LR = sI("eps.lecres." + dir + ".v1");
+      Object.keys(IE).forEach(function (id) { var r = IE[id]; if (!r || r.del || R.ck(r.cls) !== ck) return; add(r.day, a, { lec: r.lec, theme: r.theme }); });
+      Object.keys(LC).forEach(function (id) { var l = LC[id]; if (!l || l.del || l.statut === "brouillon" || !Array.isArray(l.prog)) return; l.prog.forEach(function (p) { if (p && R.ck(p.c) === ck && +p.at <= Date.now()) add(dayU(p.at), a, { lec: id }); }); });
+      Object.keys(LR).forEach(function (id) { var r = LR[id]; if (!r || r.del || R.ck(r.cls) !== ck || !r.r || typeof r.r !== "object") return; var ks = Object.keys(r.r); if (!ks.length) return; var x = add(r.day, a, { lec: ks[0].split(":")[0] }); if (x) ks.forEach(function (k) { x.res[k] = 1; }); }); });
+    return Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return b.d.localeCompare(a.d) || String(a.app).localeCompare(String(b.app)); }); }
+  function ctText(x, cls) { var o = cnCfg().ct, dir = R.DIRS[x.app], l = dir && x.lec ? sI("eps.lecons." + dir + ".v1")[x.lec] : null; if (l && l.del) l = null;
+    var cl = function (t) { return String(t == null ? "" : t).replace(/\s+/g, " ").trim(); }, dot = function (t) { t = cl(t); return t && !/[.!?…]$/.test(t) ? t + "." : t; }, nd = function (t) { return cl(t).replace(/[.;,]+$/, ""); };
+    var ea = edtAt(cls, x.d), n = ea && ea.n && (!x.app || ea.app === x.app) ? "leçon " + ea.n + " sur " + ea.of : (l && l.num ? "leçon " + cl(l.num) : ""), P = [(ANOM[x.app] || x.act || "EPS") + (n ? " – " + n : "") + (l && l.titre ? " : " + nd(l.titre) : "") + "."];
+    if (l) { if (o.obj && (l.objM || l.but)) P.push("Objectif : " + dot(l.objM || l.but));
+      var S = (l.sits || []).map(function (z, i) { return { s: z || {}, k: l.id + ":s" + i }; }).filter(function (z) { return z.s.t || z.s.cons; }), done = S.filter(function (z) { return x.res[z.k]; }), U = done.length ? done : S;
+      if (o.sit) { var parts = []; if (l.ech) parts.push("échauffement"); U.forEach(function (z) { parts.push("« " + nd(z.s.t || String(z.s.cons).split(/[.:;]/)[0]) + " »"); }); if (l.rem && (!done.length || x.res[l.id + ":rem"])) parts.push("remise en action"); if (parts.length) P.push("Travail réalisé : " + parts.join(" ; ") + "."); }
+      if (o.crit) { var cr = U.map(function (z) { return nd(z.s.crQ || z.s.crQl || ""); }).filter(Boolean); if (cr.length) P.push("Critères de réussite : " + cr.join(" ; ") + "."); }
+      if (o.ind && Array.isArray(l.indic) && l.indic.length) P.push("Indicateurs relevés : " + l.indic.map(nd).join(", ").toLowerCase() + ".");
+      if (o.bil && l.bilan) P.push("Bilan : " + dot(l.bilan)); }
+    if (x.theme) P.push("Thème évalué : " + dot(x.theme));
+    if (o.fin) P.push(dot(o.fin));
+    return { t: P.join("\n"), fiche: !!l, n: n }; }
+  function vCt() { var L = lists().filter(function (o) { return !/^D[ÉE]MO/i.test(o.nom) || teach(); }), cur = L.filter(function (o) { return R.ck(o.nom) === R.ck(UI.cls); })[0], an = R.annee();
+    var h = '<div class="card noprint cn-top">' + (L.length ? '<div class="chips">' + L.map(function (o, i) { return '<button type="button" class="chip' + (cur === o ? " on" : "") + '" data-c="' + i + '">' + esc(o.nom) + "</button>"; }).join("") + "</div>" : '<p class="mut">Aucune liste de classe sur cet appareil.</p>') + "</div>";
+    if (!cur) { $("#pg").innerHTML = h + (L.length ? '<div class="card"><p class="mut">Choisis une classe.</p></div>' : ""); $$("[data-c]").forEach(function (b) { b.onclick = function () { UI.cls = L[+b.dataset.c].nom; render(); }; }); return; }
+    var P = pers(cur.nom, an); if (UI.ctP == null || (UI.ctP !== "an" && !P[UI.ctP])) UI.ctP = curPer(P);
+    var D = ctData(cur.nom, an).filter(function (x) { return UI.ctP === "an" || perOfDay(P, x.d) === UI.ctP; }), ck = R.ck(cur.nom), jl = function (d) { try { return new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); } catch (e) { return jf(d); } };
+    var rows = D.map(function (x) { var g = ctText(x, cur.nom), id = "ct|" + ck + "|" + x.d + "|" + (x.app || "~"), ov = R.one(id); return { x: x, g: g, id: id, t: ov && typeof ov.t === "string" ? ov.t : g.t, own: !!(ov && typeof ov.t === "string") }; });
+    h += '<div class="cn-per noprint"><button type="button" class="' + (UI.ctP === "an" ? "on" : "") + '" data-ctp="an" style="--pc:#4A148C">Toute l\'année</button>' + P.map(function (q, j) { return '<button type="button" class="' + (j === UI.ctP ? "on" : "") + '" data-ctp="' + j + '" style="--pc:' + ["#2E7D32", "#E65100", "#1565C0", "#AD1457", "#6A1B9A", "#00838F"][j % 6] + '">' + esc(q.nom) + "<small>" + jf(q.a) + " → " + jf(q.b) + "</small></button>"; }).join("") + "</div>" +
+      '<div class="card"><h2>📓 Cahier de textes · ' + esc(cur.nom) + '</h2><p class="mut">Un texte par leçon faite, écrit d\'après ta fiche de leçon et ce que la classe a travaillé : relis, corrige si besoin, puis « 📋 Copier » pour le coller dans Pronote. Contenu réglable dans ⚙ Paramètres → 📓 Cahier de textes.</p>' +
+      '<div class="row noprint"><button type="button" class="btn p" id="ctall">📋 Copier tout</button><button type="button" class="btn" id="ctpr">🖨 Imprimer</button></div></div>' +
+      (rows.length ? rows.map(function (r, i) { return '<div class="card ct-c"><div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 6px"><b style="font-size:16px">' + esc(jl(r.x.d).replace(/^./, function (c) { return c.toUpperCase(); })) + '</b><span class="tag" style="background:' + (ACOL[r.x.app] || "#8A8478") + ';color:#fff">' + esc(ANOM[r.x.app] || r.x.act || "EPS") + "</span>" + (r.g.fiche ? "" : '<span class="mut">sans fiche de leçon ce jour-là : texte court</span>') + (r.own ? '<span class="mut">✏️ corrigé à la main</span><button type="button" class="btn s noprint" data-ctr="' + i + '" style="margin-left:auto">↺ Régénérer</button>' : "") + '</div><div class="epsd-cpw"><textarea data-ctt="' + i + '" rows="' + Math.max(3, r.t.split("\n").length + 1) + '" maxlength="1500" aria-label="Texte du cahier de textes">' + esc(r.t) + '</textarea><button type="button" class="epsd-cp noprint" data-eps-copy title="Copier ce texte">📋 Copier</button></div></div>'; }).join("")
+        : '<div class="card"><p class="mut">Aucune leçon faite sur cette période d\'après l\'emploi du temps, tes leçons programmées et tes évaluations de leçon.</p></div>');
+    $("#pg").innerHTML = h;
+    $$("[data-c]").forEach(function (b) { b.onclick = function () { UI.cls = L[+b.dataset.c].nom; UI.ctP = null; render(); }; });
+    $$("[data-ctp]").forEach(function (b) { b.onclick = function () { UI.ctP = b.dataset.ctp === "an" ? "an" : +b.dataset.ctp; render(); }; });
+    $$("[data-ctt]").forEach(function (t) { var r = rows[+t.dataset.ctt], tm = 0, sv = function () { clearTimeout(tm); var v = t.value.replace(/\s+$/, ""); if (v === r.t) return; r.t = v; if (v === r.g.t) { if (R.one(r.id)) R.put({ id: r.id, del: 1 }); } else R.put({ id: r.id, k: "ct", cls: cur.nom, d: r.x.d, t: v }); };
+      t.oninput = function () { clearTimeout(tm); tm = setTimeout(sv, 900); }; t.onfocus = function () { UI.busy = true; }; t.onblur = function () { sv(); UI.busy = false; }; });
+    $$("[data-ctr]").forEach(function (b) { b.onclick = function () { var r = rows[+b.dataset.ctr]; R.put({ id: r.id, del: 1 }); render(); }; });
+    $("#ctpr").onclick = function () { window.print(); };
+    $("#ctall").onclick = function () { var b = $("#ctall"), t = rows.slice().reverse().map(function (r) { return jf(r.x.d) + "\t" + String(r.t).replace(/\s+/g, " ").trim(); }).join("\n"), ok = function () { b.textContent = "✓ Copié"; setTimeout(function () { b.textContent = "📋 Copier tout"; }, 1600); };
+      try { navigator.clipboard.writeText(t).then(ok, function () {}); } catch (e) {} }; }
   /* 🎓 conseil de classe : moyenne de la période, évolution, absences, notes manquantes, appréciation proposée (à relire), élèves à surveiller */
   function hsh(t) { var h = 0; t = String(t); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
   function appr(e, cls, m, ev, nab, dsp, pw, seed) { var G = { g: "g" }; try { G = EPSD.genre.get(e.full); } catch (x) {} var f = G.g === "f", E_ = f ? "e" : "", pr = ""; try { pr = EPSD.genre.prenom(e.full); } catch (x) {} pr = pr || e.prenom || e.full;
@@ -756,6 +815,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
     var mc = function (k) { var V = rows.map(function (r) { return r[k]; }).filter(function (v) { return v != null; }); return V.length ? V.reduce(function (a, b) { return a + b; }, 0) / V.length : null; }, SV = rows.filter(function (r) { return r.why.length; });
     h += '<div class="cn-per noprint">' + P.map(function (q, j) { return '<button type="button" class="' + (j === i ? "on" : "") + '" data-ccp="' + j + '" style="--pc:' + ["#2E7D32", "#E65100", "#1565C0", "#AD1457", "#6A1B9A", "#00838F"][j % 6] + '">' + esc(q.nom) + "<small>" + jf(q.a) + " → " + jf(q.b) + "</small></button>"; }).join("") + "</div>" +
       '<div class="card"><h2>🎓 Conseil de classe · ' + esc(cur.nom) + " · " + esc(p.nom) + '</h2><p class="mut">Moyenne de la classe : <b>' + r2(mc("m")) + "</b>" + (Cq ? " (période précédente : " + r2(mc("mp")) + ")" : "") + " · " + E.length + " élèves · " + Cp.length + ' colonnes de notes. Les appréciations proposées sont à relire et corriger ; « 📝 Avec Claude » les rédige à partir de tes évaluations et commentaires.</p>' +
+      '<p class="noprint" style="margin:0 0 10px"><label class="mut">Date du conseil de classe : <input type="date" class="in" id="ccd" value="' + esc(cf.ccd[R.ck(cur.nom) + "|" + i] || "") + '" style="width:auto;min-height:40px;margin:0 0 0 6px"></label> <span class="mut">elle est rappelée sur l\'accueil quand elle approche (sinon, la fin de la période).</span></p>' +
       '<div class="row noprint"><button type="button" class="btn p" id="ccbu">📝 Avec Claude</button><button type="button" class="btn" id="cccp">📋 Copier tout</button><button type="button" class="btn" id="ccre">↺ Reproposer</button><button type="button" class="btn" id="ccpr">🖨 Imprimer</button></div>' +
       (SV.length ? '<h3 style="margin:14px 0 4px">⚠ Élèves à surveiller (' + SV.length + ")</h3><ul class=\"sv\">" + SV.map(function (r) { return '<li><button type="button" class="cn-nb" data-ccf="' + esc(r.e.k) + '"><b>' + esc(r.e.full) + "</b></button> : " + esc(r.why.join(" · ")) + "</li>"; }).join("") + "</ul>" : '<p class="mut" style="margin-top:12px">✓ Aucun élève à surveiller selon tes réglages (⚙ Paramètres).</p>') + "</div>" +
       '<div class="card" style="padding:0"><div class="tw"><table class="cc"><thead><tr><th>Élève</th>' + (Cq ? "<th>" + esc(P[i - 1].nom) + "</th>" : "") + "<th>" + esc(p.nom) + "</th><th>Évol.</th><th>Abs.</th><th>Manq.</th><th style=\"width:52%\">Appréciation proposée</th></tr></thead><tbody>" + rows.map(function (r) {
@@ -766,6 +826,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
     $$("[data-ccp]").forEach(function (b) { b.onclick = function () { UI.ccP = +b.dataset.ccp; render(); }; });
     $$("[data-cct]").forEach(function (t) { t.oninput = function () { UI.ccT[t.dataset.cct] = t.value; }; t.onfocus = function () { UI.busy = true; }; t.onblur = function () { UI.busy = false; }; });
     $$("[data-ccf]").forEach(function (b) { b.onclick = function () { var e = E.filter(function (z) { return z.k === b.dataset.ccf; })[0]; if (e) fiche(cur, all, P, E, e); }; });
+    $("#ccd").onchange = function () { var c2 = cnCfg(), k2 = R.ck(cur.nom) + "|" + i, v = $("#ccd").value; if (/^\d{4}-\d\d-\d\d$/.test(v)) c2.ccd[k2] = v; else delete c2.ccd[k2]; cnSave(c2); setTimeout(echSave, 300); };
     $("#ccbu").onclick = function () { if (window.EPSD && EPSD.bulletin) EPSD.bulletin(cur.nom); else alert("Recharge la page."); };
     $("#ccre").onclick = function () { rows.forEach(function (r) { delete UI.ccT[r.tk]; }); render(); };
     $("#ccpr").onclick = function () { window.print(); };
@@ -785,8 +846,12 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
     var cat = ""; n.innerHTML = TABS.map(function (t) { if (t[2]) cat = { Notes: "n", Suivi: "s", "Compétences": "c", "Réglages": "r" }[t[2]] || "n"; return (t[2] ? '<p class="sd-h" data-cat="' + cat + '">' + t[2] + "</p>" : "") + '<button type="button" data-cat="' + cat + '" data-t="' + t[0] + '"' + (UI.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + "</button>"; }).join("");
     $$("[data-t]", n).forEach(function (b) { b.onclick = function () { UI.tab = b.dataset.t; render(); window.scrollTo(0, 0); }; });
     $("#pg").classList.toggle("wide", UI.tab === "cn" || UI.tab === "som" || UI.tab === "cc");
-    ({ som: vSom, cn: vCn, cc: vCc, par: vPar, str: vStr, act: vAct, el: vEl, cl: vCl, cov: vCov, txt: vTxt }[UI.tab] || vSom)(); }
-  function start() { try { R.clean(); } catch (e) {} render();
+    ({ som: vSom, cn: vCn, cc: vCc, ct: vCt, par: vPar, str: vStr, act: vAct, el: vEl, cl: vCl, cov: vCov, txt: vTxt }[UI.tab] || vSom)(); }
+  function start() { try { R.clean(); } catch (e) {}
+    /* ouverte dans un cadre invisible par l'accueil (?ech=1) : seulement le résumé des échéances, rien à afficher */
+    if (/[?&]ech=1/.test(location.search)) { (function w(n) { if (window.EPSD || n > 24) { setTimeout(echSave, 900); setTimeout(echSave, 4500); return; } setTimeout(function () { w(n + 1); }, 250); })(0); return; }
+    try { var hm = location.hash.match(/^#cc=(.+)$/); if (hm) { UI.tab = "cc"; UI.cls = decodeURIComponent(hm[1]); history.replaceState(null, "", location.pathname); } } catch (e) {}
+    render(); setTimeout(echSave, 2500);
     document.addEventListener("eps-ref", function () { if (!$("#ov") && !UI.busy) { var y = window.scrollY; render(); window.scrollTo(0, y); } }); }
   function ask(n) { if (teach()) { start(); return; } if (!window.EPSD || !EPSD.askCode) { if ((n || 0) < 40) setTimeout(function () { ask((n || 0) + 1); }, 250); return; } EPSD.askCode().then(function (ok) { if (ok) start(); }); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { ask(0); }); else ask(0);

@@ -267,19 +267,26 @@
     function cards(L) { return '<div class="epst-grid">' + L.map(function (x, i) { return '<button type="button" class="epst-card" data-i="' + i + '"><i>' + (x.ico || "•") + "</i><span><b>" + esc(x.label) + "</b>" + (x.sub ? "<small>" + esc(x.sub) + "</small>" : "") + "</span></button>"; }).join("") + "</div>"; }
     function bindCards(root, L, keepTab) { root.querySelectorAll(".epst-card[data-i]").forEach(function (b) { b.onclick = function () { var x = L[+b.dataset.i]; closePanel(); mark(keepTab); run(x); }; }); }
     /* 🎛 page commune des paramètres déclarés par l'appli (EPSP.p, eps-lists.js) */
-    function params() {
-      var D = EPSP.defs, secs = [], K = "eps.param.v1";
+    function params(q0) {
+      var D = EPSP.defs, secs = [], K = "eps.param.v1"; q0 = typeof q0 === "string" ? q0 : "";
       D.forEach(function (d) { var x = d.sec || "Général"; if (secs.indexOf(x) < 0) secs.push(x); });
       var cur = function (d) { return EPSP.get(d.id, d.def); }, txt = function (v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); };
       var h = "<h2>🎛 Paramètres de " + esc(C.nom) + '</h2><p class="mut">Tout ce qui est modifiable dans l\'appli. Listes : un élément par ligne. Les changements valent sur toutes tes tablettes.</p>' +
+        '<input type="search" data-pq value="' + esc(q0) + '" placeholder="🔎 Chercher un réglage (ex. coefficient, seuil, rôles)…" aria-label="Chercher un réglage" style="width:100%;box-sizing:border-box;height:46px;border:2px solid #E6E1D6;border-radius:6px;padding:0 12px;font:16px system-ui;margin:0 0 4px"><p class="mut" data-pqm style="margin:0 0 6px"></p>' +
         secs.map(function (x) { return '<details class="epst-sec" open><summary style="font:800 17px system-ui;margin:12px 0 6px;cursor:pointer">' + esc(x) + "</summary>" + D.filter(function (d) { return (d.sec || "Général") === x; }).map(function (d) {
           var v = cur(d), mod = JSON.stringify(v) !== JSON.stringify(d.def);
-          return '<div style="background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:10px 12px;margin:0 0 8px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">' + esc(d.label) + (mod ? ' <span style="color:#9A7400;font-size:12px">· modifié</span>' : "") + '</b><button type="button" data-def="' + esc(d.id) + '" style="height:32px;border-radius:10px;border:1.5px solid #E6E1D6;background:#fff;font-weight:700">↺ Défaut</button></div>' +
+          return '<div data-pc="' + esc(d.id) + '" style="background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:10px 12px;margin:0 0 8px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">' + esc(d.label) + (mod ? ' <span style="color:#9A7400;font-size:12px">· modifié</span>' : "") + '</b><button type="button" data-def="' + esc(d.id) + '" style="height:32px;border-radius:10px;border:1.5px solid #E6E1D6;background:#fff;font-weight:700">↺ Défaut</button></div>' +
             (d.aide || d.fixed ? '<div class="mut" style="font-size:13px">' + esc(d.aide || "") + (d.fixed ? " (" + d.fixed + " lignes, dans cet ordre : renommer seulement)" : "") + "</div>" : "") +
             (d.type === "list" ? '<textarea data-p="' + esc(d.id) + '" rows="' + Math.min(10, Math.max(3, (v || []).length + 1)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;border:2px solid #E6E1D6;border-radius:10px;padding:8px;font:15px/1.4 system-ui">' + esc(txt(v)) + "</textarea>"
               : '<input data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + ' value="' + esc(txt(v)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:2px solid #E6E1D6;border-radius:10px;padding:0 10px;font:15px system-ui">') + "</div>"; }).join("") + "</details>"; }).join("") +
         '<div style="display:flex;gap:8px;margin:12px 0"><button type="button" data-save style="height:46px;border-radius:12px;border:0;background:' + C.color + ';color:#fff;font:800 15px system-ui;padding:0 18px">💾 Enregistrer et appliquer</button></div><p class="mut" data-msg></p>';
       var el = panel(h), msg = el.querySelector("[data-msg]");
+      /* 🔎 recherche d'un réglage (28/11/2026) : intitulé, section, aide et valeurs ; sans accents ni majuscules */
+      var pq = el.querySelector("[data-pq]"), nz = function (t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+      var filt = function () { var W = nz(pq.value).split(/\s+/).filter(Boolean), n = 0; D.forEach(function (d) { var c = el.querySelector('[data-pc="' + (window.CSS && CSS.escape ? CSS.escape(d.id) : d.id) + '"]'); if (!c) return; var k = nz(d.label + " " + (d.sec || "") + " " + (d.aide || "") + " " + txt(cur(d))), ok = W.every(function (w) { return k.indexOf(w) >= 0; }); c.style.display = ok ? "" : "none"; if (ok) n++; });
+        [].forEach.call(el.querySelectorAll("details.epst-sec"), function (s) { s.style.display = [].some.call(s.querySelectorAll("[data-pc]"), function (c) { return c.style.display !== "none"; }) ? "" : "none"; if (W.length) s.open = true; });
+        el.querySelector("[data-pqm]").textContent = W.length ? (n ? n + " réglage" + (n > 1 ? "s" : "") + " trouvé" + (n > 1 ? "s" : "") : "Aucun réglage ne correspond dans " + C.nom + ".") : ""; };
+      pq.oninput = filt; if (q0) filt();
       function store(id, val) { var V; try { V = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {} V = V && V.items ? V : { items: {}, pend: {}, since: 0 }; V.pend = V.pend || {};
         var k = EPSP.app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); }
       el.querySelectorAll("[data-def]").forEach(function (b) { b.onclick = function () { var d = D.filter(function (x) { return x.id === b.dataset.def; })[0], f = el.querySelector('[data-p="' + d.id + '"]'); f.value = txt(d.def); }; });
@@ -382,6 +389,9 @@
       };
       if (window.EPS_GUIDES) show(); else { var sc = document.createElement("script"); sc.src = BASE + "eps-guides.js"; sc.onload = show; document.head.appendChild(sc); }
     }
+    /* lien direct depuis la recherche commune : <appli>/?ouvrir=param&q=<mot> ouvre ⚙ Réglages → 🎛 Paramètres sur ce mot */
+    (function () { var pm = location.search.match(/[?&]ouvrir=param(?:&q=([^&]*))?/); if (!pm) return; (function w(n) { var t = false; try { t = !!(C.isTeacher && C.isTeacher()); } catch (e) {}
+      if (t && window.EPSP && EPSP.defs.length && document.body) { var q = ""; try { q = pm[1] ? decodeURIComponent(pm[1]) : ""; } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} try { go("reg"); params(q); } catch (e) { console.warn(e); } return; } if (n < 80) setTimeout(function () { w(n + 1); }, 250); })(0); })();
     M.go = go; M.closePanel = closePanel; M.tick = tick; M.mark = mark; M.evGo = function (k) { if (EVON) { undock(true); evGo(k === "jour" || k === "bil" ? k : "fin"); } };
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
     setInterval(tick, 700);
