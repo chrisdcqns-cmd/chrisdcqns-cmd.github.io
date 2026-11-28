@@ -787,7 +787,7 @@ function rendreFiche(){
   $("#calque").innerHTML = `<div class="voile" data-act="fermer-fond"><div class="feuille">
     <div class="tete"><div class="t"><div class="en">${h(e.en)}</div><div class="doux">${h(e.fr)} · ${FAMILLE[CTP.familleDe(e)]}</div></div>
       <button class="fermer" data-act="fermer">✕</button></div>
-    <div class="niveaux">${e.niveaux.map((_,j)=>j+1).map(k=>`<button class="${k===n?"on":""}" data-niv="${k}">Niveau ${k}<small>${h(e.niveaux[k-1]?.nom||"—")}</small></button>`).join("")}</div>
+    <div class="niveaux">${e.niveaux.map((_,j)=>j+1).map(k=>`<button class="${k===n?"on":""}" data-niv="${k}">Niveau ${k}<small>${h(e.niveaux[k-1]?.nom||"—")}</small></button>`).join("")}</div>${CTP.repereHtml(e,n)}
     <div class="corps">
       ${lecteur(vids, `${e.en} · niveau ${n}`)}
       <section class="bloc"><div class="consigne" style="margin-top:0">${h(L.consigne||"Consigne à compléter.")}</div>
@@ -859,6 +859,7 @@ function vueLecon(){
     ${l.theme==="M"&&l.format==="amrap"?`<p class="petit doux">Allure imposée : vise ${p.cible} tours en ${p.minutes} min, soit environ un tour toutes les ${allure(p)}.</p>`:""}
     </section>
     <section class="bloc"><div class="bloc-t"><span>3</span>Mes exercices <small>${l.items.length}</small></div>
+    ${V.wod?"":CTP.sportHtml()}
     ${l.items.length? l.items.map((it,i)=>ligneItem(it,i,l,V.wod)).join("") : `<div class="vide-lecon">Ta leçon est vide.<br>Va dans <b>Bibliothèque</b>, ouvre un exercice, choisis ton niveau puis « Ajouter ».<br><br><button class="btn ct" data-onglet="biblio">Ouvrir la bibliothèque</button></div>`}
     </section>
     ${l.items.length?`<section class="bloc">${analyse(l)}</section>`:""}
@@ -1094,11 +1095,12 @@ document.addEventListener("click", ev=>{
   if(d.fiche){ ouvrirFiche(d.fiche, +d.n||2); return; }
   if(d.video!==undefined && t.classList.contains("diapo")){ lancerVideo(t); return; }
   if(d.niv && !d.champ){ FICHE.niv=+d.niv; rendreFiche(); return; }
-  if(d.ajout){ if(verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant"); const e=exParId(d.ajout); l.items.push({exId:e.id, niv:+d.n, qte: l.theme==="R"&&e.mesure==="reps"?Math.max(12,e.qte):e.qte});
+  if(d.ajout){ if(verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant"); const e=exParId(d.ajout); l.items.push({exId:e.id, niv:+d.n, qte: CTP.repQte(e,+d.n) ?? (l.theme==="R"&&e.mesure==="reps"?Math.max(12,e.qte):e.qte)});
     sauver(); rendre(); rendreFiche(); toast(`${e.en} niveau ${d.n} ajouté · ${l.items.length} exercice(s)`); return; }
   if(d.theme){ S.conseil=null; l.theme=d.theme; if(!THEMES[d.theme].formats.includes(l.format)) l.format=THEMES[d.theme].formats[0]; sauver(); rendre(); return; }
   if(d.format){ l.format=d.format; sauver(); rendre(); return; }
-  if(d.setniv){ l.items[d.item].niv=+d.setniv; sauver(); rendre(); return; }
+  if(d.setniv){ const it=l.items[d.item], e0=exParId(it.exId), qa=e0?CTP.repQte(e0,it.niv):null, qb=e0?CTP.repQte(e0,+d.setniv):null; if(qb!=null&&(+it.qte===qa||+it.qte===+e0.qte)) it.qte=qb; /* repère chiffré du niveau, si la quantité n'a pas été réglée à la main */
+    it.niv=+d.setniv; sauver(); rendre(); return; }
   if(d.move){ const i=+d.item, j=i+ +d.move; if(j<0||j>=l.items.length) return; [l.items[i],l.items[j]]=[l.items[j],l.items[i]]; sauver(); rendre(); return; }
   if(d.suppr!==undefined){ l.items.splice(+d.item,1); sauver(); rendre(); return; }
   if(d.ouvrir){ S.lecon=JSON.parse(JSON.stringify(S.lecons[d.ouvrir])); S.onglet="lecon"; sauver(); rendre(); return; }
@@ -1269,7 +1271,7 @@ function livePub(st, doux){
       xid:(x||nxe||{}).exId||"", xn:(x||nxe||{}).niv||0, nn:x?(x.e.niveaux[x.niv-1]||{}).nom||"":"", mes:x?x.e.mesure:"", lib:ph.libre?1:0, k:TM.k||0, ni:ph.it?ph.it.length:0,
       cr:x?(TM.cpt[x.exId+"|"+x.niv]||{}).rep||0:0, cn:x?(TM.cpt[x.exId+"|"+x.niv]||{}).no||0:0,
       suite:(st||!TM.P[TM.i])?[]:aSuivre().map(y=>y.tourSuiv?{t:1}:{q:qteTxt(y), n:y.e.en, v:y.niv}), score:(TM.res&&TM.res.score)||"",
-      ...(TM.eq?{pq:TM.eq.map((n,j)=>[prenomEq(j), TM.pf[j]||0, x&&eqPart()&&!ph.libre?cibleDe(x,j):0, TM.par[j].rep, TM.par[j].no])}:{})});
+      ...(TM.eq?{pq:TM.eq.map((n,j)=>[prenomEq(j), TM.pf[j]||0, x&&eqPart()&&!ph.libre?cibleDe(x,j):0, TM.par[j].rep, TM.par[j].no, x&&eqPara()?exDe(j).e.en:""])}:{})});
     clearTimeout(LIVE_T); LIVE_T=setTimeout(()=>{ try{ window.EPSD&&EPSD.syncOne&&EPSD.syncOne(KST); }catch(e){} },700);
   }catch(e){}
 }
@@ -1296,7 +1298,11 @@ function cible(x){ if(!x) return 0; const ph=TM&&TM.P[TM.i];
 /* à plusieurs : « en même temps » et « en parallèle » = chacun fait toute la quantité ; « moitié-moitié » = chacun sa part ; « à tour de rôle » et « libre » = un total à se répartir */
 const eqPart = () => !!TM.eq && TM.eqm!=="tour" && TM.eqm!=="libre";
 function cibleDe(x,j){ const c=cible(x), n=TM.eq.length; return TM.eqm==="moitie" ? Math.floor(c/n)+(j<c%n?1:0) : c; }
-function cibleTot(x){ return TM&&TM.eq&&(TM.eqm==="meme"||TM.eqm==="para") ? cible(x)*TM.eq.length : cible(x); }
+/* « en parallèle puis on échange » : pendant que le premier fait l'exercice k, le deuxième fait le suivant, et ainsi de suite ; à l'étape suivante tout le monde avance d'un exercice */
+const eqPara = () => { const ph=TM&&TM.P[TM.i]; return !!(TM&&TM.eq&&TM.eqm==="para"&&ph&&ph.t==="bloc"&&!ph.mn&&ph.it.length>1); };
+function exDe(j){ const ph=TM.P[TM.i]; return eqPara() ? ph.it[(TM.k+j)%ph.it.length] : exCourant(); }
+function cibleTot(x){ if(!TM||!TM.eq) return cible(x); if(eqPara()) return TM.eq.reduce((a,_,j)=>a+cible(exDe(j)),0); return TM.eqm==="meme"||TM.eqm==="para" ? cible(x)*TM.eq.length : cible(x); }
+const nomExos = y => eqPara() ? TM.eq.map((_,j)=>exDe(j).e.en).join(" ⇄ ") : y.e.en;
 function prenomEq(j){ const P=TM.eq.map(n=>String(n).trim().split(/\s+/)), p=P[j]; return P.filter(q=>q[0]===p[0]).length>1&&p[1] ? p[0]+" "+p[1][0]+"." : p[0]; }
 function razFait(){ TM.fait=0; TM.und=null; if(TM.eq) TM.pf=TM.eq.map(()=>0); }
 function aSuivre(){
@@ -1313,12 +1319,12 @@ function zoneHtml(){
   if(x){
     if(ph.libre) info=`<div class="tm-reste"><b>${TM.fait}</b> répétition${TM.fait>1?"s":""} valide${TM.fait>1?"s":""}</div>`;
     else if(x.e.mesure==="temps") info=`<div class="tm-reste">Tiens <b>${x.qte} s</b> puis valide</div>`;
-    else { const r=Math.max(0,cibleTot(x)-TM.fait), aq=TM.eq?` <small>(${TM.eqm==="moitie"?"moitié chacun":eqPart()?cible(x)+" chacun":"à vous "+TM.eq.length})</small>`:""; info = r ? `<div class="tm-reste">Il reste <b>${r}</b> ${x.e.mesure==="distance"?"aller-retour"+(r>1?"s":""):"répétition"+(r>1?"s":"")}${aq}</div>` : `<div class="tm-reste ok">✓ Terminé${ph.emom?" · repos jusqu'à la minute suivante":""}</div>`; }
+    else { const r=Math.max(0,cibleTot(x)-TM.fait), aq=TM.eq?` <small>(${eqPara()?"chacun son exercice, puis on échange":TM.eqm==="moitie"?"moitié chacun":eqPart()?cible(x)+" chacun":"à vous "+TM.eq.length})</small>`:""; info = r ? `<div class="tm-reste">Il reste <b>${r}</b> ${x.e.mesure==="distance"?"aller-retour"+(r>1?"s":""):"répétition"+(r>1?"s":"")}${aq}</div>` : `<div class="tm-reste ok">✓ Terminé${ph.emom?" · repos jusqu'à la minute suivante":""}</div>`; }
   }
   if(ph.mn&&TM.mnOk) info=`<div class="tm-reste ok">✓ Minute réussie · repos jusqu'à la minute suivante</div>`;
   const c=x?(TM.cpt[x.exId+"|"+x.niv]||{rep:0,no:0}):null;
-  const btns = !x ? "" : TM.eq ? `<div class="tm-eq">${TM.eq.map((n,j)=>{ const cj=cibleDe(x,j), ind=eqPart()&&!ph.libre, fini=ind&&TM.pf[j]>=cj;
-      return `<div class="tm-eqr ${fini?"fini":""}"><span class="tm-eqn">${h(prenomEq(j))}<small>${fini?"✓ terminé":!rep?"tiens "+x.qte+" s":ind?"sur "+cj:"✓ "+TM.par[j].rep+" en tout"}</small></span><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}" data-pj="${j}"><span class="nb">${rep?TM.pf[j]:TM.pf[j]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no" data-pj="${j}"><span class="nb">${TM.par[j].no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`; }).join("")}</div>`
+  const btns = !x ? "" : TM.eq ? `<div class="tm-eq">${TM.eq.map((n,j)=>{ const para=eqPara(), xj=exDe(j), rep=xj.e.mesure!=="temps", cj=cibleDe(xj,j), ind=eqPart()&&!ph.libre, fini=ind&&TM.pf[j]>=cj;
+      return `<div class="tm-eqr ${fini?"fini":""}"><span class="tm-eqn">${h(prenomEq(j))}<small>${para?h(xj.e.en)+" · ":""}${fini?"✓ terminé":!rep?"tiens "+xj.qte+" s":ind?"sur "+cj:"✓ "+TM.par[j].rep+" en tout"}</small></span><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}" data-pj="${j}"><span class="nb">${rep?TM.pf[j]:TM.pf[j]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no" data-pj="${j}"><span class="nb">${TM.par[j].no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`; }).join("")}</div>`
     : `<div class="tm-btns"><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}"><span class="nb">${c.rep}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no"><span class="nb">${c.no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`;
   const und = x&&TM.und&&!TM.duo ? `<button class="btn contour petit tm-und" data-act="tmUndo">↶ Annuler le dernier appui</button>` : "";
   const tours = ph.t==="bloc"&&!ph.mn ? `<div class="tm-tours">Tour ${TM.tours+1}${ph.tours?" / "+ph.tours:""}${ph.cible?` · cible ${ph.cible} tours`:""}<span id="tmAllure"></span></div>` : "";
@@ -1349,7 +1355,7 @@ function dessinerTimer(){
   const ph=TM.P[TM.i], col={pret:"#C98A00",work:"#3F8F14",rest:"#2F6FDB",bloc:"#3F8F14"}[ph.t];
   const x=exCourant(), prochain = !x ? (TM.P.slice(TM.i+1).find(y=>y.t==="work")||TM.P.find(y=>y.t==="bloc")) : null;
   const montre = x || (prochain && (prochain.ex || prochain.it&&prochain.it[0]));
-  const titre = x ? `${h(x.e.en)}` : h(ph.lab);
+  const titre = x ? `${h(nomExos(x))}` : h(ph.lab);
   const ath = `
     <div class="tm-haut" style="background:${col}"><span>${{pret:"PRÊT",work:"TRAVAIL",rest:"REPOS",bloc:ph.lab}[ph.t]}${ph.tour?` · ${ph.emom?"minute":"tour"} ${ph.tour}`:""}</span><button class="tm-x" data-act="tmStop" aria-label="Arrêter">✕</button></div>
     <div class="tm-ex"><div id="tmVid">${clipHtml(montre)}</div><div class="tm-txt"><div class="tm-nom">${titre}</div>${x?`<div class="tm-niv">${NIV(x.niv)} · ${h(x.e.niveaux[x.niv-1]?.nom||"")} · ${ph.libre?ph.s+" s":qteTxt(x)}</div>`:prochain?`<div class="tm-niv">Ensuite : ${h(montre.e.en)} · ${NIV(montre.niv)}</div>`:""}</div></div>
@@ -1366,8 +1372,8 @@ function dessinerTimer(){
 /* appui REP / NO REP / Tenu ; pj = numéro du partenaire quand le WOD se fait à plusieurs (TM.eq).
    TM.und = état d'avant le dernier appui, tant qu'on est sur le même exercice (« ↶ Annuler le dernier appui »). */
 function compter(type, pj){
-  const ph=TM.P[TM.i], x=exCourant(); if(!x) return;
-  const k=x.exId+"|"+x.niv, c=TM.cpt[k]=TM.cpt[k]||{rep:0,no:0}, E=TM.eq, j=E?Math.max(0,Math.min(E.length-1,+pj||0)):-1;
+  const ph=TM.P[TM.i], E=TM.eq, j=E?Math.max(0,Math.min(E.length-1,+pj||0)):-1; if(!exCourant()) return;
+  const x=E?exDe(j):exCourant(), k=x.exId+"|"+x.niv, c=TM.cpt[k]=TM.cpt[k]||{rep:0,no:0};
   const snap={sig:[TM.i,TM.k,TM.tours,TM.mnOk||0].join("|"), k, rep:c.rep, no:c.no, fait:TM.fait, pf:TM.pf?TM.pf.slice():null, par:TM.par?TM.par.map(p=>({rep:p.rep,no:p.no})):null};
   if(type==="no"){ c.no++; if(E) TM.par[j].no++; TM.und=snap; bip(220,.1); try{ navigator.vibrate&&navigator.vibrate([40,40,40]); }catch(e){} livePub("",1); return majZone("no",j); }
   const tot=cibleTot(x);
@@ -1381,7 +1387,7 @@ function compter(type, pj){
   /* objectif atteint */
   if(ph.t==="bloc"){ TM.k++; razFait(); bip(990,.25);
     if(TM.k>=ph.it.length){ TM.k=0; TM.tours++; bip(1200,.4); if(ph.mn){ TM.mnOk=1; livePub(); return majZone(); } if(ph.tours&&TM.tours>=ph.tours) return finTimer(); }
-    $("#tmVid").innerHTML=clipHtml(exCourant()); animerClips(); const n=$(".tm-nom"), nv=$(".tm-niv"), y=exCourant(); if(n) n.textContent=y.e.en; if(nv) nv.textContent=`${NIV(y.niv)} · ${y.e.niveaux[y.niv-1]?.nom||""} · ${qteTxt(y)}`;
+    $("#tmVid").innerHTML=clipHtml(exCourant()); animerClips(); const n=$(".tm-nom"), nv=$(".tm-niv"), y=exCourant(); if(n) n.textContent=nomExos(y); if(nv) nv.textContent=`${NIV(y.niv)} · ${y.e.niveaux[y.niv-1]?.nom||""} · ${qteTxt(y)}`;
     livePub(); return majZone(); }
   if(ph.ouvert) return suivante();
   TM.und=snap; livePub(); majZone();
@@ -1418,6 +1424,7 @@ function sauverResultat(){
   const l=S.lecon, g=S.groupe||{noms:[]};
   stPut("w|"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), {c:nomClasse(), date:auj(), noms:g.noms, wod:JSON.parse(JSON.stringify(l)), texte:texteWod(l),
     res:{...TM.res, rpe:+$("#rpe").value, fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
+      ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
       ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:+$("#rpeC").value}}:{})}});
   const duo=TM.duo; TM=null; fermer(); toast("Enregistré dans ton carnet ✓");
   if(duo && confirm("Changer de rôle pour le prochain WOD ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); } else aller("carnet");
@@ -1477,7 +1484,7 @@ function liveDessin(){
       corps=`<div class="tm-haut" style="background:${col}"><span>${o.st==="pause"?"⏸ PAUSE · ":""}${h({pret:"PRÊT",work:"TRAVAIL",rest:"REPOS",bloc:o.lab}[o.ph]||"")}${o.tour?` · ${o.emom?"minute":"tour"} ${o.tour}`:""}</span></div>
         <div class="tm-ex"><div>${clip}</div><div class="tm-txt"><div class="tm-nom">${h(o.ex||o.lab||"")}</div>${o.ex?`<div class="tm-niv">${NIV(o.niv)} · ${h(o.nn||"")} · ${h(o.q||"")}</div>`:o.ens?`<div class="tm-niv">Ensuite : ${h(o.ens.replace(" · N"," · Niveau "))}</div>`:""}</div></div>
         <div class="tm-chrono"><div id="mirTemps" class="tm-temps">0:00</div><div class="tm-barre"><div id="mirBarre" style="background:${col}"></div></div></div>
-        <div style="display:flex;flex-direction:column;gap:12px;margin:0 14px">${tours}${info}${o.duo?"":Array.isArray(o.pq)&&o.ex?`<div class="tm-eq" style="pointer-events:none" aria-hidden="true">${o.pq.map(q=>`<div class="tm-eqr ${q[2]&&q[1]>=q[2]?"fini":""}"><span class="tm-eqn">${h(q[0])}<small>${q[2]?(q[1]>=q[2]?"✓ terminé":"sur "+q[2]):"✓ "+(q[3]||0)+" en tout"}</small></span><button class="tm-rep" disabled tabindex="-1"><span class="nb">${rep?q[1]||0:q[1]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" disabled tabindex="-1"><span class="nb">${q[4]||0}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`).join("")}</div>`:btns}${o.duo?`<div class="tm-tours">Compté par le coach : ✓ ${o.cr||0} · ✗ ${o.cn||0}</div>`:""}${L.length?`<div class="tm-suite"><div class="tm-st">À suivre</div>${L.map(y=>y.t?`<div class="tm-l tour">↻ Tour suivant</div>`:`<div class="tm-l"><b>${h(y.q)}</b><span>${h(y.n)}</span><small>${NIV(y.v)}</small></div>`).join("")}</div>`:""}</div>`;
+        <div style="display:flex;flex-direction:column;gap:12px;margin:0 14px">${tours}${info}${o.duo?"":Array.isArray(o.pq)&&o.ex?`<div class="tm-eq" style="pointer-events:none" aria-hidden="true">${o.pq.map(q=>`<div class="tm-eqr ${q[2]&&q[1]>=q[2]?"fini":""}"><span class="tm-eqn">${h(q[0])}<small>${q[5]?h(q[5])+" · ":""}${q[2]?(q[1]>=q[2]?"✓ terminé":"sur "+q[2]):"✓ "+(q[3]||0)+" en tout"}</small></span><button class="tm-rep" disabled tabindex="-1"><span class="nb">${rep?q[1]||0:q[1]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" disabled tabindex="-1"><span class="nb">${q[4]||0}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`).join("")}</div>`:btns}${o.duo?`<div class="tm-tours">Compté par le coach : ✓ ${o.cr||0} · ✗ ${o.cn||0}</div>`:""}${L.length?`<div class="tm-suite"><div class="tm-st">À suivre</div>${L.map(y=>y.t?`<div class="tm-l tour">↻ Tour suivant</div>`:`<div class="tm-l"><b>${h(y.q)}</b><span>${h(y.n)}</span><small>${NIV(y.v)}</small></div>`).join("")}</div>`:""}</div>`;
     }
     m.innerHTML=`<div class="feuille tm" style="max-width:420px;width:100%;max-height:96vh;border-radius:22px;overflow:auto;animation:none;box-shadow:0 20px 60px rgba(0,0,0,.4)">${tete}${corps}</div>`;
   }
@@ -2075,7 +2082,7 @@ function coachHtml(){
     <div class="co-attente">${ph.t==="rest"?"Repos : prépare ton conseil.":"Prêt : place-toi de profil, à 2 m."}<br><span class="petit doux">Validité : ${val}</span></div>`;
   const k=x.exId+"|"+x.niv, c=TM.cpt[k]||{rep:0,no:0}, L=x.e.niveaux[x.niv-1]||{}, pz=(TM.paser[k]||{}), rep=x.e.mesure!=="temps";
   return `<div class="co-haut"><span class="m" style="background:var(--R-c);color:var(--R)">Coach · ${h(r.coach)}</span><span class="petit doux">Validité ${val}</span><button class="btn clair petit" data-act="tmFlip" style="padding:6px 10px">⟲ Retourner</button></div>
-    <div class="tm-btns"><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}"><span class="nb">${c.rep}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no"><span class="nb">${c.no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>
+    <div class="tm-btns"><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}"><span class="nb">${c.rep}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no"><span class="nb">${c.no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>${TM.und?`<button class="btn contour petit tm-und" data-act="tmUndo">↶ Annuler le dernier appui</button>`:""}
     <div class="co-std"><b style="color:var(--ok)">✓ Rep si</b> ${h(L.rep||"—")}<br><b style="color:var(--ko)">✗ No rep si</b> ${h(L.norep||"—")}</div>
     <div class="petit doux" style="text-align:left">Ce que je vois : un appui à chaque erreur</div>
     <div class="co-paser">${PASER_L.map(([l,t])=>`<button class="${pz[l]?"on":""}" data-ptap="${l}" title="${h(x.e.paser?.[l]||"")}"><b>${l}${pz[l]?` · ${pz[l]}`:""}</b><small>${t}</small></button>`).join("")}</div>
