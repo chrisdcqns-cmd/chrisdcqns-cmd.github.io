@@ -1412,7 +1412,7 @@ function finTimer(fini){
       <label class="champ">Ressenti estimé de ${h(roles().ath)} (avant sa réponse)</label><input type="range" min="0" max="10" value="6" id="rpeC" style="width:100%"><div class="petit" id="rpeCTxt">6</div></section>
       <div class="bloc-t" style="margin-top:6px">Athlète · ${h(roles().ath)}</div>`:""}
     <label class="champ">Mon ressenti (0 à 10)</label><input type="range" min="0" max="10" value="6" id="rpe" style="width:100%"><div class="petit" id="rpeTxt">6 · Dur</div>
-    <label class="champ">Ma FC en fin de bloc (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165">
+    <label class="champ">Ma FC en fin de bloc (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165" data-cpfc><div id="fcZone">${CTP.zoneMsg("", S.lecon.theme)}</div>
     <button class="btn clair plein" data-act="fcMesure" style="margin-top:8px">⏱ Mesurer ma FC (30 s × 2)</button>
     <label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
     <p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
@@ -1500,7 +1500,7 @@ function vueCarnet(){
   const g=S.groupe||{noms:[]}, mes=stItems("w|").map(x=>x[1]).filter(o=>S.prof||(o.c===nomClasse()&&o.noms.some(n=>g.noms.includes(n)))).sort((a,b)=>b.u-a.u);
   $("#vue").innerHTML = `<h2>Mon carnet</h2><p class="petit doux">${h(g.noms.join(" · "))}</p>${CTP.testEleve(mes)}
     ${mes.length?mes.map(o=>`<div class="carte"><div class="ligne"><b style="flex:1">${dateFR(o.date)} · ${h(o.wod.titre||"WOD")}</b><span class="m" style="background:var(--${o.wod.theme}-c);color:var(--${o.wod.theme})">${THEMES[o.wod.theme].nom}</span></div>
-      <div class="petit">${h(o.texte.tete)} · <b>${h(o.res.score)}</b> · ressenti ${o.res.rpe}/10${o.res.fc?` · FC ${o.res.fc}`:""}</div>
+      <div class="petit">${h(o.texte.tete)} · <b>${h(o.res.score)}</b> · ressenti ${o.res.rpe}/10${o.res.fc?` · FC ${o.res.fc}`:""}</div>${o.res.zone?CTP.zoneMsg(o.res.zone,o.wod.theme):""}
       ${(o.res.cpt||[]).length?`<div class="petit">Observateur : ${o.res.cpt.map(x=>`${h(x.ex)} ${x.rep} ✓ / ${x.no} ✗`).join(" · ")}</div>`:""}${CTP.parTxt(o.res)}
       ${o.res.duo?`<div class="petit">Athlète ${h(o.res.duo.ath)} · coach ${h(o.res.duo.coach)}${o.res.duo.paser.length?` · erreurs vues : ${o.res.duo.paser.map(x=>`${h(x.ex)} ${x.l}×${x.n}`).join(", ")}`:""} · ressenti estimé ${o.res.duo.rpeCoach}/10 (déclaré ${o.res.rpe}, écart ${Math.abs(o.res.duo.rpeCoach-o.res.rpe)})</div>`:""}
       ${o.res.comm?`<div class="petit doux">« ${h(o.res.comm)} »</div>`:""}<button class="btn clair petit" style="margin-top:6px;padding:6px 10px" data-refaire="${o.u}">↻ Refaire ce WOD</button></div>`).join("")

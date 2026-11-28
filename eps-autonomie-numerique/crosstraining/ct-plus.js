@@ -472,6 +472,13 @@ const PRM = [["ct_ev_valid_bas", "Répétitions valables : % de ✓ REP en desso
 /* zone de la FC relevée (res.zone) face au thème du WOD : 1 dans la zone, 0,5 dans la zone voisine, 0 plus loin ; null si l'élève n'a pas donné son âge ou pas relevé sa FC */
 const ZO = ["bas", "R", "M", "C", "haut"];
 const zonePart = o => { const a = ZO.indexOf(o.res.zone), b = ZO.indexOf(o.wod.theme); if (a < 0 || b < 0) return null; const d = Math.abs(a - b); return d === 0 ? 1 : d === 1 ? .5 : 0; };
+/* 📍 ce que l'élève lit sous sa FC (écran de fin, carnet) : dans sa zone, au-dessus ou en dessous, avec ce qu'il peut régler */
+function zoneMsg(z, th) { const T = THEMES[th]; if (!T) return ""; const a = ZO.indexOf(z), b = ZO.indexOf(th), box = (c, t) => `<div class="petit" style="margin-top:6px;padding:6px 10px;border-left:4px solid ${c};background:#fff;border-radius:0 4px 4px 0">${t}</div>`;
+  if (!z) return FCT.age ? `<div class="petit doux" style="margin-top:6px">Ta zone ${h(T.nom)} : ${zoneTxt(th)}.</div>` : `<div class="petit doux" style="margin-top:6px">Donne ton âge dans ❤️ pour savoir si tu es dans ta zone.</div>`;
+  if (a < 0 || b < 0) return ""; const cible = FCT.age ? " (" + zoneTxt(th) + ")" : "";
+  return a === b ? box("#2E9E4F", `✓ <b>Dans ta zone ${h(T.nom)}</b>${cible} : garde ces réglages.`)
+    : a > b ? box("#D9483B", `▲ <b>Au-dessus de ta zone ${h(T.nom)}</b>${cible} : ralentis, allonge les récupérations ou baisse d'un niveau.`)
+    : box("#C98A00", `▼ <b>En dessous de ta zone ${h(T.nom)}</b>${cible} : accélère, raccourcis les récupérations ou monte d'un niveau.`); }
 /* quiz de cross-training (eps.quiz.v1, lus sur la tablette) → critère de connaissances, seulement si l'enseignant l'active (cfg.evquiz, Réglages → Contenus → Options) */
 function quizDe(E, cls) { let I = {}; try { I = (JSON.parse(localStorage.getItem("eps.quiz.v1") || "{}") || {}).items || {}; } catch (e) {} const k = cle((E.prenom || "") + " " + (E.nom || "")), c = nz(cls), B = {};
   Object.keys(I).forEach(id => { const r = I[id]; if (!r || r.del || r.k !== "res" || nz(r.cls) !== c || cle(r.nom) !== k || !(+r.n > 0)) return; const q = I[r.qz]; if (!q || q.del || nz(q.act) !== "cross training") return; const v = Math.max(0, Math.min(1, (+r.s || 0) / +r.n)); if (!(r.qz in B) || v > B[r.qz]) B[r.qz] = v; });
@@ -616,11 +623,11 @@ document.addEventListener("change", ev => { const t = ev.target;
     const n = sportWod(l, sp); if (!n) { t.value = ""; return toast("Pas assez d'exercices pour ce sport"); } sauver(); toast(n + " exercices pour " + sp + " (" + SPORTS[sp].join(", ") + ") : règle tes niveaux et tes quantités"); return rendre(); }
   if (t.dataset.cprep != null) { S.lecon.rep = t.value; sauver(); return rendre(); }
 });
-document.addEventListener("input", ev => { const t = ev.target; if (t.dataset.cpech != null) { S.lecon.ech = t.value; sauver(); const w = $("#wod"); if (w) w.innerHTML = tableauWod(S.lecon); } });
+document.addEventListener("input", ev => { if (ev.target.dataset && ev.target.dataset.cpfc != null) { const z = $("#fcZone"); if (z) z.innerHTML = zoneMsg(zoneDeFC(+ev.target.value || 0), S.lecon.theme); return; } const t = ev.target; if (t.dataset.cpech != null) { S.lecon.ech = t.value; sauver(); const w = $("#wod"); if (w) w.innerHTML = tableauWod(S.lecon); } });
 
 /* échelle d'un WOD : « 21-15-9 » → [{n:21},{n:15},{n:9}] ; « x1-x2-x3 » → [{m:1},{m:2},{m:3}] */
 function echelle(l) { const E2 = String((l && l.ech) || "21-15-9").split(/[-\s,;/]+/).map(x => x.trim().toLowerCase()).filter(Boolean).map(x => /^x\d+([.,]\d+)?$/.test(x) ? { m: +x.slice(1).replace(",", ".") } : /^\d+$/.test(x) ? { n: +x } : null).filter(Boolean); return E2.length ? E2 : [{ n: 21 }, { n: 15 }, { n: 9 }]; }
 const echTxt = l => echelle(l).map(v => v.m ? "×" + v.m : v.n).join("-");
 
-window.CTP = { styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
+window.CTP = { styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
 })();
