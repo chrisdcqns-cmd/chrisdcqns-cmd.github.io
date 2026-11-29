@@ -800,7 +800,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-step label{flex:1;min-width:180px;font-weight:700;font-size:17px}
 #chr .ch-step .v{min-width:110px;text-align:center;background:#8FA3C3;color:#14171C;border-radius:4px;padding:8px 6px;font:800 26px ui-monospace,monospace}
 #chr .ch-step button{width:52px;height:48px;border-radius:4px;background:#E5E7EB;color:#14171C;font:800 24px system-ui;border:0;cursor:pointer;box-shadow:0 2px 0 #6B7280}
-#chr .ch-step button.w{width:auto;padding:0 10px;font-size:15px}
+#chr .ch-step .u{min-width:120px;font-size:15px;color:#D8E0EC}#chr .ch-step button.w{width:auto;padding:0 10px;font-size:15px}
 #chr .ch-lv{display:inline-block;min-width:220px;padding:8px 10px;border-radius:4px;color:#14171C;font-weight:700;text-align:center}
 #chr .ch-tg{display:flex;gap:0;margin:6px 0}
 #chr .ch-tg button{height:44px;padding:0 14px;background:#4A6286;color:#DCE4F0;font-weight:700;border:0;cursor:pointer}
@@ -2888,7 +2888,12 @@ $("#sitsBack").addEventListener("click",()=>{if(SITS_BACK==="wait")showWait();el
 
 /* ===== Dispositif du relais (schéma verrouillable) ===== */
 const DISPO_DEF={T:12,zs:20,z10:35,z100:40,ze:45,pmOff:3,pmN:10,pmStep:1,vMin:14,vMax:30,notes:[]};
-function DSP(){if(!DATA.dispo)DATA.dispo=clone(DISPO_DEF);const d=DATA.dispo;for(const k in DISPO_DEF)if(d[k]==null)d[k]=clone(DISPO_DEF[k]);return d}
+/* Dispositif partagé entre tablettes (29/11/2026, demande de l'enseignant : « quand je modifie le dispositif, l'écran du chrono suit ») :
+   la version enregistrée va aussi dans le magasin des paramètres (EPSP.set("dispositif"), synchronisé) ; la plus récente l'emporte. */
+function dspOk(o){return o&&typeof o==="object"&&!Array.isArray(o)&&o.zs>0&&o.zs<o.z10&&o.z10<o.z100&&o.z100<o.ze&&o.T>0&&o.vMin>0&&o.vMax>=o.vMin}
+function DSP(){const sh=EPSP.get("dispositif",null);if(dspOk(sh)&&(!DATA.dispo||(sh.u||0)>(DATA.dispo.u||0)))DATA.dispo=clone(sh);
+  if(!DATA.dispo)DATA.dispo=clone(DISPO_DEF);const d=DATA.dispo;for(const k in DISPO_DEF)if(d[k]==null)d[k]=clone(DISPO_DEF[k]);return d}
+function dspSave(d){d.u=Date.now();DATA.dispo=clone(d);persist();try{EPSP.set("dispositif",clone(d))}catch(e){}try{chDraw()}catch(e){}}
 let DSP_EDIT=null,DISPO_BACK="classes";
 const f1=v=>(Math.round(v*10)/10).toLocaleString("fr-FR"),f2=v=>(Math.round(v*100)/100).toLocaleString("fr-FR");
 function dispoSVG(d){
@@ -2947,7 +2952,7 @@ $("#dispoSave").addEventListener("click",()=>{const d=DSP_EDIT;if(!d)return;
     :!(d.T>0&&d.vMin>0&&d.vMax>=d.vMin&&d.vMax-d.vMin<=40)?"Vérifie la durée et les plots de vitesse.":!(d.pmN>=0&&d.pmN<=30&&d.pmStep>0&&d.pmOff>=0)?"Vérifie les prises de marque.":"";
   if(bad){toast(bad);return}
   d.pmN=Math.round(d.pmN);d.vMin=Math.round(d.vMin);d.vMax=Math.round(d.vMax);d.notes=(d.notes||[]).filter(n=>n.t&&n.t.trim()&&n.m>=0);
-  DATA.dispo=clone(d);DSP_EDIT=null;persist();renderDispo();toast("🔒 Dispositif enregistré et verrouillé")});
+  DSP_EDIT=null;dspSave(d);renderDispo();toast("🔒 Dispositif enregistré et verrouillé")});
 $("#dispoPrint").addEventListener("click",()=>{try{window.print()}catch(e){toast("Impression impossible sur cet appareil")}});
 
 /* ===== Évaluation (enseignant) et auto-évaluation (élève) ===== */
@@ -4785,6 +4790,7 @@ EPSP.p({id:"chr_seuils",sec:"Chrono de relais",label:"Écarts (km/h) des niveaux
 EPSP.p({id:"chr_niveaux",sec:"Chrono de relais",label:"Noms des 4 niveaux de maîtrise",type:"list",fixed:4,def:["Très bonne maîtrise","Bonne maîtrise","Maîtrise fragile","Maîtrise insuffisante"]});
 EPSP.p({id:"chr_zones",sec:"Chrono de relais",label:"Chronométrer l'entrée et la sortie de la zone de transmission (1 = oui, 0 = non)",type:"number",def:1});
 EPSP.p({id:"chr_lieu",sec:"Chrono de relais",label:"Demander où le témoin a été transmis (1 = oui, 0 = non)",type:"number",def:1});
+["dist|Afficher les distances entre les plots","zones|Afficher les zones 1 · 10 · 100","plots|Afficher les plots de vitesse (décompte)","marques|Afficher les plots de prise de marque","anim|Afficher les coureurs animés"].forEach(x=>{const [k,l]=x.split("|");EPSP.p({id:"chr_aff_"+k,sec:"Chrono de relais",label:l+" (1 = oui, 0 = non)",type:"number",def:1})});
 EPSP.p({id:"chr_bips",sec:"Chrono de relais",label:"Bips du départ et de la fin du décompte (1 = oui, 0 = non)",type:"number",def:1});
 const chN=(id,def)=>{const v=parseFloat(String(EPSP.get(id,def)).replace(",","."));return isFinite(v)?v:def};
 const chOn=k=>chN("chr_"+k,1)!==0;
@@ -4830,22 +4836,22 @@ function chRunner(id,shirt,skin,hair,bat){
 function chTrackSVG(){const D=chD(),W=1000,x0=46,x1=954,sx=m=>x0+(x1-x0)*m/D.tot,R=chRes();
   let g=`<defs><linearGradient id="chg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9622E"/><stop offset="1" stop-color="#D43F1C"/></linearGradient></defs><rect width="${W}" height="230" fill="url(#chg)"/>`;
   g+=`<rect x="${sx(D.z1)}" y="0" width="${sx(D.ze)-sx(D.z1)}" height="230" fill="#F3D2BC" opacity=".55"/>`;
-  const zc=["#FAE3B8","#BFE8D8","#C9E3A8"],zb=[D.z1,D.a,D.b,D.ze],lieu=chOn("lieu")&&(CH.st==="done"||CH.st==="plot");
-  for(let i=0;i<3;i++){g+=`<rect data-chz="${i+1}" x="${sx(zb[i])}" y="0" width="${sx(zb[i+1])-sx(zb[i])}" height="230" fill="${zc[i]}" opacity="${CH.lieu&&zK(CH.lieu)===["Zone 1","Zone 10","Zone 100"][i]?.75:lieu?.28:0}"/>`;
+  const zc=["#FAE3B8","#BFE8D8","#C9E3A8"],zb=[D.z1,D.a,D.b,D.ze],lieu=chOn("lieu")&&(CH.st==="done"||CH.st==="plot"),aZ=chOn("aff_zones")||lieu;
+  for(let i=0;i<3&&aZ;i++){g+=`<rect data-chz="${i+1}" x="${sx(zb[i])}" y="0" width="${sx(zb[i+1])-sx(zb[i])}" height="230" fill="${zc[i]}" opacity="${CH.lieu&&zK(CH.lieu)===["Zone 1","Zone 10","Zone 100"][i]?.75:lieu?.28:0}"/>`;
     g+=`<text x="${(sx(zb[i])+sx(zb[i+1]))/2}" y="22" text-anchor="middle" font-size="15" font-weight="800" fill="#7A2E10" opacity=".8">${["1","10","100"][i]}</text>`;
     if(i)g+=`<line x1="${sx(zb[i])}" y1="30" x2="${sx(zb[i])}" y2="230" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>`}
   [74,148].forEach(y=>g+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-width="4" opacity=".9"/>`);
   g+=`<line x1="${sx(D.z1)}" y1="74" x2="${sx(D.ze)}" y2="74" stroke="#BFE6FF" stroke-width="4"/><line x1="${sx(D.z1)}" y1="148" x2="${sx(D.ze)}" y2="148" stroke="#BFE6FF" stroke-width="4"/>`;
   const lab=(a,b,t,c)=>{const xa=sx(a)+22,xb=sx(b)-22,xm=(xa+xb)/2;if(xb-xa<70)return"";return `<g stroke="${c}" stroke-width="3" fill="${c}"><line x1="${xa}" y1="112" x2="${xm-44}" y2="112"/><line x1="${xm+44}" y1="112" x2="${xb}" y2="112"/><path d="M${xa} 112l9 -6v12z M${xb} 112l-9 -6v12z" stroke="none"/></g><text x="${xm}" y="120" text-anchor="middle" font-size="24" font-weight="700" fill="${c}">${esc(chM(b-a))}</text>`};
-  g+=lab(0,D.z1,"","#FFE45C")+lab(D.z1,D.ze,"","#7FF2F0");
-  if(!D.dec)g+=lab(D.ze,D.tot,"","#FFE45C");
-  if(D.dec){const cib=R.cib,tv=cib?Math.round(cib.v):null;
+  if(chOn("aff_dist")){g+=lab(0,D.z1,"","#FFE45C")+lab(D.z1,D.ze,"","#7FF2F0");if(!D.dec)g+=lab(D.ze,D.tot,"","#FFE45C")}
+  if(chOn("aff_marques")){const dd=DSP();for(let i=0;i<dd.pmN;i++){const m=D.z1-dd.pmOff-i*dd.pmStep;if(m<=0)break;const x=sx(m);g+=`<rect x="${x-2}" y="150" width="4" height="14" fill="#BFE6FF"/>`+(i===0||i===dd.pmN-1?`<text x="${x}" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#E3F3FF">${i+1}</text>`:"")}}
+  if(D.dec&&chOn("aff_plots")){const cib=R.cib,tv=cib?Math.round(cib.v):null;
     for(let v=D.vMin;v<=D.vMax;v++){const x=sx(chPlotM(v)),on=CH.plot===v,t=tv===v;
       g+=`<path d="M${x-6} 226l6 -14l6 14z" fill="${on?"#FFF":t?"#FFE08A":"#5B4FC4"}" stroke="#2B1F80" stroke-width="1"/>`;
       if(on||t||v%2===0)g+=`<text x="${x}" y="205" text-anchor="middle" font-size="${on?18:13}" font-weight="800" fill="${on?"#fff":t?"#FFE08A":"#EDE9FF"}">${t&&!on?"🎯":""}${v}</text>`}}
   g+=chCone(sx(0),"y")+chCone(sx(D.z1),"b")+chCone(sx(D.ze),"b")+(D.dec?"":chCone(sx(D.tot),"y"));
   if(D.dec&&CH.plot!=null)g+=chCone(sx(chPlotM(CH.plot)),"y",206);
-  g+=chRunner("chr-ra","#2E6FD6","#8D5A3B","#2A1A10",0)+chRunner("chr-rb","#8E5BD0","#F1C9A2","#E0A847",0);
+  if(chOn("aff_anim"))g+=chRunner("chr-ra","#2E6FD6","#8D5A3B","#2A1A10",0)+chRunner("chr-rb","#8E5BD0","#F1C9A2","#E0A847",0);
   return `<svg viewBox="0 0 ${W} 230" xmlns="http://www.w3.org/2000/svg" font-family="Barlow,system-ui,sans-serif">${g}</svg>`}
 /* position des coureurs (estimation visuelle d'après la vitesse cible ; les temps, eux, viennent des appuis) */
 function chPos(el){const D=chD(),c=chCible(),v=((c&&c.v)||22)/3.6,zOn=chOn("zones"),end=D.dec?(CH.plot!=null?chPlotM(CH.plot):D.T*v):D.tot;
@@ -4867,7 +4873,7 @@ function chPlace(el){const sv=document.querySelector("#chr-track svg");if(!sv)re
   const h=p.bat==="A"?a:b;h.querySelectorAll("g.fA,g.fB").forEach((g,i)=>g.insertAdjacentHTML("beforeend",`<rect class="bat" x="${i?12:15}" y="${i?-41:-56}" width="5" height="16" fill="#3DBB3D" transform="rotate(${i?20:-30} ${i?14:17} ${i?-34:-48})"/>`))}
 /* ---- écran ---- */
 function chHTML(){return `<div class="ch-in">
-  <div class="ch-top"><button class="cb" data-ch="close">↩ Retour</button><h2>Relais Vitesse</h2><button class="cb" data-ch="cfg">⚙ Paramètres</button></div>
+  <div class="ch-top"><button class="cb" data-ch="close">↩ Retour</button><h2>Relais Vitesse</h2><button class="cb" data-ch="cfg" id="chr-cfgb">⚙ Paramètres</button></div>
   <div class="ch-row"><div class="ch-box"><div class="ch-seg" id="chr-mode"><button data-chm="dec">⏳ Décompte <span id="chr-tT"></span></button><button data-chm="cla">⏱ Départ · arrivée</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button class="cb" data-ch="tgt" id="chr-tgtb">🎯 Temps cible</button><button class="cb lt" data-ch="who" id="chr-who">👟 Coureurs</button></div></div><div class="ch-box ch-clock" id="chr-clock">00:00</div><div class="ch-box ch-cmp" id="chr-cmp"></div></div>
   <div class="ch-track" id="chr-track"></div>
   <div class="ch-tab" id="chr-tab"></div>
@@ -4877,6 +4883,7 @@ function chHTML(){return `<div class="ch-in">
   <div class="ch-pan" id="chr-pan"><div class="ch-card" id="chr-card"></div></div></div>`}
 function chDraw(){const el=$("#chr");if(!el||!el.classList.contains("on"))return;const D=chD(),R=chRes();
   el.querySelectorAll("#chr-mode button").forEach(b=>b.classList.toggle("on",b.dataset.chm===CH.mode));
+  {const cb=$("#chr-cfgb");if(cb)cb.style.visibility=teachOn()?"":"hidden";if(CH.pan==="cfg"&&!teachOn())chPanel("")}
   $("#chr-tT").textContent=DSP().T+" s";
   const e1=chEl(CH.r1),e2=chEl(CH.r2);$("#chr-who").textContent=e1&&e2?"👟 "+pnm(e1)+" → "+pnm(e2):"👟 Coureurs";
   $("#chr-tgtb").innerHTML=R.cib?`🎯 ${fmt2(R.cib.v)} km/h`:"🎯 Temps cible";
@@ -4966,12 +4973,20 @@ function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.cla
   if(k==="cfg"){const D=chD(),dd=DSP(),z1=chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs,zt=chN("chr_zt",0)>0?chN("chr_zt",0):dd.ze-dd.zs,z2=chN("chr_z2",0)>0?chN("chr_z2",0):z1;
     const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",","."))),tg=(id,l)=>`<div class="ch-step"><label>${l}</label><div class="ch-tg"><button data-chtg="${id}" data-v="1" class="${chOn(id)?"on":""}">Oui</button><button data-chtg="${id}" data-v="0" class="${chOn(id)?"":"on"}">Non</button></div></div>`;
     const st=(id,l,v)=>`<div class="ch-step"><label>${l}</label><button data-chs="${id}" data-d="-1">−1</button><button data-chs="${id}" data-d="-0.5">−</button><span class="v">${(Math.round(v*10)/10).toLocaleString("fr-FR")}</span><button data-chs="${id}" data-d="0.5">+</button><button data-chs="${id}" data-d="1">+1</button></div>`;
+    const T=dd.T,pm=v=>(Math.round(v*T/3.6*10)/10).toLocaleString("fr-FR"),ds=(k,l,v,st,u)=>`<div class="ch-step"><label>${l}</label><button data-chd="${k}" data-d="${-st*2}">−${(st*2).toLocaleString("fr-FR")}</button><button data-chd="${k}" data-d="${-st}">−</button><span class="v">${v}</span><button data-chd="${k}" data-d="${st}">+</button><button data-chd="${k}" data-d="${st*2}">+${(st*2).toLocaleString("fr-FR")}</button><span class="u">${u||""}</span></div>`;
     c.innerHTML=`<h3>⚙ Paramètres du chrono</h3>
+    <h4>📐 Dispositif (le même que l'écran « Dispositif du relais »)</h4><p>Toute modification ici change le dispositif, et l'inverse ; les autres tablettes la reçoivent.</p>
+    ${ds("T","Durée du décompte (s)",T,1)}${ds("zs","Entrée de la zone de transmission (m)",f1(dd.zs),.5)}${ds("zl","Longueur de la zone de transmission (m)",f1(dd.ze-dd.zs),.5)}
+    ${ds("z1l","Zone 1 point (m)",f1(dd.z10-dd.zs),.5)}${ds("z10l","Zone 10 points (m)",f1(dd.z100-dd.z10),.5,"Zone 100 : "+f1(dd.ze-dd.z100)+" m")}
+    ${ds("vMin","1er plot de vitesse (km/h)",dd.vMin,1,"à "+pm(dd.vMin)+" m")}${ds("vMax","Dernier plot de vitesse (km/h)",dd.vMax,1,"à "+pm(dd.vMax)+" m")}
+    ${ds("pmOff","1re prise de marque : m avant la zone",f1(dd.pmOff),.5)}${ds("pmN","Nombre de prises de marque",dd.pmN,1)}${ds("pmStep","Écart entre prises de marque (m)",f1(dd.pmStep),.5)}
+    <div class="ch-acts" style="justify-content:flex-start"><button class="cb lt" data-ch="dspgo">📐 Ouvrir l'écran Dispositif</button></div>
     <h4>⏱ Départ · arrivée : distances (total ${esc(chM(z1+zt+z2))})</h4>${st("chr_z1","Zone 1 (m)",z1)}${st("chr_zt","Zone de transmission (m)",zt)}${st("chr_z2","Zone 2 (m)",z2)}
     <div class="ch-acts" style="justify-content:flex-start"><button class="cb lt" data-ch="cfgdsp">↺ Reprendre le dispositif (${esc(chM(dd.zs))} · ${esc(chM(dd.ze-dd.zs))})</button></div>
     <p>⏳ Décompte : durée ${dd.T} s, zone de ${esc(chM(dd.zs))} à ${esc(chM(dd.ze))}, plots de ${dd.vMin} à ${dd.vMax} km/h : ceux du 📐 dispositif du relais.</p>
     <h4>Vitesse cible de la transmission</h4><p>Écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission.</p>
     ${[0,1,2,3].map(i=>`<div class="ch-step"><span class="ch-lv" style="background:${CH_COL[i]}">${esc(chLvlN(i))}</span><label style="text-align:center">${i<3?"Écart &lt;":"Écart ≥"}</label>${i<3?`<button data-chsl="${i}" data-d="-0.5">−</button><span class="v">${(S[i]||0).toLocaleString("fr-FR")}</span><button data-chsl="${i}" data-d="0.5">+</button>`:`<span class="v">${(S[2]||0).toLocaleString("fr-FR")}</span>`}<span>km/h</span></div>`).join("")}
+    <h4>Affichage à l'écran</h4>${tg("aff_dist","Distances entre les plots")}${tg("aff_zones","Zones 1 · 10 · 100")}${tg("aff_plots","Plots de vitesse (décompte)")}${tg("aff_marques","Plots de prise de marque")}${tg("aff_anim","Coureurs animés")}
     <h4>Options</h4>${tg("zones","Chronométrer l'entrée et la sortie de zone")}${tg("lieu","Demander où le témoin a été transmis (1 · 10 · 100)")}${tg("bips","Bips et vibrations")}
     <p>Noms des niveaux et proposition de l'outil : ⚙ Réglages → 🎛 Paramètres, section « Chrono de relais ».</p>
     <div class="ch-acts" style="margin-top:10px"><button class="cb ok" data-ch="pan0">✓ Terminé</button></div>`;return}}
@@ -4987,6 +5002,15 @@ async function chClick(e){const t=e.target;
     const base=cur!=null?cur:(chN("chr_z2",0)>0?chN("chr_z2",0):(chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs));EPSP.set(id,Math.max(1,Math.min(200,Math.round((base+ +s.dataset.d)*10)/10)));chPanel("cfg");chDraw();return}
   const sl=t.closest("[data-chsl]");if(sl){const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",",".")));const i=+sl.dataset.chsl;S[i]=Math.max(0,Math.round(((S[i]||0)+ +sl.dataset.d)*10)/10);
     for(let j=1;j<3;j++)if(!(S[j]>S[j-1]))S[j]=S[j-1]+0.5;if(i>0&&S[i]<=S[i-1]){toast("Chaque seuil doit être plus grand que le précédent");return}EPSP.set("chr_seuils",S.map(x=>String(x)));chPanel("cfg");chDraw();return}
+  const dk=t.closest("[data-chd]");if(dk){if(!teachOn())return;const d=clone(DSP()),k=dk.dataset.chd,v=+dk.dataset.d,zl=d.ze-d.zs;
+    if(k==="zs"){const n=Math.max(.5,d.zs+v),dl=n-d.zs;d.zs=n;d.z10+=dl;d.z100+=dl;d.ze+=dl}
+    else if(k==="zl"){const n=zl+v;if(n<3){toast("Zone trop courte");return}const f=n/zl;d.z10=d.zs+(d.z10-d.zs)*f;d.z100=d.zs+(d.z100-d.zs)*f;d.ze=d.zs+n}
+    else if(k==="z1l")d.z10+=v;else if(k==="z10l")d.z100+=v;
+    else if(k==="T")d.T=Math.max(3,Math.min(60,d.T+v));else if(k==="vMin")d.vMin=Math.max(1,d.vMin+v);else if(k==="vMax")d.vMax=d.vMax+v;
+    else if(k==="pmOff")d.pmOff=Math.max(0,d.pmOff+v);else if(k==="pmN")d.pmN=Math.max(0,Math.min(30,d.pmN+v));else if(k==="pmStep")d.pmStep=Math.max(.5,d.pmStep+v);
+    ["zs","z10","z100","ze","pmOff","pmStep"].forEach(x=>d[x]=Math.round(d[x]*10)/10);
+    if(!dspOk(d)||d.vMax-d.vMin>40){toast(d.vMax<d.vMin?"Le dernier plot doit venir après le premier":"Les zones doivent se suivre : Zone 1, Zone 10, puis Zone 100");return}
+    dspSave(d);chPanel("cfg");return}
   const tg=t.closest("[data-chtg]");if(tg){EPSP.set("chr_"+tg.dataset.chtg,+tg.dataset.v);chPanel("cfg");chDraw();return}
   const tt=t.closest("[data-cht]");if(tt){const D=chD();let v=CH.tv||20;if(tt.dataset.cht==="v")v+= +tt.dataset.d;else{let tm=D.tot/(v/3.6)+ +tt.dataset.d;tm=Math.max(1,tm);v=D.tot/tm*3.6}CH.tv=Math.max(5,Math.min(40,Math.round(v*100)/100));chPanel("tgt");return}
   if(t===$("#chr-pan")){chPanel("");return}
@@ -5003,7 +5027,8 @@ async function chClick(e){const t=e.target;
   if(k==="who"){if(CH.st==="run")return;CH.pk={step:1};return chPanel("who")}
   if(k==="wback"){CH.pk={step:1};return chPanel("who")}
   if(k==="wclr"){CH.r1=CH.r2=null;CH.pk=null;chPanel("");chDraw();return}
-  if(k==="cfg"){if(CH.st==="run")return;if(!await requireCode())return;return chPanel("cfg")}
+  if(k==="cfg"){if(CH.st==="run"||!teachOn())return;return chPanel("cfg")}
+  if(k==="dspgo"){chClose();DISPO_BACK=CL()?"home":"classes";go("dispo");return}
   if(k==="cfgdsp"){["chr_z1","chr_zt","chr_z2"].forEach(id=>EPSP.set(id,0));chPanel("cfg");chDraw();return}
   if(k==="pan0"){CH.pk=null;return chPanel("")}}
 /* ouverture : reprend le binôme choisi à l'écran des courses ou de la leçon */
@@ -5016,6 +5041,8 @@ function chOpen(){if(!chOn("on")){toast("Chrono de relais désactivé (⚙ Régl
 function chClose(){if(CH.st==="run"&&!(CH.qa>Date.now())){CH.qa=Date.now()+3000;toast("Course en cours : touche encore « Retour » pour quitter (la course sera annulée)");return}CH.qa=0;cancelAnimationFrame(CH.raf);CH.st="idle";
   const el=$("#chr");if(el)el.classList.remove("on");document.body.classList.remove("chr-on");try{CH.wl&&CH.wl.release()}catch(e){}CH.wl=null}
 window.relaisChrono=chOpen;
+let CH_SIG="";setInterval(()=>{const el=$("#chr");if(!el||!el.classList.contains("on")||CH.st==="run")return;let g="";try{g=JSON.stringify([DSP(),localStorage.getItem("eps.param.v1")&&chD(),["zones","lieu","aff_dist","aff_zones","aff_plots","aff_marques","aff_anim"].map(chOn),EPSP.get("chr_seuils",[]),teachOn()])}catch(e){}
+  if(g!==CH_SIG){const first=!CH_SIG;CH_SIG=g;if(!first){chDraw();if(CH.pan==="cfg")chPanel("cfg")}}},2500);
 document.addEventListener("click",e=>{if(e.target.closest("[data-chrono]"))chOpen()});
 document.addEventListener("keydown",e=>{const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(e.key==="Escape"){if(CH.pan)chPanel("");else chClose()}else if(e.key===" "&&!CH.pan){e.preventDefault();chBig()}});
 document.body.classList.toggle("chr-off",!chOn("on"));
