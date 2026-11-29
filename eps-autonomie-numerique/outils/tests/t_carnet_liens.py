@@ -113,6 +113,13 @@ async def main():
         ok("téléphone : un choix ouvre l'outil et referme le menu", q.url.endswith("#app:referentiel") and not await q.evaluate("document.getElementById('app').classList.contains('nav-open')"), q.url)
         await q.screenshot(path="/tmp/t/tel-suivi.png")
         await m.close()
+        # 📱 téléphone seulement : une tablette en portrait garde le menu de gauche habituel
+        for W in (768, 1180):
+            m = await b.new_context(service_workers="block", viewport={"width": W, "height": 1024}, has_touch=True); await m.add_init_script(INIT)
+            q = await m.new_page(); await q.goto(B + "console/#accueil"); await q.wait_for_timeout(3000)
+            v = await q.evaluate("(function(){var n=document.querySelector('nav'),r=n.getBoundingClientRect();return [getComputedStyle(n).display,getComputedStyle(n).position,Math.round(r.width),Math.round(r.left)]})()")
+            ok("largeur %d : menu de gauche habituel %s" % (W, v), v[0] != "none" and v[1] != "fixed" and v[2] >= 60 and v[3] == 0, v)
+            await q.screenshot(path="/tmp/t/tab-%d.png" % W); await m.close()
         ok("aucune erreur JavaScript", not errs, errs)
         await b.close()
     srv.terminate(); print("%d / %d" % (sum(out), len(out))); sys.exit(0 if all(out) else 1)

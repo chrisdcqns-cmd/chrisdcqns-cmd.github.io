@@ -1,6 +1,9 @@
 /* 🔢 Pavé de code enseignant, UNIQUE pour toutes les applications (accueil, applis, Escalade, Relais, Acrosport, OrienRun…) :
    window.epsPin({title, text, len, min, max, letters, check, noAuto}) → Promise<code|null>. Pas de clavier du système, aucun chiffre affiché.
    len:4 → validé tout seul au 4e chiffre ; avec check sans len, le code est essayé tout seul dès le 4e caractère (mot de passe plus long : « Valider »). */
+/* 📱 iPhone (29/11/2026, demande de l'enseignant, téléphone seulement) : Safari agrandit la page dès qu'on touche un champ écrit en moins de 16 px
+   et ne la rend pas ensuite ; sur téléphone (≤ 600 px, écran tactile), les champs passent à 16 px. Rien ne change sur tablette ni ordinateur. */
+(function () { try { var st = document.createElement("style"); st.id = "eps-tel"; st.textContent = "@media (max-width:600px) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}"; (document.head || document.documentElement).appendChild(st); } catch (e) {} })();
 /* 🗑 confirmation avant une suppression (29/11/2026, demande de l'enseignant : « je veux une confirmation avant de supprimer ») : fenêtre de l'appli,
    pas la boîte du navigateur (absente ou bloquée dans certains cadres et dans l'appli installée) ; rien n'est effacé sans « Supprimer ».
    window.epsConfirm(message, {titre, oui, non}) → Promise<bool>. Échap / « Annuler » / appui à côté = non. */

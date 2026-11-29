@@ -97,7 +97,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;background:#fff;bor
 .req p{margin:0;flex:1;white-space:pre-wrap}
 :focus-visible{outline:3px solid var(--app);outline-offset:2px}
 @media (max-width:1100px){#app.ai-on{grid-template-columns:200px 1fr 360px}#app{grid-template-columns:200px 1fr}}
-@media (max-width:800px){#app,#app.ai-on{grid-template-columns:1fr}nav{display:none}#ai{position:fixed;inset:0;z-index:60}}
+@media (max-width:600px){#app,#app.ai-on{grid-template-columns:1fr}nav{display:none}#ai{position:fixed;inset:0;z-index:60}}
 #app.nav-min{grid-template-columns:64px 1fr}#app.nav-min.ai-on{grid-template-columns:64px 1fr 420px}
 #app.nav-min .brand>span:last-child,#app.nav-min nav .grp,#app.nav-min nav .foot,#app.nav-min nav .lb{display:none}
 #app.nav-min .brand{justify-content:center;padding:14px 0 12px}#app.nav-min nav button.it{justify-content:center;padding:9px 0}
@@ -110,9 +110,10 @@ nav .sep{display:none}nav .ab{display:none}#app.nav-min nav .ab{display:block;fo
 #app.nav-min nav:hover .lb,#app.nav-min nav:hover .grp,#app.nav-min nav:hover .brand>span:last-child{white-space:nowrap}}
 #navT{width:40px;padding:0;font-size:18px}
 .top{flex:none}#navBk{display:none}
-/* 📱 téléphone (29/11/2026, demande de l'enseignant : la console accessible sur téléphone) : menu en tiroir ouvert par ☰ (fond sombre, un appui dehors
+/* 📱 téléphone SEULEMENT (≤ 600 px ; 29/11/2026, demande de l'enseignant : « quand c'est ouvert sur téléphone uniquement, je veux garder la
+   configuration habituelle » : ordinateur et tablette, même en portrait, gardent le menu de gauche habituel) : menu en tiroir ouvert par ☰ (fond sombre, un appui dehors
    le referme, il se ferme au choix d'une entrée), barre du haut sur deux lignes (☰ titre 🤖, puis les boutons communs qui défilent), hauteur réelle de l'écran */
-@media (max-width:800px){
+@media (max-width:600px){
 #app,#app.ai-on,#app.nav-min,#app.nav-min.ai-on{grid-template-columns:1fr;height:100vh;height:100dvh}
 #app.nav-open nav{display:flex;position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:80;box-shadow:8px 0 30px rgba(0,0,0,.45)}
 #app.nav-open #navBk{display:block;position:fixed;inset:0;z-index:79;background:rgba(20,23,28,.5)}
@@ -131,7 +132,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
 .cu{background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:6px 12px;margin:0 0 10px}.cu .r{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #F0ECE3}.cu .r:first-child{border-top:0}.cu .r span{flex:1}.cu .r input[type=checkbox]{width:20px;height:20px;accent-color:var(--app)}
 .cu .mv{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--ln);background:#fff;cursor:pointer}.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ln);cursor:pointer}.sw.on{box-shadow:0 0 0 3px var(--tx)}
 .fav{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:0 0 14px}.fav button{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--ln);border-left:5px solid var(--c,var(--app));border-radius:12px;padding:12px;font:800 15px system-ui;cursor:pointer;text-align:left;color:var(--tx)}.fav button:hover{background:#FBFAF7}
-@media (max-width:800px){.pg{padding:12px 12px 30px}.top h1{font-size:16px}.top .tb{padding:0 8px}.cards{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr}}
+@media (max-width:600px){.pg{padding:12px 12px 30px}.top h1{font-size:16px}.top .tb{padding:0 8px}.cards{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr}}
 #lock{position:fixed;inset:0;background:#14171C;display:grid;place-items:center;z-index:100;color:#fff;text-align:center}
 #lock .ic{width:64px;height:64px;border-radius:16px;background:var(--app);display:grid;place-items:center;margin:0 auto 14px}
 </style>
@@ -199,7 +200,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   function navMin(on) { $("#app").classList.toggle("nav-min", on); $("#navT").setAttribute("aria-label", on ? "Déplier le menu" : "Replier le menu"); $("#navT").setAttribute("aria-expanded", String(!on)); try { localStorage.setItem("eps.console.navmin", on ? "1" : ""); } catch (e) {} }
   navMin(!!localStorage.getItem("eps.console.navmin"));
   /* téléphone : ☰ ouvre / ferme le tiroir (le repli en icônes ne sert qu'à l'ordinateur) */
-  function mob() { try { return matchMedia("(max-width:800px)").matches; } catch (e) { return false; } }
+  function mob() { try { return matchMedia("(max-width:600px)").matches; } catch (e) { return false; } }
   function navOpen(on) { $("#app").classList.toggle("nav-open", !!on); $("#navT").setAttribute("aria-expanded", String(!!on)); }
   window.epsConsoleNav = navOpen;
   $("#navT").onclick = function () { if (mob()) { navOpen(!$("#app").classList.contains("nav-open")); return; } navMin(!$("#app").classList.contains("nav-min")); };
@@ -299,7 +300,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
         if (x) x.remove(); x = null;
         if (S && S.parentNode) {
           if (!d.getElementById("epsc-css")) { var st = d.createElement("style"); st.id = "epsc-css";
-            st.textContent = "@media (max-width:800px){#epsc-x [data-c=tab],#epsc-x [data-c=rl]{display:none!important}}#epsc-x{display:inline-flex;gap:6px;align-items:center;flex:none}#epsc-x button{height:40px;min-width:38px;padding:0 8px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#D5D8DE;font:700 15px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}#epsc-x button.on{background:#4F46E5;border-color:#4F46E5;color:#fff}#epsc-x.cl button{border-color:#D8D3C7;color:#14171C}#epsc-x i{font-style:normal}@media print{#epsc-x{display:none}}";
+            st.textContent = "@media (max-width:600px){#epsc-x [data-c=tab],#epsc-x [data-c=rl]{display:none!important}}#epsc-x{display:inline-flex;gap:6px;align-items:center;flex:none}#epsc-x button{height:40px;min-width:38px;padding:0 8px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#D5D8DE;font:700 15px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}#epsc-x button.on{background:#4F46E5;border-color:#4F46E5;color:#fff}#epsc-x.cl button{border-color:#D8D3C7;color:#14171C}#epsc-x i{font-style:normal}@media print{#epsc-x{display:none}}";
             d.head.appendChild(st); }
           x = d.createElement("span"); x.id = "epsc-x"; x.setAttribute("data-eps-a11y-h", "0");
           x.innerHTML = '<button type="button" data-c="nav" title="Menu de la console" aria-label="Menu de la console">☰</button><button type="button" data-c="tab" title="Ouvrir l\'appli dans un onglet" aria-label="Ouvrir dans un onglet">↗</button><button type="button" data-c="rl" title="Recharger l\'appli" aria-label="Recharger l\'appli">↻</button><button type="button" data-c="ai" title="Assistant Claude" aria-label="Assistant Claude">🤖</button>';
