@@ -2401,6 +2401,13 @@ const ncfg = () => { const g = { ...NOTE_DEF, ...(C.ncfg || {}) }, n = Math.max(
 const ptsCfg = (g, un) => { g = g || ncfg(); const n = Math.max(1, C.parcours.length), full = Math.max(1, +g.ppp || 15) * n, max = un ? full / n : full,
   auto = [0.25, 0.5, 0.75].map(f => Math.ceil(full * f)), ps = Array.isArray(g.ps) && g.ps.length === 3 && g.ps.every(x => +x > 0) ? g.ps.map(Number) : null, sF = ps || auto, k = max / full;
   return { full, max, auto, sFull: sF, s: sF.map(x => Math.round(x * k * 100) / 100), a: !ps, on: g.e1 !== "projet" }; };
+/* ⚖ Points des AFL réglables (30/11/2026, demande de l'enseignant : « modifier la répartition dans mes AFL ») : C.ncfg.pa = points des
+   éléments 1 et 2 de l'AFL1 (6 + 6 par défaut ; ex. Bac pro 7 + 5), C.ncfg.pq = AFL2 + AFL3 (8) ; total toujours 20 (contrôlé dans 📝 Grille).
+   Bandes des degrés de l'AFL1 et barème des AFL2 / AFL3 (répartitions 4-4, 6-2, 2-6 du protocole) mis à l'échelle. */
+const PTS = () => { const g = C.ncfg || {}, pa = Array.isArray(g.pa) && g.pa.length === 2 && g.pa.every(x => +x > 0) ? g.pa.map(Number) : [6, 6], pq = +g.pq > 0 ? +g.pq : 8; return { pa, pq, a1: pa[0] + pa[1], tot: pa[0] + pa[1] + pq, def: pa[0] === 6 && pa[1] === 6 && pq === 8 }; };
+const deg1 = (k, d) => { const f = PTS().pa[k] / 6; return [Math.round(DEG1[d][0] * f * 4) / 4, Math.round(DEG1[d][1] * f * 4) / 4]; };
+const barP = (m, d) => Math.round(BAREME[m][d] * PTS().pq / 8 * 4) / 4, partMax = m => Math.round(m * PTS().pq / 8 * 4) / 4;
+const repLbl = r => PTS().pq === 8 || !/^\d-\d$/.test(r) ? r : r.split("-").map(x => fr(partMax(+x))).join("-"), repTxt = t => String(t == null ? "" : t).replace(/\d-\d/, m => repLbl(m));
 const ptsBand = (pc, d, pts) => { const lo = [0, ...pc.s][d], hi = [...pc.s, pc.max][d]; return hi > lo ? Math.max(0, Math.min(1, (pts - lo) / (hi - lo))) : 1; };
 const inCarte = (r, fn) => { const kc = CTXC, cc = carteOf(r); if (cc) CTXC = cc; try { return fn(); } finally { CTXC = kc; } };
 const repOf = id => (C.repart || {})[id] || C.repDef || "4-4";
@@ -2432,8 +2439,8 @@ function noteProp(x, dk, rpf) {
   let d3 = v.nbPlan && v.nb < v.nbPlan / 2 ? 0 : (v.modif || v.oublis) ? 1 : v.nb >= v.att ? (plus ? 3 : 2) : 1;
   let d4 = !v.ind ? 2 : v.indMiss ? 1 : v.colOk ? 3 : 2;
   const auto = [d1, d2, d3, d4]; [d1, d2, d3, d4] = auto.map((d, i) => dk && dk[i] != null ? +dk[i] : d);
-  const pos = (d, rt) => q25(DEG1[d][0] + (DEG1[d][1] - DEG1[d][0]) * rt), r1 = mp ? ptsBand(PC, d1, v.pts) : ratio;
-  const a1 = pos(d1, r1), a2 = pos(d2, ratio), a3 = BAREME[rp[0]][d3], a4 = BAREME[rp[1]][d4];
+  const pos = (k, d, rt) => { const b = deg1(k, d); return q25(b[0] + (b[1] - b[0]) * rt); }, r1 = mp ? ptsBand(PC, d1, v.pts) : ratio;
+  const a1 = pos(0, d1, r1), a2 = pos(1, d2, ratio), a3 = barP(rp[0], d3), a4 = barP(rp[1], d4);
   return { v, d: [d1, d2, d3, d4], auto, a: [a1, a2, a3, a4], rep: rp.join("-"), ratio, ratios: [r1, ratio], tot: q25(a1 + a2 + a3 + a4),
     why: [mp ? `${v.pts} point(s) rapporté(s) sur ${fr(PC.max)} possibles${v.un ? " (noté sur 1 parcours)" : ""}` : `${v.pts} pts réalisés / ${v.ann} annoncés${v.modif ? ", " + v.modif + " poste(s) abandonné(s)" : ""}`, `${v.over ? "hors temps" : "dans les temps" + (v.avance > 0 ? " (" + v.avance + " min d'avance)" : "")}, ${v.oublis} balise(s) du projet manquée(s), ${nivLbl(v.lo)} ${v.nl} / ${nivLbl(v.hi)} ${v.nh}`, `${v.nb} balises ramenées / ${v.att} attendues${v.un ? " (noté sur 1 parcours)" : ""}${v.bonus ? ", " + v.bonus + " bonus" : ""}`, v.ind ? `individuel : ${v.indMiss ? v.indMiss + " balise(s) manquée(s)" : "complet"}${v.colOk != null ? ", collectif " + (v.colOk ? "complet" : "incomplet") : ""}` : "pas de parcours individuel"] };
 }
@@ -2453,15 +2460,15 @@ function profNote(box) {
     const NT = LS.get(NK(), {}), L = noteList(f, all), nbP = C.parcours.length;
     box.innerHTML = `${profs.length ? `<div class="tabs2">${profs.map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)} (${noteList(p, all).length})</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous (${noteList("", all).length})</button></div>` : ""}
      <div class="card"><h2 style="margin-top:0">🎓 Proposition de note · ${esc(C.ev ? C.ev.nom : "évaluation en cours")}${f ? " · " + esc(f) : ""}</h2>
-      <p class="small muted" style="margin-top:0">D'après le protocole CCF de course d'orientation (AFL1 : 2 × 6 pts ; AFL2 + AFL3 : 8 pts selon la répartition de l'élève). <b>1.</b> Règle le nombre de balises attendues et le sexe des élèves. <b>2.</b> Corrige si besoin le projet et les balises de chaque élève (✏️). <b>3.</b> Génère les notes, puis ajuste-les.</p>
+      <p class="small muted" style="margin-top:0">D'après le protocole CCF de course d'orientation (AFL1 : ${fr(PTS().pa[0])} + ${fr(PTS().pa[1])} pts ; AFL2 + AFL3 : ${fr(PTS().pq)} pts selon la répartition de l'élève${PTS().def ? "" : ", points modifiés par toi"}). <b>1.</b> Règle le nombre de balises attendues et le sexe des élèves. <b>2.</b> Corrige si besoin le projet et les balises de chaque élève (✏️). <b>3.</b> Génère les notes, puis ajuste-les.</p>
       <div class="row small" style="gap:10px">Balises attendues : filles <input class="inp" type="number" min="1" id="nF" value="${g.attF}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG" value="${g.attG}" style="width:70px;padding:6px"> <span class="muted">(CCF : 16 / 18)</span> · « en avance » à partir de <input class="inp" type="number" min="0" id="nA" value="${g.avance}" style="width:60px;padding:6px"> min ${g.attF !== 16 || g.attG !== 18 ? '<button class="btn sm gh" id="nCcf">↺ Valeurs du CCF</button>' : ""}</div>
       ${nbP > 1 ? `<div class="row small" style="gap:10px;margin-top:6px">📍 Élève noté sur 1 parcours : filles <input class="inp" type="number" min="1" id="nF1" value="${g.attF1}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG1" value="${g.attG1}" style="width:70px;padding:6px"> <span class="muted">${g.a1 ? "(proposé : attendues ÷ " + nbP + " parcours)" : ""}</span></div>` : ""}
-      <div class="row" style="margin-top:10px"><button class="btn or" id="nGen">🧮 Générer les notes</button>${Object.values(NT).filter(o => o.pend).length ? `<button class="btn or" id="nRpz">🔄 Repositionner (${Object.values(NT).filter(o => o.pend).length})</button>` : ""}<button class="btn gh" id="nGe" title="Textes des degrés et niveaux des balises">📝 Grille d'évaluation</button><button class="btn vi" id="nExp">📤 Exporter (PDF · Excel)</button>${pnClasses().map(c => `<button class="btn sm gh" data-pn="${esc(c)}">📋 Pronote${pnClasses().length > 1 ? " " + esc(c) : ""}</button>`).join("")}<span class="small muted grow" style="text-align:right">${L.length} élève(s) avec au moins un parcours terminé${C.niv ? "" : " · sans niveaux de balises : 1 balise = 1 point"}</span></div></div>
-     <div class="card" style="overflow:auto"><table class="t small"><thead><tr><th>Élève</th><th>Sexe</th><th>Répart.<br><select class="inp" id="nRpAll" title="La même répartition pour tous les élèves affichés" style="width:auto;padding:3px 4px;margin-top:3px;font-size:.78rem"><option value="">Pour tous…</option>${["max", ...REPS].map(o => `<option value="${o}">${REPL[o]}</option>`).join("")}</select></th><th>Balises<br>ramenées / attendues</th><th>${ptsCfg(g).on ? "Points<br>rapportés / possibles" : "Points<br>réalisés / annoncés"}</th><th>Temps</th><th></th><th>Proposition</th><th>Note retenue</th></tr></thead><tbody>
+      <div class="row" style="margin-top:10px"><button class="btn or" id="nGen">🧮 Générer les notes</button>${Object.values(NT).filter(o => o.pend).length ? `<button class="btn or" id="nRpz">🔄 Repositionner (${Object.values(NT).filter(o => o.pend).length})</button>` : ""}<button class="btn gh" id="nPa" title="Points de chaque AFL et répartition AFL2 / AFL3 de tous les élèves">⚖ Points et répartition des AFL</button><button class="btn gh" id="nGe" title="Textes des degrés et niveaux des balises">📝 Grille d'évaluation</button><button class="btn vi" id="nExp">📤 Exporter (PDF · Excel)</button>${pnClasses().map(c => `<button class="btn sm gh" data-pn="${esc(c)}">📋 Pronote${pnClasses().length > 1 ? " " + esc(c) : ""}</button>`).join("")}<span class="small muted grow" style="text-align:right">${L.length} élève(s) avec au moins un parcours terminé${C.niv ? "" : " · sans niveaux de balises : 1 balise = 1 point"}</span></div></div>
+     <div class="card" style="overflow:auto"><table class="t small"><thead><tr><th>Élève</th><th>Sexe</th><th>Répartition<br>AFL2 / AFL3<br><select class="inp" id="nRpAll" title="La même répartition pour tous les élèves affichés" style="width:auto;padding:3px 4px;margin-top:3px;font-size:.78rem"><option value="">Pour tous…</option>${["max", ...REPS].map(o => `<option value="${o}">${repLbl(REPL[o])}</option>`).join("")}</select></th><th>Balises<br>ramenées / attendues</th><th>${ptsCfg(g).on ? "Points<br>rapportés / possibles" : "Points<br>réalisés / annoncés"}</th><th>Temps</th><th></th><th>Proposition</th><th>Note retenue</th></tr></thead><tbody>
       ${L.map(x => { const id = x.me.id, v = noteData(x), sx = (C.sexe || {})[id] || "", rp = repOf(id), nt = NT[id];
         return `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom)}<br><small class="muted">${esc(x.me.classe)}${!f && profs.length > 1 ? " · " + esc(x.me.prof) : ""}</small></td>
          <td><button class="btn sm ${sx === "F" ? "or" : "gh"}" data-sx="F" data-id="${esc(id)}">F</button><button class="btn sm ${sx === "G" ? "or" : "gh"}" data-sx="G" data-id="${esc(id)}">G</button>${sx ? "" : '<br><small style="color:var(--ko)">à préciser</small>'}</td>
-         <td><select class="inp" data-rp="${esc(id)}" style="width:auto;padding:4px">${Object.keys(REPL).map(o => `<option value="${o}" ${o === rp ? "selected" : ""}>${REPL[o]}</option>`).join("")}</select>${rp === "max" && nt && nt.rep ? `<br><small class="muted">→ ${esc(nt.rep)}</small>` : ""}</td>
+         <td><select class="inp" data-rp="${esc(id)}" style="width:auto;padding:4px">${Object.keys(REPL).map(o => `<option value="${o}" ${o === rp ? "selected" : ""}>${repLbl(REPL[o])}</option>`).join("")}</select>${rp === "max" && nt && nt.rep ? `<br><small class="muted">→ ${esc(repLbl(nt.rep))}</small>` : ""}</td>
          <td><b style="color:${v && v.nb >= v.att ? "var(--ok)" : "var(--ko)"}">${v ? v.nb : "—"}</b> / ${v ? v.att : "—"}<br><small class="muted">projet : ${v ? v.nbPlan : "—"}</small>${v && nbP > 1 && v.R.length < nbP ? `<br><small style="color:var(--or);font-weight:800">${v.R.length} parcours sur ${nbP}</small>${v.R.length === 1 ? `<br><button class="btn sm ${v.un ? "or" : "gh"}" data-un="${esc(id)}" title="Balises attendues d'un seul parcours">${v.un ? "📍 Noté sur 1 parcours ✓" : "📍 Noter sur 1 parcours"}</button>` : ""}` : ""}</td>
          <td>${v ? (ptsCfg(g).on ? `<b>${v.pts}</b> / ${fr(v.pmax)}` : `${v.pts} / ${v.ann}`) : "—"}</td><td>${v ? `<button class="btn sm gh" data-cr="${esc(id)}" title="Corriger le temps (dans / hors temps)" style="${v.over ? "color:var(--ko)" : ""}">${v.over ? "hors temps" : "dans les temps"}${v.tfix ? " ✓" : ""}</button>` : "—"}</td>
          <td><button class="btn sm gh" data-cr="${esc(id)}">✏️ Corriger${v && v.corr ? " ✓" : ""}</button></td>
@@ -2473,12 +2480,12 @@ function profNote(box) {
     const num = (id, d) => { const k = parseFloat(String($("#" + id).value).replace(",", ".")); return k >= 0 ? Math.round(k) : d; };
     ["nF", "nG", "nA"].forEach(i => $("#" + i).onchange = () => { C.ncfg = { ...(C.ncfg || {}), attF: num("nF", 16) || 16, attG: num("nG", 18) || 18, avance: num("nA", 0) }; ch(); draw(); });
     ["nF1", "nG1"].forEach(i => $("#" + i) && ($("#" + i).onchange = () => { C.ncfg = { ...(C.ncfg || {}), attF1: num("nF1", null) || null, attG1: num("nG1", null) || null }; ch(); draw(); }));
-    $("#nCcf") && ($("#nCcf").onclick = () => { const o = C.ncfg || {}, keep = {}; ["nh", "nl", "gt", "attF1", "attG1", "e1", "ppp", "ps", "a2"].forEach(k => { if (k in o) keep[k] = o[k]; }); C.ncfg = { ...NOTE_DEF, ...keep }; ch(); draw(); });
+    $("#nCcf") && ($("#nCcf").onclick = () => { const o = C.ncfg || {}, keep = {}; ["nh", "nl", "gt", "attF1", "attG1", "e1", "ppp", "ps", "a2", "pa", "pq"].forEach(k => { if (k in o) keep[k] = o[k]; }); C.ncfg = { ...NOTE_DEF, ...keep }; ch(); draw(); });
     $$("[data-pf]", box).forEach(b => b.onclick = () => { LS.set("pf", b.dataset.pf); draw(); });
     $$("[data-sx]", box).forEach(b => b.onclick = () => { const id = b.dataset.id, v = b.dataset.sx; C.sexe = { ...(C.sexe || {}), [id]: v }; ch(); draw(); });
     $$("[data-rp]", box).forEach(x => x.onchange = () => { C.repart = { ...(C.repart || {}), [x.dataset.rp]: x.value }; ch(); renote(L, [x.dataset.rp]); draw(); });
     /* « Pour tous… » : la même répartition (✨ meilleure note…) pour tous les élèves affichés (demande de l'enseignant, 27/11/2026) */
-    $("#nRpAll").onchange = e => { const v = e.target.value; if (!v || !L.length) return; C.repart = { ...(C.repart || {}) }; L.forEach(x => { C.repart[x.me.id] = v; }); if (!f) C.repDef = v; ch(); const n = renote(L, L.map(x => x.me.id)); draw(); flash(`${REPL[v]} pour ${L.length} élève(s)${n ? " · " + n + " note(s) recalculée(s)" : ""}`); };
+    $("#nRpAll").onchange = e => { const v = e.target.value; if (!v || !L.length) return; C.repart = { ...(C.repart || {}) }; L.forEach(x => { C.repart[x.me.id] = v; }); if (!f) C.repDef = v; ch(); const n = renote(L, L.map(x => x.me.id)); draw(); flash(`${repLbl(REPL[v])} pour ${L.length} élève(s)${n ? " · " + n + " note(s) recalculée(s)" : ""}`); };
     $$("[data-un]", box).forEach(b => b.onclick = () => { const id = b.dataset.un; C.un = { ...(C.un || {}) }; if (C.un[id]) delete C.un[id]; else C.un[id] = 1; ch(); renote(L, [id]); draw(); flash(C.un[id] ? "📍 Noté sur 1 parcours" : "📍 Noté sur tous les parcours"); });
     $$("[data-nt]", box).forEach(x => x.onchange = () => { const N = LS.get(NK(), {}), o = N[x.dataset.nt]; if (!o) return; const k = parseFloat(String(x.value).replace(",", ".")); if (!(k >= 0)) { x.value = o.note; return; } o.note = Math.max(0, Math.min(20, q25(k))); o.man = o.note !== o.prop; LS.set(NK(), N); draw(); });
     $$("[data-dg]", box).forEach(x => x.onchange = () => { const N = LS.get(NK(), {}), o = N[x.dataset.dg], i = +x.dataset.i; if (!o) return; o.d[i] = +x.value; o.dm = o.dm || [0, 0, 0, 0].map(() => false); o.dm[i] = true; o.pend = 1; LS.set(NK(), N); draw(); });
@@ -2491,12 +2498,13 @@ function profNote(box) {
     $("#nGen").onclick = async () => { const miss = L.filter(x => !(C.sexe || {})[x.me.id]).length; if (miss && !(await ask("Sexe non précisé", `${miss} élève(s) sans sexe : le nombre de balises attendues des garçons (${ncfg().attG}) leur est appliqué.`, "Générer quand même", "or"))) return;
       const N = LS.get(NK(), {}); let n = 0; L.forEach(x => { if (noteSet(N, x)) n++; }); LS.set(NK(), N); draw(); flash(`🧮 ${n} note(s) proposée(s)`); };
     $("#nExp").onclick = () => noteExport(f);
+    $("#nPa").onclick = () => gridEdit(chg => { if (chg) { const n = renote(L, L.map(x => x.me.id)); if (n) flash("⚖ Points enregistrés · " + n + " note(s) recalculée(s)"); } draw(); }, "pa");
     $("#nGe").onclick = () => gridEdit(chg => { if (chg) { const n = renote(L, L.map(x => x.me.id)); if (n) flash("📝 Grille enregistrée · " + n + " note(s) recalculée(s)"); } draw(); });
     /* 📋 Pronote (fenêtre commune EPSR.pronote d'eps-home.js) : un bouton par classe ; note retenue /20 + points par AFL ;
        absents et dispensés codés A / D, élève sans note : N. */
     $$("[data-pn]", box).forEach(b => b.onclick = () => { if (!(window.EPSR && EPSR.pronote)) { flash("Export Pronote indisponible : recharge la page."); return; }
       const cl = b.dataset.pn, N = LS.get(NK(), {}), R = all.filter(x => x.me.classe === cl && (!f || x.me.prof === f));
-      EPSR.pronote({ app: "CO – Évaluation", classe: cl, titre: C.ev ? C.ev.nom : "", color: "#14213D", cols: [{ t: "Note /20" }, { t: "Note proposée /20" }].concat(NAFL.map((l, i) => ({ t: l + (i < 2 ? " /6" : "") }))),
+      EPSR.pronote({ app: "CO – Évaluation", classe: cl, titre: C.ev ? C.ev.nom : "", color: "#14213D", cols: [{ t: "Note /20" }, { t: "Note proposée /20" }].concat(NAFL.map((l, i) => ({ t: l + (i < 2 ? " /" + fr(PTS().pa[i]) : "") }))),
         rows: R.map(x => { const o = N[x.me.id]; return { nom: x.me.nom, prenom: x.me.prenom || "", st: x.abs ? String(x.st || "abs") : "", v: o && !x.abs ? [o.note, o.prop].concat(NAFL.map((l, i) => o.a[i])) : [null, null, null, null, null, null] }; }) }); });
   };
   draw();
@@ -2535,14 +2543,24 @@ const gridRaw = k => { const o = (((C.ncfg || {}).gt) || {})[k] || {}, A = afld(
 const gridFill = (x, g) => { g = g || ncfg(); const n = nivPair(g), pc = ptsCfg(g); return String(x).replace(/\{haut\}/g, nivLbl(n.hi)).replace(/\{bas\}/g, nivLbl(n.lo)).replace(/\{avance\}/g, g.avance + " min")
   .replace(/\{max\}/g, fr(pc.full)).replace(/\{p2\}/g, fr(pc.sFull[0])).replace(/\{p3\}/g, fr(pc.sFull[1])).replace(/\{p4\}/g, fr(pc.sFull[2])); };
 const gridTxt = k => { const g = ncfg(), r = gridRaw(k); return { t: gridFill(r.t, g), s: gridFill(r.s, g), d: r.d.map(x => gridFill(x, g)) }; };
-function gridEdit(after) {
-  const g0 = ncfg(), N0 = nivPair(g0), gt = JSON.parse(JSON.stringify(g0.gt || {}));
+function gridEdit(after, focus) {
+  const g0 = ncfg(), N0 = nivPair(g0), gt = JSON.parse(JSON.stringify(g0.gt || {})), P0 = PTS();
+  let pa = P0.pa.slice(), pq = P0.pq, rpd = C.repDef || "4-4", first = true;
   let nh = +g0.nh || 0, nl = g0.nl === 0 || +g0.nl > 0 ? +g0.nl : "", e1 = g0.e1 === "projet" ? "projet" : "pts", ppp = +g0.ppp || 15, ps = Array.isArray(g0.ps) ? g0.ps.slice() : null, a2 = A2L[g0.a2] ? g0.a2 : "";
   const gx = () => ({ ...g0, nh, nl, e1, ppp, ps, a2 }), a2e = () => a2Of(gx());
   const m = modal(""), box = m.firstElementChild; m.classList.add("big"); m.onclick = null;
   const opt = (v, cur, l) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${l}</option>`;
   const draw = () => { const n = nivPair({ ...g0, nh, nl }), u = n.u, pc = ptsCfg(gx());
     box.innerHTML = `<div class="row" style="margin-bottom:8px"><h2 style="margin:0" class="grow">📝 Grille d'évaluation</h2><button class="btn sm gh" id="geX">✕ Fermer</button></div>
+     <div class="card" id="gePa" style="margin:0 0 10px;padding:12px;border:2px solid var(--or)"><b>⚖ Points des AFL</b> <small class="muted">(total sur 20)</small>
+      <div class="row small" style="gap:10px;margin-top:8px">AFL1 élément 1 (projet / points) <input class="inp" type="number" min="0.5" step="0.5" data-pa="0" value="${pa[0]}" style="width:70px;padding:6px"> pts
+       · AFL1 élément 2 (déplacement) <input class="inp" type="number" min="0.5" step="0.5" data-pa="1" value="${pa[1]}" style="width:70px;padding:6px"> pts
+       · AFL2 + AFL3 <input class="inp" type="number" min="1" step="1" id="gePq" value="${pq}" style="width:70px;padding:6px"> pts
+       → <b style="color:${pa[0] + pa[1] + pq === 20 ? "var(--ok)" : "var(--ko)"}">${fr(pa[0] + pa[1] + pq)} / 20</b></div>
+      <div class="row small" style="gap:8px;margin-top:8px"><span class="muted">Modèles :</span><button class="btn sm ${pa[0] === 6 && pa[1] === 6 && pq === 8 ? "vi" : "gh"}" data-pz="6,6,8">Bac général · 6 + 6 · 8</button><button class="btn sm ${pa[0] === 7 && pa[1] === 5 && pq === 8 ? "vi" : "gh"}" data-pz="7,5,8">Bac pro · 7 + 5 · 8</button></div>
+      <div class="row small" style="gap:8px;margin-top:10px"><b>Répartition AFL2 / AFL3</b> <span class="muted">(choisie par l'élève)</span>${REPS.map(r => `<span class="chip">${r.split("-").map(x => fr(+x * pq / 8)).join(" – ")}</span>`).join("")}</div>
+      <div class="row small" style="gap:8px;margin-top:6px">Répartition par défaut (élèves sans choix) <select class="inp" id="geRd" style="width:auto;padding:6px">${["max", ...REPS].map(o => opt(o, rpd, o === "max" ? "✨ Meilleure note" : o.split("-").map(x => fr(+x * pq / 8)).join("-"))).join("")}</select>
+       <span class="muted">Le choix de chaque élève se fait dans la colonne « Répartition » de l'onglet 🎓 Note, ou dans 🔍 son évaluation en grand</span></div></div>
      <div class="card" style="margin:0 0 10px;padding:12px"><b>AFL1 · élément 1</b> <select class="inp" id="geE" style="width:auto;padding:6px;margin-left:6px">${opt("pts", e1, "🎯 Points rapportés par les balises")}${opt("projet", e1, "Projet : points réalisés comparés aux annoncés")}</select>
       ${e1 === "pts" ? `<div class="row small" style="gap:10px;margin-top:8px">Points possibles par parcours <input class="inp" type="number" min="1" id="gePp" value="${ppp}" style="width:70px;padding:6px"> <span class="muted">× ${C.parcours.length} parcours = <b>${fr(pc.full)} points</b></span></div>
        <div class="row small" style="gap:10px;margin-top:6px">Degré 2 à partir de <input class="inp" type="number" min="0" step="0.5" data-ps="0" value="${pc.sFull[0]}" style="width:70px;padding:6px"> pts · degré 3 à partir de <input class="inp" type="number" min="0" step="0.5" data-ps="1" value="${pc.sFull[1]}" style="width:70px;padding:6px"> pts · degré 4 à partir de <input class="inp" type="number" min="0" step="0.5" data-ps="2" value="${pc.sFull[2]}" style="width:70px;padding:6px"> pts
@@ -2562,6 +2580,11 @@ function gridEdit(after) {
      <p class="small muted">Repères remplacés automatiquement : <b>{haut}</b>, <b>{bas}</b> (niveaux ci-dessus) et <b>{avance}</b> (avance demandée, onglet Note). Les textes sont ceux de l'évaluation en grand, des fiches élèves et des exports ; le calcul des degrés proposés suit les règles du protocole, avec les niveaux choisis ici.</p>
      <div class="row"><button class="btn gh" id="geZ">↺ Tout remettre d'origine</button><span class="grow"></span><button class="btn or" id="geOk">✓ Enregistrer</button></div>`;
     $("#geX", m).onclick = () => m.remove();
+    $$("[data-pa]", m).forEach(x => x.onchange = () => { const k = parseFloat(String(x.value).replace(",", ".")); if (k > 0) pa[+x.dataset.pa] = Math.round(k * 4) / 4; read(); draw(); });
+    $("#gePq", m).onchange = e => { const k = parseFloat(String(e.target.value).replace(",", ".")); if (k > 0) pq = Math.round(k * 4) / 4; read(); draw(); };
+    $$("[data-pz]", m).forEach(b => b.onclick = () => { const z = b.dataset.pz.split(",").map(Number); pa = [z[0], z[1]]; pq = z[2]; read(); draw(); });
+    $("#geRd", m).onchange = e => { rpd = e.target.value; };
+    if (first && focus === "pa") { first = false; setTimeout(() => { const c = $("#gePa", m); c && c.scrollIntoView({ block: "start" }); }, 30); } first = false;
     $("#geH", m).onchange = e => { nh = +e.target.value; if (nl !== "" && nl >= (nh || nivPair({ ...g0, nh: 0 }).hi)) nl = ""; read(); draw(); };
     $("#geL", m).onchange = e => { nl = e.target.value === "" ? "" : +e.target.value; read(); draw(); };
     $$("[data-gz]", m).forEach(b => b.onclick = () => { delete gt[b.dataset.gz]; draw(); });
@@ -2573,11 +2596,13 @@ function gridEdit(after) {
     $$("[data-ps]", m).forEach(x => x.onchange = () => { const cur = ptsCfg(gx()).sFull.slice(), k = parseFloat(String(x.value).replace(",", ".")); if (!(k >= 0)) { draw(); return; } cur[+x.dataset.ps] = k;
       if (!(cur[0] < cur[1] && cur[1] < cur[2])) { flash("Les seuils doivent monter : degré 2 < degré 3 < degré 4"); draw(); return; } ps = cur; read(); draw(); });
     $("#gePsZ", m) && ($("#gePsZ", m).onclick = () => { ps = null; read(); draw(); });
-    $("#geOk", m).onclick = () => { read(); const c = { ...(C.ncfg || {}) };
+    $("#geOk", m).onclick = () => { read(); if (pa[0] + pa[1] + pq !== 20) { flash(`⚖ Le total des AFL doit faire 20 points (actuellement ${fr(pa[0] + pa[1] + pq)})`); $("#gePa", m).scrollIntoView({ block: "start" }); return; }
+      const c = { ...(C.ncfg || {}) }; if (pa[0] === 6 && pa[1] === 6 && pq === 8) { delete c.pa; delete c.pq; } else { c.pa = pa.slice(); c.pq = pq; }
+      const rdChg = rpd !== (C.repDef || "4-4"); if (rdChg) C.repDef = rpd;
       if (nh) c.nh = nh; else delete c.nh; if (nl !== "") c.nl = nl; else delete c.nl;
       if (Object.keys(gt).length) c.gt = gt; else delete c.gt;
       c.e1 = e1; c.ppp = ppp; if (ps) c.ps = ps; else delete c.ps; if (a2) c.a2 = a2; else delete c.a2;
-      const o0 = C.ncfg || {}, sig = o => JSON.stringify([o.nh, o.nl, o.e1 || "pts", o.ppp || 15, o.ps || null, o.a2 || ""]), chg = sig(o0) !== sig(c);
+      const o0 = C.ncfg || {}, sig = o => JSON.stringify([o.nh, o.nl, o.e1 || "pts", o.ppp || 15, o.ps || null, o.a2 || "", o.pa || null, o.pq || null]), chg = sig(o0) !== sig(c) || rdChg;
       C.ncfg = c; confChanged(); m.remove(); flash("📝 Grille enregistrée"); after && after(chg); };
   };
   /* lit les champs : garde seulement ce qui diffère des textes d'origine */
@@ -2601,7 +2626,7 @@ function noteBig(L, id, after) {
       <button class="btn sm gh" id="bgN" ${i < L.length - 1 ? "" : "disabled"} aria-label="Élève suivant">›</button></div>`;
     if (!pr) { box.innerHTML = head + '<div class="card muted">Aucun parcours terminé.</div>'; bind(); return; }
     const v = pr.v, rp = pr.rep.split("-").map(Number), man = i2 => !!(o && o.dm && o.dm[i2]), alt = REPS.map(r => { const q = noteProp(x, dKeep(o), r); return [r, q ? q.tot : 0]; }), best = Math.max(...alt.map(a => a[1])), rs = repOf(x.me.id);
-    const maxOf = k => k < 2 ? 6 : rp[k - 2], rng = (k, d) => k < 2 ? `${fr(DEG1[d][0])} à ${fr(DEG1[d][1])} pts` : `${fr(BAREME[rp[k - 2]][d])} pt${BAREME[rp[k - 2]][d] > 1 ? "s" : ""}`;
+    const PT = PTS(), maxOf = k => k < 2 ? fr(PT.pa[k]) : fr(partMax(rp[k - 2])), rng = (k, d) => k < 2 ? `${fr(deg1(k, d)[0])} à ${fr(deg1(k, d)[1])} pts` : `${fr(barP(rp[k - 2], d))} pt${barP(rp[k - 2], d) > 1 ? "s" : ""}`;
     const GT = [0, 1, 2, 3].map(gridTxt), rule = (k, d) => GT[k].d[d];
     const row = k => `<tr><th><b>${esc(GT[k].t)}</b><small>${esc(GT[k].s)}</small><div class="evw">📌 ${esc(pr.why[k])}</div></th>
       ${[0, 1, 2, 3].map(d => { const on = d === pr.d[k], pp = man(k) && d === pr.auto[k];
@@ -2617,10 +2642,10 @@ function noteBig(L, id, after) {
        ${nbP > 1 && v.R.length === 1 ? `<button class="btn sm ${v.un ? "or" : "gh"}" id="bgUn">${v.un ? "📍 Noté sur 1 parcours ✓" : "📍 Noter sur 1 parcours"}</button>` : ""}<button class="btn sm gh" id="bgCr">✏️ Corriger${v.corr ? " ✓" : ""}</button><button class="btn sm gh" id="bgGe" title="Modifier les textes et les niveaux de la grille">📝 Grille</button><button class="btn sm vi" id="bgPdf" title="Fiche de l'élève avec son positionnement">📄 Fiche PDF</button>${o && o.dm && o.dm.some(Boolean) ? '<button class="btn sm gh" id="bgRz">↺ Degrés proposés</button>' : ""}${!o ? '<button class="btn sm or" id="bgGen">🧮 Retenir cette proposition</button>' : ""}</div>
       <div class="evg"><table class="evgt"><colgroup><col style="width:22%"><col><col><col><col><col style="width:9%"></colgroup>
        <thead><tr><th>Élément évalué</th>${[1, 2, 3, 4].map(d => `<th style="color:${DCOL[d - 1]}">Degré ${d}</th>`).join("")}<th>Points</th></tr></thead><tbody>
-       <tr class="grp"><td colspan="6">AFL1 · 12 pts <small>(place dans le degré : ${ptsCfg(g).on ? "points rapportés entre deux seuils pour l'élément 1, balises ramenées / attendues pour l'élément 2" : "balises ramenées / attendues"})</small></td></tr>${row(0)}${row(1)}
-       <tr class="grp"><td colspan="6">AFL2 + AFL3 · 8 pts <small>(répartition ${pr.rep}${pr.max ? ", ✨ meilleure note" : ""})</small></td></tr>${row(2)}${row(3)}
-       <tr class="tot"><td colspan="5">AFL1 <b>${fr(q25(pr.a[0] + pr.a[1]))} / 12</b> · AFL2 + AFL3 <b>${fr(q25(pr.a[2] + pr.a[3]))} / 8</b></td><td class="evp"><b>${fr(pr.tot)}</b><small>/ 20</small></td></tr></tbody></table></div>
-      <div class="card" style="margin-top:10px;padding:10px"><b>Répartition AFL2 / AFL3</b> <small class="muted">(un appui la choisit pour cet élève)</small><div class="row" style="margin-top:6px">${alt.map(([r, n]) => `<button class="btn sm ${rs === r ? "vi" : "gh"}" data-brp="${r}">${r} → <b>${fr(n)}</b>${n === best ? " ✨" : ""}</button>`).join("")}<button class="btn sm ${rs === "max" ? "vi" : "gh"}" data-brp="max">✨ Meilleure note → <b>${fr(best)}</b></button></div></div>
+       <tr class="grp"><td colspan="6">AFL1 · ${fr(PT.a1)} pts <small>(place dans le degré : ${ptsCfg(g).on ? "points rapportés entre deux seuils pour l'élément 1, balises ramenées / attendues pour l'élément 2" : "balises ramenées / attendues"})</small></td></tr>${row(0)}${row(1)}
+       <tr class="grp"><td colspan="6">AFL2 + AFL3 · ${fr(PT.pq)} pts <small>(répartition ${repLbl(pr.rep)}${pr.max ? ", ✨ meilleure note" : ""})</small></td></tr>${row(2)}${row(3)}
+       <tr class="tot"><td colspan="5">AFL1 <b>${fr(q25(pr.a[0] + pr.a[1]))} / ${fr(PT.a1)}</b> · AFL2 + AFL3 <b>${fr(q25(pr.a[2] + pr.a[3]))} / ${fr(PT.pq)}</b></td><td class="evp"><b>${fr(pr.tot)}</b><small>/ 20</small></td></tr></tbody></table></div>
+      <div class="card" style="margin-top:10px;padding:10px"><b>Répartition AFL2 / AFL3</b> <small class="muted">(un appui la choisit pour cet élève · <a href="#" id="bgPa">⚖ points des AFL</a>)</small><div class="row" style="margin-top:6px">${alt.map(([r, n]) => `<button class="btn sm ${rs === r ? "vi" : "gh"}" data-brp="${r}">${repLbl(r)} → <b>${fr(n)}</b>${n === best ? " ✨" : ""}</button>`).join("")}<button class="btn sm ${rs === "max" ? "vi" : "gh"}" data-brp="max">✨ Meilleure note → <b>${fr(best)}</b></button></div></div>
       <p class="small muted">Un appui sur un degré le choisit (bord orange : choisi par toi, pointillés : degré proposé) et la note est recalculée. ${o ? "" : "La note de cet élève n'est pas encore générée : elle l'est au premier choix."}</p>`;
     bind();
   };
@@ -2632,6 +2657,7 @@ function noteBig(L, id, after) {
     $("#bgGen", m) && ($("#bgGen", m).onclick = () => { const N = LS.get(NK(), {}); noteSet(N, x); LS.set(NK(), N); draw(); flash("🧮 Note retenue"); });
     $("#bgUn", m) && ($("#bgUn", m).onclick = () => { C.un = { ...(C.un || {}) }; if (C.un[x.me.id]) delete C.un[x.me.id]; else C.un[x.me.id] = 1; confChanged(); renote(L, [x.me.id]); draw(); });
     $("#bgCr", m) && ($("#bgCr", m).onclick = () => corrDialog(x, () => { renote(L, [x.me.id]); draw(); }));
+    $("#bgPa", m) && ($("#bgPa", m).onclick = e => { e.preventDefault(); gridEdit(chg => { if (chg) renote(L, L.map(y => y.me.id)); draw(); }, "pa"); });
     $("#bgGe", m) && ($("#bgGe", m).onclick = () => gridEdit(chg => { if (chg) renote(L, L.map(y => y.me.id)); draw(); }));
     $("#bgPdf", m) && ($("#bgPdf", m).onclick = async () => { const b = $("#bgPdf", m), t = b.textContent; b.disabled = true; b.textContent = "Préparation…";
       try { await fichesPdf(noteRows("").filter(r => r.x.me.id === x.me.id), "pdf"); } catch (e) { flash("Export impossible : " + (e && e.message || e)); } finally { b.disabled = false; b.textContent = t; } });
@@ -2682,13 +2708,13 @@ async function notesPdf(who) {
   const Lb = await loadPdfLib(), doc = await Lb.PDFDocument.create(), F = await doc.embedFont(Lb.StandardFonts.Helvetica), FB = await doc.embedFont(Lb.StandardFonts.HelveticaBold);
   const PW = 842, PH = 595, M = 30, TW = PW - 2 * M, hx = c => Lb.rgb(parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255), g = ncfg();
   const hd = window.EPSR && EPSR.head ? EPSR.head({ act: "Course d'orientation", titre: "Notes", ca: "CA2" }) : { l1: "Course d'orientation — Notes", l2: "" };
-  const COLS = [["Élève", 150], ["Sexe", 30], ["Parcours", 58], ["Répart.", 62], ["Balises", 50], ["Points", 48], ["Temps", 62], ["AFL1 (1) /6", 64], ["AFL1 (2) /6", 64], ["AFL2", 52], ["AFL3", 52], ["Note /20", 50]];
+  const COLS = [["Élève", 150], ["Sexe", 30], ["Parcours", 58], ["Répart.", 62], ["Balises", 50], ["Points", 48], ["Temps", 62], ["AFL1 (1) /" + fr(PTS().pa[0]), 64], ["AFL1 (2) /" + fr(PTS().pa[1]), 64], ["AFL2", 52], ["AFL3", 52], ["Note /20", 50]];
   const sc = TW / COLS.reduce((s, c) => s + c[1], 0); COLS.forEach(c => c[1] *= sc);
   let pg, y; const T = (t, x, yy, o = {}) => { const f = o.b ? FB : F, sz = o.s || 8.5; let s = pdfTxt(t); if (o.w) while (s.length > 1 && f.widthOfTextAtSize(s, sz) > o.w) s = s.slice(0, -2) + "…"; const w = f.widthOfTextAtSize(s, sz); pg.drawText(s, { x: o.r ? x - w : o.c ? x - w / 2 : x, y: yy, size: sz, font: f, color: hx(o.col || "#14171C") }); };
   const page = (prof) => { pg = doc.addPage([PW, PH]); pg.drawRectangle({ x: M, y: PH - 22 - 50, width: TW, height: 50, color: hx("#14171C") }); pg.drawRectangle({ x: M, y: PH - 22 - 50, width: 6, height: 50, color: hx("#E8701A") });
     T(hd.l1 || "Course d'orientation — Notes", M + 16, PH - 44, { b: 1, s: 13, col: "#FFFFFF", w: TW * .55 }); T(hd.l2 || "", M + 16, PH - 60, { s: 8.5, col: "#A9AEB8", w: TW * .55 });
     T(prof ? prof : "Tous les enseignants", M + TW - 12, PH - 44, { b: 1, s: 13, col: "#FFFFFF", r: 1, w: TW * .4 }); T([C.ev ? C.ev.nom : "", new Date().toLocaleDateString("fr-FR")].filter(Boolean).join(" · "), M + TW - 12, PH - 60, { s: 8.5, col: "#A9AEB8", r: 1, w: TW * .4 });
-    T(`Protocole CCF : AFL1 12 pts · AFL2 + AFL3 8 pts · balises attendues : filles ${g.attF}, garçons ${g.attG}${C.parcours.length > 1 ? ` (noté sur 1 parcours : ${g.attF1} / ${g.attG1})` : ""}`, M, PH - 88, { s: 8.5, col: "#4B5563", w: TW });
+    T(`Protocole CCF : AFL1 ${fr(PTS().a1)} pts · AFL2 + AFL3 ${fr(PTS().pq)} pts · balises attendues : filles ${g.attF}, garçons ${g.attG}${C.parcours.length > 1 ? ` (noté sur 1 parcours : ${g.attF1} / ${g.attG1})` : ""}`, M, PH - 88, { s: 8.5, col: "#4B5563", w: TW });
     y = PH - 100; };
   const thead = () => { pg.drawRectangle({ x: M, y: y - 15, width: TW, height: 15, color: hx("#E6E1D6") }); let x = M; COLS.forEach(([t, w], k) => { T(t, k ? x + w / 2 : x + 4, y - 11, { b: 1, s: 8, c: k > 0, w: w - 4 }); x += w; }); y -= 15; };
   const room = h => y - h >= M + 14, gp = G => G.prof || who || "";
@@ -2698,7 +2724,7 @@ async function notesPdf(who) {
       T(titre, M, y - 12, { b: 1, s: 10, col: "#14213D", w: TW }); y -= 18; thead();
       K.R.forEach((r, k) => { if (!room(14)) { page(gp(G)); T((K.c || "Sans classe") + " (suite)", M, y - 12, { b: 1, s: 10, col: "#14213D" }); y -= 18; thead(); }
         if (k % 2) pg.drawRectangle({ x: M, y: y - 14, width: TW, height: 14, color: hx("#F5F3EE") });
-        const cells = [`${r.nom} ${r.prenom}`, r.sx, r.np, r.v ? r.rep : "", r.v ? `${r.v.nb} / ${r.v.att}` : "", r.v ? (ptsCfg(g).on ? `${r.v.pts} / ${fr(r.v.pmax)}` : `${r.v.pts} / ${r.v.ann}`) : "", r.v ? (r.v.over ? "hors temps" : "dans les temps") : ""], vide = r.abs || !r.v || !r.d;
+        const cells = [`${r.nom} ${r.prenom}`, r.sx, r.np, r.v ? repTxt(r.rep) : "", r.v ? `${r.v.nb} / ${r.v.att}` : "", r.v ? (ptsCfg(g).on ? `${r.v.pts} / ${fr(r.v.pmax)}` : `${r.v.pts} / ${r.v.ann}`) : "", r.v ? (r.v.over ? "hors temps" : "dans les temps") : ""], vide = r.abs || !r.v || !r.d;
         let x = M; cells.forEach((t, j) => { const w = COLS[j][1]; T(t, j ? x + w / 2 : x + 4, y - 10, { s: 8, c: j > 0, w: w - 4 }); x += w; });
         if (vide) T(r.st, x + 4, y - 10, { s: 8, col: "#8C1020", w: COLS.slice(7, 11).reduce((s2, c) => s2 + c[1], 0) - 8 });
         else r.d.forEach((d, j) => { const w = COLS[7 + j][1]; T(`D${d + 1} · ${fr(r.a[j])}`, x + w / 2, y - 10, { s: 8, c: 1, w: w - 4 }); x += w; });
@@ -2737,7 +2763,7 @@ async function fichesPdf(rows, mode, who) {
     pg.drawRectangle({ x: M, y: y - 16, width: TW, height: 16, color: hx("#E6E1D6") }); T("Élément évalué", M + 5, y - 11, { b: 1, s: 8 });
     DCOL.forEach((c, i) => T("Degré " + (i + 1), X(i) + cw / 2, y - 11, { b: 1, s: 8, c: 1, col: c })); T("Points", M + TW - cp / 2, y - 11, { b: 1, s: 8, c: 1 }); y -= 16;
     const grp = t => { pg.drawRectangle({ x: M, y: y - 15, width: TW, height: 15, color: hx("#14213D") }); T(t, M + 6, y - 11, { b: 1, s: 8.5, col: "#FFFFFF", w: TW - 12 }); y -= 15; };
-    const rng = (k, d) => k < 2 ? `${fr(DEG1[d][0])} à ${fr(DEG1[d][1])} pts` : `${fr(BAREME[rp[k - 2]][d])} pt${BAREME[rp[k - 2]][d] > 1 ? "s" : ""}`;
+    const PT = PTS(), rng = (k, d) => k < 2 ? `${fr(deg1(k, d)[0])} à ${fr(deg1(k, d)[1])} pts` : `${fr(barP(rp[k - 2], d))} pt${barP(rp[k - 2], d) > 1 ? "s" : ""}`;
     const row = k => { const why = r.why ? String(r.why[k] || "").replace(/ · degré choisi par l'enseignant.*$/, "") : "";
       const hL = 8 + hh(GT[k].t, c0 - 10, { b: 1, s: 8.5 }) + hh(GT[k].s, c0 - 10, { s: 7 }) + (why ? 4 + hh("Constat : " + why, c0 - 10, { s: 7 }) : 0);
       const hC = Math.max(...GT[k].d.map(t => hh(t, cw - 12, { s: 7.5 }))) + 34, H = Math.max(hL, hC) + 6, d = r.d[k];
@@ -2748,13 +2774,13 @@ async function fichesPdf(rows, mode, who) {
         if (on) { pg.drawRectangle({ x, y: y - 16, width: cw - 4, height: 13, color: hx(DCOL[i]) }); T("POSITIONNÉ ICI", x + (cw - 4) / 2, y - 13, { b: 1, s: 7, c: 1, col: "#FFFFFF" }); }
         Tw(t, x + 5, y - (on ? 27 : 13), cw - 12, { s: 7.5, b: on, col: on ? "#14171C" : "#6B7280" }); T(rng(k, i), x + 5, y - H + 9, { s: 7, b: 1, col: on ? DCOL[i] : "#9CA3AF" }); });
       pg.drawRectangle({ x: M + TW - cp + 2, y: y - H + 3, width: cp - 4, height: H - 6, color: hx(DBG[d]), borderColor: hx(DCOL[d]), borderWidth: 1 });
-      T(fr(r.a[k]), M + TW - cp / 2, y - H / 2 - 2, { b: 1, s: 13, c: 1, col: DCOL[d] }); T("/ " + (k < 2 ? 6 : rp[k - 2]), M + TW - cp / 2, y - H / 2 - 13, { s: 7, c: 1, col: "#6B7280" });
+      T(fr(r.a[k]), M + TW - cp / 2, y - H / 2 - 2, { b: 1, s: 13, c: 1, col: DCOL[d] }); T("/ " + fr(k < 2 ? PT.pa[k] : partMax(rp[k - 2])), M + TW - cp / 2, y - H / 2 - 13, { s: 7, c: 1, col: "#6B7280" });
       y -= H; };
-    grp(ptsCfg(g).on ? "AFL1 · 12 pts (place dans le degré : points rapportés pour l'élément 1, balises ramenées / attendues pour l'élément 2)" : "AFL1 · 12 pts (place dans le degré : balises ramenées / attendues)"); row(0); row(1);
-    grp(`AFL2 + AFL3 · 8 pts (répartition ${rp.join("-")})`); row(2); row(3);
+    grp(ptsCfg(g).on ? "AFL1 · " + fr(PT.a1) + " pts (place dans le degré : points rapportés pour l'élément 1, balises ramenées / attendues pour l'élément 2)" : "AFL1 · " + fr(PT.a1) + " pts (place dans le degré : balises ramenées / attendues)"); row(0); row(1);
+    grp(`AFL2 + AFL3 · ${fr(PT.pq)} pts (répartition ${repLbl(rp.join("-"))})`); row(2); row(3);
     y -= 10; const a1 = q25(r.a[0] + r.a[1]), a2 = q25(r.a[2] + r.a[3]);
     pg.drawRectangle({ x: M, y: y - 44, width: TW, height: 44, color: hx("#F5F3EE") });
-    T(`AFL1 : ${fr(a1)} / 12`, M + 12, y - 18, { b: 1, s: 11 }); T(`AFL2 + AFL3 : ${fr(a2)} / 8`, M + 12, y - 35, { b: 1, s: 11 });
+    T(`AFL1 : ${fr(a1)} / ${fr(PT.a1)}`, M + 12, y - 18, { b: 1, s: 11 }); T(`AFL2 + AFL3 : ${fr(a2)} / ${fr(PT.pq)}`, M + 12, y - 35, { b: 1, s: 11 });
     if (r.prop != null && r.note != null && r.note !== r.prop) T(`note proposée : ${fr(r.prop)} / 20`, M + TW * .45, y - 27, { s: 9, col: "#6B7280" });
     pg.drawRectangle({ x: M + TW - 130, y: y - 40, width: 126, height: 36, color: hx("#14171C") });
     T("Note", M + TW - 122, y - 26, { s: 9, col: "#A9AEB8" }); T(`${fr(r.note != null ? r.note : r.prop)} / 20`, M + TW - 12, y - 28, { b: 1, s: 16, col: "#FFFFFF", r: 1 });
@@ -2810,8 +2836,8 @@ async function notesXlsx(who) {
     ["Part du degré (balises)", 10], ["Degré AFL1 (1)", 9], ["Degré AFL1 (2)", 9], ["Degré AFL2", 9], ["Degré AFL3", 9], ["Répartition AFL2 / AFL3", 13], ["AFL1 (1) /6", 9], ["AFL1 (2) /6", 9], ["AFL2 (pts)", 9], ["AFL3 (pts)", 9],
     ["Note proposée /20", 11], ["Note retenue /20", 11], ["Statut", 18], ["Justification", 60], ["calcul 4-4", 8], ["calcul 6-2", 8], ["calcul 2-6", 8], ["calcul répartition", 8]];
   const col = n => { let s2 = ""; n++; while (n) { const k = (n - 1) % 26; s2 = String.fromCharCode(65 + k) + s2; n = (n - k - 1) / 26; } return s2; }, I = {}; COLS.forEach((c, k) => I[c[0]] = k);
-  const A = (name, y) => col(I[name]) + y, head = COLS.map(c => c[0]), W = COLS.map(c => c[1]), hide = ["calcul 4-4", "calcul 6-2", "calcul 2-6", "calcul répartition"].map(n => I[n]);
-  const B4 = d => `CHOOSE(${d},0.5,1.5,2.5,4)`, B6 = d => `CHOOSE(${d},0.5,2,4,6)`, B2 = d => `CHOOSE(${d},0.5,1,1.5,2)`;
+  const PT = PTS(), A = (name, y) => col(I[name]) + y, head = COLS.map(c => c[0].replace(/^(AFL1 \((\d)\)) \/6$/, (z, a, k) => a + " /" + fr(PT.pa[k - 1]))), W = COLS.map(c => c[1]), hide = ["calcul 4-4", "calcul 6-2", "calcul 2-6", "calcul répartition"].map(n => I[n]);
+  const BC = (m, d) => `CHOOSE(${d},${[0, 1, 2, 3].map(i => barP(m, i)).join(",")})`, B4 = d => BC(4, d), B6 = d => BC(6, d), B2 = d => BC(2, d);
   const line = (r, y) => { const ok = r.d && r.a && !r.abs && r.v, L = new Array(COLS.length).fill(""), set = (n, v) => L[I[n]] = v;
     set("Enseignant", r.prof); set("Classe", r.classe); set("Nom", r.nom); set("Prénom", r.prenom); set("Sexe", r.sx); set("Parcours notés", r.np); set("Statut", r.st);
     if (r.v) { set("Balises ramenées", r.v.nb); set("Balises attendues", r.v.att); set("Balises du projet", r.v.nbPlan); set("Points réalisés", r.v.pts); set("Points possibles", r.v.pmax); set("Points annoncés", r.v.ann); set("Temps", r.v.over ? "hors temps" : "dans les temps"); }
@@ -2819,11 +2845,11 @@ async function notesXlsx(who) {
     const G = A("Balises ramenées", y), H = A("Balises attendues", y), P2 = A("Part du degré (balises)", y), D = ["Degré AFL1 (1)", "Degré AFL1 (2)", "Degré AFL2", "Degré AFL3"].map(n => A(n, y)), Q = A("Répartition AFL2 / AFL3", y);
     const S = ["calcul 4-4", "calcul 6-2", "calcul 2-6"].map(n => A(n, y)), CR = A("calcul répartition", y), mx = `MAX(${S.join(",")})`, rp = String(r.rep).match(/(\d)-(\d)/), rs = rp ? rp[1] + "-" + rp[2] : "4-4", best = /meilleure/.test(r.rep);
     const ratio = r.v.att ? Math.min(1, r.v.nb / r.v.att) : 0, d = r.d.map(x => x + 1);
-    const b = (m, k) => BAREME[m][k - 1], tots = [b(4, d[2]) + b(4, d[3]), b(6, d[2]) + b(2, d[3]), b(2, d[2]) + b(6, d[3])], cr = best ? tots.indexOf(Math.max(...tots)) + 1 : { "4-4": 1, "6-2": 2, "2-6": 3 }[rs];
+    const b = (m, k) => barP(m, k - 1), tots = [b(4, d[2]) + b(4, d[3]), b(6, d[2]) + b(2, d[3]), b(2, d[2]) + b(6, d[3])], cr = best ? tots.indexOf(Math.max(...tots)) + 1 : { "4-4": 1, "6-2": 2, "2-6": 3 }[rs];
     set("Part du degré (balises)", { f: `IF(${H}>0,MIN(1,${G}/${H}),0)`, v: Math.round(ratio * 10000) / 10000 });
     D.forEach((ref, k) => L[I[["Degré AFL1 (1)", "Degré AFL1 (2)", "Degré AFL2", "Degré AFL3"][k]]] = { v: d[k], s: "in" });
     set("Répartition AFL2 / AFL3", { v: best ? "meilleure" : XREP[rs], s: "in" });
-    const a1 = (k, rt) => `ROUND((CHOOSE(${D[k]},0,1.75,3.25,4.75)+(CHOOSE(${D[k]},1.5,3,4.5,6)-CHOOSE(${D[k]},0,1.75,3.25,4.75))*${rt})*4,0)/4`;
+    const dL = k => [0, 1, 2, 3].map(i => deg1(k, i)[0]).join(","), dH = k => [0, 1, 2, 3].map(i => deg1(k, i)[1]).join(","), a1 = (k, rt) => `ROUND((CHOOSE(${D[k]},${dL(k)})+(CHOOSE(${D[k]},${dH(k)})-CHOOSE(${D[k]},${dL(k)}))*${rt})*4,0)/4`;
     /* élément 1 en points rapportés : place entre le seuil du degré et le suivant (seuils de l'élève, ramenés à 1 parcours s'il y a lieu) */
     const PC = ptsCfg(g, r.v.un), J = A("Points réalisés", y), lo = `CHOOSE(${D[0]},0,${PC.s.join(",")})`, hi = `CHOOSE(${D[0]},${PC.s.join(",")},${PC.max})`;
     set("AFL1 (1) /6", { f: PC.on ? a1(0, `IF(${hi}>${lo},MAX(0,MIN(1,(${J}-${lo})/(${hi}-${lo}))),1)`) : a1(0, P2), v: r.a[0] }); set("AFL1 (2) /6", { f: a1(1, P2), v: r.a[1] });
@@ -2840,16 +2866,16 @@ async function notesXlsx(who) {
   if (!who && profs.length > 1) profs.forEach(p => sheets.push(sheet(p || "Sans enseignant", R.filter(r => r.prof === p))));
   const GT = [0, 1, 2, 3].map(gridTxt);
   sheets.push({ name: "Grille", widths: [30, 34, 34, 34, 34, 22], rows: [["Élément évalué", "Degré 1", "Degré 2", "Degré 3", "Degré 4", "Points"],
-    ...GT.map((t, k) => [{ v: t.t + " — " + t.s, s: "w" }, ...t.d.map(x => ({ v: x, s: "w" })), { v: k < 2 ? "D1 0 à 1,5 · D2 1,75 à 3 · D3 3,25 à 4,5 · D4 4,75 à 6" + (k === 0 && ptsCfg(g).on ? " (place selon les points rapportés)" : "") : "selon la répartition (2, 4 ou 6 pts) : 0,5 · … · maximum", s: "w" }]),
+    ...GT.map((t, k) => [{ v: t.t + " — " + t.s, s: "w" }, ...t.d.map(x => ({ v: x, s: "w" })), { v: k < 2 ? [0, 1, 2, 3].map(i => `D${i + 1} ${fr(deg1(k, i)[0])} à ${fr(deg1(k, i)[1])}`).join(" · ") + (k === 0 && ptsCfg(g).on ? " (place selon les points rapportés)" : "") : "selon la répartition (" + [2, 4, 6].map(x => fr(partMax(x))).join(", ") + " pts) : " + fr(barP(2, 0)) + " · … · maximum", s: "w" }]),
     [], [{ v: "Mode d'emploi", s: "b" }, { v: "Change un degré (1 à 4) ou la répartition dans les cellules orange : les points des AFL, la note proposée et la note retenue se recalculent. Une note retenue écrite à la main remplace sa formule.", s: "w" }],
     [{ v: "Place dans le degré", s: "b" }, { v: (ptsCfg(g).on ? `Élément 1 : points rapportés entre le seuil du degré et le suivant (degré 2 dès ${fr(ptsCfg(g).sFull[0])} pts, degré 3 dès ${fr(ptsCfg(g).sFull[1])}, degré 4 dès ${fr(ptsCfg(g).sFull[2])}, sur ${fr(ptsCfg(g).full)}). ` : "") + "Élément 2 : balises ramenées ÷ balises attendues (au plus 100 %). Note arrondie au quart de point.", s: "w" }],
-    [{ v: "Protocole", s: "b" }, { v: `CCF de course d'orientation : AFL1 12 pts, AFL2 + AFL3 8 pts · balises attendues : filles ${ncfg().attF}, garçons ${ncfg().attG}.`, s: "w" }]], nofilter: 1 });
+    [{ v: "Protocole", s: "b" }, { v: `CCF de course d'orientation : AFL1 ${fr(PTS().a1)} pts (${fr(PTS().pa[0])} + ${fr(PTS().pa[1])}), AFL2 + AFL3 ${fr(PTS().pq)} pts · balises attendues : filles ${ncfg().attF}, garçons ${ncfg().attG}.`, s: "w" }]], nofilter: 1 });
   await saveFile(await xlsxBlob(sheets), exName(who, "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
 function notesPrint(who) {
   const R = noteRows(who), g = ncfg();
-  printDoc("Notes CO", `<style>@page{size:A4 landscape}</style>${exGroups(R, who).map(G => `<div class="pg"><h1>🎓 Notes de course d'orientation${G.prof ? " · " + esc(G.prof) : ""}</h1><p class="sub">${evHead()} · balises attendues : filles ${g.attF}, garçons ${g.attG} · protocole CCF (AFL1 12 pts, AFL2 + AFL3 8 pts)</p>
-    ${G.cls.map(K => `<h2>${esc(K.c || "Sans classe")} · moyenne : ${exMoy(K.R)}</h2><table><thead><tr><th>Élève</th><th>Sexe</th><th>Parcours</th><th>Répart.</th><th>Balises</th><th>Points</th><th>AFL1 (1)</th><th>AFL1 (2)</th><th>AFL2</th><th>AFL3</th><th>Note /20</th></tr></thead><tbody>${K.R.map(r => `<tr><td><b>${esc(r.nom)}</b> ${esc(r.prenom)}</td><td>${r.sx}</td><td>${esc(r.np)}</td><td>${r.v ? esc(r.rep) : ""}</td><td>${r.v ? r.v.nb + " / " + r.v.att : ""}</td><td>${r.v ? r.v.pts + " / " + r.v.ann : ""}</td>${r.abs || !r.v ? `<td colspan="4">${esc(r.st)}</td>` : r.d.map((d, j) => `<td>D${d + 1} · ${fr(r.a[j])}</td>`).join("")}<td><b>${r.note != null ? fr(r.note) : r.prop != null && !r.abs ? "(" + fr(r.prop) + ")" : ""}</b></td></tr>`).join("")}</tbody></table>`).join("")}</div>`).join("")}`);
+  printDoc("Notes CO", `<style>@page{size:A4 landscape}</style>${exGroups(R, who).map(G => `<div class="pg"><h1>🎓 Notes de course d'orientation${G.prof ? " · " + esc(G.prof) : ""}</h1><p class="sub">${evHead()} · balises attendues : filles ${g.attF}, garçons ${g.attG} · protocole CCF (AFL1 ${fr(PTS().a1)} pts, AFL2 + AFL3 ${fr(PTS().pq)} pts)</p>
+    ${G.cls.map(K => `<h2>${esc(K.c || "Sans classe")} · moyenne : ${exMoy(K.R)}</h2><table><thead><tr><th>Élève</th><th>Sexe</th><th>Parcours</th><th>Répart.</th><th>Balises</th><th>Points</th><th>AFL1 (1)</th><th>AFL1 (2)</th><th>AFL2</th><th>AFL3</th><th>Note /20</th></tr></thead><tbody>${K.R.map(r => `<tr><td><b>${esc(r.nom)}</b> ${esc(r.prenom)}</td><td>${r.sx}</td><td>${esc(r.np)}</td><td>${r.v ? esc(repTxt(r.rep)) : ""}</td><td>${r.v ? r.v.nb + " / " + r.v.att : ""}</td><td>${r.v ? r.v.pts + " / " + r.v.ann : ""}</td>${r.abs || !r.v ? `<td colspan="4">${esc(r.st)}</td>` : r.d.map((d, j) => `<td>D${d + 1} · ${fr(r.a[j])}</td>`).join("")}<td><b>${r.note != null ? fr(r.note) : r.prop != null && !r.abs ? "(" + fr(r.prop) + ")" : ""}</b></td></tr>`).join("")}</tbody></table>`).join("")}</div>`).join("")}`);
 }
 // corriger le projet et les balises trouvées d'un élève (chaque parcours)
 function corrDialog(x, after) {

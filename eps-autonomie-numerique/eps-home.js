@@ -393,6 +393,8 @@
     "[data-eps-bar]{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}" +
     "[data-eps-bar] .epsb{position:relative;height:40px;min-width:40px;padding:0 12px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#D5D8DE;font:700 14px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
     "[data-eps-bar] .epsb:active{background:#ffffff14}[data-eps-bar] .epsb svg{width:20px;height:20px;flex:none}" +
+    "#eps-home.eps-homei{position:relative;flex:none;height:40px;min-width:40px;padding:0 10px;margin:0 2px;border-radius:8px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:inherit;font:700 14px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none}" +
+    "#eps-home.eps-homei.lt{border-color:#C9C4B8;color:#1B1E24}#eps-home.eps-homei svg{width:20px;height:20px;flex:none}@media (max-width:620px){#eps-home.eps-homei span{display:none}}@media print{#eps-home{display:none!important}}" +
     "[data-eps-bar] #epsd-pill{position:static;height:40px;border-radius:10px;box-shadow:none;padding:0 12px}" +
     "@media (max-width:620px){[data-eps-bar] .epsb span{display:none}}" +
     ".epsd-ov{position:fixed;inset:0;z-index:2147483250;background:rgba(27,30,36,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
@@ -429,7 +431,7 @@
   function draw() {
     if (!pill) return;
     var all0 = activeOn(), cc = curClass(), n = cc ? all0.filter(function (x) { return inClass(x, cc); }).length : all0.length;
-    pill.classList.toggle("on", n > 0 && !HUB && hubTeach()); /* mode enseignant seulement ; classe choisie : ses dispensés uniquement, sinon tous */
+    pill.classList.toggle("on", n > 0 && !HUB && pillTeach()); /* mode enseignant seulement ; classe choisie : ses dispensés uniquement, sinon tous */
     stT(pill, "🩹 " + n); /* logo + nombre ; le détail est dans l'infobulle et la liste */
     stTi(pill, n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" + (cc ? " (" + cc.nom + ")" : "")); stA(pill, "aria-label", pill.title);
     var hc = document.getElementById("epsd-hubcount");
@@ -483,6 +485,11 @@
   function hashCode(c) { var h = 5381, s = "relais:" + c; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); }
   var unlockedUntil = 0;
   /* mode enseignant : celui de l'application (window.epsIsTeacher), ou celui de la page d'accueil (code enseignant) */
+  /* 🩹 pastille des dispensés : jamais vue par un élève (30/11/2026, remarque de l'enseignant). Appli qui a son propre mode enseignant
+     (window.epsIsTeacher) : seulement quand il est ouvert — le mode commun (eps.teach.until) peut rester valable alors que la tablette
+     est repassée en mode élève ; jamais dans la 👁 vue élève ; applis sans mode propre (Basket, Step, outils…) : mode enseignant commun. */
+  function pillTeach() { if (window.EPS_VUE_ELEVE) return false;
+    if (typeof window.epsIsTeacher === "function") { try { return !!window.epsIsTeacher(); } catch (e) { return false; } } return hubTeach(); }
   function hubTeach() { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }
   setInterval(function () { try { draw(); } catch (e) {} }, 2000);
   function isTeacher() { try { if (typeof window.epsIsTeacher === "function" && window.epsIsTeacher()) return true; } catch (e) {} return HUB && hubTeach(); }
@@ -1875,8 +1882,13 @@
 
   /* ================= Bouton « Accueil » (sauf sur la page d'accueil) =================
      Un appui : accueil de l'application en cours (window.epsAppHome() si l'application le fournit, sinon sa page de départ).
-     Maintenir 3 secondes : menu général (/), avec un anneau qui se remplit.
-     Glisser : déplacer le bouton (position mémorisée). */
+     Maintenir 2 secondes : menu général (/), avec un anneau qui se remplit.
+     Toujours FIXE dans le bandeau du haut (30/11/2026, demande de l'enseignant : « il est toujours mobile ») : barre commune [data-eps-bar],
+     sinon à côté de l'emplacement 🔄 [data-eps-upd-slot] du bandeau de la page (CO Course, outils, espace élève, quiz…) ; un bandeau dessiné
+     après le chargement le récupère (redock). Sans aucun bandeau : coin bas gauche, sans glisser. */
+  function homeHost() { var sl = epsSlot(); if (sl) return { el: sl, bar: 1 };
+    var L = document.querySelectorAll("[data-eps-upd-slot]"); for (var i = 0; i < L.length; i++) if (L[i].parentElement && L[i].parentElement.getClientRects().length) return { el: L[i], light: L[i].getAttribute("data-eps-upd-slot") === "light" };
+    return null; }
   function appRoot() { var p = location.pathname, pre = p.indexOf(BASE) === 0 ? BASE : "/", seg = p.slice(pre.length).split("/").filter(Boolean)[0]; return seg && !/\./.test(seg) ? pre + seg + "/" : BASE; }
   function appHome() {
     if (typeof window.epsAppHome === "function") { try { window.epsAppHome(); return; } catch (e) {} }
@@ -1889,21 +1901,21 @@
     b.setAttribute("aria-label", "Accueil de l'application (maintenir 2 secondes : toutes les applications EPS)");
     b.title = "Appui : accueil de l'application · Maintenir 2 s : toutes les applications";
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:relative"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>';
-    var s = b.style, BG = "rgba(27,30,36,.78)", slot = epsSlot();
-    if (slot) { /* bouton logé dans la barre du haut de l'appli (charte commune) */
-      BG = "transparent"; b.className = "epsb";
+    var s = b.style, BG = "rgba(27,30,36,.78)", host = homeHost(), slot = host && host.el;
+    var old = document.getElementById("eps-home-tip"); if (old) old.remove();
+    if (slot) { /* bouton logé dans la barre du haut de l'appli (charte commune) ou dans le bandeau de la page */
+      BG = "transparent"; b.className = host.bar ? "epsb" : "epsb eps-homei" + (host.light ? " lt" : "");
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Accueil</span>';
     } else {
     s.position = "fixed"; s.zIndex = "2147483000"; s.border = "0"; s.padding = "0"; s.cursor = "pointer";
     s.left = "calc(10px + env(safe-area-inset-left, 0px))"; s.bottom = "calc(10px + env(safe-area-inset-bottom, 0px))";
-    s.width = "46px"; s.height = "46px"; s.borderRadius = "50%";
+    s.width = "46px"; s.height = "46px"; s.borderRadius = "10px";
     s.display = "grid"; s.placeItems = "center";
     s.background = BG; s.color = "#fff";
     s.boxShadow = "0 2px 8px rgba(0,0,0,.25)";
     s.webkitTapHighlightColor = "transparent"; s.touchAction = "none"; s.userSelect = "none"; s.webkitUserSelect = "none"; s.webkitTouchCallout = "none";
-    try { var p = JSON.parse(localStorage.getItem("eps.homeBtn") || "null"); if (p) { s.left = Math.min(p.x, innerWidth - 50) + "px"; s.top = Math.min(p.y, innerHeight - 50) + "px"; s.bottom = "auto"; } } catch (e) {}
     }
-    var tip = document.createElement("div");
+    var tip = document.createElement("div"); tip.id = "eps-home-tip";
     tip.textContent = "Maintiens pour toutes les applications…";
     var ts = tip.style; ts.position = "fixed"; ts.zIndex = "2147483001"; ts.background = "rgba(27,30,36,.92)"; ts.color = "#fff"; ts.font = "600 14px system-ui,sans-serif";
     ts.padding = "7px 12px"; ts.borderRadius = "10px"; ts.pointerEvents = "none"; ts.display = "none"; ts.whiteSpace = "nowrap";
@@ -1937,7 +1949,7 @@
     });
     b.addEventListener("pointermove", function (e) {
       if (!down) return;
-      if (slot) return;
+      return; /* plus de déplacement du bouton (30/11/2026) */
       if (!drag && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { drag = true; stop(); s.background = "rgba(217,72,31,.9)"; }
       if (!drag) return; e.preventDefault();
       var x = Math.max(4, Math.min(innerWidth - 50, e.clientX - ox)), y = Math.max(4, Math.min(innerHeight - 50, e.clientY - oy));
@@ -1952,7 +1964,7 @@
     b.addEventListener("pointerup", function (e) { end(e, false); });
     b.addEventListener("pointercancel", function (e) { end(e, true); });
     b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); appHome(); } });
-    (slot || document.body).appendChild(b); document.body.appendChild(tip);
+    if (slot && !host.bar) slot.parentNode.insertBefore(b, slot); else (slot || document.body).appendChild(b); document.body.appendChild(tip);
   }
   /* ================= Bouton « Mise à jour » : récupère les nouveautés (données et application) sans quitter ================= */
   function addUpdate() {
@@ -3501,6 +3513,7 @@
   barReg(overviewBtn); setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
   function redock() {
+    var hb = document.getElementById("eps-home"); if (!hb && !HUB && document.body) { addHome(); hb = document.getElementById("eps-home"); } if (hb && !HUB && (hb.parentNode === document.body || (hb.classList.contains("eps-homei") && epsSlot()))) { var hh = homeHost(); if (hh && (hh.bar || hb.parentNode === document.body)) { hb.remove(); addHome(); } }
     var L = document.querySelectorAll("[data-eps-bar]"); if (L.length < 2) return;
     var sl = epsSlot();
     ["eps-find", "eps-sync", "epsd-pill", "eps-upd", "eps-home"].forEach(function (id) {
