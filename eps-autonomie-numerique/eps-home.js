@@ -2281,6 +2281,18 @@
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
     window.EPSTIP = { run: run, open: open };
   })();
+  /* 🕘 Roue de date / d'heure qui se fermait toute seule (29/11/2026, signalé par l'enseignant : « la fenêtre de l'heure de début de la leçon
+     des fois se ferme ») : sur iPhone / iPad, le système envoie « change » à chaque cran de la roue ; l'appli redessinait alors l'écran
+     et la roue disparaissait. Ce « change » est retenu tant que le champ a la main, puis envoyé une seule fois quand
+     l'enseignant valide (le champ perd la main). */
+  /* iPhone / iPad seulement : sur Android, « change » n'arrive qu'au « OK » de la fenêtre, déjà fermée */
+  (function () { try { var ua = navigator.userAgent || ""; if (!(/iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) return; } catch (e) { return; }
+    var SEL = 'input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]';
+    document.addEventListener("change", function (e) { var t = e.target; if (!t || !t.matches || !t.matches(SEL) || t._epsRel || document.activeElement !== t) return;
+      e.stopImmediatePropagation(); t._epsPend = 1; }, true);
+    document.addEventListener("focusout", function (e) { var t = e.target; if (!t || !t._epsPend) return; t._epsPend = 0;
+      setTimeout(function () { if (!t.isConnected) return; t._epsRel = 1; try { t.dispatchEvent(new Event("change", { bubbles: true })); } finally { t._epsRel = 0; } }, 0); }, true);
+  })();
   /* 📱 téléphone : la barre du haut d'une appli passe à la ligne au lieu de déborder (boutons communs, 🎙, 🔄…) */
   (function narrow() {
     function fix() { if (innerWidth >= 700) return; document.querySelectorAll("[data-eps-bar]").forEach(function (sl) { var p = sl.parentElement; for (var i = 0; p && i < 2; i++, p = p.parentElement) { var cs = getComputedStyle(p); if (cs.display.indexOf("flex") >= 0 && cs.flexDirection.indexOf("row") === 0) { if (cs.flexWrap === "nowrap") { p.style.flexWrap = "wrap"; p.style.rowGap = "6px"; } if (p.scrollWidth > p.clientWidth + 2) { p.style.flexWrap = "wrap"; } } } });
