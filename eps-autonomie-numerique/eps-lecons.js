@@ -1812,8 +1812,9 @@
       /* les compteurs : un élève à l'écran, ou deux côte à côte (ST.k et ST.k2), chacun avec ses compteurs et sa fiche */
       function sCount() { var f = ST.f, d = ST.disp, T = ST.T, bt = f.ct ? null : ST.bt, PR = f.ct ? [] : oPresets(); ST.G = ST.G || [];
         /* ± mode de saisie à l'écran : appui sur la case, ou un des jeux de boutons (ceux des paramètres, et celui de la fiche s'il est différent) */
-        var SAI = f.ct ? [] : [{ k: "", lab: "＋ Appui", v: null }].concat(PR.map(function (x, i) { return { k: "p" + i, lab: oSaiLab(x.v), tit: x.nom, v: x.v }; }));
-        if (!f.ct && f.bt.length && !PR.some(function (x) { return x.v.join() === f.bt.join(); })) SAI.push({ k: "f", lab: oSaiLab(f.bt), tit: "Boutons de la fiche", v: f.bt });
+        /* la barre de mode n'apparaît que sur une fiche réglée en mode boutons (demande de l'enseignant, 29/11/2026 : le « + / − » reste le mode habituel) */
+        var SAI = f.ct || f.sai !== "btn" ? [] : [{ k: "", lab: "＋ Appui", v: null }].concat(PR.map(function (x, i) { return { k: "p" + i, lab: oSaiLab(x.v), tit: x.nom, v: x.v }; }));
+        if (SAI.length && f.bt.length && !PR.some(function (x) { return x.v.join() === f.bt.join(); })) SAI.push({ k: "f", lab: oSaiLab(f.bt), tit: "Boutons de la fiche", v: f.bt });
         var saiK = !bt ? "" : (SAI.filter(function (x) { return x.v && x.v.join() === bt.join(); })[0] || {}).k; if (f.ct) { if (T.some(function (t) { return !t.ct; })) return sCt(); ST.k = 0; ST.k2 = T.length > 1 ? 1 : -1; } if (!T[ST.k]) ST.k = 0; if (ST.k2 === ST.k || !T[ST.k2]) ST.k2 = -1;
         var SH = ST.k2 >= 0 ? [ST.k, ST.k2] : [ST.k], split = SH.length > 1, tot = function (t) { return f.ct ? t.c[0] + t.c[1] : Math.round(t.c.reduce(function (x, y) { return x + y; }, 0) * 100) / 100; },
           totTxt = function () { return f.ct ? (split ? T[0].n + "  " + tot(T[0]) + " – " + tot(T[1]) + "  " + T[1].n : T[0].n + "  " + tot(T[0]) + " – " + T[0].c[2] + "  adversaire") : split ? SH.map(function (k) { return T[k].n + " · " + tot(T[k]); }).join("   |   ") : T[ST.k].n + " · " + tot(T[ST.k]) + (bt ? "" : " action(s)"); },

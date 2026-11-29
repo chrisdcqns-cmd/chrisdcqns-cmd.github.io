@@ -65,6 +65,10 @@ async def main():
                     bt=await p.evaluate("JSON.parse(localStorage['eps.console.v1']).items['of|volley|cB'].bt")
                     chk(bt==[-20,-2,2,20],"réglage enregistré : %s"%bt)
                 else: chk(False,"accès au réglage ✏️ Fiches et compteurs")
+            # une fiche habituelle (+ / −) : aucune barre de mode, aucun bouton de valeur
+            await p.evaluate("document.querySelector('#lc-on')&&document.querySelector('#lc-on').remove();document.querySelectorAll('.lc-bqm,.lc-ov').forEach(e=>e.closest('[role=dialog]')?e.closest('[role=dialog]').remove():0);EPSLC.observer({cls:'"+CLS+"',f:'b0'})"); await p.wait_for_timeout(900)
+            await p.evaluate("(n)=>{[...document.querySelectorAll('#lc-on [data-on]')].find(b=>b.textContent.trim().replace(' ✓','')===n).click()}","Noah PETIT"); await p.wait_for_timeout(500)
+            chk(await p.evaluate("!!document.querySelector('#lc-on [data-plus]')&&!document.querySelector('#lc-on [data-sai]')&&!document.querySelector('#lc-on [data-st]')"),"fiche habituelle : + / − seulement, pas de barre de mode")
             chk(not errs,"%s : aucune erreur JS %s"%(lab,errs[:2]))
             await c.close()
         await b.close()
