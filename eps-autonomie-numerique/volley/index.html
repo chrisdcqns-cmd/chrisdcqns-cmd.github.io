@@ -2643,6 +2643,10 @@ window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',
  isTeacher:()=>isUnlocked(),when:()=>!isUnlocked()&&!coachOn()&&!apOn(),
  classes:()=>S.classes.filter(c=>c.eleves.length).map(c=>({id:c.id,nom:c.nom,note:c.eleves.length+' élève'+(c.eleves.length>1?'s':'')+((c.equipes||[]).length?' · '+c.equipes.length+' équipe'+(c.equipes.length>1?'s':''):'')})),
  current:()=>CO.cid||'',
+ /* 👁 vue élève : la classe fictive a ses équipes → on arrive sur la tablette du coach (choix de l'équipe), comme un élève */
+ demo:n=>{const c=S.classes.find(x=>x.nom===n);if(!c||c.eleves.length<4||(c.equipes||[]).length)return;c.equipes=c.equipes||[];
+  const k=Math.min(3,Math.max(2,Math.floor(c.eleves.length/4)));for(let i=0;i<k;i++)c.equipes.push({id:'t'+uid(),nom:'Équipe '+(i+1),el:[],jours:{},matchs:[],valid:{},rem:[]});
+  c.eleves.forEach((e,i)=>c.equipes[i%k].el.push(e.id));save()},
  select:id=>{CO.cid=id;CO.tid=null;coachStart()},
  resources:[{ico:'🔥',label:'Échauffement',sub:'courses, temps I et II',open:()=>EPSG.sheet({titre:'Échauffement',html:'<h3>Courses · Temps I</h3><img src="echauffement-temps1.webp" alt="Échauffement, courses du temps I"><h3>Courses · Temps II</h3><img src="echauffement-temps2.webp" alt="Échauffement, courses du temps II">'})}],
  teacher:()=>unlock()});

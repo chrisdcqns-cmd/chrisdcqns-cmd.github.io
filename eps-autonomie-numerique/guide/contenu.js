@@ -95,6 +95,10 @@ window.EPS_GUIDE = (function () {
       ["flow", [["Partage", "Réglages communs : script et clé"], ["Autres tablettes", "« Régler une autre tablette » : QR 1 pour installer l'appli, QR 2 pour le partage"], ["Hors ligne", "ouvrir chaque activité une fois avec le réseau"], ["Tablette neuve", "« 📥 Tout récupérer »"]]],
       ["tab", ["Signe", "Sens", "Que faire"], [["✓", "Tout est envoyé", "Rien"], ["⏳", "Envois en attente", "Laisser l'appli ouverte avec du réseau : l'envoi repart seul et n'est retiré de l'attente qu'une fois reçu"], ["⚠", "Hors ligne, clé refusée ou script à mettre à jour", "Vérifier le réseau, puis le partage"], ["🔄 avec pastille rouge", "Nouvelle version", "Toucher le bouton (mode enseignant)"]]]
     ] }
+    ,{ t: "Bloquer une tablette élève sur l'appli (épinglage d'écran)", b: [
+      ["flow", [["Une fois", "Paramètres → Sécurité → Paramètres avancés → Épinglage d'application : activer"], ["À chaque leçon", "ouvrir l'appli, bouton des applis récentes, icône de l'appli → Épingler"], ["Pour sortir", "Retour + Aperçu maintenus ensemble, puis le code de la tablette"]]],
+      ["p", "L'élève ne peut pas quitter l'appli ni ouvrir autre chose sans le code de la tablette. Le chemin change selon la marque : sur Samsung, Sécurité et confidentialité → Autres paramètres de sécurité → « Épingler les fenêtres » (ou « Épinglage de l'application »)."]
+    ] }
   ];
 
   G.c.gen = [
@@ -177,6 +181,10 @@ window.EPS_GUIDE = (function () {
       ]]
     ] },
     { t: "Toutes les fonctions communes", b: [["aide", "commun"]] }
+    ,{ t: "Tablettes élèves : épinglage d'écran", b: [
+      ["steps", ["Une seule fois par tablette : Paramètres → Sécurité → Paramètres avancés → Épinglage d'application → activer ; sur Samsung : Sécurité et confidentialité → Autres paramètres de sécurité → « Épingler les fenêtres » (ou « Épinglage de l'application »), avec « Demander le code avant de désépingler ».", "À chaque leçon : ouvre EPS · Autonomie et numérique, touche le bouton des applis récentes (carré ou balayage depuis le bas), touche l'icône de l'appli en haut de sa vignette → « Épingler ».", "Pour sortir : maintiens Retour et Aperçu ensemble (ou balaie vers le haut et maintiens avec la navigation par gestes), puis tape le code de la tablette.", "L'épinglage est un réglage d'Android : il ne dépend pas de l'appli, ne bloque ni le partage entre tablettes ni l'appel « ✋ Enseignant »."]],
+      ["cols", [["Conseils", ["Mets un code sur chaque tablette élève, sinon l'épinglage se quitte sans code", "La pastille de mise à jour n'apparaît jamais côté élève : rien à faire pendant la leçon"]]]]
+    ] }
   ];
 
   /* ============================== PAR ACTIVITÉ ============================== */

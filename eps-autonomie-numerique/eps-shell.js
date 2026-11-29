@@ -308,8 +308,15 @@
     function closeVue() { document.documentElement.classList.remove("epst-vue-on"); }
     vue.querySelector(".h button").onclick = function () { closeVue(); go(M.prev || C.home || "seq"); };
     function suiviOn() { var o = window.epsCtlOwn; try { if (o && typeof o.on === "function") return !!o.on(); } catch (e) {} return false; }
+    /* ↩ reprise (29/11/2026, demande de l'enseignant) : après une mise en veille ou une fermeture, l'espace enseignant
+       rouvre sur le dernier onglet s'il a servi il y a moins de « reprise_min » minutes (45), sinon sur Séquence */
+    var RK = "eps.lasttab." + (C.app || location.pathname);
+    function lastSave(id) { if (id === "vue") return; try { localStorage.setItem(RK, JSON.stringify({ id: id, at: Date.now() })); } catch (e) {} }
+    function lastTab() { try { var o = JSON.parse(localStorage.getItem(RK) || "null"), mn = window.EPSP ? EPSP.p({ id: "reprise_min", sec: "Espace enseignant", label: "Reprise : rouvrir le dernier onglet utilisé depuis moins de … minutes (0 = toujours Séquence)", type: "number", def: 45 }) : 45;
+      if (o && o.id && mn > 0 && Date.now() - o.at < mn * 6e4 && nav.querySelector('button[data-t="' + o.id + '"]')) return o.id; } catch (e) {} return ""; }
+    setInterval(function () { if (M.cur && document.visibilityState === "visible") lastSave(M.cur); }, 60000);
     function go(id) {
-      undock(true);
+      undock(true); lastSave(id);
       if (id === "suivi") { /* l'écran de suivi de l'appli, ou le pilotage commun posé par-dessus */
         closeVue(); closePanel(); if (M.cur && M.cur !== "suivi" && M.cur !== "vue") M.back = M.cur; var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
         mark("suivi"); M.sv = Date.now();
@@ -338,7 +345,7 @@
       place();
       var on = false; try { on = !!C.isTeacher(); } catch (e) {}
       document.documentElement.classList.toggle("epst-on", on);
-      if (on && !was) { if (!M.cur) go(C.home || "seq"); }
+      if (on && !was) { if (!M.cur) go(lastTab() || C.home || "seq"); }
       if (!on && was) { closePanel(); closeVue(); M.cur = null; }
       was = on;
       if (on && !barHidden) setHidden(false); else if (!on && barHidden) { barHidden = false; var sb = stickyBar(); if (sb) sb.style.top = ""; }

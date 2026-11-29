@@ -932,7 +932,15 @@
       M.bindProp(R, E, cls, redraw, o.take);
       M.bindPhrase(R, E, cls, function (txt) { try { if (A.setComment) A.setComment(E, txt); } catch (e) { console.warn(e); } redraw(); });
       try { if (o.extraBind) o.extraBind(R); } catch (e) { console.warn(e); }
-      kbBind(R, E, o); };
+      kbBind(R, E, o); swBind(R, o); };
+    /* 👆 balayer la fiche pour passer à l'élève suivant / précédent (29/11/2026, demande de l'enseignant, tablette) :
+       glissement horizontal net (≥ 90 px, plus horizontal que vertical, moins de 0,7 s), jamais depuis un curseur, un champ ou un tableau qui défile */
+    function swBind(R, o) { var f = R.querySelector("[data-fiche]"); if (!f || !o || !o.nav || f.__sw) return; f.__sw = 1; var x0 = 0, y0 = 0, t0 = 0, ok = false;
+      if (!(window.matchMedia && matchMedia("(pointer: coarse)").matches)) return;
+      if (!f.querySelector(".epse-sw")) { var h = document.createElement("p"); h.className = "epse-sw"; h.style.cssText = "font-size:13px;margin:6px 0 0;color:#6A6F78"; h.textContent = "👆 Glisse la fiche vers la gauche ou la droite pour changer d'élève"; f.appendChild(h); }
+      f.addEventListener("touchstart", function (e) { var t = e.target; ok = e.touches.length === 1 && !(t.closest && t.closest("input,textarea,select,[contenteditable],.eps-hsw,[data-p],canvas")); if (!ok) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+      f.addEventListener("touchend", function (e) { if (!ok) return; ok = false; var c = e.changedTouches[0], dx = c.clientX - x0, dy = c.clientY - y0;
+        if (Date.now() - t0 > 700 || Math.abs(dx) < 90 || Math.abs(dy) > Math.abs(dx) * 0.5) return; try { o.nav(dx < 0 ? 1 : -1); } catch (er) { console.warn(er); } }, { passive: true }); }
     /* ⌨ raccourcis clavier sur ordinateur (28/11/2026) : ← → élève précédent / suivant, ↑ ↓ critère, 1 à 4 : degré du critère choisi (puis critère suivant) */
     var KB = { R: null, E: null, o: null, ci: 0 };
     function kbDesk() { try { return matchMedia("(pointer: fine)").matches; } catch (e) { return false; } }

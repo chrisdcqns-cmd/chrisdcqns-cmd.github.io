@@ -37,6 +37,14 @@ a.app i{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);text
 .outils{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:10px!important}
 .outils .app{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 8px;min-height:0}
 .outils .app p{display:none}.outils .app h2{font-size:15px;margin:0}
+/* ⭐ Mes raccourcis (enseignant, comme le menu personnalisable d'iDoceo : épingler, ranger) */
+#eps-fav{display:none}html.eps-teach #eps-fav{display:block}
+#eps-fav .lab{display:flex;align-items:center;gap:8px}#eps-fav .lab button{margin-left:auto;height:34px;padding:0 12px;border-radius:8px;border:1.5px solid #C9C3B6;background:#fff;font:700 13px system-ui,sans-serif;color:#14171C;cursor:pointer;text-transform:none;letter-spacing:0}
+#eps-fav .vide{color:var(--muted);font-size:14px;margin:0 0 20px}
+a.app{position:relative}.favst{display:none;position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:10px;border:1.5px solid #C9C3B6;background:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:2}
+html.eps-favedit .favst{display:block}html.eps-favedit a.app{outline:2px dashed #C9C3B6;outline-offset:-2px}
+.favmv{display:none;position:absolute;bottom:6px;right:6px;gap:4px;z-index:2}html.eps-favedit #eps-fav .favmv{display:flex}
+.favmv button{width:40px;height:40px;border-radius:8px;border:1.5px solid #C9C3B6;background:#fff;font:800 18px system-ui;cursor:pointer}
 .outils .app .ico{width:48px;height:48px;min-height:0;border-radius:12px;flex:none;align-self:center;display:flex;align-items:center;justify-content:center}.outils .app .tx{padding:0}
 .esp .ico{background:#0369A1}.car .ico{background:#BE185D}.qui .ico{background:#7C3AED}.tou .ico{background:#B45309}.tac .ico{background:#0F766E}.boi .ico{background:#9A3412}.att .ico{background:#7F1D1D}.gui .ico{background:#0E7490}.ref .ico{background:#86198F}.txo .ico{background:#5B1163}
 .edt .ico{background:#1F5F8B}.aas .ico{background:#475569}.cons .ico{background:#4F46E5}.ter .ico{background:#8A5A1F}
@@ -62,6 +70,7 @@ a.app i{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);text
 </div></header>
 <div class="wrap">
   <p class="off" id="off">Pas de connexion : les applications déjà ouvertes sur cette tablette restent utilisables.</p>
+  <div id="eps-fav"><div class="lab">⭐ Mes raccourcis <button type="button" id="favedit">☆ Organiser</button></div><div class="grid outils" id="favgrid"></div></div>
   <div class="lab">Activités</div>
   <div class="grid">
     <a class="app acro" href="acrosport/">
@@ -186,6 +195,32 @@ function upd(){document.getElementById("off").style.display=navigator.onLine===f
 addEventListener("online",upd);addEventListener("offline",upd);upd();
 </script>
 <script src="eps-home.js"></script>
+<script>
+/* ⭐ Mes raccourcis (29/11/2026, demande de l'enseignant : menu personnalisable comme iDoceo) : « ☆ Organiser » pose une étoile
+   sur chaque tuile ; une tuile étoilée est copiée en tête de l'accueil, dans l'ordre choisi (‹ ›). Liste des adresses dans le
+   paramètre commun « accueil_raccourcis » (eps.param.v1, synchronisé entre tablettes). Mode enseignant seulement. */
+(function(){
+  var D={id:"accueil_raccourcis",sec:"Accueil",label:"Mes raccourcis (adresses des tuiles, dans l'ordre)",type:"list",def:[],aide:"Se règle aussi sur l'accueil : ☆ Organiser."};
+  function L(){try{var v=EPSP.p(D);return Array.isArray(v)?v.filter(Boolean):[]}catch(e){return[]}}
+  function S(v){try{EPSP.set(D.id,v.length?v:null)}catch(e){}}
+  var tiles=function(){return Array.prototype.slice.call(document.querySelectorAll(".wrap > .grid:not(#favgrid) > a.app"))};
+  var edit=false;
+  function draw(){var F=L(),g=document.getElementById("favgrid");if(!g)return;g.innerHTML="";
+    F.forEach(function(h,i){var t=tiles().filter(function(a){return a.getAttribute("href")===h})[0];if(!t)return;var c=t.cloneNode(true);
+      c.removeAttribute("id");c.removeAttribute("data-eps-teach");c.style.display="";c.querySelectorAll(".favst").forEach(function(x){x.remove()});
+      var mv=document.createElement("span");mv.className="favmv";mv.innerHTML='<button type="button" data-mv="-1" aria-label="Avancer">‹</button><button type="button" data-mv="1" aria-label="Reculer">›</button>';
+      mv.querySelectorAll("button").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();var A=L(),j=i+(+b.dataset.mv);if(j<0||j>=A.length)return;var x=A[i];A[i]=A[j];A[j]=x;S(A);draw()}});
+      c.appendChild(mv);g.appendChild(c)});
+    if(!g.children.length)g.insertAdjacentHTML("beforeend",'<p class="vide">Touche « ☆ Organiser », puis l\'étoile des outils que tu utilises le plus.</p>');
+    tiles().forEach(function(a){var b=a.querySelector(".favst");if(!b){b=document.createElement("button");b.type="button";b.className="favst";a.appendChild(b);
+      b.onclick=function(e){e.preventDefault();e.stopPropagation();var A=L(),h=a.getAttribute("href"),k=A.indexOf(h);if(k<0)A.push(h);else A.splice(k,1);S(A);draw()}}
+      var on=F.indexOf(a.getAttribute("href"))>=0;b.textContent=on?"★":"☆";b.setAttribute("aria-label",on?"Retirer des raccourcis":"Ajouter aux raccourcis")})}
+  document.getElementById("favedit").onclick=function(){edit=!edit;document.documentElement.classList.toggle("eps-favedit",edit);this.textContent=edit?"✓ Terminé":"☆ Organiser";draw()};
+  /* en mode « Organiser », un appui sur une tuile ne l'ouvre pas */
+  document.addEventListener("click",function(e){if(!edit)return;var a=e.target.closest&&e.target.closest("a.app");if(a&&!e.target.closest(".favst,.favmv")){e.preventDefault()}},true);
+  draw();setInterval(function(){if(!edit&&document.visibilityState==="visible")draw()},20000);
+})();
+</script>
 <script>
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});
 </script>

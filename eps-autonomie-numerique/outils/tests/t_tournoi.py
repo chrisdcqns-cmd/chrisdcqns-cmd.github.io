@@ -14,6 +14,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--no-sandbox"])
         c = await b.new_context(service_workers="block", viewport={"width":1024,"height":768})
+        await c.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+36e5))}catch(e){}")  # « ＋ Nouveau tournoi » : tablette de l'enseignant
         p = await c.new_page(); p.on("pageerror", lambda x: errs.append(str(x)[:300])); p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await p.goto(B+"tournoi/"); await p.wait_for_timeout(1500)
         for f in ["roi","md","poule","suisse","atp"]:

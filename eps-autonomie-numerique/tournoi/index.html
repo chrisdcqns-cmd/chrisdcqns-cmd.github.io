@@ -58,6 +58,8 @@ label.f{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
 .ct .sd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
 .ct .sd .n{flex:1;font-weight:800;font-size:17px;min-width:0;overflow-wrap:anywhere}
 .ct .sd .sc{font-size:34px;font-weight:900;min-width:54px;text-align:center}
+/* tablette d'un seul terrain : tout en grand */
+.courts.one{grid-template-columns:1fr}.courts.one .ct .sd{padding:16px 14px}.courts.one .ct .sd .n{font-size:24px}.courts.one .ct .sd .sc{font-size:64px;min-width:96px}.courts.one .ct .sd button{min-width:72px;min-height:72px;font-size:32px}
 .ct .sd button{min-width:52px;min-height:52px;border-radius:6px;border:1.5px solid var(--line);background:#fff;font-size:24px;font-weight:900;cursor:pointer}
 .ct .sd button.pl{background:var(--app);border-color:var(--app);color:#fff}
 .ct .ft{display:flex;gap:0;border-top:1px solid var(--line)}
@@ -107,7 +109,30 @@ table.cl tr.top td{font-weight:900}
   function put(it) { var V = ld(), old = V.items[it.id]; it.u = Math.max(Date.now(), ((old && old.u) || 0) + 1); V.items[it.id] = it; V.pend[it.id] = it.u; try { localStorage.setItem(K, JSON.stringify(V)); } catch (e) {} try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} }
   function all() { var I = ld().items; return Object.keys(I).map(function (k) { return I[k]; }).filter(function (o) { return o && !o.del && o.k === "t"; }); }
   function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
-  function isT() { return document.documentElement.classList.contains("eps-teach"); }
+  /* tablette de l'enseignant = mode enseignant ouvert (même règle que quiz/ et tactique/ : eps-home.js ne pose pas
+     « eps-teach » sur les pages outils, l'ancien test ne voyait donc jamais l'enseignant) */
+  function isT() { try { if (document.documentElement.classList.contains("eps-teach")) return true; return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }
+  /* ---------- 🧭 pilotage par la tablette de l'enseignant (29/11/2026) ----------
+     Seule la tablette de l'enseignant fait avancer le tournoi (élément t…). Une tablette de terrain (élève) n'écrit
+     jamais le tournoi : elle dépose le score de SON match dans un élément à part s|<tournoi>|<match>
+     {k:"sc", t, m, c, sa, sb, bo, or, fin} (valeurs absolues), que la tablette de l'enseignant reprend (applyScores)
+     puis efface. Deux terrains qui marquent en même temps ne s'écrasent donc plus. */
+  function scId(tid, mid) { return "s|" + tid + "|" + mid; }
+  function scOf(tid, mid) { var o = ld().items[scId(tid, mid)]; return o && !o.del && o.k === "sc" ? o : null; }
+  function vw(T, m) { var s = m.st === "jeu" ? scOf(T.id, m.id) : null; if (!s) return m;
+    return { id: m.id, a: m.a, b: m.b, c: m.c, at: m.at, st: m.st, rd: m.rd, sa: +s.sa || 0, sb: +s.sb || 0, bo: s.bo || { a: 0, b: 0 }, or: s.or || "", fin: s.fin || 0, pend: 1 }; }
+  function scPut(T, m, f) { var v = vw(T, m), s = { id: scId(T.id, m.id), k: "sc", t: T.id, m: m.id, c: m.c, sa: +v.sa || 0, sb: +v.sb || 0, bo: { a: (v.bo && v.bo.a) || 0, b: (v.bo && v.bo.b) || 0 }, or: v.or || "", fin: v.fin || 0, at: Date.now() };
+    if (s.fin) return; f(s); put(s); }
+  function applyScores() { if (!isT()) return 0; var I = ld().items, by = {}, n = 0;
+    Object.keys(I).forEach(function (k) { var s = I[k]; if (s && !s.del && s.k === "sc" && s.t) (by[s.t] = by[s.t] || []).push(s); });
+    Object.keys(by).forEach(function (tid) { var T = one(tid), L = by[tid].sort(function (a, b) { return (a.u || 0) - (b.u || 0); }), mod = 0;
+      if (T && !T.fin) L.forEach(function (s) { var m = T.M.filter(function (x) { return x.id === s.m; })[0]; if (!m || m.st !== "jeu") return;
+        m.sa = +s.sa || 0; m.sb = +s.sb || 0; m.bo = s.bo || m.bo; if (s.or) m.or = s.or; if (s.fin || s.or) finish(T, m); mod = 1; });
+      if (mod) put(T); L.forEach(function (s) { put({ id: s.id, del: 1 }); }); n += L.length; });
+    return n; }
+  /* terrain de cette tablette (élève) : gardé sur l'appareil, par tournoi */
+  function terGet(tid) { try { return +(JSON.parse(localStorage.getItem("eps.tournoi.ter") || "{}")[tid] || 0); } catch (e) { return 0; } }
+  function terSet(tid, n) { try { var o = JSON.parse(localStorage.getItem("eps.tournoi.ter") || "{}"); o[tid] = n; localStorage.setItem("eps.tournoi.ter", JSON.stringify(o)); } catch (e) {} }
   function toast(t) { var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800); }
   function shuffle(A) { A = A.slice(); for (var i = A.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = A[i]; A[i] = A[j]; A[j] = t; } return A; }
   var Q = new URLSearchParams(location.search), ACTS = { badminton: "Badminton", volley: "Volley-ball", basket: "Basket-ball", tennisdetable: "Tennis de table", ultimate: "Ultimate", handball: "Handball", football: "Football", autre: "Autre activité" };
@@ -189,13 +214,14 @@ table.cl tr.top td{font-weight:900}
     L.st = L.c ? "jeu" : "att"; delete L.end; return true; }
 
   /* ---------- écrans ---------- */
-  function render() { var h; if (UI.v === "new") return vNew(); if (UI.v === "run") return vRun();
-    var L = all().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
-    h = '<div class="card"><h2>🏆 Tournois</h2><p class="mut">Un moteur pour toutes les activités d\'opposition : le gagnant reste (Volant d\'or), montée-descente, poules, ronde suisse, défis. Les noms restent sur les tablettes.</p>' +
-      '<div class="row"><button type="button" class="btn p" id="nw">＋ Nouveau tournoi</button></div></div>';
+  function render() { var h; if (UI.v === "new" && isT()) return vNew(); if (UI.v === "new") UI.v = "list"; if (UI.v === "run") return vRun();
+    var L = all().filter(function (t) { return isT() || !t.fin; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    h = isT() ? '<div class="card"><h2>🏆 Tournois</h2><p class="mut">Un moteur pour toutes les activités d\'opposition : le gagnant reste (Volant d\'or), montée-descente, poules, ronde suisse, défis. Tu pilotes depuis cette tablette ; chaque terrain marque sur sa tablette. Les noms restent sur les tablettes.</p>' +
+      '<div class="row"><button type="button" class="btn p" id="nw">＋ Nouveau tournoi</button></div></div>'
+      : '<div class="card"><h2>🏆 Tournoi</h2><p class="mut">Ouvre le tournoi lancé par ton enseignant, puis choisis ton terrain.</p></div>';
     h += '<div class="card list"><h2>En cours et récents</h2>' + (L.length ? L.map(function (t) { return '<div class="it"><span style="flex:1"><b>' + esc(t.nom) + '</b> <span class="tag' + (t.fin ? "" : " ok") + '">' + (t.fin ? "terminé" : "en cours") + '</span><br><span class="mut">' + esc(FMT[t.fmt][0]) + " · " + esc(ACTS[t.act] || t.act || "") + (t.cls ? " · " + esc(t.cls) : "") + " · " + t.P.length + " participants · " + new Date(t.at).toLocaleDateString("fr-FR") + '</span></span><button type="button" class="btn s" data-op="' + t.id + '">▶ Ouvrir</button>' + (isT() ? '<button type="button" class="btn s d" data-del="' + t.id + '" aria-label="Supprimer">🗑</button>' : "") + "</div>"; }).join("") : '<p class="mut">Aucun tournoi pour l\'instant.</p>') + "</div>";
     $("#pg").innerHTML = h; $("#ttl").textContent = "Tournoi";
-    $("#nw").onclick = function () { UI.draft = null; UI.v = "new"; render(); };
+    var nw = $("#nw"); if (nw) nw.onclick = function () { UI.draft = null; UI.v = "new"; render(); };
     $$("[data-op]").forEach(function (b) { b.onclick = function () { UI.id = b.dataset.op; UI.v = "run"; UI.tab = "jeu"; render(); }; });
     $$("[data-del]").forEach(function (b) { b.onclick = function () { var t = one(b.dataset.del); if (t && confirm("Supprimer « " + t.nom + " » ?")) { try { if (window.EPSD && EPSD.trash) EPSD.trash.keep({ type: "Tournoi", label: t.nom, items: [{ key: K, id: t.id }] }); } catch (e) {} put({ id: t.id, del: 1 }); render(); } }; }); }
   function lastOpts() { try { return JSON.parse(localStorage.getItem("eps.tournoi.last") || "null") || {}; } catch (e) { return {}; } }
@@ -244,19 +270,23 @@ table.cl tr.top td{font-weight:900}
       var T = { id: "t" + uid(), k: "t", nom: D.nom || "Tournoi", act: D.act, cls: D.cls, fmt: D.fmt, P: P, o: JSON.parse(JSON.stringify(o)), M: [], at: Date.now() }; start(T); put(T); UI.id = T.id; UI.v = "run"; UI.tab = "jeu"; render(); }; }
   function vRun() { var T = one(UI.id); if (!T) { UI.v = "list"; return render(); } $("#ttl").textContent = T.nom;
     var o = T.o, h = '<div class="tabs"><button type="button" data-tab="jeu" class="' + (UI.tab === "jeu" ? "on" : "") + '">🏟 Terrains</button><button type="button" data-tab="cl" class="' + (UI.tab === "cl" ? "on" : "") + '">📊 Classement</button><button type="button" data-tab="hist" class="' + (UI.tab === "hist" ? "on" : "") + '">📜 Matchs</button></div>';
-    if (UI.tab === "jeu") { var J = T.M.filter(function (m) { return m.st === "jeu"; }).sort(function (a, b) { return a.c - b.c; });
+    if (UI.tab === "jeu") { var me = !isT(), myT = me ? terGet(T.id) : 0;
+      var J = T.M.filter(function (m) { return m.st === "jeu" && (!myT || m.c === myT); }).sort(function (a, b) { return a.c - b.c; }).map(function (m) { return vw(T, m); });
+      if (me) { var NT = []; for (var tn = 1; tn <= (o.terrains || 1); tn++) NT.push(tn);
+        h += '<div class="card"><label class="f">📍 Terrain de cette tablette</label><div class="seg"><button type="button" data-ter="0" class="' + (myT ? "" : "on") + '">Tous</button>' + NT.map(function (n) { return '<button type="button" data-ter="' + n + '" class="' + (myT === n ? "on" : "") + '">Terrain ' + n + "</button>"; }).join("") + "</div></div>"; }
       h += '<p class="mut">' + esc(FMT[T.fmt][0]) + (o.cible ? " · match en " + o.cible + " points" : " · match au temps") + (o.duree ? " · " + o.duree + " min" : "") + (T.fmt === "md" || T.fmt === "suisse" ? " · ronde " + T.rd : "") + (o.or && o.or.on ? " · ⭐ " + esc(o.or.nom) : "") + "</p>";
-      h += '<div class="courts">' + J.map(function (m) { var end = o.cible && Math.max(m.sa, m.sb) >= o.cible;
+      h += '<div class="courts' + (myT ? " one" : "") + '">' + J.map(function (m) { var end = o.cible && Math.max(m.sa, m.sb) >= o.cible;
         var side = function (s) { return '<div class="sd"><span class="n">' + esc(nm(T, m[s])) + (m.bo && m.bo[s] ? ' <span class="tag w">+' + m.bo[s] + " " + esc(o.bonus.nom) + "</span>" : "") + '</span><button type="button" data-mn="' + m.id + "|" + s + '" aria-label="Retirer un point">−</button><span class="sc">' + (m["s" + s] || 0) + '</span><button type="button" class="pl" data-pl="' + m.id + "|" + s + '" aria-label="Ajouter un point">+</button></div>'; };
-        return '<div class="ct' + (end ? " end" : "") + '"><div class="h"><span>Terrain ' + m.c + (T.fmt === "md" ? (m.c === 1 ? " · le plus haut" : m.c === o.terrains ? " · le plus bas" : "") : "") + "</span>" + (o.duree ? '<span data-tm="' + m.at + '"></span>' : "") + "</div>" + side("a") + side("b") +
+        if (m.fin) return '<div class="ct"><div class="h"><span>Terrain ' + m.c + '</span></div><div class="sd"><span class="n">' + esc(nm(T, m.a)) + '</span><span class="sc">' + m.sa + '</span></div><div class="sd"><span class="n">' + esc(nm(T, m.b)) + '</span><span class="sc">' + m.sb + '</span></div><div class="vide">⏳ Score envoyé · la tablette de l\'enseignant lance la suite</div></div>';
+        return '<div class="ct' + (end ? " end" : "") + '"><div class="h"><span>Terrain ' + m.c + (T.fmt === "md" ? (m.c === 1 ? " · le plus haut" : m.c === o.terrains ? " · le plus bas" : "") : "") + (m.pend && !me ? ' <span class="tag">📱 marqué sur le terrain</span>' : "") + "</span>" + (o.duree ? '<span data-tm="' + m.at + '"></span>' : "") + "</div>" + side("a") + side("b") +
           '<div class="ft">' + (o.or && o.or.on ? '<button type="button" class="gold" data-or="' + m.id + '|a">⭐ ' + esc(o.or.nom) + " (haut)</button><button type=\"button\" class=\"gold\" data-or=\"" + m.id + '|b">⭐ ' + esc(o.or.nom) + " (bas)</button>" : "") +
           (o.bonus && o.bonus.on ? '<button type="button" data-bo="' + m.id + '|a">➕ ' + esc(o.bonus.nom) + " (haut)</button><button type=\"button\" data-bo=\"" + m.id + '|b">➕ ' + esc(o.bonus.nom) + " (bas)</button>" : "") +
-          '<button type="button" data-fin="' + m.id + '">🏁 Fin du match</button></div></div>'; }).join("") + (J.length ? "" : '<div class="ct"><div class="vide">' + (T.fmt === "atp" ? "Aucun défi en cours." : T.M.some(function (m) { return m.st === "att"; }) ? "Matchs en attente d'un terrain libre." : "Tous les matchs sont joués.") + "</div></div>") + "</div>";
+          '<button type="button" data-fin="' + m.id + '">🏁 Fin du match</button></div></div>'; }).join("") + (J.length ? "" : '<div class="ct"><div class="vide">' + (me && myT ? "Pas de match sur le terrain " + myT + " pour l'instant. " : "") + (T.fmt === "atp" ? "Aucun défi en cours." : T.M.some(function (m) { return m.st === "att"; }) ? "Matchs en attente d'un terrain libre." : "Tous les matchs sont joués.") + "</div></div>") + "</div>";
       if (T.fmt === "roi" || T.fmt === "md") { var qq = T.q || []; h += '<div class="card" style="margin-top:12px"><h2>⏳ ' + (T.fmt === "roi" ? "File d'attente" : "Au repos") + " (" + qq.length + ')</h2><div class="q">' + (qq.length ? qq.map(function (id, i) { return "<span>" + (i + 1) + ". " + esc(nm(T, id)) + "</span>"; }).join("") : '<span class="mut">personne</span>') + "</div></div>"; }
       if (T.fmt === "poule" || T.fmt === "suisse") { var A = T.M.filter(function (m) { return m.st === "att"; }); if (A.length) h += '<div class="card" style="margin-top:12px"><h2>⏳ Prochains matchs</h2>' + A.slice(0, 8).map(function (m) { return '<div class="mut">' + esc(nm(T, m.a)) + " – " + esc(nm(T, m.b)) + "</div>"; }).join("") + "</div>"; }
-      if (T.fmt === "atp") { var C = courtsBusy(T), libre = []; for (var c = 1; c <= o.terrains; c++) if (!C[c]) libre.push(c);
+      if (T.fmt === "atp" && !me) { var C = courtsBusy(T), libre = []; for (var c = 1; c <= o.terrains; c++) if (!C[c]) libre.push(c);
         h += '<div class="card" style="margin-top:12px"><h2>🪜 Lancer un défi</h2><p class="mut">Le joueur qui défie choisit un adversaire placé au plus ' + (o.ecart || 3) + ' places au-dessus. Gagner prend sa place.</p><div class="g2"><div><label class="f" for="dfa">Qui défie ?</label><select class="in" id="dfa">' + T.lad.map(function (id, i) { return '<option value="' + id + '">' + (i + 1) + ". " + esc(nm(T, id)) + "</option>"; }).join("") + '</select></div><div><label class="f" for="dfb">Adversaire</label><select class="in" id="dfb"></select></div></div><div class="row"><button type="button" class="btn p" id="dfgo"' + (libre.length ? "" : " disabled") + ">▶ Lancer sur le terrain " + (libre[0] || "—") + "</button></div></div>"; }
-      h += '<div class="row noprint"><button type="button" class="btn s" id="undo">↶ Annuler le dernier score</button>' + (isT() ? '<button type="button" class="btn s d" id="tfin">' + (T.fin ? "↺ Rouvrir" : "⏹ Terminer le tournoi") + "</button>" : "") + '<button type="button" class="btn s" id="tbk2">← Tous les tournois</button></div>'; }
+      h += '<div class="row noprint">' + (isT() ? '<button type="button" class="btn s" id="undo">↶ Annuler le dernier score</button>' : "") + (isT() ? '<button type="button" class="btn s d" id="tfin">' + (T.fin ? "↺ Rouvrir" : "⏹ Terminer le tournoi") + "</button>" : "") + '<button type="button" class="btn s" id="tbk2">← Tous les tournois</button></div>'; }
     else if (UI.tab === "cl") { var L = classement(T);
       h += '<div class="card"><h2>📊 Classement' + (T.fin ? " final" : " provisoire") + '</h2><table class="cl"><thead><tr><th>#</th><th>Participant</th><th>Pts</th><th>J</th><th>V</th><th>N</th><th>D</th>' + (o.or && o.or.on ? "<th>⭐</th>" : "") + (o.bonus && o.bonus.on ? "<th>➕</th>" : "") + "<th>+/−</th></tr></thead><tbody>" +
         L.map(function (r, i) { return '<tr class="' + (i < 3 ? "top" : "") + '"><td>' + (i + 1) + "</td><td>" + esc(r.n) + (T.fmt === "md" && r.lv < 99 ? ' <span class="tag">T' + r.lv + "</span>" : "") + "</td><td>" + (Math.round(r.pts * 100) / 100) + "</td><td>" + r.j + "</td><td>" + r.v + "</td><td>" + r.nul + "</td><td>" + r.d + "</td>" + (o.or && o.or.on ? "<td>" + r.or + "</td>" : "") + (o.bonus && o.bonus.on ? "<td>" + r.bo + "</td>" : "") + "<td>" + (r.pp - r.pc) + "</td></tr>"; }).join("") + "</tbody></table>" +
@@ -265,14 +295,25 @@ table.cl tr.top td{font-weight:900}
       h += '<div class="card list"><h2>📜 Matchs joués (' + F.length + ")</h2>" + (F.length ? F.map(function (m) { var w = winner(m); return '<div class="it"><span style="flex:1">' + (w === "a" ? "<b>" : "") + esc(nm(T, m.a)) + (w === "a" ? "</b>" : "") + " " + m.sa + " – " + m.sb + " " + (w === "b" ? "<b>" : "") + esc(nm(T, m.b)) + (w === "b" ? "</b>" : "") + (m.or ? ' <span class="tag w">⭐ ' + esc(o.or.nom) + "</span>" : "") + '<br><span class="mut">Terrain ' + (m.c || "—") + (m.rd ? " · ronde " + m.rd : "") + " · " + new Date(m.end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "</span></span></div>"; }).join("") : '<p class="mut">Aucun match terminé.</p>') + "</div>"; }
     $("#pg").innerHTML = h;
     $$("[data-tab]").forEach(function (b) { b.onclick = function () { UI.tab = b.dataset.tab; render(); }; });
-    function upd(f) { var T2 = one(UI.id); if (!T2) return; f(T2); put(T2); render(); }
+    function upd(f) { applyScores(); var T2 = one(UI.id); if (!T2) return; f(T2); put(T2); render(); }
     function mm(T2, id) { return T2.M.filter(function (x) { return x.id === id; })[0]; }
+    $$("[data-ter]").forEach(function (b) { b.onclick = function () { terSet(T.id, +b.dataset.ter || 0); render(); }; });
+    /* tablette de terrain (élève) : le score part dans s|… ; la tablette de l'enseignant le reprend */
+    if (!isT()) {
+      var sp = function (id, f) { var T2 = one(UI.id), m = T2 && mm(T2, id); if (!m || m.st !== "jeu") return; scPut(T2, m, f); render(); };
+      $$("[data-pl]").forEach(function (b) { b.onclick = function () { var p = b.dataset.pl.split("|"); sp(p[0], function (s) { s["s" + p[1]]++; }); }; });
+      $$("[data-mn]").forEach(function (b) { b.onclick = function () { var p = b.dataset.mn.split("|"); sp(p[0], function (s) { s["s" + p[1]] = Math.max(0, s["s" + p[1]] - 1); }); }; });
+      $$("[data-bo]").forEach(function (b) { b.onclick = function () { var p = b.dataset.bo.split("|"); sp(p[0], function (s) { s.bo[p[1]]++; }); }; });
+      $$("[data-or]").forEach(function (b) { b.onclick = function () { var p = b.dataset.or.split("|"), T2 = one(UI.id), m = T2 && mm(T2, p[0]); if (!m || !confirm("⭐ " + T2.o.or.nom + " : victoire de " + nm(T2, m[p[1]]) + " ?")) return; sp(p[0], function (s) { s.or = p[1]; s.fin = 1; }); toast("Score envoyé à l'enseignant"); }; });
+      $$("[data-fin]").forEach(function (b) { b.onclick = function () { var T2 = one(UI.id), m = T2 && mm(T2, b.dataset.fin); if (!m) return; var v = vw(T2, m); if (v.sa === v.sb && T2.fmt !== "poule" && T2.fmt !== "suisse" && !confirm("Égalité : terminer quand même (match nul) ?")) return; sp(m.id, function (s) { s.fin = 1; }); toast("Score envoyé à l'enseignant"); }; });
+    } else {
     $$("[data-pl]").forEach(function (b) { b.onclick = function () { var p = b.dataset.pl.split("|"); upd(function (T2) { var m = mm(T2, p[0]); if (m && m.st === "jeu") m["s" + p[1]] = (+m["s" + p[1]] || 0) + 1; }); }; });
     $$("[data-mn]").forEach(function (b) { b.onclick = function () { var p = b.dataset.mn.split("|"); upd(function (T2) { var m = mm(T2, p[0]); if (m && m.st === "jeu") m["s" + p[1]] = Math.max(0, (+m["s" + p[1]] || 0) - 1); }); }; });
     $$("[data-bo]").forEach(function (b) { b.onclick = function () { var p = b.dataset.bo.split("|"); upd(function (T2) { var m = mm(T2, p[0]); if (m) { m.bo = m.bo || { a: 0, b: 0 }; m.bo[p[1]] = (m.bo[p[1]] || 0) + 1; } }); }; });
-    $$("[data-or]").forEach(function (b) { b.onclick = function () { var p = b.dataset.or.split("|"), T2 = one(UI.id), m = T2 && mm(T2, p[0]); if (!m) return; if (!confirm("⭐ " + T2.o.or.nom + " : victoire de " + nm(T2, m[p[1]]) + " ?")) return; m.or = p[1]; finish(T2, m); put(T2); render(); }; });
-    $$("[data-fin]").forEach(function (b) { b.onclick = function () { var T2 = one(UI.id), m = T2 && mm(T2, b.dataset.fin); if (!m) return; if (m.sa === m.sb && T2.fmt !== "poule" && T2.fmt !== "suisse") { if (!confirm("Égalité : terminer quand même (match nul) ?")) return; } finish(T2, m); put(T2); render(); }; });
-    var u = $("#undo"); if (u) u.onclick = function () { var T2 = one(UI.id); if (T2 && undoLast(T2)) { put(T2); render(); } };
+    $$("[data-or]").forEach(function (b) { b.onclick = function () { applyScores(); var p = b.dataset.or.split("|"), T2 = one(UI.id), m = T2 && mm(T2, p[0]); if (!m || m.st !== "jeu") return; if (!confirm("⭐ " + T2.o.or.nom + " : victoire de " + nm(T2, m[p[1]]) + " ?")) return; m.or = p[1]; finish(T2, m); put(T2); render(); }; });
+    $$("[data-fin]").forEach(function (b) { b.onclick = function () { applyScores(); var T2 = one(UI.id), m = T2 && mm(T2, b.dataset.fin); if (!m || m.st !== "jeu") return; if (m.sa === m.sb && T2.fmt !== "poule" && T2.fmt !== "suisse") { if (!confirm("Égalité : terminer quand même (match nul) ?")) return; } finish(T2, m); put(T2); render(); }; });
+    }
+    var u = $("#undo"); if (u) u.onclick = function () { applyScores(); var T2 = one(UI.id); if (T2 && undoLast(T2)) { put(T2); render(); } };
     var tf = $("#tfin"); if (tf) tf.onclick = function () { upd(function (T2) { T2.fin = T2.fin ? 0 : Date.now(); }); };
     var tb = $("#tbk2"); if (tb) tb.onclick = function () { UI.v = "list"; render(); };
     var pr = $("#prt"); if (pr) pr.onclick = function () { window.print(); };
@@ -284,9 +325,15 @@ table.cl tr.top td{font-weight:900}
     if (o.duree) { clearInterval(window.__tnT); window.__tnT = setInterval(function () { $$("[data-tm]").forEach(function (s) { var left = o.duree * 60000 - (Date.now() - +s.dataset.tm); s.textContent = left > 0 ? "⏱ " + Math.floor(left / 60000) + ":" + ("0" + Math.floor(left % 60000 / 1000)).slice(-2) : "⏰ Temps écoulé"; }); }, 1000); } }
   window.EPSTN = { start: start, finish: finish, classement: classement, winner: winner, rotMD: rotMD, pairSwiss: pairSwiss, all: all, one: one, put: put };
   /* reprise depuis une autre tablette : on redessine quand le magasin change (relevé de la synchro) */
-  var lastU = 0; setInterval(function () { if (UI.v !== "run") return; var T = one(UI.id); if (T && T.u > lastU) { lastU = T.u; if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render(); } }, 4000);
+  var lastU = 0, lastS = ""; setInterval(function () { if (UI.v !== "run") return; applyScores(); var T = one(UI.id); if (!T) return;
+    var sg = Object.keys(ld().items).filter(function (k) { return k.indexOf("s|" + T.id + "|") === 0; }).map(function (k) { var o = ld().items[k]; return k + (o.u || 0); }).join();
+    if (T.u > lastU || sg !== lastS) { lastU = T.u; lastS = sg; if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render(); } }, 3000);
+  /* relevé en direct pendant un tournoi (règle commune : EPSD.syncOne toutes les 6 s quand les tablettes se suivent) */
+  setInterval(function () { if (UI.v !== "run" && UI.v !== "list") return; try { if (window.EPSD && EPSD.syncOne) EPSD.syncOne(K); } catch (e) {} }, 6000);
   if (Q.get("new")) UI.v = "new";
   render();
+  /* le mode enseignant est posé par eps-home.js (chargé après) : on redessine quand il change */
+  var wasT = isT(); try { new MutationObserver(function () { if (isT() !== wasT) { wasT = isT(); if (wasT && Q.get("new") && UI.v === "list" && !UI.id) UI.v = "new"; render(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
 })();
 </script>
 <script src="../eps-home.js" defer></script>
