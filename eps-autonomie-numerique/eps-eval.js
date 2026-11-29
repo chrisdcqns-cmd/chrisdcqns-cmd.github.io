@@ -1043,13 +1043,14 @@
     /* 🗑 supprimer une évaluation (29/11/2026, demande de l'enseignant : « j'ai créé une nouvelle évaluation par erreur et je ne peux pas la supprimer ») :
        une ancienne évaluation affichée est retirée de la liste (retour à celle en cours) ; l'évaluation en cours est effacée et la précédente
        redevient celle en cours ; sans précédente, elle est remise à zéro. Toujours avec confirmation. */
-    M.sesDel = function (cls, list) { var s = sesOf(cls), V = s.view || "";
-      if (V) { var x = s.list.filter(function (z) { return z.id === V; })[0]; if (!confirm("Supprimer l'évaluation « " + ((x && x.nom) || "Évaluation") + " » ? Ses degrés, commentaires et auto-positionnements seront effacés.")) return false;
-        loadAll(list, s.live || {}); delete s.arch[V]; s.list = s.list.filter(function (z) { return z.id !== V; }); s.view = ""; delete s.live; sesPut(cls, s); sesFin(); return true; }
+    function ask(t) { return window.epsConfirm ? epsConfirm(t, { titre: "🗑 Supprimer cette évaluation ?" }) : Promise.resolve(confirm(t)); }
+    M.sesDel = function (cls, list, done) { var s = sesOf(cls), V = s.view || "";
+      if (V) { var x = s.list.filter(function (z) { return z.id === V; })[0]; ask("« " + ((x && x.nom) || "Évaluation") + " » : ses degrés, commentaires et auto-positionnements seront effacés.").then(function (ok) { if (!ok) return; s = sesOf(cls);
+        loadAll(list, s.live || {}); delete s.arch[V]; s.list = s.list.filter(function (z) { return z.id !== V; }); s.view = ""; delete s.live; sesPut(cls, s); sesFin(); if (done) done(); }); return; }
       var p = s.list[s.list.length - 1], nm = s.cur.nom || "Évaluation en cours";
-      if (!confirm("Supprimer l'évaluation en cours « " + nm + " » ? Ses degrés, commentaires et auto-positionnements seront effacés." + (p ? "\n\n« " + (p.nom || "Évaluation") + " » redeviendra l'évaluation en cours." : ""))) return false;
+      ask("Évaluation en cours « " + nm + " » : ses degrés, commentaires et auto-positionnements seront effacés." + (p ? "\n\n« " + (p.nom || "Évaluation") + " » redeviendra l'évaluation en cours." : "")).then(function (ok) { if (!ok) return; s = sesOf(cls); p = s.list[s.list.length - 1];
       if (p) { loadAll(list, s.arch[p.id] || {}); delete s.arch[p.id]; s.list.pop(); s.cur = { nom: p.nom || "", d: p.d || "" }; } else { loadAll(list, {}); s.cur = { nom: "", d: "" }; }
-      s.view = ""; delete s.live; sesPut(cls, s); sesFin(); return true; };
+      s.view = ""; delete s.live; sesPut(cls, s); sesFin(); if (done) done(); }); };
     M.sesAsk = function (clsNom, cb) { var old = document.getElementById("epse-sesd"); if (old) old.remove(); var d = document.createElement("div"); d.id = "epse-sesd"; d.style.cssText = "position:fixed;inset:0;z-index:2147483260;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px";
       var j = new Date(), def = "Évaluation du " + String(j.getDate()).padStart(2, "0") + "/" + String(j.getMonth() + 1).padStart(2, "0");
       d.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Nouvelle évaluation" style="background:#fff;border-radius:16px;padding:16px 18px;max-width:460px;width:100%;font-family:system-ui,sans-serif;color:#14171C"><h2 style="margin:0 0 8px;font:800 20px system-ui">＋ Nouvelle évaluation · ' + esc(clsNom) + '</h2><p style="margin:0 0 10px;font-size:15px;line-height:1.4">L\'évaluation actuelle est gardée : tu la retrouves dans la liste « Évaluation » et tu peux la rouvrir. La nouvelle part de zéro (degrés, commentaires, auto-positionnements).</p><input type="text" data-n value="' + esc(def) + '" aria-label="Nom de la nouvelle évaluation" style="width:100%;box-sizing:border-box;font:700 17px system-ui;padding:10px;border:2px solid #E6E1D6;border-radius:10px"><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" data-ok style="min-height:44px;padding:0 16px;border-radius:10px;border:0;background:' + (A.color || "#14171C") + ';color:#fff;font:800 16px system-ui">✓ Créer</button><button type="button" data-x style="min-height:44px;padding:0 16px;border-radius:10px;border:2px solid #E6E1D6;background:#fff;font:800 16px system-ui">✕ Fermer</button></div></div>';
@@ -1064,7 +1065,7 @@
       var s = root.querySelector("[data-ases]"); if (s) s.onchange = function () { M.sesView(cls, list, s.value); };
       var n = root.querySelector("[data-asesnew]"); if (n) n.onclick = function () { M.sesAsk(cls, function (nom) { var nb = M.sesNew(cls, list, nom); toast(nb ? "Nouvelle évaluation créée : l'ancienne est gardée (" + nb + " fiches)." : "Nouvelle évaluation créée."); }); };
       var c = root.querySelector("[data-asescur]"); if (c) c.onclick = function () { M.sesView(cls, list, ""); };
-      var dl = root.querySelector("[data-asesdel]"); if (dl) dl.onclick = function () { if (M.sesDel(cls, list)) toast("Évaluation supprimée."); }; };
+      var dl = root.querySelector("[data-asesdel]"); if (dl) dl.onclick = function () { M.sesDel(cls, list, function () { toast("Évaluation supprimée."); }); }; };
     M.bindClassBtns = function (root, cls, list) { var b = root.querySelector("[data-bul]"), p = root.querySelector("[data-pnall]"), ph = root.querySelector("[data-phrall]"); M.sesBarBind(root, cls, list);
       if (ph) ph.onclick = function () { M.phrasesClasse(cls, typeof list === "function" ? list() : list); };
       if (b) b.onclick = function () { if (window.EPSD && EPSD.bulletin) EPSD.bulletin(cls); else toast("Appréciations indisponibles (recharge la page)"); };
@@ -1183,17 +1184,18 @@
     /* 🗑 supprimer une évaluation (29/11/2026, demande de l'enseignant : « j'ai créé une nouvelle évaluation par erreur et je ne peux pas la supprimer ») :
        ancienne évaluation affichée → retirée de la liste ; évaluation en cours → effacée, la précédente redevient celle en cours (sans précédente :
        remise à zéro). Même règle que M.sesDel (évaluations des applis à écran propre). Toujours avec confirmation. */
-    function sesSuppr(c) { var S = sesGet(c.nom), V = sesVu(c.nom), I = ld().items, vide = function (e) { return { c: c.nom, n: e.nom, p: e.prenom || "", ev: {}, ap: null, comm: "", st: "" }; };
-      if (V) { var x = S.list.filter(function (z) { return z.id === V; })[0]; if (!confirm("Supprimer l'évaluation « " + ((x && x.nom) || "Évaluation") + " » ? Ses degrés, commentaires et auto-positionnements seront effacés.")) return false;
+    function sesAskDel(t) { return window.epsConfirm ? epsConfirm(t, { titre: "🗑 Supprimer cette évaluation ?" }) : Promise.resolve(confirm(t)); }
+    function sesSuppr(c, done) { var S = sesGet(c.nom), V = sesVu(c.nom), I = ld().items, vide = function (e) { return { c: c.nom, n: e.nom, p: e.prenom || "", ev: {}, ap: null, comm: "", st: "" }; };
+      if (V) { var x = S.list.filter(function (z) { return z.id === V; })[0]; sesAskDel("« " + ((x && x.nom) || "Évaluation") + " » : ses degrés, commentaires et auto-positionnements seront effacés.").then(function (ok) { if (!ok) return; S = sesGet(c.nom); I = ld().items;
         c.eleves.forEach(function (e) { if (I[sid(c.nom, e) + "~" + V]) put(sid(c.nom, e) + "~" + V, { arch: V, del: 1 }); });
-        S.list = S.list.filter(function (z) { return z.id !== V; }); put(sesId(c.nom), S); UI.ses = ""; return true; }
+        S.list = S.list.filter(function (z) { return z.id !== V; }); put(sesId(c.nom), S); UI.ses = ""; done(); }); return; }
       var pr = S.list[S.list.length - 1], nm = (S.cur && S.cur.nom) || "Évaluation en cours";
-      if (!confirm("Supprimer l'évaluation en cours « " + nm + " » ? Ses degrés, commentaires et auto-positionnements seront effacés." + (pr ? "\n\n« " + (pr.nom || "Évaluation") + " » redeviendra l'évaluation en cours." : ""))) return false;
+      sesAskDel("Évaluation en cours « " + nm + " » : ses degrés, commentaires et auto-positionnements seront effacés." + (pr ? "\n\n« " + (pr.nom || "Évaluation") + " » redeviendra l'évaluation en cours." : "")).then(function (ok) { if (!ok) return; S = sesGet(c.nom); I = ld().items; pr = S.list[S.list.length - 1];
       c.eleves.forEach(function (e) { var id = sid(c.nom, e), a = pr ? I[id + "~" + pr.id] : null;
         if (a && !a.del) { put(id, { c: c.nom, n: e.nom, p: e.prenom || "", ev: a.ev0 || {}, ap: a.ap0 || null, comm: a.comm0 || "", st: a.st0 || "" }); put(id + "~" + pr.id, { arch: pr.id, del: 1 }); }
         else if (I[id]) put(id, vide(e)); });
       if (pr) { S.list.pop(); S.cur = { nom: pr.nom || "", d: pr.d || "" }; } else S.cur = { nom: "", d: "" };
-      put(sesId(c.nom), S); UI.ses = ""; return true; }
+      put(sesId(c.nom), S); UI.ses = ""; done(); }); }
     function sesDialog(c) { M.sesAsk(c.nom, function (nom) { var nb = sesNouvelle(c, nom); UI.el = 0; render(); toast(nb ? "Nouvelle évaluation créée : l'ancienne est gardée (" + nb + " fiches)." : "Nouvelle évaluation créée."); }); }
     function classes() {
       var L = []; try { if (window.EPSL) L = EPSL.items().filter(function (it) { return (it.off || []).indexOf(o.app) < 0; }).map(function (it) { return { nom: it.nom, eleves: EPSL.people(it).map(function (p) { return { nom: p.nom || "", prenom: p.prenom || "", _c: it.nom }; }) }; }); } catch (e) {}
@@ -1290,7 +1292,7 @@
       var s = R.querySelector("[data-cls]"); if (s) s.onchange = function () { UI.cls = s.value; UI.el = -1; UI.ses = ""; render(); };
       var ss = R.querySelector("[data-ses]"); if (ss) ss.onchange = function () { UI.ses = ss.value; render(); };
       var sn = R.querySelector("[data-sesnew]"); if (sn && c) sn.onclick = function () { sesDialog(c); };
-      var sd = R.querySelector("[data-sesdel]"); if (sd && c) sd.onclick = function () { if (sesSuppr(c)) { UI.el = 0; render(); toast("Évaluation supprimée."); } };
+      var sd = R.querySelector("[data-sesdel]"); if (sd && c) sd.onclick = function () { sesSuppr(c, function () { UI.el = 0; render(); toast("Évaluation supprimée."); }); };
       var sc = R.querySelector("[data-sescur]"); if (sc) sc.onclick = function () { UI.ses = ""; render(); };
       R.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { UI.tab = b.dataset.tab; render(); }; });
       R.querySelectorAll("[data-el]").forEach(function (b) { b.onclick = function (ev) { if (ev.target.closest && ev.target.closest("[data-eps-ap]")) return; UI.el = +b.dataset.el; render(); if (!UI.host) R.scrollTop = 0; else { var f = R.querySelector(".epse-fiche"); if (f && f.getBoundingClientRect().top < 0) f.scrollIntoView({ block: "start" }); } }; });

@@ -793,7 +793,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
         $$("[data-cxv]", ov).forEach(function (b) { b.onclick = function () { R.put({ id: id, k: "cx", v: b.dataset.cxv }); fin(); }; });
         var ok = function () { var n = nbr($("#cxn", ov).value), m = $("#cxm", ov); if (n == null || n < 0 || n > sc) { m.style.color = "var(--no)"; m.textContent = "Une note entre 0 et " + fr(sc) + "."; return; } R.put({ id: id, k: "cx", v: n }); fin(); };
         $("#cxok", ov).onclick = ok; $("#cxn", ov).addEventListener("keydown", function (ev) { if (ev.key === "Enter") ok(); });
-        var dl = $("#cxdel", ov); if (dl) dl.onclick = function () { R.del(id); fin(); }; }); }
+        var dl = $("#cxdel", ov); if (dl) dl.onclick = function () { (window.epsConfirm ? epsConfirm("Ce que tu as inscrit dans cette case pour " + e.full + " sera effacé.", { titre: "🗑 Effacer cette case ?", oui: "Effacer" }) : Promise.resolve(confirm("Effacer ?"))).then(function (ok) { if (ok) { R.del(id); fin(); } }); }; }); }
   /* ================= ⚙ Paramètres du carnet ================= */
   function vPar() { var c = cnCfg(), per = function (k) { return c[k].map(function (p) { return p[0] + " : " + jf("2000-" + p[1]) + " → " + jf("2000-" + p[2]); }).join("\n"); };
     var h = '<div class="card"><h2>📅 Périodes</h2><p class="mut">Une ligne par période : « Nom : début → fin » (jour/mois). Tu peux en mettre autant que tu veux.</p><div class="cn-2"><div><label class="f" for="pt">Trimestres</label><textarea class="in" id="pt" rows="4">' + esc(per("trim")) + '</textarea></div><div><label class="f" for="ps">Semestres</label><textarea class="in" id="ps" rows="4">' + esc(per("sem")) + "</textarea></div></div>" +

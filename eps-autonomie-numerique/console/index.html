@@ -5,9 +5,15 @@
 <meta charset="utf-8">
 <script src="../eps-lists.js"></script><!-- commun : garde de la simulation, listes, paramètres -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Console EPS · ordinateur</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
+<title>Console EPS</title>
+<!-- 📱 iPhone (29/11/2026, demande de l'enseignant) : Safari → Partager → « Sur l'écran d'accueil » installe la console comme une appli (son manifeste, son icône) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="console-192.png">
+<link rel="apple-touch-icon" href="console-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Console EPS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#14171C">
 <script>
 /* la console est un outil enseignant : mode enseignant prolongé tant qu'elle est ouverte (ordinateur personnel) */
@@ -103,6 +109,24 @@ nav .sep{display:none}nav .ab{display:none}#app.nav-min nav .ab{display:block;fo
 #app.nav-min nav:hover .brand{justify-content:flex-start;padding:14px 14px 12px}#app.nav-min nav:hover button.it,#app.nav-min nav:hover button.it:has(.ab){justify-content:flex-start;padding:9px 16px;flex-direction:row;gap:10px;min-height:40px}
 #app.nav-min nav:hover .lb,#app.nav-min nav:hover .grp,#app.nav-min nav:hover .brand>span:last-child{white-space:nowrap}}
 #navT{width:40px;padding:0;font-size:18px}
+.top{flex:none}#navBk{display:none}
+/* 📱 téléphone (29/11/2026, demande de l'enseignant : la console accessible sur téléphone) : menu en tiroir ouvert par ☰ (fond sombre, un appui dehors
+   le referme, il se ferme au choix d'une entrée), barre du haut sur deux lignes (☰ titre 🤖, puis les boutons communs qui défilent), hauteur réelle de l'écran */
+@media (max-width:800px){
+#app,#app.ai-on,#app.nav-min,#app.nav-min.ai-on{grid-template-columns:1fr;height:100vh;height:100dvh}
+#app.nav-open nav{display:flex;position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:80;box-shadow:8px 0 30px rgba(0,0,0,.45)}
+#app.nav-open #navBk{display:block;position:fixed;inset:0;z-index:79;background:rgba(20,23,28,.5)}
+#app.nav-min nav .lb,#app.nav-min nav .grp,#app.nav-min nav .foot{display:block}#app.nav-min .brand>span:last-child{display:inline}#app.nav-min nav .lb{display:inline}
+#app.nav-min nav .ab,#app.nav-min nav .sep{display:none}#app.nav-min .brand{justify-content:flex-start;padding:14px 14px 12px}
+#app.nav-min nav button.it,#app.nav-min nav button.it:has(.ab){justify-content:flex-start;padding:9px 16px;flex-direction:row;gap:10px;min-height:44px}
+nav button.it{min-height:44px}
+.top{flex-wrap:wrap;row-gap:6px;padding:8px 10px}
+.top [data-eps-bar]{order:9;flex:1 1 100%;display:flex!important;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.top [data-eps-bar]::-webkit-scrollbar{display:none}
+.top [data-eps-bar]>*{flex:none}
+#aiBtn .lb2{display:none}#tact a.tb{display:none!important}
+.pg.full iframe{min-height:calc(100dvh - 56px)}
+}
 body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.dense .cards{gap:8px}body.dense nav button.it{min-height:34px;padding:6px 16px}body.dense .b,body.dense .in,body.dense .sel{min-height:34px;height:auto}body.dense .row{margin:5px 0}body.dense h3{margin:12px 0 6px}
 .cu{background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:6px 12px;margin:0 0 10px}.cu .r{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #F0ECE3}.cu .r:first-child{border-top:0}.cu .r span{flex:1}.cu .r input[type=checkbox]{width:20px;height:20px;accent-color:var(--app)}
 .cu .mv{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--ln);background:#fff;cursor:pointer}.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ln);cursor:pointer}.sw.on{box-shadow:0 0 0 3px var(--tx)}
@@ -116,12 +140,13 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
 <div id="lock"><script>try{if(window.epsConsoleOk())document.currentScript.parentNode.style.display="none"}catch(e){}</script><div><div class="ic"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 8h5M6 12h8"/></svg></div><h1 style="margin:0 0 6px">Console EPS</h1><p style="color:#A9AEB8;margin:0 0 18px">Espace enseignant sur ordinateur · ton code ouvre le mode enseignant de toutes les applications</p><button class="b p" id="unlock" style="height:48px;font-size:16px">🔒 Entrer avec mon code enseignant</button><p style="color:#A9AEB8;font-size:13px;margin-top:16px"><a class="lien44" href="../" style="color:#A9AEB8;display:inline-flex;align-items:center;min-height:44px;padding:0 10px">← Accueil</a></p></div></div>
 <div id="app">
   <nav aria-label="Menu de la console">
-    <div class="brand"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 8h5M6 12h8"/></svg></span><span><b>Console EPS</b><small>Ordinateur · enseignant</small></span></div>
+    <div class="brand"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 8h5M6 12h8"/></svg></span><span><b>Console EPS</b><small>Enseignant</small></span></div>
     <div id="menu"></div>
     <div class="foot">Les données restent chiffrées et partagées avec tes tablettes (même script, même clé). Aucun nom d'élève n'est envoyé à Claude.</div>
   </nav>
+  <div id="navBk" aria-hidden="true"></div>
   <main>
-    <div class="top"><button class="tb" id="navT" type="button" aria-label="Replier le menu" title="Replier / déplier le menu">☰</button><h1 id="ttl">Accueil</h1><span id="tact" style="display:flex;gap:6px"></span><span data-eps-bar></span><button class="tb" id="aiBtn" type="button">🤖 Claude</button></div>
+    <div class="top"><button class="tb" id="navT" type="button" aria-label="Replier le menu" title="Replier / déplier le menu">☰</button><h1 id="ttl">Accueil</h1><span id="tact" style="display:flex;gap:6px"></span><span data-eps-bar></span><button class="tb" id="aiBtn" type="button" aria-label="Assistant Claude">🤖<span class="lb2"> Claude</span></button></div>
     <div id="pg" class="pg"></div>
   </main>
   <aside id="ai" aria-label="Assistant Claude">
@@ -173,7 +198,13 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   /* menu de gauche repliable (icônes seules), choix gardé sur l'ordinateur */
   function navMin(on) { $("#app").classList.toggle("nav-min", on); $("#navT").setAttribute("aria-label", on ? "Déplier le menu" : "Replier le menu"); $("#navT").setAttribute("aria-expanded", String(!on)); try { localStorage.setItem("eps.console.navmin", on ? "1" : ""); } catch (e) {} }
   navMin(!!localStorage.getItem("eps.console.navmin"));
-  $("#navT").onclick = function () { navMin(!$("#app").classList.contains("nav-min")); };
+  /* téléphone : ☰ ouvre / ferme le tiroir (le repli en icônes ne sert qu'à l'ordinateur) */
+  function mob() { try { return matchMedia("(max-width:800px)").matches; } catch (e) { return false; } }
+  function navOpen(on) { $("#app").classList.toggle("nav-open", !!on); $("#navT").setAttribute("aria-expanded", String(!!on)); }
+  window.epsConsoleNav = navOpen;
+  $("#navT").onclick = function () { if (mob()) { navOpen(!$("#app").classList.contains("nav-open")); return; } navMin(!$("#app").classList.contains("nav-min")); };
+  $("#navBk").onclick = function () { navOpen(false); };
+  addEventListener("resize", function () { if (!mob()) navOpen(false); });
   setInterval(keepAlive, 60000);
   ["click", "keydown"].forEach(function (ev) { document.addEventListener(ev, keepAlive, true); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") keepAlive(); });
@@ -237,6 +268,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   function go(s) {
     if (!OK) { $("#lock").style.display = ""; return; } keepAlive();
     if (!window.EPSD) { setTimeout(function () { go(s); }, 150); return; } /* eps-home.js (différé) pas encore chargé */
+    try { $("#app").classList.remove("nav-open"); } catch (e) {}
     /* « app:<dossier>?ouvrir=… » (29/11/2026, demande de l'enseignant) : une page ouverte dans la console (carnet de notes de Suivi et compétences)
        envoie vers une appli avec un lien direct ; l'appli s'ouvre DANS la console (mode enseignant), à l'écran demandé. */
     var m = /^app:([^?]+)(?:\?(.*))?$/.exec(s), qx = m && m[2] ? "&" + m[2] : ""; cur.s = m ? "app" : s; cur.app = m ? m[1] : null; if (m) s = "app:" + m[1]; if (location.hash.slice(1) !== s) history.replaceState(null, "", "#" + s);
@@ -267,7 +299,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
         if (x) x.remove(); x = null;
         if (S && S.parentNode) {
           if (!d.getElementById("epsc-css")) { var st = d.createElement("style"); st.id = "epsc-css";
-            st.textContent = "#epsc-x{display:inline-flex;gap:6px;align-items:center;flex:none}#epsc-x button{height:40px;min-width:38px;padding:0 8px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#D5D8DE;font:700 15px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}#epsc-x button.on{background:#4F46E5;border-color:#4F46E5;color:#fff}#epsc-x.cl button{border-color:#D8D3C7;color:#14171C}#epsc-x i{font-style:normal}@media print{#epsc-x{display:none}}";
+            st.textContent = "@media (max-width:800px){#epsc-x [data-c=tab],#epsc-x [data-c=rl]{display:none!important}}#epsc-x{display:inline-flex;gap:6px;align-items:center;flex:none}#epsc-x button{height:40px;min-width:38px;padding:0 8px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#D5D8DE;font:700 15px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}#epsc-x button.on{background:#4F46E5;border-color:#4F46E5;color:#fff}#epsc-x.cl button{border-color:#D8D3C7;color:#14171C}#epsc-x i{font-style:normal}@media print{#epsc-x{display:none}}";
             d.head.appendChild(st); }
           x = d.createElement("span"); x.id = "epsc-x"; x.setAttribute("data-eps-a11y-h", "0");
           x.innerHTML = '<button type="button" data-c="nav" title="Menu de la console" aria-label="Menu de la console">☰</button><button type="button" data-c="tab" title="Ouvrir l\'appli dans un onglet" aria-label="Ouvrir dans un onglet">↗</button><button type="button" data-c="rl" title="Recharger l\'appli" aria-label="Recharger l\'appli">↻</button><button type="button" data-c="ai" title="Assistant Claude" aria-label="Assistant Claude">🤖</button>';
@@ -298,7 +330,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     var nReq = all(KC).filter(function (r) { return r.k === "req" && r.st !== "fait"; }).length;
     pg.innerHTML = "<h2>Bonjour 👋</h2><p class=\"mut\">Tout ce que tu règles ici vaut aussi sur tes tablettes (synchronisation chiffrée). Choisis une activité à gauche pour l'ouvrir en grand, en mode enseignant.</p>" +
       '<div class="cards">' +
-      '<div class="card"><h3>🔗 Partage avec les tablettes</h3>' + (shared ? '<p class="ok">✓ Réglé : les données arrivent et partent toutes seules.</p><div class="row"><button class="b" data-sync>⟳ Synchroniser maintenant</button><button class="b" data-share>Réglages du partage</button></div>' : '<p class="ko">⚠ Pas encore réglé sur cet ordinateur.</p><p class="mut">Colle le lien de partage de tes tablettes (Réglages → Partage) : sans lui, l\'ordinateur ne voit pas tes données.</p><div class="row"><button class="b p" data-share>Régler le partage</button></div>') + '<div class="row"><button class="b" data-rest>📥 Tout récupérer ici</button></div><p class="mut">' + (localStorage.getItem("eps.console.ask") === "0" ? "🔓 Ordinateur reconnu : pas de code à l\'ouverture" : "🔐 Code demandé à l\'ouverture · mode enseignant ouvert dans toutes les applis") + ' ' + (localStorage.getItem("eps.console.ask") === "0" ? "" : '<button class="b" data-forget style="min-height:32px">🔒 Verrouiller la console</button>') + '</p></div>' +
+      '<div class="card"><h3>🔗 Partage avec les tablettes</h3>' + (shared ? '<p class="ok">✓ Réglé : les données arrivent et partent toutes seules.</p><div class="row"><button class="b" data-sync>⟳ Synchroniser maintenant</button><button class="b" data-share>Réglages du partage</button></div>' : '<p class="ko">⚠ Pas encore réglé sur cet appareil.</p><p class="mut">Colle le lien de partage de tes tablettes (Réglages → Partage) : sans lui, l\'ordinateur ne voit pas tes données.</p><div class="row"><button class="b p" data-share>Régler le partage</button></div>') + '<div class="row"><button class="b" data-rest>📥 Tout récupérer ici</button></div><p class="mut">' + (localStorage.getItem("eps.console.ask") === "0" ? "🔓 Ordinateur reconnu : pas de code à l\'ouverture" : "🔐 Code demandé à l\'ouverture · mode enseignant ouvert dans toutes les applis") + ' ' + (localStorage.getItem("eps.console.ask") === "0" ? "" : '<button class="b" data-forget style="min-height:32px">🔒 Verrouiller la console</button>') + '</p></div>' +
       '<div class="card"><h3>📅 Prochains cours</h3>' + (slots && slots.length ? slots.slice(0, 6).map(function (x) { var d = new Date(x.at); return "<div>" + d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + " · <b>" + esc(x.cls) + "</b> " + esc((ACTS.filter(function (a) { return a[0] === x.act; })[0] || [0, 0, x.act || ""])[2]) + "</div>"; }).join("") : '<p class="mut">Règle ton emploi du temps dans l\'outil Emploi du temps (« Qui es-tu ? ») pour voir tes prochains cours.</p>') + '<div class="row"><button class="b" data-go="app:edt">Emploi du temps</button></div></div>' +
       '<div class="card"><h3>👥 Classes</h3><p>' + L.length + " classe" + (L.length > 1 ? "s" : "") + ", " + L.reduce(function (a, o) { return a + (o.el || []).length; }, 0) + ' élèves.</p><div class="row"><button class="b p" data-go="classes">Gérer classes et activités</button><button class="b" data-go="groupes">🧩 Niveaux & groupes</button></div></div>' +
       '<div class="card"><h3>📱 Tablettes</h3><p>' + (recent.length ? recent.length + " tablette" + (recent.length > 1 ? "s" : "") + " active" + (recent.length > 1 ? "s" : "") + " ces 15 dernières minutes." : "Aucune tablette active ces 15 dernières minutes.") + '</p><div class="row"><button class="b" data-go="tablettes">Voir les tablettes</button><button class="b" data-sig>📣 Signal général</button></div></div>' +
@@ -490,7 +522,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
       h += '<div class="row"><b>Activité</b>' + xActSel(dir) + '<span style="flex:1"></span><button class="b p" type="button" data-xexp>📤 Exporter la sélection</button><button class="b" type="button" data-ximp>📥 Importer des leçons</button>' + file + "</div>" +
         (L.length ? '<table class="t"><thead><tr><th style="width:44px"><input type="checkbox" data-xall checked aria-label="Tout cocher"></th><th>Séquence</th><th>Leçon</th><th class="c">Situations</th><th>État</th></tr></thead><tbody>' +
           L.map(function (l, i) { return '<tr><td><input type="checkbox" data-xi="' + i + '" checked aria-label="' + esc(xTitre(l)) + '"></td><td>' + esc(l.seq || "—") + "</td><td><b>" + esc(xTitre(l)) + "</b></td><td class=\"c\">" + (l.sits || []).filter(function (s) { return s && (s.t || s.cons); }).length + "</td><td>" + (l.statut === "brouillon" ? '<span class="tag" style="background:#FFF6E0;color:#8A5A00">brouillon</span>' : '<span class="tag" style="background:#E3F4E8;color:#1E6B3A">validée</span>') + (l.banque ? ' <span class="tag">⭐ banque</span>' : "") + "</td></tr>"; }).join("") + "</tbody></table>"
-          : '<p class="mut">Aucune fiche de leçon en ' + esc(A[2]) + " sur cet ordinateur.</p>");
+          : '<p class="mut">Aucune fiche de leçon en ' + esc(A[2]) + " sur cet appareil.</p>");
     } else if (tab === "sits") {
       var S = []; L.forEach(function (l) { (l.sits || []).forEach(function (s) { if (s && (s.t || s.cons)) S.push({ s: s, l: l }); }); }); pg._S = S;
       h += '<div class="row"><b>Activité</b>' + xActSel(dir) + '<span style="flex:1"></span><button class="b p" type="button" data-xexp>📤 Exporter la sélection</button><button class="b" type="button" data-ximp>📥 Importer des situations</button>' + file + "</div>" +
@@ -597,7 +629,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
         return '<div class="pp" data-pc="' + esc(d.id) + '"><div class="row" style="margin:0"><b style="flex:1">' + esc(d.label) + (mod ? ' <span style="color:#9A7400;font-size:12px">· modifié</span>' : "") + '</b><button class="b" data-def="' + esc(d.id) + '" style="min-height:32px">↺ Défaut</button></div>' + (d.aide || d.fixed ? '<div class="mut">' + esc(d.aide || "") + (d.fixed ? " (" + d.fixed + " lignes, dans cet ordre : renommer seulement)" : "") + "</div>" : "") +
           (d.type === "list" ? '<textarea data-p="' + esc(d.id) + '" rows="' + Math.min(10, Math.max(3, (v || []).length + 1)) + '">' + esc(txt(v)) + "</textarea>" : '<input class="in" data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + ' value="' + esc(txt(v)) + '">') + "</div>"; }).join("") + "</div>"; }).join("") +
         '<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0"><button class="b p" data-save>💾 Enregistrer</button><span class="msg" data-msg></span></div>'; }
-    else h += '<p class="mut">Aucun paramètre connu sur cet ordinateur : touche « 🔎 Recenser » (les applis s\'ouvrent en arrière-plan quelques secondes).</p>';
+    else h += '<p class="mut">Aucun paramètre connu sur cet appareil : touche « 🔎 Recenser » (les applis s\'ouvrent en arrière-plan quelques secondes).</p>';
     pg.innerHTML = h;
     var sa = $("[data-app]", pg); if (sa) sa.onchange = function () { cur.pApp = sa.value; pParams(pg); };
     /* 🔎 recherche d'un réglage dans toutes les applis (28/11/2026) : filtre l'appli affichée, et propose les autres applis qui ont des réglages correspondants */

@@ -1,0 +1,17 @@
+{
+  "id": "/eps-autonomie-numerique/console/",
+  "name": "Console EPS",
+  "short_name": "Console EPS",
+  "description": "Console de l'enseignant : réglages, leçons, classes, carnet de notes, toutes les activités.",
+  "start_url": "/eps-autonomie-numerique/console/",
+  "scope": "/eps-autonomie-numerique/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F3EE",
+  "theme_color": "#14171C",
+  "lang": "fr",
+  "icons": [
+    { "src": "/eps-autonomie-numerique/console/console-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/eps-autonomie-numerique/console/console-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

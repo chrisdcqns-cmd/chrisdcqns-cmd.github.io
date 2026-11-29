@@ -1,6 +1,21 @@
 /* 🔢 Pavé de code enseignant, UNIQUE pour toutes les applications (accueil, applis, Escalade, Relais, Acrosport, OrienRun…) :
    window.epsPin({title, text, len, min, max, letters, check, noAuto}) → Promise<code|null>. Pas de clavier du système, aucun chiffre affiché.
    len:4 → validé tout seul au 4e chiffre ; avec check sans len, le code est essayé tout seul dès le 4e caractère (mot de passe plus long : « Valider »). */
+/* 🗑 confirmation avant une suppression (29/11/2026, demande de l'enseignant : « je veux une confirmation avant de supprimer ») : fenêtre de l'appli,
+   pas la boîte du navigateur (absente ou bloquée dans certains cadres et dans l'appli installée) ; rien n'est effacé sans « Supprimer ».
+   window.epsConfirm(message, {titre, oui, non}) → Promise<bool>. Échap / « Annuler » / appui à côté = non. */
+window.epsConfirm = function (msg, o) { o = o || {};
+  return new Promise(function (res) { var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var old = document.getElementById("eps-conf"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "eps-conf"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+    d.innerHTML = '<div style="background:#fff;border-radius:6px;padding:18px 18px 14px;max-width:440px;width:100%;font:15px/1.45 system-ui,-apple-system,sans-serif;color:#14171C;box-shadow:0 12px 40px rgba(0,0,0,.3)">' +
+      '<h2 style="margin:0 0 8px;font:800 19px system-ui,sans-serif">' + esc(o.titre || "🗑 Supprimer ?") + '</h2><p style="margin:0 0 14px;white-space:pre-line">' + esc(msg) + "</p>" +
+      '<div style="display:flex;gap:0;justify-content:flex-end"><button type="button" data-n style="min-height:44px;padding:0 16px;border:1.5px solid #E6E1D6;background:#fff;border-radius:5px 0 0 5px;font:700 15px system-ui;cursor:pointer;color:#14171C">' + esc(o.non || "Annuler") + '</button>' +
+      '<button type="button" data-y style="min-height:44px;padding:0 16px;border:1.5px solid #B42318;background:#B42318;color:#fff;border-radius:0 5px 5px 0;margin-left:-1.5px;font:800 15px system-ui;cursor:pointer">' + esc(o.oui || "Supprimer") + "</button></div></div>";
+    var fin = function (v) { document.removeEventListener("keydown", kd, true); d.remove(); res(v); }, kd = function (e) { if (e.key === "Escape") { e.preventDefault(); fin(false); } };
+    d.addEventListener("click", function (e) { if (e.target === d) fin(false); }); d.querySelector("[data-n]").onclick = function () { fin(false); }; d.querySelector("[data-y]").onclick = function () { fin(true); };
+    document.addEventListener("keydown", kd, true); (document.body || document.documentElement).appendChild(d); try { d.querySelector("[data-n]").focus(); } catch (e) {} }); };
 window.epsPin = window.epsPinCommon = (function () {
 function epsPin(o){o=o||{};return new Promise(function(res){
   if(!document.getElementById("epp-css")){var st=document.createElement("style");st.id="epp-css";st.textContent=
