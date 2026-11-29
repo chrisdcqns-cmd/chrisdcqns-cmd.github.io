@@ -68,7 +68,8 @@
   /* « Régler une autre tablette » : lien + QR code contenant le réglage (adresse si différente + clé) */
   function u64(t) { var b = new TextEncoder().encode(t), x = ""; b.forEach(function (c) { x += String.fromCharCode(c); }); return btoa(x).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function d64(t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return new TextDecoder().decode(Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); })); }
-  function lienPartage(c) { return location.origin + BASE + "#partage=" + u64(JSON.stringify(c.url === DEF_URL ? [c.key] : [c.key, c.url])); }
+  /* [clé, adresse (vide = script par défaut), empreinte du code enseignant] : la tablette neuve reprend le même code enseignant au lieu d'en faire créer un autre (29/11/2026) */
+  function lienPartage(c) { var h = null; try { h = JSON.parse(localStorage.getItem("relais-vitesse-code-v1") || "null"); } catch (e) {} var a = [c.key, c.url === DEF_URL ? "" : c.url]; if (h) a.push(String(h)); else if (!a[1]) a = [c.key]; return location.origin + BASE + "#partage=" + u64(JSON.stringify(a)); }
   function loadQR() {
     if (window.QRLib) return Promise.resolve(window.QRLib);
     return new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = BASE + "eps-qr.js"; sc.onload = function () { res(window.QRLib); }; sc.onerror = rej; document.head.appendChild(sc); });
@@ -94,6 +95,8 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     var a; try { a = JSON.parse(d64(m[1])); } catch (e) { toastHub("Lien de partage illisible"); return; }
     var v = { key: String(a[0] || ""), url: String(a[1] || DEF_URL) }; if (!v.key) return;
+    /* tablette neuve (aucun code) : on y met le code enseignant de la tablette d'origine, qu'il faut alors taper */
+    try { if (a[2] && /^-?\d+$/.test(String(a[2])) && !localStorage.getItem("relais-vitesse-code-v1")) localStorage.setItem("relais-vitesse-code-v1", JSON.stringify(String(a[2]))); } catch (e) {}
     askCode().then(function (ok) {
       if (!ok) return;
       saveShare(v); sync();
