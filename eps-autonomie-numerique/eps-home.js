@@ -102,6 +102,18 @@
     var n = q.getModuleCount(), sz = Math.floor(cv.width / (n + 8)), off = Math.floor((cv.width - sz * n) / 2), g = cv.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#000";
     for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(off + cc * sz, off + r * sz, sz, sz); }
+  /* 📱 Lien pour les téléphones des élèves (29/11/2026, demande de l'enseignant) : page eleves/ (iPhone : Safari → Partager → Sur l'écran
+     d'accueil ; Android : installer ou APK), QR code à projeter, lien et message à coller dans Pronote / l'ENT. Aucun secret dedans. */
+  function telOpen() { var d = appDir(), act = /^(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)$/.test(d) ? d : "",
+      url = location.origin + BASE + "eleves/" + (act ? "?a=" + act : ""),
+      msg = "EPS sur ton téléphone : ouvre ce lien" + " (sur iPhone, dans Safari), puis ajoute-le à ton écran d'accueil :\n" + url;
+    var o = overlay('<h3>📱 Lien pour les téléphones des élèves</h3><p class="m">Les élèves scannent le QR code (ou ouvrent le lien reçu sur Pronote / l\'ENT). La page leur explique comment mettre l\'appli sur leur écran d\'accueil, iPhone comme Android' + (act ? ", et met l'activité en cours en premier" : "") + '.</p>' +
+      '<div style="text-align:center"><canvas id="epsd-tqr" width="260" height="260" style="width:260px;height:260px;max-width:100%"></canvas><div style="font:700 14px system-ui;word-break:break-all">' + esc(url) + '</div></div>' +
+      '<p class="m">Aucune clé ni aucun nom d\'élève dans ce lien : il peut être donné à tous. Sur le téléphone, les élèves ont leur espace EPS (code personnel) et le contenu des activités ; les listes et les résultats de la leçon restent sur les tablettes du gymnase.</p>' +
+      '<div class="epsd-act"><button data-x>Fermer</button><button id="epsd-tcl">Copier le lien</button><button id="epsd-tcm" class="p">Copier le message pour Pronote</button></div>');
+    var cp = function (t, ok) { try { navigator.clipboard.writeText(t).then(function () { toastHub(ok); }, function () { prompt("Copie :", t); }); } catch (e) { prompt("Copie :", t); } };
+    o.querySelector("#epsd-tcl").onclick = function () { cp(url, "Lien copié"); }; o.querySelector("#epsd-tcm").onclick = function () { cp(msg, "Message copié : colle-le dans Pronote ou l'ENT"); };
+    loadQR().then(function (L) { qrDraw(L, o.querySelector("#epsd-tqr"), url); }).catch(function () { var cv = o.querySelector("#epsd-tqr"); if (cv) cv.replaceWith(document.createTextNode("QR code indisponible : copie le lien.")); }); }
   function shareQR() {
     var c = shCfg(); if (!c) return;
     var url = lienPartage(c), inst = location.origin + BASE + "installer/", box = "flex:1 1 230px;min-width:0;text-align:center;border:1px solid #E6E1D6;border-radius:6px;padding:10px";
@@ -1784,7 +1796,7 @@
     reformuler: function (t, o) { return reformuler(t, o); },
     shareSettings: function () { return shareSettings(); }, devId: function () { return devInfo().id; }, devName: function () { return devInfo().nom || ""; },
     tabList: function (app) { var V = stLd(KTB), L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.at && (!app || x.app === app) && x.mode !== "enseignant" && Date.now() - x.at < 60 * 864e5; }); return L.sort(function (a, b) { return String(a.nom || "zz").localeCompare(String(b.nom || "zz"), "fr", { numeric: true }) || b.at - a.at; }); }, sigCheck: function () { sigCheck(); },
-    tablets: function () { return tablets(); }, signal: function (t, min, tout) { return t ? sigSend(t, min, tout) : signal(); },
+    tablets: function () { return tablets(); }, telEleves: function () { telOpen(); }, signal: function (t, min, tout) { return t ? sigSend(t, min, tout) : signal(); },
     store: function (o) { if (!STORES.some(function (x) { return x.key === o.key; })) STORES.push(o); clearTimeout(timer); timer = setTimeout(sync, 2000); },
     /* ✨ version élève d'un critère (éditeurs de grille propres à Volley, Badminton, Danse) : Claude propose les 4 descripteurs « Je… »
        dans les champs élève (en jaune, non enregistrés) ; enregistrement seulement au 2e appui « ✓ Valider » après relecture. */
@@ -3135,8 +3147,9 @@
   function sigBtn() {
     var b = document.getElementById("eps-sigb"), sl = epsSlot();
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-sigb"; b.className = "epsb"; b.title = "Signal général et tablettes"; b.setAttribute("aria-label", "Signal général et tablettes connectées"); b.innerHTML = "📣";
-      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-tel>📱 Lien pour les téléphones des élèves</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
         o.querySelector("[data-d]").onclick = function () { o.remove(); prepOpen(); };
+        o.querySelector("[data-tel]").onclick = function () { o.remove(); telOpen(); };
         o.querySelector("[data-p]").onclick = function () { o.remove(); if (pollCur()) pollRes(); else pollOpen(); };
         o.querySelector("[data-e]").onclick = function () { var on = !muteCur(); o.remove(); muteSet(on); toastHub(on ? "🔇 Son coupé sur les tablettes élèves (8 s environ). Elles vibrent encore." : "🔊 Son remis sur les tablettes élèves."); };
         o.querySelector("[data-a]").onclick = function () { o.remove(); signal(); }; o.querySelector("[data-b]").onclick = function () { o.remove(); tablets(); }; o.querySelector("[data-c]").onclick = function () { o.remove(); var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} EPSD.planche({ cls: cc && cc.nom }); }; };
