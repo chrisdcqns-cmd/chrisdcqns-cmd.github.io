@@ -1512,6 +1512,15 @@
       h.onclick = tog; h.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } }; set(!!F[key]); });
   }
   /* ---- leçon en cours (tablette de contrôle) ---- */
+  /* 📱 tablette attribuée à un groupe du jour (29/11/2026, demande de l'enseignant, toutes les activités) : v.gtab = {idTablette: n° du groupe} */
+  function gtabList() { try { return (EPSD.tabList() || []).filter(function (t) { return Date.now() - t.at < 864e5; }); } catch (e) { return []; } }
+  function gtabSel(v, i) { var T = gtabList(), G = v.gtab || {}, cur = Object.keys(G).filter(function (k) { return G[k] === i; })[0] || "";
+    return '<select class="lc-sel" data-gtab="' + i + '" style="max-width:220px"><option value="">📱 Tablette partagée</option>' + T.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === cur ? " selected" : "") + ">📱 " + esc(t.nom || "Tablette " + String(t.id).slice(-4)) + "</option>"; }).join("") + (cur && !T.some(function (t) { return t.id === cur; }) ? '<option value="' + esc(cur) + '" selected>📱 tablette attribuée</option>' : "") + "</select>"; }
+  /* 📱 téléphone personnel de l'élève (29/11/2026) : l'appareil appartient à un élève, il garde ses noms après « ✓ Fini ».
+     Par défaut : un téléphone (petit écran) est personnel, une tablette est partagée ; l'élève peut changer (choix gardé sur l'appareil). */
+  function perso() { try { var x = localStorage.getItem("eps.perso"); if (x === "1") return true; if (x === "0") return false; return Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } }
+  function persoSet(on) { try { localStorage.setItem("eps.perso", on ? "1" : "0"); } catch (e) {} }
+  function myGi(cls) { try { var v = live(cls), id = EPSD.devId(); if (!v || !v.on || !v.gtab || !v.grp || !v.grp.g) return -1; var i = v.gtab[id]; return typeof i === "number" && v.grp.g[i] ? i : -1; } catch (e) { return -1; } }
   function live(cls) { return all(KV).filter(function (v) { return same(v.cls, cls); })[0] || null; }
   function startLive(cls, lec) { try { if (typeof window.epsOnLiveStart === "function") window.epsOnLiveStart(cls, lec ? get(KL, lec) : null); } catch (e) {} /* l'appli prépare aussi sa propre leçon du jour (un seul bouton) */
     var v = live(cls) || { id: nn(cls) || uid() };
@@ -2267,7 +2276,7 @@
       var parts = [["", "—"], ["ech", "🔥 Échauffement"]].concat(((lec && lec.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]);
       h += '<div class="lc-box" data-dup><b>' + (lec ? esc(titreL(lec)) : "Sans fiche de leçon") + '</b><div class="lc-row">' + parts.map(function (p) { return '<button type="button" class="lc-b s' + (v.part === p[0] ? " p" : "") + '" data-part="' + p[0] + '">' + p[1] + "</button>"; }).join("") + '</div><p class="lc-mut">Étape mise en avant sur les tablettes élèves.</p></div>' +
         matBox(cls, lec, (v.grp && v.grp.g && v.grp.g.length) || nGroupes(lec)) +
-        '<div class="lc-box"><h3 style="margin-top:4px">👥 Groupes du jour</h3>' + (v.grp && v.grp.g && v.grp.g.length ? v.grp.g.map(function (g, i) { return '<div class="lc-row" style="align-items:flex-start;margin:4px 0"><b style="min-width:86px">' + esc(gNom(v, i)) + '</b><span style="flex:1">' + esc(g.join(", ") || "—") + ' <small class="lc-mut">(' + g.length + ")</small></span></div>"; }).join("") +
+        '<div class="lc-box"><h3 style="margin-top:4px">👥 Groupes du jour</h3>' + (v.grp && v.grp.g && v.grp.g.length ? v.grp.g.map(function (g, i) { return '<div class="lc-row" style="align-items:flex-start;margin:4px 0"><b style="min-width:86px">' + esc(gNom(v, i)) + '</b><span style="flex:1">' + esc(g.join(", ") || "—") + ' <small class="lc-mut">(' + g.length + ")</small></span>" + gtabSel(v, i) + "</div>"; }).join("") + '<p class="lc-mut">📱 Tablette attribuée : elle garde son groupe (« ✓ Fini » ne la rend pas) ; sans tablette attribuée, la tablette revient au choix des élèves.</p>' +
           (v.grp.disp && v.grp.disp.length ? '<div class="lc-mut">🩹 Dispensés (rôles : observateur, arbitre, chrono…) : ' + esc(v.grp.disp.join(", ")) + "</div>" : "") + '<p class="lc-mut">Affichés sur les tablettes élèves. ' + ((v.grp.lib ? v.grp.lib + " (🧩 Niveaux & groupes)." : { hasard: "Au hasard.", melange: "Niveaux mélangés (d'après ton classement et tes évaluations).", niveau: "Groupes de niveau (d'après ton classement et tes évaluations).", affinite: "Par affinités.", casser: "En cassant les habitudes." }[v.grp.mode]) || "") + (v.grp.sans ? " Faute d'évaluation de leçon pour cette classe, ils ont été faits au hasard." : "") + "</p>"
           : '<p class="lc-mut">Formés avec les présents qui pratiquent (' + pratiquants(cls).length + ").</p>") +
         '<div class="lc-row"><select class="lc-sel" data-gn aria-label="Nombre de groupes">' + [2, 3, 4, 5, 6, 7, 8, 10, 12].map(function (n) { return '<option value="' + n + '"' + (n === ((v.grp && v.grp.g && v.grp.g.length) || nGroupes(lec) || 4) ? " selected" : "") + ">" + n + " groupes</option>"; }).join("") + '</select><select class="lc-sel" data-gm aria-label="Façon de former les groupes">' + [["hasard", "Au hasard"], ["melange", "Niveaux mélangés"], ["niveau", "Groupes de niveau"]].concat(window.EPSGR ? [["affinite", "Par affinités"], ["casser", "Casser les habitudes"]] : []).map(function (m) { return '<option value="' + m[0] + '"' + ((v.grp && v.grp.mode) === m[0] ? " selected" : "") + ">" + m[1] + "</option>"; }).join("") +
@@ -2314,6 +2323,7 @@
     var gnv = el.querySelector("[data-gniv]"); if (gnv) gnv.onclick = function () { grOpen(cls, "grp"); };
     var gp = el.querySelector("[data-gprev]"); if (gp) gp.onclick = function () { liveSet(cls, function (x) { var P = x.prev || {}; if (P.grp) x.grp = JSON.parse(JSON.stringify(P.grp)); if (P.roles) x.roles = JSON.parse(JSON.stringify(P.roles)); }); toast("📋 Groupes et rôles de la dernière leçon repris : vérifie les absents."); };
     var gd = el.querySelector("[data-gdel]"); if (gd) gd.onclick = function () { liveSet(cls, function (x) { x.grp = null; }); };
+    el.querySelectorAll("[data-gtab]").forEach(function (se) { se.onchange = function () { var i = +se.dataset.gtab, id = se.value; liveSet(cls, function (x) { var G = x.gtab = x.gtab || {}; Object.keys(G).forEach(function (k) { if (G[k] === i || k === id) delete G[k]; }); if (id) G[id] = i; }); }; });
     var gs = el.querySelector("[data-gsay]"); if (gs) gs.onclick = function () { sendMsg(cls, "👥 Groupes du jour\n" + v.grp.g.map(function (g, i) { return "Groupe " + (i + 1) + " : " + g.join(", "); }).join("\n")); };
     var ge = el.querySelector("[data-ged]"); if (ge) ge.onclick = function () { var md = document.createElement("div"); md.className = "lc-modal";
       md.innerHTML = '<div><h2>✏ Groupes du jour · ' + esc(cls) + '</h2><p class="lc-mut">Un groupe par cadre, noms séparés par des virgules.</p>' + v.grp.g.map(function (g, i) { return '<label class="lc-f"><span>Groupe ' + (i + 1) + '</span><textarea data-g="' + i + '">' + esc(g.join(", ")) + "</textarea></label>"; }).join("") + '<div class="lc-row"><button type="button" class="lc-b p" data-ok>Enregistrer</button><button type="button" class="lc-b" data-c>Annuler</button></div></div>';
@@ -2450,7 +2460,8 @@
   function whoApp(cls) { try { var t = typeof window.epsTabInfo === "function" ? window.epsTabInfo() : null; if (!t || !Array.isArray(t.who) || !t.who.length || (t.cls && !same(t.cls, cls))) return [];
       var R = whoList(cls), out = []; t.who.forEach(function (n) { var m = typeof window.epsMatchNom === "function" ? window.epsMatchNom(R, String(n).replace(/\s*\(absent\)$/, "")) : R.filter(function (x) { return ekey(x) === ekey(n); })[0]; if (m && out.indexOf(m) < 0) out.push(m); }); return out; } catch (e) { return []; } }
   function whoSig(cls) { return whoApp(cls).map(ekey).sort().join("+"); } /* le groupe de l'appli a changé (« Changer de groupe ») → il reprend la main */
-  function whoGet(cls) { try { var A = whoApp(cls), sg = A.map(ekey).sort().join("+"), ok = function (x) { return x && same(x.cls, cls) && (!sg || (x.g || "") === sg); };
+  function whoGet(cls) { try { var gi = myGi(cls); if (gi >= 0) { var R0 = whoList(cls), out0 = []; live(cls).grp.g[gi].forEach(function (x) { var m = R0.filter(function (r) { return ekey(r) === ekey(x); })[0]; if (m && out0.indexOf(m) < 0) out0.push(m); }); if (out0.length) return out0; } } catch (e) {}
+    try { var A = whoApp(cls), sg = A.map(ekey).sort().join("+"), ok = function (x) { return x && same(x.cls, cls) && (!sg || (x.g || "") === sg); };
       var w = JSON.parse(sessionStorage.getItem("eps.lcwho." + APP) || "null"); if (ok(w)) return w.n || [];
       var j = JSON.parse(localStorage.getItem("eps.lcwho." + APP + ".j") || "null"); if (j && j.day === today() && ok(j) && Array.isArray(j.n) && j.n.length) return j.n.slice();
       return A; } catch (e) { return []; } }
@@ -2481,11 +2492,13 @@
       if (a && W.indexOf(a) < 0) { actSet(cls, ""); a = ""; }
       var B = W.length > 1 ? W.map(function (n) { return '<button type="button" data-act="' + esc(n) + '" aria-pressed="' + (a === n) + '"' + (a === n ? ' class="on"' : "") + ">" + esc(court(n, W)) + "</button>"; }).join("") + '<button type="button" data-act="" class="last' + (a ? "" : " on") + '" aria-pressed="' + !a + '">👥 Ensemble</button>'
         : '<button type="button" class="on last" aria-pressed="true" data-act="' + esc(W[0]) + '">' + esc(court(W[0], W)) + "</button>";
-      M.innerHTML = '<span class="lab">' + (W.length > 1 ? "Qui note ?" : "C'est moi :") + "</span>" + B + '<button type="button" class="chg" data-chg>' + (wb && wb._open ? "✓ OK" : "✎ Groupe") + "</button>";
+      M.innerHTML = (myGi(cls) >= 0 ? '<span class="lab">📱 Tablette du ' + esc(gNom(live(cls), myGi(cls))) + "</span>" : "") + '<span class="lab">' + (W.length > 1 ? "Qui note ?" : "C'est moi :") + "</span>" + B + '<button type="button" class="chg" data-chg>' + (wb && wb._open ? "✓ OK" : "✎ Groupe") + "</button>";
       /* ✓ Fini (29/11/2026, demande de l'enseignant : « la tablette n'appartient pas à un élève ») : le groupe rend la tablette ; elle revient au choix
          des élèves (ou à l'écran de groupe de l'appli : window.epsSitDone) pour le groupe suivant */
       M.insertAdjacentHTML("beforeend", '<button type="button" class="chg fin' + (o._noted ? " pulse" : "") + '" data-fin>✓ Fini</button>');
-      M.querySelector("[data-fin]").onclick = function () { whoSet(cls, []); actSet(cls, ""); o._noted = 0;
+      M.querySelector("[data-fin]").onclick = function () { actSet(cls, ""); o._noted = 0;
+        if (myGi(cls) >= 0 || perso()) { upd(); try { showMsg("✓ C'est noté."); } catch (e) {} return; } /* tablette attribuée à ce groupe, ou téléphone de l'élève : il garde ses noms */
+        whoSet(cls, []);
         if (typeof window.epsSitDone === "function" && !prev) { o.style.display = "none"; try { window.epsSitDone(cls); } catch (e) {} return; }
         var wb2 = o.querySelector(".bk.who"); if (wb2) wb2._open = true; upd(); o.scrollTop = 0; if (wb2) wb2.scrollIntoView({ block: "start" });
         try { showMsg("✓ C'est noté."); } catch (e) {} };
@@ -2671,7 +2684,7 @@
     var h = '<div class="hd"><b>📅 ' + esc(l ? titreL(l) : "Leçon") + '</b>' + (allSits(true).length ? '<button type="button" data-auto>🎯 En autonomie</button>' : "") + (window.EPSBQ && onFiches().length ? '<button type="button" data-onum>📊 Observer</button>' : "") + '<button type="button" data-cnt>📒 Mon carnet</button><button type="button" data-afl>📖 Ce qu\'on attend de moi</button><button type="button" data-x>✕ Fermer</button></div><div class="in">';
     var rcls = (v && v.cls) || (cur() && cur().nom) || (l && (l.prog || []).map(function (p) { return p.c; })[0]) || "", RR = l && rcls ? whoList(rcls) : [];
     if (RR.length) h += '<div class="lc-moi" data-moi data-eps-round></div>';
-    if (RR.length) h += '<div class="bk who"><h3>👥 Qui utilise cette tablette ?</h3><div class="lc-who">' + RR.map(function (n, i) { return '<button type="button" data-who="' + i + '" aria-pressed="false">' + esc(n) + "</button>"; }).join("") + '</div><div style="font-size:15px;color:#6A6F78;margin-top:6px">Touche ton nom (plusieurs si vous êtes en groupe), puis note ton résultat à la fin de chaque situation.' + (prev ? " <b>Aperçu : rien n'est enregistré.</b>" : "") + "</div></div>";
+    if (RR.length) h += '<div class="bk who"><h3>👥 Qui utilise cette tablette ?</h3><div class="lc-who">' + RR.map(function (n, i) { return '<button type="button" data-who="' + i + '" aria-pressed="false">' + esc(n) + "</button>"; }).join("") + '</div><div style="font-size:15px;color:#6A6F78;margin-top:6px">Touche ton nom (plusieurs si vous êtes en groupe), puis note ton résultat à la fin de chaque situation.' + (prev ? " <b>Aperçu : rien n'est enregistré.</b>" : "") + '</div><button type="button" data-perso style="margin-top:8px;min-height:44px;border:1.5px solid #E6E1D6;border-radius:5px;background:' + (perso() ? "#E3F4E8" : "#fff") + ';font:700 15px system-ui;padding:0 12px">' + (perso() ? "☑ C'est mon téléphone : je garde mon nom" : "☐ C'est mon téléphone (je garde mon nom)") + "</button></div>";
     if (v && v.grp && v.grp.g && v.grp.g.length) { var Wg = rcls ? whoGet(rcls) : []; h += '<div class="bk"><h3>👥 Groupes du jour</h3>' + v.grp.g.map(function (g, i) { var me = g.some(function (n) { return Wg.indexOf(n) >= 0; }); return '<div style="padding:4px 8px;border-radius:10px;' + (me ? "background:" + COL + "22;font-weight:800" : "") + '">' + esc(gNom(v, i)) + " : " + esc(g.join(", ")) + (me ? " 👈" : "") + "</div>"; }).join("") + (v.grp.disp && v.grp.disp.length ? '<div style="font-size:15px;color:#6A6F78">🩹 Rôles : ' + esc(v.grp.disp.join(", ")) + "</div>" : "") + "</div>"; }
     if (v && v.roles && v.roles.who && Object.keys(v.roles.who).length) { var WR = rcls ? whoGet(rcls) : [], CAT = {}; rolesCat().forEach(function (t) { var r = roleSplit(t); CAT[r.n] = r.m; });
       h += '<div class="bk"><h3>🎭 Rôles du jour</h3>' + Object.keys(v.roles.who).map(function (n) { var me = WR.indexOf(n) >= 0, r = v.roles.who[n]; return '<div style="padding:4px 8px;border-radius:10px;' + (me ? "background:" + COL + "22;font-weight:800" : "") + '">' + (me ? "👉 " : "") + esc(n) + " : <b>" + esc(r) + "</b>" + (me && CAT[r] ? '<div style="font-weight:500">' + esc(CAT[r]) + "</div>" : "") + "</div>"; }).join("") + "</div>"; }
@@ -2689,6 +2702,7 @@
     } else h += '<div class="bk">La leçon a commencé. Écoute les consignes de ton professeur.</div>';
     o.innerHTML = h + "</div>"; o.style.display = "block";
     o.querySelector("[data-x]").onclick = function () { try { speechSynthesis.cancel(); } catch (e) {} o.style.display = "none"; };
+    var pso = o.querySelector("[data-perso]"); if (pso) pso.onclick = function () { var on = !perso(); persoSet(on); pso.textContent = on ? "☑ C'est mon téléphone : je garde mon nom" : "☐ C'est mon téléphone (je garde mon nom)"; pso.style.background = on ? "#E3F4E8" : "#fff"; };
     var au = o.querySelector("[data-auto]"); if (au) au.onclick = function () { autoOpen(); };
     var cnb = o.querySelector("[data-cnt]"); if (cnb) cnb.onclick = function () { var W1 = rcls ? whoGet(rcls) : []; carnetOpen({ cls: rcls, nom: W1.length === 1 ? W1[0] : "" }); };
     var blo = o.querySelector("[data-blo]"); if (blo) blo.onclick = function () { blOpen(v, prev); };
@@ -2874,7 +2888,7 @@
     evalJour: function (el, o) { evalJour(el, o); },
     evalBilActions: function () { return [{ ico: "📝", label: "Bilan et appréciation", sub: "Avis de bilan ou appréciation de bulletin : toute la classe d'un coup, ou élève par élève, à relire et valider", main: 1, go: function () { clOpen({ tab: "bil", cls: (cur() && cur().nom) || undefined }); } }, { ico: "🏁", label: "Bilan de séquence", sub: "Résultats des situations, leçon par leçon", main: 1, go: function () { open("bil"); } }]; },
     seedApp: seedApp,
-    fiche: function (id) { return get(KL, id); },
+    fiche: function (id) { return get(KL, id); }, perso: function () { return perso(); }, persoSet: function (on) { persoSet(on); },
     /* résultat d'une situation de fiche noté par l'appli elle-même (Escalade, 29/11/2026 : saisie par groupe « qui grimpe, corde, couleur, dégaine ») */
     sitRes: function (cls, nom, sk, v, x) { if (!cls || !nom || !sk) return; resSet(cls, nom, sk, v == null ? null : +v); if (x) Object.keys(x).forEach(function (f) { xSet(cls, nom, sk, f, x[f]); }); try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} },
     /* leçon commune lancée pour cette classe (📡 Leçon en cours) : les écrans « pas encore de leçon » des applis renvoient vers elle au lieu de se contredire */
