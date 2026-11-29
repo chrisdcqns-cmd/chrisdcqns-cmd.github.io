@@ -827,6 +827,36 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 @keyframes chrA{0%{opacity:1}50%{opacity:0}}
 @keyframes chrB{0%{opacity:0}50%{opacity:1}}
 @media (max-width:760px){#chr .ch-row{grid-template-columns:1fr}#chr .ch-row .ch-clock{order:-1}#chr .ch-top h2{order:-1;flex-basis:100%}}
+/* ⏱ Chrono aux couleurs de l'appli (demande de l'enseignant, 29/11/2026) : fond --bg, cartes blanches, barre #14171C au liseré --track, accents orange */
+#chr{background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif}
+#chr .ch-top{background:#14171C;box-shadow:inset 0 -4px 0 var(--track);padding:8px 10px 12px}
+#chr .ch-top h2{color:#fff;font:800 clamp(28px,4.4vw,46px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;font-style:normal}#chr .ch-top h2 span{color:var(--track)}
+#chr .ch-top .cb{background:transparent;border:1px solid #3A3F47;color:#D5D8DE;box-shadow:none;height:44px}
+#chr .cb{background:var(--track);color:#fff;box-shadow:0 3px 0 #9C2B10;border-radius:6px}#chr .cb:active{box-shadow:0 1px 0 #9C2B10}
+#chr .cb.lt{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+#chr .cb.ok{background:var(--ok);box-shadow:0 3px 0 #1D5434}#chr .cb.no{background:var(--card);color:#9C2B10;border:2px solid #9C2B10;box-shadow:none}
+#chr .ch-seg button{background:var(--soft);color:var(--ink);border-right:1px solid var(--line)}#chr .ch-seg button.on{background:var(--ink);color:#fff}
+#chr .ch-box{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+#chr .ch-clock{background:#14171C;border-color:#14171C;color:#fff}#chr .ch-clock small{color:#A9AEB8}#chr .ch-clock.dec{color:#FFD27A}#chr .ch-clock.end{color:#FF8A70}
+#chr .ch-cmp{color:var(--muted)}#chr .ch-cmp b{color:var(--ink)!important}#chr .ch-cmp .up{color:var(--ok)!important}#chr .ch-cmp .dn{color:#9C2B10!important}
+#chr .ch-track{border:2px solid var(--ink)}
+#chr .ch-tab>div{background:var(--card);border:1px solid var(--line);color:var(--ink)}#chr .ch-tab>div.h{background:var(--soft);font-family:"Barlow Condensed",sans-serif;font-weight:700}
+#chr .ch-tab>div.live{background:var(--track-soft);border-color:var(--track)}
+#chr .ch-sum>div{background:var(--ink);color:#fff}#chr .ch-sum>div span{color:#A9AEB8}
+#chr .ch-go{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+#chr .ch-big{background:var(--track);color:#fff;box-shadow:0 5px 0 #9C2B10;font-weight:800;border-radius:6px}#chr .ch-big:active{box-shadow:0 2px 0 #9C2B10}
+#chr .ch-plots button{background:var(--soft);color:var(--ink);box-shadow:0 3px 0 var(--line);border:1px solid var(--line)}#chr .ch-plots button.tg{outline:3px solid var(--lane)}
+#chr .ch-q{color:var(--ink)}
+#chr .ch-lieu button{border-right:1px solid var(--card)}
+#chr .ch-hist{background:var(--card);border:1px solid var(--line);color:var(--ink)}#chr .ch-hist b{color:var(--ink)}#chr .ch-hist div{border-top-color:var(--line)}
+#chr .ch-pan{background:rgba(20,23,28,.5)}
+#chr .ch-card{background:var(--card);border:2px solid var(--ink);color:var(--ink)}#chr .ch-card h4{color:var(--track)}#chr .ch-card p{color:var(--muted)}
+#chr .ch-step .v{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-step button{background:var(--soft);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}#chr .ch-step .u{color:var(--muted)}
+#chr .ch-tg button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-tg button.on{background:var(--ink);color:#fff}
+#chr .ch-pk button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-pk button.on{background:var(--track-soft);border-color:var(--track)}#chr .ch-pk button small{color:var(--muted)}
+#chr .ch-info>div{background:var(--soft);border:1px solid var(--line)}#chr .ch-diag{background:var(--soft);border:1px solid var(--line)}
+#chr .ch-gr{display:flex;flex-wrap:wrap;gap:0;margin:6px 0}#chr .ch-gr button{height:44px;padding:0 14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:700;cursor:pointer}#chr .ch-gr button.on{background:var(--ink);color:#fff}
+#chr .ch-turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px;border-left:6px solid var(--track);background:var(--track-soft);border-radius:4px}#chr .ch-turn b{flex:1;font-size:19px}
 </style>
 </head>
 <body>
@@ -4928,7 +4958,7 @@ function chPlace(el){const sv=document.querySelector("#chr-track svg");if(!sv)re
   const h=p.bat==="A"?a:b;h.querySelectorAll("g.fA,g.fB").forEach((g,i)=>g.insertAdjacentHTML("beforeend",`<rect class="bat" x="${i?12:15}" y="${i?-41:-56}" width="5" height="16" fill="#3DBB3D" transform="rotate(${i?20:-30} ${i?14:17} ${i?-34:-48})"/>`))}
 /* ---- écran ---- */
 function chHTML(){return `<div class="ch-in">
-  <div class="ch-top"><button class="cb" data-ch="close">↩ Retour</button><h2>Relais Vitesse</h2><button class="cb" data-ch="cfg" id="chr-cfgb">⚙ Paramètres</button></div>
+  <div class="ch-top"><button class="cb" data-ch="close">↩ Retour</button><h2>Relais <span>Vitesse</span> · Chrono</h2><button class="cb" data-ch="cfg" id="chr-cfgb">⚙ Paramètres</button></div>
   <div class="ch-row"><div class="ch-box"><div class="ch-seg" id="chr-mode"><button data-chm="dec">⏳ Décompte <span id="chr-tT"></span></button><button data-chm="cla">⏱ Départ · arrivée</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button class="cb" data-ch="tgt" id="chr-tgtb">🎯 Temps cible</button><button class="cb lt" data-ch="who" id="chr-who">👟 Coureurs</button></div></div><div class="ch-box ch-clock" id="chr-clock">00:00</div><div class="ch-box ch-cmp" id="chr-cmp"></div></div>
   <div class="ch-track" id="chr-track"></div>
   <div class="ch-tab" id="chr-tab"></div>
@@ -4960,15 +4990,15 @@ function chCmp(R){const c=R.cib,D=R.D,el=$("#chr-cmp");if(!el)return;
 function chGo(R){const g=$("#chr-go");if(!g)return;const D=R.D,zOn=chOn("zones");let h="";
   if(CH.st==="idle")h=`<button class="ch-big" data-ch="big">${D.dec?"▶ Partez ! ("+D.T+" s)":"▶ Départ de la course"}</button>`;
   else if(CH.st==="run"){const lab=zOn&&CH.t1==null?"Entrée en zone de transmission":zOn&&CH.t2==null?"Sortie de la zone de transmission":D.dec?"⏳ Fin du décompte…":"🏁 Passage de la ligne d'arrivée";
-    h=`<button class="ch-big${D.dec&&(!zOn||CH.t2!=null)?" wait":""}" data-ch="big">${lab}</button><button class="cb no" data-ch="stop">✕ Annuler</button>`}
-  else if(CH.st==="plot"){h=`<div class="ch-q">🏁 Temps écoulé ! Touche le plot atteint par le coureur 2</div><div class="ch-plots">${(()=>{let s="";const tv=R.cib?Math.round(R.cib.v):null;for(let v=D.vMin;v<=D.vMax;v++)s+=`<button data-chp="${v}" class="${tv===v?"tg":""}">${v}<small>${esc(chM(chPlotM(v)))}</small></button>`;return s})()}</div><button class="cb" data-chp="out">Avant le 1<sup>er</sup> plot</button>`}
+    h=`<button class="ch-big${D.dec&&(!zOn||CH.t2!=null)?" wait":""}" data-ch="big">${lab}</button><div style="display:flex;flex-direction:column;gap:6px">${CH.t1!=null?`<button class="cb lt" data-ch="utap">↩ Annuler le dernier appui</button>`:""}<button class="cb no" data-ch="stop">✕ Annuler la course</button></div>`}
+  else if(CH.st==="plot"){h=`<div class="ch-q">🏁 Temps écoulé ! Touche le plot atteint par le coureur 2</div><div class="ch-plots">${(()=>{let s="";const tv=R.cib?Math.round(R.cib.v):null;for(let v=D.vMin;v<=D.vMax;v++)s+=`<button data-chp="${v}" class="${tv===v?"tg":""}">${v}<small>${esc(chM(chPlotM(v)))}</small></button>`;return s})()}</div><div class="ch-acts"><button class="cb lt" data-chp="out">Avant le 1<sup>er</sup> plot</button>${CH.t2!=null?`<button class="cb lt" data-ch="utap">↩ Annuler la sortie de zone</button>`:""}</div>`}
   else if(CH.st==="done"){
     h+=chInfosHTML(R);
     if(chOn("lieu")){const L=[["Zone 1","Zone 1","1 point","#FAE3B8"],["Zone 2","Zone 10","10 points","#BFE8D8"],["Zone 3","Zone 100","100 points","#C9E3A8"],[HZ,HZ,"","#E7A99A"]];
       h+=`<div class="ch-q">Où le témoin a-t-il été transmis ? <small style="font-weight:500">(touche aussi la zone sur la piste)</small></div><div class="ch-lieu">${L.map(([v,k,s,c])=>`<button data-chl="${esc(v)}" style="background:${c}" class="${CH.lieu&&zK(CH.lieu)===k?"on":""}">${esc(v)}${s?`<small>${s}</small>`:""}</button>`).join("")}</div>`+chDiagHTML()}
     if(chOn("pm")){const dd=DSP();let sug=null;try{const m=CH.r1!=null&&CH.r2!=null?markFor(CH.r1,CH.r2):null;sug=m&&m.np!=null?m.np:null}catch(x){}
       h+=`<div class="ch-q">Plot de prise de marque choisi ${sug?`<small style="font-weight:500">(conseillé : plot ${sug})</small>`:""}</div><div class="ch-plots">${Array.from({length:dd.pmN},(_,i)=>i+1).map(n=>`<button data-chpm="${n}" class="${CH.pm===n?"tg":""}" style="${CH.pm===n?"background:#14171C;color:#fff":""}">${n}<small>${esc(chM(chPmD(n)))} avant</small></button>`).join("")}</div>`}
-    h+=`<div class="ch-acts">${CH.saved?`<button class="cb lt" data-ch="undo">↩ Annuler l'enregistrement</button><button class="cb ok" data-ch="new">↺ Course suivante</button>`:`<button class="cb ok" data-ch="save">💾 Enregistrer comme course</button><button class="cb lt" data-ch="new">Ne pas enregistrer · ↺ Nouvelle course</button>`}</div>`}
+    h+=`<div class="ch-acts">${CH.saved?`<button class="cb lt" data-ch="undo">↩ Annuler l'enregistrement</button><button class="cb ok" data-ch="new">↺ Course suivante</button>`:`<button class="cb ok" data-ch="save">💾 Enregistrer comme course</button><button class="cb lt" data-ch="utap">↩ ${CH.mode==="dec"?"Changer le plot atteint":"Annuler l'arrivée"}</button><button class="cb lt" data-ch="new">Ne pas enregistrer · ↺ Nouvelle course</button>`}</div>`}
   g.innerHTML=h}
 function chHist(){const el=$("#chr-hist");if(!el)return;if(!CH.hist.length){el.style.display="none";return}el.style.display="";
   el.innerHTML=`<b>Courses chronométrées sur cette tablette</b>`+CH.hist.slice(-6).reverse().map(x=>`<div>${esc(x.h)} · ${x.m==="dec"?"⏳":"⏱"} ${esc(x.who||"sans binôme")} · ${chK(x.vm)}${x.lv>=0?" · "+esc(chLvlN(x.lv)):""}${x.z?" · "+esc(x.z):""} · ${x.cid?"✓ course n°"+x.n:"non enregistrée"}</div>`).join("")}
@@ -4982,9 +5012,14 @@ function chTick(once){cancelAnimationFrame(CH.raf);const D=chD(),ck=$("#chr-cloc
   if(CH.st==="run"){const zl=CH.t1==null?0:CH.t2==null?1:2,t=zl===0?el:zl===1?el-CH.t1:el-CH.t2,c=$("#chr-z"+zl);if(c)c.textContent=chF2(t)}
   $("#chr-track").classList.toggle("run",CH.st==="run");chPlace(el);
   if(CH.st==="run")CH.raf=requestAnimationFrame(()=>chTick())}
+/* ↩ Annuler le dernier appui : sortie de zone, puis entrée de zone ; arrivée (le chrono repart) ; plot choisi */
+function chUndoTap(){if(CH.saved)return;
+  if(CH.st==="done"&&CH.mode==="cla"){CH.tE=null;CH.st="run";CH.hist.pop();CH.cur=null;chDraw();toast("Arrivée annulée : le chrono continue");return}
+  if(CH.st==="done"&&CH.mode==="dec"){CH.plot=null;CH.lieu=null;CH.pm=null;CH.dg={};CH.st="plot";CH.hist.pop();CH.cur=null;chDraw();toast("Plot annulé : touche le bon plot");return}
+  if(CH.st==="run"||CH.st==="plot"){if(CH.t2!=null){CH.t2=null;if(CH.st==="plot")toast("Sortie de zone annulée");else toast("Sortie de zone annulée : touche-la à nouveau")}else if(CH.t1!=null){CH.t1=null;toast("Entrée en zone annulée")}else return;chDraw()}}
 function chEnd(){const D=chD();CH.tE=D.T;CH.st="plot";chBip(440,600);chDraw()}
 function chReset(){cancelAnimationFrame(CH.raf);Object.assign(CH,{st:"idle",t0:0,t1:null,t2:null,tE:null,plot:null,lieu:null,pm:null,dg:{},saved:null,last:-1});chDraw()}
-function chBig(){const now=performance.now(),D=chD(),zOn=chOn("zones");
+function chBig(tm){const now=typeof tm==="number"?tm:performance.now(),D=chD(),zOn=chOn("zones");
   if(CH.st==="idle"){CH.st="run";CH.t0=now;CH.last=-1;CH.saved=null;chBip(880,220);chDraw();return}
   if(CH.st!=="run")return;const el=(now-CH.t0)/1000;
   if(zOn&&CH.t1==null){CH.t1=el;chBip(1000,60);chDraw();return}
@@ -5021,6 +5056,16 @@ async function chSave(){const C=chCls();if(!C){toast("Choisis d'abord ta classe 
 function chUndo(){const C=chCls(),id=CH.saved;if(!C||!id)return;const had=(C.courses||[]).some(c=>c.cid===id);
   C.courses=(C.courses||[]).filter(c=>c.cid!==id);persist();try{shQueue(id,"del");shFlush()}catch(e){}CH.saved=null;if(CH.cur){CH.cur.cid=null;CH.cur.n=null}
   try{renderRes()}catch(e){}toast(had?"Enregistrement annulé":"Course déjà supprimée");chDraw()}
+/* ---- coureurs du groupe (demande de l'enseignant, 29/11/2026) : groupes de la leçon du jour (sinon habituels) ; groupe choisi sur la tablette
+   (écran des courses / leçon : curg), sinon celui des coureurs déjà choisis ; « Au tour de » = binôme du groupe qui a le moins couru aujourd'hui ---- */
+function chLecon(C){return (DATA.cur===C.id&&CLE()&&CLE().date===todayISO()?CLE():null)||(C.lecons||[]).find(l=>l.date===todayISO())||null}
+function chGroups(C){const L=chLecon(C);return ((L&&L.groupes&&L.groupes.length?L.groupes:C.groupes)||[]).filter(g=>(g.members||[]).length)}
+function chGid(C,G){if(CH.gid&&(CH.gid==="all"||G.some(g=>g.id===CH.gid)))return CH.gid;
+  const cg=C.curg&&C.curg!=="all"?C.curg:null;if(cg&&G.some(g=>g.id===cg))return cg;
+  const g=CH.r1!=null&&G.find(x=>(x.members||[]).includes(CH.r1));return g?g.id:"all"}
+function chTurn(C,L){const Lc=chLecon(C);if(L.length<2)return null;const co=(C.courses||[]).filter(c=>Lc&&c.lid===Lc.id),nD={},nR={},last=co[co.length-1];
+  co.forEach(c=>{nD[c.i1]=(nD[c.i1]||0)+1;nR[c.i2]=(nR[c.i2]||0)+1});let best=null,bs=1e9;
+  L.forEach(a=>{if(!(a.ma>0))return;L.forEach(b=>{if(a===b||!(b.ml>0))return;let sc=((nD[a.id]||0)+(nR[b.id]||0))*10;if(last){if(last.i1===a.id||last.i2===a.id)sc+=12;if(last.i1===b.id||last.i2===b.id)sc+=12}if(sc<bs){bs=sc;best=[a,b]}})});return best}
 /* ---- petites fenêtres : cible, coureurs, paramètres ---- */
 function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.classList.remove("on");return}p.classList.add("on");
   if(k==="tgt"){const D=chD();if(CH.tv==null)CH.tv=CH.tgt||20;const v=CH.tv,t=D.dec?null:D.tot/(v/3.6);
@@ -5032,9 +5077,12 @@ function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.cla
     <div class="ch-acts" style="margin-top:12px"><button class="cb ok" data-ch="tgtok">Enregistrer</button><button class="cb lt" data-ch="tgtdel">Effacer la cible</button><button class="cb no" data-ch="pan0">Abandonner</button></div>`;return}
   if(k==="who"){const C=chCls();if(!C){c.innerHTML=`<h3>Coureurs</h3><p>Choisis d'abord ta classe (← Retour puis « Je choisis ma classe »).</p><div class="ch-acts"><button class="cb" data-ch="pan0">✕ Fermer</button></div>`;return}
     const P=CH.pk||(CH.pk={step:1}),abs=e=>{try{return typeof epsAbsJour==="function"&&epsAbsJour(e,C.name)}catch(x){return false}};
-    const L=(C.eleves||[]).filter(e=>e.ma!=="DISP"&&!abs(e)).sort((a,b)=>String(a.prenom).localeCompare(String(b.prenom),"fr"));
+    const G=chGroups(C),gid=chGid(C,G),g=G.find(x=>x.id===gid),ids=g?new Set(g.members||[]):null;
+    const L=(C.eleves||[]).filter(e=>e.ma!=="DISP"&&!abs(e)&&(!ids||ids.has(e.id))).sort((a,b)=>String(a.prenom).localeCompare(String(b.prenom),"fr"));
+    const tu=P.step===1?chTurn(C,L):null;
     const k2=P.step===1?"ma":"ml",nm=P.step===1?"Coureur 1 · départ arrêté (donne le témoin)":"Coureur 2 · départ lancé (reçoit le témoin)";
-    c.innerHTML=`<h3>👟 ${esc(nm)}</h3>${P.step===2&&chEl(P.a)?`<p>Coureur 1 : <b>${esc(pnm(chEl(P.a)))}</b></p>`:""}<div class="ch-pk">${L.map(e=>`<button data-chw="${esc(e.id)}" ${e[k2]>0&&!(P.step===2&&e.id===P.a)?"":"disabled"} class="${(P.step===1?CH.r1:CH.r2)===e.id?"on":""}">${esc(String(e.prenom||"")+" "+String(e.nom||"").charAt(0).toUpperCase()+".")}<small>${e[k2]>0?fmt(e[k2])+" km/h":"pas de vitesse"}</small></button>`).join("")||"<p>Aucun élève.</p>"}</div>
+    c.innerHTML=`<h3>👟 ${esc(nm)}</h3>${G.length?`<div class="ch-gr">${G.map(x=>`<button data-chg="${esc(x.id)}" class="${x.id===gid?"on":""}">${esc(x.name)}</button>`).join("")}<button data-chg="all" class="${gid==="all"?"on":""}">Toute la classe</button></div>`:""}
+    ${tu?`<div class="ch-turn"><b>👉 Au tour de ${esc(pnm(tu[0]))} → ${esc(pnm(tu[1]))}</b><button class="cb" data-chtu="${esc(tu[0].id)}|${esc(tu[1].id)}">C'est nous</button></div>`:""}${P.step===2&&chEl(P.a)?`<p>Coureur 1 : <b>${esc(pnm(chEl(P.a)))}</b></p>`:""}<div class="ch-pk">${L.map(e=>`<button data-chw="${esc(e.id)}" ${e[k2]>0&&!(P.step===2&&e.id===P.a)?"":"disabled"} class="${(P.step===1?CH.r1:CH.r2)===e.id?"on":""}">${esc(String(e.prenom||"")+" "+String(e.nom||"").charAt(0).toUpperCase()+".")}<small>${e[k2]>0?fmt(e[k2])+" km/h":"pas de vitesse"}</small></button>`).join("")||"<p>Aucun élève.</p>"}</div>
     <div class="ch-acts" style="margin-top:12px">${P.step===2?`<button class="cb lt" data-ch="wback">← Coureur 1</button>`:""}${CH.r1!=null?`<button class="cb lt" data-ch="wclr">Sans binôme</button>`:""}<button class="cb no" data-ch="pan0">✕ Fermer</button></div>`;return}
   if(k==="cfg"){const D=chD(),dd=DSP(),z1=chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs,zt=chN("chr_zt",0)>0?chN("chr_zt",0):dd.ze-dd.zs,z2=chN("chr_z2",0)>0?chN("chr_z2",0):z1;
     const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",","."))),tg=(id,l)=>`<div class="ch-step"><label>${l}</label><div class="ch-tg"><button data-chtg="${id}" data-v="1" class="${chOn(id)?"on":""}">Oui</button><button data-chtg="${id}" data-v="0" class="${chOn(id)?"":"on"}">Non</button></div></div>`;
@@ -5068,6 +5116,8 @@ async function chClick(e){const t=e.target;
   const pq=t.closest("[data-chpm]");if(pq&&CH.st==="done"){const n=+pq.dataset.chpm;CH.pm=CH.pm===n?null:n;
     if(CH.saved){const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(co){co.pm=CH.pm!=null?CH.pm:NR;co.pmd=CH.pm!=null?chPmD(CH.pm):null;persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}}
     chDraw();return}
+  const gb=t.closest("[data-chg]");if(gb){CH.gid=gb.dataset.chg;chPanel("who");return}
+  const tb=t.closest("[data-chtu]");if(tb){const [a,b]=tb.dataset.chtu.split("|"),f=x=>isNaN(+x)?x:+x;CH.r1=f(a);CH.r2=f(b);const af=(CH.pk||{}).after;CH.pk=null;chPanel("");chDraw();if(af==="save")chSave();return}
   const w=t.closest("[data-chw]");if(w){const id=isNaN(+w.dataset.chw)?w.dataset.chw:+w.dataset.chw,P=CH.pk||{step:1};
     if(P.step===1){P.a=id;P.step=2;CH.pk=P;chPanel("who");return}CH.r1=P.a;CH.r2=id;const af=P.after;CH.pk=null;chPanel("");chDraw();if(af==="save")chSave();return}
   const s=t.closest("[data-chs]");if(s){const dd=DSP(),id=s.dataset.chs,cur={chr_z1:chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs,chr_zt:chN("chr_zt",0)>0?chN("chr_zt",0):dd.ze-dd.zs}[id];
@@ -5089,7 +5139,8 @@ async function chClick(e){const t=e.target;
   if(t===$("#chr-pan")){chPanel("");return}
   const b=t.closest("[data-ch]");if(!b)return;const k=b.dataset.ch;
   if(k==="close")return chClose();
-  if(k==="big")return chBig();
+  if(k==="big"){if(e.detail>0&&Date.now()-(CH.pdAt||0)<1500)return;return chBig()} /* le « click » d'un toucher : déjà compté au toucher (pointerdown) ; clavier et clic sans toucher : comptés ici */
+  if(k==="utap")return chUndoTap();
   if(k==="stop"){chReset();toast("Course annulée");return}
   if(k==="new")return chReset();
   if(k==="save")return chSave();
@@ -5106,7 +5157,9 @@ async function chClick(e){const t=e.target;
   if(k==="pan0"){CH.pk=null;return chPanel("")}}
 /* ouverture : reprend le binôme choisi à l'écran des courses ou de la leçon */
 function chOpen(){if(!chOn("on")){toast("Chrono de relais désactivé (⚙ Réglages → 🎛 Paramètres)");return}
-  let el=$("#chr");if(!el){el=document.createElement("div");el.id="chr";el.setAttribute("data-eps-nofreeze","");document.body.appendChild(el);el.innerHTML=chHTML();el.addEventListener("click",chClick)}
+  let el=$("#chr");if(!el){el=document.createElement("div");el.id="chr";el.setAttribute("data-eps-nofreeze","");document.body.appendChild(el);el.innerHTML=chHTML();el.addEventListener("click",chClick);
+    /* le temps est pris dès que le doigt touche le bouton (et non quand il se relève) : plus juste */
+    el.addEventListener("pointerdown",e=>{const b=e.target.closest('[data-ch="big"]');if(!b||e.button>0)return;let tm=performance.now();if(typeof e.timeStamp==="number"&&Math.abs(tm-e.timeStamp)<1000)tm=e.timeStamp;CH.pdAt=Date.now();chBig(tm)})}
   try{const v=$("#v-course.on")?"r":$("#v-home.on")?"c":"";if(v){const a=$(`#${v}-r1`).value,b=$(`#${v}-r2`).value;if(a!==""&&b!==""){CH.r1=+a;CH.r2=+b}}}catch(e){}
   if(CH.r1!=null&&!chEl(CH.r1))CH.r1=CH.r2=null;
   el.classList.add("on");document.body.classList.add("chr-on");if(CH.st!=="run")chReset();else chDraw();
