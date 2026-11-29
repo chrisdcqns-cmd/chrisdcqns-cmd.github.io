@@ -5142,7 +5142,7 @@ async function chClick(e){const t=e.target;
   if(k==="big"){if(e.detail>0&&Date.now()-(CH.pdAt||0)<1500)return;return chBig()} /* le « click » d'un toucher : déjà compté au toucher (pointerdown) ; clavier et clic sans toucher : comptés ici */
   if(k==="utap")return chUndoTap();
   if(k==="stop"){chReset();toast("Course annulée");return}
-  if(k==="new")return chReset();
+  if(k==="new"){const sv=!!CH.saved;chReset();if(sv){CH.r1=CH.r2=null;CH.pk={step:1};chDraw();chPanel("who")}return} /* comme la saisie des courses : après une course enregistrée, coureurs vidés, binôme suivant proposé ; non enregistrée : même binôme */
   if(k==="save")return chSave();
   if(k==="undo")return chUndo();
   if(k==="tgt"){CH.tv=CH.tgt||(chCible()?chCible().v:20);return chPanel("tgt")}

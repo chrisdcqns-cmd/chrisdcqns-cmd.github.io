@@ -117,6 +117,9 @@ async def main():
     await p.evaluate("document.querySelector('#chr [data-chl=\"Zone 3\"]').click()"); await p.wait_for_timeout(300)
     co=await p.evaluate("CL().courses.slice(-1)[0]")
     chk(co["zone"]=="Zone 3" and co["pt"]=="Non renseigné" and co["recul"] is None,"correction après enregistrement : la course suit")
+    await p.evaluate("document.querySelector('#chr [data-ch=new]').click()"); await p.wait_for_timeout(300)
+    chk(await p.evaluate("CH.r1==null&&CH.r2==null&&CH.pan==='who'&&!!document.querySelector('#chr [data-chw]')"),"course suivante après un enregistrement : coureurs vidés, choix du binôme suivant ouvert")
+    await p.evaluate("chPanel('')")
     # appui au toucher, annulation du dernier appui
     await p.evaluate("chReset();document.querySelector('[data-chm=cla]').click()"); await p.wait_for_timeout(200)
     await p.evaluate("(()=>{const b=document.querySelector('#chr [data-ch=big]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));document.querySelector('#chr [data-ch=big]').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))})()"); await p.wait_for_timeout(400)
