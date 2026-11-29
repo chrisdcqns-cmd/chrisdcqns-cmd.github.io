@@ -404,6 +404,8 @@
     M.go = go; M.closePanel = closePanel; M.tick = tick; M.mark = mark; M.evGo = function (k) { if (EVON) { undock(true); evGo(k === "jour" || k === "bil" ? k : "fin"); } };
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
     setInterval(tick, 700);
+    /* 🎬 module des leçons arrivé (eps-lecons.js) : barre d'actions de l'onglet ouvert complétée aussitôt, pas 0,7 s plus tard (29/11/2026, superpositions au lancement) */
+    addEventListener("epslc-ready", function () { try { if (M.cur) mark(M.cur); } catch (e) {} });
     return M;
   }
   /* Vue élève seule (appli qui garde sa propre organisation, ex. OrienRun) */

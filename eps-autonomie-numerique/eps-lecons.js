@@ -2933,4 +2933,6 @@
     techSvg: techSvg, techOpen: techOpen, obsSheets: obsSheets, techAll: techAll, techFor: techFor, observer: function (o) { onOpen(o || {}); }, observations: function (c) { onView(c); }, fichesObs: function () { onEdit(); }, _obs: function () { return onFiches(); }, dossier: function (id) { var l = get(KL, id); if (l) packOpen(l); },
     _test: { showStudent: showStudent, whoSet: whoSet, oFiches: function () { return onFiches(); }, oBest: oBest, oLink: oLink, oCount: oCount, KON: KON, KS: KS, bilanData: bilanData, lecons: lecons, put: put, all: all, KL: KL, KV: KV, KD: KD, KR: KR, fromAI: fromAI, startLive: startLive, sendMsg: sendMsg, extract: extract }
   };
+  /* 🎬 prévenir l'espace enseignant (eps-shell.js) tout de suite : sa barre d'actions se complète sans attendre sa minuterie (29/11/2026) */
+  try { window.dispatchEvent(new Event("epslc-ready")); } catch (e) {}
 })();

@@ -449,3 +449,31 @@ window.epsApChip = function (o) {
   window.EPSBOXY = { start: start, pass: pass };
   start();
 })();
+
+/* ================= 🎬 Ouverture propre des applis (29/11/2026) =================
+   Remarque de l'enseignant : « au lancement je vois le chargement des anciens éléments, l'ancien bandeau et le nouveau se superposer »
+   (Danse, console, et ailleurs). Cause : l'appli dessine d'abord ses propres écrans, puis les fichiers communs arrivent les uns après les
+   autres (eps-home.js en différé, puis eps-lecons.js…) et redessinent par-dessus (espace enseignant, barre d'outils, « Choisis ta classe »).
+   Désormais la page reste invisible (fond seul, opacity 0, la mise en page continue normalement) jusqu'à ce que l'écran soit fini :
+   page chargée, modules communs attendus présents (EPSD, EPST si la page charge eps-shell.js, EPSLC dans les applis d'activité),
+   puis 150 ms sans aucun changement de l'écran ; au plus 2 s après le début, la page s'affiche de toute façon. Pas sur l'accueil ni sur
+   les pages autonomes (mon-bilan, terrain, scinde). window.EPSBOOT.done() pour révéler tout de suite. */
+(function () {
+  var P = location.pathname, B = "/eps-autonomie-numerique/";
+  if (P === B || P === B + "index.html" || P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P) || window.EPSBOOT) return;
+  var de = document.documentElement, t0 = Date.now(), MAX = 2000, QUIET = 150, last = Date.now(), done = false, mo = null;
+  var ACT = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(P);
+  de.classList.add("eps-boot");
+  try { var st = document.createElement("style"); st.id = "eps-boot-css";
+    st.textContent = "html.eps-boot body{opacity:0!important;transition:none!important}html:not(.eps-boot) body{transition:opacity .12s ease-out}html.eps-boot{background:#F5F3EE}";
+    (document.head || de).appendChild(st); } catch (e) {}
+  function reveal() { if (done) return; done = true; de.classList.remove("eps-boot"); try { mo && mo.disconnect(); } catch (e) {} }
+  window.EPSBOOT = { done: reveal };
+  function needs() { if (!window.EPSD) return false; if (document.querySelector('script[src*="eps-shell.js"]') && !window.EPST) return false; if (ACT && !window.EPSLC) return false; return true; }
+  try { mo = new MutationObserver(function () { last = Date.now(); }); mo.observe(de, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] }); } catch (e) {}
+  (function tick() { if (done) return; var now = Date.now();
+    if (now - t0 >= MAX || (document.readyState !== "loading" && needs() && now - last >= QUIET)) { requestAnimationFrame(reveal); return; }
+    setTimeout(tick, 40); })();
+  /* page revenue de l'historique (bfcache) : rien à attendre */
+  addEventListener("pageshow", function (e) { if (e.persisted) reveal(); });
+})();
