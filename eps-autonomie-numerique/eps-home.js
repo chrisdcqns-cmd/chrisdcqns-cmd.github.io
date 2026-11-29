@@ -117,18 +117,20 @@
       .catch(function () { ["#epsd-qr", "#epsd-qri"].forEach(function (k) { var cv = o.querySelector(k); if (cv) cv.replaceWith(document.createTextNode("QR code indisponible : copie le lien.")); }); });
   }
   /* arrivée par le lien / QR code « #partage=… » (page d'accueil) : code enseignant, puis réglage enregistré */
-  function partageDepuisLien() {
-    var m = /^#partage=([A-Za-z0-9_-]+)$/.exec(location.hash || ""); if (!m) return;
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    var a; try { a = JSON.parse(d64(m[1])); } catch (e) { toastHub("Lien de partage illisible"); return; }
-    var v = { key: String(a[0] || ""), url: String(a[1] || DEF_URL) }; if (!v.key) return;
+  /* texte collé (29/11/2026, console installée sur iPhone : ses données sont à part, le lien ouvert dans Safari n'y arrive pas) :
+     EPSD.partage(lien collé) → Promise<bool> (vrai = code enseignant tapé et partage réglé) */
+  function partageDepuisLien(txt) {
+    var colle = typeof txt === "string", m = colle ? /#partage=([A-Za-z0-9_-]+)/.exec(txt) : /^#partage=([A-Za-z0-9_-]+)$/.exec(location.hash || ""); if (!m) return Promise.resolve(false);
+    if (!colle) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    var a; try { a = JSON.parse(d64(m[1])); } catch (e) { toastHub("Lien de partage illisible"); return Promise.resolve(false); }
+    var v = { key: String(a[0] || ""), url: String(a[1] || DEF_URL) }; if (!v.key) return Promise.resolve(false);
     /* tablette neuve (aucun code) : on y met le code enseignant de la tablette d'origine, qu'il faut alors taper */
     try { if (a[2] && /^-?\d+$/.test(String(a[2])) && !localStorage.getItem("relais-vitesse-code-v1")) localStorage.setItem("relais-vitesse-code-v1", JSON.stringify(String(a[2]))); } catch (e) {}
-    askCode().then(function (ok) {
-      if (!ok) return;
-      saveShare(v); sync();
+    return askCode().then(function (ok) {
+      if (!ok) return false;
+      saveShare(v); sync(); if (colle) { try { window.dispatchEvent(new CustomEvent("eps-reglages")); } catch (e) {} return true; }
       var o = overlay('<h3>✓ Partage réglé</h3><p class="m">Cette tablette utilise maintenant le script commun : les réglages, dispenses et listes des autres tablettes arrivent dans quelques secondes.</p><div class="epsd-act"><button class="p" data-x>OK</button></div>');
-      try { window.dispatchEvent(new CustomEvent("eps-reglages")); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent("eps-reglages")); } catch (e) {} return true;
     });
   }
   /* empreinte du canal (adresse + clé) : quand elle change, tout ce qui est sur la tablette est renvoyé au nouveau script */
@@ -1778,7 +1780,7 @@
     try { await shareList(nom, old, { esc: 1, rel: 1, ori: 1, vol: 1, bad: 1, dan: 1 }); } catch (e) {}
   }
   window.EPSD = { masque: masque, demasque: demasque, refresh: function () { try { draw(); } catch (e) {} },
-    boite: boite, renameClass: renameClass,
+    boite: boite, renameClass: renameClass, partage: function (t) { return partageDepuisLien(String(t || "")); },
     reformuler: function (t, o) { return reformuler(t, o); },
     shareSettings: function () { return shareSettings(); }, devId: function () { return devInfo().id; }, devName: function () { return devInfo().nom || ""; },
     tabList: function (app) { var V = stLd(KTB), L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.at && (!app || x.app === app) && x.mode !== "enseignant" && Date.now() - x.at < 60 * 864e5; }); return L.sort(function (a, b) { return String(a.nom || "zz").localeCompare(String(b.nom || "zz"), "fr", { numeric: true }) || b.at - a.at; }); }, sigCheck: function () { sigCheck(); },

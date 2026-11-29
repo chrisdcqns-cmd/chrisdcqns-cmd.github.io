@@ -124,6 +124,14 @@
     if (document.getElementById("eplc-css")) return;
     var st = document.createElement("style"); st.id = "eplc-css";
     st.textContent = [
+      /* 📱 Leçons du jour sur téléphone seulement (29/11/2026, remarque de l'enseignant : « tout ne s'affiche pas ») : le tableau sortait de l'écran
+         (note et degré invisibles) ; sous 600 px chaque élève devient une carte : nom, note, degré, puis les critères avec leur intitulé. */
+      "@media (max-width:600px){table.lc-ej,table.lc-ej tbody{display:block;width:100%}table.lc-ej tr:first-child{display:none}" +
+      "table.lc-ej tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 2px;border-bottom:1px solid #E6E1D6}" +
+      "table.lc-ej td{display:block;border:0!important;padding:0!important;position:static!important;background:none!important;box-shadow:none!important;min-width:0!important;width:auto!important}" +
+      "table.lc-ej td[data-r=n]{flex:1 1 50%;order:1;font-size:16px}table.lc-ej td[data-r=note]{order:2}table.lc-ej td[data-r=deg]{order:3}" +
+      "table.lc-ej td[data-l]{order:4;flex:1 1 30%;font-size:13px}table.lc-ej td[data-l]::before{content:attr(data-l);display:block;color:#6A6F78;font-size:12px;font-weight:600;margin:0 0 2px}" +
+      "table.lc-ej td[colspan]{order:4;flex:1 1 100%;font-size:14px}}",
       /* multicompteur : touches arrondies, texte centré qui remplit la case (unités de conteneur, repli en px pour les vieux navigateurs) */
       ".omc-t{position:relative;flex:1 1 0;min-width:0;border-radius:26px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.18);container-type:size}",
       ".omc-p{position:absolute;inset:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:0;background:none;color:inherit;text-align:center;cursor:pointer;touch-action:manipulation;padding:6px 8px 78px;padding-bottom:calc(clamp(52px,32cqmin,104px) + 14px);font-family:system-ui,sans-serif}",
@@ -2845,13 +2853,13 @@
         '<span class="lc-mut" style="margin:0">' + ok.length + " / " + R.length + " élèves</span>" + (!shut && ejRem(x, R).length ? '<button type="button" class="lc-b s" data-ejrem="' + d + '" title="Situations ❌ / 🟠 de cette leçon à proposer en autonomie">🎯 Remédiation</button>' : "") + (moy != null ? '<span class="lc-tag" style="background:' + DEG[degOf(moy)] + ';margin:0">D' + (degOf(moy) + 1) + '</span><b>' + f10(Math.round(moy * leSur() * 4) / 4) + ' / ' + leSur() + '</b>' : "") +
         '<button type="button" class="lc-b s" data-ejf="' + d + '" aria-expanded="' + !shut + '" aria-label="' + (shut ? "Déplier" : "Replier") + ' cette leçon" style="min-width:44px;min-height:44px">' + (shut ? "▸" : "▾") + "</button></div>";
       if (shut) return '<div class="lc-box">' + top + "</div>";
-      var tab = '<div style="overflow:auto;margin-top:8px"><table class="lc-tab"><tr><th>Élève</th>' + (x.le ? CR.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") : "") + (hasR ? "<th>Situations réussies</th>" : "") + "<th>Note /" + leSur() + "</th><th>Degré</th></tr>" +
+      var tab = '<div style="overflow:auto;margin-top:8px"><table class="lc-tab lc-ej"><tr><th>Élève</th>' + (x.le ? CR.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") : "") + (hasR ? "<th>Situations réussies</th>" : "") + "<th>Note /" + leSur() + "</th><th>Degré</th></tr>" +
         rows.map(function (r) { var c = r.c, ab = isAbs(cls, r.n, d);
           if (c.sc == null) return '<tr style="color:#6A6F78"><td>' + (ab ? "<s>" + esc(r.n) + "</s>" : esc(r.n)) + '</td><td colspan="' + ((x.le ? 3 : 0) + (hasR ? 1 : 0) + 2) + '">' + (ab ? "Absent(e) à l'appel" : "Pas évalué(e)") + "</td></tr>";
-          return "<tr><td><b>" + esc(r.n) + "</b></td>" + (x.le ? ["p", "s", "t"].map(function (q) { return "<td>" + pill(c.x[q]) + "</td>"; }).join("") : "") + (hasR ? "<td>" + (c.r ? "✅ " + c.r.ok + " / " + c.r.n + ' <span class="lc-mut" style="margin:0">· ' + Math.round(c.r.t * 100) + " %</span>" : '<span class="lc-mut" style="margin:0">—</span>') +
+          return '<tr><td data-r="n"><b>' + esc(r.n) + "</b></td>" + (x.le ? ["p", "s", "t"].map(function (q, qi) { return '<td data-l="' + esc(CR[qi] || "") + '">' + pill(c.x[q]) + "</td>"; }).join("") : "") + (hasR ? '<td data-l="Situations réussies">' + (c.r ? "✅ " + c.r.ok + " / " + c.r.n + ' <span class="lc-mut" style="margin:0">· ' + Math.round(c.r.t * 100) + " %</span>" : '<span class="lc-mut" style="margin:0">—</span>') +
               /* ce que l'élève a renseigné dans chaque situation (Escalade : mur · difficulté · dégaine) */
               (function () { var xs = x.xs && x.xs[ekey(r.n)]; if (!xs) return ""; return Object.keys(xs).sort().map(function (sk) { var v = xs[sk], t = Object.keys(v).map(function (f) { return v[f]; }).join(" · "); return t ? '<div class="lc-mut" style="margin:2px 0 0;font-size:13px">S' + ((+(/:s(\d+)$/.exec(sk) || [0, 0])[1]) + 1) + " : " + esc(t) + "</div>" : ""; }).join(""); })() + "</td>" : "") +
-            "<td><b>" + f10(Math.round(c.sc * leSur() * 4) / 4) + ' / ' + leSur() + '</b></td><td><span class="lc-tag" style="background:' + DEG[c.deg] + ';margin:0">D' + (c.deg + 1) + "</span></td></tr>"; }).join("") + "</table></div>";
+            '<td data-r="note"><b>' + f10(Math.round(c.sc * leSur() * 4) / 4) + ' / ' + leSur() + '</b></td><td data-r="deg"><span class="lc-tag" style="background:' + DEG[c.deg] + ';margin:0">D' + (c.deg + 1) + "</span></td></tr>"; }).join("") + "</table></div>";
       return '<div class="lc-box">' + top + (R.length ? tab : '<p class="lc-mut">Aucune liste d\'élèves pour cette classe.</p>') + "</div>"; }).join("");
     el.innerHTML = h;
     var q = function (x) { return el.querySelector(x); }, qa = function (x) { return [].slice.call(el.querySelectorAll(x)); };

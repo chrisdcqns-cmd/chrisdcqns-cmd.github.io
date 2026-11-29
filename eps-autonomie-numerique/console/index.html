@@ -138,7 +138,9 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
 </style>
 </head>
 <body>
-<div id="lock"><script>try{if(window.epsConsoleOk())document.currentScript.parentNode.style.display="none"}catch(e){}</script><div><div class="ic"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 8h5M6 12h8"/></svg></div><h1 style="margin:0 0 6px">Console EPS</h1><p style="color:#A9AEB8;margin:0 0 18px">Espace enseignant sur ordinateur · ton code ouvre le mode enseignant de toutes les applications</p><button class="b p" id="unlock" style="height:48px;font-size:16px">🔒 Entrer avec mon code enseignant</button><p style="color:#A9AEB8;font-size:13px;margin-top:16px"><a class="lien44" href="../" style="color:#A9AEB8;display:inline-flex;align-items:center;min-height:44px;padding:0 10px">← Accueil</a></p></div></div>
+<div id="lock"><script>try{if(window.epsConsoleOk())document.currentScript.parentNode.style.display="none"}catch(e){}</script><div><div class="ic"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 8h5M6 12h8"/></svg></div><h1 style="margin:0 0 6px">Console EPS</h1><p style="color:#A9AEB8;margin:0 0 18px">Espace enseignant sur ordinateur · ton code ouvre le mode enseignant de toutes les applications</p><button class="b p" id="unlock" style="height:48px;font-size:16px">🔒 Entrer avec mon code enseignant</button><p id="lockMsg" role="status" style="color:#FFB4A8;font-size:14px;min-height:0;margin:10px 0 0"></p>
+<div id="lockNew" hidden style="margin-top:14px;text-align:left;background:#1F232A;border:1px solid #3A3F47;border-radius:6px;padding:12px 14px;color:#D5D8DE;font-size:14px"><b style="color:#fff">Nouvel appareil ?</b> Ton code enseignant n'y est pas encore. Pour retrouver ton code habituel, colle ici ton <b>lien de réglage</b> (sur une tablette ou l'ordinateur : Réglages → 📲 Régler une autre tablette → « Copier le lien de réglage », envoie-le-toi).
+<input id="lockLien" type="url" inputmode="url" autocomplete="off" placeholder="https://…#partage=…" style="display:block;width:100%;margin:8px 0;height:44px;border-radius:4px;border:1.5px solid #3A3F47;background:#14171C;color:#fff;padding:0 10px;font-size:16px"><button class="b p" id="lockLienOk" type="button" style="width:100%;height:44px">🔗 Utiliser ce lien puis taper mon code</button></div><p style="color:#A9AEB8;font-size:13px;margin-top:16px"><a class="lien44" href="../" style="color:#A9AEB8;display:inline-flex;align-items:center;min-height:44px;padding:0 10px">← Accueil</a></p></div></div>
 <div id="app">
   <nav aria-label="Menu de la console">
     <div class="brand"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 8h5M6 12h8"/></svg></span><span><b>Console EPS</b><small>Enseignant</small></span></div>
@@ -193,7 +195,21 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     if (st == null || !window.epsPin) { try { localStorage.setItem("eps.teach.until", "0"); } catch (e) {} return EPSD.askCode(); }
     return window.epsPin({ title: "🔒 Code enseignant", text: "Console EPS : il ouvre le mode enseignant de toutes les applications.", len: 4, check: function (v) { return hcode(v) === String(st); } }).then(function (v) { return v !== null; }); }
   var asking = false;
-  function tryUnlock() { if (window.epsConsoleOk()) { unlocked(); return; } if (!window.EPSD || !EPSD.askCode) { setTimeout(tryUnlock, 300); return; } if (asking) return; asking = true; codeAsk().then(function (ok) { asking = false; if (ok) unlocked(); }, function () { asking = false; }); }
+  /* 29/11/2026 (remarque de l'enseignant sur iPhone : « Entrer avec mon code enseignant » ne marchait pas) : le bouton marche toujours —
+     un pavé perdu (ouvert pendant le chargement, jamais affiché) est oublié et rouvert ; si les fichiers communs n'arrivent pas, la console le dit ;
+     appareil neuf (console installée sur iPhone : données à part) : on peut coller le lien de réglage pour retrouver son code habituel. */
+  var waitT0 = 0;
+  function lockMsg(t) { var m = $("#lockMsg"); if (m) m.textContent = t || ""; }
+  function lockNew() { var n = $("#lockNew"); if (!n) return; var has = false; try { has = !!JSON.parse(localStorage.getItem("relais-vitesse-code-v1") || "null"); } catch (e) {} n.hidden = has; }
+  function tryUnlock() { if (window.epsConsoleOk()) { unlocked(); return; }
+    if (!window.EPSD || !EPSD.askCode) { if (!waitT0) waitT0 = Date.now(); lockMsg(Date.now() - waitT0 > 8000 ? "La console n'a pas fini de se charger : vérifie la connexion, puis touche de nouveau le bouton (ou recharge la page)." : "Chargement…"); setTimeout(tryUnlock, 300); return; }
+    waitT0 = 0; lockMsg("");
+    if (asking) { if (document.querySelector(".epp")) { try { window.EPSBOOT && EPSBOOT.done(); } catch (e) {} return; } asking = false; }
+    asking = true; codeAsk().then(function (ok) { asking = false; lockNew(); if (ok) unlocked(); }, function () { asking = false; }); }
+  lockNew();
+  $("#lockLienOk").onclick = function () { var t = $("#lockLien").value.trim(); if (!/#partage=[A-Za-z0-9_-]+/.test(t)) { lockMsg("Ce n'est pas un lien de réglage : il doit contenir « #partage= »."); return; }
+    if (!window.EPSD || !EPSD.partage) { lockMsg("Chargement… réessaie dans un instant."); return; } lockMsg(""); asking = true;
+    EPSD.partage(t).then(function (ok) { asking = false; lockNew(); if (ok) unlocked(); else lockMsg("Code non validé : réessaie."); }, function () { asking = false; }); };
   function lockNow() { OK = false; try { sessionStorage.removeItem("eps.console.ok"); localStorage.setItem("eps.teach.until", "0"); } catch (e) {} location.reload(); }
   $("#unlock").onclick = tryUnlock;
   /* menu de gauche repliable (icônes seules), choix gardé sur l'ordinateur */
@@ -749,7 +765,9 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   /* données reçues d'une autre tablette → la page se met à jour */
   window.addEventListener("eps-lists", function () { if (["classes", "accueil"].indexOf(cur.s) >= 0) go(cur.s); });
   window.EPSCONSOLE = { go: go, apply: apply, contexte: contexte, addReq: addReq, prompt4code: prompt4code, ai: aiShow };
-  tryUnlock(); /* ordinateur reconnu ou page rechargée : ouverture directe ; sinon le pavé du code s'ouvre tout de suite */
+  /* ordinateur reconnu ou page rechargée : ouverture directe ; sinon le pavé du code s'ouvre tout de suite, sauf sur un appareil neuf
+     (aucun code) : l'enseignant voit d'abord « Nouvel appareil ? » pour coller son lien de réglage plutôt que créer un autre code */
+  (function () { var has = false; try { has = !!JSON.parse(localStorage.getItem("relais-vitesse-code-v1") || "null"); } catch (e) {} if (has || window.epsConsoleOk()) tryUnlock(); })();
 })();
 </script>
 <script src="../eps-home.js" defer></script>
