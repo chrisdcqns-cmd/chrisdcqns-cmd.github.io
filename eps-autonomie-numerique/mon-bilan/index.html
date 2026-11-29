@@ -200,6 +200,7 @@
     var h = '<button type="button" class="s" id="bk" style="margin:0 0 12px">← Retour</button><div class="card"><h2>' + esc(a.nom) + "</h2>" +
       '<div class="q"><b>Ma progression</b>' + (a.pc != null ? '<div class="bar2" role="img" aria-label="Réussite ' + a.pc + ' %"><i style="width:' + a.pc + '%"></i></div>' : "") + '<div class="kp">' + (a.pc != null ? "<span>Réussite aux situations : " + a.pc + " %</span>" : "") + (a.lec ? "<span>" + a.lec + " leçon" + (a.lec > 1 ? "s" : "") + "</span>" : "") + (a.n ? "<span>" + a.n + " critère" + (a.n > 1 ? "s" : "") + " évalué" + (a.n > 1 ? "s" : "") + "</span>" : "") + (a.pc == null && !a.lec && !a.n ? '<span>Pas encore de résultats</span>' : "") + "</div></div>" +
       (a.apr ? '<div class="q"><b>Ce que j\'ai réussi</b>' + esc(a.apr) + "</div>" : "") + (a.apm ? '<div class="q"><b>Ce que je veux améliorer</b>' + esc(a.apm) + "</div>" : "") + (a.comm ? '<div class="q"><b>Le mot de mon enseignant</b>' + esc(a.comm) + "</div>" : "") +
+      (a.obs && a.obs.n ? '<div class="q"><b>👀 Ce que mes camarades ont observé (' + (+a.obs.n || 0) + " fiche" + (a.obs.n > 1 ? "s" : "") + ")</b>" + (Array.isArray(a.obs.f) ? a.obs.f : []).map(function (f) { return "<div><u>" + esc(f.t) + "</u> : " + esc(f.x) + "</div>"; }).join("") + "</div>" + (Array.isArray(a.obs.cs) && a.obs.cs.length ? '<div class="q"><b>💬 Les conseils que j\'ai reçus</b>' + a.obs.cs.map(function (c) { return "<div>« " + esc(c) + " »</div>"; }).join("") + "</div>" : "") : "") +
       (a.step && Array.isArray(a.step.blocs) && a.step.blocs.length ? '<div class="q"><b>Ma chorégraphie</b><button type="button" id="stepgo">🎵 Voir et exporter ma chorégraphie (PDF ou vidéo)</button></div>' : "") +
       (P.length ? '<div class="q"><b>Mon bilan et ma note</b>' + P.map(function (p, i) { return '<button type="button" class="s" data-o="' + i + '">📄 Ouvrir ma fiche du ' + esc(p.date || "") + '</button><button type="button" class="s" data-d="' + i + '">⬇ Télécharger</button>'; }).join("") + "</div>" : '<p class="mut">Ton bilan avec ta note apparaîtra ici quand ton enseignant l\'aura publié.</p>') + "</div>";
     res.innerHTML = h; $("bk").onclick = function () { ACT = null; draw(); };
@@ -233,7 +234,7 @@
         ],
         mis: [ { id: "m1", t: "Observer les montées au filet de ton binôme", ty: "cpt", l: ["Attaques gagnantes", "Fautes au filet"] } ],
         acts: [
-          { nom: "Volley-ball", lec: 4, pc: 72, n: 3, comm: "Beau travail au service, continue sur les déplacements.", apr: "Mes services sont plus réguliers.", apm: "Me placer plus tôt sous le ballon." },
+          { nom: "Volley-ball", lec: 4, pc: 72, n: 3, comm: "Beau travail au service, continue sur les déplacements.", apr: "Mes services sont plus réguliers.", apm: "Me placer plus tôt sous le ballon.", obs: { n: 2, f: [{ t: "Service et attaque d'un joueur", x: "Service réussi : 9 · Service raté : 3 · Attaque gagnante : 4 · Attaque renvoyée : 5 · Faute directe : 2" }], cs: ["Tes services sont réguliers, essaie de viser le fond du terrain."] } },
           { nom: "Badminton", lec: 3, pc: null, n: 0, comm: "" },
           { nom: "Relais-vitesse", lec: 2, pc: 85, n: 2, comm: "" }
         ],

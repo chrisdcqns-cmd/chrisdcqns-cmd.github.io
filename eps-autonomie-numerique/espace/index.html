@@ -81,7 +81,11 @@ th{background:#FAF8F3;font-size:13px}
     Object.keys(DIRS).forEach(function (d) { var I = (jget("eps.lecres." + d + ".v1", {}) || {}).items || {}, days = 0, s = 0, t = 0;
       Object.keys(I).forEach(function (id) { var r = I[id], p = String(id).split("|"); if (!r || !r.r || typeof r.r !== "object" || p.length < 3 || ck(p[0]) !== ck(cls) || nk(p.slice(2).join(" ")) !== k) return; var any = false;
         Object.keys(r.r).forEach(function (x) { if (/@auto$/.test(x)) return; var v = +r.r[x]; if (v >= 0 && v <= 2) { s += v; t += 2; any = true; } }); if (any) days++; });
-      if (days) { var a = get(DIRS[d]); a.lec = days; a.pc = t ? Math.round(s / t * 100) : null; } });
+      if (days) { var a = get(DIRS[d]); a.lec = days; a.pc = t ? Math.round(s / t * 100) : null; }
+      /* 👀 observations reçues avec les compteurs (eps.obsnum) : résumé par fiche et derniers conseils, publiés dans l'espace de l'élève (29/11/2026) */
+      var ON = (jget("eps.obsnum." + d + ".v1", {}) || {}).items || {}, OF = {}, OC = [], on = 0;
+      Object.keys(ON).forEach(function (id) { var r = ON[id]; if (!r || r.del || r.k !== "on" || ck(r.cls) !== ck(cls) || nk(r.n) !== k || !Array.isArray(r.l) || !Array.isArray(r.c)) return; on++; var g = OF[r.f] || (OF[r.f] = { t: r.f, l: r.l, c: r.l.map(function () { return 0; }) }); r.c.forEach(function (v, i) { if (i < g.c.length) g.c[i] += +v || 0; }); if (r.cs) OC.push({ t: +r.t || 0, s: String(r.cs).slice(0, 200) }); });
+      if (on) { get(DIRS[d]).obs = { n: on, f: Object.keys(OF).slice(0, 6).map(function (x) { var g = OF[x]; return { t: String(g.t || "Observation").slice(0, 80), x: g.l.map(function (lab, i) { return lab + " : " + Math.round(g.c[i] * 100) / 100; }).join(" · ").slice(0, 400) }; }), cs: OC.sort(function (a, b) { return b.t - a.t; }).slice(0, 4).map(function (x) { return x.s; }) }; } });
     var E = []; try { E = (window.EPSD && EPSD.evalsOf && EPSD.evalsOf(full, cls)) || []; } catch (e) {}
     E.forEach(function (e) { if (!e || !e.app) return; var a = get(e.app); a.n = Math.max(a.n, +e.n || 0); if (e.comm) a.comm = String(e.comm).slice(0, 600); if (e.apr) a.apr = String(e.apr).slice(0, 300); if (e.apm) a.apm = String(e.apm).slice(0, 300); });
     /* Step : la chorégraphie du groupe de l'élève (blocs + pas utilisés) part dans son espace : il la revoit animée et l'exporte en PDF ou en vidéo (step/export.js) */
