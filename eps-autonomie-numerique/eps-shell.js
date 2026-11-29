@@ -391,7 +391,9 @@
     }
     /* lien direct depuis la recherche commune : <appli>/?ouvrir=param&q=<mot> ouvre ⚙ Réglages → 🎛 Paramètres sur ce mot */
     (function () { var pm = location.search.match(/[?&]ouvrir=param(?:&q=([^&]*))?/); if (!pm) return; (function w(n) { var t = false; try { t = !!(C.isTeacher && C.isTeacher()); } catch (e) {}
-      if (t && window.EPSP && EPSP.defs.length && document.body) { var q = ""; try { q = pm[1] ? decodeURIComponent(pm[1]) : ""; } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} try { go("reg"); params(q); } catch (e) { console.warn(e); } return; } if (n < 80) setTimeout(function () { w(n + 1); }, 250); })(0); })();
+      if (t && window.EPSP && EPSP.defs.length && document.body) { var q = ""; try { q = pm[1] ? decodeURIComponent(pm[1]) : ""; } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} try { go("reg"); params(q); } catch (e) { console.warn(e); }
+        /* des réglages sont déclarés un peu après l'ouverture (eps-lecons.js chargé ensuite) : on rafraîchit tant que la recherche n'a pas été modifiée */
+        var n0 = EPSP.defs.length, k0 = 0, iv = setInterval(function () { k0++; var e0 = document.querySelector("[data-pq]"); if (k0 > 28 || !e0 || e0.value !== q) { clearInterval(iv); return; } if (EPSP.defs.length !== n0) { n0 = EPSP.defs.length; try { params(q); } catch (e) {} } }, 250); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 250); })(0); })();
     M.go = go; M.closePanel = closePanel; M.tick = tick; M.mark = mark; M.evGo = function (k) { if (EVON) { undock(true); evGo(k === "jour" || k === "bil" ? k : "fin"); } };
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
     setInterval(tick, 700);
