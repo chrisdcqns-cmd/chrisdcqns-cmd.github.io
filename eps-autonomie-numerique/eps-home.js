@@ -1981,6 +1981,33 @@
   function leconEnCours() { try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!/^eps\.live\..+\.v1$/.test(k)) continue; var V = jget(k, null), I = V && V.items || {};
         for (var id in I) { var v = I[id]; if (v && !v.del && v.on && (!v.st || Date.now() - v.st < 3 * 3600e3)) return true; } } } catch (e) {} return false; }
   var finLec = false; setInterval(function () { var on = leconEnCours(); if (finLec && !on) setTimeout(function () { autoUpd("fin"); }, 20000); finLec = on; }, 60000);
+  /* 🔆 Écran toujours allumé (29/11/2026, demande de l'enseignant) : dans les applis d'activité et les outils de terrain, l'écran
+     ne se met pas en veille tant qu'une leçon est lancée, ou pendant « ecran_allume_min » minutes après le dernier appui (20 ;
+     0 = jamais). Wake Lock du navigateur, repris au retour sur la page ; rien sur l'accueil ni dans la 👁 vue élève. */
+  (function () {
+    var WL = null, last = Date.now(), DIRS = /^(escalade|relais|volley|badminton|danse|acrosport|orientation|course-orientation|crosstraining|basket|step|ccf|co-eval|terrain|tournoi|boite|tactique)$/;
+    if (!("wakeLock" in navigator) || window.EPS_VUE_ELEVE || window.top !== window || !DIRS.test(appDir())) return;
+    ["pointerdown", "keydown"].forEach(function (e) { document.addEventListener(e, function () { last = Date.now(); if (!WL) wl(); }, { capture: true, passive: true }); });
+    function want() { var mn = +pCommun({ id: "ecran_allume_min", sec: "Tablettes", label: "Écran toujours allumé : minutes après le dernier appui (0 = jamais ; toujours allumé pendant une leçon lancée)", type: "number", def: 20 });
+      if (!(mn > 0)) return false; return document.visibilityState === "visible" && (leconEnCours() || Date.now() - last < mn * 6e4); }
+    function wl() { if (!want()) { if (WL) { try { WL.release(); } catch (e) {} WL = null; } return; } if (WL) return;
+      navigator.wakeLock.request("screen").then(function (x) { WL = x; x.addEventListener("release", function () { WL = null; }); }, function () {}); }
+    document.addEventListener("visibilitychange", wl); setInterval(wl, 30000); setTimeout(wl, 1500);
+    window.EPSWL = { on: function () { return !!WL; } };
+  })();
+  /* ⏰ Rappel de fin de cours, tablette de l'enseignant seulement (29/11/2026) : d'après l'emploi du temps (EPSD.edtSlots, cours en cours),
+     « rappel_fin_min » minutes avant la fin (5 ; 0 = jamais) : bandeau + son « fin », une seule fois par cours (eps.finrap). */
+  (function () {
+    if (window.EPS_VUE_ELEVE || window.top !== window) return;
+    function tick() { try { if (!(isTeacher() || hubTeach())) return; var mn = +pCommun({ id: "rappel_fin_min", sec: "Leçon en cours", label: "Rappel de fin de cours sur ta tablette : minutes avant la fin (0 = jamais)", type: "number", def: 5 });
+        if (!(mn > 0)) return; var now = Date.now(), L = edtSlots(null, null, now, 4) || [], c = L.filter(function (x) { return x.at <= now && x.end > now; })[0];
+        if (!c || c.end - now > mn * 6e4) return; var k = "eps.finrap"; if (localStorage.getItem(k) === String(c.at)) return; localStorage.setItem(k, String(c.at));
+        var hh = new Date(c.end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), el = document.createElement("div"); el.id = "eps-finrap";
+        el.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483260;background:#14171C;color:#fff;border-left:6px solid #F0A030;border-radius:6px;padding:12px 14px;display:flex;gap:12px;align-items:center;font:700 16px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:92vw";
+        el.innerHTML = "<span>⏰ Fin du cours à " + esc(hh) + (c.cls ? " (" + esc(c.cls) + ")" : "") + " : bilan et rangement.</span><button type=\"button\" style=\"min-height:44px;padding:0 16px;border-radius:4px;border:0;background:#F0A030;color:#14171C;font:800 15px system-ui;cursor:pointer\">OK</button>";
+        el.querySelector("button").onclick = function () { el.remove(); }; var o = document.getElementById("eps-finrap"); if (o) o.remove(); document.body.appendChild(el); bip("fin"); } catch (e) {} }
+    setInterval(tick, 30000); setTimeout(tick, 4000);
+  })();
   function busyNow() { if (leconEnCours()) return true; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "button") return true; if (a && a.isContentEditable) return true;
     return Array.prototype.some.call(document.querySelectorAll(".lc-ov,.lc-modal,.epse-ov,.epst-vue,#lc-cl,#lc-ctl,[role=dialog]"), function (e) { return e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; }); }
   function autoUpd(why) { if (autoBusy || location.protocol === "file:" || window.top !== window) return; verCheck().then(function () { var mine = UPD.page || UPD.loc;
@@ -2934,7 +2961,7 @@
     var st = o.querySelector("[data-stop]"); if (st) st.onclick = function () { var c = stLd(KSG).items.cur; if (c) { c.until = Date.now(); stPutRaw(KSG, c); EPSD.syncOne(KSG); } o.remove(); };
     return o;
   }
-  function bip() { try { var A = window.AudioContext || window.webkitAudioContext, a = new A(); [0, .28, .56].forEach(function (t) { var g = a.createGain(), os = a.createOscillator(); os.frequency.value = 880; os.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.4, a.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + .22); os.start(a.currentTime + t); os.stop(a.currentTime + t + .24); }); } catch (e) {} }
+  function bip(k) { if (window.EPSSON) { EPSSON(k || "message"); return; } try { var A = window.AudioContext || window.webkitAudioContext, a = new A(); [0, .28, .56].forEach(function (t) { var g = a.createGain(), os = a.createOscillator(); os.frequency.value = 880; os.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.4, a.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + .22); os.start(a.currentTime + t); os.stop(a.currentTime + t + .24); }); } catch (e) {} }
   function sigCheck() {
     var c = stLd(KSG).items.cur, seen = +(localStorage.getItem("eps.sig.seen") || 0), el = document.getElementById("eps-sig");
     var show = c && c.at > seen && c.until > Date.now() && c.from !== devInfo().id && (c.app === "*" || c.app === appDir()), W = null, txt = c && c.txt;
@@ -2951,7 +2978,7 @@
     var vu = function () { try { localStorage.setItem("eps.sig.seen", String(c.at)); } catch (e) {} el.remove(); };
     el.querySelector("[data-ok]").onclick = vu;
     if (c.ap) el.querySelector("[data-ap]").onclick = function () { vu(); apOuvrir(c, W && W.cls); };
-    document.body.appendChild(el); bip(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+    document.body.appendChild(el); bip("message");
     setTimeout(function () { var x = document.getElementById("eps-sig"); if (x && +x.dataset.at === c.at) x.remove(); }, Math.max(5000, c.until - Date.now()));
   }
   setInterval(function () { if (shCfg() && document.visibilityState !== "hidden" && !window.EPS_SIM && !HUB) EPSD.syncOne(KSG).then(sigCheck, sigCheck); }, 8000);
@@ -2982,7 +3009,7 @@
     el.style.cssText = "position:fixed;inset:0;z-index:2147483590;background:#fff;color:#14171C;display:flex;flex-direction:column;font-family:system-ui,sans-serif;box-shadow:inset 0 0 0 8px #F0A030";
     el.innerHTML = '<div style="display:flex;align-items:center;gap:12px;padding:14px 18px 6px"><b style="font-size:clamp(18px,3vw,28px);flex:1">' + (c.live ? "🔴 En direct · " : "📋 ") + esc(c.nom || "Planche de ton enseignant") + '</b><button type="button" style="min-height:52px;padding:0 24px;border-radius:14px;border:0;background:#F0A030;color:#14171C;font:900 18px system-ui,sans-serif">✓ Vu</button></div><div data-pl style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 14px 14px"></div>';
     el.querySelector("button").onclick = function () { var x = stLd(KSG).items.plan || c; try { if (x.live) localStorage.setItem("eps.plan.seenrv", x.at + ":" + (x.rv || 0)); else localStorage.setItem("eps.plan.seen", String(c.at)); } catch (e) {} el.remove(); };
-    document.body.appendChild(el); bip();
+    document.body.appendChild(el); bip("info");
     planDraw(el, c);
   }
   function planDraw(el, c) { tacLoad(function () { var bx = el.querySelector("[data-pl]"); if (!bx || !window.EPSTAC) return; var w = bx.firstChild || bx.appendChild(document.createElement("div")); w.style.cssText = "width:100%;max-width:" + Math.round((window.innerHeight - 110) * 1.9) + "px"; /* 🎬 planche animée (plusieurs temps) : lecteur avec ◀ ▶ et ▶ Lecture, lancé tout seul ; une image seule sinon */
@@ -3063,14 +3090,14 @@
       b.onclick = function () { if (window.EPSLC && EPSLC.controle) EPSLC.controle({ cls: (L[0] && L[0].cls) || undefined }); else if (window.epsCtlOwn && window.epsCtlOwn.open) window.epsCtlOwn.open((L[0] && L[0].cls) || ""); else callListe(); };
       var nv = L.filter(function (c) { return !c.st && c.at > callSeen; });
       if (nv.length) { callSeen = Math.max.apply(null, nv.map(function (c) { return c.at; })); try { sessionStorage.setItem("eps.call.seen", String(callSeen)); } catch (e) {}
-        if (callSon()) { bip(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+        if (callSon()) bip("appel");
         toastHub("✋ " + nv.map(function (c) { return callNom(c) + " : " + c.motif; }).join(" · ")); }
       return; }
     var mine = callMine(); b.style.display = okApp && !HUB && callOn() ? "" : "none";
     b.textContent = mine ? (mine.st === 1 ? "👍 Il arrive" : "⏳ Appel envoyé") : "✋ Enseignant"; b.title = "Appeler l'enseignant"; b.setAttribute("aria-label", "Appeler l'enseignant");
     b.style.background = mine ? (mine.st === 1 ? "#1E8449" : "#F0A030") : D0; b.style.color = mine ? (mine.st === 1 ? "#fff" : "#14171C") : D1; b.style.borderColor = mine ? "transparent" : D2; b.style.fontWeight = mine ? "800" : "";
     b.onclick = callAsk;
-    if (mine && mine.st === 1 && callAck !== mine.at) { callAck = mine.at; bip(); toastHub("👍 Ton enseignant arrive."); }
+    if (mine && mine.st === 1 && callAck !== mine.at) { callAck = mine.at; bip("info"); toastHub("👍 Ton enseignant arrive."); }
   }
   /* où poser le bouton : la barre commune si elle est vraiment à l'écran ; si un écran plein écran de l'appli la recouvre
      (tablette du coach de Volley, groupes de Badminton, Acrosport, fiche de leçon), le bandeau du haut de cet écran. */

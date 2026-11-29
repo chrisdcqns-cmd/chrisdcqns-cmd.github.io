@@ -309,6 +309,26 @@ window.epsApChip = function (o) {
   var j = JSON.stringify(o).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return '<span class="eps-apc" role="button" tabindex="0" title="Auto-positionnement de l\'élève : toucher pour voir" data-eps-ap="' + j + '" style="display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFF1BF;border:1px solid #E9CF6A;color:#6b4e00;font:700 13px system-ui,sans-serif;cursor:pointer;vertical-align:middle">🙋' + (o.r || o.m ? "💬" : "") + "</span>";
 };
+/* 🔔 Un son par événement (29/11/2026, demande de l'enseignant : reconnaître l'événement sans regarder la tablette).
+   window.EPSSON(type) : "appel" (deux notes qui montent, ×2 : un élève t'appelle), "message" (trois bips égaux : message, signal),
+   "rotation" (quatre bips courts et aigus : on change d'atelier), "temps" (deux longues notes qui descendent : temps écoulé),
+   "fin" (trois notes graves qui descendent : fin du cours bientôt), "info" (une note douce : planche reçue, « j'arrive », étape).
+   Un seul AudioContext, réveillé au premier appui. Vibration si l'appareil sait vibrer. */
+(function () {
+  var AC = null, PAT = {
+    appel: [[660, 0, .16], [990, .18, .22], [660, .55, .16], [990, .73, .22]],
+    message: [[880, 0, .2], [880, .28, .2], [880, .56, .2]],
+    rotation: [[1175, 0, .09], [1175, .14, .09], [1175, .28, .09], [1568, .42, .2]],
+    temps: [[880, 0, .55], [440, .62, .7]],
+    fin: [[523, 0, .3], [392, .35, .3], [262, .7, .5]],
+    info: [[740, 0, .25]] },
+    VIB = { appel: [200, 100, 200, 100, 200], message: [300, 150, 300], rotation: [80, 60, 80, 60, 80, 60, 200], temps: [600, 200, 600], fin: [400, 150, 400, 150, 600], info: [120] };
+  function ctx() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; }
+  try { document.addEventListener("pointerdown", ctx, { capture: true, once: true }); } catch (e) {}
+  window.EPSSON = function (k) { var P = PAT[k] || PAT.message, a = ctx(); try { navigator.vibrate && navigator.vibrate(VIB[k] || VIB.message); } catch (e) {} if (!a) return;
+    try { var t0 = a.currentTime + .02; P.forEach(function (n) { var o = a.createOscillator(), g = a.createGain(); o.type = k === "fin" || k === "temps" ? "triangle" : "sine"; o.frequency.value = n[0]; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(.0001, t0 + n[1]); g.gain.exponentialRampToValueAtTime(.45, t0 + n[1] + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + n[1] + n[2]); o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + .02); }); } catch (e) {} };
+})();
 /* 🎛 paramètres de l'appli (commun) : chaque appli déclare ses valeurs modifiables, l'enseignant les change dans ⚙ Réglages → 🎛 Paramètres
    (eps-shell.js) ; valeurs dans eps.param.v1 (« <dossier>|<id> »), synchronisées par eps-home.js (préfixe « pa| »).
    const MSGS = EPSP.p({id, sec, label, type:'list'|'text'|'number', def, fixed, aide}) → valeur modifiée ou défaut. */
