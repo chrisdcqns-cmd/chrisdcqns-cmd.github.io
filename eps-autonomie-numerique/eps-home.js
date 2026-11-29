@@ -1824,6 +1824,8 @@
     check: function () { check(); },
     restoreAll: function () { return restoreAll(); },
     publish: function (o) { publish(o); }, bilLink: function () { return bilLink(); }, bilans: function (c) { bilans(c); },
+    /* 🔑 codes personnels des élèves pour le carnet « Suivi et compétences » (29/11/2026) : liste (créés au besoin), impression, nouveau code */
+    codes: { list: function (cls) { return codesPeople(cls).map(function (n) { return { n: n, c: codeFor(cls, n).c }; }); }, print: function (cls) { codesPrint(cls, codesPeople(cls)); }, renew: function (cls, n) { return codeFor(cls, n, true).c; }, link: function () { return bilLink(); } },
     bulletin: function (c) { bulletin(c); }, fenetre: function (id, titre, html) { return win(id, titre, html); }, pool: function (L, fn, chaque) { return pool(L || [], fn, chaque); },
     copier: function (t) { return copyTxt(String(t || "")); }, copyBtn: function () { return cpBtn(); },
     note: { get: function (c) { return npGet(c); }, set: function (c, t) { npSet(c, t); } },
@@ -2721,6 +2723,7 @@
     var k = await bilKeyD(code, h), out = []; for (var i = 0; i < (r.bil || []).length; i++) { try { var b = unb64u(r.bil[i].parts.join("")), pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12)); out.push(JSON.parse(new TextDecoder().decode(pt))); } catch (e) {} } return out; }
   function pdfOpen(o) { var u = unb64u(String(o.pdf || "").replace(/\+/g, "-").replace(/\//g, "_")), bl = new Blob([u], { type: "application/pdf" }), url = URL.createObjectURL(bl), w = window.open(url, "_blank");
     if (!w) { var a = document.createElement("a"); a.href = url; a.download = "Bilan_" + String(o.app || "").replace(/[^A-Za-z0-9]+/g, "_") + "_" + String(o.eleve || "").replace(/[^A-Za-z0-9À-ÿ]+/g, "_") + ".pdf"; document.body.appendChild(a); a.click(); a.remove(); } }
+  function codesPeople(c) { var P = []; try { EPSL.items().forEach(function (it) { if (it.nom === c) P = EPSL.people(it).map(function (p) { return p.full; }); }); } catch (e) {} return P.sort(function (a, b) { return a.localeCompare(b, "fr"); }); }
   function codesPrint(cls, P) { var link = bilLink(), w = window.open("", "_blank"); if (!w) { alert("Autorise les fenêtres pour imprimer les codes."); return; }
     w.document.write('<!doctype html><meta charset="utf-8"><title>Codes ' + esc(cls) + '</title><style>body{font-family:system-ui,sans-serif;margin:10mm}.g{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.e{border:1px dashed #999;border-radius:6px;padding:4mm;break-inside:avoid}.c{font:800 22px ui-monospace,monospace;letter-spacing:.2em;margin:2mm 0}.l{font-size:11px;word-break:break-all;color:#444}</style><div class="g">' +
       P.map(function (n) { var c = codeFor(cls, n); return '<div class="e"><b>' + esc(n) + "</b> · " + esc(cls) + "<div>Ton code pour voir tes bilans d'EPS (le même pour toutes les activités, ne le donne à personne) :</div><div class=\"c\">" + esc(c.c) + '</div><div class="l">' + esc(link) + "</div></div>"; }).join("") + "</div><script>setTimeout(function(){print()},300)<\/script>"); w.document.close(); }

@@ -185,7 +185,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function teach() { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }
-  var TABS = [["som", "🏠 Sommaire", "Notes"], ["cn", "📒 Carnet de notes"], ["cc", "🎓 Conseil de classe"], ["ct", "📓 Cahier de textes"], ["el", "👤 Élève", "Suivi"], ["cl", "👥 Classe"], ["str", "🧭 Compétences", "Compétences"], ["act", "🔗 APSA"], ["cov", "🗺 Couverture"], ["txt", "📜 Textes officiels"], ["par", "⚙ Paramètres", "Réglages"]];
+  var TABS = [["som", "🏠 Sommaire", "Notes"], ["cn", "📒 Carnet de notes"], ["cc", "🎓 Conseil de classe"], ["ct", "📓 Cahier de textes"], ["el", "👤 Élève", "Suivi"], ["cl", "👥 Classe"], ["str", "🧭 Compétences", "Compétences"], ["act", "🔗 APSA"], ["cov", "🗺 Couverture"], ["txt", "📜 Textes officiels"], ["cod", "🔑 Codes élèves", "Espace élève"], ["par", "⚙ Paramètres", "Réglages"]];
   var DIRS = R.DIRS;
   function vOk(g, v) { return (g.gv !== "gt" && g.gv !== "pro") || g.gv === v; }   /* grille propre à une voie, ou commune */
   var UI = { tab: "som", txs: "ref", voie: "gt", an: R.annee(), g: "", cls: "", el: "", mode: "og", busy: false, per: "" };
@@ -794,6 +794,29 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
         var ok = function () { var n = nbr($("#cxn", ov).value), m = $("#cxm", ov); if (n == null || n < 0 || n > sc) { m.style.color = "var(--no)"; m.textContent = "Une note entre 0 et " + fr(sc) + "."; return; } R.put({ id: id, k: "cx", v: n }); fin(); };
         $("#cxok", ov).onclick = ok; $("#cxn", ov).addEventListener("keydown", function (ev) { if (ev.key === "Enter") ok(); });
         var dl = $("#cxdel", ov); if (dl) dl.onclick = function () { (window.epsConfirm ? epsConfirm("Ce que tu as inscrit dans cette case pour " + e.full + " sera effacé.", { titre: "🗑 Effacer cette case ?", oui: "Effacer" }) : Promise.resolve(confirm("Effacer ?"))).then(function (ok) { if (ok) { R.del(id); fin(); } }); }; }); }
+  /* ================= 🔑 Codes élèves (29/11/2026, demande de l'enseignant : « dans le carnet, avant les paramètres ») =================
+     Code personnel de 6 caractères par élève (eps-home.js EPSD.codes, eps.codes.v1, le même pour toutes les activités) : « Mon espace EPS »
+     sur téléphone et bilans en ligne. Affichés seulement en mode enseignant ; impression des étiquettes, liens à envoyer, nouveau code. */
+  function vCod() { var L = lists(), cur = L.filter(function (o) { return R.ck(o.nom) === R.ck(UI.cls); })[0] || L[0], API = window.EPSD && EPSD.codes;
+    var ok = !!(window.EPSD && EPSD.isTeacher && EPSD.isTeacher()) || UI.codOk; try { if (+localStorage.getItem("eps.teach.until") > Date.now()) ok = true; } catch (e) {}
+    var h = '<div class="card"><h2>🔑 Codes élèves</h2><p class="mut">Un code personnel de 6 caractères par élève, le même pour toutes les activités : il ouvre « 🎒 Mon espace EPS » sur son téléphone (ce qu\'il a à faire, ses activités) et ses bilans en ligne. Ne le donne qu\'à l\'élève concerné.</p>' +
+      (L.length ? '<div class="chips">' + L.map(function (o, i) { return '<button type="button" class="chip' + (cur === o ? " on" : "") + '" data-c="' + i + '">' + esc(o.nom) + "</button>"; }).join("") + "</div>" : '<p class="mut">Aucune liste de classe sur cet appareil.</p>') + "</div>";
+    if (!API) h += '<div class="card"><p class="mut">Module commun en cours de chargement…</p></div>';
+    else if (!ok) h += '<div class="card"><p>Les codes ne s\'affichent qu\'en mode enseignant.</p><button type="button" class="btn p" id="codok">🔒 Taper mon code enseignant</button></div>';
+    else if (cur) { var C = API.list(cur.nom), link = API.link();
+      h += '<div class="card"><div class="row" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><h2 style="flex:1;margin:0">' + esc(cur.nom) + ' <small class="mut">' + C.length + ' élèves</small></h2><button type="button" class="btn p" id="codpr">🖨 Codes à distribuer</button><button type="button" class="btn" id="codlk">📋 Copier le lien</button><button type="button" class="btn" id="codtel">📱 Lien pour les téléphones</button></div>' +
+        (link ? '<p class="mut" style="word-break:break-all;margin:0 0 8px">Lien « Mon espace EPS » : ' + esc(link) + "</p>" : '<p class="mut" style="color:#C0392B">Règle d\'abord le partage entre tablettes (page d\'accueil → Réglages) : les bilans en ligne passent par le script commun.</p>') +
+        '<table class="t" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:6px">Élève</th><th style="text-align:left;padding:6px">Code</th><th></th></tr></thead><tbody>' +
+        C.map(function (x, i) { return '<tr style="border-top:1px solid #E6E1D6"><td style="padding:6px;font-weight:700">' + esc(x.n) + '</td><td style="padding:6px;font:800 18px ui-monospace,monospace;letter-spacing:.15em">' + esc(x.c) + '</td><td style="padding:6px;text-align:right"><button type="button" class="btn" data-nw="' + i + '">Nouveau code</button></td></tr>'; }).join("") + "</tbody></table>" +
+        '<p class="mut">« Nouveau code » : pour un code perdu ou donné à un autre élève. Les fiches déjà publiées restent liées à l\'ancien code : republie-les (« 🌐 Publier en ligne » du bilan de l\'activité).</p></div>'; }
+    $("#pg").innerHTML = h;
+    $$("[data-c]").forEach(function (b) { b.onclick = function () { UI.cls = L[+b.dataset.c].nom; render(); }; });
+    var ck = $("#codok"); if (ck) ck.onclick = function () { EPSD.askCode().then(function (r) { if (r) { UI.codOk = 1; try { localStorage.setItem("eps.teach.until", String(Date.now() + 3600e3)); } catch (e) {} render(); } }); };
+    if (!cur || !API || !ok) return; var C2 = API.list(cur.nom);
+    $("#codpr").onclick = function () { API.print(cur.nom); };
+    $("#codlk").onclick = function () { var t = API.link(); try { navigator.clipboard.writeText(t).then(function () { $("#codlk").textContent = "✓ Lien copié"; }); } catch (e) { prompt("Copie ce lien :", t); } };
+    $("#codtel").onclick = function () { if (EPSD.telEleves) EPSD.telEleves(); };
+    $$("[data-nw]").forEach(function (b) { b.onclick = function () { var x = C2[+b.dataset.nw]; if (!x || !confirm("Donner un nouveau code à " + x.n + " ?\nL'ancien code ne marchera plus.")) return; API.renew(cur.nom, x.n); render(); }; }); }
   /* ================= ⚙ Paramètres du carnet ================= */
   function vPar() { var c = cnCfg(), per = function (k) { return c[k].map(function (p) { return p[0] + " : " + jf("2000-" + p[1]) + " → " + jf("2000-" + p[2]); }).join("\n"); };
     var h = '<div class="card"><h2>📅 Périodes</h2><p class="mut">Une ligne par période : « Nom : début → fin » (jour/mois). Tu peux en mettre autant que tu veux.</p><div class="cn-2"><div><label class="f" for="pt">Trimestres</label><textarea class="in" id="pt" rows="4">' + esc(per("trim")) + '</textarea></div><div><label class="f" for="ps">Semestres</label><textarea class="in" id="ps" rows="4">' + esc(per("sem")) + "</textarea></div></div>" +
@@ -1001,7 +1024,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
     var cat = ""; n.innerHTML = TABS.map(function (t) { if (t[2]) cat = { Notes: "n", Suivi: "s", "Compétences": "c", "Réglages": "r" }[t[2]] || "n"; return (t[2] ? '<p class="sd-h" data-cat="' + cat + '">' + t[2] + "</p>" : "") + '<button type="button" data-cat="' + cat + '" data-t="' + t[0] + '"' + (UI.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + "</button>"; }).join("");
     $$("[data-t]", n).forEach(function (b) { b.onclick = function () { UI.tab = b.dataset.t; render(); window.scrollTo(0, 0); }; });
     $("#pg").classList.toggle("wide", UI.tab === "cn" || UI.tab === "som" || UI.tab === "cc");
-    ({ som: vSom, cn: vCn, cc: vCc, ct: vCt, par: vPar, str: vStr, act: vAct, el: vEl, cl: vCl, cov: vCov, txt: vTxt }[UI.tab] || vSom)(); }
+    ({ som: vSom, cn: vCn, cc: vCc, ct: vCt, par: vPar, cod: vCod, str: vStr, act: vAct, el: vEl, cl: vCl, cov: vCov, txt: vTxt }[UI.tab] || vSom)(); }
   function start() { try { R.clean(); } catch (e) {}
     /* ouverte dans un cadre invisible par l'accueil (?ech=1) : seulement le résumé des échéances, rien à afficher */
     if (/[?&]ech=1/.test(location.search)) { (function w(n) { if (window.EPSD || n > 24) { setTimeout(echSave, 900); setTimeout(echSave, 4500); return; } setTimeout(function () { w(n + 1); }, 250); })(0); return; }
