@@ -33,7 +33,7 @@ async def main():
                     try: t = await F[0].evaluate("document.body.innerText")
                     except Exception: t = ""
                     if txt in t and not await F[0].evaluate("!!document.querySelector('.epsg')"): break
-            ban = await p.evaluate("(document.querySelector('.epst-vue .h')||{}).innerText||''")
+            ban = await p.evaluate("((document.querySelector('.epst-vue .h')||{getAttribute:function(){return ''}}).getAttribute('aria-label')||'').toLowerCase()")  # bandeau réduit à un filet (29/11/2026)
             out.append((app + " : la vue élève arrive sur la classe fictive, prête (« " + txt + " »)", bool(F) and txt in t and ("DÉMO" in t or "Démo" in t or app == "basket"), t[:160].replace("\n", " | ")))
             out.append((app + " : aucune vraie classe à l'écran, bandeau « classe fictive »", CL not in t and "classe fictive" in ban, (ban, CL in t)))
             r = json.loads(await p.evaluate(REEL))

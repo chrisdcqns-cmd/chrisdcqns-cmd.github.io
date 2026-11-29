@@ -68,8 +68,8 @@
       ".epst-mn{z-index:2147483600!important}",
       ".epst-vue{position:fixed;left:0;right:0;bottom:0;z-index:2147481500;background:#F5F3EE;display:none;flex-direction:column}",
       "html.epst-vue-on .epst-vue{display:flex}",
-      ".epst-vue .h{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#FFF6E0;border-bottom:1px solid #F0D58A;font:600 14px system-ui,sans-serif;color:#6b4e00}",
-      ".epst-vue .h button{margin-left:auto;height:44px;flex:none;border-radius:10px;border:1.5px solid #D8C27A;background:#fff;font:700 14px system-ui,sans-serif;padding:0 12px;cursor:pointer}",
+      "/* 👁 vue élève : plus de bandeau de texte (demande de l'enseignant, 29/11/2026), un simple filet qui sépare l'espace enseignant de la simulation ; on la quitte en touchant n'importe quel onglet */ .epst-vue:not(#epst-vue1) .h{height:6px;padding:0;overflow:hidden;font-size:0;background:repeating-linear-gradient(135deg,#F0A030 0 10px,#14171C 10px 20px);border:0}",
+      ".epst-vue:not(#epst-vue1) .h button{display:none}", "#epst-vue1 .h{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#FFF6E0;border-bottom:1px solid #F0D58A;font:600 14px system-ui,sans-serif;color:#6b4e00}", "#epst-vue1 .h button{margin-left:auto;height:44px;flex:none;border-radius:4px;border:1.5px solid #D8C27A;background:#fff;font:700 14px system-ui,sans-serif;padding:0 12px;cursor:pointer}",
       ".epst-vue iframe{flex:1;border:0;width:100%;background:#F5F3EE}"
     ].join("\n");
     document.head.appendChild(st);
@@ -83,7 +83,7 @@
     acts.className = "epst-acts"; acts.style.setProperty("--epst", C.color);
     nav.className = "epst-nav"; nav.style.setProperty("--epst", C.color); pan.className = "epst-panel"; pan.style.setProperty("--epst", C.color);
     vue.className = "epst-vue";
-    vue.innerHTML = '<div class="h">👁 Vue élève · classe fictive « DÉMO », tu restes en mode enseignant.<button type="button">✕ Fermer</button></div><iframe title="Vue élève"></iframe>';
+    vue.innerHTML = '<div class="h" aria-label="Vue élève (classe fictive)"><button type="button">✕ Fermer</button></div><iframe title="Vue élève · classe fictive"></iframe>';
     /* 📡 Suivi (27/11/2026, demande de l'enseignant : suivre ses classes au même endroit dans toutes les applis) : onglet commun, juste après
        Séquence, dans toute appli d'activité (pas la CCF). Il ouvre l'écran de suivi de l'appli (window.epsCtlOwn = {open(classe), on()}),
        jamais dans les autres (précision de l'enseignant : « commun » ne veut pas dire toutes les applis ; Danse, Cross-training, Relais
