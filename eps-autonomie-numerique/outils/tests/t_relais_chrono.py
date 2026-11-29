@@ -119,6 +119,11 @@ async def main():
     chk(co["zone"]=="Zone 3" and co["pt"]=="Non renseigné" and co["recul"] is None,"correction après enregistrement : la course suit")
     await p.evaluate("document.querySelector('#chr [data-ch=new]').click()"); await p.wait_for_timeout(300)
     chk(await p.evaluate("CH.r1==null&&CH.r2==null&&CH.pan==='who'&&!!document.querySelector('#chr [data-chw]')"),"course suivante après un enregistrement : coureurs vidés, choix du binôme suivant ouvert")
+    await p.evaluate("(()=>{const L=document.querySelectorAll('#chr [data-chw]:not([disabled])');L[0].click();document.querySelectorAll('#chr [data-chw]:not([disabled])')[1].click()})()"); await p.wait_for_timeout(200)
+    a1=await p.evaluate("CH.r1"); await p.evaluate("document.querySelector('#chr .ch-pair [data-ch=who]').click()"); await p.wait_for_timeout(200)
+    await p.evaluate("(document.querySelector('#chr [data-chg=all]')||{click(){}}).click()"); await p.wait_for_timeout(200)
+    await p.evaluate("(()=>{const L=[...document.querySelectorAll('#chr [data-chw]:not([disabled])')];L[L.length-1].click();[...document.querySelectorAll('#chr [data-chw]:not([disabled])')][0].click()})()"); await p.wait_for_timeout(200)
+    chk(await p.evaluate("CH.r1")!=a1 and "Changer de binôme" in await p.evaluate("document.querySelector('#chr .ch-pair').innerText"),"🔄 Changer de binôme avant la course, y compris dans un autre groupe")
     await p.evaluate("chPanel('')")
     # appui au toucher, annulation du dernier appui
     await p.evaluate("chReset();document.querySelector('[data-chm=cla]').click()"); await p.wait_for_timeout(200)

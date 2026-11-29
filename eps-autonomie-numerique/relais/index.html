@@ -855,6 +855,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-tg button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-tg button.on{background:var(--ink);color:#fff}
 #chr .ch-pk button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-pk button.on{background:var(--track-soft);border-color:var(--track)}#chr .ch-pk button small{color:var(--muted)}
 #chr .ch-info>div{background:var(--soft);border:1px solid var(--line)}#chr .ch-diag{background:var(--soft);border:1px solid var(--line)}
+#chr .ch-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;font-size:19px}#chr .ch-pair b{color:var(--track)}
 #chr .ch-gr{display:flex;flex-wrap:wrap;gap:0;margin:6px 0}#chr .ch-gr button{height:44px;padding:0 14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:700;cursor:pointer}#chr .ch-gr button.on{background:var(--ink);color:#fff}
 #chr .ch-turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px;border-left:6px solid var(--track);background:var(--track-soft);border-radius:4px}#chr .ch-turn b{flex:1;font-size:19px}
 </style>
@@ -4988,7 +4989,7 @@ function chCmp(R){const c=R.cib,D=R.D,el=$("#chr-cmp");if(!el)return;
   if(CH.st==="done"&&R.dc!=null){el.innerHTML=`<b class="${R.dc>=0?"up":"dn"}">${sgn(Math.round(R.dc*10)/10)} km/h</b><br>${R.dc>=0?"Cible atteinte ✓":"Cible manquée"}${tc&&R.tTot?" · "+sgn(Math.round((R.tTot-tc)*100)/100).replace("+","+")+" s":""}`;return}
   el.innerHTML=`<b style="color:#fff">🎯 ${fmt2(c.v)} km/h</b><br>${D.dec?"plot "+Math.round(c.v)+" · "+esc(chM(chPlotM(c.v))):"temps cible "+chF2(tc)+" s"}<br><small>${esc(c.src)}</small>`}
 function chGo(R){const g=$("#chr-go");if(!g)return;const D=R.D,zOn=chOn("zones");let h="";
-  if(CH.st==="idle")h=`<button class="ch-big" data-ch="big">${D.dec?"▶ Partez ! ("+D.T+" s)":"▶ Départ de la course"}</button>`;
+  if(CH.st==="idle")h=chPairBar()+`<button class="ch-big" data-ch="big">${D.dec?"▶ Partez ! ("+D.T+" s)":"▶ Départ de la course"}</button>`;
   else if(CH.st==="run"){const lab=zOn&&CH.t1==null?"Entrée en zone de transmission":zOn&&CH.t2==null?"Sortie de la zone de transmission":D.dec?"⏳ Fin du décompte…":"🏁 Passage de la ligne d'arrivée";
     h=`<button class="ch-big${D.dec&&(!zOn||CH.t2!=null)?" wait":""}" data-ch="big">${lab}</button><div style="display:flex;flex-direction:column;gap:6px">${CH.t1!=null?`<button class="cb lt" data-ch="utap">↩ Annuler le dernier appui</button>`:""}<button class="cb no" data-ch="stop">✕ Annuler la course</button></div>`}
   else if(CH.st==="plot"){h=`<div class="ch-q">🏁 Temps écoulé ! Touche le plot atteint par le coureur 2</div><div class="ch-plots">${(()=>{let s="";const tv=R.cib?Math.round(R.cib.v):null;for(let v=D.vMin;v<=D.vMax;v++)s+=`<button data-chp="${v}" class="${tv===v?"tg":""}">${v}<small>${esc(chM(chPlotM(v)))}</small></button>`;return s})()}</div><div class="ch-acts"><button class="cb lt" data-chp="out">Avant le 1<sup>er</sup> plot</button>${CH.t2!=null?`<button class="cb lt" data-ch="utap">↩ Annuler la sortie de zone</button>`:""}</div>`}
@@ -4998,6 +4999,7 @@ function chGo(R){const g=$("#chr-go");if(!g)return;const D=R.D,zOn=chOn("zones")
       h+=`<div class="ch-q">Où le témoin a-t-il été transmis ? <small style="font-weight:500">(touche aussi la zone sur la piste)</small></div><div class="ch-lieu">${L.map(([v,k,s,c])=>`<button data-chl="${esc(v)}" style="background:${c}" class="${CH.lieu&&zK(CH.lieu)===k?"on":""}">${esc(v)}${s?`<small>${s}</small>`:""}</button>`).join("")}</div>`+chDiagHTML()}
     if(chOn("pm")){const dd=DSP();let sug=null;try{const m=CH.r1!=null&&CH.r2!=null?markFor(CH.r1,CH.r2):null;sug=m&&m.np!=null?m.np:null}catch(x){}
       h+=`<div class="ch-q">Plot de prise de marque choisi ${sug?`<small style="font-weight:500">(conseillé : plot ${sug})</small>`:""}</div><div class="ch-plots">${Array.from({length:dd.pmN},(_,i)=>i+1).map(n=>`<button data-chpm="${n}" class="${CH.pm===n?"tg":""}" style="${CH.pm===n?"background:#14171C;color:#fff":""}">${n}<small>${esc(chM(chPmD(n)))} avant</small></button>`).join("")}</div>`}
+    if(!CH.saved)h+=chPairBar();
     h+=`<div class="ch-acts">${CH.saved?`<button class="cb lt" data-ch="undo">↩ Annuler l'enregistrement</button><button class="cb ok" data-ch="new">↺ Course suivante</button>`:`<button class="cb ok" data-ch="save">💾 Enregistrer comme course</button><button class="cb lt" data-ch="utap">↩ ${CH.mode==="dec"?"Changer le plot atteint":"Annuler l'arrivée"}</button><button class="cb lt" data-ch="new">Ne pas enregistrer · ↺ Nouvelle course</button>`}</div>`}
   g.innerHTML=h}
 function chHist(){const el=$("#chr-hist");if(!el)return;if(!CH.hist.length){el.style.display="none";return}el.style.display="";
@@ -5066,6 +5068,9 @@ function chGid(C,G){if(CH.gid&&(CH.gid==="all"||G.some(g=>g.id===CH.gid)))return
 function chTurn(C,L){const Lc=chLecon(C);if(L.length<2)return null;const co=(C.courses||[]).filter(c=>Lc&&c.lid===Lc.id),nD={},nR={},last=co[co.length-1];
   co.forEach(c=>{nD[c.i1]=(nD[c.i1]||0)+1;nR[c.i2]=(nR[c.i2]||0)+1});let best=null,bs=1e9;
   L.forEach(a=>{if(!(a.ma>0))return;L.forEach(b=>{if(a===b||!(b.ml>0))return;let sc=((nD[a.id]||0)+(nR[b.id]||0))*10;if(last){if(last.i1===a.id||last.i2===a.id)sc+=12;if(last.i1===b.id||last.i2===b.id)sc+=12}if(sc<bs){bs=sc;best=[a,b]}})});return best}
+/* binôme en cours, toujours modifiable (tablette partagée par toute la classe, demande du 29/11/2026) */
+function chPairBar(){const e1=chEl(CH.r1),e2=chEl(CH.r2);
+  return `<div class="ch-pair"><span>${e1&&e2?`👟 <b>${esc(pnm(e1))}</b> donne à <b>${esc(pnm(e2))}</b>`:`👟 Aucun binôme choisi${CH.st==="done"?" : il sera demandé à l'enregistrement":""}`}</span><button class="cb lt" data-ch="who">🔄 ${e1&&e2?"Changer de binôme":"Choisir le binôme"}</button></div>`}
 /* ---- petites fenêtres : cible, coureurs, paramètres ---- */
 function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.classList.remove("on");return}p.classList.add("on");
   if(k==="tgt"){const D=chD();if(CH.tv==null)CH.tv=CH.tgt||20;const v=CH.tv,t=D.dec?null:D.tot/(v/3.6);
