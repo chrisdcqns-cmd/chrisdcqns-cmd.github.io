@@ -325,7 +325,9 @@ window.epsApChip = function (o) {
     VIB = { appel: [200, 100, 200, 100, 200], message: [300, 150, 300], rotation: [80, 60, 80, 60, 80, 60, 200], temps: [600, 200, 600], fin: [400, 150, 400, 150, 600], info: [120] };
   function ctx() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; }
   try { document.addEventListener("pointerdown", ctx, { capture: true, once: true }); } catch (e) {}
-  window.EPSSON = function (k) { var P = PAT[k] || PAT.message, a = ctx(); try { navigator.vibrate && navigator.vibrate(VIB[k] || VIB.message); } catch (e) {} if (!a) return;
+  window.EPSSON = function (k) { var P = PAT[k] || PAT.message; try { navigator.vibrate && navigator.vibrate(VIB[k] || VIB.message); } catch (e) {}
+    try { if (window.EPSMUTED && window.EPSMUTED()) return; } catch (e) {} /* 🔇 son coupé à distance par l'enseignant (eps-home.js) : vibration seulement */
+    var a = ctx(); if (!a) return;
     try { var t0 = a.currentTime + .02; P.forEach(function (n) { var o = a.createOscillator(), g = a.createGain(); o.type = k === "fin" || k === "temps" ? "triangle" : "sine"; o.frequency.value = n[0]; o.connect(g); g.connect(a.destination);
       g.gain.setValueAtTime(.0001, t0 + n[1]); g.gain.exponentialRampToValueAtTime(.45, t0 + n[1] + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + n[1] + n[2]); o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + .02); }); } catch (e) {} };
 })();
