@@ -535,6 +535,7 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .litem p{margin:2px 0 0;color:var(--muted)}
 .litem .arr{margin-left:auto;color:var(--track);font-weight:700}
 .seg{grid-template-columns:repeat(var(--n,3),1fr)}
+.tabpin{display:inline-flex;align-items:center;padding:0 12px;font-weight:800;color:var(--track)}.tabbtn{height:48px;padding:0 14px;border:2px solid var(--ink);background:var(--card);font-weight:700;border-radius:6px}.tabhint{flex-basis:100%;color:var(--muted);font-size:15px;margin-top:4px}
 .plothint{color:var(--muted);font-size:15px;margin:-4px 0 10px}
 .zimg{position:relative;border-radius:14px;overflow:hidden;background:#fff;user-select:none;-webkit-user-select:none}
 .zimg img{display:block;width:100%;height:auto;pointer-events:none}
@@ -735,6 +736,129 @@ body.eteach .ebar .es{display:block}
 .rvoir{border:0;background:none;color:#5B3FA8;font:700 14px system-ui;text-decoration:underline;cursor:pointer;padding:0 4px}
 
 @media (max-width:420px){.clist{grid-template-columns:1fr!important}.ctile{min-width:0}.ctile .open{padding:16px}.ctile h3{font-size:30px}.rplist,.lvgrid{grid-template-columns:1fr}}
+/* ⏱ Chrono de relais (29/11/2026) */
+body.chr-off [data-chrono]{display:none!important}
+body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
+#chr{position:fixed;inset:0;z-index:2147483000;background:#2B4468;color:#EEF2F8;display:none;overflow:auto;font-family:"Barlow",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#chr.on{display:block}
+#chr .ch-in{max-width:1200px;margin:0 auto;padding:10px 14px 24px;display:flex;flex-direction:column;gap:10px;min-height:100%}
+#chr .ch-top{display:flex;align-items:center;gap:10px;background:#6F84A6;border-radius:6px;padding:8px 10px;flex-wrap:wrap}
+#chr .ch-top h2{flex:1;margin:0;text-align:center;font:italic 800 clamp(26px,4.4vw,48px)/1 "Barlow Condensed",sans-serif;color:#1E2733;letter-spacing:.01em;min-width:200px}
+#chr .cb{height:48px;padding:0 16px;border-radius:6px;background:#2E4A73;color:#fff;font-weight:700;font-size:17px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 0 #16263D;border:0;cursor:pointer}
+#chr .cb:active{transform:translateY(2px);box-shadow:0 1px 0 #16263D}
+#chr .cb.lt{background:#F3F4F6;color:#1E2733;box-shadow:0 3px 0 #9AA3B2}
+#chr .cb.ok{background:#2E7D4F}#chr .cb.no{background:#8E3B2C}
+#chr .cb:disabled{opacity:.45}
+#chr .ch-seg{display:flex;gap:0}#chr .ch-seg button{height:44px;padding:0 14px;background:#4A6286;color:#DCE4F0;font-weight:700;font-size:16px;border:0;border-right:1px solid #2B4468;cursor:pointer}
+#chr .ch-seg button:first-child{border-radius:6px 0 0 6px}#chr .ch-seg button:last-child{border-radius:0 6px 6px 0;border-right:0}
+#chr .ch-seg button.on{background:#14171C;color:#fff}
+#chr .ch-row{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px}
+#chr .ch-box{background:#6F84A6;border-radius:6px;padding:8px 10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:74px;text-align:center}
+#chr .ch-clock{background:#3E4562;font:400 clamp(46px,7.5vw,80px)/1 ui-monospace,"Courier New",monospace;font-variant-numeric:tabular-nums;color:#fff;letter-spacing:.04em}
+#chr .ch-clock small{display:block;font:600 14px "Barlow",sans-serif;color:#C9D3E3;letter-spacing:0;margin-top:2px}
+#chr .ch-clock.dec{color:#FFE08A}#chr .ch-clock.end{color:#FF8A70}
+#chr .ch-cmp{color:#FFC48A;font-style:italic;font-size:16px;line-height:1.3}
+#chr .ch-cmp b{font-style:normal;font-size:20px}
+#chr .ch-cmp .up{color:#9BF0B4}#chr .ch-cmp .dn{color:#FFB0A0}
+#chr .ch-track{position:relative;border-radius:8px;overflow:hidden;border:2px solid #E8EDF5;background:#D9481F}
+#chr .ch-track svg{display:block;width:100%;height:auto;max-height:40vh}#chr .ch-track{background:#5E7F4E}
+#chr .ch-track [data-chz]{cursor:pointer}
+#chr .ch-tab{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#chr .ch-tab>div{background:#6F84A6;border-radius:4px;padding:6px 4px;text-align:center;color:#1E2733;font-size:clamp(19px,2.7vw,28px);font-weight:600;min-height:46px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#chr .ch-tab>div.h{font-size:clamp(18px,2.6vw,26px);font-weight:500}
+#chr .ch-tab>div.t{font-family:ui-monospace,"Courier New",monospace;font-variant-numeric:tabular-nums;font-weight:700}
+#chr .ch-tab>div small{display:block;font-size:14px;font-weight:700;margin-top:2px}
+#chr .ch-tab>div.live{background:#8FA3C3}
+#chr .ch-sum{display:flex;gap:6px;flex-wrap:wrap}
+#chr .ch-sum>div{flex:1;min-width:150px;background:#3E4562;border-radius:4px;padding:8px 10px;text-align:center}
+#chr .ch-sum>div span{display:block;font-size:13px;color:#C9D3E3;font-weight:600}
+#chr .ch-sum>div b{font-size:24px;font-variant-numeric:tabular-nums}
+#chr .ch-go{background:#6F84A6;border-radius:6px;padding:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#chr .ch-big{flex:1;max-width:900px;min-height:84px;border-radius:8px;background:#F3F4F6;color:#1E2733;font:600 clamp(24px,3.6vw,40px)/1.1 "Barlow",sans-serif;box-shadow:0 5px 0 #14171C;border:0;cursor:pointer;padding:8px 18px}
+#chr .ch-big:active{transform:translateY(3px);box-shadow:0 2px 0 #14171C}
+#chr .ch-big.wait{opacity:.7}
+#chr .ch-plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;width:100%}
+#chr .ch-plots button{min-height:64px;border-radius:6px;background:#F3F4F6;color:#1E2733;font:800 24px "Barlow Condensed",sans-serif;border:0;cursor:pointer;box-shadow:0 3px 0 #14171C}
+#chr .ch-plots button small{display:block;font:600 12px "Barlow",sans-serif;opacity:.7}
+#chr .ch-plots button.tg{outline:3px solid #FFE08A}
+#chr .ch-q{width:100%;text-align:center;font-weight:700;font-size:19px;color:#1E2733}
+#chr .ch-lieu{display:flex;width:100%;max-width:900px}
+#chr .ch-lieu button{flex:1;min-height:56px;border:0;border-right:1px solid #2B4468;font:700 18px "Barlow",sans-serif;cursor:pointer;color:#1E2733}
+#chr .ch-lieu button:first-child{border-radius:6px 0 0 6px}#chr .ch-lieu button:last-child{border-radius:0 6px 6px 0;border-right:0}
+#chr .ch-lieu button small{display:block;font-size:12px;opacity:.75}
+#chr .ch-lieu button.on{outline:4px solid #14171C;outline-offset:-4px;font-weight:900}
+#chr .ch-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+#chr .ch-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+#chr .ch-info>div{background:#F3F4F6;border-radius:6px;padding:8px 10px;color:#1E2733}
+#chr .ch-info h5{margin:0 0 6px;font:800 18px "Barlow",sans-serif}
+#chr .ch-info p{margin:4px 0;padding:6px 8px;border-radius:4px;font-size:15px;line-height:1.3}
+#chr .ch-diag{width:100%;max-width:900px;background:#F3F4F6;border-radius:6px;padding:8px 12px;color:#1E2733}
+#chr .ch-diag .dq{margin:8px 0 4px;font-weight:700;font-size:17px}
+#chr .ch-diag .ch-tg button{background:#CBD5E1;color:#14171C;min-width:80px}#chr .ch-diag .ch-tg button.on{background:#14171C;color:#fff}
+#chr .ch-cons{display:flex;gap:10px;align-items:center;margin-top:8px;padding:10px;border-radius:6px;background:#FFF1D6;border-left:6px solid #B26B00}
+#chr .ch-cons.ok{background:#DDF0E4;border-color:#2E7D4F}#chr .ch-cons.red{background:#FBE0D9;border-color:#B3412A}
+#chr .ch-cons>span{font-size:26px;font-weight:900}#chr .ch-cons b{display:block;font-size:19px}#chr .ch-cons small{display:block;font-size:14px;margin-top:2px}
+@media (max-width:760px){#chr .ch-info{grid-template-columns:1fr}}
+#chr .ch-hist{background:#3E4562;border-radius:6px;padding:8px 12px;font-size:15px}
+#chr .ch-hist b{color:#fff}#chr .ch-hist div{padding:3px 0;border-top:1px solid #56607E}#chr .ch-hist div:first-of-type{border-top:0}
+#chr .ch-who{font-size:15px;color:#E8EDF5}
+#chr .ch-pan{position:fixed;inset:0;background:rgba(10,16,28,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto;z-index:2}
+#chr .ch-pan.on{display:flex}
+#chr .ch-card{background:#33476A;border:2px solid #8FA3C3;border-radius:8px;max-width:900px;width:100%;padding:14px 16px;color:#EEF2F8}
+#chr .ch-card h3{margin:0 0 10px;font:700 24px "Barlow",sans-serif;text-align:center}
+#chr .ch-card h4{margin:14px 0 6px;font:700 18px "Barlow",sans-serif;color:#FFE08A}
+#chr .ch-card p{margin:6px 0;color:#D8E0EC;font-size:15px}
+#chr .ch-step{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+#chr .ch-step label{flex:1;min-width:180px;font-weight:700;font-size:17px}
+#chr .ch-step .v{min-width:110px;text-align:center;background:#8FA3C3;color:#14171C;border-radius:4px;padding:8px 6px;font:800 26px ui-monospace,monospace}
+#chr .ch-step button{width:52px;height:48px;border-radius:4px;background:#E5E7EB;color:#14171C;font:800 24px system-ui;border:0;cursor:pointer;box-shadow:0 2px 0 #6B7280}
+#chr .ch-step .u{min-width:120px;font-size:15px;color:#D8E0EC}#chr .ch-step button.w{width:auto;padding:0 10px;font-size:15px}
+#chr .ch-lv{display:inline-block;min-width:220px;padding:8px 10px;border-radius:4px;color:#14171C;font-weight:700;text-align:center}
+#chr .ch-tg{display:flex;gap:0;margin:6px 0}
+#chr .ch-tg button{height:44px;padding:0 14px;background:#4A6286;color:#DCE4F0;font-weight:700;border:0;cursor:pointer}
+#chr .ch-tg button.on{background:#14171C;color:#fff}
+#chr .ch-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:8px}
+#chr .ch-pk button{min-height:58px;border-radius:4px;background:#E5E7EB;color:#14171C;font-weight:700;font-size:17px;border:0;cursor:pointer;text-align:left;padding:6px 10px}
+#chr .ch-pk button small{display:block;font-weight:500;font-size:13px;color:#4B5563}
+#chr .ch-pk button.on{background:#FFE08A}
+#chr .ch-pk button:disabled{opacity:.4}
+#chr .ch-runner .fB{display:none}
+#chr .ch-track.run .ch-runner.mv .fA{animation:chrA .3s steps(1) infinite}
+#chr .ch-track.run .ch-runner.mv .fB{display:inline;animation:chrB .3s steps(1) infinite}
+@keyframes chrA{0%{opacity:1}50%{opacity:0}}
+@keyframes chrB{0%{opacity:0}50%{opacity:1}}
+@media (max-width:760px){#chr .ch-row{grid-template-columns:1fr}#chr .ch-row .ch-clock{order:-1}#chr .ch-top h2{order:-1;flex-basis:100%}}
+/* ⏱ Chrono aux couleurs de l'appli (demande de l'enseignant, 29/11/2026) : fond --bg, cartes blanches, barre #14171C au liseré --track, accents orange */
+#chr{background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif}
+#chr .ch-top{background:#14171C;box-shadow:inset 0 -4px 0 var(--track);padding:8px 10px 12px}
+#chr .ch-top h2{color:#fff;font:800 clamp(28px,4.4vw,46px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;font-style:normal}#chr .ch-top h2 span{color:var(--track)}
+#chr .ch-top .cb{background:transparent;border:1px solid #3A3F47;color:#D5D8DE;box-shadow:none;height:44px}
+#chr .cb{background:var(--track);color:#fff;box-shadow:0 3px 0 #9C2B10;border-radius:6px}#chr .cb:active{box-shadow:0 1px 0 #9C2B10}
+#chr .cb.lt{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+#chr .cb.ok{background:var(--ok);box-shadow:0 3px 0 #1D5434}#chr .cb.no{background:var(--card);color:#9C2B10;border:2px solid #9C2B10;box-shadow:none}
+#chr .ch-seg button{background:var(--soft);color:var(--ink);border-right:1px solid var(--line)}#chr .ch-seg button.on{background:var(--ink);color:#fff}
+#chr .ch-box{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+#chr .ch-clock{background:#14171C;border-color:#14171C;color:#fff}#chr .ch-clock small{color:#A9AEB8}#chr .ch-clock.dec{color:#FFD27A}#chr .ch-clock.end{color:#FF8A70}
+#chr .ch-cmp{color:var(--muted)}#chr .ch-cmp b{color:var(--ink)!important}#chr .ch-cmp .up{color:var(--ok)!important}#chr .ch-cmp .dn{color:#9C2B10!important}
+#chr .ch-track{border:2px solid var(--ink)}
+#chr .ch-tab>div{background:var(--card);border:1px solid var(--line);color:var(--ink)}#chr .ch-tab>div.h{background:var(--soft);font-family:"Barlow Condensed",sans-serif;font-weight:700}
+#chr .ch-tab>div.live{background:var(--track-soft);border-color:var(--track)}
+#chr .ch-sum>div{background:var(--ink);color:#fff}#chr .ch-sum>div span{color:#A9AEB8}
+#chr .ch-go{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+#chr .ch-big{background:var(--track);color:#fff;box-shadow:0 5px 0 #9C2B10;font-weight:800;border-radius:6px}#chr .ch-big:active{box-shadow:0 2px 0 #9C2B10}
+#chr .ch-plots button{background:var(--soft);color:var(--ink);box-shadow:0 3px 0 var(--line);border:1px solid var(--line)}#chr .ch-plots button.tg{outline:3px solid var(--lane)}
+#chr .ch-q{color:var(--ink)}
+#chr .ch-lieu button{border-right:1px solid var(--card)}
+#chr .ch-hist{background:var(--card);border:1px solid var(--line);color:var(--ink)}#chr .ch-hist b{color:var(--ink)}#chr .ch-hist div{border-top-color:var(--line)}
+#chr .ch-pan{background:rgba(20,23,28,.5)}
+#chr .ch-card{background:var(--card);border:2px solid var(--ink);color:var(--ink)}#chr .ch-card h4{color:var(--track)}#chr .ch-card p{color:var(--muted)}
+#chr .ch-step .v{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-step button{background:var(--soft);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}#chr .ch-step .u{color:var(--muted)}
+#chr .ch-tg button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-tg button.on{background:var(--ink);color:#fff}
+#chr .ch-pk button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}#chr .ch-pk button.on{background:var(--track-soft);border-color:var(--track)}#chr .ch-pk button small{color:var(--muted)}
+#chr .ch-info>div{background:var(--soft);border:1px solid var(--line)}#chr .ch-diag{background:var(--soft);border:1px solid var(--line)}
+#chr .ch-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;font-size:19px}#chr .ch-pair b{color:var(--track)}
+#chr .ch-gr{display:flex;flex-wrap:wrap;gap:0;margin:6px 0}#chr .ch-gr button{height:44px;padding:0 14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:700;cursor:pointer}#chr .ch-gr button.on{background:var(--ink);color:#fff}
+#chr .ch-turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px;border-left:6px solid var(--track);background:var(--track-soft);border-radius:4px}#chr .ch-turn b{flex:1;font-size:19px}
 </style>
 </head>
 <body>
@@ -780,6 +904,7 @@ body.eteach .ebar .es{display:block}
     <div class="row" id="w-main" style="justify-content:center;gap:14px;margin-top:26px">
       <button class="btn primary" id="w-pick">🏫 Je choisis ma classe</button>
       <button class="btn ghost" data-dispo>📐 Dispositif du relais</button>
+      <button class="btn ghost" data-chrono>⏱ Chrono de relais</button>
       <button class="btn ghost teach" data-sits>📚 Situations</button>
     </div>
     <div class="wcls" id="w-cls" style="display:none"></div>
@@ -919,6 +1044,7 @@ body.eteach .ebar .es{display:block}
     <button class="btn ghost sm dispobtn" data-dispo>📐 Dispositif</button>
     <button class="btn ghost sm dispobtn teach" data-sits>📚 Situations</button>
     <button class="btn ghost sm teach" data-go="live">📡 Suivi</button>
+    <button class="btn ghost sm" data-chrono>⏱ Chrono</button>
     <button class="btn ghost sm" data-vid>🎥 Filmer</button>
     <button class="btn ghost sm teach" id="btnCfgHome">Éléments saisis</button>
     <button class="btn ghost sm teach" data-go="lecons">Leçons</button>
@@ -1104,7 +1230,7 @@ body.eteach .ebar .es{display:block}
     <button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2>Enregistrer une course · <span class="cname"></span></h2>
     <span class="chip" id="r-lecon"></span>
-    <button class="btn ghost sm" data-vid style="margin-left:auto">🎥 Filmer la transmission</button>
+    <button class="btn primary sm" data-chrono style="margin-left:auto">⏱ J'utilise le chrono</button><button class="btn ghost sm" data-vid>🎥 Filmer la transmission</button>
   </div>
   <div class="needgmsg">👋 Qui va courir ? <b>Touchez le nom de votre groupe</b> pour commencer.</div>
   <div class="card gcard"><div class="label">Ton groupe</div><div class="gpick" id="r-g"></div><div class="coachw" id="r-coach"></div></div>
@@ -1613,6 +1739,7 @@ function go(v){
   if(v!=="eval")RL_BIL=0;if(v!=="bilan")RL_LB=0;if(v!=="eleve")FE_BACK=null;if(v!=="eval")try{feClose()}catch(e){} /* « Bilan et export » ne vaut que pour l'écran d'où on l'a ouvert */
   if(TEACH_VIEWS.includes(v)&&!teachOn()){requireCode().then(ok=>{if(ok)go(v)});return}
   if(v==="wait"){showWait();return}
+  if(v==="course"&&!teachOn()){let m=1;try{m=chMode()}catch(e){}if(m===2&&CL()&&CLE()){go("home");setTimeout(()=>{try{chOpen()}catch(e){}},60);return}} /* ⏱ chrono à la place de la saisie des courses */
   /* Évaluation : accessible sans leçon ouverte (elle porte sur toute la séquence). Sans classe choisie : la seule classe est prise d'office,
      sinon on la demande et on revient à l'évaluation (GO_AFTER), au lieu de retomber sur « Leçons ». */
   if(v!=="classes")GO_AFTER=null;
@@ -2110,8 +2237,12 @@ const absJ=e=>{try{return !!(window.epsAbsJour&&e&&CL()&&epsAbsJour(e,CL().name)
 window.addEventListener("epsd-change",()=>{try{syRefreshSoon()}catch(e){}});
 function renderGPicks(){
   if(CURG()!=="all"&&!GR().some(g=>g.id===CURG()))CL().curg="all";
-  const html=GR().map(g=>`<button data-g="${g.id}" class="${CURG()===g.id?"on":""}">${esc(g.name)}<small>${groupMembers(g).length}</small></button>`).join("")
-    +(teachOn()||!GR().length?`<button data-g="all" class="${CURG()==="all"?"on":""}">Toute la classe</button>`:"");
+  const tg=tabGrp();if(tg&&CL().curg!==tg)CL().curg=tg;
+  const html=tg?GR().filter(g=>g.id===tg).map(g=>`<button data-g="${g.id}" class="on">${esc(g.name)}<small>${groupMembers(g).length}</small></button>`).join("")+`<span class="tabpin">📌 Tablette du groupe</span>`+(teachOn()?`<button class="tabbtn" data-tabpin="off">Libérer la tablette</button>`:`<button class="tabbtn" data-tabpin="chg">Changer de groupe 🔒</button>`)
+    :GR().map(g=>`<button data-g="${g.id}" class="${CURG()===g.id?"on":""}">${esc(g.name)}<small>${groupMembers(g).length}</small></button>`).join("")
+    +(teachOn()||!GR().length?`<button data-g="all" class="${CURG()==="all"?"on":""}">Toute la classe</button>`:"")
+    +(teachOn()&&GR().length&&CURG()!=="all"?`<button class="tabbtn" data-tabpin="on">📌 Tablette de ce groupe</button>`:"")
+    +(tabMode()&&!teachOn()&&GR().length&&CURG()==="all"?`<span class="tabhint">Une tablette par groupe : touche ton groupe, la tablette le garde pour la leçon.</span>`:"");
   const ds=poolFor().filter(e=>dispOf(e));
   const ab=poolFor().filter(absJ);
   const dl=(ds.length?`<div class="displine">🩹 ${ds.map(e=>`<b>${esc(pnm(e))}</b> ${esc(dispTxt(e))}`).join(" · ")}</div>`:"")+(ab.length?`<div class="displine">🙋 Absent${ab.length>1?"s":""} : ${ab.map(e=>`<b>${esc(pnm(e))}</b>`).join(", ")}</div>`:"");
@@ -2122,18 +2253,39 @@ function renderGPicks(){
   try{renderCoach()}catch(e){}
   applyNeedG();
 }
-["#c-g","#r-g"].forEach(s=>$(s).addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;
+["#c-g","#r-g"].forEach(s=>$(s).addEventListener("click",async e=>{
+  const tp=e.target.closest("[data-tabpin]");if(tp){const k=tp.dataset.tabpin;
+    if(k==="on"&&CURG()!=="all"){tabSet(CURG());toast("📌 Cette tablette est celle du groupe pour aujourd'hui")}
+    else if(k==="off"){tabSet(null);toast("Tablette libérée : elle redevient commune")}
+    else if(k==="chg"){if(!await requireCode())return;tabSet(null);CL().curg="all";$("#r-r1").value="";$("#r-r2").value="";resetST();toast("Tablette libérée : touchez le groupe")}
+    persist();renderGPicks();refillSelects();try{onCourse()}catch(x){}return}
+  const b=e.target.closest("[data-g]");if(!b)return;if(tabGrp()&&!teachOn())return;
   if(CL().curg!==b.dataset.g){$("#r-r1").value="";$("#r-r2").value="";resetST()}
-  CL().curg=b.dataset.g;GID_AT=Date.now();persist();renderGPicks();refillSelects();try{onCourse()}catch(x){}}));
+  CL().curg=b.dataset.g;GID_AT=Date.now();if(tabMode()&&!teachOn()&&b.dataset.g!=="all")tabSet(b.dataset.g);else if(tabGrp()&&teachOn())tabSet(b.dataset.g==="all"?null:b.dataset.g);
+  persist();renderGPicks();refillSelects();try{onCourse()}catch(x){}}));
 /* tablette partagée : côté élève, chaque groupe s'identifie (« Ton groupe ») avant de saisir ; l'ordre de passage, la marque et « Et maintenant ? »
    n'apparaissent qu'ensuite. Sans action pendant 5 min, la tablette redemande le groupe. */
 var GID_AT=0;
-function needG(){return !!CL()&&!teachOn()&&GR().length>0&&CURG()==="all"}
+/* 📌 Tablette d'un groupe (demande de l'enseignant, 29/11/2026) : réglage « tab_mode » (0 = tablette commune à toute la classe, fonctionnement
+   habituel ; 1 = une tablette par groupe : le premier groupe touché garde la tablette pour la journée). Dans les deux modes, l'enseignant peut
+   attribuer CETTE tablette à un groupe (« 📌 Tablette de ce groupe ») ou la libérer. Attache locale à la tablette (relais.tab.grp, jamais synchronisée) :
+   le groupe est imposé (curg), il n'expire plus, « Ton groupe » ne montre que lui, l'ordre de passage et le chrono restent dans le groupe,
+   epsTabInfo().who donne ses élèves aux outils communs (fiche de leçon, appel de l'enseignant). Changer de groupe : code enseignant. */
+EPSP.p({id:"tab_mode",sec:"Tablettes",label:"Fonctionnement des tablettes : 0 = une tablette commune à toute la classe, 1 = une tablette par groupe",type:"number",def:0,aide:"Dans les deux cas, l'enseignant peut attribuer une tablette à un groupe (📌 sur « Ton groupe »)."});
+EPSP.p({id:"tab_relance",sec:"Tablettes",label:"Tablette commune : minutes sans action avant de revenir au choix du groupe (0 = jamais)",type:"number",def:1});
+const TAB_K="relais.tab.grp";
+const tabMode=()=>{const v=parseFloat(String(EPSP.get("tab_mode",0)).replace(",","."));return v===1?1:0};
+const tabRelance=()=>{const v=parseFloat(String(EPSP.get("tab_relance",1)).replace(",","."));return isFinite(v)&&v>=0?v:1};
+function tabGrp(){try{const o=JSON.parse(localStorage.getItem(TAB_K)||"null");if(!o||!CL()||o.cls!==CL().id||o.day!==todayISO())return null;return GR().some(g=>g.id===o.gid)?o.gid:null}catch(e){return null}}
+function tabSet(gid){try{if(gid&&CL())localStorage.setItem(TAB_K,JSON.stringify({cls:CL().id,gid,day:todayISO()}));else localStorage.removeItem(TAB_K)}catch(e){}}
+window.epsTabInfo=function(){try{const g=tabGrp()&&GR().find(x=>x.id===tabGrp());if(!g)return {mode:tabMode()?"groupe":"commune",cls:CL()?CL().name:""};
+  return {mode:"groupe",cls:CL().name,eq:g.name,lieu:g.name,who:groupMembers(g).map(e=>(e.prenom+" "+e.nom).trim())}}catch(e){return {}}};
+function needG(){return !!CL()&&!teachOn()&&GR().length>0&&CURG()==="all"&&!tabGrp()}
 function applyNeedG(){const v=$("#v-course");if(v)v.classList.toggle("needg",needG())}
 document.addEventListener("pointerdown",()=>{if(CL()&&CURG()!=="all")GID_AT=Date.now()},true);
-function gidExpire(){try{if(!CL()||teachOn()||CURG()==="all"||!GR().length)return;if(Date.now()-GID_AT<5*60000)return;
+function gidExpire(){try{if(!CL()||teachOn()||CURG()==="all"||!GR().length||tabGrp()||!tabRelance())return;if(Date.now()-GID_AT<tabRelance()*60000)return;
   CL().curg="all";$("#r-r1").value="";$("#r-r2").value="";resetST();persist();renderGPicks();refillSelects();try{onCourse()}catch(e){}}catch(e){}}
-setInterval(gidExpire,15000);setTimeout(gidExpire,800);
+setInterval(gidExpire,10000);setTimeout(gidExpire,800);
 function poolFor(){if(CURG()==="all")return EL();const g=GR().find(x=>x.id===CURG());return g?groupMembers(g):EL()}
 
 /* ===== Listes déroulantes et vitesse cible ===== */
@@ -2805,7 +2957,12 @@ $("#sitsBack").addEventListener("click",()=>{if(SITS_BACK==="wait")showWait();el
 
 /* ===== Dispositif du relais (schéma verrouillable) ===== */
 const DISPO_DEF={T:12,zs:20,z10:35,z100:40,ze:45,pmOff:3,pmN:10,pmStep:1,vMin:14,vMax:30,notes:[]};
-function DSP(){if(!DATA.dispo)DATA.dispo=clone(DISPO_DEF);const d=DATA.dispo;for(const k in DISPO_DEF)if(d[k]==null)d[k]=clone(DISPO_DEF[k]);return d}
+/* Dispositif partagé entre tablettes (29/11/2026, demande de l'enseignant : « quand je modifie le dispositif, l'écran du chrono suit ») :
+   la version enregistrée va aussi dans le magasin des paramètres (EPSP.set("dispositif"), synchronisé) ; la plus récente l'emporte. */
+function dspOk(o){return o&&typeof o==="object"&&!Array.isArray(o)&&o.zs>0&&o.zs<o.z10&&o.z10<o.z100&&o.z100<o.ze&&o.T>0&&o.vMin>0&&o.vMax>=o.vMin}
+function DSP(){const sh=EPSP.get("dispositif",null);if(dspOk(sh)&&(!DATA.dispo||(sh.u||0)>(DATA.dispo.u||0)))DATA.dispo=clone(sh);
+  if(!DATA.dispo)DATA.dispo=clone(DISPO_DEF);const d=DATA.dispo;for(const k in DISPO_DEF)if(d[k]==null)d[k]=clone(DISPO_DEF[k]);return d}
+function dspSave(d){d.u=Date.now();DATA.dispo=clone(d);persist();try{EPSP.set("dispositif",clone(d))}catch(e){}try{chDraw()}catch(e){}}
 let DSP_EDIT=null,DISPO_BACK="classes";
 const f1=v=>(Math.round(v*10)/10).toLocaleString("fr-FR"),f2=v=>(Math.round(v*100)/100).toLocaleString("fr-FR");
 function dispoSVG(d){
@@ -2864,7 +3021,7 @@ $("#dispoSave").addEventListener("click",()=>{const d=DSP_EDIT;if(!d)return;
     :!(d.T>0&&d.vMin>0&&d.vMax>=d.vMin&&d.vMax-d.vMin<=40)?"Vérifie la durée et les plots de vitesse.":!(d.pmN>=0&&d.pmN<=30&&d.pmStep>0&&d.pmOff>=0)?"Vérifie les prises de marque.":"";
   if(bad){toast(bad);return}
   d.pmN=Math.round(d.pmN);d.vMin=Math.round(d.vMin);d.vMax=Math.round(d.vMax);d.notes=(d.notes||[]).filter(n=>n.t&&n.t.trim()&&n.m>=0);
-  DATA.dispo=clone(d);DSP_EDIT=null;persist();renderDispo();toast("🔒 Dispositif enregistré et verrouillé")});
+  DSP_EDIT=null;dspSave(d);renderDispo();toast("🔒 Dispositif enregistré et verrouillé")});
 $("#dispoPrint").addEventListener("click",()=>{try{window.print()}catch(e){toast("Impression impossible sur cet appareil")}});
 
 /* ===== Évaluation (enseignant) et auto-évaluation (élève) ===== */
@@ -4119,6 +4276,7 @@ function renderWait(){
         ${l?`<button class="btn primary" data-wlec="${esc(l.id)}">▶ Leçon en cours</button>`:""}
         ${perf?`<button class="btn green" data-wperf="1">⏱ Prise de performances</button>`:""}
         <button class="btn ghost" data-dispo>📐 Dispositif du relais</button>
+        <button class="btn ghost" data-chrono>⏱ Chrono</button>
         <button class="btn ghost teach" data-sits>📚 Situations</button>
       </div>
       ${!l&&!perf?((LV=>LV?`<p class="wp" style="margin-top:16px;font-size:18px">📅 <b>${esc(LV.titre)}</b> est en cours.</p><button class="btn" style="margin-top:8px" onclick="EPSLC.liveFor(CL().name).open()">Ouvrir la leçon</button>`:`<p class="wp" style="margin-top:16px;font-size:18px">Aucune leçon n'est en cours aujourd'hui pour cette classe.<br>Ton enseignant va la lancer.</p>`)(window.EPSLC&&EPSLC.liveFor&&EPSLC.liveFor(C.name))):""}
@@ -4447,7 +4605,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-turn]");if
 var UNDO=null;
 function nowStep(){
   const cfg=CFG(),[el]=nextStep(),d=diagResult(),both=$("#r-r1").value!==""&&$("#r-r2").value!=="";
-  if(needG())return ["👋","Touchez le nom de votre groupe","Étape 1 · tablette partagée"];
+  if(needG())return ["👋","Touchez le nom de votre groupe",tabMode()?"Étape 1 · la tablette gardera votre groupe":"Étape 1 · tablette partagée"];
   if(!both)return ["👟",$("#r-turn").innerHTML?"« On y va » (conseil) ou choisissez les coureurs":"Choisissez les deux coureurs","Étape 1"];
   const e1=byId(+$("#r-r1").value),e2=byId(+$("#r-r2").value),who=e1&&e2?e1.prenom+" et "+e2.prenom:"Étape suivante";
   const blank=["ecart","zone","dep","pt","pm"].every(k=>ST[k]===null);
@@ -4499,6 +4657,7 @@ function qrGroupOpen(){
   const C=DATA.classes.find(c=>c.id===cid)||DATA.classes.find(c=>nm&&c.name===nm);if(!C){toast("Classe inconnue sur cette tablette : touche ⟳ ou demande à ton enseignant");return false}
   const g=(C.groupes||[]).find(x=>x.id===gid),l=(C.lecons||[]).find(x=>x.date===todayISO());
   DATA.cur=C.id;if(g){C.curg=g.id;GID_AT=Date.now()}else if(gid==="all")C.curg="all";WAIT_CL=C.id;WAIT_PICK=false;
+  if(g&&tabMode())try{localStorage.setItem(TAB_K,JSON.stringify({cls:C.id,gid:g.id,day:todayISO()}))}catch(e){} /* QR d'un groupe, mode une tablette par groupe : la tablette lui revient */
   if(!l){WAIT_PICK=false;persist();showWait();toast("Pas encore de leçon aujourd'hui pour "+C.name);return true}
   DATA.lecon=l.id;persist();resetST();try{if(window.EPSG&&EPSG.close)EPSG.close()}catch(e){}go("course");toast((g?g.name:"Groupe")+" · "+C.name);return true;
 }
@@ -4684,6 +4843,380 @@ var EVRL=window.EPSE?EPSE.create({app:'rel',nom:'Relais Vitesse',ca:'CA1',color:
  setAp:(e,ap)=>{const o=evrO(e);if(!o)return;o.ap=ap;const sel={};Object.keys(ap.ev||{}).forEach(k=>{sel[k]={d:ap.ev[k].d+1}});o.auto.qr={sel,at:new Date(ap.t||Date.now()).toISOString(),via:ap.via};persist()},
  settings:()=>DATA.ap||{},setSettings:o=>{DATA.ap=Object.assign(DATA.ap||{},o);persist()},
  isTeacher:()=>teachOn(),unlock:()=>requireCode(),changed:()=>{try{if($("#v-eval").classList.contains("on"))renderEval()}catch(e){}}}):null;
+/* ===== ⏱ Chrono de relais (demande de l'enseignant, 29/11/2026) =====
+   Outil en option (paramètre chr_on, section « Chrono de relais ») : bouton [data-chrono] sur l'accueil élève, la leçon, l'écran des courses,
+   et ressource de « Choisis ta classe ». Deux modes (choix gardé sur la tablette, relais.chr.mode) :
+   ⏳ décompte : « Partez » lance la durée du 📐 dispositif (12 s) à l'envers, à 0 on touche le plot de vitesse atteint (vitesse = plot) ;
+   ⏱ classique : départ → entrée de zone → sortie de zone → arrivée (distances réglables, sinon celles du dispositif).
+   Entrée et sortie de zone (paramètre chr_zones) donnent temps et vitesse en Zone 1, zone de transmission, Zone 2.
+   Maîtrise de la transmission : écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission, seuils chr_seuils.
+   Lieu de la transmission (chr_lieu) : Zone 1 / Zone 2 (10) / Zone 3 (100) / Hors zone, mêmes noms que la saisie des courses (zK).
+   Résultat enregistré comme course (binôme choisi, leçon du jour de la classe, champ chr) ou non. Cible : celle du binôme, sinon celle saisie. */
+EPSP.p({id:"chr_on",sec:"Chrono de relais",label:"Chrono de relais : 0 = désactivé, 1 = en complément de la saisie des courses (« J'utilise le chrono »), 2 = remplace la saisie des courses",type:"number",def:1});
+EPSP.p({id:"chr_z1",sec:"Chrono de relais",label:"Mode classique : longueur de la Zone 1 en m (0 = entrée de zone du dispositif)",type:"number",def:0});
+EPSP.p({id:"chr_zt",sec:"Chrono de relais",label:"Mode classique : longueur de la zone de transmission en m (0 = celle du dispositif)",type:"number",def:0});
+EPSP.p({id:"chr_z2",sec:"Chrono de relais",label:"Mode classique : longueur de la Zone 2 en m (0 = comme la Zone 1)",type:"number",def:0});
+EPSP.p({id:"chr_seuils",sec:"Chrono de relais",label:"Écarts (km/h) des niveaux de maîtrise de la transmission : très bonne, bonne, fragile",type:"list",fixed:3,def:["1","2","3"],aide:"Écart = moyenne des zones 1 et 2 − vitesse dans la zone de transmission. Écart inférieur au 1er nombre : très bonne maîtrise… À partir du 3e : maîtrise insuffisante."});
+EPSP.p({id:"chr_niveaux",sec:"Chrono de relais",label:"Noms des 4 niveaux de maîtrise",type:"list",fixed:4,def:["Très bonne maîtrise","Bonne maîtrise","Maîtrise fragile","Maîtrise insuffisante"]});
+EPSP.p({id:"chr_zones",sec:"Chrono de relais",label:"Chronométrer l'entrée et la sortie de la zone de transmission (1 = oui, 0 = non)",type:"number",def:1});
+EPSP.p({id:"chr_lieu",sec:"Chrono de relais",label:"Demander où le témoin a été transmis (1 = oui, 0 = non)",type:"number",def:1});
+["dist|Afficher les distances entre les plots","zones|Afficher les zones 1 · 10 · 100","zdist|Afficher la longueur des zones 1 · 10 · 100","plots|Afficher les plots de vitesse (décompte)","marques|Afficher les plots de prise de marque","anim|Afficher les coureurs animés"].forEach(x=>{const [k,l]=x.split("|");EPSP.p({id:"chr_aff_"+k,sec:"Chrono de relais",label:l+" (1 = oui, 0 = non)",type:"number",def:1})});
+EPSP.p({id:"chr_pm",sec:"Chrono de relais",label:"Demander le plot de prise de marque choisi (1 = oui, 0 = non)",type:"number",def:1});
+EPSP.p({id:"chr_infos",sec:"Chrono de relais",label:"Donner à chaque coureur des informations sur sa vitesse (1 = oui, 0 = non)",type:"number",def:1});
+EPSP.p({id:"chr_tol",sec:"Chrono de relais",label:"Écart toléré avec la vitesse de l'élève avant de dire qu'il n'était pas à sa vitesse maximale (km/h)",type:"number",def:1});
+EPSP.p({id:"chr_hz",sec:"Chrono de relais",label:"Conseils de transmission comme la saisie des courses, avec le plot de transmission hors zone (1 = oui, 0 = non)",type:"number",def:1});
+EPSP.p({id:"chr_bips",sec:"Chrono de relais",label:"Bips du départ et de la fin du décompte (1 = oui, 0 = non)",type:"number",def:1});
+const chN=(id,def)=>{const v=parseFloat(String(EPSP.get(id,def)).replace(",","."));return isFinite(v)?v:def};
+const chOn=k=>chN("chr_"+k,1)!==0;
+const chMode=()=>{const v=Math.round(chN("chr_on",1));return v===2?2:v===0?0:1}; /* 0 désactivé · 1 en complément · 2 remplace la saisie des courses */
+function chApplyMode(){const m=chMode();document.body.classList.toggle("chr-off",m===0);document.body.classList.toggle("chr-seul",m===2);
+  try{const h=$("#c-go h3");if(h)h.textContent=m===2?"⏱ Chronométrer les courses":"Enregistrer les courses";const t=$("#c-gohint");if(t&&m===2&&!/Binôme/.test(t.textContent))t.textContent="Le chrono mesure la course et l'enregistre."}catch(e){}}
+const CH_COL=["#6CC070","#5AAED3","#D8C04E","#C9694F"];
+const CH={mode:(()=>{try{return localStorage.getItem("relais.chr.mode")==="cla"?"cla":"dec"}catch(e){return"dec"}})(),st:"idle",t0:0,t1:null,t2:null,tE:null,plot:null,lieu:null,r1:null,r2:null,hist:[],saved:null,raf:0,pan:"",pk:null,tv:null,tgt:null,last:-1,ord:0};
+try{const v=parseFloat(localStorage.getItem("relais.chr.cible"));if(v>0)CH.tgt=v}catch(e){}
+const chCls=()=>CL()||(typeof WAIT_CL!=="undefined"&&WAIT_CL?DATA.classes.find(c=>c.id===WAIT_CL):null)||null;
+const chEl=id=>{const C=chCls();return C&&id!=null?(C.eleves||[]).find(e=>e.id===id)||null:null};
+const chF2=v=>v==null||!isFinite(v)?"--:--":(Math.floor(v)+"").padStart(2,"0")+":"+(Math.floor((v%1)*100)+"").padStart(2,"0");
+const chK=v=>v==null||!isFinite(v)?"—":fmt2(v)+" km/h";
+const fmt2=v=>(Math.round(v*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const chM=v=>(Math.round(v*10)/10).toLocaleString("fr-FR")+" m";
+/* distances : décompte = dispositif ; classique = réglages (0 = dispositif) */
+function chD(){const d=DSP(),zt0=d.ze-d.zs,r10=(d.z10-d.zs)/zt0,r100=(d.z100-d.zs)/zt0;
+  if(CH.mode==="dec"){const top=Math.max(d.ze,d.vMax*d.T/3.6);return{dec:1,T:d.T,z1:d.zs,zt:zt0,ze:d.ze,a:d.z10,b:d.z100,tot:top+2,vMin:d.vMin,vMax:d.vMax}}
+  const z1=chN("chr_z1",0)>0?chN("chr_z1",0):d.zs,zt=chN("chr_zt",0)>0?chN("chr_zt",0):zt0,z2=chN("chr_z2",0)>0?chN("chr_z2",0):z1;
+  return{dec:0,z1,zt,z2,ze:z1+zt,a:z1+zt*r10,b:z1+zt*r100,tot:z1+zt+z2}}
+const chPlotM=v=>v*DSP().T/3.6;
+const chPmD=n=>{const d=DSP();return Math.round((d.pmOff+(n-1)*d.pmStep)*10)/10}; /* distance avant la zone du plot de prise de marque n */
+/* cible : celle du binôme (moyenne départ arrêté / départ lancé, comme les courses), sinon celle saisie sur la tablette */
+function chCible(){const e1=chEl(CH.r1),e2=chEl(CH.r2);if(e1&&e2&&e1.ma>0&&e2.ml>0)return{v:(e1.ma+e2.ml)/2,src:pnm(e1)+" & "+pnm(e2)};return CH.tgt>0?{v:CH.tgt,src:"cible saisie"}:null}
+function chLvl(ec){if(ec==null||!isFinite(ec))return -1;const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",",".")));for(let i=0;i<3;i++)if(isFinite(S[i])&&ec<S[i])return i;return 3}
+const chLvlN=i=>(EPSP.get("chr_niveaux",["Très bonne maîtrise","Bonne maîtrise","Maîtrise fragile","Maîtrise insuffisante"])[i]||"");
+function chRes(){const D=chD(),kmh=(d,t)=>d>0&&t>0?d/t*3.6:null,R={D};
+  R.tTot=D.dec?(CH.st==="idle"?null:D.T):CH.tE;R.dTot=D.dec?(CH.plot!=null?chPlotM(CH.plot):null):D.tot;
+  R.t1=CH.t1;R.tz=CH.t1!=null&&CH.t2!=null?CH.t2-CH.t1:null;
+  R.t2=CH.t2==null?null:D.dec?(CH.st==="plot"||CH.st==="done"?D.T-CH.t2:null):(CH.tE!=null?CH.tE-CH.t2:null);
+  R.d2=D.dec?(R.dTot!=null?R.dTot-D.ze:null):D.z2;
+  R.v1=kmh(D.z1,R.t1);R.vz=kmh(D.zt,R.tz);R.v2=R.d2>0?kmh(R.d2,R.t2):null;
+  R.vm=R.dTot!=null&&R.tTot?kmh(R.dTot,R.tTot):null;
+  const m=[R.v1,R.v2].filter(v=>v!=null);R.moy=m.length?m.reduce((a,b)=>a+b,0)/m.length:null;
+  R.ec=R.vz!=null&&R.moy!=null?R.moy-R.vz:null;R.lv=chLvl(R.ec);
+  const c=chCible();R.cib=c;R.dc=c&&R.vm!=null?R.vm-c.v:null;return R}
+/* ---- informations pour chaque coureur (demande de l'enseignant, 29/11/2026) ----
+   coureur 1 : vitesse en Zone 1 comparée à sa vitesse de départ arrêté (ma) ; coureur 2 : vitesse en Zone 2 comparée à sa vitesse lancée (ml) ;
+   témoin : vitesse dans la zone comparée à la moyenne des deux ; relais : vitesse moyenne comparée à la cible du binôme (ou à la cible saisie). */
+function chInfos(R){const e1=chEl(CH.r1),e2=chEl(CH.r2),tol=Math.abs(chN("chr_tol",1)),k=v=>fmt(Math.round(v*10)/10)+" km/h",L=[];
+  const runner=(e,v,ref,lab,who,zone)=>{const c={t:who+(e?" · "+pnm(e):""),l:[]};
+    if(v==null){c.l.push(["",chOn("zones")?"Vitesse non mesurée (entrée ou sortie de zone non touchée).":"Entrée et sortie de zone non chronométrées."]);return c}
+    c.l.push(["","Ta vitesse en "+zone+" : <b>"+k(v)+"</b>"]);
+    if(!e||!(ref>0)){c.l.push(["","Choisis les coureurs (👟) pour comparer à ta vitesse "+lab+"."]);return c}
+    const d=v-ref;
+    if(d>=0)c.l.push(["ok","Tu as couru plus vite que ta vitesse "+lab+" ("+k(ref)+", "+sgn(Math.round(d*10)/10)+" km/h) : excellent !"]);
+    else if(d>=-tol)c.l.push(["ok","Tu étais à ta vitesse "+lab+" ("+k(ref)+") : tu as couru à ta vitesse maximale."]);
+    else c.l.push(["bad","Tu es bien en dessous de ta vitesse "+lab+" ("+k(ref)+", "+sgn(Math.round(d*10)/10)+" km/h) : tu n'étais pas à ta vitesse maximale."+(who==="Coureur 1"?" Va à fond jusqu'à la transmission, sans ralentir en arrivant sur le receveur.":" Pars plus fort sur ta marque et continue à accélérer avec le témoin.")]);
+    return c};
+  L.push(runner(e1,R.v1,e1&&e1.ma,"de départ arrêté","Coureur 1","Zone 1"));
+  L.push(runner(e2,R.v2,e2&&e2.ml,"lancée","Coureur 2","Zone 2"));
+  const r={t:"🏁 Le relais",l:[]};
+  if(R.vz!=null&&R.moy!=null){const p=R.moy-R.vz;r.l.push([R.lv<=1?"ok":"bad",p<=0?"Le témoin est allé plus vite dans la zone ("+k(R.vz)+") que les coureurs seuls ("+k(R.moy)+") : transmission sans perte de vitesse.":"Le témoin a perdu "+k(p)+" dans la zone de transmission ("+k(R.vz)+" contre "+k(R.moy)+" en moyenne) : "+chLvlN(R.lv).toLowerCase()+"."])}
+  if(R.vm!=null){if(R.cib){const d=R.vm-R.cib.v;r.l.push([d>=0?"ok":"bad","Vitesse moyenne "+k(R.vm)+" pour une cible de "+k(R.cib.v)+" : "+(d>=0?"cible "+(d>0.05?"dépassée de "+k(d):"atteinte")+" !":"il manque "+k(-d)+".")])}
+    else r.l.push(["","Vitesse moyenne "+k(R.vm)+". Renseigne une cible ou choisis les coureurs pour la comparer."])}
+  L.push(r);return L}
+function chInfosHTML(R){if(!chOn("infos"))return"";const c={ok:"#DDF0E4",bad:"#FBE0D9","":"#EEF2F8"},b={ok:"#2E7D4F",bad:"#B3412A","":"#6F84A6"};
+  return `<div class="ch-info">${chInfos(R).map(x=>`<div><h5>${esc(x.t)}</h5>${x.l.map(([k,t])=>`<p style="background:${c[k]};border-left:5px solid ${b[k]}">${t.replace(/<(?!\/?b>)/g,"&lt;")}</p>`).join("")}</div>`).join("")}</div>`}
+/* diagnostic de la transmission : le même que la saisie des courses (DIAG, diagResult), sur l'état du chrono */
+function chDiag(){if(!chOn("hz")||!CH.lieu)return null;const sv=ST;try{ST=Object.assign({},sv,{zone:CH.lieu,dv:null,dw:null,de:null,zr:null,za:null,pt:null},CH.dg||{});return diagResult()}catch(e){return null}finally{ST=sv}}
+function chDiagHTML(){const d=DIAG[zK(CH.lieu)],r=chDiag();if(!d||!r)return"";const g=CH.dg||{},yn2=(k)=>`<div class="ch-tg">${["Oui","Non"].map(v=>`<button data-chdg="${k}" data-v="${v}" class="${g[k]===v?"on":""}">${v}</button>`).join("")}</div>`;
+  let h=`<div class="ch-diag">`;
+  if(d.seq){let i=0;for(const [k,q] of d.seq){h+=`<p class="dq">${i===0&&d.intro?`<b>${esc(d.intro)}</b> `:""}${esc(q)}</p>${yn2(k)}`;i++;if(g[k]!=="Non")break}}
+  else if(d.msg){h+=`<p class="dq"><b>${esc(d.msg)}</b></p>`+(d.list?`<p>Il faut : ${d.list.map(esc).join(" · ")}</p>${(d.asks||[]).map(a=>`<p>${esc(a)}</p>`).join("")}`:"")}
+  else{h+=`<p class="dq">${d.intro?`<b>${esc(d.intro)}</b> `:""}${esc(d.q1)}</p>${yn2("dv")}`;
+    if(g.dv==="Non")h+=`<p class="dq">Pourquoi ?</p><div class="ch-tg" style="flex-wrap:wrap">${d.whys.map((w,i)=>`<button data-chdw="${i}" class="${g.dw===w[0]?"on":""}">${esc(w[0])}</button>`).join("")}</div>`;
+    if(g.dv==="Oui")h+=`<p class="dq">${esc(Q_ERR)} <small>${esc(Q_ERR_SUB)}</small></p>${yn2("de")}`;
+    if(r.needPt||(d.final==="recul"&&g.dv==="Oui"&&g.de==="Non")){const n=CFG().nPT||DEFCFG.nPT;
+      h+=`<p class="dq">Plot de transmission hors zone <small>(1 plot tous les mètres après la zone)</small></p><div class="ch-plots">${Array.from({length:n},(_,i)=>i+1).map(x=>`<button data-chpt="${x}" style="${g.pt===x?"background:#14171C;color:#fff":""}">${x}<small>${esc(chM(ptDist(x)))} après</small></button>`).join("")}<button data-chpt="nr" style="${g.pt===NR?"background:#14171C;color:#fff":""}">?<small>non mesuré</small></button></div>`}}
+  if(r.done&&r.conseil){let sub="";if(r.recul){const np=CH.pm!=null?CH.pm+Math.round(r.recul/Math.max(.5,DSP().pmStep)):null;sub=`Transmission ${esc(chM(r.recul))} après la zone`+(np?` · nouvelle prise de marque : plot ${np} (${esc(chM(chPmD(np)))} avant la zone)${np>DSP().pmN?" — ajoute des plots":""}`:"")}
+    h+=`<div class="ch-cons ${r.tone||""}"><span>${r.tone==="ok"?"★":r.tone==="red"?"↩":"!"}</span><div><b>${esc(r.conseil)}</b>${sub?`<small>${sub}</small>`:""}</div></div>`}
+  return h+`</div>`}
+/* ---- son ---- */
+let CH_AC=null;function chBip(f,ms){if(!chOn("bips"))return;try{CH_AC=CH_AC||new (window.AudioContext||window.webkitAudioContext)();const o=CH_AC.createOscillator(),g=CH_AC.createGain();o.frequency.value=f;o.connect(g);g.connect(CH_AC.destination);g.gain.value=.25;o.start();o.stop(CH_AC.currentTime+ms/1000)}catch(e){}try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+/* ---- dessin de la piste ---- */
+function chCone(x,col,base){const y=base||206,c2=col==="b"?["#3D8BD8","#9CCBF2","#2563A8"]:["#E8C41A","#FFF2A6","#B8920A"];
+  return `<g transform="translate(${x} ${y})"><path d="M-22 0h44l-6 -6h-32z" fill="${c2[2]}"/><path d="M-12 -6L-3 -58h6L12 -6z" fill="${c2[0]}"/><path d="M-9.4 -21h18.8l-1.4 -8h-16z" fill="${c2[1]}"/><path d="M-6.6 -37h13.2l-1.2 -8h-10.8z" fill="${c2[1]}"/></g>`}
+function chRunner(id,shirt,skin,hair,bat){
+  const leg=(p)=>p?"M-2 -30L10 -16L5 0M-2 -30L-12 -15L-24 -10":"M-2 -30L-6 -15L-14 0M-2 -30L8 -17L16 -8",
+    arm=(p)=>p?"M1 -50L11 -41L19 -49M1 -50L-9 -42L-15 -34":"M1 -50L-8 -41L-16 -48M1 -50L9 -42L16 -35",
+    fr=(p,k)=>`<g class="${k}"><path d="${leg(p)}" stroke="#2A2F38" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-6 -33h12l-1 9h-11z" fill="#2A2F38"/><path d="${arm(p)}" stroke="${skin}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${bat?`<rect class="bat" x="${p?15:12}" y="${p?-56:-41}" width="5" height="16" rx="1" fill="#3DBB3D" transform="rotate(${p?-30:20} ${p?17:14} ${p?-48:-34})"/>`:""}</g>`;
+  return `<g id="${id}" class="ch-runner"><ellipse cx="0" cy="2" rx="16" ry="3" fill="rgba(0,0,0,.25)"/>${fr(1,"fA")}${fr(0,"fB")}<path d="M-6 -56h12l2 25h-15z" fill="${shirt}"/><circle cx="2" cy="-64" r="9" fill="${skin}"/><path d="M-7 -66a9 9 0 0 1 17 -3l-4 1l-3 -3l-2 3z" fill="${hair}"/><circle cx="6" cy="-65" r="1.3" fill="#1B1E24"/></g>`}
+const CHW=1320; /* largeur de la piste dessinée : assez allongée pour occuper toute la largeur sans être trop haute */
+function chTrackSVG(){const D=chD(),W=CHW,x0=46,x1=CHW-46,sx=m=>x0+(x1-x0)*m/D.tot,R=chRes();
+  let g=`<defs><linearGradient id="chg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9622E"/><stop offset="1" stop-color="#D43F1C"/></linearGradient></defs><rect width="${W}" height="230" fill="url(#chg)"/>`;
+  g+=`<rect x="${sx(D.z1)}" y="0" width="${sx(D.ze)-sx(D.z1)}" height="230" fill="#F3D2BC" opacity=".55"/>`;
+  const zc=["#FAE3B8","#BFE8D8","#C9E3A8"],zb=[D.z1,D.a,D.b,D.ze],lieu=chOn("lieu")&&(CH.st==="done"||CH.st==="plot"),aZ=chOn("aff_zones")||lieu;
+  for(let i=0;i<3&&aZ;i++){g+=`<rect data-chz="${i+1}" x="${sx(zb[i])}" y="0" width="${sx(zb[i+1])-sx(zb[i])}" height="230" fill="${zc[i]}" opacity="${CH.lieu&&zK(CH.lieu)===["Zone 1","Zone 10","Zone 100"][i]?.75:lieu?.28:0}"/>`;
+    g+=`<text x="${(sx(zb[i])+sx(zb[i+1]))/2}" y="22" text-anchor="middle" font-size="15" font-weight="800" fill="#7A2E10" opacity=".8">${["1","10","100"][i]}</text>`;
+    if(chOn("aff_zdist"))g+=`<text x="${(sx(zb[i])+sx(zb[i+1]))/2}" y="44" text-anchor="middle" font-size="16" font-weight="700" fill="#5A220C">${esc(chM(zb[i+1]-zb[i]))}</text>`;
+    if(i)g+=`<line x1="${sx(zb[i])}" y1="30" x2="${sx(zb[i])}" y2="230" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>`}
+  [74,148].forEach(y=>g+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-width="4" opacity=".9"/>`);
+  g+=`<line x1="${sx(D.z1)}" y1="74" x2="${sx(D.ze)}" y2="74" stroke="#BFE6FF" stroke-width="4"/><line x1="${sx(D.z1)}" y1="148" x2="${sx(D.ze)}" y2="148" stroke="#BFE6FF" stroke-width="4"/>`;
+  const lab=(a,b,t,c)=>{const xa=sx(a)+22,xb=sx(b)-22,xm=(xa+xb)/2;if(xb-xa<70)return"";return `<g stroke="${c}" stroke-width="3" fill="${c}"><line x1="${xa}" y1="112" x2="${xm-44}" y2="112"/><line x1="${xm+44}" y1="112" x2="${xb}" y2="112"/><path d="M${xa} 112l9 -6v12z M${xb} 112l-9 -6v12z" stroke="none"/></g><text x="${xm}" y="120" text-anchor="middle" font-size="24" font-weight="700" fill="${c}">${esc(chM(b-a))}</text>`};
+  if(chOn("aff_dist")){g+=lab(0,D.z1,"","#FFE45C")+lab(D.z1,D.ze,"","#7FF2F0");if(!D.dec)g+=lab(D.ze,D.tot,"","#FFE45C")}
+  if(chOn("aff_marques")){const dd=DSP();for(let i=0;i<dd.pmN;i++){const m=D.z1-dd.pmOff-i*dd.pmStep;if(m<=0)break;const x=sx(m),on=CH.pm===i+1;g+=`<rect x="${x-(on?4:2)}" y="${on?144:150}" width="${on?8:4}" height="${on?22:14}" fill="${on?"#FFE45C":"#BFE6FF"}"/>`+(i===0||i===dd.pmN-1||on?`<text x="${x}" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#E3F3FF">${i+1}</text>`:"")}}
+  if(D.dec&&chOn("aff_plots")){const cib=R.cib,tv=cib?Math.round(cib.v):null;
+    for(let v=D.vMin;v<=D.vMax;v++){const x=sx(chPlotM(v)),on=CH.plot===v,t=tv===v;
+      g+=`<path d="M${x-6} 226l6 -14l6 14z" fill="${on?"#FFF":t?"#FFE08A":"#5B4FC4"}" stroke="#2B1F80" stroke-width="1"/>`;
+      if(on||t||v%2===0)g+=`<text x="${x}" y="205" text-anchor="middle" font-size="${on?18:13}" font-weight="800" fill="${on?"#fff":t?"#FFE08A":"#EDE9FF"}">${t&&!on?"🎯":""}${v}</text>`}}
+  if(D.dec&&CH.plot!=null)g+=chCone(sx(chPlotM(CH.plot)),"y",206);
+  if(chOn("aff_anim"))g+=chRunner("chr-ra","#2E6FD6","#8D5A3B","#2A1A10",0)+chRunner("chr-rb","#8E5BD0","#F1C9A2","#E0A847",0);
+  /* plots qui délimitent les zones : sur le bord de la piste (bande du haut), pour ne pas être cachés par les coureurs (demande du 29/11/2026) */
+  const ck=(x,c)=>`<g transform="translate(${x} 0) scale(.78) translate(${-x} 0)">${chCone(x,c,60)}</g><line x1="${x}" y1="62" x2="${x}" y2="${62+230}" stroke="#fff" stroke-width="2" opacity=".35"/>`;
+  const bord=`<rect width="${W}" height="62" fill="#5E7F4E"/><rect y="56" width="${W}" height="6" fill="#D9D2C3"/>`+ck(sx(0),"y")+ck(sx(D.z1),"b")+ck(sx(D.ze),"b")+(D.dec?"":ck(sx(D.tot),"y"));
+  return `<svg viewBox="0 0 ${W} 292" xmlns="http://www.w3.org/2000/svg" font-family="Barlow,system-ui,sans-serif">${bord}<g transform="translate(0 62)">${g}</g></svg>`}
+/* position des coureurs (estimation visuelle d'après la vitesse cible ; les temps, eux, viennent des appuis) */
+function chPos(el){const D=chD(),c=chCible(),v=((c&&c.v)||22)/3.6,zOn=chOn("zones"),end=D.dec?(CH.plot!=null?chPlotM(CH.plot):D.T*v):D.tot;
+  let A=0,B=D.z1,bat="A",mvA=false,mvB=false,fadeA=false;
+  if(CH.st==="idle"){return{A,B,bat,mvA,mvB,fadeA}}
+  if(CH.st==="done"||CH.st==="plot"){return{A:Math.min(D.ze+3,end-4),B:CH.st==="plot"?Math.min(el*v,D.tot-1):end,bat:"B",fadeA:true}}
+  const acc=t=>t<2?v*t*t/4:v*(t-1); /* départ arrêté : on accélère */
+  if(zOn){
+    if(CH.t1==null){A=Math.min(acc(el),D.z1-1);mvA=true}
+    else if(CH.t2==null){const e=el-CH.t1,tz=D.zt/v;A=Math.min(D.z1+e*v,D.ze-1);B=Math.min(D.z1+Math.max(0,e*v*1.05)+1.5,D.ze);mvA=mvB=true;if(e>tz*.45)bat="B"}
+    else{const e=el-CH.t2;A=Math.min(D.ze+e*v*.5,D.ze+3);B=Math.min(D.ze+e*v,D.dec?D.tot-1:D.tot-.5);bat="B";mvB=true;fadeA=true;mvA=e<1}
+  }else{const p=acc(el),mid=(D.z1+D.ze)/2;if(p<mid){A=p;B=Math.max(D.z1,p+1.5-((D.z1+D.ze)/2-D.z1));mvA=true;mvB=p>D.z1-3}else{A=Math.min(p,mid+3);B=Math.min(p+1.5,D.dec?D.tot-1:D.tot-.5);bat="B";mvB=true;fadeA=true}}
+  return{A,B,bat,mvA,mvB,fadeA}}
+function chPlace(el){const sv=document.querySelector("#chr-track svg");if(!sv)return;const D=chD(),x0=46,x1=CHW-46,sx=m=>x0+(x1-x0)*Math.max(0,Math.min(D.tot,m))/D.tot,p=chPos(el);
+  const a=sv.querySelector("#chr-ra"),b=sv.querySelector("#chr-rb");if(!a||!b)return;
+  a.setAttribute("transform",`translate(${sx(p.A)} 200)`);b.setAttribute("transform",`translate(${sx(p.B)} 200)`);
+  a.classList.toggle("mv",!!p.mvA);b.classList.toggle("mv",!!p.mvB);a.style.opacity=p.fadeA?".55":"1";
+  if(sv.dataset.bat===p.bat)return;sv.dataset.bat=p.bat;a.querySelectorAll(".bat").forEach(x=>x.remove());b.querySelectorAll(".bat").forEach(x=>x.remove());
+  const h=p.bat==="A"?a:b;h.querySelectorAll("g.fA,g.fB").forEach((g,i)=>g.insertAdjacentHTML("beforeend",`<rect class="bat" x="${i?12:15}" y="${i?-41:-56}" width="5" height="16" fill="#3DBB3D" transform="rotate(${i?20:-30} ${i?14:17} ${i?-34:-48})"/>`))}
+/* ---- écran ---- */
+function chHTML(){return `<div class="ch-in">
+  <div class="ch-top"><button class="cb" data-ch="close">↩ Retour</button><h2>Relais <span>Vitesse</span> · Chrono</h2><button class="cb" data-ch="cfg" id="chr-cfgb">⚙ Paramètres</button></div>
+  <div class="ch-row"><div class="ch-box"><div class="ch-seg" id="chr-mode"><button data-chm="dec">⏳ Décompte <span id="chr-tT"></span></button><button data-chm="cla">⏱ Départ · arrivée</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button class="cb" data-ch="tgt" id="chr-tgtb">🎯 Temps cible</button><button class="cb lt" data-ch="who" id="chr-who">👟 Coureurs</button></div></div><div class="ch-box ch-clock" id="chr-clock">00:00</div><div class="ch-box ch-cmp" id="chr-cmp"></div></div>
+  <div class="ch-track" id="chr-track"></div>
+  <div class="ch-tab" id="chr-tab"></div>
+  <div class="ch-sum" id="chr-sum"></div>
+  <div class="ch-go" id="chr-go"></div>
+  <div class="ch-hist" id="chr-hist" style="display:none"></div>
+  <div class="ch-pan" id="chr-pan"><div class="ch-card" id="chr-card"></div></div></div>`}
+function chDraw(){const el=$("#chr");if(!el||!el.classList.contains("on"))return;const D=chD(),R=chRes();
+  el.querySelectorAll("#chr-mode button").forEach(b=>b.classList.toggle("on",b.dataset.chm===CH.mode));
+  {const cb=$("#chr-cfgb");if(cb)cb.style.visibility=teachOn()?"":"hidden";if(CH.pan==="cfg"&&!teachOn())chPanel("")}
+  $("#chr-tT").textContent=DSP().T+" s";
+  const e1=chEl(CH.r1),e2=chEl(CH.r2);$("#chr-who").textContent=e1&&e2?"👟 "+pnm(e1)+" → "+pnm(e2):"👟 Coureurs";
+  $("#chr-tgtb").innerHTML=R.cib?`🎯 ${fmt2(R.cib.v)} km/h`:"🎯 Temps cible";
+  $("#chr-track").innerHTML=chTrackSVG();
+  const zl=CH.st==="run"?(CH.t1==null?0:CH.t2==null?1:2):-1,zOn=chOn("zones");
+  let h=`<div class="h">Zone 1 <small>${esc(chM(D.z1))}</small></div><div class="h">Zone de transmission <small>${esc(chM(D.zt))}</small></div><div class="h">Zone 2 <small>${D.dec?(R.d2!=null&&R.d2>0?esc(chM(R.d2)):"jusqu'au plot atteint"):esc(chM(D.z2))}</small></div>`;
+  if(zOn){h+=`<div class="t${zl===0?" live":""}" id="chr-z0">${chF2(R.t1)}</div><div class="t${zl===1?" live":""}" id="chr-z1">${chF2(R.tz)}</div><div class="t${zl===2?" live":""}" id="chr-z2">${chF2(R.t2)}</div>`;
+    const lv=R.lv;h+=`<div>${chK(R.v1)}</div><div style="${lv>=0?"background:"+CH_COL[lv]:""}">${chK(R.vz)}${lv>=0?`<small>${esc(chLvlN(lv))} · écart ${sgn(Math.round(R.ec*10)/10)} km/h</small>`:""}</div><div>${chK(R.v2)}</div>`}
+  else h+=`<div style="grid-column:1/-1;font-size:17px">Entrée et sortie de zone non chronométrées (⚙ Paramètres)</div>`;
+  $("#chr-tab").innerHTML=h;
+  const done=CH.st==="done";
+  $("#chr-sum").innerHTML=done||CH.st==="plot"?`<div><span>Temps</span><b>${chF2(R.tTot)} s</b></div><div><span>Distance</span><b>${R.dTot!=null?esc(chM(R.dTot)):"—"}</b></div><div><span>Vitesse moyenne</span><b>${chK(R.vm)}</b></div>${R.cib&&R.dc!=null?`<div style="background:${R.dc>=0?"#2E7D4F":"#8E3B2C"}"><span>Écart à la cible</span><b>${sgn(Math.round(R.dc*10)/10)} km/h</b></div>`:""}`:"";
+  chCmp(R);chGo(R);chHist();chTick(true)}
+function chCmp(R){const c=R.cib,D=R.D,el=$("#chr-cmp");if(!el)return;
+  if(!c){el.innerHTML="Aucune donnée de comparaison<br>Renseigne un temps cible";return}
+  const tc=D.dec?null:D.tot/(c.v/3.6);
+  if(CH.st==="done"&&R.dc!=null){el.innerHTML=`<b class="${R.dc>=0?"up":"dn"}">${sgn(Math.round(R.dc*10)/10)} km/h</b><br>${R.dc>=0?"Cible atteinte ✓":"Cible manquée"}${tc&&R.tTot?" · "+sgn(Math.round((R.tTot-tc)*100)/100).replace("+","+")+" s":""}`;return}
+  el.innerHTML=`<b style="color:#fff">🎯 ${fmt2(c.v)} km/h</b><br>${D.dec?"plot "+Math.round(c.v)+" · "+esc(chM(chPlotM(c.v))):"temps cible "+chF2(tc)+" s"}<br><small>${esc(c.src)}</small>`}
+function chGo(R){const g=$("#chr-go");if(!g)return;const D=R.D,zOn=chOn("zones");let h="";
+  if(CH.st==="idle")h=chPairBar()+`<button class="ch-big" data-ch="big">${D.dec?"▶ Partez ! ("+D.T+" s)":"▶ Départ de la course"}</button>`;
+  else if(CH.st==="run"){const lab=zOn&&CH.t1==null?"Entrée en zone de transmission":zOn&&CH.t2==null?"Sortie de la zone de transmission":D.dec?"⏳ Fin du décompte…":"🏁 Passage de la ligne d'arrivée";
+    h=`<button class="ch-big${D.dec&&(!zOn||CH.t2!=null)?" wait":""}" data-ch="big">${lab}</button><div style="display:flex;flex-direction:column;gap:6px">${CH.t1!=null?`<button class="cb lt" data-ch="utap">↩ Annuler le dernier appui</button>`:""}<button class="cb no" data-ch="stop">✕ Annuler la course</button></div>`}
+  else if(CH.st==="plot"){h=`<div class="ch-q">🏁 Temps écoulé ! Touche le plot atteint par le coureur 2</div><div class="ch-plots">${(()=>{let s="";const tv=R.cib?Math.round(R.cib.v):null;for(let v=D.vMin;v<=D.vMax;v++)s+=`<button data-chp="${v}" class="${tv===v?"tg":""}">${v}<small>${esc(chM(chPlotM(v)))}</small></button>`;return s})()}</div><div class="ch-acts"><button class="cb lt" data-chp="out">Avant le 1<sup>er</sup> plot</button>${CH.t2!=null?`<button class="cb lt" data-ch="utap">↩ Annuler la sortie de zone</button>`:""}</div>`}
+  else if(CH.st==="done"){
+    h+=chInfosHTML(R);
+    if(chOn("lieu")){const L=[["Zone 1","Zone 1","1 point","#FAE3B8"],["Zone 2","Zone 10","10 points","#BFE8D8"],["Zone 3","Zone 100","100 points","#C9E3A8"],[HZ,HZ,"","#E7A99A"]];
+      h+=`<div class="ch-q">Où le témoin a-t-il été transmis ? <small style="font-weight:500">(touche aussi la zone sur la piste)</small></div><div class="ch-lieu">${L.map(([v,k,s,c])=>`<button data-chl="${esc(v)}" style="background:${c}" class="${CH.lieu&&zK(CH.lieu)===k?"on":""}">${esc(v)}${s?`<small>${s}</small>`:""}</button>`).join("")}</div>`+chDiagHTML()}
+    if(chOn("pm")){const dd=DSP();let sug=null;try{const m=CH.r1!=null&&CH.r2!=null?markFor(CH.r1,CH.r2):null;sug=m&&m.np!=null?m.np:null}catch(x){}
+      h+=`<div class="ch-q">Plot de prise de marque choisi ${sug?`<small style="font-weight:500">(conseillé : plot ${sug})</small>`:""}</div><div class="ch-plots">${Array.from({length:dd.pmN},(_,i)=>i+1).map(n=>`<button data-chpm="${n}" class="${CH.pm===n?"tg":""}" style="${CH.pm===n?"background:#14171C;color:#fff":""}">${n}<small>${esc(chM(chPmD(n)))} avant</small></button>`).join("")}</div>`}
+    if(!CH.saved)h+=chPairBar();
+    h+=`<div class="ch-acts">${CH.saved?`<button class="cb lt" data-ch="undo">↩ Annuler l'enregistrement</button><button class="cb ok" data-ch="new">↺ Course suivante</button>`:`<button class="cb ok" data-ch="save">💾 Enregistrer comme course</button><button class="cb lt" data-ch="utap">↩ ${CH.mode==="dec"?"Changer le plot atteint":"Annuler l'arrivée"}</button><button class="cb lt" data-ch="new">Ne pas enregistrer · ↺ Nouvelle course</button>`}</div>`}
+  g.innerHTML=h}
+function chHist(){const el=$("#chr-hist");if(!el)return;if(!CH.hist.length){el.style.display="none";return}el.style.display="";
+  el.innerHTML=`<b>Courses chronométrées sur cette tablette</b>`+CH.hist.slice(-6).reverse().map(x=>`<div>${esc(x.h)} · ${x.m==="dec"?"⏳":"⏱"} ${esc(x.who||"sans binôme")} · ${chK(x.vm)}${x.lv>=0?" · "+esc(chLvlN(x.lv)):""}${x.z?" · "+esc(x.z):""} · ${x.cid?"✓ course n°"+x.n:"non enregistrée"}</div>`).join("")}
+/* boucle d'affichage du chrono */
+function chTick(once){cancelAnimationFrame(CH.raf);const D=chD(),ck=$("#chr-clock");if(!ck)return;
+  const now=performance.now(),el=CH.st==="run"?(now-CH.t0)/1000:CH.st==="idle"?0:(CH.tE!=null?CH.tE:D.T);
+  if(CH.st==="run"&&D.dec&&el>=D.T){chEnd();return}
+  if(D.dec){const left=CH.st==="run"?Math.max(0,D.T-el):CH.st==="idle"?D.T:0;ck.innerHTML=chF2(left)+`<small>${CH.st==="run"?"décompte":CH.st==="idle"?"prêt":"temps écoulé"}</small>`;ck.className="ch-box ch-clock dec"+(CH.st!=="idle"&&CH.st!=="run"?" end":"");
+    if(CH.st==="run"){const s=Math.ceil(left);if(s<=3&&s>0&&s!==CH.last){CH.last=s;chBip(660,90)}}}
+  else{ck.innerHTML=chF2(el)+`<small>${CH.st==="run"?"en course":CH.st==="idle"?"prêt":"arrivée"}</small>`;ck.className="ch-box ch-clock"}
+  if(CH.st==="run"){const zl=CH.t1==null?0:CH.t2==null?1:2,t=zl===0?el:zl===1?el-CH.t1:el-CH.t2,c=$("#chr-z"+zl);if(c)c.textContent=chF2(t)}
+  $("#chr-track").classList.toggle("run",CH.st==="run");chPlace(el);
+  if(CH.st==="run")CH.raf=requestAnimationFrame(()=>chTick())}
+/* ↩ Annuler le dernier appui : sortie de zone, puis entrée de zone ; arrivée (le chrono repart) ; plot choisi */
+function chUndoTap(){if(CH.saved)return;
+  if(CH.st==="done"&&CH.mode==="cla"){CH.tE=null;CH.st="run";CH.hist.pop();CH.cur=null;chDraw();toast("Arrivée annulée : le chrono continue");return}
+  if(CH.st==="done"&&CH.mode==="dec"){CH.plot=null;CH.lieu=null;CH.pm=null;CH.dg={};CH.st="plot";CH.hist.pop();CH.cur=null;chDraw();toast("Plot annulé : touche le bon plot");return}
+  if(CH.st==="run"||CH.st==="plot"){if(CH.t2!=null){CH.t2=null;if(CH.st==="plot")toast("Sortie de zone annulée");else toast("Sortie de zone annulée : touche-la à nouveau")}else if(CH.t1!=null){CH.t1=null;toast("Entrée en zone annulée")}else return;chDraw()}}
+function chEnd(){const D=chD();CH.tE=D.T;CH.st="plot";chBip(440,600);chDraw()}
+function chReset(){cancelAnimationFrame(CH.raf);Object.assign(CH,{st:"idle",t0:0,t1:null,t2:null,tE:null,plot:null,lieu:null,pm:null,dg:{},saved:null,last:-1});chDraw()}
+function chBig(tm){const now=typeof tm==="number"?tm:performance.now(),D=chD(),zOn=chOn("zones");
+  if(CH.st==="idle"){CH.st="run";CH.t0=now;CH.last=-1;CH.saved=null;chBip(880,220);chDraw();return}
+  if(CH.st!=="run")return;const el=(now-CH.t0)/1000;
+  if(zOn&&CH.t1==null){CH.t1=el;chBip(1000,60);chDraw();return}
+  if(zOn&&CH.t2==null){CH.t2=el;chBip(1000,60);chDraw();return}
+  if(!D.dec){CH.tE=el;CH.st="done";chBip(520,300);chDone();chDraw()}}
+function chDone(){const R=chRes(),e1=chEl(CH.r1),e2=chEl(CH.r2),d=new Date();
+  CH.hist.push({ord:++CH.ord,h:d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),m:CH.mode,who:e1&&e2?pnm(e1)+" → "+pnm(e2):"",vm:R.vm,lv:R.lv,z:"",cid:null,n:null});CH.cur=CH.hist[CH.hist.length-1]}
+/* ---- enregistrement comme course ---- */
+/* champs de la course tirés du lieu et des réponses (mêmes noms que la saisie des courses) */
+function chDgFields(){const o={pt:NR,ptd:null,recul:null,dv:null,zr:null,za:null,dw:null,de:null,conseil:null,tone:null};const r=chDiag(),g=CH.dg||{},d=DIAG[zK(CH.lieu)];
+  if(!r||!d)return o;o.dv=!d.msg&&!d.seq?g.dv||null:null;o.dw=g.dv==="Non"?g.dw||null:null;o.de=g.dv==="Oui"?g.de||null:null;o.zr=d.seq?g.zr||null:null;o.za=d.seq&&g.zr==="Non"?g.za||null:null;
+  if(zK(CH.lieu)===HZ){o.pt=typeof g.pt==="number"?g.pt:NR;o.ptd=typeof g.pt==="number"?ptDist(g.pt):null}
+  if(r.done){o.conseil=r.conseil||null;o.tone=r.tone||null;o.recul=r.recul||null}return o}
+/* la course déjà enregistrée suit les corrections (lieu, réponses, prise de marque) */
+function chSync(){if(!CH.saved)return;const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(!co)return;
+  Object.assign(co,{zone:chOn("lieu")&&CH.lieu?CH.lieu:NR},chDgFields());persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}
+async function chSave(){const C=chCls();if(!C){toast("Choisis d'abord ta classe pour enregistrer la course");return}
+  const e1=chEl(CH.r1),e2=chEl(CH.r2);if(!e1||!e2){CH.pk={step:1,after:"save"};chPanel("who");return}
+  if(!(e1.ma>0)||!(e2.ml>0)){toast("Il manque la vitesse de départ arrêté du coureur 1 ou de départ lancé du coureur 2");return}
+  const L=(DATA.cur===C.id&&CLE()&&CLE().date===todayISO()?CLE():null)||(C.lecons||[]).find(l=>l.date===todayISO());
+  if(!L){toast("Pas de leçon aujourd'hui pour cette classe : le résultat n'est pas enregistré");return}
+  const R=chRes();if(R.vm==null){toast("Pas de vitesse : la course n'est pas complète");return}
+  const now=new Date(),cible=(e1.ma+e2.ml)/2,realise=Math.round(R.vm*10)/10,r1=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
+  if(DATA.cur!==C.id){DATA.cur=C.id;DATA.lecon=L.id}
+  const gs=(L.groupes&&L.groupes.length?L.groupes:C.groupes)||[],g=gs.find(x=>(x.members||[]).includes(e1.id)&&(x.members||[]).includes(e2.id));
+  const n=(C.courses||[]).filter(c=>c.lid===L.id).reduce((m,c)=>Math.max(m,c.n||0),0)+1;
+  const co={cid:uid("k"),lid:L.id,n,date:fmtShort(L.date),heure:now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),gid:g?g.id:null,groupe:g?g.name:"",
+    i1:e1.id,i2:e2.id,p1:e1.prenom,n1:e1.nom,v1:e1.ma,p2:e2.prenom,n2:e2.nom,v2:e2.ml,cible,ecart:Math.round((realise-cible)*10)/10,realise,
+    zone:chOn("lieu")&&CH.lieu?CH.lieu:NR,dep:NR,...chDgFields(),pm:chOn("pm")&&CH.pm!=null?CH.pm:NR,pmd:chOn("pm")&&CH.pm!=null?chPmD(CH.pm):null,
+    chr:{m:CH.mode,t:r1(R.tTot),d:r1(R.dTot),t1:r1(R.t1),tz:r1(R.tz),t2:r1(R.t2),v1:r1(R.v1),vz:r1(R.vz),v2:r1(R.v2),ec:r1(R.ec),niv:R.lv>=0?chLvlN(R.lv):null,plot:CH.plot}};
+  (C.courses=C.courses||[]).push(co);persist();try{shQueue(co.cid,"up");shFlush()}catch(e){}
+  CH.saved=co.cid;if(CH.cur){CH.cur.cid=co.cid;CH.cur.n=n;CH.cur.z=co.zone!==NR?co.zone:""}
+  try{renderRes()}catch(e){}toast("✓ Course n°"+n+" enregistrée ("+pnm(e1)+" → "+pnm(e2)+")");chDraw()}
+function chUndo(){const C=chCls(),id=CH.saved;if(!C||!id)return;const had=(C.courses||[]).some(c=>c.cid===id);
+  C.courses=(C.courses||[]).filter(c=>c.cid!==id);persist();try{shQueue(id,"del");shFlush()}catch(e){}CH.saved=null;if(CH.cur){CH.cur.cid=null;CH.cur.n=null}
+  try{renderRes()}catch(e){}toast(had?"Enregistrement annulé":"Course déjà supprimée");chDraw()}
+/* ---- coureurs du groupe (demande de l'enseignant, 29/11/2026) : groupes de la leçon du jour (sinon habituels) ; groupe choisi sur la tablette
+   (écran des courses / leçon : curg), sinon celui des coureurs déjà choisis ; « Au tour de » = binôme du groupe qui a le moins couru aujourd'hui ---- */
+function chLecon(C){return (DATA.cur===C.id&&CLE()&&CLE().date===todayISO()?CLE():null)||(C.lecons||[]).find(l=>l.date===todayISO())||null}
+function chGroups(C){const L=chLecon(C);return ((L&&L.groupes&&L.groupes.length?L.groupes:C.groupes)||[]).filter(g=>(g.members||[]).length)}
+function chGid(C,G){if(CH.gid&&(CH.gid==="all"||G.some(g=>g.id===CH.gid)))return CH.gid;
+  const cg=C.curg&&C.curg!=="all"?C.curg:null;if(cg&&G.some(g=>g.id===cg))return cg;
+  const g=CH.r1!=null&&G.find(x=>(x.members||[]).includes(CH.r1));return g?g.id:"all"}
+function chTurn(C,L){const Lc=chLecon(C);if(L.length<2)return null;const co=(C.courses||[]).filter(c=>Lc&&c.lid===Lc.id),nD={},nR={},last=co[co.length-1];
+  co.forEach(c=>{nD[c.i1]=(nD[c.i1]||0)+1;nR[c.i2]=(nR[c.i2]||0)+1});let best=null,bs=1e9;
+  L.forEach(a=>{if(!(a.ma>0))return;L.forEach(b=>{if(a===b||!(b.ml>0))return;let sc=((nD[a.id]||0)+(nR[b.id]||0))*10;if(last){if(last.i1===a.id||last.i2===a.id)sc+=12;if(last.i1===b.id||last.i2===b.id)sc+=12}if(sc<bs){bs=sc;best=[a,b]}})});return best}
+/* binôme en cours, toujours modifiable (tablette partagée par toute la classe, demande du 29/11/2026) */
+function chPairBar(){const e1=chEl(CH.r1),e2=chEl(CH.r2);
+  return `<div class="ch-pair"><span>${e1&&e2?`👟 <b>${esc(pnm(e1))}</b> donne à <b>${esc(pnm(e2))}</b>`:`👟 Aucun binôme choisi${CH.st==="done"?" : il sera demandé à l'enregistrement":""}`}</span><button class="cb lt" data-ch="who">🔄 ${e1&&e2?"Changer de binôme":"Choisir le binôme"}</button></div>`}
+/* ---- petites fenêtres : cible, coureurs, paramètres ---- */
+function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.classList.remove("on");return}p.classList.add("on");
+  if(k==="tgt"){const D=chD();if(CH.tv==null)CH.tv=CH.tgt||20;const v=CH.tv,t=D.dec?null:D.tot/(v/3.6);
+    c.innerHTML=`<h3>Renseigner le record ou la performance de référence du relais</h3>
+    ${D.dec?`<p>Décompte de ${D.T} s : la vitesse cible correspond au plot à atteindre.</p>`:`<h4>Temps cible du relais (${esc(chM(D.tot))})</h4><div class="ch-step"><label>Temps (s)</label><button data-cht="t" data-d="-1">−1</button><button data-cht="t" data-d="-0.1">−</button><span class="v">${chF2(t)}</span><button data-cht="t" data-d="0.1">+</button><button data-cht="t" data-d="1">+1</button></div>`}
+    <h4>Vitesse cible du relais</h4><div class="ch-step"><label>Vitesse (km/h)</label><button data-cht="v" data-d="-1">−1</button><button data-cht="v" data-d="-0.1">−</button><span class="v">${fmt2(v)}</span><button data-cht="v" data-d="0.1">+</button><button data-cht="v" data-d="1">+1</button></div>
+    ${D.dec?`<p>Plot à atteindre : <b>${Math.round(v)} km/h</b> · ${esc(chM(chPlotM(v)))}</p>`:""}
+    ${chEl(CH.r1)&&chEl(CH.r2)?`<p>ℹ Un binôme est choisi : sa cible (moyenne départ arrêté et départ lancé) est utilisée en priorité.</p>`:""}
+    <div class="ch-acts" style="margin-top:12px"><button class="cb ok" data-ch="tgtok">Enregistrer</button><button class="cb lt" data-ch="tgtdel">Effacer la cible</button><button class="cb no" data-ch="pan0">Abandonner</button></div>`;return}
+  if(k==="who"){const C=chCls();if(!C){c.innerHTML=`<h3>Coureurs</h3><p>Choisis d'abord ta classe (← Retour puis « Je choisis ma classe »).</p><div class="ch-acts"><button class="cb" data-ch="pan0">✕ Fermer</button></div>`;return}
+    const P=CH.pk||(CH.pk={step:1}),abs=e=>{try{return typeof epsAbsJour==="function"&&epsAbsJour(e,C.name)}catch(x){return false}};
+    const G=chGroups(C),gid=chGid(C,G),g=G.find(x=>x.id===gid),ids=g?new Set(g.members||[]):null;
+    const L=(C.eleves||[]).filter(e=>e.ma!=="DISP"&&!abs(e)&&(!ids||ids.has(e.id))).sort((a,b)=>String(a.prenom).localeCompare(String(b.prenom),"fr"));
+    const tu=P.step===1?chTurn(C,L):null;
+    const k2=P.step===1?"ma":"ml",nm=P.step===1?"Coureur 1 · départ arrêté (donne le témoin)":"Coureur 2 · départ lancé (reçoit le témoin)";
+    c.innerHTML=`<h3>👟 ${esc(nm)}</h3>${G.length?`<div class="ch-gr">${G.map(x=>`<button data-chg="${esc(x.id)}" class="${x.id===gid?"on":""}">${esc(x.name)}</button>`).join("")}<button data-chg="all" class="${gid==="all"?"on":""}">Toute la classe</button></div>`:""}
+    ${tu?`<div class="ch-turn"><b>👉 Au tour de ${esc(pnm(tu[0]))} → ${esc(pnm(tu[1]))}</b><button class="cb" data-chtu="${esc(tu[0].id)}|${esc(tu[1].id)}">C'est nous</button></div>`:""}${P.step===2&&chEl(P.a)?`<p>Coureur 1 : <b>${esc(pnm(chEl(P.a)))}</b></p>`:""}<div class="ch-pk">${L.map(e=>`<button data-chw="${esc(e.id)}" ${e[k2]>0&&!(P.step===2&&e.id===P.a)?"":"disabled"} class="${(P.step===1?CH.r1:CH.r2)===e.id?"on":""}">${esc(String(e.prenom||"")+" "+String(e.nom||"").charAt(0).toUpperCase()+".")}<small>${e[k2]>0?fmt(e[k2])+" km/h":"pas de vitesse"}</small></button>`).join("")||"<p>Aucun élève.</p>"}</div>
+    <div class="ch-acts" style="margin-top:12px">${P.step===2?`<button class="cb lt" data-ch="wback">← Coureur 1</button>`:""}${CH.r1!=null?`<button class="cb lt" data-ch="wclr">Sans binôme</button>`:""}<button class="cb no" data-ch="pan0">✕ Fermer</button></div>`;return}
+  if(k==="cfg"){const D=chD(),dd=DSP(),z1=chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs,zt=chN("chr_zt",0)>0?chN("chr_zt",0):dd.ze-dd.zs,z2=chN("chr_z2",0)>0?chN("chr_z2",0):z1;
+    const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",","."))),tg=(id,l)=>`<div class="ch-step"><label>${l}</label><div class="ch-tg"><button data-chtg="${id}" data-v="1" class="${chOn(id)?"on":""}">Oui</button><button data-chtg="${id}" data-v="0" class="${chOn(id)?"":"on"}">Non</button></div></div>`;
+    const st=(id,l,v)=>`<div class="ch-step"><label>${l}</label><button data-chs="${id}" data-d="-1">−1</button><button data-chs="${id}" data-d="-0.5">−</button><span class="v">${(Math.round(v*10)/10).toLocaleString("fr-FR")}</span><button data-chs="${id}" data-d="0.5">+</button><button data-chs="${id}" data-d="1">+1</button></div>`;
+    const T=dd.T,pm=v=>(Math.round(v*T/3.6*10)/10).toLocaleString("fr-FR"),ds=(k,l,v,st,u)=>`<div class="ch-step"><label>${l}</label><button data-chd="${k}" data-d="${-st*2}">−${(st*2).toLocaleString("fr-FR")}</button><button data-chd="${k}" data-d="${-st}">−</button><span class="v">${v}</span><button data-chd="${k}" data-d="${st}">+</button><button data-chd="${k}" data-d="${st*2}">+${(st*2).toLocaleString("fr-FR")}</button><span class="u">${u||""}</span></div>`;
+    c.innerHTML=`<h3>⚙ Paramètres du chrono</h3>
+    <h4>📐 Dispositif (le même que l'écran « Dispositif du relais »)</h4><p>Toute modification ici change le dispositif, et l'inverse ; les autres tablettes la reçoivent.</p>
+    ${ds("T","Durée du décompte (s)",T,1)}${ds("zs","Entrée de la zone de transmission (m)",f1(dd.zs),.5)}${ds("zl","Longueur de la zone de transmission (m)",f1(dd.ze-dd.zs),.5)}
+    ${ds("z1l","Zone 1 point (m)",f1(dd.z10-dd.zs),.5)}${ds("z10l","Zone 10 points (m)",f1(dd.z100-dd.z10),.5,"Zone 100 : "+f1(dd.ze-dd.z100)+" m")}
+    ${ds("vMin","1er plot de vitesse (km/h)",dd.vMin,1,"à "+pm(dd.vMin)+" m")}${ds("vMax","Dernier plot de vitesse (km/h)",dd.vMax,1,"à "+pm(dd.vMax)+" m")}
+    ${ds("pmOff","1re prise de marque : m avant la zone",f1(dd.pmOff),.5)}${ds("pmN","Nombre de prises de marque",dd.pmN,1)}${ds("pmStep","Écart entre prises de marque (m)",f1(dd.pmStep),.5)}
+    <div class="ch-acts" style="justify-content:flex-start"><button class="cb lt" data-ch="dspgo">📐 Ouvrir l'écran Dispositif</button></div>
+    <h4>⏱ Départ · arrivée : distances (total ${esc(chM(z1+zt+z2))})</h4>${st("chr_z1","Zone 1 (m)",z1)}${st("chr_zt","Zone de transmission (m)",zt)}${st("chr_z2","Zone 2 (m)",z2)}
+    <div class="ch-acts" style="justify-content:flex-start"><button class="cb lt" data-ch="cfgdsp">↺ Reprendre le dispositif (${esc(chM(dd.zs))} · ${esc(chM(dd.ze-dd.zs))})</button></div>
+    <p>⏳ Décompte : durée ${dd.T} s, zone de ${esc(chM(dd.zs))} à ${esc(chM(dd.ze))}, plots de ${dd.vMin} à ${dd.vMax} km/h : ceux du 📐 dispositif du relais.</p>
+    <h4>Vitesse cible de la transmission</h4><p>Écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission.</p>
+    ${[0,1,2,3].map(i=>`<div class="ch-step"><span class="ch-lv" style="background:${CH_COL[i]}">${esc(chLvlN(i))}</span><label style="text-align:center">${i<3?"Écart &lt;":"Écart ≥"}</label>${i<3?`<button data-chsl="${i}" data-d="-0.5">−</button><span class="v">${(S[i]||0).toLocaleString("fr-FR")}</span><button data-chsl="${i}" data-d="0.5">+</button>`:`<span class="v">${(S[2]||0).toLocaleString("fr-FR")}</span>`}<span>km/h</span></div>`).join("")}
+    <h4>Le chrono dans l'appli</h4><div class="ch-step"><label>Fonctionnement</label><div class="ch-tg">${[[0,"Désactivé"],[1,"En complément de la saisie"],[2,"Remplace la saisie"]].map(([v,l])=>`<button data-chmode="${v}" class="${chMode()===v?"on":""}">${l}</button>`).join("")}</div></div>
+    <h4>Affichage à l'écran</h4>${tg("aff_dist","Distances entre les plots")}${tg("aff_zones","Zones 1 · 10 · 100")}${tg("aff_zdist","Longueur des zones 1 · 10 · 100")}${tg("aff_plots","Plots de vitesse (décompte)")}${tg("aff_marques","Plots de prise de marque")}${tg("aff_anim","Coureurs animés")}
+    <h4>Options</h4>${tg("zones","Chronométrer l'entrée et la sortie de zone")}${tg("lieu","Demander où le témoin a été transmis (1 · 10 · 100)")}${tg("pm","Demander le plot de prise de marque choisi")}${tg("hz","Conseils de transmission et plot hors zone (comme la saisie des courses)")}${tg("infos","Informations pour chaque coureur")}
+    ${(()=>{const v=chN("chr_tol",1);return `<div class="ch-step"><label>Écart toléré avec la vitesse de l'élève (km/h)</label><button data-chtol="-0.5">−</button><span class="v">${v.toLocaleString("fr-FR")}</span><button data-chtol="0.5">+</button><span class="u"></span></div>`})()}${tg("bips","Bips et vibrations")}
+    <p>Noms des niveaux et proposition de l'outil : ⚙ Réglages → 🎛 Paramètres, section « Chrono de relais ».</p>
+    <div class="ch-acts" style="margin-top:10px"><button class="cb ok" data-ch="pan0">✓ Terminé</button></div>`;return}}
+async function chClick(e){const t=e.target;
+  const m=t.closest("[data-chm]");if(m){if(CH.st==="run"){toast("Termine ou annule d'abord la course");return}CH.mode=m.dataset.chm;try{localStorage.setItem("relais.chr.mode",CH.mode)}catch(x){}chReset();return}
+  const p=t.closest("[data-chp]");if(p&&CH.st==="plot"){CH.plot=p.dataset.chp==="out"?null:+p.dataset.chp;if(p.dataset.chp==="out"){toast("Course trop courte pour mesurer une vitesse")}CH.st="done";chDone();chDraw();return}
+  const l=t.closest("[data-chl]")||t.closest("[data-chz]");if(l&&CH.st==="done"&&chOn("lieu")){const nl=l.dataset.chl||["Zone 1","Zone 2","Zone 3"][+l.dataset.chz-1];if(nl!==CH.lieu)CH.dg={};CH.lieu=nl;chSync();
+    if(CH.cur)CH.cur.z=CH.lieu;chDraw();return}
+  const dg=t.closest("[data-chdg]");if(dg){const g=CH.dg=CH.dg||{},k=dg.dataset.chdg;g[k]=dg.dataset.v;if(k==="dv"){g.dw=g.de=null;g.pt=null}if(k==="zr")g.za=null;if(k==="de")g.pt=null;chSync();chDraw();return}
+  const dw=t.closest("[data-chdw]");if(dw){const d=DIAG[zK(CH.lieu)];if(d&&d.whys){CH.dg.dw=d.whys[+dw.dataset.chdw][0];chSync();chDraw()}return}
+  const ptb=t.closest("[data-chpt]");if(ptb){CH.dg.pt=ptb.dataset.chpt==="nr"?NR:+ptb.dataset.chpt;chSync();chDraw();return}
+  const pq=t.closest("[data-chpm]");if(pq&&CH.st==="done"){const n=+pq.dataset.chpm;CH.pm=CH.pm===n?null:n;
+    if(CH.saved){const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(co){co.pm=CH.pm!=null?CH.pm:NR;co.pmd=CH.pm!=null?chPmD(CH.pm):null;persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}}
+    chDraw();return}
+  const gb=t.closest("[data-chg]");if(gb){CH.gid=gb.dataset.chg;chPanel("who");return}
+  const tb=t.closest("[data-chtu]");if(tb){const [a,b]=tb.dataset.chtu.split("|"),f=x=>isNaN(+x)?x:+x;CH.r1=f(a);CH.r2=f(b);const af=(CH.pk||{}).after;CH.pk=null;chPanel("");chDraw();if(af==="save")chSave();return}
+  const w=t.closest("[data-chw]");if(w){const id=isNaN(+w.dataset.chw)?w.dataset.chw:+w.dataset.chw,P=CH.pk||{step:1};
+    if(P.step===1){P.a=id;P.step=2;CH.pk=P;chPanel("who");return}CH.r1=P.a;CH.r2=id;const af=P.after;CH.pk=null;chPanel("");chDraw();if(af==="save")chSave();return}
+  const s=t.closest("[data-chs]");if(s){const dd=DSP(),id=s.dataset.chs,cur={chr_z1:chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs,chr_zt:chN("chr_zt",0)>0?chN("chr_zt",0):dd.ze-dd.zs}[id];
+    const base=cur!=null?cur:(chN("chr_z2",0)>0?chN("chr_z2",0):(chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs));EPSP.set(id,Math.max(1,Math.min(200,Math.round((base+ +s.dataset.d)*10)/10)));chPanel("cfg");chDraw();return}
+  const sl=t.closest("[data-chsl]");if(sl){const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",",".")));const i=+sl.dataset.chsl;S[i]=Math.max(0,Math.round(((S[i]||0)+ +sl.dataset.d)*10)/10);
+    for(let j=1;j<3;j++)if(!(S[j]>S[j-1]))S[j]=S[j-1]+0.5;if(i>0&&S[i]<=S[i-1]){toast("Chaque seuil doit être plus grand que le précédent");return}EPSP.set("chr_seuils",S.map(x=>String(x)));chPanel("cfg");chDraw();return}
+  const dk=t.closest("[data-chd]");if(dk){if(!teachOn())return;const d=clone(DSP()),k=dk.dataset.chd,v=+dk.dataset.d,zl=d.ze-d.zs;
+    if(k==="zs"){const n=Math.max(.5,d.zs+v),dl=n-d.zs;d.zs=n;d.z10+=dl;d.z100+=dl;d.ze+=dl}
+    else if(k==="zl"){const n=zl+v;if(n<3){toast("Zone trop courte");return}const f=n/zl;d.z10=d.zs+(d.z10-d.zs)*f;d.z100=d.zs+(d.z100-d.zs)*f;d.ze=d.zs+n}
+    else if(k==="z1l")d.z10+=v;else if(k==="z10l")d.z100+=v;
+    else if(k==="T")d.T=Math.max(3,Math.min(60,d.T+v));else if(k==="vMin")d.vMin=Math.max(1,d.vMin+v);else if(k==="vMax")d.vMax=d.vMax+v;
+    else if(k==="pmOff")d.pmOff=Math.max(0,d.pmOff+v);else if(k==="pmN")d.pmN=Math.max(0,Math.min(30,d.pmN+v));else if(k==="pmStep")d.pmStep=Math.max(.5,d.pmStep+v);
+    ["zs","z10","z100","ze","pmOff","pmStep"].forEach(x=>d[x]=Math.round(d[x]*10)/10);
+    if(!dspOk(d)||d.vMax-d.vMin>40){toast(d.vMax<d.vMin?"Le dernier plot doit venir après le premier":"Les zones doivent se suivre : Zone 1, Zone 10, puis Zone 100");return}
+    dspSave(d);chPanel("cfg");return}
+  const tl=t.closest("[data-chtol]");if(tl&&teachOn()){EPSP.set("chr_tol",Math.max(0,Math.round((chN("chr_tol",1)+ +tl.dataset.chtol)*10)/10));chPanel("cfg");chDraw();return}
+  const md=t.closest("[data-chmode]");if(md&&teachOn()){EPSP.set("chr_on",+md.dataset.chmode);chApplyMode();chPanel("cfg");toast(["Chrono désactivé","Chrono en complément de la saisie des courses","Le chrono remplace la saisie des courses"][+md.dataset.chmode]);return}
+  const tg=t.closest("[data-chtg]");if(tg){EPSP.set("chr_"+tg.dataset.chtg,+tg.dataset.v);chPanel("cfg");chDraw();return}
+  const tt=t.closest("[data-cht]");if(tt){const D=chD();let v=CH.tv||20;if(tt.dataset.cht==="v")v+= +tt.dataset.d;else{let tm=D.tot/(v/3.6)+ +tt.dataset.d;tm=Math.max(1,tm);v=D.tot/tm*3.6}CH.tv=Math.max(5,Math.min(40,Math.round(v*100)/100));chPanel("tgt");return}
+  if(t===$("#chr-pan")){chPanel("");return}
+  const b=t.closest("[data-ch]");if(!b)return;const k=b.dataset.ch;
+  if(k==="close")return chClose();
+  if(k==="big"){if(e.detail>0&&Date.now()-(CH.pdAt||0)<1500)return;return chBig()} /* le « click » d'un toucher : déjà compté au toucher (pointerdown) ; clavier et clic sans toucher : comptés ici */
+  if(k==="utap")return chUndoTap();
+  if(k==="stop"){chReset();toast("Course annulée");return}
+  if(k==="new"){const sv=!!CH.saved;chReset();if(sv){CH.r1=CH.r2=null;CH.pk={step:1};chDraw();chPanel("who")}return} /* comme la saisie des courses : après une course enregistrée, coureurs vidés, binôme suivant proposé ; non enregistrée : même binôme */
+  if(k==="save")return chSave();
+  if(k==="undo")return chUndo();
+  if(k==="tgt"){CH.tv=CH.tgt||(chCible()?chCible().v:20);return chPanel("tgt")}
+  if(k==="tgtok"){CH.tgt=CH.tv;try{localStorage.setItem("relais.chr.cible",String(CH.tgt))}catch(x){}chPanel("");chDraw();return}
+  if(k==="tgtdel"){CH.tgt=null;try{localStorage.removeItem("relais.chr.cible")}catch(x){}chPanel("");chDraw();return}
+  if(k==="who"){if(CH.st==="run")return;CH.pk={step:1};return chPanel("who")}
+  if(k==="wback"){CH.pk={step:1};return chPanel("who")}
+  if(k==="wclr"){CH.r1=CH.r2=null;CH.pk=null;chPanel("");chDraw();return}
+  if(k==="cfg"){if(CH.st==="run"||!teachOn())return;return chPanel("cfg")}
+  if(k==="dspgo"){chClose();DISPO_BACK=CL()?"home":"classes";go("dispo");return}
+  if(k==="cfgdsp"){["chr_z1","chr_zt","chr_z2"].forEach(id=>EPSP.set(id,0));chPanel("cfg");chDraw();return}
+  if(k==="pan0"){CH.pk=null;return chPanel("")}}
+/* ouverture : reprend le binôme choisi à l'écran des courses ou de la leçon */
+function chOpen(){if(!chMode()){toast("Chrono de relais désactivé (⚙ Réglages → 🎛 Paramètres)");return}
+  let el=$("#chr");if(!el){el=document.createElement("div");el.id="chr";el.setAttribute("data-eps-nofreeze","");document.body.appendChild(el);el.innerHTML=chHTML();el.addEventListener("click",chClick);
+    /* le temps est pris dès que le doigt touche le bouton (et non quand il se relève) : plus juste */
+    el.addEventListener("pointerdown",e=>{const b=e.target.closest('[data-ch="big"]');if(!b||e.button>0)return;let tm=performance.now();if(typeof e.timeStamp==="number"&&Math.abs(tm-e.timeStamp)<1000)tm=e.timeStamp;CH.pdAt=Date.now();chBig(tm)})}
+  try{const v=$("#v-course.on")?"r":$("#v-home.on")?"c":"";if(v){const a=$(`#${v}-r1`).value,b=$(`#${v}-r2`).value;if(a!==""&&b!==""){CH.r1=+a;CH.r2=+b}}}catch(e){}
+  if(CH.r1!=null&&!chEl(CH.r1))CH.r1=CH.r2=null;
+  el.classList.add("on");document.body.classList.add("chr-on");if(CH.st!=="run")chReset();else chDraw();
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>CH.wl=w).catch(()=>{})}catch(e){}}
+function chClose(){if(CH.st==="run"&&!(CH.qa>Date.now())){CH.qa=Date.now()+3000;toast("Course en cours : touche encore « Retour » pour quitter (la course sera annulée)");return}CH.qa=0;cancelAnimationFrame(CH.raf);CH.st="idle";
+  const el=$("#chr");if(el)el.classList.remove("on");document.body.classList.remove("chr-on");try{CH.wl&&CH.wl.release()}catch(e){}CH.wl=null}
+window.relaisChrono=chOpen;
+/* tablette commune sans action (tab_relance) : le chrono revient au choix du binôme */
+function chIdle(){const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(CH.st==="run"||CH.st==="plot"||(CH.st==="done"&&!CH.saved))return;
+  if(CH.r1==null&&CH.pan==="who")return;chReset();CH.r1=CH.r2=null;CH.gid=null;CH.pk={step:1};chDraw();chPanel("who")}
+CH.act=Date.now();document.addEventListener("pointerdown",()=>{CH.act=Date.now()},true);document.addEventListener("keydown",()=>{CH.act=Date.now()},true);
+setInterval(()=>{try{if(teachOn()||!tabRelance())return;if(Date.now()-CH.act>=tabRelance()*60000){CH.act=Date.now();chIdle()}}catch(e){}},5000);
+let CH_SIG="";setInterval(()=>{try{chApplyMode()}catch(e){}},5000);setInterval(()=>{const el=$("#chr");if(!el||!el.classList.contains("on")||CH.st==="run")return;let g="";try{g=JSON.stringify([DSP(),localStorage.getItem("eps.param.v1")&&chD(),["zones","lieu","aff_dist","aff_zones","aff_zdist","aff_plots","aff_marques","aff_anim"].map(chOn),EPSP.get("chr_seuils",[]),teachOn()])}catch(e){}
+  if(g!==CH_SIG){const first=!CH_SIG;CH_SIG=g;if(!first){chDraw();if(CH.pan==="cfg")chPanel("cfg")}}},2500);
+document.addEventListener("click",e=>{if(e.target.closest("[data-chrono]"))chOpen()});
+document.addEventListener("keydown",e=>{const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(e.key==="Escape"){if(CH.pan)chPanel("");else chClose()}else if(e.key===" "&&!CH.pan){e.preventDefault();chBig()}});
+chApplyMode();
+
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Relais Vitesse",sub:"CA1 · Vitesse et transmission",color:"#D9481F",
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
  isTeacher:()=>teachOn(),when:()=>!teachOn()&&!WAIT_CL,
@@ -4698,7 +5231,7 @@ var EVRL=window.EPSE?EPSE.create({app:'rel',nom:'Relais Vitesse',ca:'CA1',color:
    if(!(l.groupes||[]).length&&(C.groupes||[]).length){l.groupes=clone(C.groupes);ch=true}
    if(ch)persist()},/* 👁 vue élève : la classe fictive a sa leçon du jour */
  select:id=>{WAIT_CL=id;WAIT_PICK=false;showWait()},
- resources:[{ico:"📐",label:"Dispositif",sub:"zones, plots, mesures",open:()=>{DISPO_BACK="wait";go("dispo")}},{ico:"📚",label:"Situations",sub:"exercices et consignes",open:()=>{SITS_BACK="wait";SIT_OPEN=null;SIT_CAT=sitsDay().length?"day":"all";go("sits")}}],
+ resources:[{ico:"📐",label:"Dispositif",sub:"zones, plots, mesures",open:()=>{DISPO_BACK="wait";go("dispo")}},...(chMode()?[{ico:"⏱",label:"Chrono de relais",sub:"décompte 12 s ou départ · arrivée",open:()=>chOpen()}]:[]),{ico:"📚",label:"Situations",sub:"exercices et consignes",open:()=>{SITS_BACK="wait";SIT_OPEN=null;SIT_CAT=sitsDay().length?"day":"all";go("sits")}}],
  teacher:async()=>{if(await requireCode())go("classes")}});
 if(teachOn())go("seq");else startStudent();
 
