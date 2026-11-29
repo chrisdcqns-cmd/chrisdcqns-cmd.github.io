@@ -439,12 +439,46 @@ window.epsApChip = function (o) {
     "html.eps-boxy .epse-seg button.on{background:#14171C!important;color:#fff!important;box-shadow:none!important}" +
     "html.eps-boxy [data-eps-seg]>button{position:relative}html.eps-boxy [data-eps-seg]>button:focus-visible{z-index:1}";
   function skip(e) { return !e.getBoundingClientRect || e.hasAttribute("data-eps-sq") || e.closest("svg,canvas,.lc-schema,[data-eps-round]"); }
+  /* ⚡ 29/11/2026 (mesure sur tablette simulée : mesurer le style de chaque élément prenait jusqu'à 190 ms à l'ouverture) : le moteur lit
+     les feuilles de style de la page et écrit UNE feuille de plus (#eps-boxy-ovr) qui ramène à 4 px tout sélecteur posant un arrondi de plus de
+     6 px : le navigateur applique lui-même, sans aucune mesure, avant le premier affichage. Exceptions gardées : [data-eps-round] (et son
+     contenu), svg, canvas, schémas (.lc-schema), règles qui dessinent un petit repère (largeur et hauteur de 14 px au plus). Feuille refaite
+     quand une balise <style> apparaît ou change (cache par feuille). Seuls les arrondis écrits dans l'attribut style d'un élément sont encore
+     mesurés un par un (sqList, peu nombreux). */
+  var SHC = typeof WeakMap === "function" ? new WeakMap() : null, OVR = null, OKEY = "";
+  function bigR(v) { v = String(v || "").trim(); if (!v || v === "0" || v === "inherit" || v === "initial" || v === "unset") return false;
+    return v.split(/\s+|\//).some(function (x) { if (!x) return false; var m = /^(-?[\d.]+)(px)?$/.exec(x); return m ? parseFloat(m[1]) > 6 : x !== "0"; }); }
+  function small(st) { var w = /^([\d.]+)px$/.exec(st.width || ""), h = /^([\d.]+)px$/.exec(st.height || ""); return !!(w && h && +w[1] <= 14 && +h[1] <= 14); }
+  /* prise en charge de :is() / :not(:is(a b)) : essayée directement (CSS.supports("selector(…)") répondait non en tête de page) */
+  function selOk(q) { try { document.documentElement.matches(q); return true; } catch (e) { return false; } }
+  var NOT = selOk(":not(:is(a b))") ? ":not(:is([data-eps-round],[data-eps-round] *,svg *,.lc-schema *))" : ":not([data-eps-round])";
+  var UNDER = selOk(":is(html *)") ? ":is(html.eps-boxy *)" : "";
+  function sheetSel(sh) { var L; try { L = sh.cssRules; } catch (e) { return []; } if (!L) return [];
+    var c = SHC && SHC.get(sh); if (c && c.n === L.length) return c.s; var S = [];
+    (function walk(R) { for (var i = 0; i < R.length; i++) { var r = R[i];
+      if (r.cssRules && !r.selectorText) { try { walk(r.cssRules); } catch (e) {} continue; }
+      if (!r.style || !r.selectorText) continue; var st = r.style;
+      if (!(bigR(st.borderRadius) || bigR(st.borderTopLeftRadius) || bigR(st.borderTopRightRadius) || bigR(st.borderBottomLeftRadius) || bigR(st.borderBottomRightRadius)) || small(st)) continue;
+      r.selectorText.split(",").forEach(function (q) { q = q.trim(); if (!q || /::|:(before|after)\b/i.test(q) || /data-eps-round/.test(q)) return; S.push(q); }); } })(L);
+    if (SHC) SHC.set(sh, { n: L.length, s: S }); return S; }
+  function ovrUpd() { if (!UNDER) return; var S = [], key = "";
+    try { for (var k = 0; k < document.styleSheets.length; k++) { var sh = document.styleSheets[k]; if (sh.ownerNode && sh.ownerNode.id === "eps-boxy-ovr") continue; var q = sheetSel(sh); key += q.length + "."; S.push.apply(S, q); } } catch (e) {}
+    if (key === OKEY && OVR && OVR.isConnected) return; OKEY = key;
+    var U = []; S.forEach(function (q) { if (U.indexOf(q) < 0) U.push(q); });
+    var txt = U.map(function (q) { var t = q + UNDER + NOT; try { document.querySelector(t); return t; } catch (e) { return ""; } }).filter(Boolean);
+    if (!OVR) { OVR = document.createElement("style"); OVR.id = "eps-boxy-ovr"; }
+    OVR.textContent = txt.length ? txt.join(",") + "{border-radius:4px!important}" : "";
+    if (!OVR.isConnected) (document.head || de).appendChild(OVR); }
+  /* sans :is() (vieux navigateur) : on garde l'ancienne mesure élément par élément */
+  function candSel() { return UNDER ? '[style*="radius"]' : "*"; }
   /* L = éléments à revoir : on lit tout, puis on écrit tout */
   function sqList(L) { var W = [], i, e, r;
     for (i = 0; i < L.length; i++) { e = L[i]; if (skip(e)) continue; r = 0; try { r = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; } catch (x) {}
       if (r <= 6) continue; var w = e.offsetWidth, h = e.offsetHeight; if (w && w <= 14 && Math.abs(w - h) < 2) { e.setAttribute("data-eps-sq", ""); continue; } W.push(e); }
     for (i = 0; i < W.length; i++) { W[i].setAttribute("data-eps-sq", ""); W[i].style.setProperty("border-radius", "4px", "important"); } }
-  function all(root) { var L = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll("*")) : []; if (root.nodeType === 1) L.unshift(root); return L; }
+  /* éléments de root (root compris) susceptibles d'être arrondis */
+  function all(root) { var q = candSel(), L = []; try { L = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(q)) : []; } catch (e) { L = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll("*")) : []; }
+    try { if (root.nodeType === 1 && root.matches(q)) L.unshift(root); } catch (e) { if (root.nodeType === 1) L.unshift(root); } return L; }
   function seg(root) { var Pp = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll("div,span,nav")) : []; if (root.nodeType === 1 && /^(DIV|SPAN|NAV)$/.test(root.tagName)) Pp.unshift(root);
     Pp.forEach(function (p) { if (p.hasAttribute("data-eps-seg") || p.closest(".epst-nav,.epse-seg,svg,[data-eps-compact],.epp,[data-eps-round]")) return; var k = p.children; if (k.length < 2) return;
       for (var i = 0; i < k.length; i++) if (k[i].tagName !== "BUTTON") return;
@@ -453,19 +487,27 @@ window.epsApChip = function (o) {
       if (vis.length < 2) return; p.setAttribute("data-eps-seg", ""); p.style.setProperty("gap", "0", "important");
       vis.forEach(function (b, n) { b.style.setProperty("border-radius", n === 0 ? "4px 0 0 4px" : n === vis.length - 1 ? "0 4px 4px 0" : "0", "important"); if (n) b.style.setProperty("margin-left", "-1px", "important"); }); }); }
   function pass(root) { if (off()) return; try { sqList(all(root)); } catch (e) {} }
-  function onMut(M) { if (off()) return; var L = [], R = [];
-    M.forEach(function (m) { if (m.type === "attributes") { if (m.target.nodeType === 1) L.push(m.target); return; }
-      Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && n.isConnected) { R.push(n); L.push.apply(L, all(n)); } }); });
+  function onMut(M) { if (off()) return; var L = [], R = [], css = false;
+    M.forEach(function (m) { if (m.type === "attributes") { var t = m.target; if (t.nodeType === 1 && !t.hasAttribute("data-eps-sq")) { try { if (t.matches(candSel())) L.push(t); } catch (e) { L.push(t); } } return; }
+      if (m.target && m.target.nodeName === "STYLE" && m.target.id !== "eps-boxy-ovr") css = true;
+      Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) { if (n.parentNode && n.parentNode.nodeName === "STYLE") css = true; return; } if (n.nodeName === "STYLE" || n.nodeName === "LINK") { if (n.id !== "eps-boxy-ovr") css = true; return; } if (n.isConnected) { R.push(n); L.push.apply(L, all(n)); } }); });
+    if (css) { try { ovrUpd(); } catch (e) {} }
     if (L.length) try { sqList(L); } catch (e) {}
-    if (R.length && document.body) R.forEach(function (n) { try { if (n.isConnected) seg(n.parentElement || n); } catch (e) {} }); }
+    if (R.length && document.body) { R.forEach(function (n) { var p = n.parentElement || n; if (SEGQ.indexOf(p) < 0) SEGQ.push(p); }); if (!SEGT) SEGT = requestAnimationFrame(segFlush); } }
+  /* ⚡ barres de boutons collés : un seul passage par image, juste avant l'affichage (requestAnimationFrame), au lieu d'un recalcul de mise en
+     page à chaque modification (29/11/2026 : 220 ms à l'ouverture de Relais sur tablette simulée) */
+  var SEGQ = [], SEGT = 0;
+  function segFlush() { SEGT = 0; var Q = SEGQ; SEGQ = []; if (off()) return;
+    Q = Q.filter(function (p) { return p.isConnected && !Q.some(function (o) { return o !== p && o.contains(p); }); });
+    Q.forEach(function (p) { try { seg(p); } catch (e) {} }); }
   function start() { if (on || off()) return; on = true; de.classList.add("eps-boxy");
     try { var st = document.createElement("style"); st.id = "eps-boxy-css"; st.textContent = CSS; (document.head || de).appendChild(st); } catch (e) {}
     try { mo = new MutationObserver(onMut); mo.observe(de, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); } catch (e) {}
-    pass(de);
-    document.addEventListener("DOMContentLoaded", function () { pass(document.body || de); try { seg(document.body); } catch (e) {} });
+    try { ovrUpd(); } catch (e) {} pass(de);
+    document.addEventListener("DOMContentLoaded", function () { try { ovrUpd(); } catch (e) {} pass(document.body || de); try { seg(document.body); } catch (e) {} });
     window.addEventListener("load", function () { pass(document.body || de); });
     setInterval(function () { if (!document.hidden && document.body && !off()) try { seg(document.body); } catch (e) {} }, 2000); }   /* barres d'un écran affiché plus tard */
-  window.EPSBOXY = { start: start, pass: pass };
+  window.EPSBOXY = { start: start, pass: pass, ovr: function () { OKEY = ""; ovrUpd(); }, _u: function () { return [UNDER, NOT, OKEY]; } };
   start();
 })();
 
@@ -480,7 +522,7 @@ window.epsApChip = function (o) {
 (function () {
   var P = location.pathname, B = "/eps-autonomie-numerique/";
   if (P === B || P === B + "index.html" || P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P) || window.EPSBOOT) return;
-  var de = document.documentElement, t0 = Date.now(), MAX = 2000, QUIET = 150, last = Date.now(), done = false, mo = null;
+  var de = document.documentElement, t0 = Date.now(), MAX = 2000, QUIET = 90, last = Date.now(), done = false, mo = null;
   var ACT = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(P);
   de.classList.add("eps-boot");
   try { var st = document.createElement("style"); st.id = "eps-boot-css";

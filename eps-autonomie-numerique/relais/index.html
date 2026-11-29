@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <title>Relais Vitesse – EPS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- police non bloquante (29/11/2026) : l'appli démarre sans attendre Google -->
 <style>
 
 :root{
@@ -1560,9 +1560,12 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
   </div>
 </div></div>
 
-<!-- Lecture des fichiers .xls / .xlsx / .ods (SheetJS) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Lecture des fichiers .xls / .xlsx / .ods (SheetJS) : chargée seulement au moment d'importer un fichier Excel (loadX), plus à chaque ouverture (29/11/2026, ouverture plus rapide) -->
 <script>
+/* lecteur Excel (SheetJS) chargé à la demande, comme dans Volley et Badminton */
+function loadX(){if(window.XLSX)return Promise.resolve(window.XLSX);const one=u=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>window.XLSX?res(window.XLSX):rej();sc.onerror=rej;document.head.appendChild(sc)});
+  /* second serveur si le premier ne répond pas */
+  return one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(()=>one('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'))}
 /* Aucune donnée d'élève dans la version publique : la classe est importée sur la tablette. */
 const ORIG=[];
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1851,6 +1854,7 @@ $("#i-file").addEventListener("change",async()=>{
       let txt=new TextDecoder("utf-8").decode(buf);if(txt.includes(String.fromCharCode(0xFFFD)))txt=new TextDecoder("windows-1252").decode(buf);
       sheets=[{name:f.name.replace(/\.csv$/i,""),rows:parseCSV(txt)}];
     }else{
+      if(!window.XLSX){$("#i-fhint").textContent="Lecture du fichier Excel…";try{await loadX()}catch(e){}}
       if(!window.XLSX){$("#i-fhint").textContent="Le lecteur Excel n'a pas pu se charger (connexion ?). Réessaie connecté, ou enregistre le fichier en .csv.";$("#drop").classList.remove("ok");return}
       const wb=XLSX.read(new Uint8Array(buf),{type:"array",cellDates:true});
       sheets=wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:false})}));
@@ -3790,8 +3794,6 @@ function fallback(blob,name){
 const exportLecon=()=>exportXlsx(CO(),CLE()?CLE().date:todayISO());
 $("#btnExport").addEventListener("click",exportLecon);$("#btnExportHome").addEventListener("click",exportLecon);
 
-/* Lecteur Excel : second serveur si le premier ne répond pas */
-if(!window.XLSX){const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";document.head.appendChild(s)}
 /* ===== Google Sheets (codes anonymes, jamais les noms) ===== */
 const KS="relais-vitesse-sheets-v1";
 /* Adresse du script Apps Script de l'enseignant (la clé secrète, elle, se saisit sur chaque tablette) */

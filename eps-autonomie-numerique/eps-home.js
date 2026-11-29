@@ -2108,10 +2108,13 @@
   }
   /* emplacement(s) des boutons communs dans la barre du haut de l'appli : on utilise celui qui est visible
      (une appli peut en avoir plusieurs, par exemple un par écran) */
+  /* ⚡ réponse gardée 60 ms (29/11/2026) : chaque icône de la barre la demandait à son tour, et chaque demande forçait un recalcul de la mise en page */
+  var SLOT_C = null, SLOT_T = 0;
   function epsSlot() {
-    var L = document.querySelectorAll("[data-eps-bar]");
-    for (var i = 0; i < L.length; i++) if (L[i].getClientRects().length) return L[i];
-    return L[0] || null;
+    var now = Date.now(); if (SLOT_C !== null && now - SLOT_T < 60 && (!SLOT_C || SLOT_C.isConnected)) return SLOT_C;
+    var L = document.querySelectorAll("[data-eps-bar]"), r = null;
+    for (var i = 0; i < L.length; i++) if (L[i].getClientRects().length) { r = L[i]; break; }
+    SLOT_C = r || L[0] || null; SLOT_T = now; return SLOT_C;
   }
   /* pastille d'état du partage entre tablettes (mode enseignant) : ✓ à jour · ⏳ envoi en attente · ⚠ problème · ○ non réglé */
   function nPend() { var n = Object.keys(D.pend || {}).length + Object.keys(lld().pend || {}).length; STORES.forEach(function (st) { n += Object.keys(stLd(st.key).pend || {}).length; }); return n; }

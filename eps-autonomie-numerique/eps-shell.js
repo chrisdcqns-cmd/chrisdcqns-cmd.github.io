@@ -95,11 +95,15 @@
     /* deux bandeaux (barre de l'appli + onglets enseignant) : en descendant, seuls les onglets restent en haut ;
        la barre de l'appli revient dès qu'on remonte */
     var barHidden = false, lastY = {};
-    function stickyBar() { var el = $(C.anchor); while (el && el !== document.body) { var p = getComputedStyle(el).position; if (p === "sticky" || p === "fixed") return el; el = el.parentElement; }
+    var SB_C = null, SB_T = 0; /* ⚡ barre collante gardée 2 s (sa recherche relit le style de chaque parent) */
+    function stickyBar() { var now = Date.now(); if (SB_C && SB_C.isConnected && now - SB_T < 2000) return SB_C; SB_T = now; return (SB_C = stickyBar0()); }
+    function stickyBar0() { var el = $(C.anchor); while (el && el !== document.body) { var p = getComputedStyle(el).position; if (p === "sticky" || p === "fixed") return el; el = el.parentElement; }
       var pv = nav.previousElementSibling; return pv && /sticky|fixed/.test(getComputedStyle(pv).position) ? pv : null; }
+    /* ⚡ n'écrit que ce qui change (29/11/2026 : appelée toutes les 0,7 s, elle réécrivait la position à chaque fois) */
     function setHidden(h) { var b = stickyBar(), H = b ? b.offsetHeight : 0; barHidden = !!(h && b);
-      if (b) { b.style.transition = "top .2s ease"; b.style.top = barHidden ? (-H - 8) + "px" : ""; }
-      nav.style.transition = "top .2s ease"; nav.style.top = (barHidden || !b) ? "0px" : H + "px"; }
+      var w = function (e, k, v) { if (e.style[k] !== v) e.style[k] = v; };
+      if (b) { w(b, "transition", "top 0.2s ease"); w(b, "top", barHidden ? (-H - 8) + "px" : ""); }
+      w(nav, "transition", "top 0.2s ease"); w(nav, "top", (barHidden || !b) ? "0px" : H + "px"); }
     /* la barre de l'appli peut tenir sur 2 lignes (petits écrans, boutons ajoutés) : les onglets se collent toujours juste en dessous */
     function fitTop() { if (!nav.offsetParent) return; var b = stickyBar(), H = b ? b.offsetHeight : 0;
       if (barHidden) { if (b) { var hv = (-H - 8) + "px"; if (b.style.top !== hv) b.style.top = hv; } return; }

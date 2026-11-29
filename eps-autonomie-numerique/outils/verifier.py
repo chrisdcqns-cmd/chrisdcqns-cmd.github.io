@@ -120,6 +120,17 @@ for k in ga[1:]:
     elif '["aide", "%s"]' % k not in gc: pb.append("guide : le niveau détaillé de « %s » ne reprend pas eps-guides.js" % k)
 for mot in ("séance", "Séance", " cycle ", "ce qui manque", "pas encore disponible", "à venir"):
     if mot in gc.split("window.EPS_GUIDE")[1]: pb.append("guide : mot à éviter « %s » (leçon / séquence ; ne jamais lister ce qui manque)" % mot.strip())
+# 5 bis. rapidité (29/11/2026) : pas d'images en masse écrites dans une page, pas de bibliothèque de vendor/ recopiée dans une page
+VEND = {}
+for k in ("pdf-lib.min.js", "jszip.min.js"):
+    try: VEND[k] = (B / "vendor" / k).read_text(encoding="utf-8").strip()[:120]
+    except Exception: pass
+for pg in pages:
+    t = pg.read_text(encoding="utf-8")
+    big = [m for m in re.finditer(r"data:image/[a-z+]+;base64,[A-Za-z0-9+/=]{3000,}", t)]
+    if len(big) > 3 or sum(len(m.group(0)) for m in big) > 300000: pb.append("rapidité : %s contient %d images écrites dans la page (%d Ko) : les mettre en fichiers (voir acrosport/img)" % (rel(pg), len(big), sum(len(m.group(0)) for m in big) // 1024))
+    for k, v in VEND.items():
+        if v and v in t: pb.append("rapidité : %s contient une copie de vendor/%s : la charger au premier export" % (rel(pg), k))
 # 6. code des boutons (attributs on…) : JavaScript valide une fois la page affichée (apostrophe non protégée, etc.)
 r = subprocess.run(["node", str(B / "outils" / "boutons.js")] + [str(p) for p in list(B.glob("*.js")) + pages], capture_output=True, text=True)
 if r.returncode: pb += ["bouton : " + l for l in r.stdout.strip().split("\n")[:-1] if l.strip()]
