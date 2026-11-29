@@ -62,3 +62,5 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 - **28/11/2026** : évaluation : `evbMatchs(e, classe)` (matchs terminés, hors exercices) alimente « 📊 Ses résultats » (par leçon, coefficients réglables) et la proposition `resultat` (part de matchs gagnés pondérée, critères AFL1 / AFLP1-2). Plusieurs évaluations : `sesGet` / `sesSet` / `sesDone`.
 - **28/11/2026 (fiche commune)** : `renderEval0` = fiche commune `EVB.ficheHtml` (choix, « Ce que disent ses matchs », profil de jeu en `extra` ; historique, évaluation précise, observables par `critInfo` ; total en `foot`). Les actions de l'évaluation précise et des observables redessinent par `renderEval()`.
 - **28/11/2026 (bilan commun)** : `renderBilan` = page commune `EVB.bilanHtml` (bilans de leçon en `extra`) ; fiche PDF = celle du module commun.
+
+- 🧢 Coachs des groupes (29/11/2026) : désignés dans 🟢 Leçon en direct (liste par groupe, « 🎲 Au hasard » équitable, « ✕ Effacer ») ; `c.coachJ` dans `cl|` ; `coachOf(c,g)` affiché dans le bandeau de la tablette de terrain. Le coach « par match » de `rolesOf` (prochain match) est un autre rôle.

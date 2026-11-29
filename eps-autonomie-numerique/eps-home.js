@@ -3047,6 +3047,7 @@
   function callOn() { var v = +callP("appel_actif", "✋ Bouton « Enseignant » sur les tablettes élèves (1 = affiché, 0 = masqué)", "number", 1); return v !== 0; }
   function callAll() { var V = stLd(KSG), lim = Date.now() - callMin() * 60000; return Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (c) { return c && c.k === "call" && !c.del && (c.st || 0) < 2 && c.at > lim; }).sort(function (a, b) { return a.at - b.at; }); }
   function callMine() { return callAll().filter(function (c) { return c.id === "call|" + devInfo().id; })[0] || null; }
+  function finiMine() { return callAll().filter(function (c) { return c.id === "call|fini|" + devInfo().id; })[0] || null; }
   function callSet(id, st) { var c = stLd(KSG).items[id]; if (!c || c.k !== "call") return Promise.resolve(false); c.st = st; if (st === 1) c.tk = Date.now(); stPutRaw(KSG, c); return EPSD.syncOne(KSG); }
   function callWho() { var o = {}, cc = null, n = []; try { if (typeof window.epsTabInfo === "function") o = window.epsTabInfo() || {}; } catch (e) {} try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
     try { var w = JSON.parse(sessionStorage.getItem("eps.lcwho." + appDir()) || "null"); if (w && Array.isArray(w.n)) n = w.n.slice(0, 6); } catch (e) {}
@@ -3084,13 +3085,13 @@
       b.style.cssText = slot ? "" : "flex:none;height:40px;min-width:40px;padding:0 12px;margin:0 6px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#14171C;font:700 14px system-ui,sans-serif;white-space:nowrap";
       b.dataset.out = slot ? "" : callSombre(sl) ? "d" : "c"; if (slot) sl.insertBefore(b, sl.firstChild); else sl.insertBefore(b, sl.lastElementChild && sl.children.length > 1 ? sl.lastElementChild : null); }
     var D0 = b.dataset.out === "c" ? "#fff" : b.dataset.out ? "transparent" : "", D1 = b.dataset.out === "c" ? "#14171C" : b.dataset.out ? "#D5D8DE" : "", D2 = b.dataset.out ? "#3A3F47" : "";
-    if (T) { var L = callAll().filter(function (c) { return c.from !== devInfo().id && (HUB || c.app === appDir()); }), n0 = L.filter(function (c) { return !c.st; }).length;
+    if (T) { var L = callAll().filter(function (c) { return c.from !== devInfo().id && (HUB || c.app === appDir()); }), n0 = L.filter(function (c) { return !c.st && !c.fini; }).length;
       b.style.display = L.length && (HUB || okApp) ? "" : "none"; b.textContent = "✋ " + L.length; b.title = "Appels des élèves"; b.setAttribute("aria-label", L.length + " appel" + (L.length > 1 ? "s" : "") + " d'élèves");
       b.style.background = n0 ? "#B4232B" : "#1E8449"; b.style.color = "#fff"; b.style.borderColor = "transparent"; b.style.fontWeight = "800";
       b.onclick = function () { if (window.EPSLC && EPSLC.controle) EPSLC.controle({ cls: (L[0] && L[0].cls) || undefined }); else if (window.epsCtlOwn && window.epsCtlOwn.open) window.epsCtlOwn.open((L[0] && L[0].cls) || ""); else callListe(); };
       var nv = L.filter(function (c) { return !c.st && c.at > callSeen; });
       if (nv.length) { callSeen = Math.max.apply(null, nv.map(function (c) { return c.at; })); try { sessionStorage.setItem("eps.call.seen", String(callSeen)); } catch (e) {}
-        if (callSon()) bip("appel");
+        if (callSon()) bip(nv.some(function (c) { return !c.fini; }) ? "appel" : "info");
         toastHub("✋ " + nv.map(function (c) { return callNom(c) + " : " + c.motif; }).join(" · ")); }
       return; }
     var mine = callMine(); b.style.display = okApp && !HUB && callOn() ? "" : "none";
@@ -3099,6 +3100,55 @@
     b.onclick = callAsk;
     if (mine && mine.st === 1 && callAck !== mine.at) { callAck = mine.at; bip("info"); toastHub("👍 Ton enseignant arrive."); }
   }
+  /* ✅ « On a fini » (29/11/2026, demande de l'enseignant) : un appui, sans menu, à côté de « ✋ Enseignant » (tablettes élèves des
+     applis d'activité) ; même file que les appels (sg|call|fini|<tablette>, fini:1), son doux côté enseignant, jamais en rouge.
+     Paramètre fini_actif (1 = affiché). Un second appui l'annule. */
+  function finiDraw() {
+    var c = document.getElementById("eps-callb"), b = document.getElementById("eps-finib"), on = c && c.parentNode && c.style.display !== "none" && !callT() && !HUB && CALL_APPS.indexOf(appDir()) >= 0 && +callP("fini_actif", "✅ Bouton « On a fini » sur les tablettes élèves (1 = affiché, 0 = masqué)", "number", 1) !== 0;
+    if (!on) { if (b) b.style.display = "none"; return; }
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-finib"; b.className = c.className; b.setAttribute("data-eps-a11y-h", "0"); }
+    if (b.parentNode !== c.parentNode || b.nextSibling !== c) c.parentNode.insertBefore(b, c);
+    b.style.cssText = c.style.cssText; b.style.display = ""; var m = finiMine();
+    var nar = innerWidth < 640; b.textContent = m ? (m.st === 1 ? "👍" + (nar ? "" : " Vu") : "✅" + (nar ? "" : " Envoyé")) : "✅" + (nar ? "" : " On a fini"); b.setAttribute("aria-label", m ? "Prévenu : touche pour annuler" : "On a fini"); b.title = "Prévenir l'enseignant que la situation est finie"; b.style.background = m ? "#1E8449" : b.style.background; b.style.color = m ? "#fff" : b.style.color; b.style.borderColor = m ? "transparent" : b.style.borderColor; b.style.fontWeight = m ? "800" : b.style.fontWeight;
+    b.onclick = function () { if (window.EPS_VUE_ELEVE) { toastHub("Aperçu : en vue élève, rien n'est envoyé."); return; } var mm = finiMine(), d = devInfo();
+      if (mm) { callSet(mm.id, 2); toastHub("Annulé."); finiDraw(); return; }
+      var w = callWho(); stPutRaw(KSG, { id: "call|fini|" + d.id, k: "call", fini: 1, app: appDir(), cls: w.cls, who: w.who, eq: w.eq, tab: d.nom || "", lieu: w.lieu || "", motif: "✅ On a fini", at: Date.now(), st: 0, from: d.id });
+      try { EPSD.syncOne(KSG); } catch (e) {} toastHub("✅ Ton enseignant est prévenu."); finiDraw(); };
+  }
+  setInterval(function () { try { finiDraw(); } catch (e) {} }, 1500);
+
+  /* 👀 « Regardez-moi » (29/11/2026, demande de l'enseignant) : d'un appui (bouton 👀 du bandeau, mode enseignant), toutes les tablettes
+     élèves passent sur un écran plein « Regarde ton enseignant », sans bouton, jusqu'à ce qu'il les libère (ou au bout de look_min minutes,
+     10). Élément « look » du magasin des signaux (relevé toutes les 8 s avec le signal : aucun autre relevé), toutes les applis. */
+  function lookMin() { var v = +callP("look_min", "👀 Regardez-moi : libération automatique après (minutes)", "number", 10); return isFinite(v) && v > 0 ? v : 10; }
+  function lookCur() { var c = stLd(KSG).items.look; return c && !c.del && c.on && c.until > Date.now() ? c : null; }
+  function lookSet(on) { var d = devInfo(); stPutRaw(KSG, { id: "look", on: on ? 1 : 0, at: Date.now(), until: on ? Date.now() + lookMin() * 60000 : Date.now(), from: d.id }); try { EPSD.syncOne(KSG); } catch (e) {} lookDraw(); }
+  function lookDraw() {
+    var c = lookCur(), T = callT() || HUB, el = document.getElementById("eps-look"), b = document.getElementById("eps-lookb"), sl = epsSlot();
+    if (T) { if (el) el.remove(); if (!sl || HUB || !isTeacher()) { if (b) b.style.display = "none"; return; }
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-lookb"; b.className = "epsb"; var sg = document.getElementById("eps-sigb"); sl.insertBefore(b, sg && sg.parentNode === sl ? sg : sl.firstChild); }
+      var mine = c && c.from === devInfo().id; b.style.display = ""; b.textContent = mine ? "👀 Libérer" : "👀"; b.title = mine ? "Rendre les tablettes aux élèves" : "Regardez-moi : bloquer les tablettes élèves"; b.setAttribute("aria-label", b.title);
+      b.style.background = mine ? "#B4232B" : ""; b.style.color = mine ? "#fff" : ""; b.style.borderColor = mine ? "transparent" : "";
+      b.onclick = function () { lookSet(!mine); toastHub(mine ? "Tablettes libérées." : "👀 Les tablettes affichent « Regarde ton enseignant » (8 s environ)."); }; return; }
+    if (b) b.style.display = "none";
+    if (!c || window.EPS_VUE_ELEVE || c.from === devInfo().id) { if (el) el.remove(); return; }
+    if (el && +el.dataset.at === c.at) return; if (el) el.remove();
+    el = document.createElement("div"); el.id = "eps-look"; el.dataset.at = c.at;
+    el.style.cssText = "position:fixed;inset:0;z-index:2147483640;background:#14171C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font-family:system-ui,sans-serif;touch-action:none;user-select:none";
+    el.innerHTML = '<div style="font-size:clamp(4rem,14vw,9rem);line-height:1">👀</div><div style="font-size:clamp(2rem,7vw,4.5rem);font-weight:900">Regarde ton enseignant</div><div style="color:#A9AEB8;font-size:18px">La tablette revient toute seule quand il a fini.</div>';
+    ["pointerdown", "click", "touchstart", "keydown"].forEach(function (e) { el.addEventListener(e, function (ev) { ev.stopPropagation(); ev.preventDefault(); }, { passive: false }); });
+    document.body.appendChild(el); bip("info");
+  }
+  setInterval(function () { try { lookDraw(); } catch (e) {} }, 1500);
+  STORES.forEach(function (st) { if (st.key === KSG) { var f2 = st.onChange; st.onChange = function () { try { f2 && f2(); } catch (e) {} try { lookDraw(); finiDraw(); } catch (e) {} }; } });
+
+  /* 📴 Tablettes silencieuses (29/11/2026, demande de l'enseignant) : pendant une leçon lancée, la tablette de l'enseignant signale une
+     tablette élève de l'appli ouverte qui s'est montrée dans les 90 dernières minutes mais plus depuis « tab_silence_min » minutes (6 ;
+     0 = jamais) : éteinte, en veille, sortie de l'appli ou sans Wi-Fi. Une fois par silence. */
+  var tbSil = {};
+  setInterval(function () { try { if (!isTeacher() || HUB || document.hidden || !leconEnCours()) return; var mn = +pCommun({ id: "tab_silence_min", sec: "Tablettes", label: "Tablette silencieuse pendant une leçon : prévenir après (minutes, 0 = jamais)", type: "number", def: 6 }); if (!(mn > 0)) return;
+      EPSD.syncOne(KTB).then(function () { var V = stLd(KTB), me = devInfo().id, now = Date.now(), L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.id !== me && x.mode !== "enseignant" && x.app === appDir() && x.at && now - x.at > mn * 60000 && now - x.at < 90 * 60000 && tbSil[x.id] !== x.at; });
+        if (!L.length) return; L.forEach(function (x) { tbSil[x.id] = x.at; }); bip("info"); toastHub("📴 " + L.map(function (x) { return tabName(x) + " (" + ago(x.at).replace("il y a ", "") + ")"; }).join(", ") + " : plus de nouvelles. Tablette éteinte, en veille ou sans Wi-Fi ?"); }, function () {}); } catch (e) {} }, 60000);
   /* où poser le bouton : la barre commune si elle est vraiment à l'écran ; si un écran plein écran de l'appli la recouvre
      (tablette du coach de Volley, groupes de Badminton, Acrosport, fiche de leçon), le bandeau du haut de cet écran. */
   function callHost() { var sl = epsSlot();

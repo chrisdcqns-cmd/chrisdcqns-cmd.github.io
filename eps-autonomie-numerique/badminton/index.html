@@ -1349,6 +1349,15 @@ function liveSet(k,v){const c=C();if(k==='terrOn'){c.terr=Object.assign({on:fals
   else if(k==='saisie')c.saisie=v;save();renderLive()}
 function liveGrp(gid,k,v){const c=C();if(k==='terr'){c.terr=Object.assign({on:true,n:5,g:{}},c.terr||{});c.terr.g=Object.assign({},c.terr.g||{});if(v)c.terr.g[gid]=+v;else delete c.terr.g[gid]}
   else if(k==='saisie'){c.saisieG=Object.assign({},c.saisieG||{});if(v)c.saisieG[gid]=v;else delete c.saisieG[gid]}save();renderLive()}
+/* 🧢 coach de chaque groupe, désigné depuis la tablette de l'enseignant (29/11/2026) : c.coachJ = {d: jour, g:{groupe: élève}, n:{élève: nombre de fois coach}}
+   (dans cl|, synchronisé). « 🎲 Au hasard » : parmi les présents du groupe, celui qui a été coach le moins souvent. Affiché en tête de la tablette de terrain. */
+function coachJ(c){const J=c.coachJ&&typeof c.coachJ==='object'?c.coachJ:{};return {d:J.d||'',g:J.d===today()&&J.g?J.g:{},n:J.n||{}}}
+function coachOf(c,g){if(!c||!g)return null;const id=coachJ(c).g[g.id];return id?c.eleves.find(e=>e.id===id&&g.el.includes(e.id))||null:null}
+function coachSet(gid,eid){const c=C(),J=coachJ(c),old=J.g[gid];if(old===eid)return;if(old&&J.n[old])J.n[old]--;if(eid){J.g[gid]=eid;J.n[eid]=(J.n[eid]||0)+1}else delete J.g[gid];c.coachJ={d:today(),g:J.g,n:J.n};save();renderLive()}
+function coachHasard(){const c=C(),J=coachJ(c);Object.values(c.groupes||{}).forEach(g=>{const old=J.g[g.id];if(old&&J.n[old])J.n[old]--;const M=grpMembers(c,g).filter(e=>!isAbs(e)&&!absJ(e,c));if(!M.length){delete J.g[g.id];return}
+  const mn=Math.min(...M.map(e=>J.n[e.id]||0)),P=M.filter(e=>(J.n[e.id]||0)===mn),e=P[Math.floor(Math.random()*P.length)];J.g[g.id]=e.id;J.n[e.id]=(J.n[e.id]||0)+1});
+  c.coachJ={d:today(),g:J.g,n:J.n};save();renderLive();toast('🧢 Coachs tirés au sort')}
+function coachRaz(){const c=C(),J=coachJ(c);Object.values(J.g).forEach(id=>{if(J.n[id])J.n[id]--});c.coachJ={d:today(),g:{},n:J.n};save();renderLive()}
 function terrAuto(){const c=C(),G=Object.values(c.groupes||{});c.terr=Object.assign({on:true,n:5,g:{}},c.terr||{});c.terr.on=true;c.terr.g={};const A=Array.from({length:c.terr.n},(_,i)=>i+1).filter(n=>!terOffB().includes(n));G.forEach((g,i)=>{c.terr.g[g.id]=A.length?A[i%A.length]:(i%c.terr.n)+1});save();renderLive()}
 /* 🚫 terrains fermés par l'enseignant (🏟 Terrains de la leçon en direct) : écartés de la répartition et du choix */
 function terOffB(){try{return typeof EPSD!='undefined'&&EPSD.courtsOff?EPSD.courtsOff('badminton'):[]}catch(e){return[]}}
@@ -1371,14 +1380,15 @@ function renderLive(){const el=document.getElementById('t-live');if(!el)return;c
        <p class="muted" style="margin:4px 0 0">Simple : on touche seulement où le volant tombe. Complète : on précise aussi le type de point (point direct, faute…).</p></div>
      <div><label class="l">Terrains</label><label class="sw"><input type="checkbox" ${tr.on?'checked':''} onchange="liveSet('terrOn',this.checked)"><span></span>Répartir les groupes sur des terrains</label>
        ${tr.on?`<div class="row" style="margin-top:6px"><span>Nombre de terrains</span><input type="number" min="1" max="20" value="${tn}" style="width:80px" onchange="liveSet('terrN',this.value)"><button class="btn alt sm" onclick="terrAuto()">Répartir automatiquement</button></div>`:'<p class="muted" style="margin:4px 0 0">Désactivé : les groupes s\'installent où ils veulent.</p>'}</div></div></div>
+   ${G.length?`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧢 Coachs des groupes</h2><div class="row" style="gap:6px"><button class="btn sm" onclick="coachHasard()">🎲 Au hasard</button>${Object.keys(coachJ(c).g).length?'<button class="btn alt sm" onclick="coachRaz()">✕ Effacer</button>':''}</div></div><p class="muted" style="margin:4px 0 0">Choisis le coach dans chaque groupe ci-dessous, ou tire-les au sort (chacun son tour : celui qui a été coach le moins souvent). Il s'affiche sur la tablette du groupe.</p></div>`:''}
    ${visCard(c)}${indLive(c)}${al.length?`<div class="card warnc"><h2>⚠️ À regarder</h2>${al.map(x=>`<div class="al">${x}</div>`).join('')}</div>`:''}
    <div class="lgrid">${G.length?G.map(g=>{const st=grpStep(g),M=grpMembers(c,g),r=rolesOf(c,g),cur=matchesOf(c,m=>m.date===T&&!m.fin&&(g.el.includes(m.a)||g.el.includes(m.b))),sig=lastSignal(c,g),tg=terrOf(c,g);
-     return `<div class="card lg" data-ter="${tg||0}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">👥 ${esc(g.nom)}${tg?` <span class="tnum">T${tg}</span>`:''}</h3><span class="muted" style="font-size:.8em">${sig?'signal '+sinceTxt(sig).replace('depuis ','il y a '):'aucun signal'}</span></div>
+     return `<div class="card lg" data-ter="${tg||0}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">👥 ${esc(g.nom)}${tg?` <span class="tnum">T${tg}</span>`:''}${coachOf(c,g)?` <small>· 🧢 ${esc(shortName(coachOf(c,g)))}</small>`:''}</h3><span class="muted" style="font-size:.8em">${sig?'signal '+sinceTxt(sig).replace('depuis ','il y a '):'aucun signal'}</span></div>
       <div class="lstep ${st?st.k==='ech'?'ech':st.k==='fin'?'fin':'tps':'none'}">${st?`${esc(stepLab(lessonObj(st.lec)||l,st.k))} <small>${sinceTxt(st.at)}</small>`:'Étape non indiquée'}</div>
       <div class="lmem">${M.map(e=>{const n=matchesOf(c,m=>m.date===T&&(m.a===e.id||m.b===e.id)).length,b=bilOf(c,e.id,T);return `<span class="${isAbs(e)?'abs':n?'on':''}" title="${n} match(s) ou exercice(s) aujourd'hui">${esc(shortName(e))}${n?' · '+n:''}${b?' 🏁':''}</span>`}).join('')}</div>
       ${cur.map(m=>{const R=replay(m);return `<div class="lcur">${m.pre.type==='exo'?'🎯 '+esc(m.an)+' · '+R.ok+'/'+R.n:'🏸 '+esc(m.an)+' <b>'+R.sc[0]+' – '+R.sc[1]+'</b> '+esc(m.bn)} <small class="muted">${esc(m.pre.nom)}</small></div>${m.pre.type==='exo'?'':liveTeacherCur(m)}`}).join('')}
       ${r?`<div class="muted" style="font-size:.85em;margin-top:4px">Prochain : ${esc(shortName(r.a))} – ${esc(shortName(r.b))}${r.arb?' · arbitre '+esc(shortName(r.arb)):''}${r.coach?' · coach '+esc(shortName(r.coach)):''}</div>`:''}
-      <div class="row" style="margin-top:8px;gap:6px">${tr.on?`<select class="f" style="width:auto" onchange="liveGrp('${g.id}','terr',this.value)"><option value="">Terrain —</option>${Array.from({length:tn},(_,i)=>terOffB().includes(i+1)&&tg!==i+1?'':`<option value="${i+1}" ${tg===i+1?'selected':''}>Terrain ${i+1}</option>`).join('')}</select>`:''}
+      <div class="row" style="margin-top:8px;gap:6px"><select class="f" style="width:auto" aria-label="Coach du groupe" onchange="coachSet('${g.id}',this.value)"><option value="">🧢 Coach —</option>${M.filter(e=>!isAbs(e)).map(e=>`<option value="${e.id}" ${(coachOf(c,g)||{}).id===e.id?'selected':''}>🧢 ${esc(shortName(e))}</option>`).join('')}</select>${tr.on?`<select class="f" style="width:auto" onchange="liveGrp('${g.id}','terr',this.value)"><option value="">Terrain —</option>${Array.from({length:tn},(_,i)=>terOffB().includes(i+1)&&tg!==i+1?'':`<option value="${i+1}" ${tg===i+1?'selected':''}>Terrain ${i+1}</option>`).join('')}</select>`:''}
        <select class="f" style="width:auto" onchange="liveGrp('${g.id}','saisie',this.value)">${sOpt('',(c.saisieG||{})[g.id]||'')}Saisie : comme la classe</option>${sOpt('simple',(c.saisieG||{})[g.id]||'')}Saisie simple</option>${sOpt('complet',(c.saisieG||{})[g.id]||'')}Saisie complète</option></select></div></div>`}).join('')
      :'<div class="card"><p class="muted">Aucun groupe pour l\'instant : les élèves créent leur groupe sur la tablette de terrain (ou dans Matchs & stats).</p></div>'}</div>
    ${sans.length&&G.length?`<div class="card"><b>Sans groupe :</b> ${sans.map(e=>esc(shortName(e))).join(', ')}</div>`:''}
@@ -2757,7 +2767,7 @@ function renderTerr(){
   if((TERRT==='poule'&&!V.poule)||(TERRT==='atp'&&!V.atp))TERRT='jouer';
   const TG=TGRP[TERRT]||TERRT,tabs=[['jouer','🏸 Jouer'],['lecon','📋 Ma leçon'],['moi','🙋 Moi'],...(V.poule?[['poule','🏆 Poule']]:[]),...(V.atp?[['atp','🏅 Défis ATP']]:[])],tg=terrOf(c,g);
   const SUBT={lecon:[['lecon','📋 Leçon du jour'],['ech','🔥 Échauffement'],['tech','📚 Technique']],moi:[['stats','📊 Mes stats'],['fiche','🗒 Ma fiche'],['bil','🏁 Mon bilan']]}[TG];
-  box.innerHTML=`<div class="chd"><span data-eps-bar class="epsbar"></span><h1>🏸 Badminton · ${esc(c.nom)}${l?' · Leçon '+l.n:''}${tg?` · <span class="tnum">Terrain ${tg}</span>`:''}</h1>${hdBtns}</div>
+  box.innerHTML=`<div class="chd"><span data-eps-bar class="epsbar"></span><h1>🏸 Badminton · ${esc(c.nom)}${l?' · Leçon '+l.n:''}${tg?` · <span class="tnum">Terrain ${tg}</span>`:''}${coachOf(c,g)?` · 🧢 ${esc(shortName(coachOf(c,g)))}`:''}</h1>${hdBtns}</div>
    <div class="ctabs big">${tabs.map(([k,nm])=>`<button class="${TG===k?'on':''}" onclick="TERRT='${k==='moi'?'stats':k}';renderTerr()">${nm}</button>`).join('')}</div>
    ${SUBT?`<div class="csub">${SUBT.map(([k,nm])=>`<button class="${TERRT===k?'on':''}" onclick="TERRT='${k}';renderTerr()">${nm}</button>`).join('')}</div>`:''}
    <div class="cbody" id="tbody"></div>`;
@@ -3139,7 +3149,7 @@ function blankClass(c){return c.nom==='Ma classe'&&!c.eleves.length&&!Object.key
 function seqMeta(q){const o=Object.assign({},q);o.ord=(q.lecons||[]).map(l=>l.id);delete o.lecons;return o}
 function syRecords(){const O={};
   S.classes.forEach(c=>{if(blankClass(c))return;
-    O['cl|'+c.id]=JSON.stringify({id:c.id,nom:c.nom,voie:c.voie,ord:c.eleves.map(e=>e.id),tour:c.tour||null,coachAll:!!c.coachAll,terr:c.terr||null,saisie:c.saisie||'',saisieG:c.saisieG||null,vis:c.vis||null});
+    O['cl|'+c.id]=JSON.stringify({id:c.id,nom:c.nom,voie:c.voie,ord:c.eleves.map(e=>e.id),tour:c.tour||null,coachAll:!!c.coachAll,terr:c.terr||null,saisie:c.saisie||'',saisieG:c.saisieG||null,vis:c.vis||null,coachJ:c.coachJ||null});
     Object.values(c.bilans||{}).forEach(b=>{O['bi|'+c.id+'|'+b.id]=JSON.stringify(b)});
     Object.values(c.groupes||{}).forEach(g=>{O['gr|'+c.id+'|'+g.id]=JSON.stringify(g)});
     c.eleves.forEach(e=>{O['el|'+c.id+'|'+e.id]=JSON.stringify(e)});
@@ -3186,7 +3196,7 @@ function syApply(k,o){const p=k.split('|'),t=p[0];
   if(t==='ctr'){S.contrats=o;return}
   if(t==='cl'){let c=S.classes.find(x=>x.id===o.id);
     if(!c){c=S.classes.find(x=>norm(x.nom)===norm(o.nom)&&x.voie===(o.voie||'gt'));if(c)c.id=o.id;else c=syCls(o.id,o.nom)}
-    c.nom=o.nom;c.voie=o.voie==='pro'?'pro':'gt';c.tour=o.tour||null;c.coachAll=!!o.coachAll;c.terr=o.terr||null;c.saisie=o.saisie||'';c.saisieG=o.saisieG||null;c.vis=o.vis||null;sortBy(c.eleves,o.ord);return}
+    c.nom=o.nom;c.voie=o.voie==='pro'?'pro':'gt';c.tour=o.tour||null;c.coachAll=!!o.coachAll;c.terr=o.terr||null;c.saisie=o.saisie||'';c.saisieG=o.saisieG||null;c.vis=o.vis||null;c.coachJ=o.coachJ||null;sortBy(c.eleves,o.ord);return}
   const c=syCls(p[1]);
   if(t==='ma'){c.matchs[o.id]=o;return}
   if(t==='po'){c.poules[o.id]=o;return}
