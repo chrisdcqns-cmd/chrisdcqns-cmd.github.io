@@ -609,7 +609,7 @@ function sitScr(){const L=curL(),X=sitsOK(L),k=cls(),g=grp().filter(n=>!isAbs(n)
  if(SF.el&&SF.vo&&SF.c)f+=`<h3 id="sf4">4. Dégaine atteinte</h3><p class="mut" style="margin:0 0 6px">Dernière dégaine dépassée${L?.href=='bas'?' par ton bassin':' par ta ligne d\'épaules'} (0 = la 1re n'est pas dépassée).</p><div class="g9">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<button class="b ${SF.h===n?'on':'g'} ${n==9?'tp':''}" onclick="sfSet('h',${n})">${hl(n)}</button>`).join('')}</div>`;
  if(SF.el&&SF.vo&&SF.c&&SF.h!==undefined&&SF.h!=='')f+=`<h3 id="sf5">5. Ta réussite sur la situation</h3>${x.crit?`<p class="mut" style="margin:0 0 6px">✅ ${esc(x.crit)}</p>`:''}<div class="srb">${[2,1,0].map(v=>`<button class="b ${SF.sr===v?'on':'g'} ${SRL[v][2]}" onclick="sfSet('sr',${v})">${SRL[v][0]} ${SRL[v][1]}</button>`).join('')}</div>`;
  const ok=SF.el&&SF.vo&&SF.c&&SF.h!==undefined&&SF.h!==''&&SF.sr!=null;
- f+=`<p style="margin-top:16px"><button class="b" style="width:100%;min-height:62px;font-size:20px" ${ok?'':'disabled'} onclick="sitRec()">${ok?'✓ Valider : groupe suivant':'Complète les étapes ci-dessus'}</button></p></div>`;
+ f+=`<p style="margin-top:16px"><button class="b" style="width:100%;min-height:62px;font-size:20px" ${ok?'':'disabled'} onclick="sitRec()">${ok?'✓ Valider':'Complète les étapes ci-dessus'}</button></p></div>`;
  return head+tabs+info+sitHist(L,x,g)+f}
 function sfSet(f,v){SF[f]=v;if(f=='el'){SF.vo=SF.vo||0}if(f=='vo'){SF.c='';SF.d=''}render();const nx={el:'sf2',vo:'sf3',h:'sf5',sr:null}[f];if(nx)setTimeout(()=>document.getElementById(nx)?.scrollIntoView({behavior:'smooth',block:'start'}),30)}
 function sfVoie(j){const v=(W[SF.vo-1]||[])[j];if(!v)return;SF.c=v[0];SF.d=v[1];render();setTimeout(()=>document.getElementById('sf4')?.scrollIntoView({behavior:'smooth',block:'start'}),30)}
@@ -618,7 +618,7 @@ function sitRec(){const L=curL(),x=sitsL(L).find(z=>z.k==S.sk),k=cls();if(!x||!S
  R.push({id,lid:L?.id||'',ts:new Date().toLocaleString('sv').slice(0,16),tab:CF.tab,cl:k?.nom||'',el:SF.el,vo:SF.vo,c:SF.c,d:SF.d,m:'',p:'',cp:'',h:SF.h,a:'',pm:'',pof:'',k:'',why:'',asr:'',cas:'',obs:'',sit:x.k,sitN:x.n,sitT:x.ti||'',sr:SF.sr});
  if(x.fk&&k&&window.EPSLC&&EPSLC.sitRes)try{EPSLC.sitRes(k.nom,SF.el,x.k,SF.sr,{mur:'Corde '+SF.vo,cot:SF.d||'',deg:Number(SF.h)==TOP?'Top':String(SF.h)})}catch(e){console.warn(e)}
  const nm=SF.el,v=SF.sr;SF={};save();try{shAdd(id)}catch(e){}
- S.okG=`✓ C'est enregistré pour ${nm} : ${SRL[v][0]} ${SRL[v][1].toLowerCase()}. La tablette est prête pour le groupe suivant.`;
+ S.okG=`✓ C'est enregistré pour ${nm} : ${SRL[v][0]} ${SRL[v][1].toLowerCase()}.`;
  if(k&&k.el.length){CF.grp=null;save();S.gs=[];S.gid=null;S.t='grp'}else S.t='home';render();scrollTo(0,0)}
 function home(){S.e=false;const t=S.T?[['set','Leçons et classes','#16252d','tprof','Préparer, consulter'],['cls','Classes et élèves','#16252d','tprof','Importer, renommer, modifier'],...TILES,['ctl','Tablette de contrôle','#16252d','tprof','Tous les élèves en direct'],['res','Résultats et QR codes','#16252d','tprof','Excel, Google Sheets, regroupement'],['evl','Évaluation','#16252d','tprof','Grille, auto-positionnement, fiches PDF']]:(()=>{const L=curL(),P=PH(L),X=sitsOK(L),T=[],x=k=>TILES.find(y=>y[0]==k);
   /* tuiles élèves selon l'étape réglée par l'enseignant (L.ph) : situation, grimpe libre, ou les deux */
@@ -1008,7 +1008,7 @@ function xlLe(){const k=CL.find(c=>c.id==(CF.sel||''));xl(recOf(k?.nom||'',S.lv)
 /* classe en cours : en mode enseignant, celle choisie sur « Choisis la classe » (même sans leçon du jour) ; sinon celle de la leçon du jour */
 /* ✋ appel de l'enseignant, 📱 tablettes : la classe et le groupe du jour qui utilise cette tablette */
 /* fiche de leçon commune : Escalade affiche lui-même les situations (saisie par groupe), la fiche ne s'ouvre plus toute seule chez les élèves ;
-   « ✓ Fini · groupe suivant » de la fiche ramène au choix du groupe */
+   « ✓ Fini » de la fiche ramène au choix du groupe */
 window.epsLcNoAuto=()=>!S.T;
 window.epsSitDone=()=>{try{CF.grp=null;save();S.gs=[];S.gid=null;S.t=cls()?.el?.length?'grp':'home';render();scrollTo(0,0)}catch(e){}};
 window.epsTabInfo=()=>{try{const k=cls();if(!S.T&&k){const g=grp();return{mode:'élève',cls:k.nom,who:(Array.isArray(g)?g:[]).filter(n=>typeof n=='string').slice(0,6)}}}catch(e){}return{}};

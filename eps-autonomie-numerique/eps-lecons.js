@@ -2484,11 +2484,11 @@
       M.innerHTML = '<span class="lab">' + (W.length > 1 ? "Qui note ?" : "C'est moi :") + "</span>" + B + '<button type="button" class="chg" data-chg>' + (wb && wb._open ? "✓ OK" : "✎ Groupe") + "</button>";
       /* ✓ Fini (29/11/2026, demande de l'enseignant : « la tablette n'appartient pas à un élève ») : le groupe rend la tablette ; elle revient au choix
          des élèves (ou à l'écran de groupe de l'appli : window.epsSitDone) pour le groupe suivant */
-      M.insertAdjacentHTML("beforeend", '<button type="button" class="chg fin' + (o._noted ? " pulse" : "") + '" data-fin>✓ Fini · groupe suivant</button>');
+      M.insertAdjacentHTML("beforeend", '<button type="button" class="chg fin' + (o._noted ? " pulse" : "") + '" data-fin>✓ Fini</button>');
       M.querySelector("[data-fin]").onclick = function () { whoSet(cls, []); actSet(cls, ""); o._noted = 0;
         if (typeof window.epsSitDone === "function" && !prev) { o.style.display = "none"; try { window.epsSitDone(cls); } catch (e) {} return; }
         var wb2 = o.querySelector(".bk.who"); if (wb2) wb2._open = true; upd(); o.scrollTop = 0; if (wb2) wb2.scrollIntoView({ block: "start" });
-        try { showMsg("✓ C'est noté. La tablette est prête pour le groupe suivant : touchez vos noms."); } catch (e) {} };
+        try { showMsg("✓ C'est noté."); } catch (e) {} };
       M.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { var n = b.getAttribute("data-act"); actSet(cls, n === actGet(cls) ? "" : n); upd(); }; });
       M.querySelector("[data-chg]").onclick = function () { if (!wb) return; wb._open = !wb._open; upd(); if (wb._open) wb.scrollIntoView({ block: "nearest" }); }; }
     function oFill() { if (prev) return; var W = whoAct(cls); if (!W.length) W = whoGet(cls);
