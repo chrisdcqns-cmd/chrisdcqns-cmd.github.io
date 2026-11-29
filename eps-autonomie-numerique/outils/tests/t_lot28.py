@@ -73,7 +73,7 @@ async def main():
             if app == "badminton": await p.evaluate("setVoie('pro')"); await p.wait_for_timeout(800)
             if app == "relais": await p.evaluate("(()=>{const c=DATA.classes.find(c=>/D.MO/.test(c.name))||DATA.classes[0];DATA.cur=c.id;persist()})()")
             await p.evaluate(INST[app] + ".go('eval')"); await p.wait_for_timeout(500); await p.evaluate(INST[app] + ".evGo('fin')"); await p.wait_for_timeout(1500)
-            if app == "danse": await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent})[0];if(x)x.click()})()"); await p.wait_for_timeout(1200)
+            if app == "danse": await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent&&!e.closest('#eps-clsb')})[0];if(x)x.click()})()"); await p.wait_for_timeout(1200)
             await p.set_viewport_size({"width": 1024, "height": 460}); await p.wait_for_timeout(400)
             SEL = "[].filter.call(document.querySelectorAll('.epse-deg,[data-evd],.lv,.deg,[data-deg],button[onclick^=\"setDeg\"],[onclick*=\"setDeg(\"]'),function(e){return e.offsetParent})"
             n = await p.evaluate(SEL + ".length")
@@ -88,7 +88,7 @@ async def main():
         for app, inst in (("escalade", "EPSTESC"), ("volley", "EPSTV"), ("danse", "EPSTD")):
             await p.goto(B + app + "/"); await p.wait_for_timeout(4200)
             await p.evaluate(inst + ".go('eval')"); await p.wait_for_timeout(500); await p.evaluate(inst + ".evGo('fin')"); await p.wait_for_timeout(1500)
-            if app == "danse": await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent})[0];if(x)x.click()})()"); await p.wait_for_timeout(1200)
+            if app == "danse": await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent&&!e.closest('#eps-clsb')})[0];if(x)x.click()})()"); await p.wait_for_timeout(1200)
             cl = await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Commentaires de bilan/.test(b.getAttribute('aria-label')||'')})[0];if(b)b.click();return !!b})()"); await p.wait_for_timeout(900)
             if not cl or not await p.evaluate("!!document.getElementById('epse-phw')"): ok(app + " : bouton « ✨ Commentaires de bilan » et sa fenêtre", False, cl); continue
             await p.evaluate("document.querySelector('#epse-phw [data-go]').click()"); await p.wait_for_timeout(3500)

@@ -372,9 +372,9 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
 <header>
   <div class="top">
     <h1><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 4 9M12 12a9 9 0 0 1-8 4.5M12 12a9 9 0 0 1 8.5 3.5"/><path d="M12 12 7.5 4.5"/></svg></span><span>Volley-ball</span><small>CA4 · Évaluation</small></h1>
-    <select id="classSel" aria-label="Classe"></select>
+    <select id="classSel" aria-label="Classe" data-eps-ownclass></select>
     <button class="lockbtn" id="syncIc" onclick="showTab('eleves');syncSoon(100)" title="Sauvegarde en ligne" style="padding:7px 10px">☁️</button>
-    <button class="lockbtn" onclick="lockApp()" title="Verrouiller">🔒 Verrouiller</button>
+    <button class="lockbtn" data-eps-ownquit onclick="lockApp()" title="Verrouiller">🔒 Verrouiller</button>
     <span data-eps-bar></span>
   </div>
   <nav id="nav">
@@ -424,7 +424,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
     <div class="card">
       <h2>Sauvegarde</h2>
       <p id="syncSt" style="font-weight:600;margin:0 0 8px"></p>
-      <div class="row" style="margin-bottom:10px"><button class="btn alt" onclick="syncSoon(50)">🔄 Synchroniser maintenant</button></div>
+      <p class="muted" style="margin:0 0 10px">🔄 du bandeau : échange tout, tout de suite.</p>
       <p class="muted">Tout est enregistré automatiquement sur la tablette, et en ligne (chiffré) dès que le partage entre tablettes est réglé. Tu peux aussi garder une copie de sécurité en fichier.</p>
       <div class="row">
         <button class="btn alt" onclick="exportBackup()">⬇ Exporter la sauvegarde (.json)</button>
@@ -954,7 +954,9 @@ function critAfl(id){const c=B().criteres.find(x=>x.id===id);return c?c.afl:''}
 function ctag(id){const a=critAfl(id);return `<span class="ctag ${a==='AFL1'?'a1':a==='AFL2'?'a2':'a3'}">${esc(critName(id))}</span>`}
 function renderSeq(){try{pullFiches()}catch(e){}
   const el=document.getElementById('t-seq'),tabs=[['lec','📋 Leçons'],['ech','🔥 Échauffement'],['afl','🎯 AFL & évaluation'],['idees','💡 Idées']];
-  el.innerHTML=`<div class="subtabs">${tabs.map(([k,n])=>`<button class="${SEQT===k?'on':''}" onclick="SEQT='${k}';SEQEDIT=null;renderSeq()">${n}</button>`).join('')}</div><div id="seqBody"></div>`;
+  /* espace enseignant commun : les sous-onglets sont dans la barre d'actions (segments), pas ici */
+  const inShell=!!(window.EPSTV&&document.documentElement.classList.contains('epst-on'));
+  el.innerHTML=(inShell?'':`<div class="subtabs">${tabs.map(([k,n])=>`<button class="${SEQT===k?'on':''}" onclick="SEQT='${k}';SEQEDIT=null;renderSeq()">${n}</button>`).join('')}</div>`)+`<div id="seqBody"></div>`;
   const b=document.getElementById('seqBody');
   if(SEQT==='lec')b.innerHTML=seqLecons();else if(SEQT==='ech')b.innerHTML=seqEch();else if(SEQT==='afl')b.innerHTML=seqAfl();else b.innerHTML=seqIdees();
 }
@@ -2621,7 +2623,7 @@ window.epsListsHook={save:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}c
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 const tabNow=()=>{const b=document.querySelector('#nav button.on');return b?b.dataset.t:''};
 window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',isTeacher:()=>isUnlocked()&&!(typeof coachOn==='function'&&coachOn()),anchor:'header',main:'main',home:'seq',
- tabs:{seq:{go:()=>showTab('seq'),on:()=>tabNow()==='seq'},
+ tabs:{seq:{go:()=>showTab('seq'),on:()=>tabNow()==='seq',/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */actions:[{seg:1,ord:-1,ico:'📋',label:'Leçons',get on(){return tabNow()==='seq'&&SEQT==='lec'},go:()=>{SEQT='lec';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'},go:()=>{SEQT='ech';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'🎯',label:'AFL',get on(){return tabNow()==='seq'&&SEQT==='afl'},go:()=>{SEQT='afl';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'💡',label:'Idées',get on(){return tabNow()==='seq'&&SEQT==='idees'},go:()=>{SEQT='idees';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}}]},
   eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'🏐',label:'Évaluer en direct',go:()=>{showTab('eval');openLive()}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
   cls:{go:()=>showTab('eleves'),on:()=>['eleves','equipes'].includes(tabNow()),actions:[{ico:'👥',label:'Élèves',go:()=>showTab('eleves')},{ico:'🏐',label:'Équipes',go:()=>{DBV=false;showTab('equipes')}}]},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
@@ -2656,6 +2658,8 @@ window.EPS_APP_LECONS=function(){const q=S&&S.seq;if(!q)return[];
     but:(l.cont||[]).length?'Contenus :\n'+l.cont.map(x=>'- '+x).join('\n'):'',
     ech:'Courses temps '+(l.ech||'I')+' et routines avec ballon (schéma dans l\'appli).'}))};
 </script>
+<script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{lockApp()}catch(e){}};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const i=S.classes.findIndex(c=>c.nom===n);if(i<0)return;const s=document.getElementById('classSel');if(s){s.value=String(i);s.onchange({target:s})}};</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

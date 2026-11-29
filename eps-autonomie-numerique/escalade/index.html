@@ -503,17 +503,17 @@ function roleScr(){return `<div class="role"><h2>Escalade EPS</h2>${cls()&&seaOK
  </div></div>`}
 function render(){
  if(S.t==='evl'){S.t='set';if(window.EPSTESC)EPSTESC.go('eval');}
- if(S.T&&S.t==='home')S.t='set'; /* mode enseignant : on arrive sur la Séquence (espace enseignant commun) */
+ if(S.T&&S.t==='home')S.t=CL.length&&!S.tcl0?'tcl':'set'; /* mode enseignant : on arrive sur la Séquence (espace enseignant commun), même écran que son onglet (tablette de contrôle s'il y a des classes) : dessiné une seule fois */
  if(!S.T&&['role','pickcl'].includes(S.t)&&window.EPSG&&EPSG.open&&!document.querySelector('.epsg'))setTimeout(()=>{if(!S.T&&['role','pickcl'].includes(S.t))EPSG.open()},0);
  if(!S.T&&!seaOK()&&['set','home','gr','mr','cot','the','sit'].includes(S.t))S.t='wait';
  if(S.t=='tcl'&&!S.T)S.t='role';
- if(S.t=='tcl'){S.e=false;$('#tm').innerHTML=`<button class="b on" onclick="quitT()">Quitter mode prof</button>`;$('#nav').style.display='none';$('#m').innerHTML=tclScr();document.body.dataset.t='tcl';return}
+ if(S.t=='tcl'){S.e=false;$('#tm').innerHTML=`<button class="b on" data-eps-ownquit onclick="quitT()">Quitter mode prof</button>`;$('#nav').style.display='none';$('#m').innerHTML=tclScr();document.body.dataset.t='tcl';return}
  if(S.t=='role'||S.t=='pickcl'||S.t=='grp'||S.t=='wait'){S.e=false;$('#tm').innerHTML='';$('#nav').style.display='none';$('#m').innerHTML=S.t=='role'?roleScr():S.t=='grp'?grpScr():S.t=='wait'?waitScr():clsScr();return}
  if(!S.T){S.e=false;if(S.t=='res'||S.t=='ctl'||S.t=='cls'||S.t=='ped'||(S.t=='set'&&seaOK()))S.t='home'}
  if(S.t!='cot')S.cm='';
  if(S.t!='set'){S.le=null;S.lv=null}
  if(S.t!='mr'){S.mr='';S.ml=''}
- $('#tm').innerHTML=S.T?(['gr','res','home','set','ctl','cls','ped'].includes(S.t)?'':`<button class="b g" onclick="S.e=!S.e;render()">${S.e?'Terminer':'Modifier'}</button>`)+`<button class="b on" onclick="quitT()">Quitter mode prof</button>`:'';
+ $('#tm').innerHTML=S.T?(['gr','res','home','set','ctl','cls','ped'].includes(S.t)?'':`<button class="b g" onclick="S.e=!S.e;render()">${S.e?'Terminer':'Modifier'}</button>`)+`<button class="b on" data-eps-ownquit onclick="quitT()">Quitter mode prof</button>`:'';
  $('#nav').style.display=['home','set','ctl','cls','ped','sit'].includes(S.t)?'none':'';
  $('#nav').innerHTML=TABS.filter(([k])=>(k!='res'||S.T)&&(k!='gr'||S.T||grOK())).map(([k,n])=>`<button class="${S.t==k?'on':''}" onclick="S.t='${k}';render()">${n}</button>`).join('');
  document.body.dataset.t=S.t;document.documentElement.style.setProperty('--hh',$('header').offsetHeight+($('#nav').style.display=='none'?0:$('#nav').offsetHeight)+'px');
@@ -1437,7 +1437,7 @@ function resultats(){
  <p><b>${R.length}</b> grimpe(s) enregistrée(s).</p>
  <div class="tb"><button class="b" onclick="xl()">Exporter en Excel (.xlsx)</button><button class="b" onclick="qrs()">Générer les QR codes</button><button class="b g" onclick="cp()">Copier les données</button></div>
  <div id="qr" class="qrs"></div><p id="qi" class="mut"></p></div>
- <div class="card"><div class="ch"><h3 style="margin:0">Synchronisation entre tablettes</h3><button class="b g" onclick="syNow()">Synchroniser maintenant</button></div><p id="syS" class="mut">${syTxt()}</p><small>Classes, leçons, grimpes, cotations, contenus et code enseignant sont partagés entre toutes les tablettes qui ont la même clé secrète, dès qu'il y a internet. Les données sont chiffrées sur la tablette. Les vidéos passent par votre Google Drive.</small></div>
+ <div class="card"><div class="ch"><h3 style="margin:0">Synchronisation entre tablettes</h3></div><p id="syS" class="mut">${syTxt()}</p><small>Classes, leçons, grimpes, cotations, contenus et code enseignant sont partagés entre toutes les tablettes qui ont la même clé secrète, dès qu'il y a internet. Les données sont chiffrées sur la tablette. Les vidéos passent par votre Google Drive.</small></div>
  <div class="card"><h3 style="margin-top:0">Google Sheets</h3>
  <p class="mut">Chaque grimpe est envoyée automatiquement vers votre feuille, avec un <b>code anonyme</b> à la place du prénom. Sans réseau, les envois attendent et repartent dès que la connexion revient.</p>
  <label class="l">URL de l'application Web (Apps Script)</label><input id="shU" value="${esc(SH.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
@@ -1861,5 +1861,7 @@ window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',i
   {ico:'🤝',label:'Assurage',open:()=>{S.t='prep';S.s='ass';render();scrollTo(0,0)}},
   {ico:'🛡️',label:'Sécurité',open:()=>{S.t='sec';render();scrollTo(0,0)}}],
  teacher:()=>unlock(CL.length?'tcl':seaOK()?'home':'set')});
-</script><script src="../eps-home.js" defer></script>
+</script><script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) : sortie propre d'Escalade */window.epsTeacherExit=function(){try{quitT()}catch(e){}};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que « Classe » de la leçon du jour */window.epsSelectClass=function(n){const k=CL.find(c=>c.nom===n);if(k)tPick(k.id)};</script>
+<script src="../eps-home.js" defer></script>
 </body></html>

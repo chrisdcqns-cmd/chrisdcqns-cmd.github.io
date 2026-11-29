@@ -260,7 +260,7 @@ html.epst-on header.top #tabs{display:none!important}
 <header class="top">
   <div class="brand">
     <span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M4 9l5-1 4 2 5-3"/><path d="M13 10l-1 5 4 3 1 4"/><path d="M12 15l-4 2-2 4"/></svg></span>
-    <div><b>Danse EPS</b><small id="hdrClasse"></small></div>
+    <div><b>Danse EPS</b><small id="hdrClasse" data-eps-ownclass></small></div>
   </div>
   <nav id="tabs">
     <button data-v="eleve" class="s-auto">Je me positionne</button>
@@ -2073,7 +2073,7 @@ function majEntete() {
   hc.title = hc.onclick ? 'Changer de classe' : '';
   const b = $('#bLock');
   b.textContent = T ? (vue === 'eleve' ? '← Espace enseignant' : '👟 Mode élève') : '🔒 Enseignant';
-  b.style.display = T ? '' : 'none'; /* élèves : accès enseignant par appui long (3 s) sur le logo */
+  b.style.display = T && vue === 'eleve' ? '' : 'none'; /* élèves : accès enseignant par appui long sur le logo ; enseignant : sortie par le bouton commun « 🔓 Quitter » du bandeau (29/11/2026), #bLock ne sert plus qu'à revenir de la vue « Je me positionne » */
 }
 /* ouvert par le lien personnel d'un bilan : la page reste sur l'auto-positionnement de cet élève (même si l'adresse est modifiée) */
 const LIEN = (() => { const m = /^#eleve=(.+)$/.exec(location.hash); if (m) { try { sessionStorage.setItem('danse.lien', m[1]); } catch (e) { } return m[1]; } try { return sessionStorage.getItem('danse.lien') || ''; } catch (e) { return ''; } })();
@@ -3145,7 +3145,7 @@ function rReglages() {
   <section class="card">
     <h3>Synchronisation entre tes appareils</h3>
     <p class="envoi ${etatSynchro().ok ? 'ok' : ''}" id="rSyEtat">${esc(etatSynchro().t)}</p>
-    <div class="row wrap"><button class="btn" id="rSyGo" ${communCfg() ? '' : 'disabled'}>⟳ Synchroniser maintenant</button><span class="muted" id="rSyRes"></span></div>
+    <p class="muted">🔄 du bandeau : échange tout, tout de suite.</p>
   </section>
   <section class="card row wrap">
     <h3>Sauvegarde</h3><span class="grow"></span>
@@ -3190,7 +3190,7 @@ function rReglages() {
       S.criteres = grilleVers(k); S.grilleNom = k; save(); toast('Grille chargée'); rReglages();
     }
   };
-  $('#rSyGo').onclick = async () => {
+  if ($('#rSyGo')) $('#rSyGo').onclick = async () => {
     const b = $('#rSyGo'); b.disabled = true; $('#rSyRes').textContent = 'Synchronisation…';
     const r = await synchroniser(); b.disabled = false;
     if (vue !== 'reglages') return;
@@ -3727,6 +3727,8 @@ window.EPSTD = window.EPST ? EPST.init({ app: 'dan', nom: 'Danse', color: '#C218
     { ico: '⚔️', label: 'Battles & jeux', sub: 'un thème, 2 min pour composer', open: () => { UI.mode = 'res'; UI.jx = null; aller('jeux'); route(); if (UI.jx) { UI.jx.tab = 'battle'; rJeux(); } } }],
   teacher: async () => { if (await demanderCode()) aller('evaluation'); } });
 </script>
+<script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{verrouiller()}catch(e){}};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=S.classes.find(x=>x.nom===n);if(!c)return;if(S.classeId!==c.id){S.classeId=c.id;UI.selId=null;UI.filtreG='';UI.obsG='';save()}UI.choisi=true;route();majEntete()};</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

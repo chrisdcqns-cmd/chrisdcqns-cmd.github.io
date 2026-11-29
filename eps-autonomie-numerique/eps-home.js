@@ -2436,6 +2436,11 @@
   /* 🌙 thème sombre (28/11/2026 : la console le soir) : inversion douce des couleurs posée sur <html>, photos, vidéos et dessins remis à l'endroit ; gardé sur l'appareil (eps.nuit) */
   function nuitOn() { try { return localStorage.getItem("eps.nuit") === "1"; } catch (e) { return false; } }
   function nuitApply() { var on = nuitOn(); document.documentElement.classList.toggle("eps-nuit", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-nuitb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "🌞" : "🌙"; b.title = on ? "Revenir au thème clair" : "Thème sombre (le soir)"; }); }
+  function dispBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-dispb"; b.textContent = "🔆"; b.title = "Affichage : contraste fort (soleil), thème sombre"; b.setAttribute("aria-label", b.title);
+    b.onclick = function (e) { e.stopPropagation(); var o = overlay('<h2 style="margin:0 0 10px">🔆 Affichage</h2><div style="display:grid;gap:10px"><button class="epsd-b2" data-f style="min-height:56px;font-size:18px"></button><button class="epsd-b2" data-n style="min-height:56px;font-size:18px"></button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+      var bf = o.querySelector("[data-f]"), bn = o.querySelector("[data-n]"), lab = function () { bf.textContent = "☀ Contraste fort (soleil) : " + (fortOn() ? "activé" : "désactivé"); bn.textContent = "🌙 Thème sombre : " + (nuitOn() ? "activé" : "désactivé"); };
+      lab(); bf.onclick = function () { try { localStorage.setItem("eps.fort", fortOn() ? "0" : "1"); } catch (er) {} fortApply(); lab(); }; bn.onclick = function () { try { localStorage.setItem("eps.nuit", nuitOn() ? "0" : "1"); } catch (er) {} nuitApply(); lab(); }; };
+    return b; }
   function nuitBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-nuitb"; b.setAttribute("aria-label", "Thème sombre ou clair"); b.textContent = "🌙";
     b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem("eps.nuit", nuitOn() ? "0" : "1"); } catch (er) {} nuitApply(); }; return b; }
   try { var nst = document.createElement("style"); nst.textContent = "html.eps-nuit{filter:invert(.9) hue-rotate(180deg);background:#fff}html.eps-nuit.eps-fort{filter:invert(.92) hue-rotate(180deg) contrast(1.12) saturate(1.2)}html.eps-nuit img,html.eps-nuit video,html.eps-nuit canvas,html.eps-nuit picture,html.eps-nuit iframe,html.eps-nuit [data-eps-noinv]{filter:invert(1) hue-rotate(180deg)}"; document.head.appendChild(nst); nuitApply(); } catch (e) {}
@@ -2519,8 +2524,9 @@
   function fortBtn(extra) { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-fortb"; b.setAttribute("aria-label", "Contraste fort, pour le soleil"); b.title = "Contraste fort (soleil)"; b.textContent = "☀"; if (extra) b.style.cssText = extra;
     b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem("eps.fort", fortOn() ? "0" : "1"); } catch (er) {} fortApply(); }; return b; }
   try { var fst = document.createElement("style"); fst.textContent = "html.eps-fort{filter:contrast(1.12) saturate(1.2)}html.eps-fort body *:not(svg):not(path):not(circle):not(rect):not(line){border-color:#14171C!important}html.eps-fort button,html.eps-fort .btn,html.eps-fort .tab{font-weight:800}html.eps-fort .mut,html.eps-fort small,html.eps-fort .m{color:#3B4047!important}"; document.head.appendChild(fst); fortApply();
-    setInterval(barReg(function () { try { if (HUB) return; var sl = epsSlot(); if (sl && !sl.querySelector(".eps-fortb")) { sl.appendChild(fortBtn()); fortApply(); }
-      if (sl && !sl.querySelector(".eps-nuitb")) { sl.appendChild(nuitBtn()); nuitApply(); }
+    /* 🔆 Affichage : ☀ contraste fort et 🌙 thème sombre réunis en UN bouton du bandeau (29/11/2026, demande de l'enseignant : moins d'icônes) ;
+       un appui ouvre les deux réglages. L'écran « Choisis ta classe » garde son ☀ seul. */
+    setInterval(barReg(function () { try { if (HUB) return; var sl = epsSlot(); if (sl && !sl.querySelector(".eps-dispb")) { sl.appendChild(dispBtn()); fortApply(); nuitApply(); }
       var gh = document.querySelector(".epsg .epsg-hd"); if (gh && !gh.querySelector(".eps-fortb")) { var hm = gh.querySelector(".epsg-home"), fb = fortBtn("height:40px;min-width:44px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font-size:18px;cursor:pointer;margin-right:8px"); if (hm) gh.insertBefore(fb, hm); else gh.appendChild(fb); fortApply(); } } catch (e) {} }), 1500); } catch (e) {}
 
   /* ================= ▦ Style « emboîté et lissé » à l'intérieur des applis (28/11/2026, demande de l'enseignant : « je n'aime pas les éléments ronds »,
@@ -3153,7 +3159,8 @@
   function sigBtn() {
     var b = document.getElementById("eps-sigb"), sl = epsSlot();
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-sigb"; b.className = "epsb"; b.title = "Signal général et tablettes"; b.setAttribute("aria-label", "Signal général et tablettes connectées"); b.innerHTML = "📣";
-      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-tel>📱 Lien pour les téléphones des élèves</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-look>👀 Regardez-moi (bloquer les tablettes élèves)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-tel>📱 Lien pour les téléphones des élèves</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+        o.querySelector("[data-look]").onclick = function () { o.remove(); lookSet(true); toastHub("👀 Les tablettes affichent « Regarde ton enseignant » (8 s environ). Touche 👀 Libérer dans le bandeau pour les rendre."); };
         o.querySelector("[data-d]").onclick = function () { o.remove(); prepOpen(); };
         o.querySelector("[data-tel]").onclick = function () { o.remove(); telOpen(); };
         o.querySelector("[data-p]").onclick = function () { o.remove(); if (pollCur()) pollRes(); else pollOpen(); };
@@ -3301,8 +3308,11 @@
     try { var lk = stLd(KSG).items.look; if (lk && lk.on && lk.from === devInfo().id && lk.until <= Date.now()) { lookSet(false); return; } } catch (e) {}
     var c = lookCur(), T = callT() || HUB, el = document.getElementById("eps-look"), b = document.getElementById("eps-lookb"), sl = epsSlot();
     if (T) { if (el) el.remove(); if (!sl || HUB || !isTeacher()) { if (b) b.style.display = "none"; return; }
+      var mine = c && c.from === devInfo().id;
+      /* 👀 dans le menu 📣 (29/11/2026 : moins d'icônes) ; le bouton du bandeau n'apparaît que pendant « Regardez-moi », pour libérer d'un appui */
+      if (!mine) { if (b) b.style.display = "none"; return; }
       if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-lookb"; b.className = "epsb"; var sg = document.getElementById("eps-sigb"); sl.insertBefore(b, sg && sg.parentNode === sl ? sg : sl.firstChild); }
-      var mine = c && c.from === devInfo().id; b.style.display = ""; stT(b, mine ? "👀 Libérer" : "👀"); stTi(b, mine ? "Rendre les tablettes aux élèves" : "Regardez-moi : bloquer les tablettes élèves"); stA(b, "aria-label", b.title);
+      b.style.display = ""; stT(b, mine ? "👀 Libérer" : "👀"); stTi(b, mine ? "Rendre les tablettes aux élèves" : "Regardez-moi : bloquer les tablettes élèves"); stA(b, "aria-label", b.title);
       b.style.background = mine ? "#B4232B" : ""; b.style.color = mine ? "#fff" : ""; b.style.borderColor = mine ? "transparent" : "";
       b.onclick = function () { lookSet(!mine); toastHub(mine ? "Tablettes libérées." : "👀 Les tablettes affichent « Regarde ton enseignant » (8 s environ)."); }; return; }
     if (b) b.style.display = "none";
@@ -3451,6 +3461,43 @@
     /* 📊 seulement là où l'on configure (accueil, console), plus dans les applis d'activité (demande de l'enseignant, 29/11/2026) */
     b.style.display = isTeacher() && (HUB || appDir() === "console") ? "" : "none";
   }
+  /* 🔓 Quitter le mode enseignant : UN bouton commun, le dernier du bandeau, dans toutes les applis (29/11/2026, demande de l'enseignant :
+     avant, cinq boutons différents : « Quitter mode prof », « 🔒 Verrouiller », « 🔒 », « 👟 Mode élève », badge « Mode enseignant »).
+     Un appui : sortie propre de l'appli (window.epsTeacherExit) puis mode enseignant commun fermé (eps.teach.until = 0) et page rechargée :
+     la tablette revient à « Choisis ta classe ». Les anciens boutons portent data-eps-ownquit et sont masqués en mode enseignant.
+     Pas sur l'accueil (il a le sien), ni dans la console (« Verrouiller la console »), ni dans la vue élève. */
+  try { var oq = document.createElement("style"); oq.textContent = "html.eps-teach [data-eps-ownquit]{display:none!important}#eps-quitb{font-weight:700}"; (document.head || document.documentElement).appendChild(oq); } catch (e) {}
+  function quitBtn() {
+    var b = document.getElementById("eps-quitb"), sl = epsSlot(), on = !HUB && !window.EPS_CONSOLE && !window.EPS_VUE_ELEVE && (isTeacher() || hubTeach()); /* Basket, Step, Cross-training, OrienRun, outils : mode enseignant commun seulement */
+    if (!on) { if (b) b.style.display = "none"; return; }
+    if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-quitb"; b.className = "epsb"; b.title = "Quitter le mode enseignant (la tablette revient au mode élève)"; b.setAttribute("aria-label", "Quitter le mode enseignant");
+      b.onclick = function () { try { if (typeof window.epsTeacherExit === "function") window.epsTeacherExit(); } catch (e) {} try { localStorage.setItem("eps.teach.until", "0"); } catch (e) {} setTimeout(function () { location.reload(); }, 60); }; }
+    var t = innerWidth < 700 ? "🔓" : "🔓 Quitter"; if (b.textContent !== t) b.textContent = t;
+    if (sl && (b.parentNode !== sl || sl.lastElementChild !== b)) sl.appendChild(b);
+    if (b.style.display === "none") b.style.display = ""; }
+  /* 👥 Classe en cours : UN sélecteur commun, le premier du bandeau, en mode enseignant (29/11/2026, demande de l'enseignant : avant, liste
+     déroulante en Volley et Badminton, lien « Ma classe · n élèves ▾ » en Danse, rien ailleurs). Il montre la classe de l'appli
+     (window.epsCurrentClass) ; un appui ouvre la liste des classes de l'activité (GATE.classes) : l'appli change de classe par
+     window.epsSelectClass(nom) (Volley, Badminton, Danse), sinon on ouvre l'onglet 👥 Classe de l'espace enseignant. Anciens sélecteurs :
+     data-eps-ownclass, masqués en mode enseignant. */
+  try { var oc = document.createElement("style"); oc.textContent = "html.eps-teach [data-eps-ownclass]{display:none!important}#eps-clsb{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"; (document.head || document.documentElement).appendChild(oc); } catch (e) {}
+  function clsPick() { var G = GATE, L = []; try { L = (G && G.classes && G.classes()) || []; } catch (e) {}
+    L = L.filter(function (c) { return cmp(c.nom) !== cmp(DEMO_NOM) || window.EPS_SIM; });
+    var cur = ""; try { cur = (window.epsCurrentClass && window.epsCurrentClass() || {}).nom || ""; } catch (e) {}
+    if (!window.epsSelectClass || !L.length) { try { if (window.EPST && EPST.cur) { EPST.cur.go("cls"); return; } } catch (e) {} }
+    var o = overlay('<h2 style="margin:0 0 10px">👥 Classe</h2><div style="display:grid;gap:8px">' + L.map(function (c, i) { var on = cmp(c.nom) === cmp(cur); return '<button class="epsd-b2" data-ci="' + i + '" style="min-height:52px;font-size:17px;text-align:left;padding:0 14px' + (on ? ";outline:3px solid #14171C" : "") + '">' + (on ? "✓ " : "") + esc(c.nom) + (c.note ? ' <small style="font-weight:500;color:#6A6F78">· ' + esc(c.note) + "</small>" : "") + "</button>"; }).join("") + '</div><div class="epsd-act"><button data-x>Fermer</button>' + (window.EPST && EPST.cur ? '<button data-cl>👥 Gérer les classes</button>' : "") + "</div>");
+    Array.prototype.forEach.call(o.querySelectorAll("[data-ci]"), function (b) { b.onclick = function () { var c = L[+b.dataset.ci]; o.remove(); try { window.epsSelectClass(c.nom); } catch (e) {} setTimeout(clsBtn, 50); }; });
+    var g = o.querySelector("[data-cl]"); if (g) g.onclick = function () { o.remove(); try { EPST.cur.go("cls"); } catch (e) {} }; }
+  function clsBtn() {
+    var b = document.getElementById("eps-clsb"), sl = epsSlot(), on = !HUB && !window.EPS_CONSOLE && !window.EPS_VUE_ELEVE && (isTeacher() || hubTeach()) && !!GATE && typeof window.epsCurrentClass === "function";
+    if (!on) { if (b) b.style.display = "none"; return; }
+    if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-clsb"; b.className = "epsb"; b.title = "Classe en cours : changer de classe"; b.onclick = clsPick; }
+    var cur = null; try { cur = window.epsCurrentClass(); } catch (e) {}
+    var t = "👥 " + (cur && cur.nom ? cur.nom : "Classe") + " ▾"; if (b.textContent !== t) b.textContent = t;
+    if (sl && (b.parentNode !== sl || sl.firstElementChild !== b)) sl.insertBefore(b, sl.firstChild);
+    if (b.style.display === "none") b.style.display = ""; }
+  barReg(clsBtn); setInterval(function () { try { clsBtn(); } catch (e) {} }, 2000);
+  barReg(quitBtn); setInterval(function () { try { quitBtn(); } catch (e) {} }, 2000);
   barReg(overviewBtn); setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
   function redock() {

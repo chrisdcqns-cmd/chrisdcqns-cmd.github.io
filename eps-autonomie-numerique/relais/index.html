@@ -9,8 +9,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
 <title>Relais Vitesse – EPS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- police non bloquante (29/11/2026) : l'appli démarre sans attendre Google -->
 <style>
 
 :root{
@@ -20,9 +18,9 @@
   --r:18px; --tap:60px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{overscroll-behavior-y:contain;margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:18px}
+html,body{overscroll-behavior-y:contain;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif"Segoe UI",sans-serif;font-size:18px}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.01em}
+h1,h2,h3,.num{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif"Arial Narrow",sans-serif;letter-spacing:.01em}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .wrap{max-width:1100px;margin:0 auto;padding:20px 22px 40px}
 .view{display:none}.view.on{display:block;animation:in .2s ease}
@@ -57,7 +55,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .label{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:12px;min-height:34px}
 .label .sp{flex:1}
-.badge{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-family:"Barlow Condensed";font-size:20px;font-weight:800;flex:none}
+.badge{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:20px;font-weight:800;flex:none}
 .b1{background:var(--track)}.b2{background:var(--lane)}
 .sel{width:100%;height:68px;border-radius:14px;border:2px solid var(--line);background:#FBFAF7;font:inherit;font-size:22px;font-weight:600;padding:0 50px 0 18px;appearance:none;-webkit-appearance:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%231B1E24' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;color:var(--ink)}
@@ -76,7 +74,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 .target{margin-top:18px;border-radius:var(--r);padding:24px 26px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .target .lbl{font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:15px;opacity:.7}
-.target .val{font-family:"Barlow Condensed";font-weight:800;font-size:88px;line-height:.9}
+.target .val{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:88px;line-height:.9}
 .target .val small{font-size:30px;opacity:.7;margin-left:6px}
 .target .calc{font-size:18px;opacity:.75;margin-top:6px}
 .target.empty .val{opacity:.35}
@@ -86,7 +84,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .seg button{height:var(--tap);border-radius:14px;background:var(--soft);font-weight:700;font-size:19px;border:2px solid transparent}
 .seg button.on{background:var(--ink);color:#fff}
 .ecart{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
-.ecart button{height:64px;border-radius:12px;background:var(--soft);font-family:"Barlow Condensed";font-size:26px;font-weight:800;border:2px solid transparent}
+.ecart button{height:64px;border-radius:12px;background:var(--soft);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:26px;font-weight:800;border:2px solid transparent}
 .ecart button.neg{color:#9C2B10}.ecart button.pos{color:var(--ok)}
 .ecart button.on{background:var(--ink);color:#fff}
 .fine{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -120,12 +118,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .tbl th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;padding:10px 6px;border-bottom:2px solid var(--line);font-weight:700}
 .tbl th.l,.tbl td.l{text-align:left}
 .tbl td{padding:13px 6px;border-bottom:1px solid var(--line);text-align:center}
-.tbl td.avg{font-family:"Barlow Condensed";font-weight:800;font-size:24px}
+.tbl td.avg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:24px}
 .tbl td.a{background:var(--track-soft)}.tbl td.b{background:var(--lane-soft)}
 .tbl th.ga{color:var(--track)}.tbl th.gb{color:var(--lane)}
 .tbl .name{font-weight:700}
-.tbl tr.ghead td{background:var(--ink);color:#fff;text-align:left;font-family:"Barlow Condensed";font-size:22px;font-weight:800;padding:10px 14px;border:0}
-.tbl tr.ghead td small{font-family:"Barlow";font-size:15px;font-weight:600;opacity:.7;margin-left:8px}
+.tbl tr.ghead td{background:var(--ink);color:#fff;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:22px;font-weight:800;padding:10px 14px;border:0}
+.tbl tr.ghead td small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;font-weight:600;opacity:.7;margin-left:8px}
 .tbl tr.gsp td{border:0;padding:8px}
 .flag{display:inline-block;font-size:12px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .flag.mod{color:var(--lane);background:var(--lane-soft)}
@@ -145,7 +143,7 @@ tr.editable:active td{background:var(--soft)}
 .glist{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 .gitem{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:0 2px 0 var(--line);text-align:left;display:flex;flex-direction:column;gap:10px}
 .gitem h3{margin:0;font-size:30px;font-weight:800;display:flex;align-items:center;gap:10px}
-.gitem h3 small{font-family:"Barlow";font-size:16px;color:var(--muted);font-weight:600}
+.gitem h3 small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;color:var(--muted);font-weight:600}
 .names{display:flex;flex-wrap:wrap;gap:6px}
 .names span{background:var(--soft);border-radius:999px;padding:5px 12px;font-weight:600;font-size:16px}
 .gitem .edit{margin-top:auto;color:var(--track);font-weight:700}
@@ -175,8 +173,8 @@ tr.editable:active td{background:var(--soft)}
 .dots.err{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.pad button{height:72px;border-radius:16px;background:var(--soft);font-family:"Barlow Condensed";font-size:34px;font-weight:800}
-.pad button.fn{font-family:"Barlow";font-size:17px;font-weight:700}
+.pad button{height:72px;border-radius:16px;background:var(--soft);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:34px;font-weight:800}
+.pad button.fn{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;font-weight:700}
 
 /* Fiche élève */
 .eblk{border-radius:14px;padding:16px;margin-bottom:14px}
@@ -185,7 +183,7 @@ tr.editable:active td{background:var(--soft)}
 .egrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .ef span{display:block;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
 .stw{display:flex;align-items:stretch;background:#fff;border-radius:12px;overflow:hidden;height:60px}
-.stw input{width:100%;min-width:0;border:0;text-align:center;font-family:"Barlow Condensed";font-size:28px;font-weight:800;background:#fff;color:var(--ink)}
+.stw input{width:100%;min-width:0;border:0;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:28px;font-weight:800;background:#fff;color:var(--ink)}
 .stw input:focus{outline:2px solid var(--ink);outline-offset:-2px}
 .stw .stp{width:40px;flex:none;font-size:24px;font-weight:700;background:var(--soft)}
 .ef.moy .stw{border:2px solid var(--ink)}
@@ -235,7 +233,7 @@ tr.editable:active td{background:var(--soft)}
 .prev .tbl th{position:sticky;top:0;background:#fff}
 .hbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
 .hbar h2{margin:0;font-size:40px;font-weight:800;flex:1;line-height:1}
-.hbar h2 small{display:block;font-family:"Barlow";font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.hbar h2 small{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
 .big2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
 .bigbtn{background:var(--card);border-radius:var(--r);box-shadow:0 2px 0 var(--line);padding:24px;display:flex;align-items:center;gap:18px;text-align:left;min-height:120px}
 .bigbtn:active{transform:scale(.98)}
@@ -273,7 +271,7 @@ body:not(.teach-on) .teach{display:none!important}
 .rx{font-size:12px;font-weight:700;color:var(--muted)}.rx.ok{color:var(--ok)}
 .coach{display:inline-flex;align-items:center;gap:4px;background:#6D28D9;color:#fff;border-radius:999px;padding:3px 12px 3px 8px;font-weight:800}
 .coach b{color:#fff}
-.coach.sm{font-family:"Barlow";font-size:15px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+.coach.sm{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;padding:2px 10px;margin-left:8px;vertical-align:middle}
 .names span.coach{background:#6D28D9;color:#fff}
 .coachw:empty{display:none}
 .coachw{margin-top:12px}
@@ -306,7 +304,7 @@ body:not(.teach-on) .teach{display:none!important}
 .gdone{color:var(--ok)}
 .gline{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:15px}
 .gline span{width:120px;color:var(--muted);font-weight:600}
-.gline b{font-family:"Barlow Condensed";font-size:22px;min-width:44px;text-align:right}
+.gline b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:22px;min-width:44px;text-align:right}
 .gbar{flex:1;height:12px;border-radius:999px;background:#fff;overflow:hidden}
 .gbar i{display:block;height:100%;background:var(--lane);border-radius:999px}
 .gbar i.full{background:var(--ok)}
@@ -341,7 +339,7 @@ body:not(.teach-on) .teach{display:none!important}
 .pst{display:inline-flex;align-items:stretch;border-radius:12px;overflow:hidden;background:#fff;border:2px solid var(--line)}
 .pst button{width:34px;height:52px;font-size:22px;font-weight:800;background:var(--soft)}
 .pst button:active{background:var(--line)}
-.pst .pv{min-width:48px;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:24px;font-weight:800;padding:0 2px}
+.pst .pv{min-width:48px;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:24px;font-weight:800;padding:0 2px}
 .pst .pv small{font-size:14px;font-weight:600}
 .pst.off{opacity:.3}.pst.off button{cursor:default}
 td.pc.has .pst{border-color:var(--ink)}
@@ -351,7 +349,7 @@ td.pc.ex .pv{text-decoration:line-through;opacity:.5}
 td.pc em{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:3px;font-weight:600}
 .pw{display:block;font-size:12px;font-weight:700;color:#C26A00;margin-top:3px}
 .pex{margin-top:4px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff;border:2px solid #C26A00;color:#C26A00}
-td.pm{min-width:58px}td.pm b{display:block;font-family:"Barlow Condensed";font-size:30px;font-weight:800;line-height:1}td.pm small{font-size:12px;color:var(--muted)}
+td.pm{min-width:58px}td.pm b{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:30px;font-weight:800;line-height:1}td.pm small{font-size:12px;color:var(--muted)}
 td.pm.a b{color:var(--track)}td.pm.l b{color:var(--lane)}td.pm.none b{color:var(--line)}
 tr.rpend td.pn{background:var(--warn-soft)}
 .pact{display:flex;gap:6px;margin-top:6px}
@@ -365,7 +363,7 @@ tr.disp{opacity:.55}
 .ptile.disp{opacity:.5}
 .ptile .pl{display:flex;align-items:center;gap:8px;font-size:15px}
 .ptile .pl em{font-style:normal;font-weight:700;width:52px}.ptile .pl em.a{color:var(--track)}.ptile .pl em.l{color:var(--lane)}
-.ptile .pl strong{margin-left:auto;font-family:"Barlow Condensed";font-size:20px}
+.ptile .pl strong{margin-left:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:20px}
 .dots{display:inline-flex;gap:4px}.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted)}.dots i.f{background:var(--ink);border-color:var(--ink)}
 .egrid.g3{grid-template-columns:repeat(3,1fr)}
 .pmoy{text-transform:none;letter-spacing:0;font-size:17px;color:var(--ink)}
@@ -375,7 +373,7 @@ tr.disp{opacity:.55}
 .klist{max-height:46vh;overflow:auto;border:2px solid var(--line);border-radius:14px}
 .krow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;background:#fff}
 .krow:last-child{border-bottom:0}.krow:active{background:var(--soft)}
-.krow .kn{flex:1;font-size:17px}.krow .kv{font-family:"Barlow Condensed";font-size:20px;font-weight:700;color:var(--muted)}
+.krow .kn{flex:1;font-size:17px}.krow .kv{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:20px;font-weight:700;color:var(--muted)}
 .krow .kv em{font-style:normal;font-size:13px;font-weight:800;margin-left:6px}.krow .kv em.a{color:var(--track)}.krow .kv em.l{color:var(--lane)}
 .krow .kgo{color:var(--track);font-weight:800}
 #v-wait.on{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 60px)}
@@ -529,7 +527,7 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .llist{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .litem{background:var(--card);border-radius:var(--r);box-shadow:0 2px 0 var(--line);padding:18px 20px;text-align:left;display:flex;align-items:center;gap:16px}
 .litem .cal{width:64px;height:64px;border-radius:14px;background:var(--track-soft);color:var(--track);display:grid;place-items:center;flex:none;text-align:center;line-height:1}
-.litem .cal b{font-family:"Barlow Condensed";font-size:28px;display:block}
+.litem .cal b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:28px;display:block}
 .litem .cal small{font-size:13px;font-weight:700;text-transform:uppercase}
 .litem h4{margin:0;font-size:22px}
 .litem p{margin:2px 0 0;color:var(--muted)}
@@ -550,7 +548,7 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .zhot button.hz.on{border-color:#9C2B10;background:rgba(156,43,16,.12)}
 .zhot button.hz.on span{background:#9C2B10}
 .zpicked{margin-top:10px;font-size:19px;color:var(--muted);text-align:center;min-height:28px}
-.zpicked b{color:var(--ink);font-size:24px;font-family:"Barlow Condensed"}
+.zpicked b{color:var(--ink);font-size:24px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .zpicked b.neg{color:#9C2B10}
 .fck.sub{min-width:0;margin-bottom:10px;font-size:17px;background:#fff;border:2px solid var(--line)}
 .seg button.hz{background:#FBE3D9;color:#9C2B10}
@@ -560,8 +558,8 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .bubble{position:relative;background:var(--card);border:3px solid var(--ink);border-radius:24px;padding:22px 24px;box-shadow:0 6px 0 var(--line)}
 .bubble:before{content:"";position:absolute;top:-16px;left:60px;border:14px solid transparent;border-top:0;border-bottom:16px solid var(--ink)}
 .bubble:after{content:"";position:absolute;top:-11px;left:63px;border:11px solid transparent;border-top:0;border-bottom:12px solid var(--card)}
-.bq{font-family:"Barlow Condensed";font-size:30px;font-weight:800;line-height:1.1;margin:4px 0 12px}
-.bq small{display:block;font-family:"Barlow";font-size:16px;font-weight:600;color:var(--muted);margin-top:4px}
+.bq{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:30px;font-weight:800;line-height:1.1;margin:4px 0 12px}
+.bq small{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:600;color:var(--muted);margin-top:4px}
 .bq .bravo{color:var(--ok)}
 .byn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
 .byn button,.bwhy button{min-height:64px;border-radius:14px;background:var(--soft);font-weight:800;font-size:22px;border:3px solid transparent;padding:8px 14px}
@@ -571,23 +569,23 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .bneed{color:var(--warn);font-weight:700;font-size:18px;margin:4px 0 0}
 .blist{margin-top:14px;font-size:20px}
 .blist ul{margin:6px 0 12px;padding-left:26px}.blist li{margin:4px 0;font-weight:600}
-.bask{margin:6px 0;font-family:"Barlow Condensed";font-size:26px;font-weight:800}
+.bask{margin:6px 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:26px;font-weight:800}
 .cons{display:flex;align-items:center;gap:20px;border-radius:var(--r);padding:22px 24px;color:#fff;background:var(--warn)}
 .cons.ok{background:var(--ok)}.cons.red{background:#9C2B10}.cons.warn{background:#C26A00}
 @media (max-width:820px){.bwhy{grid-template-columns:1fr}}
 .advice.on{display:block}
 .adv-ico{font-size:64px;line-height:1;font-weight:800}
-.adv-big{font-family:"Barlow Condensed";font-size:42px;font-weight:800;line-height:1.05}
+.adv-big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:42px;font-weight:800;line-height:1.05}
 .adv-sub{font-size:19px;opacity:.9;margin-top:8px}
 .advbox{max-width:820px}
 .adv-who{color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:15px}
 .plots{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 @media (max-width:820px){.plots{grid-template-columns:repeat(5,1fr)}}
-.plots button{height:56px;border-radius:12px;background:var(--soft);font-family:"Barlow Condensed";font-size:24px;font-weight:800;border:2px solid transparent;position:relative}
+.plots button{height:56px;border-radius:12px;background:var(--soft);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:24px;font-weight:800;border:2px solid transparent;position:relative}
 .plots button.on{background:var(--ink);color:#fff}
-.plots button small{display:block;font-family:"Barlow";font-size:11px;font-weight:600;opacity:.6;margin-top:-4px}
-.pdist{margin-top:10px;text-align:right;font-family:"Barlow Condensed";font-size:30px;font-weight:800}
-.pdist small{font-family:"Barlow";font-size:15px;color:var(--muted);font-weight:600}
+.plots button small{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:600;opacity:.6;margin-top:-4px}
+.pdist{margin-top:10px;text-align:right;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:30px;font-weight:800}
+.pdist small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;color:var(--muted);font-weight:600}
 .frow{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
 .fck{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 16px 0 12px;border-radius:14px;background:var(--soft);font-weight:700;font-size:19px;text-align:left;min-width:280px}
 .fck small{display:block;font-weight:500;font-size:14px;color:var(--muted)}
@@ -739,11 +737,11 @@ body.eteach .ebar .es{display:block}
 /* ⏱ Chrono de relais (29/11/2026) */
 body.chr-off [data-chrono]{display:none!important}
 body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
-#chr{position:fixed;inset:0;z-index:2147483000;background:#2B4468;color:#EEF2F8;display:none;overflow:auto;font-family:"Barlow",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#chr{position:fixed;inset:0;z-index:2147483000;background:#2B4468;color:#EEF2F8;display:none;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
 #chr.on{display:block}
 #chr .ch-in{max-width:1200px;margin:0 auto;padding:10px 14px 24px;display:flex;flex-direction:column;gap:10px;min-height:100%}
 #chr .ch-top{display:flex;align-items:center;gap:10px;background:#6F84A6;border-radius:6px;padding:8px 10px;flex-wrap:wrap}
-#chr .ch-top h2{flex:1;margin:0;text-align:center;font:italic 800 clamp(26px,4.4vw,48px)/1 "Barlow Condensed",sans-serif;color:#1E2733;letter-spacing:.01em;min-width:200px}
+#chr .ch-top h2{flex:1;margin:0;text-align:center;font:italic 800 clamp(26px,4.4vw,48px)/1 system-ui,sans-serif;color:#1E2733;letter-spacing:.01em;min-width:200px}
 #chr .cb{height:48px;padding:0 16px;border-radius:6px;background:#2E4A73;color:#fff;font-weight:700;font-size:17px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 0 #16263D;border:0;cursor:pointer}
 #chr .cb:active{transform:translateY(2px);box-shadow:0 1px 0 #16263D}
 #chr .cb.lt{background:#F3F4F6;color:#1E2733;box-shadow:0 3px 0 #9AA3B2}
@@ -755,7 +753,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-row{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px}
 #chr .ch-box{background:#6F84A6;border-radius:6px;padding:8px 10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:74px;text-align:center}
 #chr .ch-clock{background:#3E4562;font:400 clamp(46px,7.5vw,80px)/1 ui-monospace,"Courier New",monospace;font-variant-numeric:tabular-nums;color:#fff;letter-spacing:.04em}
-#chr .ch-clock small{display:block;font:600 14px "Barlow",sans-serif;color:#C9D3E3;letter-spacing:0;margin-top:2px}
+#chr .ch-clock small{display:block;font:600 14px system-ui,sans-serif;color:#C9D3E3;letter-spacing:0;margin-top:2px}
 #chr .ch-clock.dec{color:#FFE08A}#chr .ch-clock.end{color:#FF8A70}
 #chr .ch-cmp{color:#FFC48A;font-style:italic;font-size:16px;line-height:1.3}
 #chr .ch-cmp b{font-style:normal;font-size:20px}
@@ -774,23 +772,23 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-sum>div span{display:block;font-size:13px;color:#C9D3E3;font-weight:600}
 #chr .ch-sum>div b{font-size:24px;font-variant-numeric:tabular-nums}
 #chr .ch-go{background:#6F84A6;border-radius:6px;padding:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-#chr .ch-big{flex:1;max-width:900px;min-height:84px;border-radius:8px;background:#F3F4F6;color:#1E2733;font:600 clamp(24px,3.6vw,40px)/1.1 "Barlow",sans-serif;box-shadow:0 5px 0 #14171C;border:0;cursor:pointer;padding:8px 18px}
+#chr .ch-big{flex:1;max-width:900px;min-height:84px;border-radius:8px;background:#F3F4F6;color:#1E2733;font:600 clamp(24px,3.6vw,40px)/1.1 system-ui,sans-serif;box-shadow:0 5px 0 #14171C;border:0;cursor:pointer;padding:8px 18px}
 #chr .ch-big:active{transform:translateY(3px);box-shadow:0 2px 0 #14171C}
 #chr .ch-big.wait{opacity:.7}
 #chr .ch-plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;width:100%}
-#chr .ch-plots button{min-height:64px;border-radius:6px;background:#F3F4F6;color:#1E2733;font:800 24px "Barlow Condensed",sans-serif;border:0;cursor:pointer;box-shadow:0 3px 0 #14171C}
-#chr .ch-plots button small{display:block;font:600 12px "Barlow",sans-serif;opacity:.7}
+#chr .ch-plots button{min-height:64px;border-radius:6px;background:#F3F4F6;color:#1E2733;font:800 24px system-ui,sans-serif;border:0;cursor:pointer;box-shadow:0 3px 0 #14171C}
+#chr .ch-plots button small{display:block;font:600 12px system-ui,sans-serif;opacity:.7}
 #chr .ch-plots button.tg{outline:3px solid #FFE08A}
 #chr .ch-q{width:100%;text-align:center;font-weight:700;font-size:19px;color:#1E2733}
 #chr .ch-lieu{display:flex;width:100%;max-width:900px}
-#chr .ch-lieu button{flex:1;min-height:56px;border:0;border-right:1px solid #2B4468;font:700 18px "Barlow",sans-serif;cursor:pointer;color:#1E2733}
+#chr .ch-lieu button{flex:1;min-height:56px;border:0;border-right:1px solid #2B4468;font:700 18px system-ui,sans-serif;cursor:pointer;color:#1E2733}
 #chr .ch-lieu button:first-child{border-radius:6px 0 0 6px}#chr .ch-lieu button:last-child{border-radius:0 6px 6px 0;border-right:0}
 #chr .ch-lieu button small{display:block;font-size:12px;opacity:.75}
 #chr .ch-lieu button.on{outline:4px solid #14171C;outline-offset:-4px;font-weight:900}
 #chr .ch-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
 #chr .ch-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
 #chr .ch-info>div{background:#F3F4F6;border-radius:6px;padding:8px 10px;color:#1E2733}
-#chr .ch-info h5{margin:0 0 6px;font:800 18px "Barlow",sans-serif}
+#chr .ch-info h5{margin:0 0 6px;font:800 18px system-ui,sans-serif}
 #chr .ch-info p{margin:4px 0;padding:6px 8px;border-radius:4px;font-size:15px;line-height:1.3}
 #chr .ch-diag{width:100%;max-width:900px;background:#F3F4F6;border-radius:6px;padding:8px 12px;color:#1E2733}
 #chr .ch-diag .dq{margin:8px 0 4px;font-weight:700;font-size:17px}
@@ -805,8 +803,8 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-pan{position:fixed;inset:0;background:rgba(10,16,28,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto;z-index:2}
 #chr .ch-pan.on{display:flex}
 #chr .ch-card{background:#33476A;border:2px solid #8FA3C3;border-radius:8px;max-width:900px;width:100%;padding:14px 16px;color:#EEF2F8}
-#chr .ch-card h3{margin:0 0 10px;font:700 24px "Barlow",sans-serif;text-align:center}
-#chr .ch-card h4{margin:14px 0 6px;font:700 18px "Barlow",sans-serif;color:#FFE08A}
+#chr .ch-card h3{margin:0 0 10px;font:700 24px system-ui,sans-serif;text-align:center}
+#chr .ch-card h4{margin:14px 0 6px;font:700 18px system-ui,sans-serif;color:#FFE08A}
 #chr .ch-card p{margin:6px 0;color:#D8E0EC;font-size:15px}
 #chr .ch-step{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
 #chr .ch-step label{flex:1;min-width:180px;font-weight:700;font-size:17px}
@@ -829,9 +827,9 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 @keyframes chrB{0%{opacity:0}50%{opacity:1}}
 @media (max-width:760px){#chr .ch-row{grid-template-columns:1fr}#chr .ch-row .ch-clock{order:-1}#chr .ch-top h2{order:-1;flex-basis:100%}}
 /* ⏱ Chrono aux couleurs de l'appli (demande de l'enseignant, 29/11/2026) : fond --bg, cartes blanches, barre #14171C au liseré --track, accents orange */
-#chr{background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif}
+#chr{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #chr .ch-top{background:#14171C;box-shadow:inset 0 -4px 0 var(--track);padding:8px 10px 12px}
-#chr .ch-top h2{color:#fff;font:800 clamp(28px,4.4vw,46px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;font-style:normal}#chr .ch-top h2 span{color:var(--track)}
+#chr .ch-top h2{color:#fff;font:800 clamp(28px,4.4vw,46px)/1 system-ui,sans-serif;text-transform:uppercase;font-style:normal}#chr .ch-top h2 span{color:var(--track)}
 #chr .ch-top .cb{background:transparent;border:1px solid #3A3F47;color:#D5D8DE;box-shadow:none;height:44px}
 #chr .cb{background:var(--track);color:#fff;box-shadow:0 3px 0 #9C2B10;border-radius:6px}#chr .cb:active{box-shadow:0 1px 0 #9C2B10}
 #chr .cb.lt{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:none}
@@ -841,7 +839,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-clock{background:#14171C;border-color:#14171C;color:#fff}#chr .ch-clock small{color:#A9AEB8}#chr .ch-clock.dec{color:#FFD27A}#chr .ch-clock.end{color:#FF8A70}
 #chr .ch-cmp{color:var(--muted)}#chr .ch-cmp b{color:var(--ink)!important}#chr .ch-cmp .up{color:var(--ok)!important}#chr .ch-cmp .dn{color:#9C2B10!important}
 #chr .ch-track{border:2px solid var(--ink)}
-#chr .ch-tab>div{background:var(--card);border:1px solid var(--line);color:var(--ink)}#chr .ch-tab>div.h{background:var(--soft);font-family:"Barlow Condensed",sans-serif;font-weight:700}
+#chr .ch-tab>div{background:var(--card);border:1px solid var(--line);color:var(--ink)}#chr .ch-tab>div.h{background:var(--soft);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:700}
 #chr .ch-tab>div.live{background:var(--track-soft);border-color:var(--track)}
 #chr .ch-sum>div{background:var(--ink);color:#fff}#chr .ch-sum>div span{color:#A9AEB8}
 #chr .ch-go{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
@@ -862,7 +860,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 </style>
 </head>
 <body>
-<header class="ebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><b>Relais Vitesse</b><small>CA1</small><span class="es">Mode enseignant</span><span data-eps-bar></span></header>
+<header class="ebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><b>Relais Vitesse</b><small>CA1</small><span class="es" data-eps-ownquit>Mode enseignant</span><span data-eps-bar></span></header>
 <div class="wrap">
 
 <!-- ÉTAPE 1 : CLASSES -->
@@ -983,7 +981,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
   <div class="top">
     <button class="back" data-go="lecons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2>Prise de performances · <span class="cname"></span></h2>
-    <button class="btn ghost sm teachbtn" data-teach></button>
+    <button class="btn ghost sm teachbtn" data-teach data-eps-ownquit></button>
     <button class="btn ghost sm teach" id="pf-cfg">Mode de saisie</button>
   </div>
   <div class="card" style="margin-bottom:16px">
@@ -1001,7 +999,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
   <div class="top">
     <button class="back" data-go="lecons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2><span id="b-title"></span> · <span class="cname"></span></h2>
-    <button class="btn ghost sm teachbtn" data-teach></button>
+    <button class="btn ghost sm teachbtn" data-teach data-eps-ownquit></button>
     <button class="btn ghost sm teach" id="b-zip" title="Un PDF par élève, à déposer sur Pronote">🗜️ Bilans (.zip)</button>
     <button class="btn green sm teach" id="b-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Excel</button>
   </div>
@@ -1048,7 +1046,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
     <button class="btn ghost sm" data-vid>🎥 Filmer</button>
     <button class="btn ghost sm teach" id="btnCfgHome">Éléments saisis</button>
     <button class="btn ghost sm teach" data-go="lecons">Leçons</button>
-    <button class="btn ghost sm teachbtn" data-teach></button>
+    <button class="btn ghost sm teachbtn" data-teach data-eps-ownquit></button>
     <button class="btn ghost sm teach" id="btnExportHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Excel</button>
   </div>
   <div class="card gcard"><div class="label">Ton groupe</div><div class="gpick" id="c-g"></div><div class="coachw" id="c-coach"></div></div>
@@ -1215,7 +1213,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
   <div class="top">
     <button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2>Vitesses · <span class="cname"></span></h2>
-    <button class="btn ghost sm teachbtn" data-teach></button>
+    <button class="btn ghost sm teachbtn" data-teach data-eps-ownquit></button>
     <button class="btn primary sm teach" id="btnAddEleve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter un élève</button>
   </div>
   <div class="card scroll"><table class="tbl" id="tblListe"></table></div>
@@ -1315,7 +1313,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
     <h2 style="font-size:28px">Courses de la leçon</h2>
     <span class="shstat teach" id="r-shstat" style="display:none"></span>
     <span class="legend"><i class="l2"></i>dépassé <i class="l1"></i>atteint <i class="l3"></i>0,5 à 1,5 km/h sous la cible <i class="l4"></i>2 km/h ou plus sous la cible</span>
-    <button class="btn ghost sm teachbtn" data-teach></button>
+    <button class="btn ghost sm teachbtn" data-teach data-eps-ownquit></button>
     <button class="btn green sm teach" id="btnExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Excel</button>
   </div>
   <div class="card scroll"><table class="tbl" id="tblRes"></table></div>
@@ -1435,7 +1433,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
   <div class="synbox">
     <div class="frow" style="border:0;padding:0"><button class="fck" id="s-sync"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>Synchroniser les tablettes en direct <small>leçons, groupes, élèves, courses et évaluations partagés entre toutes les tablettes qui ont la même adresse et la même clé · données chiffrées avec la clé : aucun nom lisible dans la feuille</small></button></div>
     <p class="note" id="s-systat" style="margin:6px 0 0"></p>
-    <button class="btn ghost sm mt" id="s-synow">⟳ Synchroniser maintenant</button>
+    <p class="note" style="margin:6px 0 0">🔄 du bandeau : échange tout, tout de suite.</p>
     <label class="fl" for="s-tname" style="margin-top:14px">Nom de cette tablette</label>
     <input class="txt" id="s-tname" placeholder="ex. Tablette 1" autocomplete="off">
     <div class="label" style="margin-top:14px">Tablettes vues par la synchronisation</div>
@@ -2037,7 +2035,7 @@ function openEdit(id){
   const nv=v=>typeof v==="number"&&!(v<=0)?v:null;
   ED={disp:e.ma==="DISP",best:e.best||""};
   document.querySelectorAll("#e-best button").forEach(b=>b.classList.toggle("on",b.dataset.b===ED.best));
-  $("#e-title").innerHTML=id===null?"Ajouter un élève":`Modifier l'élève <small style="font-family:Barlow;font-size:15px;color:var(--muted);font-weight:600">· code Sheets ${anonCode(CL(),e)}</small>`;
+  $("#e-title").innerHTML=id===null?"Ajouter un élève":`Modifier l'élève <small style="font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;color:var(--muted);font-weight:600">· code Sheets ${anonCode(CL(),e)}</small>`;
   $("#e-prenom").value=e.prenom;$("#e-nom").value=e.nom;
   [["a",e.ea,e.ma],["l",e.el,e.ml]].forEach(([k,arr,m])=>{
     document.querySelectorAll(`#e-${k} input.ess`).forEach((inp,i)=>inp.value=nv(arr[i])??"");
@@ -4210,7 +4208,7 @@ function syStatus(st){
 }
 $("#sydot").addEventListener("click",()=>{if(!syOk()){toast("Synchronisation non réglée sur cette tablette (Réglages → Google Sheets)");return}if(teachOn()&&CLE()&&viewNow()!=="live")go("live");toast(SY.err?"⚠ "+SY.err:Object.keys(SY.pend).length?"Envoi en cours…":"✓ Tablette synchronisée"+(SY.last?" (il y a "+Math.max(1,Math.round((Date.now()-SY.last)/1000))+" s)":""));syCycle()});
 $("#s-sync").addEventListener("click",()=>$("#s-sync").classList.toggle("on"));
-$("#s-synow").addEventListener("click",()=>{readSheets();toast("Synchronisation…");syCycle().then(()=>{syStatus();toast(SY.err?"⚠ "+SY.err:"✓ Tablette synchronisée")})});
+$("#s-synow")?.addEventListener("click",()=>{readSheets();toast("Synchronisation…");syCycle().then(()=>{syStatus();toast(SY.err?"⚠ "+SY.err:"✓ Tablette synchronisée")})});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSoon(300)});
 window.addEventListener("online",()=>syncSoon(300));
 setInterval(()=>syStatus(),15000);
@@ -4974,7 +4972,7 @@ function chTrackSVG(){const D=chD(),W=CHW,x0=46,x1=CHW-46,sx=m=>x0+(x1-x0)*m/D.t
   /* plots qui délimitent les zones : sur le bord de la piste (bande du haut), pour ne pas être cachés par les coureurs (demande du 29/11/2026) */
   const ck=(x,c)=>`<g transform="translate(${x} 0) scale(.78) translate(${-x} 0)">${chCone(x,c,60)}</g><line x1="${x}" y1="62" x2="${x}" y2="${62+230}" stroke="#fff" stroke-width="2" opacity=".35"/>`;
   const bord=`<rect width="${W}" height="62" fill="#5E7F4E"/><rect y="56" width="${W}" height="6" fill="#D9D2C3"/>`+ck(sx(0),"y")+ck(sx(D.z1),"b")+ck(sx(D.ze),"b")+(D.dec?"":ck(sx(D.tot),"y"));
-  return `<svg viewBox="0 0 ${W} 292" xmlns="http://www.w3.org/2000/svg" font-family="Barlow,system-ui,sans-serif">${bord}<g transform="translate(0 62)">${g}</g></svg>`}
+  return `<svg viewBox="0 0 ${W} 292" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">${bord}<g transform="translate(0 62)">${g}</g></svg>`}
 /* position des coureurs (estimation visuelle d'après la vitesse cible ; les temps, eux, viennent des appuis) */
 function chPos(el){const D=chD(),c=chCible(),v=((c&&c.v)||22)/3.6,zOn=chOn("zones"),end=D.dec?(CH.plot!=null?chPlotM(CH.plot):D.T*v):D.tot;
   let A=0,B=D.z1,bat="A",mvA=false,mvB=false,fadeA=false;
@@ -5248,6 +5246,8 @@ window.EPS_RELAIS_TRAME=function(){const J=a=>(a||[]).filter(Boolean).join('\n')
 try{(window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:'rel-type',seq:'Relais-vitesse · séquence type',nom:'Relais-vitesse · séquence type de '+SQ_PROG.length+' leçons (situations de la bibliothèque)',lecons:EPS_RELAIS_TRAME()})}catch(e){}
 </script>
 <script>window.epsAppHome=function(){try{if(!teachOn()){WAIT_CL=null;WAIT_PICK=false;showWait();return}go("home")}catch(e){location.href=location.pathname}};</script>
+<script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{UNLOCK_UNTIL=0;hubOn(false)}catch(e){}};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que la liste des classes */window.epsSelectClass=function(n){const c=DATA.classes.find(x=>x.name===n||x.nom===n);if(!c)return;DATA.cur=c.id;DATA.lecon=null;persist();const v=document.querySelector('.view.on');go(v&&v.id&&v.id!=='v-classes'?v.id.replace(/^v-/,''):'lecons')};</script>
 <script src="../eps-home.js" defer></script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});</script>
 </body>

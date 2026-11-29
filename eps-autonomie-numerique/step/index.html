@@ -677,7 +677,7 @@ window.EPSTST = window.EPST ? EPST.init({app:"step", nom:"Step", color:COL, isTe
   select:id=>{ S.classe=id; SS.set("classe",id); S.groupe=null; SS.del("groupe"); S.choix=[]; aller("groupe"); },
   resources:[{ico:"👣",label:"Les pas",sub:"fiches temps par temps",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("pas"); }},
              {ico:"🎵",label:"Métronome",sub:"tempo réglable",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("metro"); }}]});
-rendre();
+/* 🧹 déjà dessiné par l'espace enseignant commun (onglet de départ) : pas une seconde fois (29/11/2026) */ if(!(document.getElementById("vue")&&document.getElementById("vue").children.length)) rendre();
 </script>
 <script>
 /* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */

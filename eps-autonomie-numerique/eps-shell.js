@@ -31,6 +31,7 @@
       ".epst-nav button span{margin-right:6px}",
       ".epst-acts{display:none;gap:8px;flex-wrap:wrap;max-width:1100px;margin:10px auto 0;padding:0 18px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
       /* barre d'outils : un seul bloc blanc, icône au-dessus du libellé, séparateurs fins ; le reste dans « ⋯ Plus » */
+      "html.epst-on #t-seq>.subtabs{display:none!important}"+/* Volley, Badminton : sous-onglets de Séquence passés dans la barre (29/11/2026) */
       "html.epst-on.epst-acts-on .epst-acts{display:block}html.epst-pan .epst-acts{margin-bottom:-4px}",
       ".epst-tb{display:flex;align-items:stretch;background:#fff;border:1px solid #E6E1D6;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow-x:auto;scrollbar-width:none}.epst-tb::-webkit-scrollbar{display:none}",
       ".epst-tb>button{flex:1 1 0;min-width:92px;max-width:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-right:1px solid #EFEBE3;background:transparent;color:#14171C;font:700 12.5px/1.2 system-ui,sans-serif;padding:9px 8px 8px;cursor:pointer;text-align:center;position:relative}",
@@ -321,7 +322,7 @@
     function lastTab() { try { var o = JSON.parse(localStorage.getItem(RK) || "null"), mn = window.EPSP ? EPSP.p({ id: "reprise_min", sec: "Espace enseignant", label: "Reprise : rouvrir le dernier onglet utilisé depuis moins de … minutes (0 = toujours Séquence)", type: "number", def: 45 }) : 45;
       if (o && o.id && mn > 0 && Date.now() - o.at < mn * 6e4 && nav.querySelector('button[data-t="' + o.id + '"]')) return o.id; } catch (e) {} return ""; }
     setInterval(function () { if (M.cur && document.visibilityState === "visible") lastSave(M.cur); }, 60000);
-    function go(id) {
+    function go(id, first) {
       undock(true); lastSave(id);
       if (id === "suivi") { /* l'écran de suivi de l'appli, ou le pilotage commun posé par-dessus */
         closeVue(); closePanel(); if (M.cur && M.cur !== "suivi" && M.cur !== "vue") M.back = M.cur; var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
@@ -343,7 +344,9 @@
       }
       if (id === "ccf") { var cp = panel(window.EPSLC ? "" : '<p class="mut">Chargement…</p>'); if (!window.EPSLC) { setTimeout(function () { if (M.cur === "ccf") go("ccf"); }, 1200); return; } try { EPSLC.ccfPanel(cp); } catch (e) { console.warn(e); } return; }
       if (t && t.panel) { var el = panel(""); try { t.panel(el); } catch (e) { console.warn(e); } return; }
-      closePanel(); if (t && t.go) try { t.go(); } catch (e) { console.warn(e); }
+      /* 🧹 arrivée (29/11/2026) : si l'appli montre déjà l'écran de cet onglet, on ne le redemande pas (avant : le même écran dessiné deux fois de suite) */
+      var deja = false; if (first && t && typeof t.on === "function") try { deja = !!t.on(); } catch (e) {}
+      closePanel(); if (t && t.go && !deja) try { t.go(); } catch (e) { console.warn(e); }
     }
     nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
     var was = null;
@@ -351,7 +354,7 @@
       place();
       var on = false; try { on = !!C.isTeacher(); } catch (e) {}
       document.documentElement.classList.toggle("epst-on", on);
-      if (on && !was) { if (!M.cur) go(lastTab() || C.home || "seq"); }
+      if (on && !was) { if (!M.cur) go(lastTab() || C.home || "seq", true); }
       if (!on && was) { closePanel(); closeVue(); M.cur = null; }
       was = on;
       if (on && !barHidden) setHidden(false); else if (!on && barHidden) { barHidden = false; var sb = stickyBar(); if (sb) sb.style.top = ""; }
@@ -427,6 +430,7 @@
     setInterval(tick, 700);
     /* 🎬 module des leçons arrivé (eps-lecons.js) : barre d'actions de l'onglet ouvert complétée aussitôt, pas 0,7 s plus tard (29/11/2026, superpositions au lancement) */
     addEventListener("epslc-ready", function () { try { if (M.cur) mark(M.cur); } catch (e) {} });
+    window.EPST.cur = M; /* espace enseignant de la page (sélecteur de classe commun d'eps-home.js : « 👥 Classe » → onglet Classe) */
     return M;
   }
   /* Vue élève seule (appli qui garde sa propre organisation, ex. OrienRun) */

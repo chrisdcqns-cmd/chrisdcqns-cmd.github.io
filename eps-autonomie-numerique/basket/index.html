@@ -766,6 +766,7 @@ if(S.classe==="-"){ S.classe=""; SS.del("classe"); }
 if(estProf()) S.vue="prof"; else if(aClasse()&&S.eq) S.vue=S.mid&&stGet(S.mid)&&stGet(S.mid).st!==1?"match":"home"; else if(aClasse()) S.vue="eq";
 rendre();
 </script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=classesBK().find(x=>x.nom===n);if(!c)return;S.classe=c.id;SS.set('classe',S.classe);S.pick='';try{localStorage.setItem('eps.eval.cls.bk',n)}catch(e){}refaire()};</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

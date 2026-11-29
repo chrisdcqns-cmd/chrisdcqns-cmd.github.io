@@ -67,6 +67,10 @@ window.EPS_GUIDE = (function () {
       ["strip", [["📅 Séquence", "préparer et conduire"], ["👁 Vue élève", "classe fictive DÉMO"], ["📚 Bibliothèque", "documents, banque"], ["📋 Évaluer", "leçons, finale, bilan"], ["📜 CCF", "notes, protocole"], ["👥 Classe", "élèves, groupes"], ["📤 Bilan et export", "PDF, Pronote, en ligne"], ["⚙ Réglages", "tout est paramétrable"]]],
       ["img", "espace-prof.jpg", "Sous les onglets, la barre d'outils. « ⋯ Plus » contient le reste ; ☆ épingle une action."]
     ] },
+    { t: "Le bandeau, le même partout", b: [
+      ["strip", [["👥 Classe", "la classe en cours, un appui pour changer"], ["📣", "signal, 👀 Regardez-moi, tablettes"], ["🔍", "chercher un élève, une leçon"], ["🔄", "tout mettre à jour"], ["🔆", "contraste, thème sombre"], ["🔓 Quitter", "retour au mode élève"]]],
+      ["p", "Dans 📅 Séquence, tu peux aussi ranger une leçon dans une autre séquence en la glissant par sa poignée ⠿."]
+    ] },
     { t: "Les classes, une seule fois pour tout", b: [
       ["flow", [["J'importe", "Excel ou CSV, depuis l'accueil ou une appli"], ["Visible partout", "toutes les applis, toutes les tablettes"], ["Activités de la classe", "d'après l'emploi du temps, ou cochées à la main"], ["Pour essayer", "la classe « DÉMO (fictive) »"]]]
     ] },
@@ -104,7 +108,7 @@ window.EPS_GUIDE = (function () {
   G.c.gen = [
     { t: "Accueil", b: [
       ["steps", ["Ouvre l'appli : l'accueil présente une tuile par activité, puis les « Outils pour tous » (planche tactique, boîte à outils, quiz, carnet quand il est ouvert).", "Passe en mode enseignant : 3 appuis rapides sur le logo (ou un appui de 2 s), puis ton code à 4 chiffres, validé tout seul.", "Les « Outils enseignant » apparaissent : emploi du temps, console, attestation, espace élève, référentiel, guide, appel AS.", "⚙ Réglages : nom de l'établissement, de l'enseignant, année scolaire. Ils figurent dans l'en-tête de tous les bilans.", "Le bandeau « ▶ Leçon en cours » ramène à la leçon lancée depuis moins de 4 h."]],
-      ["cols", [["Réglages", ["Code enseignant : 4 chiffres, le même partout", "☀ Contraste fort, par tablette (plein soleil)", "Classe de démonstration « DÉMO (fictive) »", "🧪 Simulation : essayer sans rien envoyer"]], ["Cas particuliers", ["Les élèves n'ont aucun bouton enseignant ni bouton 🔄", "Côté élève, le retour arrière du navigateur est bloqué", "📊 Vue d'ensemble et 🔍 recherche d'élève : mode enseignant seulement"]]]]
+      ["cols", [["Réglages", ["Code enseignant : 4 chiffres, le même partout", "🔆 Affichage : contraste fort (plein soleil) ou thème sombre, par tablette", "Classe de démonstration « DÉMO (fictive) »", "🧪 Simulation : essayer sans rien envoyer"]], ["Cas particuliers", ["Les élèves n'ont aucun bouton enseignant ni bouton 🔄", "Côté élève, le retour arrière du navigateur est bloqué", "📊 Vue d'ensemble et 🔍 recherche d'élève : mode enseignant seulement"]]]]
     ] },
     { t: "Classes", b: [
       ["steps", ["⚙ Réglages → Listes d'élèves : importe un fichier Excel ou CSV, ou colle les noms.", "La classe apparaît aussitôt dans toutes les applis et, avec le partage, sur toutes les tablettes.", "Coche les activités de la classe ; avec l'emploi du temps renseigné, elles sont déduites toutes seules (un choix à la main reste prioritaire).", "Bouton Voie : générale ou professionnelle. TGT, 2GT, 1GT sont en voie générale, les autres en voie professionnelle ; ton choix l'emporte.", "Renommer, corriger un élève, regrouper deux classes en un groupe d'EPS : même écran."]],
@@ -175,7 +179,7 @@ window.EPS_GUIDE = (function () {
         ["⚠ sur la pastille", "Clé refusée ou script ancien", "Réglages → Partage : refaire « Régler une autre tablette » ; recoller le script si l'appli le demande"],
         ["Une classe absente dans une appli", "Activité non cochée pour cette classe", "Réglages → Listes d'élèves → activités de la classe"],
         ["Une tablette n'affiche pas la leçon", "Autre classe choisie, ou pas de réseau", "⌂ Accueil → choisir la bonne classe ; la leçon s'ouvre au retour du réseau"],
-        ["Écran peu lisible au soleil", "", "☀ Contraste fort, dans le bandeau ou sur « Choisis ta classe »"],
+        ["Écran peu lisible au soleil", "", "🔆 Affichage → ☀ Contraste fort dans le bandeau, ou ☀ sur « Choisis ta classe »"],
         ["Lettres « Ã© » dans un texte", "Script commun ancien", "Recoller le script commun"],
         ["Ancienne version sur une tablette", "Restée longtemps ouverte", "🔄 en mode enseignant ; sinon elle se met à jour seule au retour de veille"]
       ]]

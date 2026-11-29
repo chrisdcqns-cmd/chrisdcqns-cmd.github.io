@@ -528,10 +528,10 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
   <div class="top">
     <h1><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="17.5" r="3"/><path d="M8.6 15.4 18 3l3 3-12.4 9.4"/><path d="M12 10.5 15 13M14.5 7.5 18 10"/></svg></span><span>Badminton</span><small>CA4</small></h1>
     <div class="voie" id="voieSw" hidden style="display:none"><button data-v="gt" onclick="setVoie('gt')"><span class="hn">Lycée </span>général</button><button data-v="pro" onclick="setVoie('pro')"><span class="hn">Lycée </span>pro</button></div>
-    <select id="classSel" aria-label="Classe"></select>
+    <select id="classSel" aria-label="Classe" data-eps-ownclass></select>
     <button class="lockbtn" id="syncIc" onclick="showTab('eleves');syncSoon(100)" title="Sauvegarde en ligne" style="padding:7px 10px">☁️</button>
     <button class="lockbtn" onclick="toTerrain()" title="Passer cette tablette en tablette de terrain (élèves)">🏸<span class="hn"> Terrain</span></button>
-    <button class="lockbtn" onclick="lockApp()" title="Verrouiller">🔒</button>
+    <button class="lockbtn" data-eps-ownquit onclick="lockApp()" title="Verrouiller">🔒</button>
     <span data-eps-bar></span>
   </div>
   <nav id="nav">
@@ -561,7 +561,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
       <div class="elist" id="elist"></div></div>
     <div class="card"><h2>Sauvegarde</h2>
       <p id="syncSt" style="font-weight:600;margin:0 0 8px"></p>
-      <div class="row" style="margin-bottom:10px"><button class="btn alt" onclick="syncSoon(50)">🔄 Synchroniser maintenant</button></div>
+      <p class="muted" style="margin:0 0 10px">🔄 du bandeau : échange tout, tout de suite.</p>
       <p class="muted">Tout est enregistré sur la tablette, et en ligne (chiffré) dès que le partage entre tablettes est réglé sur la page d'accueil : notes, matchs saisis sur les tablettes de terrain, leçons, situations de scoring et fiches techniques.</p>
       <div class="row"><button class="btn alt" onclick="exportBackup()">⬇ Exporter la sauvegarde (.json)</button>
         <label class="btn alt">⬆ Importer une sauvegarde<input type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)"></label></div></div>
@@ -2434,8 +2434,9 @@ function aflCls(a){return a==='AFL1'||a==='AFLP1'||a==='AFLP2'?'a1':a==='AFL2'||
 function ctag(id){const a=critAfl(id);return `<span class="ctag ${aflCls(a)}">${esc(critName(id))}</span>`}
 function renderSeq(){try{pullFiches()}catch(e){}
   const el=document.getElementById('t-seq'),tabs=[['lec','📋 Leçons'],['ech','🔥 Échauffement'],['tech','📚 Contenus techniques'],['afl','🎯 AFL & évaluation'],['idees','💡 Idées']];
-  el.innerHTML=`<div class="subtabs">${tabs.map(([k,n])=>`<button class="${SEQT===k?'on':''}" onclick="SEQT='${k}';SEQEDIT=null;TECHED=null;renderSeq()">${n}</button>`).join('')}</div>
-   <div id="seqBody"></div>`;
+  /* espace enseignant commun : les sous-onglets sont dans la barre d'actions (segments), pas ici */
+  const inShell=!!(window.EPSTB&&document.documentElement.classList.contains('epst-on'));
+  el.innerHTML=(inShell?'':`<div class="subtabs">${tabs.map(([k,n])=>`<button class="${SEQT===k?'on':''}" onclick="SEQT='${k}';SEQEDIT=null;TECHED=null;renderSeq()">${n}</button>`).join('')}</div>`)+`<div id="seqBody"></div>`;
   const b=document.getElementById('seqBody');
   b.innerHTML=SEQT==='lec'?seqLecons():SEQT==='ech'?seqEch():SEQT==='tech'?techHtml(true):SEQT==='afl'?seqAfl():seqIdees();
 }
@@ -3343,7 +3344,7 @@ window.epsListsHook={save:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}c
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 const tabNow=()=>{const b=document.querySelector('#nav button.on');return b?b.dataset.t:''};
 window.EPSTB=window.EPST?EPST.init({app:'bad',nom:'Badminton',color:'#0B7A75',isTeacher:()=>isUnlocked(),anchor:'header',main:'main',home:'seq',
- tabs:{seq:{go:()=>showTab('seq'),on:()=>['seq','match','terrain'].includes(tabNow()),actions:[{ico:'📊',label:'Matchs & stats',go:()=>showTab('match')},{ico:'🏸',label:'Terrain & scoring',go:()=>showTab('terrain')}]},
+ tabs:{seq:{go:()=>showTab('seq'),on:()=>['seq','match','terrain'].includes(tabNow()),actions:[/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */{seg:1,ord:-1,ico:'📋',label:'Leçons',get on(){return tabNow()==='seq'&&SEQT==='lec'},go:()=>{SEQT='lec';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'},go:()=>{SEQT='ech';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'📚',label:'Technique',get on(){return tabNow()==='seq'&&SEQT==='tech'},go:()=>{SEQT='tech';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'🎯',label:'AFL',get on(){return tabNow()==='seq'&&SEQT==='afl'},go:()=>{SEQT='afl';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'💡',label:'Idées',get on(){return tabNow()==='seq'&&SEQT==='idees'},go:()=>{SEQT='idees';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{ico:'📊',label:'Matchs & stats',go:()=>showTab('match')},{ico:'🏸',label:'Terrain & scoring',go:()=>showTab('terrain')}]},
   eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'⚡',label:'Leçon question par question',sub:'Une question à la fois, un degré par réponse, puis l\'élève suivant',go:()=>{const L=SEQ().lecons;if(!L.length){alert('Aucune leçon dans la séquence.');return}showTab('eval');lqStart(lessonNow()||L[0].n)}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
   cls:{go:()=>showTab('eleves'),on:()=>tabNow()==='eleves'},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
@@ -3386,6 +3387,8 @@ window.epsCarnetApp=function(cls,nom){ try{ const c=(S.classes||[]).find(x=>x.no
 window.epsTechOwn=true; /* Badminton a déjà son écran « Fiches techniques » côté élève : pas de ressource commune en double */
 window.epsTech=function(){ try{ return (S.tech||[]).map(function(f){ return {t:f.nom, but:f.but||"", faire:f.cr||[], err:f.err||[], astuce:f.astuce||"", img:f.img||"", video:f.video||"", grp:f.cat||"Fiches techniques"}; }); }catch(e){ return []; } };
 </script>
+<script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{lockApp()}catch(e){}};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const i=S.classes.findIndex(c=>c.nom===n);if(i<0)return;const s=document.getElementById('classSel');if(s){if(![...s.options].some(o=>o.value===String(i))){S.cur=i;const c=C();if(c&&c.voie&&c.voie!==S.voie){S.voie=c.voie;fixState()}save();refresh();return}s.value=String(i);s.onchange({target:s})}};</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

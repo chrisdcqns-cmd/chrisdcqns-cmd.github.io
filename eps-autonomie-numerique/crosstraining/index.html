@@ -2145,7 +2145,7 @@ window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"
   resources:[{ico:"🏋️",label:"Bibliothèque d'exercices",sub:"vidéos et niveaux",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("biblio"); }},
              {ico:"🤸",label:"Échauffement et retour au calme",sub:"formes guidées, étirements, lexique",open:()=>{ S.classe="-"; SS.set("classe","-"); S.hub="echauf"; aller("etir"); }}]});
 if(!estProf() && aClasse() && !S.groupe) S.onglet="groupe";
-completerFiches(); indexerDrive(); majPresents().then(rendre); rendre(); synchroniser(true);
+completerFiches(); indexerDrive(); majPresents().then(rendre); /* 🧹 déjà dessiné par l'espace enseignant commun (onglet de départ) : pas une seconde fois (29/11/2026) */ if(!(document.getElementById("vue")&&document.getElementById("vue").children.length)) rendre(); synchroniser(true);
 
 </script>
 <script>
