@@ -188,16 +188,20 @@
       var crit = critsOf(G); if (!crit.length) return;
       if (!seenG[gv]) { seenG[gv] = 1; var gid = "gr|" + A.app + "|" + gv, og = one(gid), ng = { app: A.app, nom: String(A.nom || A.app), ca: caOf(A.ca), color: String(A.color || ""), gv: gv, crit: crit };
         if (!og || !same({ app: og.app, nom: og.nom, ca: og.ca, color: og.color, gv: og.gv, crit: og.crit }, ng)) { ng.id = gid; ng.k = "gr"; put(ng); n++; } }
-      var el = {}, nb = 0;
+      var el = {}, nb = 0, stO = {};
       c.eleves.forEach(function (E) { var nm, full; try { nm = A.name(E) || {}; } catch (e) { return; } full = ((nm.prenom || "") + " " + (nm.nom || "")).trim(); if (!full) return;
         var p = {}, a = {}, any = false, ap = null; try { ap = A.getAp ? A.getAp(E) : null; } catch (e) {}
+        /* absent / dispensé à l'évaluation (29/11/2026, demande de l'enseignant : la case du carnet de notes ne doit plus rester blanche) */
+        var st = ""; try { st = A.absent ? String(A.absent(E) || "") : ""; } catch (e) {} st = st ? (/disp/i.test(st) ? "disp" : "abs") : "";
         (G.criteres || []).forEach(function (cr) { if (!cr || cr.id == null) return; var v = null; try { v = pair(A.prof(cr, E)); } catch (e) {} if (v) { p[cr.id] = v; any = true; }
           var z = ap && ap.ev ? pair(ap.ev[cr.id]) : null; if (z) { a[cr.id] = z; any = true; } });
         /* note de l'enseignant (M.prop : barème, répartition CCF) et niveau par AFL, pour l'appréciation de bulletin (27/11/2026) */
-        if (any) { var o = { n: full, p: p, a: a }; if (Object.keys(p).length && x.M && typeof x.M.prop === "function") { try { var pr = x.M.prop(E, c.nom);
+        if (!any && st) stO[nk(full)] = { n: full, p: {}, a: {}, st: st };
+        if (any) { var o = { n: full, p: p, a: a }; if (st) o.st = st; if (Object.keys(p).length && x.M && typeof x.M.prop === "function") { try { var pr = x.M.prop(E, c.nom);
             if (pr && pr.note != null && isFinite(+pr.note) && (pr.src === "eval" || pr.src === "mixte")) { o.nt = r2(+pr.note); o.af = arr(pr.afl).filter(function (z) { return z && z.deg != null && isFinite(+z.m); }).map(function (z) { return [String(z.code), r2(+z.m)]; }); } } catch (e) {} }
           el[nk(full)] = o; nb++; } });
       if (!nb) return;                                                   /* rien d'évalué : on garde l'ancien relevé tel quel */
+      Object.keys(stO).forEach(function (k) { if (!el[k]) el[k] = stO[k]; });
       var id = "sn|" + an + "|" + A.app + "|" + ck(c.nom), old = one(id);
       if (old && same(old.crit, crit) && same(old.el, el)) return;
       var it = { id: id, k: "sn", an: an, app: A.app, nom: String(A.nom || A.app), ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: (old && old.d0) || today(), d: today(), crit: crit, el: el };
@@ -281,7 +285,7 @@
 
   /* ---------- lecture pour le suivi ---------- */
   function grids() { return all("gr").filter(function (g) { return g.app && Array.isArray(g.crit); }).sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom), "fr") || String(a.gv).localeCompare(String(b.gv)); }); }
-  function snaps(f) { f = f || {}; return all("sn").filter(function (s) { return s && s.app && Array.isArray(s.crit) && s.el && typeof s.el === "object" && (!f.an || s.an === f.an) && (!f.cls || ck(s.cls) === ck(f.cls)) && (!f.key || s.el[f.key]); })
+  function snaps(f) { f = f || {}; return all("sn").filter(function (s) { return s && s.app && Array.isArray(s.crit) && s.el && typeof s.el === "object" && (!f.an || s.an === f.an) && (!f.cls || ck(s.cls) === ck(f.cls)) && (!f.key || (s.el[f.key] && !(s.el[f.key].st && !Object.keys(obj(s.el[f.key].p)).length))); })
     .sort(function (a, b) { return String(a.d0).localeCompare(String(b.d0)) || String(a.nom).localeCompare(String(b.nom), "fr"); }); }
   function annees() { var L = [annee()]; all("sn").forEach(function (s) { if (s.an && L.indexOf(s.an) < 0) L.push(s.an); }); return L.sort().reverse(); }
   function val(pr) { return Array.isArray(pr) && pr.length === 2 && !isNaN(+pr[0]) && !isNaN(+pr[1]) ? +pr[0] + +pr[1] : null; }   /* 0 → 4 */

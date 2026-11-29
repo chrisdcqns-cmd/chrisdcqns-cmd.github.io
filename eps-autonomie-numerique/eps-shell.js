@@ -183,7 +183,7 @@
     function evBilOn() { var t = (C.tabs || {}).eval || {}, tb = (C.tabs || {}).bil; try { if (t.bilan && typeof t.bilan.on === "function") return !!t.bilan.on(); if (!t.bilan && !evInst() && tb && typeof tb.on === "function") return !!tb.on(); } catch (e) {} return null; }
     function evGo(k) { var t = (C.tabs || {}).eval || {}, el; M.ev = k; try { sessionStorage.setItem(EVK, k); } catch (e) {} closeVue(); M.prev = "eval"; M.evt = Date.now();
       if (k === "jour") { var ok = !!(window.EPSLC && EPSLC.evalJour); el = panel(ok ? "" : '<p class="mut">Chargement…</p>'); mark("eval");
-        if (!ok) { setTimeout(function () { if (M.cur === "eval" && M.ev === "jour") evGo("jour"); }, 1200); return; } try { EPSLC.evalJour(el, { cls: evCls() }); } catch (e) { console.warn(e); } return; }
+        if (!ok) { setTimeout(function () { if (M.cur === "eval" && M.ev === "jour") evGo("jour"); }, 1200); return; } try { EPSLC.evalJour(el, { cls: evCls(), day: M.evDay || "" }); } catch (e) { console.warn(e); } return; }
       if (k === "bil") { var b = t.bilan, I = evInst(), tb = (C.tabs || {}).bil;
         try { if (b && b.panel) { el = panel(""); b.panel(el); } else if (b && b.go) { closePanel(); b.go(); }
           else if (I && tb && tb.panel) { el = panel(""); tb.panel(el); resArrange(el); }
@@ -401,6 +401,21 @@
       if (t && window.EPSP && EPSP.defs.length && document.body) { var q = ""; try { q = pm[1] ? decodeURIComponent(pm[1]) : ""; } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} try { go("reg"); params(q); } catch (e) { console.warn(e); }
         /* des réglages sont déclarés un peu après l'ouverture (eps-lecons.js chargé ensuite) : on rafraîchit tant que la recherche n'a pas été modifiée */
         var n0 = EPSP.defs.length, k0 = 0, iv = setInterval(function () { k0++; var e0 = document.querySelector("[data-pq]"); if (k0 > 28 || !e0 || e0.value !== q) { clearInterval(iv); return; } if (EPSP.defs.length !== n0) { n0 = EPSP.defs.length; try { params(q); } catch (e) {} } }, 250); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 250); })(0); })();
+    /* lien direct depuis le carnet de notes (29/11/2026, demande de l'enseignant : « double-clic sur une évaluation = être envoyé dessus ») :
+       <appli>/?ouvrir=eval&ev=fin|jour|mod&cls=<classe>[&day=aaaa-mm-jj] ouvre 📋 Évaluer sur cette évaluation, pour cette classe
+       (Leçons du jour : la date dépliée et amenée à l'écran ; 🧪 modalités : la fenêtre des modalités de la classe). */
+    (function () { var qs = location.search; if (!/[?&]ouvrir=eval\b/.test(qs)) return; var g = function (k) { var m = qs.match(new RegExp("[?&]" + k + "=([^&]*)")); try { return m ? decodeURIComponent(m[1]) : ""; } catch (e) { return ""; } };
+      var ev = g("ev"), cls = g("cls"), day = g("day");
+      (function w(n) { var t = false; try { t = !!(C.isTeacher && C.isTeacher()); } catch (e) {}
+        var pret = t && document.body && (ev !== "jour" && ev !== "mod" || (window.EPSLC && EPSLC.evalJour));
+        if (!pret) { if (n < 100) setTimeout(function () { w(n + 1); }, 250); return; }
+        try { history.replaceState(null, "", location.pathname + (/[?&]console=1/.test(qs) ? "?console=1" : "")); } catch (e) {}
+        setTimeout(function () {
+          if (ev === "mod" && window.EPSLC && EPSLC.modalites) { try { if (EVON) evGo("fin"); EPSLC.modalites({ cls: cls }); } catch (e) { console.warn(e); } return; }
+          if (!EVON) { try { go("eval"); } catch (e) {} return; }
+          /* la classe de l'évaluation, le temps d'ouvrir l'onglet (les applis lisent epsCurrentClass) */
+          var o0 = window.epsCurrentClass; if (cls) window.epsCurrentClass = function () { var r = null; try { r = o0 && o0(); } catch (e) {} return { nom: cls, eleves: r && r.nom === cls ? r.eleves : [] }; };
+          M.evDay = ev === "jour" ? day : ""; try { evGo(ev === "jour" ? "jour" : "fin"); } catch (e) { console.warn(e); } finally { if (cls) window.epsCurrentClass = o0; M.evDay = ""; } }, 400); })(0); })();
     M.go = go; M.closePanel = closePanel; M.tick = tick; M.mark = mark; M.evGo = function (k) { if (EVON) { undock(true); evGo(k === "jour" || k === "bil" ? k : "fin"); } };
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
     setInterval(tick, 700);

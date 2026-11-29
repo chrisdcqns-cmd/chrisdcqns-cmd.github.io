@@ -2817,7 +2817,9 @@
     var C = classes(); if (o.cls && C.some(function (c) { return same(c, o.cls); })) EJ.cls = o.cls; if (!EJ.cls || !C.some(function (c) { return same(c, EJ.cls); })) { var c0 = cur(); EJ.cls = (c0 && C.filter(function (c) { return same(c, c0.nom); })[0]) || C[0] || ""; }
     var cls = EJ.cls, redraw = function () { if (el.isConnected) evalJour(el, {}); };
     if (!cls) { el.innerHTML = '<h2>📅 Leçons du jour</h2><p class="mut">Aucune classe pour cette activité : importe une liste d\'élèves dans ⚙ Réglages.</p>'; return; }
-    var D = ejData(cls), DS = Object.keys(D).sort().reverse(), R = roster(cls), CR = lecCrit(), DEG = ["#fbe3e3", "#fdf0d9", "#e1f0f9", "#def1e5"], tj = today(), fait = !!(D[tj] && D[tj].le && Object.keys(D[tj].le.el || {}).length);
+    var D = ejData(cls), DS = Object.keys(D).sort().reverse(), R = roster(cls), CR = lecCrit(), go1 = o.day && D[o.day] ? o.day : "";
+    if (go1) DS.forEach(function (d) { EJ.shut[cls + "|" + d] = d !== go1; }); /* arrivée depuis le carnet de notes : cette leçon dépliée, les autres repliées */
+    var DEG = ["#fbe3e3", "#fdf0d9", "#e1f0f9", "#def1e5"], tj = today(), fait = !!(D[tj] && D[tj].le && Object.keys(D[tj].le.el || {}).length);
     var pill = function (z) { var dg = leDeg(z); return dg == null ? '<span class="lc-mut" style="margin:0">—</span>' : '<span style="display:inline-block;border-radius:8px;padding:2px 8px;font:700 12.5px system-ui;color:#fff;background:' + LEV_C[dg] + '">D' + (dg + 1) + " · " + f10(le10(z)) + "</span>"; };
     var h = '<div class="lc-row" style="margin:0 0 4px"><h2 style="flex:1;margin:0">📅 Leçons du jour</h2>' + (C.length > 1 ? '<select class="lc-sel" data-ejc aria-label="Classe" style="min-height:44px">' + C.map(function (c) { return "<option" + (same(c, cls) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" : '<b>' + esc(cls) + "</b>") +
       (fait ? "" : '<button type="button" class="lc-b p" data-ejnew>📊 Évaluer la leçon d\'aujourd\'hui</button>') + (DS.length ? '<button type="button" class="lc-b" data-ejx>📤 Exporter</button>' : "") + "</div>" +
@@ -2839,6 +2841,7 @@
       return '<div class="lc-box">' + top + (R.length ? tab : '<p class="lc-mut">Aucune liste d\'élèves pour cette classe.</p>') + "</div>"; }).join("");
     el.innerHTML = h;
     var q = function (x) { return el.querySelector(x); }, qa = function (x) { return [].slice.call(el.querySelectorAll(x)); };
+    if (go1) setTimeout(function () { var b = el.querySelector('[data-ejd="' + go1 + '"]'); if (b) { try { b.scrollIntoView({ block: "center" }); } catch (e) {} b.style.outline = "3px solid #E65100"; setTimeout(function () { b.style.outline = ""; }, 2500); } }, 60);
     if (q("[data-ejc]")) q("[data-ejc]").onchange = function () { EJ.cls = this.value; redraw(); };
     if (q("[data-ejnew]")) q("[data-ejnew]").onclick = function () { ejEdit(cls, tj, redraw); };
     if (q("[data-ejx]")) q("[data-ejx]").onclick = function () { ejExport(cls); };
