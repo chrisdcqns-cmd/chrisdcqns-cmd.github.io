@@ -220,6 +220,7 @@
       ".lc-moi{position:sticky;top:68px;z-index:2;display:flex;gap:0;flex-wrap:wrap;align-items:stretch;margin:0 0 12px;background:#F5F3EE;padding:4px 0}",
       ".lc-moi button{min-height:52px;padding:0 16px;margin:0 -1.5px 0 0;border:2px solid #14171C;border-radius:0;background:#fff;font:800 17px system-ui;color:#14171C;cursor:pointer}.lc-moi button:first-of-type{border-radius:5px 0 0 5px}.lc-moi button.last{border-radius:0 5px 5px 0}",
       ".lc-moi button.on{background:" + COL + ";border-color:" + COL + ";color:#fff;position:relative;z-index:1}.lc-moi .chg{margin-left:12px!important;border-radius:5px!important;border-style:dashed;font-size:15px}.lc-moi .lab{align-self:center;margin-right:10px;font:800 14px system-ui;color:#4A4F58}",
+      ".lc-moi .fin{border-style:solid!important;background:#1E8449!important;border-color:#1E8449!important;color:#fff!important}.lc-moi .fin.pulse{animation:lcpulse 1.2s ease-in-out 3}@keyframes lcpulse{50%{transform:scale(1.06);box-shadow:0 0 0 6px #1E844955}}",
       "@media (max-width:640px){.lc-st .hd{flex-wrap:wrap;gap:6px;padding:8px 10px}.lc-st .hd b{flex:1 1 100%;font-size:17px}.lc-st .hd button{flex:1 1 auto;height:40px;padding:0 8px;font-size:13px}.lc-pasnav{padding:8px}.lc-pasnav button{padding:0 10px;font-size:15px}.lc-moi button{padding:0 10px;font-size:15px}.lc-moi .lab{flex:1 1 100%;margin:0 0 4px}}",
       ".lc-st .bk.who.fold{display:none}.lc-sv{display:block;width:100%;font:700 14px system-ui;color:#4A4F58}.lc-sv.ok{color:#1E8449}.lc-sv.w{color:#9A6700}.lc-sv.off{color:#B3261E}.lc-sv.p{color:#6A6F78}",
       ".lc-st .lc-who{display:flex;gap:8px;flex-wrap:wrap}.lc-st .lc-who button.on{background:" + COL + ";border-color:" + COL + ";color:#fff}.lc-st .bk.who.need{border:3px solid #C0392B}.lc-st .bk.today{background:#F7FBFF}",
@@ -2469,7 +2470,7 @@
     var R = cls ? whoList(cls) : [], SL = sitList(l);
     var SVK = {}, svT = 0;
     function sv() { o.querySelectorAll(".res[data-sv]").forEach(function (r) { var ids = (r.getAttribute("data-sv") || "").split(",").filter(Boolean), z = r.querySelector(".lc-sv"), hz = svState(KS, ids, prev); if (z) z.outerHTML = hz; else r.insertAdjacentHTML("beforeend", hz); }); }
-    function noted(r) { var ids = whoAct(cls).map(function (n) { return resId(cls, today(), ekey(n)); }); r.setAttribute("data-sv", ids.join(",")); sv();
+    function noted(r) { o._noted = 1; var fb = o.querySelector("[data-fin]"); if (fb) fb.classList.add("pulse"); var ids = whoAct(cls).map(function (n) { return resId(cls, today(), ekey(n)); }); r.setAttribute("data-sv", ids.join(",")); sv();
       if (!prev) { clearTimeout(svT); svT = setTimeout(function () { try { if (window.EPSD && EPSD.syncOne) EPSD.syncOne(KS).then(sv, sv); } catch (e) {} }, 800); } }
     clearInterval(o._svIv); o._svIv = setInterval(function () { if (o.style.display === "none" || !document.body.contains(o)) return; sv();
       /* envoi en attente et réseau revenu : on relance tout de suite (au plus toutes les 8 s) au lieu d'attendre le tour général */
@@ -2481,6 +2482,13 @@
       var B = W.length > 1 ? W.map(function (n) { return '<button type="button" data-act="' + esc(n) + '" aria-pressed="' + (a === n) + '"' + (a === n ? ' class="on"' : "") + ">" + esc(court(n, W)) + "</button>"; }).join("") + '<button type="button" data-act="" class="last' + (a ? "" : " on") + '" aria-pressed="' + !a + '">👥 Ensemble</button>'
         : '<button type="button" class="on last" aria-pressed="true" data-act="' + esc(W[0]) + '">' + esc(court(W[0], W)) + "</button>";
       M.innerHTML = '<span class="lab">' + (W.length > 1 ? "Qui note ?" : "C'est moi :") + "</span>" + B + '<button type="button" class="chg" data-chg>' + (wb && wb._open ? "✓ OK" : "✎ Groupe") + "</button>";
+      /* ✓ Fini (29/11/2026, demande de l'enseignant : « la tablette n'appartient pas à un élève ») : le groupe rend la tablette ; elle revient au choix
+         des élèves (ou à l'écran de groupe de l'appli : window.epsSitDone) pour le groupe suivant */
+      M.insertAdjacentHTML("beforeend", '<button type="button" class="chg fin' + (o._noted ? " pulse" : "") + '" data-fin>✓ Fini · groupe suivant</button>');
+      M.querySelector("[data-fin]").onclick = function () { whoSet(cls, []); actSet(cls, ""); o._noted = 0;
+        if (typeof window.epsSitDone === "function" && !prev) { o.style.display = "none"; try { window.epsSitDone(cls); } catch (e) {} return; }
+        var wb2 = o.querySelector(".bk.who"); if (wb2) wb2._open = true; upd(); o.scrollTop = 0; if (wb2) wb2.scrollIntoView({ block: "start" });
+        try { showMsg("✓ C'est noté. La tablette est prête pour le groupe suivant : touchez vos noms."); } catch (e) {} };
       M.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { var n = b.getAttribute("data-act"); actSet(cls, n === actGet(cls) ? "" : n); upd(); }; });
       M.querySelector("[data-chg]").onclick = function () { if (!wb) return; wb._open = !wb._open; upd(); if (wb._open) wb.scrollIntoView({ block: "nearest" }); }; }
     function oFill() { if (prev) return; var W = whoAct(cls); if (!W.length) W = whoGet(cls);
@@ -2724,6 +2732,8 @@
     try { css(); var old = document.getElementById("lc-recap"); if (old) old.remove(); var w = window.EPSD && EPSD.fenetre ? EPSD.fenetre("lc-recap", esc(t), html) : null; if (w) { var b = w.querySelector ? w.querySelector("[data-rprint]") : document.querySelector("[data-rprint]"); if (b) b.onclick = function () { var x = window.open("", "_blank"); if (!x) return; x.document.write("<meta charset=utf-8><title>" + esc(t) + "</title><style>body{font:14px system-ui;margin:20px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}button{display:none}</style><h2>" + esc(t) + "</h2>" + recapHtml(cls, v)); x.document.close(); x.print(); }; } } catch (e) { console.warn(e); } }
   /* ⏳ reprise d'une mise en fiches interrompue (page rechargée, appli rouverte) : en mode enseignant, 4 s après l'ouverture, si elle date de moins de 2 h */
   setTimeout(function () { try { var j = JSON.parse(localStorage.getItem(JOBK) || "null"); if (!j || j.k !== "import") return; if (Date.now() - j.at > 2 * 3600e3 || !isT() || VUE) { if (Date.now() - j.at > 2 * 3600e3) localStorage.removeItem(JOBK); return; } importAll(true); } catch (e) {} }, 4000);
+  /* l'appli affiche elle-même les situations (Escalade : saisie par groupe) : la fiche ne s'ouvre plus toute seule, la pastille « 📅 Leçon » reste */
+  function noAuto() { try { return typeof window.epsLcNoAuto === "function" ? !!window.epsLcNoAuto() : !!window.epsLcNoAuto; } catch (e) { return false; } }
   var TSP = { t: 0, P: [] };
   function tickStudent() {
     var t = isT(); if (t) { if (CHIP) CHIP.style.display = "none"; if (TIM) TIM.style.display = "none"; var so = document.getElementById("lc-st"); if (so && !so.dataset.prev) so.style.display = "none"; return; }
@@ -2738,7 +2748,7 @@
     var st = document.getElementById("lc-st"), stOpen = st && st.style.display !== "none";
     if (V) {
       var L = lecOf(V); if (L && L.statut === "brouillon") L = null;
-      var key = "lv" + V.id + V.st; if (!seen(key)) { markSeen(key); showStudent(L, V); }
+      var key = "lv" + V.id + V.st; if (!seen(key)) { markSeen(key); if (!noAuto()) showStudent(L, V); }
       else if (stOpen && (LASTPART[V.id] !== (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || ""))) showStudent(L, V);
       LASTPART[V.id] = (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || "");
       (V.msgs || []).forEach(function (m) { if (!seen(m.id)) { markSeen(m.id); if (m.at > now - 10 * 6e4) showMsg(m.t); } });
@@ -2752,7 +2762,7 @@
       FAST = now + 6e4;
     } else {
       TIM.style.display = "none";
-      if (past && past.at > now - 2 * 3600e3) { var pk = "pg" + past.l.id + past.at; if (!seen(pk)) { markSeen(pk); showStudent(past.l, null); bip(2); } CHIP.textContent = "📅 Leçon du jour"; CHIP.style.display = "block"; CHIP.onclick = function () { showStudent(past.l, null); }; }
+      if (past && past.at > now - 2 * 3600e3) { var pk = "pg" + past.l.id + past.at; if (!seen(pk)) { markSeen(pk); if (!noAuto()) { showStudent(past.l, null); bip(2); } } CHIP.textContent = "📅 Leçon du jour"; CHIP.style.display = "block"; CHIP.onclick = function () { showStudent(past.l, null); }; }
       else if (next) { var d = next.at - now; CHIP.textContent = d < 3600e3 ? "⏳ Leçon dans " + mmss(d) : "📅 Prochaine leçon : " + new Date(next.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); CHIP.style.display = "block"; CHIP.onclick = null; }
       else CHIP.style.display = "none";
       if (next && next.at - now < 15 * 6e4) FAST = now + 6e4;
@@ -2862,6 +2872,8 @@
     evalBilActions: function () { return [{ ico: "📝", label: "Bilan et appréciation", sub: "Avis de bilan ou appréciation de bulletin : toute la classe d'un coup, ou élève par élève, à relire et valider", main: 1, go: function () { clOpen({ tab: "bil", cls: (cur() && cur().nom) || undefined }); } }, { ico: "🏁", label: "Bilan de séquence", sub: "Résultats des situations, leçon par leçon", main: 1, go: function () { open("bil"); } }]; },
     seedApp: seedApp,
     fiche: function (id) { return get(KL, id); },
+    /* résultat d'une situation de fiche noté par l'appli elle-même (Escalade, 29/11/2026 : saisie par groupe « qui grimpe, corde, couleur, dégaine ») */
+    sitRes: function (cls, nom, sk, v, x) { if (!cls || !nom || !sk) return; resSet(cls, nom, sk, v == null ? null : +v); if (x) Object.keys(x).forEach(function (f) { xSet(cls, nom, sk, f, x[f]); }); try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} },
     /* leçon commune lancée pour cette classe (📡 Leçon en cours) : les écrans « pas encore de leçon » des applis renvoient vers elle au lieu de se contredire */
     sitNom: function (k) { try { var o = allSits(false).filter(function (x) { return x.k === k; })[0]; return o ? String(o.s.titre || "") : ""; } catch (e) { return ""; } }, /* titre d'une situation d'après sa clé « leçon:sN » */
     sitsFor: function (cr) { try { return sitsForCrit(cr).map(function (o) { return o.k; }); } catch (e) { return []; } }, /* situations liées à un critère (eps-eval.js : proposition par critère) */
