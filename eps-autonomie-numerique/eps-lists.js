@@ -280,6 +280,14 @@ window.epsGroupesJour = function (cls) {
   } catch (e) { return null; }
 };
 /* retrouve un élève d'une appli à partir d'un nom complet (ordre des mots et accents indifférents) */
+/* ⚖ choix de répartition AFL2 / AFL3 fait par l'élève sur sa tablette (📡 Leçon en cours, eps-lecons.js, magasin eps.ccfcfg.v1 : <app>|<classe>|<clé>)
+   repris par les applis qui gardent le choix dans leurs élèves (Volley, Badminton : e.choix) : epsChoixImport(app, classes, nomDe) → true si un choix a changé.
+   Le plus récent l'emporte (e.choixAt : réglage de l'enseignant dans la fiche). */
+window.epsChoixImport = function (app, classes, nomDe) { var I; try { I = (JSON.parse(localStorage.getItem("eps.ccfcfg.v1") || "null") || {}).items || {}; } catch (e) { return false; }
+  var nk = function (s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).sort().join(" "); }, ch = false;
+  (classes || []).forEach(function (c) { (c.eleves || []).forEach(function (e) { var o = I[app + "|" + c.nom + "|" + nk(nomDe(e))]; if (!o || o.del || o.by !== "eleve" || !o.choix) return;
+    if ((o.at || 0) > (e.choixAt || 0) && e.choix !== o.choix) { e.choix = o.choix; e.choixAt = o.at; e.choixBy = "eleve"; ch = true; } else if ((o.at || 0) > (e.choixAt || 0)) { e.choixAt = o.at; e.choixBy = "eleve"; } }); });
+  return ch; };
 window.epsMatchNom = function (L, full, nameOf) { var nk = function (s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).sort().join(" "); }, k = nk(full);
   return (L || []).filter(function (e) { return nk(nameOf ? nameOf(e) : typeof e === "string" ? e : ((e.prenom || "") + " " + (e.nom || ""))) === k; })[0] || null; };
 /* 🧩 historique des groupes (affinités, eps-groupes.js) : toute appli qui forme des groupes / équipes / poules appelle

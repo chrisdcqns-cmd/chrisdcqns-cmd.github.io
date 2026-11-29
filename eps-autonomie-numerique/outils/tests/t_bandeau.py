@@ -52,6 +52,8 @@ async def main():
                 for i, lab in L:
                     await load(); await p.evaluate(TAB, t); await p.wait_for_timeout(400)
                     await p.evaluate(CLICK, i); await p.wait_for_timeout(1500)
+                    if not await p.evaluate("!!document.querySelector('.epst-nav')"):  # action qui ouvre une autre page (🏆 Tournoi)
+                        print("ok", app, t, lab[:34], "(ouvre une autre page :", p.url.split("/eps-autonomie-numerique/")[-1][:40] + ")", flush=True); continue
                     r = await p.evaluate(BAD)
                     if r["out"]: pb += 1; print("PB", app, t, lab[:34], "=>", " ; ".join(r["out"]), flush=True)
                     else: print("ok", app, t, lab[:34], "(rangé sous le bandeau)" if r["docked"] else "(dans la page)", flush=True)

@@ -383,7 +383,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
     <button data-t="seq">Séquence</button>
     <button data-t="equipes">Équipes</button>
     <button data-t="eleves">Élèves</button>
-    <button data-t="bareme">Barème</button>
+    <button data-t="bareme">Éléments à évaluer</button>
   </nav>
 </header>
 
@@ -891,7 +891,7 @@ var EVVOL=null;function evvol(){if(EVVOL||!window.EPSE)return EVVOL;EVVOL=EPSE.c
   sesGet:e=>(e.ev&&Object.keys(e.ev).length)||e.ap||e.comment||e.statut?{ev:e.ev||{},ap:e.ap||null,comment:e.comment||'',statut:e.statut||''}:null,
   sesSet:(e,s)=>{s=s||{};e.ev=s.ev||{};e.ap=s.ap||null;e.comment=s.comment||'';e.statut=s.statut||''},sesDone:()=>{save();curEl=null;try{document.getElementById('evPanel').style.display='none';document.getElementById('evList').style.display='block'}catch(x){}renderList()},
   getAp:e=>e.ap||null,setAp:(e,ap)=>{e.ap=ap;save()},name:e=>({nom:e.nom||'',prenom:e.prenom||''}),note:e=>note20(e),absent:e=>e.statut||'',classes:()=>(S.classes||[]).map(c=>({nom:c.nom,eleves:c.eleves||[]})),comment:e=>e.comment||'',setComment:(e,t)=>{e.comment=t;save()}});return EVVOL}
-function renderEval(){ renderEval0(); try{const c=C(),e=c.eleves[curEl],M=evvol();if(e&&M){VOL_LAST=curEl;M.propBlock(document.querySelector('#evPanel .evhead'),e,c.nom,{list:()=>c.eleves,redraw:renderEval,keep:t=>{e.comment=t;save();renderEval()}});
+function renderEval(){ try{if(window.epsChoixImport&&epsChoixImport('vol',S.classes,x=>fullName(x)))save()}catch(x){} renderEval0(); try{const c=C(),e=c.eleves[curEl],M=evvol();if(e&&M){VOL_LAST=curEl;M.propBlock(document.querySelector('#evPanel .evhead'),e,c.nom,{list:()=>c.eleves,redraw:renderEval,keep:t=>{e.comment=t;save();renderEval()}});
   const p=document.getElementById('evPanel'),rt=p.querySelector('.evhead [onclick="closeEval()"]');if(rt)rt.remove();
   M.layout(p,{nom:c.nom,eleves:c.eleves},curEl,{pick:i=>openEval(i),onMode:()=>{curEl=null;document.getElementById('evPanel').style.display='none';document.getElementById('evList').style.display='block';renderList()}})}}catch(x){console.warn(x)} }
 /* 📄 fiche de l'élève = fiche commune (eps-eval.js M.ficheHtml, forme Escalade retenue par l'enseignant, 28/11/2026). Propre au volley, gardé tel quel :
@@ -970,7 +970,7 @@ function setVal(id,val){
   document.getElementById('p-'+id).innerHTML=`${fr(+val)} <small>/ ${fr(mx)}</small>`;renderTotal();
 }
 function setStatut(s){const e=curE();e.statut=s;save();renderEval()}
-function setChoix(x){const e=curE();e.choix=x;save();renderEval()}
+function setChoix(x){const e=curE();e.choix=x;e.choixAt=Date.now();e.choixBy='prof';save();renderEval()}
 function setComment(v){curE().comment=v;save()}
 function resetEleve(){if(!confirm('Effacer toute l\'évaluation de cet élève ?'))return;const e=curE();e.ev={};e.statut='';e.comment='';e.matchs=[];e.bonus=0;save();renderEval()}
 function nav(d){const n=curEl+d;if(n<0||n>=C().eleves.length)return;openEval(n)}
@@ -1106,8 +1106,8 @@ function seqAfl(){
 function seqIdees(){
   const I=[
    ["🔥 Routines qui s'enrichissent","Après les courses, une suite de routines avec ballon qui grandit avec la séquence : passe seul et service dès la leçon 1, passe à deux, à trois, attaque, puis la manchette quand elle est travaillée. Les élèves les enchaînent en autonomie.","SEQT='ech';renderSeq()","Voir les routines"],
-   ["⭐ Points bonus","Un point bonus quand l'équipe gagne le point après une attaque construite en 3 touches : la tactique devient visible dans le score. Compteur par élève dans sa fiche.","showTab('bareme')","Activer dans Barème"],
-   ["🏆 Matchs gagnés","Saisir les résultats des matchs : le curseur des critères AFL1 se place dans le degré selon la part de matchs gagnés, comme dans de nombreux référentiels de lycée.","showTab('bareme')","Activer dans Barème"],
+   ["⭐ Points bonus","Un point bonus quand l'équipe gagne le point après une attaque construite en 3 touches : la tactique devient visible dans le score. Compteur par élève dans sa fiche.","showTab('bareme')","Activer dans Éléments à évaluer"],
+   ["🏆 Matchs gagnés","Saisir les résultats des matchs : le curseur des critères AFL1 se place dans le degré selon la part de matchs gagnés, comme dans de nombreux référentiels de lycée.","showTab('bareme')","Activer dans Éléments à évaluer"],
    ["📋 Marqueur-organisateur","Rôle tenu à tour de rôle : annoncer le score, gérer le service et la rotation. C'est exactement ce que mesure ton critère « Règles et déroulement du match ».",null],
    ["🤲 Autopasse : une aide ciblée","L'autopasse reste une simplification pour les élèves en difficulté, pas une étape pour tous. Repère qui en a besoin et fixe-lui un objectif personnel : un échange sans autopasse, puis deux…",null],
    ["⚖️ Équipes équilibrées et remaniées","Matchs en 4 contre 4, équipes de niveau proche et changées entre les matchs : la note reflète l'élève, pas son équipe.",null],
@@ -2634,7 +2634,7 @@ window.epsListsHook={save:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}c
 const tabNow=()=>{const b=document.querySelector('#nav button.on');return b?b.dataset.t:''};
 window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',isTeacher:()=>isUnlocked()&&!(typeof coachOn==='function'&&coachOn()),anchor:'header',main:'main',home:'seq',
  tabs:{seq:{go:()=>showTab('seq'),on:()=>tabNow()==='seq'},
-  eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'🏐',label:'Évaluer en direct',go:()=>{showTab('eval');openLive()}},{ico:'🧮',label:'Barème et critères',go:()=>showTab('bareme')}]},
+  eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'🏐',label:'Évaluer en direct',go:()=>{showTab('eval');openLive()}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
   cls:{go:()=>showTab('eleves'),on:()=>['eleves','equipes'].includes(tabNow()),actions:[{ico:'👥',label:'Élèves',go:()=>showTab('eleves')},{ico:'🏐',label:'Équipes',go:()=>{DBV=false;showTab('equipes')}}]},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier, puis son équipe (tablette du coach) */

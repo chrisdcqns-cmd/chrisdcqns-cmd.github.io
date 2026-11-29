@@ -51,12 +51,12 @@ async def main():
         t1 = await e.inner_text(".epsgs-in"); out.append(("2d un critère par écran, avec les niveaux de l'enseignant puis ceux par défaut", "se replace" in t1 and "Reste sur place" in t1 and "Toujours" in t1 and "annonce" not in t1, t1[:200])); await shot(e, "3-un-critere-par-ecran")
         out.append(("2e « Suivant » bloqué tant qu'aucun niveau n'est choisi", await e.locator("[data-next]").is_disabled(), None))
         for d in [3, 1, 2]:
-            await e.locator("[data-d='%d']" % d).click(); await e.wait_for_timeout(120); await e.click("[data-next]"); await e.wait_for_timeout(150)
+            await e.locator(".co-b[data-d='%d']" % d).click(); await e.wait_for_timeout(120); await e.click("[data-next]"); await e.wait_for_timeout(150)
         await e.click("[data-ok]"); await e.wait_for_timeout(400)
         out.append(("2f merci, observation enregistrée", "Ton observation de" in await e.inner_text(".epsgs-in"), None))
         await e.click("[data-new]"); await e.wait_for_timeout(200); await e.select_option("[data-f=moi]", label="Emma DURAND"); await e.select_option("[data-f=cible]", label="Noah PETIT"); await e.click("[data-go]")
         for d in [1, 1, 2]:
-            await e.locator("[data-d='%d']" % d).click(); await e.wait_for_timeout(120); await e.click("[data-next]"); await e.wait_for_timeout(150)
+            await e.locator(".co-b[data-d='%d']" % d).click(); await e.wait_for_timeout(120); await e.click("[data-next]"); await e.wait_for_timeout(150)
         await e.click("[data-ok]"); await e.wait_for_timeout(400)
         await e.wait_for_timeout(6000)
         # ---------- 3. retour chez l'enseignant : résultats ----------
@@ -82,7 +82,7 @@ async def main():
         await p.evaluate("(function(){var c=(window.epsCurrentClass&&epsCurrentClass())||{};EPSE.coeval.eleve({app:'dan',cls:'2GT1 TEST'})})()"); await p.wait_for_timeout(400)
         await p.select_option("[data-f=moi]", label="Hugo LEROY"); await p.select_option("[data-f=cible]", label="Jade MOREAU"); await p.click("[data-go]"); await p.wait_for_timeout(200)
         for i in range(nli):
-            await p.locator("[data-d='2']").click(); await p.wait_for_timeout(100); await p.click("[data-next]"); await p.wait_for_timeout(120)
+            await p.locator(".co-b[data-d='2']").click(); await p.wait_for_timeout(100); await p.click("[data-next]"); await p.wait_for_timeout(120)
         await p.click("[data-ok]"); await p.wait_for_timeout(300)
         o = await p.evaluate("Object.values(" + CO + ").filter(function(x){return x.k==='co'&&x.app==='dan'}).map(function(x){var b=Object.values(x.by)[0];return [x.n,b.n,b.g,Object.keys(b.ev).length]})")
         out.append(("4c Danse : observation enregistrée sur la grille d'évaluation", len(o) == 1 and o[0][0] == "Jade MOREAU" and o[0][2] == "eval" and o[0][3] == nli, o))

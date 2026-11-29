@@ -420,7 +420,7 @@
     Object.keys(g).sort().forEach(function (c) {
       h += '<div class="epsd-cls">' + esc(c) + "</div>";
       g[c].sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); }).forEach(function (x) {
-        h += '<div class="epsd-row"><b>' + esc(x.nom) + "</b><span>" + esc(label(x)) + "</span>" + (admin && x.motif ? "<small>" + esc(x.motif) + "</small>" : "") + (admin ? '<button data-del="' + esc(x.id) + '" aria-label="Supprimer">🗑</button>' : "") + "</div>";
+        h += '<div class="epsd-row"><b>' + esc(x.nom) + "</b><span>" + (admin ? (x.ty === "partiel" ? "Inapte partiel · " : "Inapte total · ") : "") + esc(label(x)) + "</span>" + (admin && x.motif ? "<small>" + esc(x.motif) + "</small>" : "") + (admin ? '<button data-del="' + esc(x.id) + '" aria-label="Supprimer">🗑</button>' : "") + "</div>";
       });
     });
     return h;
@@ -998,7 +998,7 @@
       var cfg = shCfg();
       if (S.step === 0) {
         var L = all().filter(function (x) { return x.au >= today(); }).sort(function (a, b) { return a.du < b.du ? -1 : 1; });
-        box.innerHTML = "<h3>🩹 Dispenses</h3><p class=\"m\">" + (cfg ? "✓ Partagées avec toutes les tablettes et toutes les applications (chiffrées)." + (lastErr ? " ⚠ Dernier échange : " + esc(lastErr) + "." : "") : "⚠ Partage entre tablettes pas encore réglé sur cette tablette : les dispenses restent ici.") + ' <button type="button" id="epsd-share" style="border:0;background:none;color:#1F5F8B;font-weight:800;text-decoration:underline;font-size:15px">⚙ Partage entre tablettes</button></p>' +
+        box.innerHTML = "<h3>🩹 Inaptitudes (dispenses)</h3><p class=\"m\">" + (cfg ? "✓ Partagées avec toutes les tablettes et toutes les applications (chiffrées)." + (lastErr ? " ⚠ Dernier échange : " + esc(lastErr) + "." : "") : "⚠ Partage entre tablettes pas encore réglé sur cette tablette : les dispenses restent ici.") + ' <button type="button" id="epsd-share" style="border:0;background:none;color:#1F5F8B;font-weight:800;text-decoration:underline;font-size:15px">⚙ Partage entre tablettes</button></p>' +
           '<div class="epsd-act" style="margin-top:4px"><button class="p" id="epsd-new">+ Nouvelle dispense</button></div>' +
           '<h3 style="font-size:18px;margin-top:18px">En cours et à venir</h3>' + listHTML(L, true) +
           '<div class="epsd-act"><button data-x>Fermer</button></div>';
@@ -1033,15 +1033,18 @@
       box.innerHTML = "<h3>Dispense de " + esc(S.nom) + "</h3><p class=\"m\">" + esc(S.classe) + "</p>" + steps +
         '<div class="epsd-chips" id="epsd-q"><button data-q="0">Aujourd\'hui</button><button data-q="6">1 semaine</button><button data-q="13">2 semaines</button><button data-q="20">3 semaines</button><button data-q="30">1 mois</button><button data-q="90">3 mois</button></div>' +
         '<div class="epsd-g2"><label><span class="epsd-lab">Du</span><input class="epsd-in" type="date" id="epsd-du" value="' + t + '"></label><label><span class="epsd-lab">Au (inclus)</span><input class="epsd-in" type="date" id="epsd-au" value="' + t + '"></label></div>' +
+        /* inapte total / inapte partiel (29/11/2026, demande de l'enseignant : termes des circulaires ; « Dispensé » reste au bulletin) */
+        '<span class="epsd-lab">Inaptitude</span><div class="epsd-chips" id="epsd-ty"><button data-ty="total" class="on">Inapte total</button><button data-ty="partiel">Inapte partiel</button></div>' +
         '<span class="epsd-lab">Motif (facultatif, visible seulement ici)</span><input class="epsd-in" id="epsd-mo" placeholder="ex. certificat médical, entorse…">' +
         '<p class="m" id="epsd-err" style="color:#C0392B;margin-top:8px"></p>' +
         '<div class="epsd-act"><button id="epsd-back">Retour</button><button class="p" id="epsd-save">✓ Enregistrer la dispense</button></div>';
       box.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { var du = box.querySelector("#epsd-du").value || t; box.querySelector("#epsd-au").value = addDays(du, +b.dataset.q); box.querySelectorAll("[data-q]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+      box.querySelectorAll("[data-ty]").forEach(function (b) { b.onclick = function () { box.querySelectorAll("[data-ty]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
       box.querySelector("#epsd-back").onclick = function () { S.step = 2; render(); };
       box.querySelector("#epsd-save").onclick = function () {
         var du = box.querySelector("#epsd-du").value, au = box.querySelector("#epsd-au").value;
         if (!du || !au || au < du) { box.querySelector("#epsd-err").textContent = "Vérifie les dates : la fin doit être après le début."; return; }
-        put({ id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), classe: S.classe, nom: S.nom, du: du, au: au, motif: box.querySelector("#epsd-mo").value.trim() });
+        put({ id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), classe: S.classe, nom: S.nom, du: du, au: au, ty: ((box.querySelector("#epsd-ty .on") || {}).dataset || {}).ty || "total", motif: box.querySelector("#epsd-mo").value.trim() });
         S = { step: 0 }; render();
       };
     }
@@ -1513,6 +1516,23 @@
     if (!t) { b.textContent = "Rien à copier"; } else { copyTxt(t).then(function (ok) { b.textContent = ok ? "✓ Copié" : "⚠ Copie impossible"; b.classList.toggle("ok", ok); }); }
     clearTimeout(b._t); b._t = setTimeout(function () { b.textContent = "📋 Copier"; b.classList.remove("ok"); }, 1600); });
   document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-eps-genre]"); if (!b) return; var n = b.getAttribute("data-eps-genre"), g = gnGet(n).g === "f" ? "g" : "f"; gnSet(n, g); b.textContent = gnLab(g); });
+  /* 🕶 Noms masqués avant tout envoi à Claude (29/11/2026, demande de l'enseignant : « oui, à condition que je retrouve le nom de l'élève dans mes
+     appréciations ») : tout prénom ou nom des listes communes écrit dans un texte libre (remarques, observations dictées, éléments d'évaluation)
+     part sous la forme [Élève 1], [Élève 2]… (le prénom de l'élève de l'appréciation devient [Prénom]) ; la réponse de Claude est remise en clair
+     ici, sur la tablette. Seuls les mots qui commencent par une majuscule sont pris (« Rose », pas « rose »). */
+  function nomsListes() { var S = {};
+    try { if (window.EPSL) EPSL.items().forEach(function (o) { EPSL.people(o).forEach(function (p) { [p.prenom, p.nom].concat(String(p.prenom || "").split(/[\s-]+/)).forEach(function (w) { w = String(w || "").trim(); if (w.length >= 3) S[w] = 1; }); }); }); } catch (e) {}
+    return Object.keys(S).sort(function (a, b) { return b.length - a.length; }); }
+  function reEsc(x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function masque(T, pr, M) { M = M || { n: 0, tok: {}, back: {} }; var N = nomsListes(); if (!N.length) return { t: T, M: M };
+    var L = "A-Za-zÀ-ÖØ-öø-ÿ", prN = pr ? norm(pr) : "";
+    var out = T.map(function (t) { t = String(t || ""); N.forEach(function (w) { var V = [w.charAt(0).toUpperCase() + w.slice(1), w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()].filter(function (x, i, A) { return A.indexOf(x) === i; }); V.forEach(function (cap) {
+        t = t.replace(new RegExp("(^|[^" + L + "])(" + reEsc(cap) + ")(?![" + L + "])", "g"), function (m, a, nm) {
+          if (prN && (norm(nm) === prN || prN.split(" ").indexOf(norm(nm)) >= 0)) return a + "[Prénom]";
+          var k = norm(nm); if (!M.tok[k]) { M.n++; M.tok[k] = "[Élève " + M.n + "]"; M.back[M.tok[k]] = nm; } return a + M.tok[k]; }); }); }); return t; });
+    return { t: out, M: M }; }
+  function demasque(t, M) { if (!M || !M.n) return t; Object.keys(M.back).forEach(function (k) { t = String(t).split(k).join(M.back[k]); t = t.replace(new RegExp("\\[\\s*[ée]l[èe]ve\\s*" + k.replace(/\D/g, "") + "\\s*\\]", "gi"), M.back[k]); }); return t; }
+  /* exportés avec EPSD (plus bas) : EPSD.masque, EPSD.demasque */
   function reformuler(texte, o) {
     o = o || {}; var cfg = shCfg(), bul = o.mode === "bulletin", ctx = String(o.ctx || ""), pr = "";
     var nv = null;
@@ -1522,6 +1542,8 @@
         /* jamais de prénom envoyé : celui de l'autre élève redevient [Prénom] */
         var t = String(x.t || x), p0 = x.n ? prenomDe(x.n) : ""; return p0 ? t.split(p0).join("[Prénom]") : t; }), motsUses((o.textesClasse || []).map(function (x) { return String(x.t || x); }))); }
     if (!cfg) return Promise.reject(new Error("Règle d'abord le partage entre tablettes (Réglages), qui donne accès au script commun."));
+    var MK = masque([texte, bul ? "" : ctx], bul ? pr : ""); texte = MK.t[0]; if (!bul) ctx = MK.t[1];
+    if (MK.M.n) texte = "(Les repères [Élève 1], [Élève 2]… désignent des camarades : garde-les tels quels.)\n" + texte;
     return jsonp(cfg, { ai: o.mode || "fiche", t: String(texte || "").slice(0, o.mode === "lecon" ? 3200 : (bul || o.mode === "avis") ? 2200 : 1500), act: bul ? "EPS" : (o.act || actName()), ctx: ctx.slice(0, bul ? 1200 : 600), lang: o.lang || "" }, 90000).then(function (r) {
       if (!r) throw new Error("Pas de réponse du script en 90 s (connexion ? Claude surchargé ?) : réessaie.");
       if (!r.keyOk) throw new Error("Clé du partage refusée par le script");
@@ -1530,6 +1552,7 @@
       if (o.mode === "classe" && !(r.aiv >= 9)) throw new Error("Le script Google doit être mis à jour pour l'appréciation de la classe : colle le nouveau Code.gs (dossier apps-script) et redéploie (nouvelle version)");
       if (o.mode === "indic" && !(r.aiv >= 3)) throw new Error("Le script Google doit être mis à jour pour proposer des indicateurs : colle le nouveau Code.gs (dossier apps-script) et redéploie (nouvelle version)");
       if (o.mode === "lecon" && !(r.aiv >= 2)) throw new Error("Le script Google doit être mis à jour pour le bilan de leçon : colle le nouveau Code.gs (dossier apps-script) et redéploie (nouvelle version)");
+      r.ai = demasque(r.ai, MK.M);
       if (bul) { var t = String(r.ai).replace(/\s*[\[{(]\s*pr[ée]nom( de l'élève)?\s*[\]})]/gi, function (m) { return (/^\s/.test(m) ? " " : "") + (pr || "l'élève"); }).replace(/^\s+/, "");
         /* début imposé par la note : remis à la place de celui de Claude s'il l'a changé */
         if (nv && !nv.libre) { var op = nv.t.replace(/[.!\s]*$/, ""), opP = op + ".";
@@ -1547,6 +1570,10 @@
     r.onerror = function (e) { if (e.error === "not-allowed") alert("Autorise le micro pour ce site dans les réglages de la tablette."); };
     try { r.start(); } catch (e) { DICT = null; }
   }
+  /* 🤖 mention « Proposition IA, relue et validée par l'enseignant » (29/11/2026, demande de l'enseignant, cadre d'usage de l'IA : transparence) :
+     affichée sous les textes proposés par Claude ; masquable par le paramètre commun « ia_mention » (section « Appréciations de bulletin », 1 = oui, 0 = non). */
+  function iaMention() { try { return +pCommun({ id: "ia_mention", sec: "Appréciations de bulletin", label: "Afficher « 🤖 Proposition IA, relue et validée par l'enseignant » sous les textes de Claude (1 = oui, 0 = non)", type: "number", def: 1 }) !== 0; } catch (e) { return true; } }
+  window.epsIaMention = function () { return iaMention(); };
   function commentBars() {
     var t = isTeacher() || HUB;
     document.querySelectorAll("textarea[data-eps-comment]").forEach(function (ta) {
@@ -1562,7 +1589,7 @@
           if (!ta.value.trim() && !ta.dataset.epsCtx) { msg.textContent = "Dicte ou tape d'abord quelques notes."; return; }
           b.disabled = true; msg.textContent = "Claude reformule…";
           reformuler(ta.value, { mode: ta.dataset.epsMode, ctx: ta.dataset.epsCtx, eleve: ta.dataset.epsEleve || "" }).then(function (v) {
-            prev = ta.value; setVal(ta, v); bar.querySelector('[data-cb="undo"]').hidden = false; msg.textContent = "✓ Reformulé (vérifie avant d'enregistrer)"; })
+            prev = ta.value; setVal(ta, v); bar.querySelector('[data-cb="undo"]').hidden = false; msg.textContent = iaMention() ? "🤖 Proposition IA, à relire et valider par l'enseignant" : "✓ Reformulé (vérifie avant d'enregistrer)"; })
             .catch(function (err) { msg.textContent = "⚠ " + (err && err.message || err); })
             .then(function () { b.disabled = false; });
         });
@@ -1723,7 +1750,7 @@
     all().forEach(function (x) { if (x.classe && norm(x.classe) === norm(old)) { x.classe = nom; put(x); } });
     try { await shareList(nom, old, { esc: 1, rel: 1, ori: 1, vol: 1, bad: 1, dan: 1 }); } catch (e) {}
   }
-  window.EPSD = { refresh: function () { try { draw(); } catch (e) {} },
+  window.EPSD = { masque: masque, demasque: demasque, refresh: function () { try { draw(); } catch (e) {} },
     boite: boite, renameClass: renameClass,
     reformuler: function (t, o) { return reformuler(t, o); },
     shareSettings: function () { return shareSettings(); }, devId: function () { return devInfo().id; }, devName: function () { return devInfo().nom || ""; },
@@ -1893,9 +1920,9 @@
     /* 🔄 réservé à l'enseignant (masqué côté élève : html:not(.eps-teach)) : dans la barre du haut si elle est visible, sinon bouton rond en haut à droite (placeUpd) */
     try { var cs = document.createElement("style"); cs.textContent = "#eps-upd.eps-upd-n{margin-left:auto;align-self:center;flex:none;position:sticky;right:4px;z-index:3;background:#14171C!important}#eps-upd.eps-upd-l{background:#fff!important;color:#14171C!important;border:1.5px solid #E6E1D6!important}[data-eps-upd-slot]{display:inline-flex;align-items:center;gap:6px}[data-eps-upd-slot]:not([data-eps-upd-slot=light]) #eps-upd:not(.eps-upd-l){height:40px;min-width:40px;padding:0 10px;border-radius:10px;border:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}html:not(.eps-teach):not(.eps-tool) #eps-upd{display:none!important}html.eps-tous:not(.eps-teach) #eps-upd{display:none!important}@media print{#eps-upd{display:none!important}}"; document.head.appendChild(cs); } catch (e) {}
     /* outils réservés à l'enseignant (pas de mode élève) : 🔄 toujours affiché */
-    if (/\/(edt|appel-as|co-eval|terrain|console|attestation|guide|tactique|boite|quiz|carnet|espace|referentiel)\//.test(location.pathname)) document.documentElement.classList.add("eps-tool");
+    if (/\/(edt|appel-as|co-eval|terrain|console|attestation|guide|tactique|boite|quiz|carnet|espace|referentiel|tournoi)\//.test(location.pathname)) document.documentElement.classList.add("eps-tool");
     /* pages ouvertes aux élèves (planche, boîte à outils, quiz, carnet) : jamais de 🔄 côté élève (demande de l'enseignant) */
-    if (/\/(tactique|boite|quiz|carnet)\//.test(location.pathname)) document.documentElement.classList.add("eps-tous");
+    if (/\/(tactique|boite|quiz|carnet|tournoi)\//.test(location.pathname)) document.documentElement.classList.add("eps-tous");
     b.className = "epsb"; b.style.display = "none"; document.body.appendChild(b); setTimeout(function () { try { placeUpd(); } catch (e) {} }, 50);
     b.onclick = async function () {
       if (b.dataset.busy) return; b.dataset.busy = "1"; s.opacity = ".6";
@@ -1948,10 +1975,16 @@
      jamais pendant une saisie ni avec une fenêtre ouverte (fiche, évaluation, leçon en cours…) */
   var hidAt = 0, lastAct = Date.now(), autoBusy = false;
   ["pointerdown", "keydown", "input"].forEach(function (ev) { document.addEventListener(ev, function () { lastAct = Date.now(); }, true); });
-  function busyNow() { var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "button") return true; if (a && a.isContentEditable) return true;
+  /* 📡 leçon lancée sur cette tablette (29/11/2026, demande de l'enseignant : « les mises à jour en fin de leçon, sauf si je demande ») :
+     aucune mise à jour automatique tant qu'une leçon est lancée dans une appli (eps.live.<appli>.v1, on = 1, lancée depuis moins de 3 h) ;
+     dès qu'elle est terminée, la mise à jour en attente s'installe. Le 🔄 de l'enseignant (forceUpd) reste possible à tout moment. */
+  function leconEnCours() { try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!/^eps\.live\..+\.v1$/.test(k)) continue; var V = jget(k, null), I = V && V.items || {};
+        for (var id in I) { var v = I[id]; if (v && !v.del && v.on && (!v.st || Date.now() - v.st < 3 * 3600e3)) return true; } } } catch (e) {} return false; }
+  var finLec = false; setInterval(function () { var on = leconEnCours(); if (finLec && !on) setTimeout(function () { autoUpd("fin"); }, 20000); finLec = on; }, 60000);
+  function busyNow() { if (leconEnCours()) return true; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "button") return true; if (a && a.isContentEditable) return true;
     return Array.prototype.some.call(document.querySelectorAll(".lc-ov,.lc-modal,.epse-ov,.epst-vue,#lc-cl,#lc-ctl,[role=dialog]"), function (e) { return e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; }); }
   function autoUpd(why) { if (autoBusy || location.protocol === "file:" || window.top !== window) return; verCheck().then(function () { var mine = UPD.page || UPD.loc;
-    if (!(UPD.net && mine && mine < UPD.net) || busyNow()) return; if (why === "idle" && Date.now() - lastAct < 120000) return; autoBusy = true; forceUpd(); }); }
+    if (!(UPD.net && mine && mine < UPD.net) || busyNow()) return; if ((why === "idle" || why === "fin") && Date.now() - lastAct < 120000 && why !== "fin") return; autoBusy = true; forceUpd(); }); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 60000) { hidAt = 0; autoUpd("retour"); } });
   setTimeout(verCheck, 2500); setInterval(function () { verCheck().then(function () { autoUpd("idle"); }); }, 5 * 60000); window.addEventListener("online", function () { setTimeout(verCheck, 2000); });
   function placeUpd() {
@@ -2129,12 +2162,20 @@
     function open(html) { var o = document.createElement("div"); o.className = "eps-tipo"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
       o.innerHTML = '<div><div class="t"></div><button type="button">OK</button></div>'; o.querySelector(".t").innerHTML = html;
       var x = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) x(); }; o.querySelector("button").onclick = x; document.body.appendChild(o); o.querySelector("button").focus(); }
+    /* 🏷 CA1 à CA5, OG1 à OG5 : intitulé officiel complet au survol et d'un appui (29/11/2026, demande de l'enseignant : « les vraies appellations ») ;
+       le code court reste à l'écran (peu de texte). Pris : tout élément sans enfant dont le texte est exactement « CA4 » ou « OG2 ». */
+    var CAN = { CA1: "Réaliser une performance motrice maximale mesurable à une échéance donnée", CA2: "Adapter son déplacement à des environnements variés et/ou incertains", CA3: "Réaliser une prestation corporelle destinée à être vue et appréciée", CA4: "Conduire et maîtriser un affrontement individuel ou collectif pour gagner", CA5: "Réaliser et orienter son activité physique pour développer ses ressources et s'entretenir",
+      OG1: "Développer sa motricité", OG2: "Savoir se préparer et s'entraîner", OG3: "Exercer sa responsabilité individuelle et au sein d'un collectif", OG4: "Construire durablement sa santé", OG5: "Accéder au patrimoine culturel" };
+    function codes(root) { try { (root || document).querySelectorAll("span,b,small,td,th,em,strong,i").forEach(function (el) { if (el.dataset.epsCa || el.children.length) return; var t = (el.textContent || "").trim(); if (!CAN[t]) return;
+        el.dataset.epsCa = t; if (!el.title) el.title = t + " · " + CAN[t]; if (el.closest("a,button,label")) return; el.style.cursor = "help";
+        el.addEventListener("click", function (e) { e.stopPropagation(); open("<b>" + t + "</b><br>" + CAN[t]); }); }); } catch (e) {} }
+    window.EPS_CA_NOMS = CAN;
     function run(root) { if (!document.documentElement.classList.contains("eps-teach")) return; /* côté élève, rien n'est caché (consignes, sécurité) */
       var L; try { L = (root || document).querySelectorAll(SEL); } catch (e) { return; }
       Array.prototype.forEach.call(L, function (el) { if (el.dataset.epsTip) return; var t = (el.textContent || "").replace(/\s+/g, " ").trim(); if (t.length <= LIM || !plain(el)) return;
         var html = el.innerHTML; el.dataset.epsTip = "1"; el.textContent = short(t); var b = document.createElement("button"); b.type = "button"; b.className = "eps-tipb"; b.setAttribute("aria-label", "Lire l'explication"); b.title = "Lire l'explication"; b.innerHTML = "<i>i</i>";
         b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); open(html); }; el.appendChild(b); }); }
-    var T = null; function soon() { if (T) return; T = setTimeout(function () { T = null; run(document); }, 60); }
+    var T = null; function soon() { if (T) return; T = setTimeout(function () { T = null; run(document); codes(document); }, 60); }
     function start() { run(document); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) {} setInterval(soon, 2500); }
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
     window.EPSTIP = { run: run, open: open };

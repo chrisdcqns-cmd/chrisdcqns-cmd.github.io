@@ -81,6 +81,7 @@ async def main():
         out.append(("6 couverture : classes listées, tableau", n > 0 and await p.locator("#pg table").count() >= 1, n))
         # 7. textes officiels : modification et retour au texte d'origine
         await p.click("[data-t=txt]"); await p.wait_for_timeout(300)
+        await p.click("[data-txs=prog]"); await p.wait_for_timeout(300)  # sous-onglet « Objectifs, champs et AFL » (29/11/2026 : « Textes de référence » d'abord)
         nav = await p.locator("[data-afl]").count(); out.append(("7 textes : 15 AFL en voie générale", nav == 15, nav))
         await p.locator("[data-afl]").first.click(); await p.fill("#txv", "Texte corrigé d'essai"); await p.click("#txok"); await p.wait_for_timeout(300)
         out.append(("7b AFL corrigé affiché", "Texte corrigé d'essai" in await p.inner_text("#pg"), None))

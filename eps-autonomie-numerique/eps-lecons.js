@@ -191,11 +191,13 @@
       ".lc-chip{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147481100;border:0;border-radius:999px;background:" + COL + ";color:#fff;font:800 16px system-ui,sans-serif;padding:12px 18px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;display:none}",
       ".lc-tim{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:2147481350;background:#14171C;color:#fff;border-radius:16px;padding:8px 18px;font:900 26px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;border:3px solid " + COL + "}",
       ".lc-tim small{display:block;font:700 13px system-ui,sans-serif;color:#C9CDD3;text-align:center}.lc-tim.end{background:#C0392B}",
+      ".lc-tb{border-collapse:collapse;width:100%;font-size:15px}.lc-tb th,.lc-tb td{border-bottom:1px solid #E6E1D6;padding:6px;text-align:left;vertical-align:top}.lc-tb i{color:#6A6F78}",
+      ".lc-repc{display:flex;gap:16px;align-items:center;width:100%;text-align:left;min-height:76px;margin:8px 0;padding:10px 16px;border:2px solid #E6E1D6;border-radius:8px;background:#fff;font:inherit;font-size:17px;cursor:pointer}.lc-repc b{font-size:30px;min-width:70px}.lc-repc.on{border-color:" + COL + ";background:" + COL + "18}",
       ".lc-msg{position:fixed;inset:0;z-index:2147483200;background:" + COL + ";color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vw;text-align:center;font-family:system-ui,sans-serif}",
       ".lc-msg p{font:900 clamp(30px,6vw,68px)/1.2 system-ui,sans-serif;margin:0 0 30px;white-space:pre-wrap}.lc-msg button{height:64px;border-radius:18px;border:0;background:#fff;color:#14171C;font:900 22px system-ui;padding:0 34px}",
       ".lc-st{position:fixed;inset:0;z-index:2147481250;background:#F5F3EE;overflow:auto;font-family:system-ui,sans-serif;color:#14171C}",
       ".lc-st .hd{position:sticky;top:0;background:#14171C;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:inset 0 -4px 0 " + COL + "}",
-      ".lc-st .hd b{font-size:20px;flex:1}.lc-st .hd button{height:44px;border-radius:12px;border:1.5px solid #3A3F47;background:transparent;color:#fff;font:800 15px system-ui;padding:0 14px}",
+      ".lc-st .hd b{font-size:20px;flex:1}.lc-st.lc-inl .hd{position:static;background:transparent;color:#14171C;box-shadow:none}.lc-st.lc-inl .hd [data-x]{display:none}.lc-st.lc-inl .hd button{color:#14171C;border-color:#D8D2C4;background:#fff}.lc-st .hd button{height:44px;border-radius:12px;border:1.5px solid #3A3F47;background:transparent;color:#fff;font:800 15px system-ui;padding:0 14px}",
       ".lc-st .in{max-width:900px;margin:0 auto;padding:16px 16px 60px}.lc-st .bk{background:#fff;border:1px solid #E6E1D6;border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:18px;line-height:1.45}",
       ".lc-st .bk.now{border:3px solid " + COL + ";box-shadow:0 0 0 4px " + COL + "22}.lc-st .bk h3{margin:0 0 6px;font-size:20px}.lc-st .bk .k{font-weight:800;color:" + COL + ";font-size:14px;text-transform:uppercase;letter-spacing:.04em;margin-top:10px}",
       ".lc-st .now-tag{background:" + COL + ";color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;margin-left:8px;vertical-align:middle}",
@@ -254,7 +256,7 @@
     return { titre: (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || l.seq || "Fiche"), lignes: t }; }
   function aiConfirm(items, o) { o = o || {}; css(); return new Promise(function (res) {
     var md = document.createElement("div"); md.className = "lc-modal"; md.style.zIndex = "2147483500";
-    md.innerHTML = '<div style="max-width:760px"><h2 style="margin:0 0 4px">✋ ' + esc(o.titre || "Ajouter ce que Claude propose ?") + '</h2><p class="lc-mut" style="margin:0 0 10px">Rien n\'est enregistré tant que tu n\'as pas confirmé. Ensuite, tout reste en brouillon à relire et valider.</p>' +
+    md.innerHTML = '<div style="max-width:760px"><h2 style="margin:0 0 4px">✋ ' + esc(o.titre || "Ajouter ce que Claude propose ?") + '</h2><p class="lc-mut" style="margin:0 0 10px">Rien n\'est enregistré tant que tu n\'as pas confirmé. Ensuite, tout reste en brouillon à relire et valider.' + (window.epsIaMention && !window.epsIaMention() ? "" : " 🤖 Proposition IA, relue et validée par l\'enseignant.") + '</p>' +
       '<div style="max-height:55vh;overflow:auto">' + items.map(function (x) { return '<div class="lc-box" style="margin:0 0 8px"><b>' + esc(x.titre) + "</b>" + (x.lignes || []).map(function (y) { return '<div style="font-size:14px;margin-top:3px">' + esc(y) + "</div>"; }).join("") + "</div>"; }).join("") + "</div>" +
       '<div class="lc-row" style="margin-top:10px"><button type="button" class="lc-b p" data-y>✓ ' + esc(o.oui || "Ajouter") + '</button><button type="button" class="lc-b" data-n>✕ Ne rien ajouter</button></div></div>';
     document.body.appendChild(md); md.querySelector("[data-y]").onclick = function () { md.remove(); res(true); }; md.querySelector("[data-n]").onclick = function () { md.remove(); res(false); }; }); }
@@ -1963,6 +1965,170 @@
      l'écran de suivi de l'appli n'a pas (appel, matériel, groupes du jour, rôles, rangement) ; les cadres [data-dup] (classe, démarrer, étape,
      message, minuteur, terminer) sont masqués, pas retirés : leurs boutons restent reliés. */
   var LIVEMIN = false;
+  /* ⚖ Choix de répartition des points envoyé aux tablettes (29/11/2026, demande de l'enseignant : « pendant une leçon, envoyer sur les tablettes :
+     choisissez votre répartition, avec une description brève des attendus, enregistré, consultable et appliqué à l'évaluation finale ») :
+     📡 Leçon en cours → « ⚖ Choix de répartition » pose v.rep = {id, at, lock} sur la leçon lancée ; chaque tablette élève ouvre l'écran de choix
+     (une fois par demande) ; le choix est écrit dans eps.ccfcfg.v1 (cc|, même élément que M.setChoix d'eps-eval.js : <code appli>|<classe>|<clé élève>
+     = {choix, at, by:"eleve", lock}), donc repris tel quel par la fiche d'évaluation et la note CCF. lock = choix définitif (CA2 et CA5 : annoncé avant
+     l'épreuve, note de service du 20-2-2026) : l'élève ne peut plus le changer, l'enseignant oui (fiche d'évaluation). */
+  var KCC = "eps.ccfcfg.v1";
+  /* petite confirmation qui ne bloque rien (≠ showMsg, message plein écran de l'enseignant) */
+  function toast(t) { var d = document.createElement("div"); d.textContent = t; d.setAttribute("role", "status"); d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14171C;color:#fff;padding:12px 18px;border-radius:6px;font:800 16px system-ui,sans-serif;z-index:2147483500;pointer-events:none;max-width:90vw"; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2200); }
+  function ek(n) { return window.EPSL ? EPSL.nkey(n) : nn(n); }
+  function repGet(cls, n) { return get(KCC, CODE + "|" + cls + "|" + ek(n)); }
+  function repSet(cls, n, ch, lock) { put(KCC, { id: CODE + "|" + cls + "|" + ek(n), choix: ch, at: Date.now(), by: "eleve", lock: lock ? 1 : 0 }, true); }
+  /* les deux attendus du fil de la séquence : ceux de la grille d'évaluation de l'appli (hors AFL1, AFLP1, AFLP2), dans leur ordre ; sinon AFL2 / AFL3 */
+  function repAfl(cls) { var v = vClasse(cls), codes = [];
+    try { (window.EPSE_INST || []).forEach(function (x) { if (codes.length || !x || !x.A || !x.A.grid) return; var G = (x.A.gridFor ? x.A.gridFor(cls) : x.A.grid()) || {}; (G.criteres || []).forEach(function (c) { var a = String(c.afl || "").trim().toUpperCase().replace(/\s+/g, ""); if (a && !/^AFL1$|^AFLP[12]$/.test(a) && codes.indexOf(a) < 0) codes.push(a); }); }); } catch (e) {}
+    if (codes.length < 2) codes = v === "pro" ? codes.concat(["AFLP3", "AFLP4"]).slice(0, 2) : ["AFL2", "AFL3"];
+    var A = aflEleve(v), L = (A && A.L) || [];
+    return codes.slice(0, 2).map(function (c) { var n = +(/(\d+)$/.exec(c) || [0, 0])[1]; return { code: c, t: L[n - 1] || "" }; }); }
+  function repTxt(ch) { var p = String(ch).split("-"); return p[0] + " pts / " + p[1] + " pts"; }
+  function repOpen(V, prev) { css(); var cls = V.cls, rq = V.rep || {}, AF = repAfl(cls), o = document.getElementById("lc-rep"); if (o) o.remove();
+    o = document.createElement("div"); o.id = "lc-rep"; o.className = "lc-st"; o.style.zIndex = "2147483150"; document.body.appendChild(o);
+    var W = whoGet(cls), sel = W.length === 1 ? W[0] : "";
+    function draw() { var R = whoList(cls), h = '<div class="in"><div class="hd"><b>⚖ Choisis ta répartition des points</b><button type="button" data-x>✕ Fermer</button></div>' +
+        '<div class="bk"><p style="margin:0 0 8px">Pour l\'évaluation finale, 8 points se partagent entre deux attendus. Choisis où tu veux qu\'il y ait le plus de points.</p>' +
+        AF.map(function (a, i) { return '<div style="margin:8px 0"><b>' + esc(a.code) + "</b>" + (a.t ? " · " + esc(a.t) : "") + "</div>"; }).join("") + "</div>";
+      if (!sel) h += '<div class="bk"><h3>👤 Qui choisit ?</h3><div class="lc-who">' + R.map(function (n, i) { var c = repGet(cls, n); return '<button type="button" data-rn="' + i + '">' + esc(n) + (c && c.by === "eleve" ? " ✓" : "") + "</button>"; }).join("") + "</div></div>";
+      else { var c = repGet(cls, sel), locked = c && c.lock && c.by === "eleve";
+        h += '<div class="bk"><h3>👤 ' + esc(sel) + (W.length === 1 ? "" : ' <button type="button" class="lc-b s" data-rch>Changer</button>') + "</h3>" +
+          (locked ? '<p style="font-size:18px">🔒 Ton choix est définitif : <b>' + esc(c.choix) + "</b> (" + esc(AF[0].code) + " " + repTxt(c.choix).replace(" / ", ", " + esc(AF[1].code) + " ") + ").</p>"
+          : ["4-4", "6-2", "2-6"].map(function (ch) { var p = ch.split("-"), on = c && c.choix === ch && c.by === "eleve";
+              return '<button type="button" class="lc-repc' + (on ? " on" : "") + '" data-rc="' + ch + '"><b>' + ch + "</b><span>" + esc(AF[0].code) + " : " + p[0] + " points<br>" + esc(AF[1].code) + " : " + p[1] + " points</span></button>"; }).join("") +
+            (rq.lock ? '<p class="lc-mut">⚠ Une fois validé, ton choix ne pourra plus être changé.</p>' : "")) + "</div>"; }
+      o.innerHTML = h + "</div>"; o.style.display = "block";
+      o.querySelector("[data-x]").onclick = function () { o.remove(); };
+      [].forEach.call(o.querySelectorAll("[data-rn]"), function (b) { b.onclick = function () { sel = R[+b.dataset.rn]; draw(); }; });
+      var chg = o.querySelector("[data-rch]"); if (chg) chg.onclick = function () { sel = ""; draw(); };
+      [].forEach.call(o.querySelectorAll("[data-rc]"), function (b) { b.onclick = function () { if (prev) { toast("👁 Aperçu : rien n'est enregistré."); return; }
+        repSet(cls, sel, b.dataset.rc, rq.lock); try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {}
+        toast("✓ " + sel + " : " + b.dataset.rc + " enregistré"); if (W.length !== 1) sel = ""; draw(); }; }); }
+    draw(); }
+  function repBox(cls, v) { var rq = v.rep, R = roster(cls), ch = R.map(function (n) { var c = repGet(cls, n); return { n: n, c: c }; }), nb = ch.filter(function (x) { return x.c && x.c.choix; }).length;
+    return '<div class="lc-box"><h3 style="margin-top:4px">⚖ Choix de répartition des points (CCF)</h3>' +
+      (rq ? '<div class="lc-mut" style="margin:0 0 6px">Demandé à ' + new Date(rq.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + (rq.lock ? " · 🔒 choix définitif" : "") + " · " + nb + " / " + R.length + ' élèves ont un choix</div><div class="lc-row" style="flex-wrap:wrap">' +
+          ch.map(function (x) { return '<span class="lc-tag' + (x.c && x.c.by === "eleve" ? " ok" : "") + '">' + esc(x.n) + " · " + (x.c && x.c.choix ? esc(x.c.choix) + (x.c.by === "eleve" ? " 🙋" : " ✎") : "—") + "</span>"; }).join(" ") +
+          '</div><div class="lc-row"><button type="button" class="lc-b s" data-repagain>📲 Redemander</button><button type="button" class="lc-b s" data-repstop>⏹ Clore la demande</button></div>'
+        : '<p class="lc-mut">Les élèves choisissent sur leur tablette la répartition des 8 points (4-4, 6-2, 2-6), avec ce que veut dire chaque attendu. Le choix est enregistré et repris par l\'évaluation finale.</p><div class="lc-row"><label class="lc-mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-replock> Choix définitif (CA2, CA5 : annoncé avant l\'épreuve)</label><button type="button" class="lc-b p" data-repask>📲 Demander aux élèves</button></div>') + "</div>"; }
+  /* 🎯 Temps de remédiation (29/11/2026, demande de l'enseignant : « de temps en temps, un temps de remédiation : chaque élève choisit un élément qui
+     le bloque, dans une liste que j'ai définie, et une petite situation lui correspond ; on le retrouve dans le carnet d'entraînement ») :
+     liste par activité = paramètre « rem_blocages » (section « Temps de remédiation ») : « Ce qui me bloque | Situation | Je réussis si… », une par ligne
+     (défauts BLDEF rédigés par Claude, à adapter). 📡 Leçon en cours → « 🎯 Temps de remédiation » pose v.remt = {id, at, min} ; chaque tablette élève
+     ouvre l'écran de choix (une fois par temps lancé). Choix et résultat : magasin eps.blocage.v1 (bl|, synchronisé) =
+     {id: classe|jour|clé élève|n° du blocage, k:"bl", app, cls, day, n, i, b (blocage), s (situation), r (0 ❌ · 1 🟠 · 2 ✅ · null = pas encore), at}. */
+  var KBL = "eps.blocage.v1";
+  var BLDEF = {
+    bad: ["J'ai du mal à envoyer mon adversaire au fond du terrain | Dégagé contre le mur de fond : en 2, l'un sert haut, l'autre renvoie en dégagé ; le volant doit tomber dans la zone du fond (derrière la ligne de service double). 10 essais puis on change. | 6 volants sur 10 dans la zone du fond",
+      "Je perds le point quand je suis près du filet | Amorti / contre-amorti : en 2, échanges courts au filet, le volant ne doit pas dépasser la ligne de service court. | 8 échanges de suite sans faute",
+      "Je ne sais pas quand smasher | Volant haut, je conclus : le partenaire lance le volant haut au milieu du terrain ; je smashe s'il est devant ma tête, sinon je dégage. | 4 bons choix sur 5 (smash quand c'est possible)",
+      "Je suis souvent mal placé après ma frappe | Retour au centre : après chaque frappe, je touche le plot du centre avant le volant suivant (partenaire qui lance à gauche, à droite, devant, au fond). | 10 volants frappés en revenant à chaque fois au centre",
+      "Je rate mon service | Service ciblé : 3 cerceaux posés dans la zone de service adverse ; je sers court ou long selon le cerceau annoncé. | 7 services réussis sur 10"],
+    vol: ["Je n'arrive pas à faire une passe haute précise | Passe à 10 doigts en 2 : je me place sous le ballon et je renvoie au-dessus de la tête de mon partenaire. | 10 passes de suite sans que le ballon ne tombe",
+      "Je rate ma réception (manchette) | Manchette vers la cible : le partenaire lance le ballon en cloche, je renvoie en manchette vers un cerceau tenu au-dessus de sa tête. | 6 ballons sur 10 attrapés sans bouger",
+      "Je ne fais pas 3 touches dans mon camp | Jeu en 3 touches : réception, passe, renvoi ; le point ne compte que si l'équipe a fait 3 touches. | 3 points construits en 3 touches",
+      "Je n'arrive pas à faire passer mon service | Service de plus en plus loin : je sers d'abord à 3 m du filet, puis je recule d'un pas après 2 réussites. | Service réussi depuis la ligne de fond",
+      "Je ne sais pas où renvoyer le ballon | Zones libres : 4 zones au sol de l'autre côté ; je renvoie dans la zone où personne ne se trouve. | 5 renvois dans une zone libre"],
+    bk: ["Je perds le ballon quand je dribble | Dribble protégé : dans un carré, je dribble en gardant mon corps entre le défenseur et le ballon pendant 20 s. | Ballon gardé 20 s, 3 fois",
+      "Je rate mes tirs près du panier | Tir en course : 3 départs (gauche, face, droite), double pas puis tir avec la planche. | 6 paniers sur 10",
+      "Je ne trouve pas de partenaire démarqué | 3 contre 1 sur demi-terrain, sans dribble : on fait 5 passes puis on tire. | 3 attaques réussies sur 5 sans perte de balle",
+      "Je ne sais pas où me placer en attaque | Appel de balle : à chaque passe, le joueur sans ballon change de place (coupe vers le panier ou s'écarte). | 5 passes reçues après un déplacement",
+      "Je laisse passer mon adversaire en défense | Défense en miroir : 1 contre 1 sans tir, je reste entre mon adversaire et le panier. | Adversaire gardé hors de la raquette 3 fois sur 4"],
+    esc: ["J'ai peur de grimper haut | Traversée basse : je grimpe à l'horizontale, pieds à moins d'un mètre du sol, un partenaire pare à côté. | Une traversée complète sans poser le pied au sol",
+      "Je fatigue vite des bras | Bras tendus : je grimpe une voie facile en gardant les bras tendus dès que je ne bouge pas, je pousse sur les jambes. | Voie finie sans m'asseoir dans le baudrier",
+      "Je pose mal mes pieds | Pieds silencieux : sur une voie facile, je pose chaque pied sans bruit, en regardant la prise. | Voie finie avec des pieds silencieux (avis du partenaire)",
+      "Je ne sais pas lire la voie avant de grimper | Lecture de voie : au sol, je montre à mon partenaire les prises que je vais prendre, puis je grimpe. | Voie grimpée comme je l'avais lue",
+      "Je suis lent pour mousquetonner | Mousquetonnage au sol : dégaines au mur à hauteur d'épaules, je passe la corde vite et dans le bon sens. | 10 mousquetonnages corrects en moins d'une minute"],
+    rel: ["Je ralentis au moment de la transmission | Course de vitesse : je cours vite jusqu'au bout de la zone, bras tendu seulement au signal. | 3 transmissions sans ralentir (avis du partenaire)",
+      "Je pars trop tôt ou trop tard | Marque de départ : on règle la marque au sol, je pars quand mon partenaire la touche. | 3 transmissions dans la zone",
+      "Je fais tomber le témoin | Transmission en marchant puis en trottinant : signal « hop », main ouverte en arrière, témoin posé dans la main. | 10 transmissions sans faire tomber le témoin",
+      "Je ne cours pas vite au départ | Départs : 5 départs de 10 m, position de départ choisie, au signal. | Temps sur 10 m amélioré"],
+    dan: ["Je n'ose pas me montrer devant les autres | Duo miroir : face à face, l'un mène, l'autre suit, puis on montre à un seul autre duo. | Montré une fois devant un autre duo",
+      "J'oublie l'enchaînement | Enchaînement en morceaux : je découpe en 3 parties, je répète chaque partie puis tout. | Enchaînement entier sans arrêt",
+      "Mes gestes sont trop petits | Amplifier : je refais un geste en le rendant 2 fois plus grand, avec tout le corps. | 3 gestes transformés vus par l'observateur",
+      "Je ne suis pas en rythme avec le groupe | Compter ensemble : on danse en comptant tout haut, puis en silence. | 2 passages ensemble sur les comptes"],
+    acro: ["Le porteur n'est pas assez stable | Base solide : position du porteur tenue 5 s, dos plat, appuis écartés, le pareur vérifie. | Position tenue 5 s, 3 fois",
+      "Je monte mal sur mon porteur | Montée par étapes : prise de mains, pied sur la zone autorisée (bassin, cuisse), montée avec le pareur. | Montée sans aide du pareur",
+      "Je ne tiens pas la figure 3 secondes | Gainage : je tiens la position seul au sol 10 s, puis dans la figure. | Figure tenue 3 s",
+      "Je descends mal de la figure | Descente contrôlée : je descends par l'avant, avec le pareur, réception sur 2 pieds. | 3 descentes contrôlées"],
+    ct: ["Je n'arrive pas à tenir l'effort jusqu'au bout | Fractionné : 20 s d'effort, 10 s de repos, 4 fois, au rythme que je peux tenir. | Les 4 répétitions au même rythme",
+      "Ma technique se dégrade quand je suis fatigué | Moins vite, mieux : je fais l'exercice au niveau en dessous, le partenaire dit Rep ou No rep. | 10 Rep de suite",
+      "Je ne sais pas choisir mon niveau | Test de niveau : 30 s à chaque niveau de l'exercice, je garde celui où je fais au moins 8 répétitions propres. | Niveau choisi et noté",
+      "Je ne sais pas construire mon entraînement | Mon WOD guidé : 3 exercices du carnet, 1 par groupe musculaire, forme AMRAP 6 min. | WOD écrit et réalisé"],
+    step: ["Je perds le rythme de la musique | Pas de base en comptant : 8 temps à voix haute sur le métronome, puis en silence. | 4 × 8 temps sans décalage",
+      "J'oublie l'ordre des pas | Bloc par morceaux : je répète les 2 premiers pas, puis j'ajoute le suivant. | Bloc entier sans m'arrêter",
+      "Je pose mal le pied sur le step | Pied entier : je pose tout le pied au centre du step, talon compris. | 16 montées sans talon dans le vide (avis du partenaire)",
+      "Je m'essouffle trop vite | Tempo adapté : je baisse le tempo du métronome, puis je l'augmente de 4 battements. | Bloc fini au tempo choisi"],
+    ori: ["Je n'arrive pas à orienter ma carte | Carte orientée : à chaque changement de direction, je tourne la carte pour qu'elle soit dans le sens du terrain. | 3 balises trouvées sans me tromper de direction",
+      "Je ne retrouve pas où je suis sur la carte | Pouce sur la carte : je garde le pouce sur ma position et je l'avance à chaque repère. | Position montrée juste à l'enseignant 3 fois",
+      "Je cours trop vite et je me perds | Je ralentis près de la balise : je repère un élément proche (point d'appui) avant d'arriver. | 3 balises sans demi-tour",
+      "Je ne sais pas choisir mon itinéraire | Deux chemins : je compare deux itinéraires sur la carte et je choisis le plus sûr. | Itinéraire choisi et expliqué"]
+  };
+  function blList() { var d = BLDEF[CODE] || ["Ce qui me bloque | Situation pour progresser | Je réussis si…"];
+    try { d = window.EPSP ? EPSP.p({ id: "rem_blocages", sec: "Temps de remédiation", label: "🎯 Ce qui peut bloquer un élève : « Ce qui me bloque | Situation | Je réussis si… », une par ligne", type: "list", def: d }) || d : d; } catch (e) {}
+    return (d || []).map(function (l) { var p = String(l).split("|").map(function (x) { return x.trim(); }); return p[0] ? { b: p[0], s: p[1] || "", c: p[2] || "" } : null; }).filter(Boolean); }
+  function blOf(cls, n, day) { var k = ekey(n); return all(KBL).filter(function (x) { return x.k === "bl" && x.app === CODE && same(x.cls, cls) && ekey(x.n) === k && (!day || x.day === day); }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); }); }
+  function blBox(cls, v) { var rq = v.remt, d = today(), R = roster(cls), ch = R.map(function (n) { return { n: n, L: blOf(cls, n, d) }; }), nb = ch.filter(function (x) { return x.L.length; }).length;
+    return '<div class="lc-box"><h3 style="margin-top:4px">🎯 Temps de remédiation</h3>' +
+      (rq ? '<div class="lc-mut" style="margin:0 0 6px">Lancé à ' + new Date(rq.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + (rq.min ? " · " + rq.min + " min" : "") + " · " + nb + " / " + R.length + " élèves ont choisi</div>" +
+          ch.filter(function (x) { return x.L.length; }).map(function (x) { return '<div style="padding:2px 0"><b>' + esc(x.n) + "</b> : " + x.L.map(function (y) { return esc(y.b) + " " + (y.r === 2 ? "✅" : y.r === 1 ? "🟠" : y.r === 0 ? "❌" : "⏳"); }).join(" · ") + "</div>"; }).join("") +
+          '<div class="lc-row"><button type="button" class="lc-b s" data-bltstop>⏹ Terminer le temps de remédiation</button></div>'
+        : '<p class="lc-mut">Chaque élève choisit sur sa tablette ce qui le bloque, dans ta liste (🎛 Paramètres → Temps de remédiation), et reçoit la situation qui correspond. Tout est gardé dans son carnet d\'entraînement.</p><div class="lc-row"><select class="lc-sel" data-blmin aria-label="Durée">' + [0, 5, 8, 10, 15].map(function (m) { return '<option value="' + m + '"' + (m === 8 ? " selected" : "") + ">" + (m ? m + " min" : "sans minuteur") + "</option>"; }).join("") + '</select><button type="button" class="lc-b p" data-blgo>▶ Lancer le temps de remédiation</button></div>') + "</div>"; }
+  function blOpen(V, prev) { css(); var cls = V.cls, L = blList(), o = document.getElementById("lc-bl"); if (o) o.remove();
+    o = document.createElement("div"); o.id = "lc-bl"; o.className = "lc-st"; o.style.zIndex = "2147483140"; document.body.appendChild(o);
+    var W = whoGet(cls), sel = W.length === 1 ? W[0] : "", pick = -1, day = today();
+    function draw() { var R = whoList(cls), h = '<div class="in"><div class="hd"><b>🎯 Temps de remédiation</b><button type="button" data-x>✕ Fermer</button></div>';
+      if (!sel) h += '<div class="bk"><h3>👤 Qui es-tu ?</h3><div class="lc-who">' + R.map(function (n, i) { return '<button type="button" data-bn="' + i + '">' + esc(n) + (blOf(cls, n, day).length ? " ✓" : "") + "</button>"; }).join("") + "</div></div>";
+      else if (pick < 0) { var mine = blOf(cls, sel, day);
+        h += '<div class="bk"><h3>👤 ' + esc(sel) + (W.length === 1 ? "" : ' <button type="button" class="lc-b s" data-bch>Changer</button>') + '</h3><p style="margin:0 0 6px">Qu\'est-ce qui te bloque aujourd\'hui ? Choisis un seul élément.</p>' +
+          L.map(function (x, i) { var m = mine.filter(function (y) { return y.i === i; })[0]; return '<button type="button" class="lc-repc' + (m ? " on" : "") + '" data-bp="' + i + '"><b style="font-size:24px;min-width:40px">' + (m ? (m.r === 2 ? "✅" : m.r === 1 ? "🟠" : m.r === 0 ? "❌" : "⏳") : "🎯") + "</b><span>" + esc(x.b) + "</span></button>"; }).join("") + "</div>"; }
+      else { var x = L[pick], m = blOf(cls, sel, day).filter(function (y) { return y.i === pick; })[0];
+        h += '<div class="lc-row"><button type="button" class="lc-b s" data-bback>← Retour</button></div><div class="bk now"><h3>🎯 ' + esc(x.b) + '</h3><div class="k">🏃 Ma situation</div><div class="lc-pre">' + esc(x.s || "Demande à ton professeur.") + "</div>" + (x.c ? '<div class="k">✅ Je réussis si…</div><div class="lc-pre">' + esc(x.c) + "</div>" : "") +
+          '<div class="k">Mon résultat</div><div class="lc-row">' + [[2, "✅ Réussi"], [1, "🟠 En partie"], [0, "❌ Pas encore"]].map(function (r) { return '<button type="button" class="lc-b' + (m && m.r === r[0] ? " p" : "") + '" data-br="' + r[0] + '">' + r[1] + "</button>"; }).join("") + "</div></div>"; }
+      o.innerHTML = h + "</div>"; o.style.display = "block";
+      o.querySelector("[data-x]").onclick = function () { o.remove(); };
+      [].forEach.call(o.querySelectorAll("[data-bn]"), function (b) { b.onclick = function () { sel = R[+b.dataset.bn]; draw(); }; });
+      var bc = o.querySelector("[data-bch]"); if (bc) bc.onclick = function () { sel = ""; pick = -1; draw(); };
+      var bb = o.querySelector("[data-bback]"); if (bb) bb.onclick = function () { pick = -1; draw(); };
+      [].forEach.call(o.querySelectorAll("[data-bp]"), function (b) { b.onclick = function () { pick = +b.dataset.bp; if (!prev) { var x2 = L[pick], id = nn(cls) + "|" + day + "|" + ekey(sel) + "|" + pick, old = get(KBL, id);
+        put(KBL, { id: id, k: "bl", app: CODE, cls: cls, day: day, n: sel, i: pick, b: x2.b, s: x2.s, r: old ? old.r : null, at: Date.now(), lec: V.lec || "" }, true); } draw(); }; });
+      [].forEach.call(o.querySelectorAll("[data-br]"), function (b) { b.onclick = function () { if (prev) { toast("👁 Aperçu : rien n'est enregistré."); return; } var id = nn(cls) + "|" + day + "|" + ekey(sel) + "|" + pick, it = get(KBL, id); if (!it) return; it.r = +b.dataset.br; it.at = Date.now(); put(KBL, it, true);
+        try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} toast("✓ Enregistré dans ton carnet d'entraînement"); if (W.length !== 1) { sel = ""; } pick = -1; draw(); }; }); }
+    draw(); }
+
+  /* 📒 Carnet d'entraînement de l'activité (29/11/2026, demande de l'enseignant : « propre à chaque activité : le parcours de l'élève, ce qu'il a fait,
+     ses retours sur la réussite des situations, ses choix de remédiation ; en badminton, son profil de badiste ») : lu en direct, rien n'est recopié :
+     leçons et situations (eps.lecres), travail en autonomie (<situation>@auto), temps de remédiation (eps.blocage.v1), rôles tenus (eps.lecroles),
+     observations reçues (eps.obsnum), puis le bloc propre à l'appli : window.epsCarnetApp(classe, nom) → HTML (Badminton : profil de joueur).
+     Pièce utilisable pour l'AFL2 (« carnet d'entraînement ou outil de recueil de données ») : imprimable. */
+  function carnetHtml(cls, n) { var k = ekey(n), h = "", S = all(KS).filter(function (o) { return same(o.cls, cls) && (o.ek === k || ekey(String(o.id).split("|")[2] || "") === k); }).sort(function (a, b) { return String(a.day).localeCompare(String(b.day)); });
+    var lab = function (r) { return r === 2 ? "✅" : r === 1 ? "🟠" : r === 0 ? "❌" : "·"; }, dte = function (d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || "")); return m ? m[3] + "/" + m[2] : esc(d); };
+    var nOk = 0, nT = 0, rows = S.map(function (o) { var items = Object.keys(o.r || {}).map(function (q) { var auto = /@auto$/.test(q), base = q.replace(/@auto$/, ""), p = base.split(":"), l = get(KL, p[0]), si = /^s(\d+)$/.exec(p[1] || ""), sit = l && si ? (l.sits || [])[+si[1]] : null;
+        var t = sit ? (sit.t || "Situation " + (+si[1] + 1)) : p[1] === "rem" ? "Remise en action" : "Situation"; if (o.r[q] === 2) nOk++; nT++; return { t: t, r: o.r[q], auto: auto, l: l }; });
+      var l0 = items.filter(function (x) { return x.l; })[0]; return "<tr><td>" + dte(o.day) + "</td><td>" + esc(l0 ? titreL(l0.l) : "Leçon") + "</td><td>" + items.map(function (x) { return lab(x.r) + " " + esc(x.t) + (x.auto ? " <i>(autonomie)</i>" : ""); }).join("<br>") + "</td></tr>"; }).join("");
+    h += '<div class="bk"><h3>🏃 Mon parcours · leçons et situations</h3>' + (rows ? '<div style="font-size:15px;margin:0 0 6px">' + S.length + " leçon(s) · " + nOk + " situation(s) réussie(s) sur " + nT + '</div><table class="lc-tb"><tr><th>Jour</th><th>Leçon</th><th>Mes résultats</th></tr>' + rows + "</table>" : '<p class="lc-mut">Pas encore de résultat noté sur la tablette.</p>') + "</div>";
+    var B = all(KBL).filter(function (x) { return x.k === "bl" && x.app === CODE && same(x.cls, cls) && ekey(x.n) === k; }).sort(function (a, b) { return String(a.day).localeCompare(String(b.day)); });
+    h += '<div class="bk"><h3>🎯 Mes temps de remédiation</h3>' + (B.length ? B.map(function (x) { return '<div style="padding:4px 0">' + dte(x.day) + " · " + lab(x.r) + " <b>" + esc(x.b) + "</b>" + (x.s ? '<div class="lc-mut" style="margin:2px 0 0">' + esc(x.s) + "</div>" : "") + "</div>"; }).join("") : '<p class="lc-mut">Aucun temps de remédiation pour l\'instant.</p>') + "</div>";
+    var RO = []; all(KRO).forEach(function (o) { if (!same(o.cls, cls)) return; Object.keys(o.who || {}).forEach(function (nm) { if (ekey(nm) === k) RO.push(dte(o.day) + " : " + (o.who[nm] || []).join(", ")); }); });
+    if (RO.length) h += '<div class="bk"><h3>🎭 Mes rôles</h3><div class="lc-pre">' + esc(RO.join("\n")) + "</div></div>";
+    try { var ob = typeof obsMineHtml === "function" ? obsMineHtml(cls, n) : ""; if (ob) h += '<div class="bk"><h3>👀 Ce que mes camarades ont observé</h3>' + ob + "</div>"; } catch (e) {}
+    try { var ap = typeof window.epsCarnetApp === "function" ? window.epsCarnetApp(cls, n) : ""; if (ap) h += '<div class="bk">' + ap + "</div>"; } catch (e) {}
+    return h; }
+  function carnetOpen(o0) { css(); o0 = o0 || {}; var C = classes(), cls = o0.cls || (cur() && cur().nom) || (C.length === 1 ? C[0] : ""), n = o0.nom || "", W, o = document.getElementById("lc-cnt"); if (o) o.remove();
+    o = document.createElement("div"); o.id = "lc-cnt"; o.className = "lc-st"; o.style.zIndex = "2147481600"; document.body.appendChild(o);
+    var INL = isT() ? inl(o, "Carnets d'entraînement") : { on: false }; if (!INL.on) o.style.zIndex = "2147481600";
+    function draw() { var h = '<div class="in"><div class="hd"><b>📒 Carnet d\'entraînement · ' + esc(NOM) + "</b>" + (n ? '<button type="button" data-cprt>🖨 Imprimer</button>' : "") + '<button type="button" data-x>✕ Fermer</button></div>';
+      if (!cls) h += '<div class="bk"><h3>Ta classe</h3><div class="lc-who">' + C.map(function (c, i) { return '<button type="button" data-ccl="' + i + '">' + esc(c) + "</button>"; }).join("") + "</div></div>";
+      else if (!n) { W = isT() ? roster(cls) : whoList(cls); h += '<div class="bk"><h3>👤 ' + (isT() ? "Quel élève ?" : "Qui es-tu ?") + '</h3><div class="lc-who">' + W.map(function (x, i) { return '<button type="button" data-cnm="' + i + '">' + esc(x) + "</button>"; }).join("") + "</div></div>"; }
+      else h += '<div class="bk"><h3>👤 ' + esc(n) + " · " + esc(cls) + ' <button type="button" class="lc-b s" data-cch>Changer</button></h3></div>' + carnetHtml(cls, n);
+      o.innerHTML = h + "</div>"; o.style.display = "block";
+      o.querySelector("[data-x]").onclick = function () { o.remove(); };
+      [].forEach.call(o.querySelectorAll("[data-ccl]"), function (b) { b.onclick = function () { cls = C[+b.dataset.ccl]; draw(); }; });
+      [].forEach.call(o.querySelectorAll("[data-cnm]"), function (b) { b.onclick = function () { n = W[+b.dataset.cnm]; draw(); }; });
+      var cc = o.querySelector("[data-cch]"); if (cc) cc.onclick = function () { n = ""; draw(); };
+      var cp = o.querySelector("[data-cprt]"); if (cp) cp.onclick = function () { printDoc(printPage('<div class="lc-cnp"><h1>📒 Carnet d\'entraînement · ' + esc(NOM) + "</h1><h2>" + esc(n) + " · " + esc(cls) + "</h2>" + carnetHtml(cls, n) + "</div>"), "Carnet d'entraînement · " + n); }; }
+    draw(); }
+  (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "📒", label: "Mon carnet d'entraînement", sub: "Mes leçons, mes réussites, mes remédiations", when: function () { return true; }, open: function () { carnetOpen({}); } });
   function drawLive() {
     if (!OV || OV.style.display === "none" || TAB !== "live") return;
     var C = classes(); if (!LIVECLS) { var c0 = cur(); LIVECLS = (c0 && c0.nom) || all(KV).filter(function (v) { return v.on; }).map(function (v) { return v.cls; })[0] || edtClass() || C[0] || ""; }
@@ -1984,6 +2150,7 @@
         '</select><button type="button" class="lc-b s p" data-gmk>' + (v.grp && v.grp.g ? "↻ Refaire" : "Former les groupes") + "</button>" + '<button type="button" class="lc-b s" data-gniv>🧩 Classement & affinités</button>' + (v.grp && v.grp.g ? '<button type="button" class="lc-b s" data-ged>✏ Modifier</button><button type="button" class="lc-b s" data-gsay>📣 Annoncer</button><button type="button" class="lc-b s" data-gdel>Effacer</button>' : "") + "</div></div>" +
         (on ? '<div class="lc-box"><h3 style="margin-top:4px">🎭 Rôles du jour</h3><div class="lc-mut" style="margin:0 0 6px">Touche les rôles à utiliser aujourd\'hui (catalogue modifiable dans 🎛 Paramètres → Rôles).</div><div class="lc-row">' + rolesCat().map(function (t, i) { var r = roleSplit(t), act = ((v.roles && v.roles.on) || []).indexOf(r.n) >= 0; return '<button type="button" class="lc-b s' + (act ? " p" : "") + '" data-role="' + i + '" title="' + esc(r.m) + '">' + (act ? "✓ " : "") + esc(r.n) + "</button>"; }).join("") + "</div>" +
           (v.roles && (v.roles.on || []).length ? '<div class="lc-row"><button type="button" class="lc-b" data-rot>↻ Faire tourner les rôles</button></div>' + (function () { var W = v.roles.who || {}; return Object.keys(W).map(function (n) { return '<div style="padding:2px 0">🎭 <b>' + esc(W[n]) + "</b> : " + esc(n) + "</div>"; }).join(""); })() : "") + "</div>" : "") +
+        repBox(cls, v) + blBox(cls, v) +
         '<div class="lc-box" data-dup><h3 style="margin-top:4px">📣 Message à toutes les tablettes</h3><div class="lc-row">' + qmsgs().map(function (t) { return '<button type="button" class="lc-b s" data-q="' + esc(t) + '">' + esc(t) + "</button>"; }).join("") +
         '</div><div class="lc-row"><input class="lc-sel" data-mt style="flex:1;min-width:220px" placeholder="Ton message…">' + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="lc-b s" data-dict>🎤</button>' : "") + '<button type="button" class="lc-b p" data-send>📣 Envoyer</button></div>' +
         (v.msgs || []).slice(-3).reverse().map(function (x) { return '<div class="lc-mut">' + new Date(x.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + " · " + esc(x.t) + "</div>"; }).join("") + "</div>" +
@@ -2016,6 +2183,11 @@
     el.querySelectorAll("[data-part]").forEach(function (b) { b.onclick = function () { liveSet(cls, function (x) { x.part = b.dataset.part; }); }; });
     el.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { sendMsg(cls, b.dataset.q); }; });
     el.querySelectorAll("[data-role]").forEach(function (b) { b.onclick = function () { var r = roleSplit(rolesCat()[+b.dataset.role]).n; liveSet(cls, function (v) { v.roles = v.roles || { on: [], sh: 0 }; var i = v.roles.on.indexOf(r); if (i >= 0) v.roles.on.splice(i, 1); else v.roles.on.push(r); v.roles.who = rolesAssign(cls, v); rolesLog(cls, v.roles.who); }); }; });
+    var blg = el.querySelector("[data-blgo]"); if (blg) blg.onclick = function () { var mn = +((el.querySelector("[data-blmin]") || {}).value || 0); liveSet(cls, function (v) { v.remt = { id: uid(), at: Date.now(), min: mn }; if (mn) v.tim = { end: Date.now() + mn * 6e4, lab: "🎯 Temps de remédiation" }; }); };
+    var bls = el.querySelector("[data-bltstop]"); if (bls) bls.onclick = function () { liveSet(cls, function (v) { v.remt = null; }); };
+    var rqa = el.querySelector("[data-repask]"); if (rqa) rqa.onclick = function () { var lk = el.querySelector("[data-replock]"); liveSet(cls, function (v) { v.rep = { id: uid(), at: Date.now(), lock: lk && lk.checked ? 1 : 0 }; }); };
+    var rqg = el.querySelector("[data-repagain]"); if (rqg) rqg.onclick = function () { liveSet(cls, function (v) { v.rep = { id: uid(), at: Date.now(), lock: v.rep && v.rep.lock ? 1 : 0 }; }); };
+    var rqs = el.querySelector("[data-repstop]"); if (rqs) rqs.onclick = function () { liveSet(cls, function (v) { v.rep = null; }); };
     var rt = el.querySelector("[data-rot]"); if (rt) rt.onclick = function () { liveSet(cls, function (v) { v.roles.sh = (v.roles.sh || 0) + 1; v.roles.who = rolesAssign(cls, v); rolesLog(cls, v.roles.who); }); };
     var mt = el.querySelector("[data-mt]"); el.querySelector("[data-send]").onclick = function () { if (mt.value.trim()) sendMsg(cls, mt.value.trim()); };
     var dc = el.querySelector("[data-dict]"); if (dc) dc.onclick = function () { var r = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); r.lang = "fr-FR"; dc.textContent = "⏺"; r.onresult = function (e) { mt.value = e.results[0][0].transcript; }; r.onend = function () { dc.textContent = "🎤"; }; try { r.start(); } catch (e) {} };
@@ -2336,13 +2508,15 @@
     var say = window.speechSynthesis ? '<button type="button" class="say" title="Écouter la consigne" style="float:right;height:40px;min-width:44px;border-radius:12px;border:1.5px solid #E6E1D6;background:#fff;font-size:20px">🔊</button>' : "";
     var bk = function (key, title, inner) { return inner ? '<div class="bk' + (part === key ? " now" : "") + '" data-p="' + key + '">' + say + "<h3>" + title + (part === key ? '<span class="now-tag">maintenant</span>' : "") + "</h3>" + inner + "</div>" : ""; };
     var k = function (lab, t) { return t ? '<div class="k">' + lab + '</div><div class="lc-pre">' + esc(t) + "</div>" : ""; };
-    var h = '<div class="hd"><b>📅 ' + esc(l ? titreL(l) : "Leçon") + '</b>' + (allSits(true).length ? '<button type="button" data-auto>🎯 En autonomie</button>' : "") + (window.EPSBQ && onFiches().length ? '<button type="button" data-onum>📊 Observer</button>' : "") + '<button type="button" data-afl>📖 Ce qu\'on attend de moi</button><button type="button" data-x>✕ Fermer</button></div><div class="in">';
+    var h = '<div class="hd"><b>📅 ' + esc(l ? titreL(l) : "Leçon") + '</b>' + (allSits(true).length ? '<button type="button" data-auto>🎯 En autonomie</button>' : "") + (window.EPSBQ && onFiches().length ? '<button type="button" data-onum>📊 Observer</button>' : "") + '<button type="button" data-cnt>📒 Mon carnet</button><button type="button" data-afl>📖 Ce qu\'on attend de moi</button><button type="button" data-x>✕ Fermer</button></div><div class="in">';
     var rcls = (v && v.cls) || (cur() && cur().nom) || (l && (l.prog || []).map(function (p) { return p.c; })[0]) || "", RR = l && rcls ? whoList(rcls) : [];
     if (RR.length) h += '<div class="lc-moi" data-moi data-eps-round></div>';
     if (RR.length) h += '<div class="bk who"><h3>👥 Qui utilise cette tablette ?</h3><div class="lc-who">' + RR.map(function (n, i) { return '<button type="button" data-who="' + i + '" aria-pressed="false">' + esc(n) + "</button>"; }).join("") + '</div><div style="font-size:15px;color:#6A6F78;margin-top:6px">Touche ton nom (plusieurs si vous êtes en groupe), puis note ton résultat à la fin de chaque situation.' + (prev ? " <b>Aperçu : rien n'est enregistré.</b>" : "") + "</div></div>";
     if (v && v.grp && v.grp.g && v.grp.g.length) { var Wg = rcls ? whoGet(rcls) : []; h += '<div class="bk"><h3>👥 Groupes du jour</h3>' + v.grp.g.map(function (g, i) { var me = g.some(function (n) { return Wg.indexOf(n) >= 0; }); return '<div style="padding:4px 8px;border-radius:10px;' + (me ? "background:" + COL + "22;font-weight:800" : "") + '">' + esc(gNom(v, i)) + " : " + esc(g.join(", ")) + (me ? " 👈" : "") + "</div>"; }).join("") + (v.grp.disp && v.grp.disp.length ? '<div style="font-size:15px;color:#6A6F78">🩹 Rôles : ' + esc(v.grp.disp.join(", ")) + "</div>" : "") + "</div>"; }
     if (v && v.roles && v.roles.who && Object.keys(v.roles.who).length) { var WR = rcls ? whoGet(rcls) : [], CAT = {}; rolesCat().forEach(function (t) { var r = roleSplit(t); CAT[r.n] = r.m; });
       h += '<div class="bk"><h3>🎭 Rôles du jour</h3>' + Object.keys(v.roles.who).map(function (n) { var me = WR.indexOf(n) >= 0, r = v.roles.who[n]; return '<div style="padding:4px 8px;border-radius:10px;' + (me ? "background:" + COL + "22;font-weight:800" : "") + '">' + (me ? "👉 " : "") + esc(n) + " : <b>" + esc(r) + "</b>" + (me && CAT[r] ? '<div style="font-weight:500">' + esc(CAT[r]) + "</div>" : "") + "</div>"; }).join("") + "</div>"; }
+    if (v && v.remt && v.remt.id) h += '<div class="bk now"><h3>🎯 Temps de remédiation</h3><button type="button" class="lc-b p" data-blo>Choisir ce qui me bloque</button></div>';
+    if (v && v.rep && v.rep.id) h += '<div class="bk now"><h3>⚖ Choisis ta répartition des points</h3><button type="button" class="lc-b p" data-repo>Choisir</button></div>';
     if (v && v.rang && v.rang.g != null) h += '<div class="bk rang"><h3>🧹 Rangement aujourd\'hui : groupe ' + (v.rang.g + 1) + '</h3><div>' + esc((v.rang.noms || []).join(", ")) + "</div></div>";
     var CHX = rcls ? champsApp(rcls) : [];
     if (l) {
@@ -2356,6 +2530,9 @@
     o.innerHTML = h + "</div>"; o.style.display = "block";
     o.querySelector("[data-x]").onclick = function () { try { speechSynthesis.cancel(); } catch (e) {} o.style.display = "none"; };
     var au = o.querySelector("[data-auto]"); if (au) au.onclick = function () { autoOpen(); };
+    var cnb = o.querySelector("[data-cnt]"); if (cnb) cnb.onclick = function () { var W1 = rcls ? whoGet(rcls) : []; carnetOpen({ cls: rcls, nom: W1.length === 1 ? W1[0] : "" }); };
+    var blo = o.querySelector("[data-blo]"); if (blo) blo.onclick = function () { blOpen(v, prev); };
+    var rpo = o.querySelector("[data-repo]"); if (rpo) rpo.onclick = function () { repOpen(v, prev); };
     var onb = o.querySelector("[data-onum]"); if (onb) onb.onclick = function () { onOpen({ cls: rcls || "" }); };
     [].forEach.call(o.querySelectorAll("[data-sobsgo]"), function (b) { b.onclick = function () { onOpen({ cls: rcls || "", f: b.getAttribute("data-sobsgo") }); }; });
     [].forEach.call(o.querySelectorAll("[data-geste]"), function (b) { b.onclick = function () { var bx = b.nextElementSibling; if (!bx) return; if (!bx.hidden) { bx.hidden = true; return; } var f = techFind(b.getAttribute("data-geste")); bx.innerHTML = f ? techCard(f) : ""; bx.hidden = false; }; });
@@ -2391,6 +2568,8 @@
       else if (stOpen && (LASTPART[V.id] !== (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || ""))) showStudent(L, V);
       LASTPART[V.id] = (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || "");
       (V.msgs || []).forEach(function (m) { if (!seen(m.id)) { markSeen(m.id); if (m.at > now - 10 * 6e4) showMsg(m.t); } });
+      if (V.rep && V.rep.id && !seen("rp" + V.rep.id)) { markSeen("rp" + V.rep.id); bip(2); repOpen(V); }
+      if (V.remt && V.remt.id && !seen("bl" + V.remt.id)) { markSeen("bl" + V.remt.id); bip(2); blOpen(V); }
       CHIP.textContent = "📅 Leçon en cours"; CHIP.style.display = "block"; CHIP.onclick = function () { showStudent(L, V); };
       if (V.tim) { var left = V.tim.end - now; TIM.style.display = "block"; TIM.classList.toggle("end", left <= 0); TIM.innerHTML = (left > 0 ? "⏱ " + mmss(left).replace(/ min /, ":").replace(/ s$/, "").replace(/ h /, ":") : "⏰ Temps écoulé") + (V.tim.lab ? "<small>" + esc(V.tim.lab) + "</small>" : "");
         var tk = "tm" + V.id + V.tim.end; if (left <= 0 && left > -6e4 && !seen(tk)) { markSeen(tk); bip(5); } if (left < -3 * 6e4) TIM.style.display = "none"; }
@@ -2421,6 +2600,7 @@
     EPSD.store({ pre: "on." + APP + "|", key: KON }); setTimeout(function () { try { if (ctHas()) { ctCfg.did = 1; ctCfg(); ctNoms(); } } catch (e) {} }, 1200); setInterval(onRepond, 5000); /* 🧪 essai de synchronisation lancé par une autre tablette : celle-ci répond toute seule */ /* réglages du multicompteur à contrat visibles dans ⚙ Réglages dès l'ouverture */
     EPSD.store({ pre: "lr." + APP + "|", key: KS, onChange: function () { if (TAB === "bil") redraw(); } });
     EPSD.store({ pre: "rg|", key: KR, onChange: function () { if (TAB === "live") redraw(); } });
+    EPSD.store({ pre: "bl|", key: KBL, onChange: function () { if (TAB === "live") redraw(); } }); /* 🎯 temps de remédiation */
     try { var SF = JSON.parse(localStorage.getItem("eps.sim.v1") || "null"); if (SF && SF.next && SF.next.app === APP && SF.next.act === "lesson") { SF.next = null; localStorage.setItem("eps.sim.v1", JSON.stringify(SF)); setTimeout(simulate, 1500); } } catch (e) {}
     setInterval(function () { try { tickStudent(); } catch (e) { console.warn(e); } }, 1000);
     setInterval(function () { if (OV && OV.style.display !== "none" && TAB === "live") { var tl = OV.querySelector("[data-tleft]"), v = live(LIVECLS); if (tl && v && v.tim) tl.textContent = v.tim.end > Date.now() ? "Reste " + mmss(v.tim.end - Date.now()) + (v.tim.lab ? " · " + v.tim.lab : "") : "⏰ Temps écoulé"; } }, 1000);
@@ -2510,7 +2690,7 @@
       /* pas de leçon lancée : la leçon programmée qui a commencé depuis moins de 2 h (« 📅 Leçon du jour » de l'élève) compte aussi */
       if (!v || !v.on) { var now = Date.now(), pp = null; lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (same(p.c, cls) && p.at <= now && p.at > now - 2 * 3600e3 && (!pp || p.at > pp.at)) pp = { at: p.at, l: l }; }); });
         if (!pp || (same(cls, "DÉMO (fictive)") && !VUE && !window.EPS_SIM)) return null; var l0 = pp.l; return { titre: titreL(l0), sits: Array.isArray(l0.sits) ? l0.sits.length : 0, prog: 1, open: function () { showStudent(l0, null); } }; } var l = v.lec ? get(KL, v.lec) : null; return { titre: l ? titreL(l) : "Leçon du jour", sits: l && Array.isArray(l.sits) ? l.sits.length : 0, open: function () { showStudent(l, v); } }; } catch (e) { return null; } },
-    open: open, close: close, app: APP, code: CODE, nextProg: function (c) { var p = nextProg(c); return p ? { at: p.at, titre: titreL(p.l), id: p.l.id } : null; }, count: function (c) { return lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, c); }).length; },
+    open: open, close: close, app: APP, code: CODE, repartition: repOpen, remediation: blOpen, carnet: carnetOpen, carnetHtml: carnetHtml, blocages: blList, nextProg: function (c) { var p = nextProg(c); return p ? { at: p.at, titre: titreL(p.l), id: p.l.id } : null; }, count: function (c) { return lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, c); }).length; },
     /* ord : place dans l'onglet Séquence (0 préparer, 1 actions propres de l'appli, 2 faire la leçon, 3 simuler) */
     /* un seul écran de suivi par activité (demande de l'enseignant) : l'appli qui a le sien (window.epsCtlOwn = {open(classe)}) le garde */
     /* l'écran commun lui-même (applis sans écran de suivi propre, tests, captures du guide) */
@@ -2544,7 +2724,7 @@
     modalites: function (o) { modOpen(o); },
     /* onglet Bilans des applis : les bilans et avis (séquence, trimestre, bulletin) se font au même endroit, 🏫 Ma classe ; l'onglet de l'appli garde ses chiffres propres */
     bilActions: function () { return [{ ico: "📝", label: "Bilans & avis de la classe", main: 1, ord: -1, go: function () { clOpen({ tab: "bil" }); } }, { ico: "🏁", label: "Bilan de séquence (situations)", main: 1, ord: -0.5, go: function () { open("bil"); } }]; },
-    actions: function () { return [{ ico: "📝", label: "Fiches de leçon", ord: 0, go: function () { open("lec"); } }, { ico: "✅", label: "Tout est prêt ?", ord: 0.5, go: function () { if (window.EPSD && EPSD.check) EPSD.check(); } }, { ico: "📡", label: "Leçon en cours", ord: 2, go: function () { open("live"); } }, { ico: "🥋", label: "Validations", sub: "Apprentissages validés par élève (comme les ceintures d'Acrosport)", ord: 2.7, go: function () { clOpen({ tab: "val" }); } }, { ico: "🧭", label: "Pilotage de leçon", sub: "Appels, élèves en échec, classe en direct", main: 1, ord: 2.1, go: function () { ctlOpen({}); } }, { ico: "⚡", label: "Repères rapides", sub: "Tenue, entraide, initiative…", ord: 2.15, go: function () { EPSLC.reperes({}); } }, { ico: "📊", label: "Évaluer la leçon", ord: 2.2, go: function () { open("eval"); } }, { ico: "🏁", label: "Bilan de séquence", ord: 2.4, go: function () { open("bil"); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité", ord: 2.45, go: function () { open("docs"); } }, { ico: "🧩", label: "Niveaux & groupes", sub: "Classement par niveau, affinités, groupes", ord: 2.6, go: function () { grOpen(null, "rang"); } }, { ico: "🗺", label: "Plan de terrain", sub: "Groupes du jour posés sur tes installations, envoyés aux tablettes", ord: 2.65, go: function () { terrOpen(); } }, { ico: "🏫", label: "Ma classe : vue d'ensemble", sub: "Leçons, élèves, bilans et avis", ord: 2.5, go: function () { clOpen({}); } }, { ico: "🧪", label: "Leçon simulée", ord: 3, go: simulate }].filter(function (a) { return window.epsCtlOwn ? a.label !== "Pilotage de leçon" : a.label !== "Repères rapides"; })
+    actions: function () { return [].concat(/^(vol|bad|bk)$/.test(CODE) ? [{ ico: "🏆", label: "Tournoi", sub: "Moteur commun : Volant d'or, montée-descente, poules, ronde suisse, défis", ord: 2.3, go: function () { var c = cur(); location.href = "../tournoi/?act=" + APP + "&back=1&new=1" + (c && c.nom ? "&cls=" + encodeURIComponent(c.nom) : ""); } }] : [], [{ ico: "📝", label: "Fiches de leçon", ord: 0, go: function () { open("lec"); } }, { ico: "✅", label: "Tout est prêt ?", ord: 0.5, go: function () { if (window.EPSD && EPSD.check) EPSD.check(); } }, { ico: "📡", label: "Leçon en cours", ord: 2, go: function () { open("live"); } }, { ico: "🥋", label: "Validations", sub: "Apprentissages validés par élève (comme les ceintures d'Acrosport)", ord: 2.7, go: function () { clOpen({ tab: "val" }); } }, { ico: "🧭", label: "Pilotage de leçon", sub: "Appels, élèves en échec, classe en direct", main: 1, ord: 2.1, go: function () { ctlOpen({}); } }, { ico: "⚡", label: "Repères rapides", sub: "Tenue, entraide, initiative…", ord: 2.15, go: function () { EPSLC.reperes({}); } }, { ico: "📊", label: "Évaluer la leçon", ord: 2.2, go: function () { open("eval"); } }, { ico: "🏁", label: "Bilan de séquence", ord: 2.4, go: function () { open("bil"); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité", ord: 2.45, go: function () { open("docs"); } }, { ico: "🧩", label: "Niveaux & groupes", sub: "Classement par niveau, affinités, groupes", ord: 2.6, go: function () { grOpen(null, "rang"); } }, { ico: "🗺", label: "Plan de terrain", sub: "Groupes du jour posés sur tes installations, envoyés aux tablettes", ord: 2.65, go: function () { terrOpen(); } }, { ico: "🏫", label: "Ma classe : vue d'ensemble", sub: "Leçons, élèves, bilans et avis", ord: 2.5, go: function () { clOpen({}); } }, { ico: "🧪", label: "Leçon simulée", ord: 3, go: simulate }, { ico: "📒", label: "Carnets d'entraînement", sub: "Parcours, réussites et remédiations de chaque élève", ord: 2.55, go: function () { carnetOpen({}); } }]).filter(function (a) { return window.epsCtlOwn ? a.label !== "Pilotage de leçon" : a.label !== "Repères rapides"; })
         /* l'écran de suivi de l'appli porte déjà les commandes de la leçon en cours (epsCtlOwn.ctl, Relais) : pas de « Leçon en cours » en double dans Séquence */
         .filter(function (a) { return !(window.epsCtlOwn && window.epsCtlOwn.ctl && a.label === "Leçon en cours"); }); },
     /* « Plus » de l'écran de suivi d'une appli : ce que 📡 Leçon en cours a en plus (appel, matériel, groupes du jour, rôles, rangement), sans les commandes en double */

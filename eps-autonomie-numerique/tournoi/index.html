@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md -->
+<html lang="fr">
+<head>
+<script src="../eps-lists.js"></script><!-- commun : garde de la simulation, listes -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tournoi – EPS</title>
+<meta name="theme-color" content="#14171C">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#F5F3EE;--ink:#14171C;--muted:#6A6F78;--line:#E6E1D6;--app:#B45309;--ok:#1E6B3A;--no:#B3261E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#eps-home{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+.hd{background:var(--ink);color:#fff;box-shadow:inset 0 -4px 0 var(--app);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hd .ic{width:36px;height:36px;border-radius:6px;background:var(--app);display:flex;align-items:center;justify-content:center;flex:none}
+.hd h1{margin:0;font-size:20px;font-weight:800;flex:1;min-width:0}
+.hb{color:#D5D8DE;text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid #3A3F47;border-radius:6px;padding:0 14px;height:40px;display:inline-flex;align-items:center;background:none;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:0 0 12px}
+.card h2{margin:0 0 8px;font-size:18px;font-weight:800}
+.card h3{margin:12px 0 6px;font-size:15px;font-weight:800}
+.mut{color:var(--muted);font-size:14px;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{min-height:44px;padding:0 14px;border-radius:6px;border:1.5px solid var(--ink);background:#fff;font-weight:800;cursor:pointer}
+.btn.p{background:var(--app);border-color:var(--app);color:#fff}
+.btn.d{border-color:var(--no);color:var(--no)}
+.btn.s{min-height:40px;padding:0 10px;border-color:var(--line);font-size:14px}
+.btn[disabled]{opacity:.4}
+.in{min-height:44px;border:1.5px solid var(--line);border-radius:6px;padding:0 12px;background:#fff;width:100%}
+label.f{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+/* segments collés (style « emboîté et lissé ») */
+.seg{display:flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.seg button{flex:1 1 auto;min-height:48px;border:0;border-right:1px solid var(--line);background:#fff;font-weight:800;cursor:pointer;padding:4px 12px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--app);color:#fff}
+.fmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border:1.5px solid var(--line);border-radius:6px;overflow:hidden}
+.fmt button{text-align:left;min-height:84px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;cursor:pointer}
+.fmt button b{display:block;font-size:16px}.fmt button span{font-size:13px;color:var(--muted)}
+.fmt button.on{background:var(--app);color:#fff}.fmt button.on span{color:#FDE7C8}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.ppl{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.ppl label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;font-weight:700;font-size:15px;cursor:pointer;flex:1 1 180px}
+.ppl input{width:22px;height:22px}
+.list .it{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.tag{display:inline-block;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:800;background:#F1EEE7;color:#3A3F47}
+.tag.ok{background:#E6F2EA;color:var(--ok)}.tag.w{background:#FFF1E6;color:#9A3412}
+/* terrains */
+.courts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.ct{background:#fff;border:2px solid var(--line);border-radius:6px;overflow:hidden}
+.ct .h{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:6px 10px;font-weight:800}
+.ct .sd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.ct .sd .n{flex:1;font-weight:800;font-size:17px;min-width:0;overflow-wrap:anywhere}
+.ct .sd .sc{font-size:34px;font-weight:900;min-width:54px;text-align:center}
+.ct .sd button{min-width:52px;min-height:52px;border-radius:6px;border:1.5px solid var(--line);background:#fff;font-size:24px;font-weight:900;cursor:pointer}
+.ct .sd button.pl{background:var(--app);border-color:var(--app);color:#fff}
+.ct .ft{display:flex;gap:0;border-top:1px solid var(--line)}
+.ct .ft button{flex:1;min-height:48px;border:0;border-right:1px solid var(--line);background:#FAF8F3;font-weight:800;cursor:pointer}
+.ct .ft button:last-child{border-right:0}
+.ct .ft .gold{background:#FEF3C7;color:#7C4A03}
+.ct.end{border-color:var(--app)}
+.ct .vide{padding:16px;color:var(--muted)}
+table.cl{width:100%;border-collapse:collapse;font-size:15px}
+table.cl th,table.cl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.cl th:nth-child(2),table.cl td:nth-child(2){text-align:left}
+table.cl tr.top td{font-weight:900}
+.q{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.q span{padding:8px 12px;border-right:1px solid var(--line);background:#fff;font-weight:700}
+.tabs{display:flex;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 10px;background:#fff}
+.tabs button{flex:1;min-height:48px;border:0;border-right:1px solid var(--line);background:#fff;font-weight:800;cursor:pointer}
+.tabs button:last-child{border-right:0}.tabs button.on{background:var(--ink);color:#fff}
+#ov{position:fixed;inset:0;background:rgba(20,23,28,.55);z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
+#ov>div{background:#fff;border-radius:6px;padding:16px 18px;width:100%;max-width:560px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-weight:800;z-index:950}
+@media print{.hd,.row,.tabs,.courts,.noprint{display:none!important}.card{border:0}}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+  <h1 id="ttl">Tournoi</h1>
+  <span data-eps-upd-slot></span>
+  <a class="hb" id="back" href="../" hidden>← Retour à l'appli</a>
+  <a class="hb" id="home" href="../">← Accueil</a>
+</div>
+<div class="wrap" id="pg"></div>
+<script>
+/* 🏆 Tournoi : moteur COMMUN à toutes les activités d'opposition (29/11/2026, demande de l'enseignant : « moteur commun de tournoi », formes du
+   type « Volant d'or ») — page pour tous (élèves et enseignant), ouverte depuis l'accueil ou depuis une appli (?act=<dossier>&cls=<classe>&back=1).
+   Formats : roi (le gagnant reste ; option « tour du monde » ; règle en or), md (montée-descente sur terrains classés), poule (tous contre tous,
+   une ou plusieurs poules), suisse (rondes appariées selon les points), atp (échelle de défis, le vainqueur prend la place).
+   Magasin « eps.tournoi.v1 » (tn|, synchronisé et chiffré comme les autres) : tournoi {id, k:"t", nom, act, cls, fmt, P:[{id, n, m[]}], o:{terrains,
+   cible, duree, pv, pn, pd, or:{on, nom, pts}, bonus:{on, nom}, tdm, poules, rondes, ecart}, M:[{id, a, b, sa, sb, c, st:"att"|"jeu"|"fin", or, bo:{a,b}, rd, pl}],
+   q:[file d'attente (roi)], lad:[échelle (atp)], cr:{terrain:[a,b]} (md), rd, fin, at}. Aucun nom n'est publié : tout reste sur les tablettes. */
+(function () {
+  "use strict";
+  var K = "eps.tournoi.v1", PRE = "tn|", $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function ld() { var V; try { V = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {} if (!V || !V.items) V = { items: {}, pend: {}, since: 0 }; V.pend = V.pend || {}; return V; }
+  function put(it) { var V = ld(), old = V.items[it.id]; it.u = Math.max(Date.now(), ((old && old.u) || 0) + 1); V.items[it.id] = it; V.pend[it.id] = it.u; try { localStorage.setItem(K, JSON.stringify(V)); } catch (e) {} try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} }
+  function all() { var I = ld().items; return Object.keys(I).map(function (k) { return I[k]; }).filter(function (o) { return o && !o.del && o.k === "t"; }); }
+  function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
+  function isT() { return document.documentElement.classList.contains("eps-teach"); }
+  function toast(t) { var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800); }
+  function shuffle(A) { A = A.slice(); for (var i = A.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = A[i]; A[i] = A[j]; A[j] = t; } return A; }
+  var Q = new URLSearchParams(location.search), ACTS = { badminton: "Badminton", volley: "Volley-ball", basket: "Basket-ball", tennisdetable: "Tennis de table", ultimate: "Ultimate", handball: "Handball", football: "Football", autre: "Autre activité" };
+  var FMT = { roi: ["👑 Le gagnant reste", "Type « Volant d'or » : le gagnant garde le terrain, le perdant va dans la file ; règle en or, tour du monde."],
+    md: ["🔼 Montée-descente", "Terrains classés : le gagnant monte d'un terrain, le perdant descend. Chacun joue à son niveau."],
+    poule: ["🔁 Poules", "Tous contre tous, dans une ou plusieurs poules, matchs répartis sur les terrains."],
+    suisse: ["♟ Ronde suisse", "À chaque ronde, on joue contre un adversaire qui a le même nombre de points."],
+    atp: ["🪜 Défis (échelle)", "Classement en échelle : on défie un adversaire placé au-dessus ; le vainqueur prend sa place."] };
+  var UI = { v: "list", id: "", tab: "jeu", draft: null };
+  if (Q.get("back")) { var bk = $("#back"); bk.hidden = false; bk.href = "../" + (Q.get("act") || "") + "/"; $("#home").hidden = true; }
+  try { if (window.EPSD && EPSD.store) EPSD.store({ pre: PRE, key: K }); } catch (e) {}
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { try { if (window.EPSD && EPSD.store) EPSD.store({ pre: PRE, key: K }); } catch (e) {} }, 300); });
+
+  /* ---------- classes et élèves (listes communes) ---------- */
+  function classes() { try { return window.EPSL ? EPSL.items().map(function (o) { return o.nom; }).sort(function (a, b) { return a.localeCompare(b, "fr"); }) : []; } catch (e) { return []; } }
+  function roster(cls) { try { var o = EPSL.items().filter(function (x) { return x.nom === cls; })[0]; return o ? EPSL.people(o).map(function (p) { return p.full; }) : []; } catch (e) { return []; } }
+  function absent(cls, n) { try { return window.EPSD && EPSD.appel && EPSD.appel.absent ? !!EPSD.appel.absent(cls, n) : false; } catch (e) { return false; } }
+  function court(n) { var m = String(n).trim().split(/\s+/); return m.length > 1 && m[m.length - 1] === m[m.length - 1].toUpperCase() ? m.slice(0, -1).join(" ") + " " + m[m.length - 1].charAt(0) + "." : n; }
+
+  /* ---------- moteur ---------- */
+  function nm(T, id) { var p = T.P.filter(function (x) { return x.id === id; })[0]; return p ? p.n : "?"; }
+  function free(T) { var busy = {}; T.M.forEach(function (m) { if (m.st === "jeu") { busy[m.a] = 1; busy[m.b] = 1; } }); return busy; }
+  function courtsBusy(T) { var c = {}; T.M.forEach(function (m) { if (m.st === "jeu" && m.c) c[m.c] = 1; }); return c; }
+  function newMatch(T, a, b, c, rd) { var m = { id: uid(), a: a, b: b, sa: 0, sb: 0, c: c || 0, st: c ? "jeu" : "att", rd: rd || T.rd || 1, bo: { a: 0, b: 0 }, at: Date.now() }; T.M.push(m); return m; }
+  function freeCourt(T) { var b = courtsBusy(T); for (var c = 1; c <= T.o.terrains; c++) if (!b[c]) return c; return 0; }
+  /* lance les matchs en attente sur les terrains libres (poules, suisse) */
+  function fill(T) { var busy = free(T); T.M.forEach(function (m) { if (m.st !== "att" || busy[m.a] || busy[m.b]) return; var c = freeCourt(T); if (!c) return; m.c = c; m.st = "jeu"; m.at = Date.now(); busy[m.a] = busy[m.b] = 1; }); }
+  function start(T) { T.M = []; T.rd = 1; var ids = shuffle(T.P.map(function (p) { return p.id; }));
+    if (T.fmt === "roi") { T.q = ids.slice(); for (var c = 1; c <= T.o.terrains && T.q.length >= 2; c++) newMatch(T, T.q.shift(), T.q.shift(), c); }
+    else if (T.fmt === "md") { T.q = []; var n = Math.min(T.o.terrains, Math.floor(ids.length / 2)); T.o.terrains = n; for (var k = 1; k <= n; k++) newMatch(T, ids[(k - 1) * 2], ids[(k - 1) * 2 + 1], k); T.q = ids.slice(n * 2); }
+    else if (T.fmt === "poule") { var g = Math.max(1, Math.min(+T.o.poules || 1, Math.floor(ids.length / 2))), G = []; for (var i = 0; i < g; i++) G.push([]);
+      ids.forEach(function (id, i) { var r = Math.floor(i / g), x = r % 2 ? g - 1 - (i % g) : i % g; G[x].push(id); }); T.G = G;
+      /* méthode de Berger : rondes de la poule, matchs mis à la suite */
+      var rounds = []; G.forEach(function (gp) { var L = gp.slice(); if (L.length % 2) L.push(null); var n2 = L.length; for (var r = 0; r < n2 - 1; r++) { rounds[r] = rounds[r] || []; for (var j = 0; j < n2 / 2; j++) { var a = L[j], b = L[n2 - 1 - j]; if (a && b) rounds[r].push([a, b]); } L.splice(1, 0, L.pop()); } });
+      rounds.forEach(function (R, r) { R.forEach(function (p) { newMatch(T, p[0], p[1], 0, r + 1); }); }); fill(T); }
+    else if (T.fmt === "suisse") { pairSwiss(T); }
+    else if (T.fmt === "atp") { T.lad = ids.slice(); }
+    T.fin = 0; }
+  function pairSwiss(T) { var C = classement(T).map(function (r) { return r.id; }), met = {}, out = [], used = {};
+    T.M.forEach(function (m) { met[m.a + "|" + m.b] = met[m.b + "|" + m.a] = 1; });
+    for (var i = 0; i < C.length; i++) { var a = C[i]; if (used[a]) continue; var b = null;
+      for (var j = i + 1; j < C.length; j++) if (!used[C[j]] && !met[a + "|" + C[j]]) { b = C[j]; break; }
+      if (!b) for (var j2 = i + 1; j2 < C.length; j2++) if (!used[C[j2]]) { b = C[j2]; break; }
+      used[a] = 1; if (b) { used[b] = 1; out.push([a, b]); } else T.bye = (T.bye || []).concat([{ id: a, rd: T.rd }]); }
+    out.forEach(function (p) { newMatch(T, p[0], p[1], 0, T.rd); }); fill(T); }
+  function ptsOf(T, m, side) { var o = T.o, w = winner(m); if (!w) return +o.pn || 0; if (w !== side) return +o.pd || 0; return m.or === side && o.or && o.or.on ? (+o.or.pts || 2) : (+o.pv || 0); }
+  function winner(m) { if (m.or) return m.or; return m.sa > m.sb ? "a" : m.sb > m.sa ? "b" : ""; }
+  function classement(T) { var R = {}; T.P.forEach(function (p) { R[p.id] = { id: p.id, n: p.n, j: 0, v: 0, nul: 0, d: 0, pts: 0, pp: 0, pc: 0, or: 0, bo: 0 }; });
+    T.M.forEach(function (m) { if (m.st !== "fin") return; ["a", "b"].forEach(function (s) { var r = R[m[s]]; if (!r) return; var o = s === "a" ? "b" : "a", w = winner(m);
+      r.j++; r.pp += +m["s" + s] || 0; r.pc += +m["s" + o] || 0; if (!w) r.nul++; else if (w === s) { r.v++; if (m.or === s) r.or++; } else r.d++;
+      r.pts += ptsOf(T, m, s); var b = (m.bo && m.bo[s]) || 0; r.bo += b; if (T.o.bonus && T.o.bonus.on) r.pts += b * (+T.o.bonus.pts || 1); }); });
+    (T.bye || []).forEach(function (x) { if (R[x.id]) { R[x.id].pts += +T.o.pv || 0; R[x.id].v++; } });
+    var L = Object.keys(R).map(function (k) { return R[k]; });
+    if (T.fmt === "atp" && T.lad) return T.lad.map(function (id) { return R[id]; }).filter(Boolean);
+    if (T.fmt === "md") { var lvl = {}; T.M.filter(function (m) { return m.st === "jeu" || m.st === "fin"; }).forEach(function (m) { lvl[m.a] = lvl[m.b] = m.c; }); L.forEach(function (r) { r.lv = lvl[r.id] || 99; }); }
+    return L.sort(function (a, b) { return (T.fmt === "md" ? a.lv - b.lv : 0) || b.pts - a.pts || b.v - a.v || (b.pp - b.pc) - (a.pp - a.pc) || b.pp - a.pp || a.n.localeCompare(b.n, "fr"); }); }
+  /* fin d'un match : suite selon le format */
+  function finish(T, m) { m.st = "fin"; m.end = Date.now(); var w = winner(m), W = w ? m[w] : null, Lz = w ? m[w === "a" ? "b" : "a"] : null, c = m.c;
+    if (T.fmt === "roi") { if (!W) { T.q.push(m.a, m.b); } else {
+        var st = (T.streak = T.streak || {}); st[W] = (st[W] || []).concat([Lz]).filter(function (x, i, A) { return A.indexOf(x) === i; }); st[Lz] = [];
+        T.q.push(Lz); var tdm = T.o.tdm && st[W].length >= T.P.length - 1;
+        if (tdm) { st[W] = []; T.q.push(W); toast("🌍 Tour du monde : " + nm(T, W) + " a battu tout le monde !"); if (T.q.length >= 2) newMatch(T, T.q.shift(), T.q.shift(), c); }
+        else if (T.q.length) newMatch(T, W, T.q.shift(), c); } }
+    else if (T.fmt === "md") { if (T.M.filter(function (x) { return x.st === "jeu"; }).length === 0) rotMD(T); }
+    else if (T.fmt === "poule") fill(T);
+    else if (T.fmt === "suisse") { fill(T); if (!T.M.some(function (x) { return x.st !== "fin"; }) && T.rd < (+T.o.rondes || 3)) { T.rd++; pairSwiss(T); } }
+    else if (T.fmt === "atp" && W && m.def === W) { var ia = T.lad.indexOf(W), ib = T.lad.indexOf(Lz); if (ia > ib) { T.lad.splice(ia, 1); T.lad.splice(ib, 0, W); } } }
+  function rotMD(T) { var n = T.o.terrains, last = {}; T.M.forEach(function (m) { if (m.rd === T.rd) last[m.c] = m; }); var up = {}, down = {};
+    for (var c = 1; c <= n; c++) { var m = last[c]; if (!m) continue; var w = winner(m) || (Math.random() < .5 ? "a" : "b"), W = m[w], L = m[w === "a" ? "b" : "a"];
+      (up[c === 1 ? 1 : c - 1] = up[c === 1 ? 1 : c - 1] || []).push(W); (down[c === n ? n : c + 1] = down[c === n ? n : c + 1] || []).push(L); }
+    T.rd++; var bench = T.q || [];
+    for (var k = 1; k <= n; k++) { var A = (up[k] || []).concat(down[k] || []);
+      if (k === n && bench.length) { var out = A.pop(); A.push(bench.shift()); bench.push(out); }
+      if (A.length >= 2) newMatch(T, A[0], A[1], k, T.rd); }
+    T.q = bench; }
+  function undoLast(T) { var L = T.M.filter(function (m) { return m.st === "fin"; }).sort(function (a, b) { return (b.end || 0) - (a.end || 0); })[0]; if (!L) return false;
+    if (T.fmt !== "poule" && T.fmt !== "suisse" && T.fmt !== "atp") { toast("Annulation possible seulement pour le dernier score en poules, ronde suisse et défis."); return false; }
+    if (T.fmt === "suisse" && T.M.some(function (m) { return m.rd > L.rd; })) { toast("La ronde suivante a commencé."); return false; }
+    L.st = L.c ? "jeu" : "att"; delete L.end; return true; }
+
+  /* ---------- écrans ---------- */
+  function render() { var h; if (UI.v === "new") return vNew(); if (UI.v === "run") return vRun();
+    var L = all().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    h = '<div class="card"><h2>🏆 Tournois</h2><p class="mut">Un moteur pour toutes les activités d\'opposition : le gagnant reste (Volant d\'or), montée-descente, poules, ronde suisse, défis. Les noms restent sur les tablettes.</p>' +
+      '<div class="row"><button type="button" class="btn p" id="nw">＋ Nouveau tournoi</button></div></div>';
+    h += '<div class="card list"><h2>En cours et récents</h2>' + (L.length ? L.map(function (t) { return '<div class="it"><span style="flex:1"><b>' + esc(t.nom) + '</b> <span class="tag' + (t.fin ? "" : " ok") + '">' + (t.fin ? "terminé" : "en cours") + '</span><br><span class="mut">' + esc(FMT[t.fmt][0]) + " · " + esc(ACTS[t.act] || t.act || "") + (t.cls ? " · " + esc(t.cls) : "") + " · " + t.P.length + " participants · " + new Date(t.at).toLocaleDateString("fr-FR") + '</span></span><button type="button" class="btn s" data-op="' + t.id + '">▶ Ouvrir</button>' + (isT() ? '<button type="button" class="btn s d" data-del="' + t.id + '" aria-label="Supprimer">🗑</button>' : "") + "</div>"; }).join("") : '<p class="mut">Aucun tournoi pour l\'instant.</p>') + "</div>";
+    $("#pg").innerHTML = h; $("#ttl").textContent = "Tournoi";
+    $("#nw").onclick = function () { UI.draft = null; UI.v = "new"; render(); };
+    $$("[data-op]").forEach(function (b) { b.onclick = function () { UI.id = b.dataset.op; UI.v = "run"; UI.tab = "jeu"; render(); }; });
+    $$("[data-del]").forEach(function (b) { b.onclick = function () { var t = one(b.dataset.del); if (t && confirm("Supprimer « " + t.nom + " » ?")) { try { if (window.EPSD && EPSD.trash) EPSD.trash.keep({ type: "Tournoi", label: t.nom, items: [{ key: K, id: t.id }] }); } catch (e) {} put({ id: t.id, del: 1 }); render(); } }; }); }
+  function lastOpts() { try { return JSON.parse(localStorage.getItem("eps.tournoi.last") || "null") || {}; } catch (e) { return {}; } }
+  function vNew() { var D = UI.draft; if (!D) { var lo = lastOpts(), ac = Q.get("act") && ACTS[Q.get("act")] ? Q.get("act") : lo.act || "badminton";
+      D = UI.draft = { act: ac, cls: Q.get("cls") || "", fmt: lo.fmt || "roi", mode: "el", eq: 2, noms: "", sel: {}, o: Object.assign({ terrains: 3, cible: ac === "volley" ? 15 : 11, duree: 0, pv: 1, pn: 0, pd: 0, or: { on: ac === "badminton", nom: "Volant d'or", pts: 2 }, bonus: { on: false, nom: "Point construit", pts: 1 }, tdm: false, poules: 1, rondes: 3 }, lo.o || {}) }; }
+    var C = classes(), R = D.cls ? roster(D.cls) : [];
+    if (D.cls && !Object.keys(D.sel).length) R.forEach(function (n) { D.sel[n] = !absent(D.cls, n); });
+    var o = D.o, h = '<div class="card"><h2>Nouveau tournoi</h2><div class="g2"><div><label class="f" for="tnom">Nom</label><input class="in" id="tnom" maxlength="60" value="' + esc(D.nom || (ACTS[D.act] || "") + " · " + new Date().toLocaleDateString("fr-FR")) + '"></div>' +
+      '<div><label class="f" for="tact">Activité</label><select class="in" id="tact">' + Object.keys(ACTS).map(function (k) { return '<option value="' + k + '"' + (k === D.act ? " selected" : "") + ">" + ACTS[k] + "</option>"; }).join("") + "</select></div></div>" +
+      '<label class="f">Forme de tournoi</label><div class="fmt">' + Object.keys(FMT).map(function (k) { return '<button type="button" data-fmt="' + k + '" class="' + (D.fmt === k ? "on" : "") + '"><b>' + FMT[k][0] + "</b><span>" + FMT[k][1] + "</span></button>"; }).join("") + "</div></div>";
+    h += '<div class="card"><h2>Participants</h2><div class="g2"><div><label class="f" for="tcls">Classe</label><select class="in" id="tcls"><option value="">— sans classe : noms à taper —</option>' + C.map(function (c) { return "<option" + (c === D.cls ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" +
+      '<div><label class="f">Joue</label><div class="seg"><button type="button" data-mode="el" class="' + (D.mode === "el" ? "on" : "") + '">Seul (simple)</button><button type="button" data-mode="eq" class="' + (D.mode === "eq" ? "on" : "") + '">En équipes</button></div></div>' +
+      (D.mode === "eq" ? '<div><label class="f" for="teq">Joueurs par équipe</label><select class="in" id="teq">' + [2, 3, 4, 5, 6].map(function (n) { return "<option" + (n === +D.eq ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select></div>" : "") + "</div>" +
+      (D.cls ? '<label class="f">Présents qui jouent (' + R.filter(function (n) { return D.sel[n]; }).length + ")</label><div class=\"ppl\">" + R.map(function (n, i) { return '<label><input type="checkbox" data-sel="' + i + '"' + (D.sel[n] ? " checked" : "") + "> " + esc(court(n)) + "</label>"; }).join("") + "</div>"
+        : '<label class="f" for="tnoms">Noms (un par ligne, joueurs ou équipes)</label><textarea class="in" id="tnoms" rows="6" style="padding:8px 12px">' + esc(D.noms) + "</textarea>") + "</div>";
+    h += '<div class="card"><h2>Règles</h2><div class="g2">' +
+      (D.fmt !== "atp" ? '<div><label class="f" for="tter">Terrains</label><input class="in" id="tter" inputmode="numeric" value="' + o.terrains + '"></div>' : '<div><label class="f" for="tter">Terrains</label><input class="in" id="tter" inputmode="numeric" value="' + o.terrains + '"></div>') +
+      '<div><label class="f" for="tcib">Match en … points (0 = au temps)</label><input class="in" id="tcib" inputmode="numeric" value="' + o.cible + '"></div>' +
+      '<div><label class="f" for="tdur">Durée d\'un match (min, 0 = libre)</label><input class="in" id="tdur" inputmode="decimal" value="' + o.duree + '"></div>' +
+      '<div><label class="f">Points au classement · victoire / nul / défaite</label><div class="seg"><input class="in" id="tpv" inputmode="decimal" style="border:0;border-right:1px solid var(--line)" value="' + o.pv + '" aria-label="Victoire"><input class="in" id="tpn" inputmode="decimal" style="border:0;border-right:1px solid var(--line)" value="' + o.pn + '" aria-label="Nul"><input class="in" id="tpd" inputmode="decimal" style="border:0" value="' + o.pd + '" aria-label="Défaite"></div></div>' +
+      (D.fmt === "poule" ? '<div><label class="f" for="tpou">Nombre de poules</label><input class="in" id="tpou" inputmode="numeric" value="' + o.poules + '"></div>' : "") +
+      (D.fmt === "suisse" ? '<div><label class="f" for="tron">Nombre de rondes</label><input class="in" id="tron" inputmode="numeric" value="' + o.rondes + '"></div>' : "") +
+      (D.fmt === "atp" ? '<div><label class="f" for="tecart">On défie jusqu\'à … places au-dessus</label><input class="in" id="tecart" inputmode="numeric" value="' + (o.ecart || 3) + '"></div>' : "") + "</div>" +
+      '<h3>⭐ Règle en or</h3><p class="mut">Une action qui donne la victoire tout de suite (ex. Volant d\'or : volant qui tombe dans une zone du fond). Une victoire « en or » rapporte plus.</p><div class="g2"><label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="toron"' + (o.or.on ? " checked" : "") + '> Activer</label><div><label class="f" for="tornom">Nom de la règle</label><input class="in" id="tornom" maxlength="40" value="' + esc(o.or.nom) + '"></div><div><label class="f" for="torpts">Points d\'une victoire en or</label><input class="in" id="torpts" inputmode="decimal" value="' + o.or.pts + '"></div></div>' +
+      '<h3>➕ Bonus d\'action</h3><p class="mut">Une action nommée (jamais un élève) qui rapporte des points au classement.</p><div class="g2"><label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="tbon"' + (o.bonus.on ? " checked" : "") + '> Activer</label><div><label class="f" for="tbnom">Action</label><input class="in" id="tbnom" maxlength="40" value="' + esc(o.bonus.nom) + '"></div><div><label class="f" for="tbpts">Points par bonus</label><input class="in" id="tbpts" inputmode="decimal" value="' + o.bonus.pts + '"></div></div>' +
+      (D.fmt === "roi" ? '<h3>🌍 Tour du monde</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="ttdm"' + (o.tdm ? " checked" : "") + "> Un joueur qui a battu tous les autres à la suite sort du terrain</label>" : "") + "</div>";
+    h += '<p class="mut" id="terr" style="color:var(--no)"></p><div class="row"><button type="button" class="btn" id="tbk">← Retour</button><button type="button" class="btn p" id="tgo">▶ Lancer le tournoi</button></div>';
+    $("#pg").innerHTML = h; $("#ttl").textContent = "Nouveau tournoi";
+    function grab() { var n = function (id, d) { var e = $("#" + id); if (!e) return d; var v = parseFloat(String(e.value).replace(",", ".")); return isFinite(v) ? v : d; };
+      D.nom = $("#tnom").value; D.act = $("#tact").value; var t = $("#tnoms"); if (t) D.noms = t.value; var q = $("#teq"); if (q) D.eq = +q.value;
+      o.terrains = Math.max(1, Math.min(12, Math.round(n("tter", o.terrains)))); o.cible = Math.max(0, Math.round(n("tcib", o.cible))); o.duree = Math.max(0, n("tdur", o.duree));
+      o.pv = n("tpv", o.pv); o.pn = n("tpn", o.pn); o.pd = n("tpd", o.pd); o.poules = Math.max(1, Math.round(n("tpou", o.poules))); o.rondes = Math.max(1, Math.round(n("tron", o.rondes))); o.ecart = Math.max(1, Math.round(n("tecart", o.ecart || 3)));
+      o.or = { on: $("#toron").checked, nom: $("#tornom").value.trim() || "Règle en or", pts: n("torpts", 2) }; o.bonus = { on: $("#tbon").checked, nom: $("#tbnom").value.trim() || "Bonus", pts: n("tbpts", 1) }; var td = $("#ttdm"); if (td) o.tdm = td.checked; }
+    $$("[data-fmt]").forEach(function (b) { b.onclick = function () { grab(); D.fmt = b.dataset.fmt; render(); }; });
+    $$("[data-mode]").forEach(function (b) { b.onclick = function () { grab(); D.mode = b.dataset.mode; render(); }; });
+    $("#tcls").onchange = function () { grab(); D.cls = this.value; D.sel = {}; render(); };
+    $("#tact").onchange = function () { grab(); render(); };
+    $$("[data-sel]").forEach(function (c) { c.onchange = function () { D.sel[R[+c.dataset.sel]] = c.checked; }; });
+    $("#tbk").onclick = function () { UI.v = "list"; render(); };
+    $("#tgo").onclick = function () { grab(); var names = D.cls ? R.filter(function (n) { return D.sel[n]; }) : D.noms.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), P = [];
+      if (D.mode === "eq" && D.cls) { var S = shuffle(names), ne = Math.max(2, Math.round(S.length / D.eq)); for (var i = 0; i < ne; i++) P.push({ id: "p" + i, n: "Équipe " + (i + 1), m: [] }); S.forEach(function (n, i) { P[i % ne].m.push(n); }); P.forEach(function (p) { p.n += " (" + p.m.map(court).join(", ") + ")"; }); }
+      else P = names.map(function (n, i) { return { id: "p" + i, n: D.cls ? court(n) : n, m: [n] }; });
+      if (P.length < 2) { $("#terr").textContent = "Il faut au moins deux participants."; return; }
+      if (D.fmt === "md" && P.length < 2 * 1) { $("#terr").textContent = "Montée-descente : au moins 4 participants."; return; }
+      try { localStorage.setItem("eps.tournoi.last", JSON.stringify({ act: D.act, fmt: D.fmt, o: o })); } catch (e) {}
+      var T = { id: "t" + uid(), k: "t", nom: D.nom || "Tournoi", act: D.act, cls: D.cls, fmt: D.fmt, P: P, o: JSON.parse(JSON.stringify(o)), M: [], at: Date.now() }; start(T); put(T); UI.id = T.id; UI.v = "run"; UI.tab = "jeu"; render(); }; }
+  function vRun() { var T = one(UI.id); if (!T) { UI.v = "list"; return render(); } $("#ttl").textContent = T.nom;
+    var o = T.o, h = '<div class="tabs"><button type="button" data-tab="jeu" class="' + (UI.tab === "jeu" ? "on" : "") + '">🏟 Terrains</button><button type="button" data-tab="cl" class="' + (UI.tab === "cl" ? "on" : "") + '">📊 Classement</button><button type="button" data-tab="hist" class="' + (UI.tab === "hist" ? "on" : "") + '">📜 Matchs</button></div>';
+    if (UI.tab === "jeu") { var J = T.M.filter(function (m) { return m.st === "jeu"; }).sort(function (a, b) { return a.c - b.c; });
+      h += '<p class="mut">' + esc(FMT[T.fmt][0]) + (o.cible ? " · match en " + o.cible + " points" : " · match au temps") + (o.duree ? " · " + o.duree + " min" : "") + (T.fmt === "md" || T.fmt === "suisse" ? " · ronde " + T.rd : "") + (o.or && o.or.on ? " · ⭐ " + esc(o.or.nom) : "") + "</p>";
+      h += '<div class="courts">' + J.map(function (m) { var end = o.cible && Math.max(m.sa, m.sb) >= o.cible;
+        var side = function (s) { return '<div class="sd"><span class="n">' + esc(nm(T, m[s])) + (m.bo && m.bo[s] ? ' <span class="tag w">+' + m.bo[s] + " " + esc(o.bonus.nom) + "</span>" : "") + '</span><button type="button" data-mn="' + m.id + "|" + s + '" aria-label="Retirer un point">−</button><span class="sc">' + (m["s" + s] || 0) + '</span><button type="button" class="pl" data-pl="' + m.id + "|" + s + '" aria-label="Ajouter un point">+</button></div>'; };
+        return '<div class="ct' + (end ? " end" : "") + '"><div class="h"><span>Terrain ' + m.c + (T.fmt === "md" ? (m.c === 1 ? " · le plus haut" : m.c === o.terrains ? " · le plus bas" : "") : "") + "</span>" + (o.duree ? '<span data-tm="' + m.at + '"></span>' : "") + "</div>" + side("a") + side("b") +
+          '<div class="ft">' + (o.or && o.or.on ? '<button type="button" class="gold" data-or="' + m.id + '|a">⭐ ' + esc(o.or.nom) + " (haut)</button><button type=\"button\" class=\"gold\" data-or=\"" + m.id + '|b">⭐ ' + esc(o.or.nom) + " (bas)</button>" : "") +
+          (o.bonus && o.bonus.on ? '<button type="button" data-bo="' + m.id + '|a">➕ ' + esc(o.bonus.nom) + " (haut)</button><button type=\"button\" data-bo=\"" + m.id + '|b">➕ ' + esc(o.bonus.nom) + " (bas)</button>" : "") +
+          '<button type="button" data-fin="' + m.id + '">🏁 Fin du match</button></div></div>'; }).join("") + (J.length ? "" : '<div class="ct"><div class="vide">' + (T.fmt === "atp" ? "Aucun défi en cours." : T.M.some(function (m) { return m.st === "att"; }) ? "Matchs en attente d'un terrain libre." : "Tous les matchs sont joués.") + "</div></div>") + "</div>";
+      if (T.fmt === "roi" || T.fmt === "md") { var qq = T.q || []; h += '<div class="card" style="margin-top:12px"><h2>⏳ ' + (T.fmt === "roi" ? "File d'attente" : "Au repos") + " (" + qq.length + ')</h2><div class="q">' + (qq.length ? qq.map(function (id, i) { return "<span>" + (i + 1) + ". " + esc(nm(T, id)) + "</span>"; }).join("") : '<span class="mut">personne</span>') + "</div></div>"; }
+      if (T.fmt === "poule" || T.fmt === "suisse") { var A = T.M.filter(function (m) { return m.st === "att"; }); if (A.length) h += '<div class="card" style="margin-top:12px"><h2>⏳ Prochains matchs</h2>' + A.slice(0, 8).map(function (m) { return '<div class="mut">' + esc(nm(T, m.a)) + " – " + esc(nm(T, m.b)) + "</div>"; }).join("") + "</div>"; }
+      if (T.fmt === "atp") { var C = courtsBusy(T), libre = []; for (var c = 1; c <= o.terrains; c++) if (!C[c]) libre.push(c);
+        h += '<div class="card" style="margin-top:12px"><h2>🪜 Lancer un défi</h2><p class="mut">Le joueur qui défie choisit un adversaire placé au plus ' + (o.ecart || 3) + ' places au-dessus. Gagner prend sa place.</p><div class="g2"><div><label class="f" for="dfa">Qui défie ?</label><select class="in" id="dfa">' + T.lad.map(function (id, i) { return '<option value="' + id + '">' + (i + 1) + ". " + esc(nm(T, id)) + "</option>"; }).join("") + '</select></div><div><label class="f" for="dfb">Adversaire</label><select class="in" id="dfb"></select></div></div><div class="row"><button type="button" class="btn p" id="dfgo"' + (libre.length ? "" : " disabled") + ">▶ Lancer sur le terrain " + (libre[0] || "—") + "</button></div></div>"; }
+      h += '<div class="row noprint"><button type="button" class="btn s" id="undo">↶ Annuler le dernier score</button>' + (isT() ? '<button type="button" class="btn s d" id="tfin">' + (T.fin ? "↺ Rouvrir" : "⏹ Terminer le tournoi") + "</button>" : "") + '<button type="button" class="btn s" id="tbk2">← Tous les tournois</button></div>'; }
+    else if (UI.tab === "cl") { var L = classement(T);
+      h += '<div class="card"><h2>📊 Classement' + (T.fin ? " final" : " provisoire") + '</h2><table class="cl"><thead><tr><th>#</th><th>Participant</th><th>Pts</th><th>J</th><th>V</th><th>N</th><th>D</th>' + (o.or && o.or.on ? "<th>⭐</th>" : "") + (o.bonus && o.bonus.on ? "<th>➕</th>" : "") + "<th>+/−</th></tr></thead><tbody>" +
+        L.map(function (r, i) { return '<tr class="' + (i < 3 ? "top" : "") + '"><td>' + (i + 1) + "</td><td>" + esc(r.n) + (T.fmt === "md" && r.lv < 99 ? ' <span class="tag">T' + r.lv + "</span>" : "") + "</td><td>" + (Math.round(r.pts * 100) / 100) + "</td><td>" + r.j + "</td><td>" + r.v + "</td><td>" + r.nul + "</td><td>" + r.d + "</td>" + (o.or && o.or.on ? "<td>" + r.or + "</td>" : "") + (o.bonus && o.bonus.on ? "<td>" + r.bo + "</td>" : "") + "<td>" + (r.pp - r.pc) + "</td></tr>"; }).join("") + "</tbody></table>" +
+        '<p class="mut">' + (T.fmt === "md" ? "Montée-descente : classement d'abord par terrain atteint (T1 = le plus haut), puis par points. " : T.fmt === "atp" ? "Défis : ordre de l'échelle. " : "") + "Victoire " + o.pv + " · nul " + o.pn + " · défaite " + o.pd + (o.or && o.or.on ? " · victoire « " + esc(o.or.nom) + " » " + o.or.pts : "") + (o.bonus && o.bonus.on ? " · « " + esc(o.bonus.nom) + " » +" + o.bonus.pts : "") + '.</p><div class="row noprint"><button type="button" class="btn s" id="prt">🖨 Imprimer</button><button type="button" class="btn s" id="csv">⬇ Tableur (CSV)</button></div></div>'; }
+    else { var F = T.M.filter(function (m) { return m.st === "fin"; }).sort(function (a, b) { return (b.end || 0) - (a.end || 0); });
+      h += '<div class="card list"><h2>📜 Matchs joués (' + F.length + ")</h2>" + (F.length ? F.map(function (m) { var w = winner(m); return '<div class="it"><span style="flex:1">' + (w === "a" ? "<b>" : "") + esc(nm(T, m.a)) + (w === "a" ? "</b>" : "") + " " + m.sa + " – " + m.sb + " " + (w === "b" ? "<b>" : "") + esc(nm(T, m.b)) + (w === "b" ? "</b>" : "") + (m.or ? ' <span class="tag w">⭐ ' + esc(o.or.nom) + "</span>" : "") + '<br><span class="mut">Terrain ' + (m.c || "—") + (m.rd ? " · ronde " + m.rd : "") + " · " + new Date(m.end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "</span></span></div>"; }).join("") : '<p class="mut">Aucun match terminé.</p>') + "</div>"; }
+    $("#pg").innerHTML = h;
+    $$("[data-tab]").forEach(function (b) { b.onclick = function () { UI.tab = b.dataset.tab; render(); }; });
+    function upd(f) { var T2 = one(UI.id); if (!T2) return; f(T2); put(T2); render(); }
+    function mm(T2, id) { return T2.M.filter(function (x) { return x.id === id; })[0]; }
+    $$("[data-pl]").forEach(function (b) { b.onclick = function () { var p = b.dataset.pl.split("|"); upd(function (T2) { var m = mm(T2, p[0]); if (m && m.st === "jeu") m["s" + p[1]] = (+m["s" + p[1]] || 0) + 1; }); }; });
+    $$("[data-mn]").forEach(function (b) { b.onclick = function () { var p = b.dataset.mn.split("|"); upd(function (T2) { var m = mm(T2, p[0]); if (m && m.st === "jeu") m["s" + p[1]] = Math.max(0, (+m["s" + p[1]] || 0) - 1); }); }; });
+    $$("[data-bo]").forEach(function (b) { b.onclick = function () { var p = b.dataset.bo.split("|"); upd(function (T2) { var m = mm(T2, p[0]); if (m) { m.bo = m.bo || { a: 0, b: 0 }; m.bo[p[1]] = (m.bo[p[1]] || 0) + 1; } }); }; });
+    $$("[data-or]").forEach(function (b) { b.onclick = function () { var p = b.dataset.or.split("|"), T2 = one(UI.id), m = T2 && mm(T2, p[0]); if (!m) return; if (!confirm("⭐ " + T2.o.or.nom + " : victoire de " + nm(T2, m[p[1]]) + " ?")) return; m.or = p[1]; finish(T2, m); put(T2); render(); }; });
+    $$("[data-fin]").forEach(function (b) { b.onclick = function () { var T2 = one(UI.id), m = T2 && mm(T2, b.dataset.fin); if (!m) return; if (m.sa === m.sb && T2.fmt !== "poule" && T2.fmt !== "suisse") { if (!confirm("Égalité : terminer quand même (match nul) ?")) return; } finish(T2, m); put(T2); render(); }; });
+    var u = $("#undo"); if (u) u.onclick = function () { var T2 = one(UI.id); if (T2 && undoLast(T2)) { put(T2); render(); } };
+    var tf = $("#tfin"); if (tf) tf.onclick = function () { upd(function (T2) { T2.fin = T2.fin ? 0 : Date.now(); }); };
+    var tb = $("#tbk2"); if (tb) tb.onclick = function () { UI.v = "list"; render(); };
+    var pr = $("#prt"); if (pr) pr.onclick = function () { window.print(); };
+    var cv = $("#csv"); if (cv) cv.onclick = function () { var L = classement(T), rows = [["Rang", "Participant", "Points", "Joués", "Victoires", "Nuls", "Défaites", "Pour", "Contre"]].concat(L.map(function (r, i) { return [i + 1, r.n, r.pts, r.j, r.v, r.nul, r.d, r.pp, r.pc]; }));
+      var t = "﻿" + rows.map(function (r) { return r.map(function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; }).join(";"); }).join("\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = (T.nom || "tournoi").replace(/[^\wÀ-ÿ -]+/g, "") + ".csv"; a.click(); };
+    var dfa = $("#dfa"); if (dfa) { var fillB = function () { var i = T.lad.indexOf(dfa.value), ec = T.o.ecart || 3, busy = free(T); $("#dfb").innerHTML = T.lad.slice(Math.max(0, i - ec), i).filter(function (id) { return !busy[id]; }).map(function (id) { return '<option value="' + id + '">' + (T.lad.indexOf(id) + 1) + ". " + esc(nm(T, id)) + "</option>"; }).join("") || '<option value="">— personne au-dessus —</option>'; };
+      fillB(); dfa.onchange = fillB; $("#dfgo").onclick = function () { var a = dfa.value, b = $("#dfb").value; if (!a || !b) return; upd(function (T2) { var busy = free(T2); if (busy[a] || busy[b]) return; var c = freeCourt(T2); if (!c) return; var m = newMatch(T2, a, b, c); m.def = a; }); }; }
+    /* chronomètre de match (durée réglée) : temps restant sur chaque terrain */
+    if (o.duree) { clearInterval(window.__tnT); window.__tnT = setInterval(function () { $$("[data-tm]").forEach(function (s) { var left = o.duree * 60000 - (Date.now() - +s.dataset.tm); s.textContent = left > 0 ? "⏱ " + Math.floor(left / 60000) + ":" + ("0" + Math.floor(left % 60000 / 1000)).slice(-2) : "⏰ Temps écoulé"; }); }, 1000); } }
+  window.EPSTN = { start: start, finish: finish, classement: classement, winner: winner, rotMD: rotMD, pairSwiss: pairSwiss, all: all, one: one, put: put };
+  /* reprise depuis une autre tablette : on redessine quand le magasin change (relevé de la synchro) */
+  var lastU = 0; setInterval(function () { if (UI.v !== "run") return; var T = one(UI.id); if (T && T.u > lastU) { lastU = T.u; if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render(); } }, 4000);
+  if (Q.get("new")) UI.v = "new";
+  render();
+})();
+</script>
+<script src="../eps-home.js" defer></script>
+</body>
+</html>

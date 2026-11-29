@@ -542,7 +542,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
     <button data-t="eval">Évaluer</button>
     <button data-t="bilan">Bilans & export</button>
     <button data-t="eleves">Élèves</button>
-    <button data-t="bareme">Barème</button>
+    <button data-t="bareme">Éléments à évaluer</button>
   </nav>
 </header>
 <main>
@@ -1044,7 +1044,7 @@ function openEval(i){curEl=i;document.getElementById('evList').style.display='no
 function closeEval(){curEl=null;document.getElementById('evPanel').style.display='none';document.getElementById('evList').style.display='block';renderList()}
 let TXEL=(()=>{try{return !!localStorage.getItem('eps_bad_txel')}catch(e){return false}})();
 function cTx(cr,el){return el?{nom:cr.nomEl||cr.nom,but:cr.butEl||cr.but,desc:(cr.descEl&&cr.descEl.length?cr.descEl:cr.desc),deg:B().degresEl||B().degres}:{nom:cr.nom,but:cr.but,desc:cr.desc,deg:B().degres}}
-function renderEval(){ renderEval0(); try{const c=C(),e=c.eleves[curEl];if(e&&typeof EVB!=='undefined'&&EVB&&EVB.propBlock)EVB.propBlock(document.querySelector('#evPanel .evhead'),e,c.nom,{list:()=>c.eleves,redraw:renderEval,keep:t=>{e.comment=t;save();renderEval()}});
+function renderEval(){ try{if(window.epsChoixImport&&epsChoixImport('bad',S.classes,x=>fullName(x)))save()}catch(x){} renderEval0(); try{const c=C(),e=c.eleves[curEl];if(e&&typeof EVB!=='undefined'&&EVB&&EVB.propBlock)EVB.propBlock(document.querySelector('#evPanel .evhead'),e,c.nom,{list:()=>c.eleves,redraw:renderEval,keep:t=>{e.comment=t;save();renderEval()}});
   if(e&&typeof EVB!=='undefined'&&EVB&&EVB.layout){BAD_LAST=curEl;const p=document.getElementById('evPanel'),rt=p.querySelector('.evhead [onclick="closeEval()"]');if(rt)rt.remove();
     EVB.layout(p,{nom:c.nom,eleves:c.eleves},curEl,{pick:i=>openEval(i),onMode:()=>{curEl=null;document.getElementById('evPanel').style.display='none';document.getElementById('evList').style.display='block';renderList()}})}}catch(x){console.warn(x)} }
 /* 🎯 proposition commune (eps-eval.js) ajoutée sous l'en-tête de la fiche */
@@ -1728,7 +1728,7 @@ function setDeg(id,d){const e=curE(),cr=B().criteres.find(x=>x.id===id),[lo,hi]=
 function setVal(id,val){const e=curE(),cr=B().criteres.find(x=>x.id===id),mx=maxPts(cr,e);e.ev[id].f=mx?(+val)/mx:0;e.ev[id].man=1;save();
   document.getElementById('p-'+id).innerHTML=`${fr(+val)} <small>/ ${fr(mx)}</small>`;renderTotal()}
 function setStatut(s){curE().statut=s;save();renderEval()}
-function setChoix(x){curE().choix=x;save();renderEval()}
+function setChoix(x){const e=curE();e.choix=x;e.choixAt=Date.now();e.choixBy='prof';save();renderEval()}
 function resetEleve(){if(!confirm("Effacer toute l'évaluation de cet élève ?"))return;const e=curE();e.ev={};e.statut='';e.comment='';save();renderEval()}
 function navEl(d){const n=curEl+d;if(n<0||n>=C().eleves.length)return;openEval(n)}
 
@@ -3304,7 +3304,7 @@ window.epsListsHook={save:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}c
 const tabNow=()=>{const b=document.querySelector('#nav button.on');return b?b.dataset.t:''};
 window.EPSTB=window.EPST?EPST.init({app:'bad',nom:'Badminton',color:'#0B7A75',isTeacher:()=>isUnlocked(),anchor:'header',main:'main',home:'seq',
  tabs:{seq:{go:()=>showTab('seq'),on:()=>['seq','match','terrain'].includes(tabNow()),actions:[{ico:'📊',label:'Matchs & stats',go:()=>showTab('match')},{ico:'🏸',label:'Terrain & scoring',go:()=>showTab('terrain')}]},
-  eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'⚡',label:'Leçon question par question',sub:'Une question à la fois, un degré par réponse, puis l\'élève suivant',go:()=>{const L=SEQ().lecons;if(!L.length){alert('Aucune leçon dans la séquence.');return}showTab('eval');lqStart(lessonNow()||L[0].n)}},{ico:'🧮',label:'Barème et critères',go:()=>showTab('bareme')}]},
+  eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'⚡',label:'Leçon question par question',sub:'Une question à la fois, un degré par réponse, puis l\'élève suivant',go:()=>{const L=SEQ().lecons;if(!L.length){alert('Aucune leçon dans la séquence.');return}showTab('eval');lqStart(lessonNow()||L[0].n)}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
   cls:{go:()=>showTab('eleves'),on:()=>tabNow()==='eleves'},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier */
@@ -3340,6 +3340,9 @@ window.EPS_APP_LECONS=function(){const out=[],J=a=>(a||[]).filter(Boolean).join(
 </script>
 <script>
 /* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */
+/* 📒 carnet d'entraînement commun (eps-lecons.js carnetOpen) : bloc propre au badminton = profil de joueur (« profil de badiste ») d'après ses matchs, et son choix AFL2 / AFL3 */
+window.epsCarnetApp=function(cls,nom){ try{ const c=(S.classes||[]).find(x=>x.nom===cls); if(!c)return ''; const e=window.epsMatchNom?epsMatchNom(c.eleves,nom,x=>((x.prenom||'')+' '+(x.nom||'')).trim()):null; if(!e)return '';
+  const st=elStats(c,e.id); return (st.mj||st.pts?pjCard(st,true,'',c,e.id):'<p class="muted">Profil de joueur : joue des matchs saisis sur la tablette pour le découvrir.</p>')+(e.choix?`<p>⚖ Mon choix de répartition : <b>${esc(e.choix)}</b></p>`:''); }catch(x){ return ''; } };
 window.epsTechOwn=true; /* Badminton a déjà son écran « Fiches techniques » côté élève : pas de ressource commune en double */
 window.epsTech=function(){ try{ return (S.tech||[]).map(function(f){ return {t:f.nom, but:f.but||"", faire:f.cr||[], err:f.err||[], astuce:f.astuce||"", img:f.img||"", video:f.video||"", grp:f.cat||"Fiches techniques"}; }); }catch(e){ return []; } };
 </script>

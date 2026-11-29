@@ -21,7 +21,7 @@ async def main():
         out.append(("1b QR code du lien affiché",await p.evaluate("!!document.querySelector('#qr canvas')"),None))
         await p.screenshot(path="/home/claude/work/shots/n_esp_prof.png",full_page=True)
         nm=await p.evaluate("(()=>{var I=JSON.parse(localStorage['eps.codes.v1']).items,k=Object.keys(I)[0];return I[k].n})()")
-        await p.click("#missions .chip:has-text('"+nm+"')"); await p.click("#madd"); await p.select_option("#mmod","4"); await p.click("#madd"); await p.fill("[data-mt='0']","Observe l'équipe 2"); await p.keyboard.press("Tab"); await p.wait_for_timeout(200)
+        await p.locator("#missions .chip", has_text=nm).first.click(); await p.click("#madd"); await p.select_option("#mmod","4"); await p.click("#madd"); await p.fill("[data-mt='0']","Observe l'équipe 2"); await p.keyboard.press("Tab"); await p.wait_for_timeout(200)
         await p.click("#mpub"); await p.wait_for_timeout(7000)
         out.append(("1c mission publiée pour un élève","Publié pour" in await p.evaluate("document.querySelector('#mm').textContent"),await p.evaluate("document.querySelector('#mm').textContent")))
         cd=await p.evaluate("(()=>{var I=JSON.parse(localStorage['eps.codes.v1']).items,k=Object.keys(I)[0];return [I[k].c,I[k].n]})()")

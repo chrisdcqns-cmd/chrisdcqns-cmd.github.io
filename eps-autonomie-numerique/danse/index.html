@@ -3148,7 +3148,7 @@ function rReglages() {
     <p class="muted">Code enseignant : le même que dans les autres applications EPS.</p>
   </section>
   <section class="card">
-    <h3>Barème</h3>
+    <h3>Éléments à évaluer et repères d’évaluation</h3>
     <label>Grille utilisée<div class="row"><select id="rGr">${Object.entries(GRILLES).map(([k, g]) => `<option value="${k}" ${S.grilleNom === k ? 'selected' : ''}>${esc(g.nom)}</option>`).join('')}</select><button class="btn" id="rGrGo">Charger</button></div></label>
     <div class="three">${S.criteres.map((c, i) => `<label>${esc(c.court)} (pts)<input type="number" min="0" step="0.5" data-poids="${i}" value="${c.poids}"></label>`).join('')}</div>
     <p class="muted">Total : <b id="rTot">${fmt(sumPoids())}</b> pts (ramené sur 20).</p>

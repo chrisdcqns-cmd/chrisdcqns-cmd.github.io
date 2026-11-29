@@ -181,7 +181,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function teach() { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }
-  var TABS = [["som", "🏠 Sommaire", "Notes"], ["cn", "📒 Carnet de notes"], ["cc", "🎓 Conseil de classe"], ["ct", "📓 Cahier de textes"], ["el", "👤 Élève", "Suivi"], ["cl", "👥 Classe"], ["str", "🧭 Compétences", "Compétences"], ["act", "🔗 Activités"], ["cov", "🗺 Couverture"], ["txt", "📜 Textes officiels"], ["par", "⚙ Paramètres", "Réglages"]];
+  var TABS = [["som", "🏠 Sommaire", "Notes"], ["cn", "📒 Carnet de notes"], ["cc", "🎓 Conseil de classe"], ["ct", "📓 Cahier de textes"], ["el", "👤 Élève", "Suivi"], ["cl", "👥 Classe"], ["str", "🧭 Compétences", "Compétences"], ["act", "🔗 APSA"], ["cov", "🗺 Couverture"], ["txt", "📜 Textes officiels"], ["par", "⚙ Paramètres", "Réglages"]];
   var DIRS = R.DIRS;
   function vOk(g, v) { return (g.gv !== "gt" && g.gv !== "pro") || g.gv === v; }   /* grille propre à une voie, ou commune */
   var UI = { tab: "som", txs: "ref", voie: "gt", an: R.annee(), g: "", cls: "", el: "", mode: "og", busy: false, per: "" };
