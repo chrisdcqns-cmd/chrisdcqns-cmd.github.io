@@ -1297,28 +1297,41 @@
     return ask({ op: "lecon", mode: "reformater", act: NOM, base: compact(l), docs: l.doc ? docsFor(l.doc) : [], lecons: [], consigne: l.titre || l.num ? "Leçon concernée : " + (l.num ? "n° " + l.num + " " : "") + (l.titre ? "« " + l.titre + " »" : "") : "" })
       .then(function (r) { var L0 = get(KL, l.id) || l, av = JSON.parse(JSON.stringify(compact(L0))); if (L0.statut) av.statut = L0.statut; var n = fromAI(L0, r.lecon || {}, false, true); n.avant = av; if (!conf) { put(KL, n); return n; }
         return aiConfirm([aiSum(n)], { titre: "Remplacer la fiche par cette version remise en forme ?", oui: "Remplacer" }).then(function (ok) { if (!ok) throw new Error("rien n'a été changé"); put(KL, n); return n; }); }); }
+  /* ⏳ travail long de Claude en arrière-plan (29/11/2026, demande de l'enseignant : « continuer à me balader » pendant la mise en fiches) :
+     plus de fenêtre bloquante, une petite bande en bas de l'écran (avancement, « Arrêter », puis « Voir mes fiches ») ; on continue
+     d'utiliser l'appli. Une page rechargée ou rouverte reprend toute seule où elle en était (eps.lcjob.<appli> ; les fiches déjà faites
+     sont reconnues et sautées). Une seule tâche à la fois. */
+  var JOBK = "eps.lcjob." + APP;
+  function jobBar(titre) {
+    css(); var o = document.getElementById("lc-job"); if (o) o.remove(); o = document.createElement("div"); o.id = "lc-job"; o.setAttribute("role", "status");
+    o.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483200;background:#14171C;color:#fff;border-left:6px solid #F0A030;border-radius:4px;padding:10px 12px;display:flex;gap:10px;align-items:center;max-width:min(94vw,760px);box-shadow:0 6px 24px rgba(0,0,0,.3);font:600 14px system-ui,sans-serif";
+    o.innerHTML = '<span style="font-size:18px">⏳</span><div style="flex:1;min-width:0"><b>' + esc(titre) + '</b><div data-m style="color:#D5D8DE;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div></div><button type="button" data-go style="display:none;min-height:44px;padding:0 12px;border:0;border-radius:4px;background:#F0A030;color:#14171C;font:800 14px system-ui">📝 Voir mes fiches</button><button type="button" data-stop style="min-height:44px;padding:0 12px;border:1.5px solid #3A3F47;border-radius:4px;background:none;color:#D5D8DE;font:700 14px system-ui">Arrêter</button>';
+    document.body.appendChild(o);
+    var J = { stop: false, el: o, set: function (t) { var m = o.querySelector("[data-m]"); if (m) m.textContent = t; },
+      done: function (t) { J.set(t); o.querySelector("span").textContent = "✓"; o.style.borderLeftColor = "#1E8449"; var g = o.querySelector("[data-go]"); g.style.display = ""; g.onclick = function () { o.remove(); open("lec"); }; var b = o.querySelector("[data-stop]"); b.textContent = "✕ Fermer"; b.onclick = function () { o.remove(); }; try { localStorage.removeItem(JOBK); } catch (e) {} try { bip(2); } catch (e) {} } };
+    o.querySelector("[data-stop]").onclick = function () { J.stop = true; try { localStorage.removeItem(JOBK); } catch (e) {} o.remove(); };
+    return J; }
   function refmtAll() {
     var L = lecons().filter(function (l) { return compact(l) && (l.doc || l.titre || l.disp || l.ech || (l.sits || []).some(function (x) { return x.cons; })); }), md = document.createElement("div"), stop = false, i = 0, ok = 0;
     if (!L.length) { alert("Aucune fiche à remettre en forme."); return; }
     if (!confirm(L.length + " fiche(s) de " + NOM + " vont être remises en forme selon ton modèle par Claude (sans rien inventer). Chacune repasse en brouillon à relire ; « ↺ Annuler la remise en forme » dans la fiche rend l'ancienne version. Continuer ?")) return;
-    md.className = "lc-modal"; md.innerHTML = '<div><h2>🔁 Remise en forme des fiches</h2><p data-m style="font-weight:700"></p><div class="lc-row"><button type="button" class="lc-b" data-stop>Arrêter</button></div></div>'; document.body.appendChild(md);
-    var M = md.querySelector("[data-m]"), sb = md.querySelector("[data-stop]"); sb.onclick = function () { stop = true; md.remove(); draw(); };
-    (function next() { if (stop) return; if (i >= L.length) { M.textContent = "✓ " + ok + " fiche(s) remise(s) en forme, en brouillon : relis-les puis « ✓ Valider »."; sb.textContent = "Fermer"; return; }
-      var l = L[i++]; M.textContent = "Fiche " + i + " / " + L.length + " : " + titreL(l) + "…";
-      refmt(l).then(function () { ok++; next(); }, function (e) { M.textContent = "⚠ " + e.message; setTimeout(next, 2000); }); })();
+    var J = jobBar("🔁 Remise en forme des fiches");
+    (function next() { if (J.stop) return; if (i >= L.length) { J.done("✓ " + ok + " fiche(s) remise(s) en forme, en brouillon : relis-les puis « ✓ Valider »."); return; }
+      var l = L[i++]; J.set("Fiche " + i + " / " + L.length + " : " + titreL(l) + "…");
+      refmt(l).then(function () { ok++; next(); }, function (e) { J.set("⚠ " + e.message); setTimeout(next, 2000); }); })();
   }
-  function importAll() {
-    var D = docList().filter(function (d) { return d.use; }), md = document.createElement("div"), stop = false, made = 0;
-    if (D.length && !confirm("Claude va créer des fiches de leçon (en brouillon, à relire et valider) à partir de " + D.length + " document(s). Continuer ?")) return;
-    md.className = "lc-modal"; md.innerHTML = '<div><h2>📥 Mettre en fiches mes documents</h2><p class="lc-mut">Claude repère les leçons de chaque document, puis met chacune en forme dans ta structure, avec tes formulations (rien d\'inventé : les rubriques absentes restent vides). Tout arrive en brouillon, à relire et valider. Compte environ 30 s par leçon.</p><p data-m style="font-weight:700"></p><div class="lc-row"><button type="button" class="lc-b" data-stop>Arrêter</button></div></div>';
-    document.body.appendChild(md);
-    var M = md.querySelector("[data-m]"), sb = md.querySelector("[data-stop]");
-    sb.onclick = function () { stop = true; md.remove(); draw(); };
+  function importAll(reprise) {
+    var D = docList().filter(function (d) { return d.use; }), made = 0;
+    if (!D.length) { if (reprise === true) try { localStorage.removeItem(JOBK); } catch (e) {} return; }
+    if (reprise !== true && !confirm("Claude va créer des fiches de leçon (en brouillon, à relire et valider) à partir de " + D.length + " document(s). Compte environ 30 s par leçon : tu peux continuer à utiliser l'appli pendant ce temps. Continuer ?")) return;
+    try { localStorage.setItem(JOBK, JSON.stringify({ k: "import", at: Date.now() })); } catch (e) {}
+    var J = jobBar("📥 Mise en fiches de tes documents" + (reprise === true ? " (reprise)" : "")), M = { set textContent(t) { J.set(t); } }, stop = false;
+    Object.defineProperty(J, "stopped", { get: function () { return J.stop; } });
     function key(x) { return nn((x.seq || "") + "|" + (x.num || "") + "|" + (x.titre || "")); }
-    function fin(t) { M.textContent = t; sb.textContent = "Fermer"; }
+    function fin(t) { if (/^⚠/.test(t)) { J.set(t); try { localStorage.removeItem(JOBK); } catch (e) {} return; } J.done(t); }
     var di = 0;
     (function nextDoc() {
-      if (stop) return; if (di >= D.length) return fin("✓ " + made + " fiche" + (made > 1 ? "s" : "") + " créée" + (made > 1 ? "s" : "") + " en brouillon.");
+      if (J.stop) return; if (di >= D.length) return fin("✓ " + made + " fiche" + (made > 1 ? "s" : "") + " créée" + (made > 1 ? "s" : "") + " en brouillon.");
       var d = D[di++], have = lecons().filter(function (l) { return l.doc === d.id; });
       M.textContent = "Claude repère les leçons de « " + d.nom + " » (" + di + " / " + D.length + ")…";
       /* repérage sur la tablette (« Leçon 3 », « L3 », « Séance 3 »…) : pas besoin du script ; sinon inventaire par Claude */
@@ -1328,7 +1341,7 @@
         var Q = (r.liste || []).filter(function (x) { return !have.some(function (l) { return l.dkey === key(x); }); }), qi = 0;
         if (!r.liste) Q = have.length ? [] : [{ titre: "" }];
         (function nextL() {
-          if (stop) return; if (qi >= Q.length) return nextDoc();
+          if (J.stop) return; if (qi >= Q.length) return nextDoc();
           var x = Q[qi++]; M.textContent = "« " + d.nom + " » : leçon " + qi + " / " + Q.length + (x.titre ? " (" + x.titre + ")" : "") + "…";
           ask({ op: "lecon", mode: "importer", act: NOM, docs: docsFor(d.id), lecons: [], consigne: x.titre || x.num ? "Mets en forme uniquement la leçon " + (x.num ? "n° " + x.num + " " : "") + (x.titre ? "« " + x.titre + " »" : "") + (x.seq ? " de la séquence « " + x.seq + " »" : "") + "." : "" })
             .then(function (r2) { var l = fromAI(blank(x.seq || ""), r2.lecon || {}); if (!l.seq) l.seq = x.seq || d.nom.replace(/\.[a-z0-9]+$/i, ""); if (!l.num && x.num) l.num = String(x.num); l.cr = Date.now(); l.doc = d.id; l.dkey = key(x); put(KL, l); made++; nextL(); })
@@ -2633,6 +2646,8 @@
   function recapOpen(cls, v) { if (!cls) return; var t = "📊 Bilan de la leçon · " + cls + " · " + new Date().toLocaleDateString("fr-FR");
     var html = '<style>.lc-recap table{border-collapse:collapse;width:100%}.lc-recap td,.lc-recap th{border-bottom:1px solid #E6E1D6;padding:6px 8px;text-align:left}.lc-recap .lc-box{margin:0 0 12px}</style><div class="lc-recap">' + recapHtml(cls, v) + '<div class="lc-row" style="margin-top:12px"><button type="button" class="lc-b" data-rprint>🖨 Imprimer</button></div></div>';
     try { css(); var old = document.getElementById("lc-recap"); if (old) old.remove(); var w = window.EPSD && EPSD.fenetre ? EPSD.fenetre("lc-recap", esc(t), html) : null; if (w) { var b = w.querySelector ? w.querySelector("[data-rprint]") : document.querySelector("[data-rprint]"); if (b) b.onclick = function () { var x = window.open("", "_blank"); if (!x) return; x.document.write("<meta charset=utf-8><title>" + esc(t) + "</title><style>body{font:14px system-ui;margin:20px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}button{display:none}</style><h2>" + esc(t) + "</h2>" + recapHtml(cls, v)); x.document.close(); x.print(); }; } } catch (e) { console.warn(e); } }
+  /* ⏳ reprise d'une mise en fiches interrompue (page rechargée, appli rouverte) : en mode enseignant, 4 s après l'ouverture, si elle date de moins de 2 h */
+  setTimeout(function () { try { var j = JSON.parse(localStorage.getItem(JOBK) || "null"); if (!j || j.k !== "import") return; if (Date.now() - j.at > 2 * 3600e3 || !isT() || VUE) { if (Date.now() - j.at > 2 * 3600e3) localStorage.removeItem(JOBK); return; } importAll(true); } catch (e) {} }, 4000);
   var TSP = { t: 0, P: [] };
   function tickStudent() {
     var t = isT(); if (t) { if (CHIP) CHIP.style.display = "none"; if (TIM) TIM.style.display = "none"; var so = document.getElementById("lc-st"); if (so && !so.dataset.prev) so.style.display = "none"; return; }
