@@ -1230,7 +1230,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
     <button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2>Enregistrer une course · <span class="cname"></span></h2>
     <span class="chip" id="r-lecon"></span>
-    <button class="btn ghost sm" data-chrono style="margin-left:auto">⏱ Chrono</button><button class="btn ghost sm" data-vid>🎥 Filmer la transmission</button>
+    <button class="btn primary sm" data-chrono style="margin-left:auto">⏱ J'utilise le chrono</button><button class="btn ghost sm" data-vid>🎥 Filmer la transmission</button>
   </div>
   <div class="needgmsg">👋 Qui va courir ? <b>Touchez le nom de votre groupe</b> pour commencer.</div>
   <div class="card gcard"><div class="label">Ton groupe</div><div class="gpick" id="r-g"></div><div class="coachw" id="r-coach"></div></div>
@@ -1739,6 +1739,7 @@ function go(v){
   if(v!=="eval")RL_BIL=0;if(v!=="bilan")RL_LB=0;if(v!=="eleve")FE_BACK=null;if(v!=="eval")try{feClose()}catch(e){} /* « Bilan et export » ne vaut que pour l'écran d'où on l'a ouvert */
   if(TEACH_VIEWS.includes(v)&&!teachOn()){requireCode().then(ok=>{if(ok)go(v)});return}
   if(v==="wait"){showWait();return}
+  if(v==="course"&&!teachOn()){let m=1;try{m=chMode()}catch(e){}if(m===2&&CL()&&CLE()){go("home");setTimeout(()=>{try{chOpen()}catch(e){}},60);return}} /* ⏱ chrono à la place de la saisie des courses */
   /* Évaluation : accessible sans leçon ouverte (elle porte sur toute la séquence). Sans classe choisie : la seule classe est prise d'office,
      sinon on la demande et on revient à l'évaluation (GO_AFTER), au lieu de retomber sur « Leçons ». */
   if(v!=="classes")GO_AFTER=null;
@@ -2271,10 +2272,10 @@ var GID_AT=0;
    le groupe est imposé (curg), il n'expire plus, « Ton groupe » ne montre que lui, l'ordre de passage et le chrono restent dans le groupe,
    epsTabInfo().who donne ses élèves aux outils communs (fiche de leçon, appel de l'enseignant). Changer de groupe : code enseignant. */
 EPSP.p({id:"tab_mode",sec:"Tablettes",label:"Fonctionnement des tablettes : 0 = une tablette commune à toute la classe, 1 = une tablette par groupe",type:"number",def:0,aide:"Dans les deux cas, l'enseignant peut attribuer une tablette à un groupe (📌 sur « Ton groupe »)."});
-EPSP.p({id:"tab_relance",sec:"Tablettes",label:"Tablette commune : minutes sans action avant de redemander le groupe (0 = jamais)",type:"number",def:5});
+EPSP.p({id:"tab_relance",sec:"Tablettes",label:"Tablette commune : minutes sans action avant de revenir au choix du groupe (0 = jamais)",type:"number",def:1});
 const TAB_K="relais.tab.grp";
 const tabMode=()=>{const v=parseFloat(String(EPSP.get("tab_mode",0)).replace(",","."));return v===1?1:0};
-const tabRelance=()=>{const v=parseFloat(String(EPSP.get("tab_relance",5)).replace(",","."));return isFinite(v)&&v>=0?v:5};
+const tabRelance=()=>{const v=parseFloat(String(EPSP.get("tab_relance",1)).replace(",","."));return isFinite(v)&&v>=0?v:1};
 function tabGrp(){try{const o=JSON.parse(localStorage.getItem(TAB_K)||"null");if(!o||!CL()||o.cls!==CL().id||o.day!==todayISO())return null;return GR().some(g=>g.id===o.gid)?o.gid:null}catch(e){return null}}
 function tabSet(gid){try{if(gid&&CL())localStorage.setItem(TAB_K,JSON.stringify({cls:CL().id,gid,day:todayISO()}));else localStorage.removeItem(TAB_K)}catch(e){}}
 window.epsTabInfo=function(){try{const g=tabGrp()&&GR().find(x=>x.id===tabGrp());if(!g)return {mode:tabMode()?"groupe":"commune",cls:CL()?CL().name:""};
@@ -2284,7 +2285,7 @@ function applyNeedG(){const v=$("#v-course");if(v)v.classList.toggle("needg",nee
 document.addEventListener("pointerdown",()=>{if(CL()&&CURG()!=="all")GID_AT=Date.now()},true);
 function gidExpire(){try{if(!CL()||teachOn()||CURG()==="all"||!GR().length||tabGrp()||!tabRelance())return;if(Date.now()-GID_AT<tabRelance()*60000)return;
   CL().curg="all";$("#r-r1").value="";$("#r-r2").value="";resetST();persist();renderGPicks();refillSelects();try{onCourse()}catch(e){}}catch(e){}}
-setInterval(gidExpire,15000);setTimeout(gidExpire,800);
+setInterval(gidExpire,10000);setTimeout(gidExpire,800);
 function poolFor(){if(CURG()==="all")return EL();const g=GR().find(x=>x.id===CURG());return g?groupMembers(g):EL()}
 
 /* ===== Listes déroulantes et vitesse cible ===== */
@@ -4851,7 +4852,7 @@ var EVRL=window.EPSE?EPSE.create({app:'rel',nom:'Relais Vitesse',ca:'CA1',color:
    Maîtrise de la transmission : écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission, seuils chr_seuils.
    Lieu de la transmission (chr_lieu) : Zone 1 / Zone 2 (10) / Zone 3 (100) / Hors zone, mêmes noms que la saisie des courses (zK).
    Résultat enregistré comme course (binôme choisi, leçon du jour de la classe, champ chr) ou non. Cible : celle du binôme, sinon celle saisie. */
-EPSP.p({id:"chr_on",sec:"Chrono de relais",label:"Proposer l'outil « Chrono de relais » (1 = oui, 0 = non)",type:"number",def:1});
+EPSP.p({id:"chr_on",sec:"Chrono de relais",label:"Chrono de relais : 0 = désactivé, 1 = en complément de la saisie des courses (« J'utilise le chrono »), 2 = remplace la saisie des courses",type:"number",def:1});
 EPSP.p({id:"chr_z1",sec:"Chrono de relais",label:"Mode classique : longueur de la Zone 1 en m (0 = entrée de zone du dispositif)",type:"number",def:0});
 EPSP.p({id:"chr_zt",sec:"Chrono de relais",label:"Mode classique : longueur de la zone de transmission en m (0 = celle du dispositif)",type:"number",def:0});
 EPSP.p({id:"chr_z2",sec:"Chrono de relais",label:"Mode classique : longueur de la Zone 2 en m (0 = comme la Zone 1)",type:"number",def:0});
@@ -4867,6 +4868,9 @@ EPSP.p({id:"chr_hz",sec:"Chrono de relais",label:"Conseils de transmission comme
 EPSP.p({id:"chr_bips",sec:"Chrono de relais",label:"Bips du départ et de la fin du décompte (1 = oui, 0 = non)",type:"number",def:1});
 const chN=(id,def)=>{const v=parseFloat(String(EPSP.get(id,def)).replace(",","."));return isFinite(v)?v:def};
 const chOn=k=>chN("chr_"+k,1)!==0;
+const chMode=()=>{const v=Math.round(chN("chr_on",1));return v===2?2:v===0?0:1}; /* 0 désactivé · 1 en complément · 2 remplace la saisie des courses */
+function chApplyMode(){const m=chMode();document.body.classList.toggle("chr-off",m===0);document.body.classList.toggle("chr-seul",m===2);
+  try{const h=$("#c-go h3");if(h)h.textContent=m===2?"⏱ Chronométrer les courses":"Enregistrer les courses";const t=$("#c-gohint");if(t&&m===2&&!/Binôme/.test(t.textContent))t.textContent="Le chrono mesure la course et l'enregistre."}catch(e){}}
 const CH_COL=["#6CC070","#5AAED3","#D8C04E","#C9694F"];
 const CH={mode:(()=>{try{return localStorage.getItem("relais.chr.mode")==="cla"?"cla":"dec"}catch(e){return"dec"}})(),st:"idle",t0:0,t1:null,t2:null,tE:null,plot:null,lieu:null,r1:null,r2:null,hist:[],saved:null,raf:0,pan:"",pk:null,tv:null,tgt:null,last:-1,ord:0};
 try{const v=parseFloat(localStorage.getItem("relais.chr.cible"));if(v>0)CH.tgt=v}catch(e){}
@@ -5133,6 +5137,7 @@ function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.cla
     <p>⏳ Décompte : durée ${dd.T} s, zone de ${esc(chM(dd.zs))} à ${esc(chM(dd.ze))}, plots de ${dd.vMin} à ${dd.vMax} km/h : ceux du 📐 dispositif du relais.</p>
     <h4>Vitesse cible de la transmission</h4><p>Écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission.</p>
     ${[0,1,2,3].map(i=>`<div class="ch-step"><span class="ch-lv" style="background:${CH_COL[i]}">${esc(chLvlN(i))}</span><label style="text-align:center">${i<3?"Écart &lt;":"Écart ≥"}</label>${i<3?`<button data-chsl="${i}" data-d="-0.5">−</button><span class="v">${(S[i]||0).toLocaleString("fr-FR")}</span><button data-chsl="${i}" data-d="0.5">+</button>`:`<span class="v">${(S[2]||0).toLocaleString("fr-FR")}</span>`}<span>km/h</span></div>`).join("")}
+    <h4>Le chrono dans l'appli</h4><div class="ch-step"><label>Fonctionnement</label><div class="ch-tg">${[[0,"Désactivé"],[1,"En complément de la saisie"],[2,"Remplace la saisie"]].map(([v,l])=>`<button data-chmode="${v}" class="${chMode()===v?"on":""}">${l}</button>`).join("")}</div></div>
     <h4>Affichage à l'écran</h4>${tg("aff_dist","Distances entre les plots")}${tg("aff_zones","Zones 1 · 10 · 100")}${tg("aff_zdist","Longueur des zones 1 · 10 · 100")}${tg("aff_plots","Plots de vitesse (décompte)")}${tg("aff_marques","Plots de prise de marque")}${tg("aff_anim","Coureurs animés")}
     <h4>Options</h4>${tg("zones","Chronométrer l'entrée et la sortie de zone")}${tg("lieu","Demander où le témoin a été transmis (1 · 10 · 100)")}${tg("pm","Demander le plot de prise de marque choisi")}${tg("hz","Conseils de transmission et plot hors zone (comme la saisie des courses)")}${tg("infos","Informations pour chaque coureur")}
     ${(()=>{const v=chN("chr_tol",1);return `<div class="ch-step"><label>Écart toléré avec la vitesse de l'élève (km/h)</label><button data-chtol="-0.5">−</button><span class="v">${v.toLocaleString("fr-FR")}</span><button data-chtol="0.5">+</button><span class="u"></span></div>`})()}${tg("bips","Bips et vibrations")}
@@ -5167,6 +5172,7 @@ async function chClick(e){const t=e.target;
     if(!dspOk(d)||d.vMax-d.vMin>40){toast(d.vMax<d.vMin?"Le dernier plot doit venir après le premier":"Les zones doivent se suivre : Zone 1, Zone 10, puis Zone 100");return}
     dspSave(d);chPanel("cfg");return}
   const tl=t.closest("[data-chtol]");if(tl&&teachOn()){EPSP.set("chr_tol",Math.max(0,Math.round((chN("chr_tol",1)+ +tl.dataset.chtol)*10)/10));chPanel("cfg");chDraw();return}
+  const md=t.closest("[data-chmode]");if(md&&teachOn()){EPSP.set("chr_on",+md.dataset.chmode);chApplyMode();chPanel("cfg");toast(["Chrono désactivé","Chrono en complément de la saisie des courses","Le chrono remplace la saisie des courses"][+md.dataset.chmode]);return}
   const tg=t.closest("[data-chtg]");if(tg){EPSP.set("chr_"+tg.dataset.chtg,+tg.dataset.v);chPanel("cfg");chDraw();return}
   const tt=t.closest("[data-cht]");if(tt){const D=chD();let v=CH.tv||20;if(tt.dataset.cht==="v")v+= +tt.dataset.d;else{let tm=D.tot/(v/3.6)+ +tt.dataset.d;tm=Math.max(1,tm);v=D.tot/tm*3.6}CH.tv=Math.max(5,Math.min(40,Math.round(v*100)/100));chPanel("tgt");return}
   if(t===$("#chr-pan")){chPanel("");return}
@@ -5189,7 +5195,7 @@ async function chClick(e){const t=e.target;
   if(k==="cfgdsp"){["chr_z1","chr_zt","chr_z2"].forEach(id=>EPSP.set(id,0));chPanel("cfg");chDraw();return}
   if(k==="pan0"){CH.pk=null;return chPanel("")}}
 /* ouverture : reprend le binôme choisi à l'écran des courses ou de la leçon */
-function chOpen(){if(!chOn("on")){toast("Chrono de relais désactivé (⚙ Réglages → 🎛 Paramètres)");return}
+function chOpen(){if(!chMode()){toast("Chrono de relais désactivé (⚙ Réglages → 🎛 Paramètres)");return}
   let el=$("#chr");if(!el){el=document.createElement("div");el.id="chr";el.setAttribute("data-eps-nofreeze","");document.body.appendChild(el);el.innerHTML=chHTML();el.addEventListener("click",chClick);
     /* le temps est pris dès que le doigt touche le bouton (et non quand il se relève) : plus juste */
     el.addEventListener("pointerdown",e=>{const b=e.target.closest('[data-ch="big"]');if(!b||e.button>0)return;let tm=performance.now();if(typeof e.timeStamp==="number"&&Math.abs(tm-e.timeStamp)<1000)tm=e.timeStamp;CH.pdAt=Date.now();chBig(tm)})}
@@ -5200,11 +5206,16 @@ function chOpen(){if(!chOn("on")){toast("Chrono de relais désactivé (⚙ Régl
 function chClose(){if(CH.st==="run"&&!(CH.qa>Date.now())){CH.qa=Date.now()+3000;toast("Course en cours : touche encore « Retour » pour quitter (la course sera annulée)");return}CH.qa=0;cancelAnimationFrame(CH.raf);CH.st="idle";
   const el=$("#chr");if(el)el.classList.remove("on");document.body.classList.remove("chr-on");try{CH.wl&&CH.wl.release()}catch(e){}CH.wl=null}
 window.relaisChrono=chOpen;
-let CH_SIG="";setInterval(()=>{const el=$("#chr");if(!el||!el.classList.contains("on")||CH.st==="run")return;let g="";try{g=JSON.stringify([DSP(),localStorage.getItem("eps.param.v1")&&chD(),["zones","lieu","aff_dist","aff_zones","aff_zdist","aff_plots","aff_marques","aff_anim"].map(chOn),EPSP.get("chr_seuils",[]),teachOn()])}catch(e){}
+/* tablette commune sans action (tab_relance) : le chrono revient au choix du binôme */
+function chIdle(){const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(CH.st==="run"||CH.st==="plot"||(CH.st==="done"&&!CH.saved))return;
+  if(CH.r1==null&&CH.pan==="who")return;chReset();CH.r1=CH.r2=null;CH.gid=null;CH.pk={step:1};chDraw();chPanel("who")}
+CH.act=Date.now();document.addEventListener("pointerdown",()=>{CH.act=Date.now()},true);document.addEventListener("keydown",()=>{CH.act=Date.now()},true);
+setInterval(()=>{try{if(teachOn()||!tabRelance())return;if(Date.now()-CH.act>=tabRelance()*60000){CH.act=Date.now();chIdle()}}catch(e){}},5000);
+let CH_SIG="";setInterval(()=>{try{chApplyMode()}catch(e){}},5000);setInterval(()=>{const el=$("#chr");if(!el||!el.classList.contains("on")||CH.st==="run")return;let g="";try{g=JSON.stringify([DSP(),localStorage.getItem("eps.param.v1")&&chD(),["zones","lieu","aff_dist","aff_zones","aff_zdist","aff_plots","aff_marques","aff_anim"].map(chOn),EPSP.get("chr_seuils",[]),teachOn()])}catch(e){}
   if(g!==CH_SIG){const first=!CH_SIG;CH_SIG=g;if(!first){chDraw();if(CH.pan==="cfg")chPanel("cfg")}}},2500);
 document.addEventListener("click",e=>{if(e.target.closest("[data-chrono]"))chOpen()});
 document.addEventListener("keydown",e=>{const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(e.key==="Escape"){if(CH.pan)chPanel("");else chClose()}else if(e.key===" "&&!CH.pan){e.preventDefault();chBig()}});
-document.body.classList.toggle("chr-off",!chOn("on"));
+chApplyMode();
 
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Relais Vitesse",sub:"CA1 · Vitesse et transmission",color:"#D9481F",
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
@@ -5220,7 +5231,7 @@ document.body.classList.toggle("chr-off",!chOn("on"));
    if(!(l.groupes||[]).length&&(C.groupes||[]).length){l.groupes=clone(C.groupes);ch=true}
    if(ch)persist()},/* 👁 vue élève : la classe fictive a sa leçon du jour */
  select:id=>{WAIT_CL=id;WAIT_PICK=false;showWait()},
- resources:[{ico:"📐",label:"Dispositif",sub:"zones, plots, mesures",open:()=>{DISPO_BACK="wait";go("dispo")}},...(chOn("on")?[{ico:"⏱",label:"Chrono de relais",sub:"décompte 12 s ou départ · arrivée",open:()=>chOpen()}]:[]),{ico:"📚",label:"Situations",sub:"exercices et consignes",open:()=>{SITS_BACK="wait";SIT_OPEN=null;SIT_CAT=sitsDay().length?"day":"all";go("sits")}}],
+ resources:[{ico:"📐",label:"Dispositif",sub:"zones, plots, mesures",open:()=>{DISPO_BACK="wait";go("dispo")}},...(chMode()?[{ico:"⏱",label:"Chrono de relais",sub:"décompte 12 s ou départ · arrivée",open:()=>chOpen()}]:[]),{ico:"📚",label:"Situations",sub:"exercices et consignes",open:()=>{SITS_BACK="wait";SIT_OPEN=null;SIT_CAT=sitsDay().length?"day":"all";go("sits")}}],
  teacher:async()=>{if(await requireCode())go("classes")}});
 if(teachOn())go("seq");else startStudent();
 
