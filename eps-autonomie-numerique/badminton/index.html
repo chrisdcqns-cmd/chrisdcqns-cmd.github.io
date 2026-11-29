@@ -527,7 +527,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
 <header>
   <div class="top">
     <h1><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="17.5" r="3"/><path d="M8.6 15.4 18 3l3 3-12.4 9.4"/><path d="M12 10.5 15 13M14.5 7.5 18 10"/></svg></span><span>Badminton</span><small>CA4</small></h1>
-    <div class="voie" id="voieSw"><button data-v="gt" onclick="setVoie('gt')"><span class="hn">Lycée </span>général</button><button data-v="pro" onclick="setVoie('pro')"><span class="hn">Lycée </span>pro</button></div>
+    <div class="voie" id="voieSw" hidden style="display:none"><button data-v="gt" onclick="setVoie('gt')"><span class="hn">Lycée </span>général</button><button data-v="pro" onclick="setVoie('pro')"><span class="hn">Lycée </span>pro</button></div>
     <select id="classSel" aria-label="Classe"></select>
     <button class="lockbtn" id="syncIc" onclick="showTab('eleves');syncSoon(100)" title="Sauvegarde en ligne" style="padding:7px 10px">☁️</button>
     <button class="lockbtn" onclick="toTerrain()" title="Passer cette tablette en tablette de terrain (élèves)">🏸<span class="hn"> Terrain</span></button>
@@ -945,7 +945,8 @@ const P=()=>S.prof[S.voie];
 const B=()=>P().bareme;
 const SEQ=()=>P().seq;
 const C=()=>S.classes[S.cur]||S.classes[0];
-const classesV=()=>S.classes.map((c,i)=>({c,i})).filter(x=>x.c.voie===S.voie);
+/* 29/11/2026 (demande de l'enseignant) : plus de choix de voie dans le bandeau ; toutes les classes sont proposées et la voie (grille, séquence) suit la classe choisie */
+const classesV=()=>S.classes.map((c,i)=>({c,i}));
 
 /* ================== OUTILS ================== */
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1008,10 +1009,11 @@ function showTab(t){
 }
 function renderHead(){
   const s=document.getElementById('classSel'),L=classesV();
-  s.innerHTML=L.map(({c,i})=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(c.nom)} (${c.eleves.length})</option>`).join('');
+  {const c0=C();if(c0&&c0.voie&&c0.voie!==S.voie){S.voie=c0.voie;fixState()}}
+  s.innerHTML=L.map(({c,i})=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(c.nom)} (${c.eleves.length})${c.voie==='pro'?' · pro':''}</option>`).join('');
   document.querySelectorAll('#voieSw button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.voie));
 }
-document.getElementById('classSel').onchange=e=>{S.cur=+e.target.value;save();refresh()};
+document.getElementById('classSel').onchange=e=>{S.cur=+e.target.value;const c=C();if(c&&c.voie&&c.voie!==S.voie){S.voie=c.voie;fixState()}save();refresh()};
 function setVoie(v){if(S.voie===v)return;S.voie=v;fixState();save();refresh();toast(VOIES[v]+' : grille, séquence et classes de cette voie')}
 function refresh(){try{window.EPSD&&EPSD.refresh&&EPSD.refresh()}catch(e){}renderHead();showTab(curTab())}
 
@@ -3260,6 +3262,13 @@ async function syPull(){const ch=SYC();
   return true}
 let syBusy=false,syTimer=null,syT2=null;
 function syncSoon(ms){if(!syOk())return;clearTimeout(syT2);syT2=setTimeout(syCycle,ms||1500)}
+/* 🔄 bouton commun : état de la file d'envoi de l'appli (eps-home.js syncBadge) */
+/* 🔁 transfert d'un groupe vers cette tablette par l'enseignant (eps-home.js asgCheck) : pas de code de groupe à redemander */
+/* 📊 récap de fin de leçon (eps-lecons.js recapOpen) : par groupe, coach, installation / rangement et matchs du jour */
+window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c)return '';const G=Object.values(c.groupes||{}),T=today();if(!G.length)return '';
+  return '<div class="lc-box"><h3>🏸 Groupes</h3><table><thead><tr><th>Groupe</th><th>Coach</th><th>Installation</th><th>Matchs</th></tr></thead><tbody>'+G.map(g=>{const co=coachOf(c,g),I=instOf(g),n=matchesOf(c,m=>m.date===T&&m.fin&&m.pre.type!=='exo'&&(g.el.includes(m.a)||g.el.includes(m.b))).length;return '<tr><td>'+esc(g.nom)+'</td><td>'+(co?esc(shortName(co)):'—')+'</td><td>'+(I?(I.rg?'✅ rangé':I.ok?'⚠ installé, pas rangé':'⏳ pas fini'):'—')+'</td><td>'+n+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
+window.epsAssign=(eq)=>{try{if(!terrOn())terrStart();const c=classById(TERR.cls);if(!c)return false;const g=Object.values(c.groupes||{}).find(x=>x.nom===eq);if(!g)return false;TERR.grp=g.id;TERRT='jouer';terrSave();renderTerr();return true}catch(e){return false}};
+window.epsSyncState=()=>{try{return{on:syOk(),pend:Object.keys(SY.pend||{}).length,err:!!SY.err}}catch(e){return{}}};
 function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState==='hidden'?60000:15000)}
 async function syCycle(){
   if(!syOk()){syUpd();return}if(syBusy){syncSoon(2000);return}

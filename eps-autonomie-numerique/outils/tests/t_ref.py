@@ -107,7 +107,7 @@ async def main():
         # 10. en mode élève : aucun relevé écrit
         ce = await b.new_context(service_workers="block"); e = await ce.new_page(); e.on("pageerror", lambda x: errs.append("élève " + str(x)[:300]))
         await e.goto(B + "escalade/"); await e.wait_for_timeout(6000)
-        out.append(("10 mode élève : module chargé mais aucun relevé", await e.evaluate("!!window.EPSREF && EPSREF.snap()===0 && !localStorage.getItem('eps.ref.v1')"), None))
+        out.append(("10 mode élève : module pas chargé (29/11/2026 : enseignant seulement), aucun relevé", await e.evaluate("(!window.EPSREF || EPSREF.snap()===0) && !localStorage.getItem('eps.ref.v1')"), None))
         await e.goto(B + "referentiel/"); await e.wait_for_timeout(2500)
         out.append(("10b page fermée sans le code enseignant", await e.locator("#nav button").count() == 0, None))
         # 11. retrait de la classe fictive : ses relevés partent

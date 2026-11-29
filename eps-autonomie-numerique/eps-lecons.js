@@ -2255,7 +2255,7 @@
     el.querySelectorAll("[data-rg]").forEach(function (b) { b.onclick = function () { var R = rang(cls), i = +b.dataset.rg; R.h = (R.h || []).concat([{ at: Date.now(), g: i, app: NOM }]); put(KR, R);
       var NP = R.g[i].filter(function (n) { return !isAbs(cls, n); }); liveSet(cls, function (x) { x.rang = { g: i, noms: NP }; x.msgs = (x.msgs || []).concat([{ id: uid(), at: Date.now(), t: "🧹 Rangement : groupe " + (i + 1) + "\n" + NP.join(", ") }]); }); }; });
     var vu = el.querySelector("[data-vue]"); if (vu) vu.onclick = function () { close(); EPST.openVue(); };
-    el.querySelector("[data-stop]").onclick = function () { if (!confirm("Terminer la leçon pour " + cls + " ?")) return; liveSet(cls, function (x) { x.on = 0; x.tim = null; }); };
+    el.querySelector("[data-stop]").onclick = function () { if (!confirm("Terminer la leçon pour " + cls + " ?")) return; var v0 = live(cls); liveSet(cls, function (x) { x.on = 0; x.tim = null; }); recapOpen(cls, v0); };
   }
 
   /* 🧪 leçon simulée : classe fictive (créée au besoin), fiche de démonstration de l'appli lancée tout de suite, pilotage ouvert */
@@ -2615,13 +2615,33 @@
   function markSeen(id) { SEEN[id] = Date.now(); Object.keys(SEEN).forEach(function (k) { if (SEEN[k] < Date.now() - 2 * 864e5) delete SEEN[k]; }); jset("eps.lcseen", SEEN); }
   function showMsg(t) { css(); var o = document.createElement("div"); o.className = "lc-msg"; o.innerHTML = "<p>" + esc(t) + '</p><button type="button">OK</button>'; o.querySelector("button").onclick = function () { o.remove(); }; document.body.appendChild(o); bip(3); setTimeout(function () { if (o.parentNode) o.remove(); }, 45000); }
   function mine(list) { if (!VUE && !window.EPS_SIM) list = list.filter(function (x) { return !same(x.cls || x.c, "DÉMO (fictive)"); }); /* la leçon de la classe fictive ne s'ouvre jamais sur une tablette d'élèves */ var c = cur(); if (c) return list.filter(function (x) { return same(x.cls || x.c, c.nom); }); return list.length === 1 ? list : []; }
+  /* 📊 Récap de fin de leçon (29/11/2026, demande de l'enseignant) : à « Terminer la leçon », une fenêtre (pas un pop-up) résume la leçon du jour :
+     présents / absents, résultats notés aux situations (par élève : nombre, réussite), élèves sans aucun résultat, rôles tenus, rangement,
+     puis ce que l'appli sait en plus (window.epsRecapApp(classe) → HTML : matchs, installation…). Imprimable. Rien n'est enregistré. */
+  function recapHtml(cls, v) { var d = today(), R = roster(cls), P = presents(cls), A = R.filter(function (n) { return P.indexOf(n) < 0; }), rows = [], none = [];
+    P.forEach(function (n) { var o = get(KS, resId(cls, d, ekey(n))), r = o && o.r ? Object.keys(o.r).filter(function (k) { return !/@auto$/.test(k); }).map(function (k) { return +o.r[k]; }) : [];
+      if (!r.length) { none.push(n); return; } var ok = r.filter(function (x) { return x === 2; }).length, pt = r.filter(function (x) { return x === 1; }).length; rows.push([n, r.length, ok, pt, r.length - ok - pt]); });
+    var ro = get(KRO, nn(cls) + "|" + d), RW = ro && ro.who ? Object.keys(ro.who).map(function (n) { return n + " : " + (ro.who[n] || []).join(", "); }) : [];
+    var tot = rows.reduce(function (a, r) { return a + r[1]; }, 0), okT = rows.reduce(function (a, r) { return a + r[2]; }, 0), app = "";
+    try { if (typeof window.epsRecapApp === "function") app = window.epsRecapApp(cls) || ""; } catch (e) {}
+    var h = '<div class="lc-box"><h3>👥 Présence</h3><p><b>' + P.length + "</b> présent" + (P.length > 1 ? "s" : "") + " sur " + R.length + (A.length ? " · absents : " + esc(A.join(", ")) : "") + "</p></div>" +
+      '<div class="lc-box"><h3>✅ Situations notées par les élèves</h3>' + (rows.length ? "<p>" + tot + " résultat" + (tot > 1 ? "s" : "") + " · réussite " + Math.round(100 * okT / Math.max(1, tot)) + ' %</p><table class="lc-t"><thead><tr><th>Élève</th><th>Notés</th><th>✅</th><th>🟠</th><th>❌</th></tr></thead><tbody>' + rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="lc-mut">Aucun résultat noté aujourd\'hui.</p>') +
+      (none.length && rows.length ? '<p><b>Rien noté :</b> ' + esc(none.join(", ")) + "</p>" : "") + "</div>" +
+      (RW.length ? '<div class="lc-box"><h3>🎭 Rôles tenus</h3><p>' + RW.map(esc).join("<br>") + "</p></div>" : "") +
+      (v && v.rang && v.rang.g != null ? '<div class="lc-box"><h3>🧹 Rangement</h3><p>Groupe ' + (v.rang.g + 1) + (v.rang.noms ? " : " + esc(v.rang.noms.join(", ")) : "") + "</p></div>" : "") + app;
+    return h; }
+  function recapOpen(cls, v) { if (!cls) return; var t = "📊 Bilan de la leçon · " + cls + " · " + new Date().toLocaleDateString("fr-FR");
+    var html = '<style>.lc-recap table{border-collapse:collapse;width:100%}.lc-recap td,.lc-recap th{border-bottom:1px solid #E6E1D6;padding:6px 8px;text-align:left}.lc-recap .lc-box{margin:0 0 12px}</style><div class="lc-recap">' + recapHtml(cls, v) + '<div class="lc-row" style="margin-top:12px"><button type="button" class="lc-b" data-rprint>🖨 Imprimer</button></div></div>';
+    try { css(); var old = document.getElementById("lc-recap"); if (old) old.remove(); var w = window.EPSD && EPSD.fenetre ? EPSD.fenetre("lc-recap", esc(t), html) : null; if (w) { var b = w.querySelector ? w.querySelector("[data-rprint]") : document.querySelector("[data-rprint]"); if (b) b.onclick = function () { var x = window.open("", "_blank"); if (!x) return; x.document.write("<meta charset=utf-8><title>" + esc(t) + "</title><style>body{font:14px system-ui;margin:20px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}button{display:none}</style><h2>" + esc(t) + "</h2>" + recapHtml(cls, v)); x.document.close(); x.print(); }; } } catch (e) { console.warn(e); } }
+  var TSP = { t: 0, P: [] };
   function tickStudent() {
     var t = isT(); if (t) { if (CHIP) CHIP.style.display = "none"; if (TIM) TIM.style.display = "none"; var so = document.getElementById("lc-st"); if (so && !so.dataset.prev) so.style.display = "none"; return; }
     css(); var now = Date.now();
     if (!CHIP) { CHIP = document.createElement("button"); CHIP.type = "button"; CHIP.className = "lc-chip"; document.body.appendChild(CHIP); }
     if (!TIM) { TIM = document.createElement("div"); TIM.className = "lc-tim"; document.body.appendChild(TIM); }
     var V = mine(all(KV).filter(function (v) { return v.on && v.st > now - 4 * 3600e3; }))[0];
-    var P = []; lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (p.at > now - 2 * 3600e3 && p.at < now + 14 * 3600e3) P.push({ c: p.c, at: p.at, l: l }); }); });
+    /* fiches programmées relues toutes les 5 s seulement (29/11/2026 : relire toutes les fiches, schémas compris, chaque seconde ralentissait les tablettes) */
+    var P = []; if (now - TSP.t > 5000) { TSP.t = now; TSP.P = []; lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (p.at > now - 2 * 3600e3 && p.at < now + 14 * 3600e3) TSP.P.push({ c: p.c, at: p.at, l: l }); }); }); } P = TSP.P.slice();
     P = mine(P).sort(function (a, b) { return Math.abs(a.at - now) - Math.abs(b.at - now); });
     var next = P.filter(function (p) { return p.at > now; }).sort(function (a, b) { return a.at - b.at; })[0], past = P.filter(function (p) { return p.at <= now; }).sort(function (a, b) { return b.at - a.at; })[0];
     var st = document.getElementById("lc-st"), stOpen = st && st.style.display !== "none";
@@ -2634,7 +2654,7 @@
       if (V.rep && V.rep.id && !seen("rp" + V.rep.id)) { markSeen("rp" + V.rep.id); bip(2); repOpen(V); }
       if (V.remt && V.remt.id && !seen("bl" + V.remt.id)) { markSeen("bl" + V.remt.id); bip(2); blOpen(V); }
       CHIP.textContent = "📅 Leçon en cours"; CHIP.style.display = "block"; CHIP.onclick = function () { showStudent(L, V); };
-      if (V.tim) { var rq = rotNow(V.tim, now), left = rq ? rq.left : V.tim.end - now; TIM.style.display = "block"; TIM.classList.toggle("end", left <= 0); TIM.innerHTML = (rq && left > 0 ? "🔁 " + rq.k + "/" + rq.n + " · " : "") + (left > 0 ? "⏱ " + mmss(left).replace(/ min /, ":").replace(/ s$/, "").replace(/ h /, ":") : "⏰ Temps écoulé") + (V.tim.lab ? "<small>" + esc(V.tim.lab) + "</small>" : "");
+      if (V.tim) { var tnow = V.tim.pz || now, rq = rotNow(V.tim, tnow), left = rq ? rq.left : V.tim.end - tnow; TIM.style.display = "block"; TIM.classList.toggle("end", left <= 0); TIM.innerHTML = (V.tim.pz ? "⏸ " : "") + (rq && left > 0 ? "🔁 " + rq.k + "/" + rq.n + " · " : "") + (left > 0 ? "⏱ " + mmss(left).replace(/ min /, ":").replace(/ s$/, "").replace(/ h /, ":") : "⏰ Temps écoulé") + (V.tim.lab ? "<small>" + esc(V.tim.lab) + "</small>" : "");
         if (rq && rq.k > 1 && left > 0) { var rk = "rt" + V.id + V.tim.st + "|" + rq.k; if (!seen(rk)) { markSeen(rk); if (now - (V.tim.st + (rq.k - 1) * rq.m * 6e4) < 6e4) { bip(3, "rotation"); showMsg("🔁 Rotation " + rq.k + "/" + rq.n + " : on change d'atelier !"); } } }
         var tk = "tm" + V.id + V.tim.end; if (left <= 0 && left > -6e4 && !seen(tk)) { markSeen(tk); bip(5); } if (left < -3 * 6e4) TIM.style.display = "none"; }
       else TIM.style.display = "none";
@@ -2667,7 +2687,7 @@
     EPSD.store({ pre: "bl|", key: KBL, onChange: function () { if (TAB === "live") redraw(); } }); /* 🎯 temps de remédiation */
     try { var SF = JSON.parse(localStorage.getItem("eps.sim.v1") || "null"); if (SF && SF.next && SF.next.app === APP && SF.next.act === "lesson") { SF.next = null; localStorage.setItem("eps.sim.v1", JSON.stringify(SF)); setTimeout(simulate, 1500); } } catch (e) {}
     setInterval(function () { try { tickStudent(); } catch (e) { console.warn(e); } }, 1000);
-    setInterval(function () { if (OV && OV.style.display !== "none" && TAB === "live") { var tl = OV.querySelector("[data-tleft]"), v = live(LIVECLS); if (tl && v && v.tim) tl.textContent = v.tim.end > Date.now() ? (rotNow(v.tim, Date.now()) ? "🔁 Rotation " + rotNow(v.tim, Date.now()).k + "/" + v.tim.rot.n + " · reste " + mmss(rotNow(v.tim, Date.now()).left) : "Reste " + mmss(v.tim.end - Date.now())) + (v.tim.lab ? " · " + v.tim.lab : "") : "⏰ Temps écoulé"; } }, 1000);
+    setInterval(function () { if (OV && OV.style.display !== "none" && TAB === "live") { var tl = OV.querySelector("[data-tleft]"), v = live(LIVECLS); if (tl && v && v.tim) { var tn = v.tim.pz || Date.now(), rq2 = rotNow(v.tim, tn); tl.textContent = (v.tim.pz ? "⏸ En pause (Regardez-moi) · " : "") + (v.tim.end > tn ? (rq2 ? "🔁 Rotation " + rq2.k + "/" + v.tim.rot.n + " · reste " + mmss(rq2.left) : "Reste " + mmss(v.tim.end - tn)) + (v.tim.lab ? " · " + v.tim.lab : "") : "⏰ Temps écoulé"); } } }, 1000);
   }
   boot();
   setTimeout(function () { try { seedApp(); } catch (e) {} }, 2500);
@@ -2772,8 +2792,11 @@
         return { on: on, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
           parts: [["ech", "🔥 Échauffement"]].concat(((l && l.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]),
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
-      start: function (cls, lec) { startLive(cls, lec || ""); }, stop: function (cls) { liveSet(cls, function (x) { x.on = 0; x.tim = null; }); },
+      start: function (cls, lec) { startLive(cls, lec || ""); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; }); },
       part: function (cls, p) { liveSet(cls, function (x) { x.part = x.part === p ? "" : p; }); },
+      /* ⏸ « Regardez-moi » (eps-home.js lookSet) : arrête / relance tous les minuteurs de leçon lancés de cette appli ; à la reprise, le temps de pause est rendu */
+      recap: function (cls) { recapOpen(cls, live(cls)); },
+      pauseAll: function (on) { var now = Date.now(); all(KV).forEach(function (v) { if (!v.on || !v.tim) return; if (on && !v.tim.pz) { v.tim.pz = now; put(KV, v, true); } else if (!on && v.tim.pz) { var d = now - v.tim.pz; if (v.tim.st) v.tim.st += d; v.tim.end += d; delete v.tim.pz; put(KV, v, true); } }); try { drawLive(); } catch (e) {} },
       timer: function (cls, min, lab) { liveSet(cls, function (x) { x.tim = { end: Date.now() + (+min) * 6e4, lab: lab || "" }; }); }, timerStop: function (cls) { liveSet(cls, function (x) { x.tim = null; }); },
       msg: function (cls, t) { var v = live(cls); if (v && v.on) sendMsg(cls, t); else if (window.EPSD && EPSD.signal) EPSD.signal(t); } },
     controle: function (o) { if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") { try { window.epsCtlOwn.open((o && o.cls) || ""); return; } catch (e) {} } ctlOpen(o); },

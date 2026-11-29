@@ -2249,6 +2249,13 @@ async function syPull(){const ch=SYC();
   return true}
 let syBusy=false,syTimer=null,syT2=null;
 function syncSoon(ms){if(!syOk())return;clearTimeout(syT2);syT2=setTimeout(syCycle,ms||1500)}
+/* 🔄 bouton commun : état de la file d'envoi de l'appli (eps-home.js syncBadge) */
+/* 🔁 transfert d'une équipe vers cette tablette par l'enseignant (eps-home.js asgCheck) : la classe est déjà choisie, on prend l'équipe */
+/* 📊 récap de fin de leçon (eps-lecons.js recapOpen) : par équipe, coach du jour et matchs */
+window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c||!(c.equipes||[]).length)return '';const d=today();
+  return '<div class="lc-box"><h3>🏐 Équipes</h3><table><thead><tr><th>Équipe</th><th>Coach</th><th>Matchs</th><th>Gagnés</th></tr></thead><tbody>'+c.equipes.map(t=>{const j=(t.jours||{})[d]||{},M=teamMatches(t,d),a=agg(M);return '<tr><td>'+esc(t.nom)+'</td><td>'+(j.coach?esc(shortName(elOf(c,j.coach))):'—')+'</td><td>'+M.length+'</td><td>'+(a.G||0)+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
+window.epsAssign=(eq)=>{try{if(!coachOn())coachStart();const c=coC();if(!c)return false;const t=(c.equipes||[]).find(x=>x.nom===eq);if(!t)return false;CO.tid=t.id;CO.tab='lecon';coSave();renderCoach();return true}catch(e){return false}};
+window.epsSyncState=()=>{try{return{on:syOk(),pend:Object.keys(SY.pend||{}).length,err:!!SY.err}}catch(e){return{}}};
 function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState==='hidden'?60000:15000)}
 async function syCycle(){
   if(!syOk()){syUpd();return}if(syBusy){syncSoon(2000);return}

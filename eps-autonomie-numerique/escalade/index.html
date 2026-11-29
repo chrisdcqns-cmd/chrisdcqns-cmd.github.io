@@ -605,7 +605,7 @@ function setup(){
  ${fut.length?fut.map(l=>litem(l.d,`En préparation · ${lecChips(l,1)}`,'Préparer',`editLe('${l.id}')`)).join(''):'<p class="mut">Aucune leçon préparée. Choisis une date pour préparer la prochaine.</p>'}</div>
  <div class="card"><h3 style="margin-top:0">Leçons précédentes</h3>
  ${pastD.length?pastD.map(d=>{const L=recOf(nomC,d),el=new Set(L.map(r=>r.el));return litem(d,`${pl(L.length,'grimpe')} · ${pl(el.size,'élève')}`,'Consulter',`S.lv='${d}';render();scrollTo(0,0)`)}).join(''):'<p class="mut">Aucune leçon précédente pour cette classe.</p>'}</div>`}
-/* ================= pédagogie : situations d'apprentissage, cycle, remédiations, assurage en 5 temps (contenu modifiable par l'enseignant) ================= */
+/* ================= pédagogie : situations d'apprentissage, séquence, remédiations, assurage en 5 temps (contenu modifiable par l'enseignant) ================= */
 const PED0={
  sit:[
   {id:'s1',ti:'Pieds silencieux',gt:'AFL1',pro:'AFLP2',cons:"Pose chaque pied sans bruit, du premier coup, et regarde ton pied jusqu'à ce qu'il soit posé.",but:'Plus de prises de pieds que de mains (ratio pieds / mains ≥ 1,5).',crit:"Aucun pied replacé ; ton observateur n'entend pas tes pieds."},

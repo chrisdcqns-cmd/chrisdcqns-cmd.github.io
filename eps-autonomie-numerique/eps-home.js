@@ -14,6 +14,22 @@
   if (window.__epsHome) return;
   window.__epsHome = true;
   var BASE = "/eps-autonomie-numerique/"; /* adresse de la page d'accueil commune */
+  /* écritures sans effet quand rien ne change (29/11/2026 : les boutons du bandeau étaient réécrits toutes les 2 s, ce qui relançait
+     les observateurs de la page et donnait une impression de « chargement constant ») */
+  function stT(e, v) { v = String(v); if (e && e.textContent !== v) e.textContent = v; }
+  function stH(e, v) { v = String(v); if (e && e.__h !== v) { e.__h = v; e.innerHTML = v; } }
+  function stTi(e, v) { v = String(v); if (e && e.title !== v) e.title = v; }
+  function stS(e, k, v) { v = String(v); if (e && e.style[k] !== v) e.style[k] = v; }
+  function stA(e, a, v) { v = String(v); if (e && e.getAttribute(a) !== v) e.setAttribute(a, v); }
+  /* ⏱ UNE seule minuterie pour tout ce fichier (29/11/2026, demande de l'enseignant : « des actualisations intempestives, des chargements
+     constants ») : setInterval / clearInterval sont remplacés, dans ce fichier seulement, par un ordonnanceur qui tourne toutes les 500 ms,
+     ne fait RIEN quand l'écran est caché ou la page en arrière-plan, n'exécute jamais deux fois une tâche en retard, et ne descend
+     jamais sous 800 ms par tâche. Une tâche qui plante n'arrête pas les autres. Ne pas rappeler window.setInterval ici. */
+  var TK = [], TKN = 0, TKR = 0;
+  function setInterval(fn, ms) { var t = { id: ++TKN, fn: fn, ms: Math.max(800, +ms || 0), next: Date.now() + Math.max(800, +ms || 0) }; TK.push(t);
+    if (!TKR) TKR = window.setInterval(function () { if (document.hidden) return; var now = Date.now(); TK.slice().forEach(function (x) { if (x.dead || now < x.next) return; x.next = now + x.ms; try { x.fn(); } catch (e) {} }); }, 500);
+    return "tk" + t.id; }
+  function clearInterval(id) { if (typeof id === "string" && id.indexOf("tk") === 0) { var n = +id.slice(2); TK = TK.filter(function (x) { if (x.id === n) { x.dead = 1; return false; } return true; }); return; } try { window.clearInterval(id); } catch (e) {} }
   var HUB = location.pathname === BASE || location.pathname === BASE + "index.html" || location.pathname === "/" || location.pathname === "/index.html";
 
   /* ================= Dispenses ================= */
@@ -393,10 +409,10 @@
     if (!pill) return;
     var all0 = activeOn(), cc = curClass(), n = cc ? all0.filter(function (x) { return inClass(x, cc); }).length : all0.length;
     pill.classList.toggle("on", n > 0 && !HUB && hubTeach()); /* mode enseignant seulement ; classe choisie : ses dispensés uniquement, sinon tous */
-    pill.textContent = "🩹 " + n; /* logo + nombre ; le détail est dans l'infobulle et la liste */
-    pill.title = n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" + (cc ? " (" + cc.nom + ")" : ""); pill.setAttribute("aria-label", pill.title);
+    stT(pill, "🩹 " + n); /* logo + nombre ; le détail est dans l'infobulle et la liste */
+    stTi(pill, n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" + (cc ? " (" + cc.nom + ")" : "")); stA(pill, "aria-label", pill.title);
     var hc = document.getElementById("epsd-hubcount");
-    if (hc) hc.textContent = !hubTeach() ? "Mode enseignant pour voir les dispenses" : n ? n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" : "Aucun élève dispensé aujourd'hui";
+    if (hc) stT(hc, !hubTeach() ? "Mode enseignant pour voir les dispenses" : n ? n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" : "Aucun élève dispensé aujourd'hui");
   }
   /* 🪟 Fenêtre plein écran, PAS un pop-up (demande de l'enseignant, 27/11/2026 : « je risque de cliquer à côté et ça ne va pas se sauvegarder ») :
      aucun fond à toucher, rien ne se ferme par un appui à côté ; seul « ✕ Fermer » la cache (contenu et travail en cours gardés, la même
@@ -1924,7 +1940,8 @@
     /* pages ouvertes aux élèves (planche, boîte à outils, quiz, carnet) : jamais de 🔄 côté élève (demande de l'enseignant) */
     if (/\/(tactique|boite|quiz|carnet|tournoi)\//.test(location.pathname)) document.documentElement.classList.add("eps-tous");
     b.className = "epsb"; b.style.display = "none"; document.body.appendChild(b); setTimeout(function () { try { placeUpd(); } catch (e) {} }, 50);
-    b.onclick = async function () {
+    b.onclick = function () { syncMenu(); };
+    b.epsForce = async function () {
       if (b.dataset.busy) return; b.dataset.busy = "1"; s.opacity = ".6";
       var tip = document.createElement("div");
       tip.textContent = "Mise à jour…";
@@ -1937,6 +1954,14 @@
     };
     (slot || document.body).appendChild(b);
   }
+  /* 🔄 un seul bouton pour synchroniser et mettre à jour (29/11/2026, demande de l'enseignant : toutes les applis et la console) */
+  function syncMenu() { try { syncBadge(); } catch (e) {} var sy = SYNC_ST || {}, mine = UPD.page || UPD.loc, cfg = shCfg();
+    var o = overlay('<h2 style="margin:0 0 6px">🔄 Synchronisation</h2><p class="m" style="margin:0 0 4px"><b>Partage entre tablettes :</b> ' + esc((sy.st || "○") + " " + (sy.t || "non réglé")) + (lastOk ? " · dernier échange à " + new Date(lastOk).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "") + '</p><p class="m" style="margin:0 0 10px"><b>Application :</b> ' + (UPD.net && mine ? (mine >= UPD.net ? "à jour (version " + mine + ")" : "nouvelle version " + UPD.net + " disponible") : "version non vérifiée") + "</p>" +
+      '<div style="display:grid;gap:10px">' + (cfg ? '<button class="epsd-b2" style="min-height:56px;font-size:18px" data-s>⟳ Synchroniser maintenant</button>' : '<button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>⚙ Régler le partage entre tablettes</button>') + '<button class="epsd-b2" style="min-height:56px;font-size:18px" data-u>⬇ Mettre à jour l\'application</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+    var bs = o.querySelector("[data-s]"); if (bs) bs.onclick = function () { bs.textContent = "⟳ Synchro en cours…"; bs.disabled = true; try { if (typeof window.syncSoon === "function") window.syncSoon(50); } catch (e) {} Promise.resolve(sync()).then(function () { o.remove(); try { syncBadge(); } catch (e) {} toastHub("✓ Synchronisé"); }, function () { o.remove(); toastHub("⚠ Synchro impossible pour l'instant (connexion ?)."); }); };
+    var bc = o.querySelector("[data-c]"); if (bc) bc.onclick = function () { o.remove(); try { shareSettings(); } catch (e) {} };
+    o.querySelector("[data-u]").onclick = function () { o.remove(); var b = document.getElementById("eps-upd"); if (b && b.epsForce) b.epsForce(); };
+    return o; }
   /* 🔄 toujours dans un bandeau : emplacement réservé visible ([data-eps-upd-slot] : écran « Choisis ta classe », pages sans barre commune,
      valeur "light" pour un bandeau clair), sinon la barre commune [data-eps-bar] ; si aucun bandeau n'est visible (écran plein recouvrant), masqué. */
   function visibleFree(el) { if (!el || !el.getClientRects().length) return false; var r = el.getBoundingClientRect(); if (!r.width && !r.height) { var p = el.parentElement; if (!p) return false; r = p.getBoundingClientRect(); }
@@ -1955,11 +1980,14 @@
     UPD.at = Date.now(); updDot(); }
   /* 🔄 plus de pastille : c'est la couleur du bouton qui parle (demande du 28/11/2026) : vert un peu sombre = à jour, rouge = nouvelle version / problème, inchangé = non vérifié */
   function updDot() { var b = document.getElementById("eps-upd"); if (!b) return; var d = b.querySelector(".eps-dot"); if (d) d.remove();
-    var mine = UPD.page || UPD.loc, st = !UPD.net || !mine ? "?" : mine >= UPD.net ? "ok" : "old";
-    b.classList.toggle("eps-upd-ok", st === "ok"); b.classList.toggle("eps-upd-old", st === "old");
-    var t = st === "ok" ? "Tablette à jour (version " + mine + ")" : st === "old" ? "Nouvelle version publiée (" + UPD.net + ", cette page est en " + mine + ") : elle s'installe seule dès que la tablette est au repos ; touche pour forcer" : "Mettre à jour (version non vérifiée : hors ligne ?)";
-    b.title = t; b.setAttribute("aria-label", t); }
-  try { var bk = document.createElement("style"); bk.textContent = "@keyframes epsblink{50%{opacity:.25}}#eps-upd.eps-upd-ok{background:#1E6B3F!important;border-color:#1E6B3F!important;color:#fff!important}#eps-upd.eps-upd-old{background:#C62828!important;border-color:#C62828!important;color:#fff!important}"; document.head.appendChild(bk); } catch (e) {}
+    var mine = UPD.page || UPD.loc, st = !UPD.net || !mine ? "?" : mine >= UPD.net ? "ok" : "old", sy = SYNC_ST || { lvl: "off" };
+    /* 🔄 = LE bouton de synchronisation et de mise à jour (29/11/2026) : rouge = nouvelle version ou problème de partage, orange = envois en attente,
+       vert sombre = tout est à jour ; un appui ouvre le petit menu (synchroniser, mettre à jour, réglages du partage) */
+    var lv = st === "old" || sy.lvl === "err" ? "old" : sy.lvl === "pend" ? "pend" : st === "ok" && (sy.lvl === "ok" || sy.lvl === "off") ? "ok" : "";
+    b.classList.toggle("eps-upd-ok", lv === "ok"); b.classList.toggle("eps-upd-old", lv === "old"); b.classList.toggle("eps-upd-pend", lv === "pend");
+    var t = (st === "ok" ? "Application à jour (version " + mine + ")" : st === "old" ? "Nouvelle version publiée (" + UPD.net + ") : elle s'installe seule quand la tablette est au repos" : "Version non vérifiée (hors ligne ?)") + " · Partage : " + (sy.t || "non réglé") + " · toucher pour synchroniser ou mettre à jour";
+    stTi(b, t); stA(b, "aria-label", t); }
+  try { var bk = document.createElement("style"); bk.textContent = "@keyframes epsblink{50%{opacity:.25}}#eps-upd.eps-upd-ok{background:#1E6B3F!important;border-color:#1E6B3F!important;color:#fff!important}#eps-upd.eps-upd-old{background:#C62828!important;border-color:#C62828!important;color:#fff!important}#eps-upd.eps-upd-pend{background:#B7791F!important;border-color:#B7791F!important;color:#fff!important}#eps-sync,#syncIc,#sydot{display:none!important}"; document.head.appendChild(bk); } catch (e) {}
   /* ⬇ mise à jour forcée (bouton 🔄, enseignant) : données envoyées, service workers relancés, et si une version plus récente est publiée
      et la tablette en ligne, tous les caches de fichiers vidés (les données des élèves sont ailleurs : rien n'est perdu) puis rechargement */
   async function forceUpd(wait) {
@@ -2010,12 +2038,20 @@
   })();
   function busyNow() { if (leconEnCours()) return true; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "button") return true; if (a && a.isContentEditable) return true;
     return Array.prototype.some.call(document.querySelectorAll(".lc-ov,.lc-modal,.epse-ov,.epst-vue,#lc-cl,#lc-ctl,[role=dialog]"), function (e) { return e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; }); }
-  function autoUpd(why) { if (autoBusy || location.protocol === "file:" || window.top !== window) return; verCheck().then(function () { var mine = UPD.page || UPD.loc;
-    if (!(UPD.net && mine && mine < UPD.net) || busyNow()) return; if ((why === "idle" || why === "fin") && Date.now() - lastAct < 120000 && why !== "fin") return; autoBusy = true; forceUpd(); }); }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 60000) { hidAt = 0; autoUpd("retour"); } });
+  /* mise à jour automatique (29/11/2026 : l'enseignant voyait des rechargements intempestifs) : seulement en fin de leçon, ou après
+     « maj_auto_min » minutes sans aucun appui (10 ; 0 = jamais automatique, 🔄 rouge à toucher soi-même), ou au retour sur l'appli
+     après 30 minutes en arrière-plan ; jamais pendant une saisie, une leçon lancée ou une fenêtre ouverte (busyNow). */
+  function majMin() { var v = +pCommun({ id: "maj_auto_min", sec: "Tablettes", label: "Mise à jour automatique après … minutes sans appui (0 = jamais : toucher 🔄)", type: "number", def: 10 }); return isFinite(v) && v >= 0 ? v : 10; }
+  function autoUpd(why) { if (autoBusy || location.protocol === "file:" || window.top !== window) return; var mn = majMin(); if (!mn && why !== "fin") return;
+    verCheck().then(function () { var mine = UPD.page || UPD.loc;
+    if (!(UPD.net && mine && mine < UPD.net) || busyNow()) return; if (why === "idle" && Date.now() - lastAct < mn * 60000) return;
+    if (document.querySelector(".epsd-ov,.epsd-win:not([hidden]),.lc-ov,#eps-sig,#eps-look,#eps-plan")) return; autoBusy = true; forceUpd(); }); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 30 * 60000) { hidAt = 0; autoUpd("retour"); } else hidAt = 0; });
   setTimeout(verCheck, 2500); setInterval(function () { verCheck().then(function () { autoUpd("idle"); }); }, 5 * 60000); window.addEventListener("online", function () { setTimeout(verCheck, 2000); });
   function placeUpd() {
     var b = document.getElementById("eps-upd"); if (!b) return; if (window.EPS_VUE_ELEVE && window.top !== window) { b.style.display = "none"; return; }
+    /* pages outils (console, emploi du temps, appel AS, CO Course, pose des balises…) : 🔄 seulement pour l'enseignant (code donné), jamais pour un élève (29/11/2026) */
+    if (document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) { b.style.display = "none"; return; }
     var S = Array.prototype.filter.call(document.querySelectorAll("[data-eps-upd-slot]"), function (x) { return visibleFree(x); })[0], sl = S || (function () { var e = epsSlot(); return e && (visibleFree(e) || (b.parentNode === e && visibleFree(b))) ? e : null; })();
     if (!sl) { var nv = Array.prototype.filter.call(document.querySelectorAll(".epst-nav"), function (x) { return visibleFree(x); })[0]; /* barre de l'appli cachée en descendant : le 🔄 passe dans la barre des onglets, toujours visible */
       if (nv) { if (b.parentNode !== nv) nv.appendChild(b); b.className = "epsb eps-upd-n"; b.style.display = "inline-flex"; return; }
@@ -2032,11 +2068,11 @@
   }
   /* pastille d'état du partage entre tablettes (mode enseignant) : ✓ à jour · ⏳ envoi en attente · ⚠ problème · ○ non réglé */
   function nPend() { var n = Object.keys(D.pend || {}).length + Object.keys(lld().pend || {}).length; STORES.forEach(function (st) { n += Object.keys(stLd(st.key).pend || {}).length; }); return n; }
+  var SYNC_ST = { st: "○", t: "", lvl: "off" };
   function syncBadge() {
     var b = document.getElementById("eps-sync"), sl = epsSlot();
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-sync"; b.className = "epsb"; sl.insertBefore(b, sl.firstChild);
-      b.onclick = function () { if (!shCfg()) { try { shareSettings(); } catch (e) {} return; } b.innerHTML = "⟳ <span>Synchro…</span>"; sync(); }; }
-    b.style.display = isTeacher() ? "" : "none";
+      b.onclick = function () { if (!shCfg()) { try { shareSettings(); } catch (e) {} return; } stH(b, "⟳ <span>Synchro…</span>"); sync(); }; }
     var cfg = shCfg(), p = cfg ? nPend() : 0, ago = lastOk ? Math.round((Date.now() - lastOk) / 60000) : -1, st, t;
     if (window.EPS_SIM) { st = "🧪"; t = "Simulation : partage coupé"; }
     else if (!cfg) { st = "○"; t = "Partage non réglé"; }
@@ -2044,10 +2080,15 @@
     else if (p) { st = "⏳"; t = p + " à envoyer"; }
     else if (lastOk) { st = "✓"; t = ago < 1 ? "À jour" : "À jour (" + ago + " min)"; }
     if (st === "✓" && lastBackup != null && (!lastBackup || Date.now() - lastBackup > 9 * 864e5)) { st = "⚠"; t = lastBackup ? "Sauvegarde Drive en retard" : "Sauvegarde Drive à installer"; }
-    else { st = "⟳"; t = "Synchro…"; }
+    else if (!st) { st = "⟳"; t = "Première synchro…"; } /* corrigé le 29/11/2026 : ce « sinon » remplaçait TOUS les états par « Synchro… » (chargement permanent) */
+    /* état de l'appli ouverte (Volley, Badminton, Relais : leur propre file d'envoi) */
+    try { if (typeof window.epsSyncState === "function") { var A = window.epsSyncState() || {}; if (A.on && A.err && st === "✓") { st = "⚠"; t = "Envoi de l'appli : problème"; } else if (A.on && A.pend && (st === "✓" || st === "⟳")) { st = "⏳"; t = A.pend + " à envoyer"; } } } catch (e) {}
+    SYNC_ST = { st: st, t: t, lvl: st === "✓" ? "ok" : st === "⏳" || st === "⟳" ? "pend" : st === "⚠" ? "err" : "off" };
+    b.style.display = "none"; /* un seul bouton (demande du 29/11/2026) : l'état passe sur 🔄 (updDot) */
+    try { updDot(); } catch (e) {}
     b.style.color = st === "✓" ? "#7FD49A" : st === "⚠" ? "#FF8A7A" : st === "⏳" ? "#F5C76B" : "#D5D8DE";
-    b.title = "Partage entre tablettes : " + t + (lastOk ? " · dernier échange " + new Date(lastOk).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "") + " · " + (lastBackup ? "sauvegarde Drive du " + new Date(lastBackup).toLocaleDateString("fr-FR") : lastBackup === 0 ? "sauvegarde Drive non installée (script : installerSauvegarde)" : "") + " · toucher pour synchroniser";
-    b.innerHTML = st + " <span>" + t + "</span>";
+    stTi(b, "Partage entre tablettes : " + t + (lastOk ? " · dernier échange " + new Date(lastOk).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "") + " · " + (lastBackup ? "sauvegarde Drive du " + new Date(lastBackup).toLocaleDateString("fr-FR") : lastBackup === 0 ? "sauvegarde Drive non installée (script : installerSauvegarde)" : "") + " · toucher pour synchroniser");
+    stH(b, st + " <span>" + t + "</span>");
   }
   setInterval(function () { try { syncBadge(); } catch (e) {} }, 3000);
   /* 🔍 recherche rapide d'un élève (mode enseignant) : classes, activités de la classe, dispense du jour, évaluations et commentaires dans chaque appli */
@@ -2913,6 +2954,7 @@
         "<b>" + esc(x.nom || (NAPP[x.app] || x.app) + (x.eq ? " · " + x.eq : "")) + "</b>" + (x.id === me ? ' <small style="color:#6B3FA0">(cette tablette)</small>' : "") +
         '<div class="m" style="margin:2px 0">' + esc((NAPP[x.app] || x.app) + " · " + x.mode + (x.cls ? " · " + x.cls : "") + (x.eq ? " · équipe " + x.eq : "")) + "</div>" +
         '<div class="m" style="margin:0">' + (old ? "⏸ plus de signe de vie depuis " + ago(x.at).replace("il y a ", "") : "🟢 active " + ago(x.at)) + " · " + st + (maj ? " · " + maj : "") + "</div></div>" +
+        (x.id !== me && x.mode !== "enseignant" ? '<button class="epsd-b2" data-dm="' + esc(x.id) + '" title="Message à cette tablette">🎯</button><button class="epsd-b2" data-asg="' + esc(x.id) + '" title="Transférer vers une autre tablette (batterie vide…)">🔁</button>' : "") +
         '<button class="epsd-b2" data-hide="' + esc(x.id) + '" title="Retirer de la liste">✕</button></div>';
     };
     var act = L.filter(function (x) { return Date.now() - x.at < 15 * 60000; }), anc = L.filter(function (x) { return Date.now() - x.at >= 15 * 60000; });
@@ -2924,6 +2966,8 @@
       '<div class="epsd-act"><button data-r>⟳ Actualiser</button><button data-x>Fermer</button></div>');
     o.querySelector("[data-sv]").onclick = function () { var d = devInfo(); d.nom = o.querySelector("[data-nom]").value.trim(); try { localStorage.setItem("eps.dev.v1", JSON.stringify(d)); } catch (e) {} tbLast.s = ""; beat(); o.remove(); tablets(); };
     o.querySelector("[data-r]").onclick = function () { var k = KTB; EPSD.syncOne(k).then(function () { o.remove(); tablets(); }); };
+    o.querySelectorAll("[data-dm]").forEach(function (b) { b.onclick = function () { var x = V.items["tb|" + b.dataset.dm] || L.filter(function (t) { return t.id === b.dataset.dm; })[0]; if (x) { o.remove(); dmOpen(x); } }; });
+    o.querySelectorAll("[data-asg]").forEach(function (b) { b.onclick = function () { var x = L.filter(function (t) { return t.id === b.dataset.asg; })[0]; if (x) { o.remove(); asgOpen(x); } }; });
     o.querySelectorAll("[data-hide]").forEach(function (b) { b.onclick = function () { var h = jget("eps.tabs.hide", {}); h[b.dataset.hide] = 1; try { localStorage.setItem("eps.tabs.hide", JSON.stringify(h)); } catch (e) {} o.remove(); tablets(); }; });
     var bx = o.querySelector(".epsd-box"); if (bx) { bx.style.maxWidth = "720px"; bx.style.width = "96vw"; }
     return o;
@@ -3010,11 +3054,69 @@
     if (!d) return; var cu = ""; try { cu = G.current ? G.current() : ""; } catch (e) {} if (cu === d.id) return;
     try { gateClose(); G.select(d.id); toastHub("📲 " + c.cls + " : ta tablette est prête."); } catch (e) { console.warn(e); } }
   setInterval(function () { try { prepCheck(); } catch (e) {} }, 2000);
+  /* 🙋 Sondage éclair (29/11/2026, demande de l'enseignant) : élément « poll » du magasin des signaux {q, ch[], at, until (+ poll_min), from, app} ;
+     chaque tablette élève répond une fois : « pa|<at du sondage>|<tablette> » {k:"pa", p, r, who[], eq, cls, tab, at} ; résultats en direct chez l'enseignant. */
+  function pollQs() { return callP("sondage_q", "🙋 Sondage éclair : questions prêtes (une par ligne)", "list", ["Avez-vous réussi la situation ?", "La situation est-elle trop facile, juste bien ou trop difficile ?", "Avez-vous besoin d'aide ?", "Êtes-vous prêts à passer à la suite ?"]); }
+  var POLLCH = { emo: ["😀 Oui", "😐 En partie", "🙁 Non"], dif: ["🟢 Trop facile", "🟡 Juste bien", "🔴 Trop difficile"], on: ["👍 Oui", "👎 Non"] };
+  function pollCur() { var c = stLd(KSG).items.poll; return c && !c.del && c.on && c.until > Date.now() ? c : null; }
+  function pollOpen() {
+    var Q = pollQs(), o = overlay('<h2 style="margin:0 0 6px">🙋 Sondage éclair</h2><p class="m">La question s\'affiche sur les tablettes élèves de ' + esc(NAPP[appDir()] || "l'activité") + ' ; tu vois les réponses arriver.</p>' +
+      '<label class="m">Question</label><select data-q style="width:100%;min-height:44px;margin:4px 0 6px">' + Q.map(function (q) { return "<option>" + esc(q) + "</option>"; }).join("") + '</select><input data-qt placeholder="…ou écris ta question" style="width:100%;min-height:44px;border:1.5px solid #E6E1D6;border-radius:4px;padding:0 10px;font:inherit;box-sizing:border-box">' +
+      '<label class="m" style="display:block;margin-top:10px">Réponses</label><select data-c style="width:100%;min-height:44px;margin:4px 0"><option value="emo">😀 Oui · 😐 En partie · 🙁 Non</option><option value="dif">🟢 Trop facile · 🟡 Juste bien · 🔴 Trop difficile</option><option value="on">👍 Oui · 👎 Non</option><option value="lib">Mes réponses (séparées par ;)</option></select><input data-ct placeholder="Ex. : Zone avant ; Zone arrière ; Les deux" style="width:100%;min-height:44px;border:1.5px solid #E6E1D6;border-radius:4px;padding:0 10px;font:inherit;box-sizing:border-box;display:none">' +
+      '<div class="epsd-act"><button data-go style="background:#14171C;color:#fff">🙋 Envoyer</button><button data-x>Fermer</button></div>');
+    var cs = o.querySelector("[data-c]"), ct = o.querySelector("[data-ct]"); cs.onchange = function () { ct.style.display = cs.value === "lib" ? "" : "none"; };
+    o.querySelector("[data-go]").onclick = function () { var q = o.querySelector("[data-qt]").value.trim() || o.querySelector("[data-q]").value, ch = cs.value === "lib" ? ct.value.split(";").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 6) : POLLCH[cs.value];
+      if (!q || !ch || ch.length < 2) { alert("Une question et au moins deux réponses."); return; }
+      var mn = +callP("poll_min", "🙋 Sondage éclair : durée d'affichage sur les tablettes (minutes)", "number", 3) || 3; stPutRaw(KSG, { id: "poll", on: 1, q: q, ch: ch, at: Date.now(), until: Date.now() + mn * 60000, from: devInfo().id, app: appDir() }); try { EPSD.syncOne(KSG); } catch (e) {} o.remove(); pollRes(); };
+  }
+  function pollAns(c) { var V = stLd(KSG); return Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (a) { return a && !a.del && a.k === "pa" && a.p === c.at; }); }
+  function pollRes() {
+    var c = pollCur() || stLd(KSG).items.poll; if (!c || !c.q) return; var o = overlay('<div data-pr></div><div class="epsd-act"><button data-stop>■ Arrêter le sondage</button><button data-x>Fermer</button></div>');
+    var draw = function () { var A = pollAns(c), n = c.ch.map(function (_, i) { return A.filter(function (a) { return a.r === i; }); }), tot = A.length || 1, el = o.querySelector("[data-pr]"); if (!el) return;
+      el.innerHTML = '<h2 style="margin:0 0 4px">🙋 ' + esc(c.q) + '</h2><p class="m">' + A.length + " réponse" + (A.length > 1 ? "s" : "") + (pollCur() ? " · en cours" : " · terminé") + "</p>" +
+        c.ch.map(function (t, i) { var L = n[i], pc = Math.round(100 * L.length / tot); return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-weight:800"><span>' + esc(t) + "</span><span>" + L.length + '</span></div><div style="height:12px;background:#EEE9DF;border-radius:2px"><div style="height:12px;width:' + pc + '%;background:#14171C;border-radius:2px"></div></div><div class="m" style="margin:2px 0 0">' + esc(L.map(function (a) { return a.eq || (a.who || []).join(", ") || a.tab || "Une tablette"; }).join(" · ")) + "</div></div>"; }).join(""); };
+    draw(); var iv = setInterval(function () { if (!document.body.contains(o)) { clearInterval(iv); return; } try { EPSD.syncOne(KSG).then(draw, draw); } catch (e) { draw(); } }, 4000);
+    o.querySelector("[data-stop]").onclick = function () { var x = stLd(KSG).items.poll; if (x) { x.until = Date.now(); x.on = 0; stPutRaw(KSG, x); try { EPSD.syncOne(KSG); } catch (e) {} } draw(); };
+  }
+  function pollCheck() {
+    var c = pollCur(), el = document.getElementById("eps-poll"); if (callT() || HUB || window.EPS_VUE_ELEVE || !c || c.from === devInfo().id || (c.app && c.app !== appDir()) || localStorage.getItem("eps.poll.done") === String(c.at)) { if (el) el.remove(); return; }
+    if (el && +el.dataset.at === c.at) return; if (el) el.remove();
+    el = document.createElement("div"); el.id = "eps-poll"; el.dataset.at = c.at;
+    el.style.cssText = "position:fixed;inset:0;z-index:2147483590;background:#14171C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;font-family:system-ui,sans-serif;box-shadow:inset 0 0 0 10px #7C3AED";
+    el.innerHTML = '<div style="color:#C4B5FD;font-weight:800;font-size:18px">🙋 Sondage de ton enseignant</div><div style="font-size:clamp(1.8rem,6vw,3.6rem);font-weight:900;max-width:1000px;line-height:1.15">' + esc(c.q) + '</div><div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">' +
+      c.ch.map(function (t, i) { return '<button type="button" data-r="' + i + '" style="min-height:72px;min-width:180px;padding:0 24px;border-radius:6px;border:0;background:#fff;color:#14171C;font:900 22px system-ui,sans-serif">' + esc(t) + "</button>"; }).join("") + "</div>";
+    el.querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { var w = callWho(), d = devInfo(); stPutRaw(KSG, { id: "pa|" + c.at + "|" + d.id, k: "pa", p: c.at, r: +b.dataset.r, who: w.who, eq: w.eq, cls: w.cls, tab: d.nom || "", at: Date.now() }); try { EPSD.syncOne(KSG); } catch (e) {} try { localStorage.setItem("eps.poll.done", String(c.at)); } catch (e) {} el.remove(); toastHub("✓ Réponse envoyée."); }; });
+    document.body.appendChild(el); bip("info");
+  }
+  setInterval(function () { try { pollCheck(); } catch (e) {} }, 2000);
+
+  /* 🎯 Message à une seule tablette et 🔁 transfert d'un groupe vers une autre tablette (29/11/2026, demande de l'enseignant ; sans QR code) :
+     depuis 📱 Tablettes connectées. « dm|<tablette> » {k:"dm", to, txt, at, from} : plein écran sur cette tablette seulement ;
+     « asg|<tablette> » {k:"asg", to, app, cls, eq, at, from} : la tablette visée ouvre l'activité, la classe et le groupe (window.epsAssign(eq) de l'appli). */
+  function dmOpen(x) { var P = callP("consignes", "🎯 Messages prêts pour un groupe (une par ligne)", "list", ["🎯 Passez à la variable +", "🔽 Simplifiez : variable −", "🔁 Changez de rôle", "🧰 Rangez votre terrain", "📣 Venez me voir"]);
+    var o = overlay('<h2 style="margin:0 0 6px">🎯 Message à ' + esc(tabName(x)) + '</h2><div style="display:grid;gap:8px;margin:8px 0">' + P.map(function (t, i) { return '<button class="epsd-b2" style="min-height:52px;font-size:17px;text-align:left;padding:0 14px" data-i="' + i + '">' + esc(t) + "</button>"; }).join("") + '</div><div style="display:flex;gap:8px"><input data-t placeholder="Autre message…" style="flex:1;min-height:44px;border:1.5px solid #E6E1D6;border-radius:4px;padding:0 10px;font:inherit"><button class="epsd-b2" data-s>Envoyer</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+    var go = function (t) { stPutRaw(KSG, { id: "dm|" + x.id, k: "dm", to: x.id, txt: t, at: Date.now(), from: devInfo().id }); try { EPSD.syncOne(KSG); } catch (e) {} o.remove(); toastHub("🎯 Envoyé à " + tabName(x)); };
+    o.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { go(P[+b.dataset.i]); }; }); o.querySelector("[data-s]").onclick = function () { var t = o.querySelector("[data-t]").value.trim(); if (t) go(t); }; }
+  function dmCheck() { if (callT() || HUB || window.EPS_VUE_ELEVE) return; var me = devInfo().id, c = stLd(KSG).items["dm|" + me]; if (!c || c.del || c.to !== me || !c.at || Date.now() - c.at > 10 * 60000 || localStorage.getItem("eps.dm.seen") === String(c.at) || document.getElementById("eps-dm")) return;
+    var el = document.createElement("div"); el.id = "eps-dm"; el.style.cssText = "position:fixed;inset:0;z-index:2147483595;background:#14171C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;text-align:center;font-family:system-ui,sans-serif;box-shadow:inset 0 0 0 12px #0E7490";
+    el.innerHTML = '<div style="color:#A5F3FC;font-weight:800;font-size:18px">🎯 Pour ton groupe</div><div style="font-size:clamp(2rem,7vw,4.5rem);font-weight:900;max-width:1000px;line-height:1.15">' + esc(c.txt) + '</div><button type="button" style="min-height:64px;padding:0 34px;border-radius:6px;border:0;background:#A5F3FC;color:#14171C;font:900 22px system-ui,sans-serif">✓ J\'ai compris</button>';
+    el.querySelector("button").onclick = function () { try { localStorage.setItem("eps.dm.seen", String(c.at)); } catch (e) {} el.remove(); }; document.body.appendChild(el); bip("message"); }
+  setInterval(function () { try { dmCheck(); } catch (e) {} }, 2000);
+  function asgOpen(x) { var V = stLd(KTB), me = devInfo().id, L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (t) { return t && t.id !== x.id && t.id !== me && t.mode !== "enseignant" && t.at && Date.now() - t.at < 15 * 60000; });
+    var o = overlay('<h2 style="margin:0 0 6px">🔁 Transférer vers une autre tablette</h2><p class="m">La tablette choisie ouvre ' + esc((NAPP[x.app] || x.app) + (x.cls ? " · " + x.cls : "") + (x.eq ? " · " + x.eq : "")) + ', comme ' + esc(tabName(x)) + '.</p><div style="display:grid;gap:8px;margin:8px 0">' + (L.map(function (t, i) { return '<button class="epsd-b2" style="min-height:52px;font-size:17px;text-align:left;padding:0 14px" data-i="' + i + '">📱 ' + esc(tabName(t)) + ' <small style="color:#6A6F78">' + esc(ago(t.at)) + "</small></button>"; }).join("") || '<p class="m">Aucune autre tablette active depuis 15 min : allume la tablette de remplacement, ouvre l\'appli, puis reviens ici.</p>') + '</div><div class="epsd-act"><button data-x>Fermer</button></div>');
+    o.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { var t = L[+b.dataset.i]; stPutRaw(KSG, { id: "asg|" + t.id, k: "asg", to: t.id, app: x.app, cls: x.cls || "", eq: x.eq || "", at: Date.now(), from: me }); try { EPSD.syncOne(KSG); } catch (e) {} o.remove(); toastHub("🔁 " + tabName(t) + " reprend " + (x.eq || x.cls || "la tablette") + " (8 à 20 s)."); }; }); }
+  function asgCheck() { if (callT() || HUB && hubTeach() || window.EPS_VUE_ELEVE || window.top !== window) return; var me = devInfo().id, c = stLd(KSG).items["asg|" + me]; if (!c || c.del || c.to !== me || !c.at || Date.now() - c.at > 20 * 60000 || localStorage.getItem("eps.asg.seen") === String(c.at)) return;
+    if (appDir() !== c.app) { if (PREP_APPS[c.app] || NAPP[c.app]) location.href = BASE + c.app + "/"; return; }
+    var G = GATE, done = false; if (c.cls && G && G.classes) { var L = []; try { L = G.classes() || []; } catch (e) {} var d = L.filter(function (x) { return cmp(x.nom) === cmp(c.cls); })[0]; var cu = ""; try { cu = G.current ? G.current() : ""; } catch (e) {} if (d && cu !== d.id) { try { gateClose(); G.select(d.id); } catch (e) {} return; } }
+    try { if (c.eq && typeof window.epsAssign === "function") done = window.epsAssign(c.eq, c.cls) !== false; else done = true; } catch (e) { done = true; }
+    if (done) { try { localStorage.setItem("eps.asg.seen", String(c.at)); } catch (e) {} toastHub("🔁 Cette tablette reprend " + (c.eq || c.cls) + "."); } }
+  setInterval(function () { try { asgCheck(); } catch (e) {} }, 2500);
   function sigBtn() {
     var b = document.getElementById("eps-sigb"), sl = epsSlot();
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-sigb"; b.className = "epsb"; b.title = "Signal général et tablettes"; b.setAttribute("aria-label", "Signal général et tablettes connectées"); b.innerHTML = "📣";
-      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
         o.querySelector("[data-d]").onclick = function () { o.remove(); prepOpen(); };
+        o.querySelector("[data-p]").onclick = function () { o.remove(); if (pollCur()) pollRes(); else pollOpen(); };
         o.querySelector("[data-e]").onclick = function () { var on = !muteCur(); o.remove(); muteSet(on); toastHub(on ? "🔇 Son coupé sur les tablettes élèves (8 s environ). Elles vibrent encore." : "🔊 Son remis sur les tablettes élèves."); };
         o.querySelector("[data-a]").onclick = function () { o.remove(); signal(); }; o.querySelector("[data-b]").onclick = function () { o.remove(); tablets(); }; o.querySelector("[data-c]").onclick = function () { o.remove(); var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} EPSD.planche({ cls: cc && cc.nom }); }; };
       var f = document.getElementById("eps-ovw"); sl.insertBefore(b, f && f.parentNode === sl ? f : sl.firstChild); }
@@ -3116,7 +3218,7 @@
       b.dataset.out = slot ? "" : callSombre(sl) ? "d" : "c"; if (slot) sl.insertBefore(b, sl.firstChild); else sl.insertBefore(b, sl.lastElementChild && sl.children.length > 1 ? sl.lastElementChild : null); }
     var D0 = b.dataset.out === "c" ? "#fff" : b.dataset.out ? "transparent" : "", D1 = b.dataset.out === "c" ? "#14171C" : b.dataset.out ? "#D5D8DE" : "", D2 = b.dataset.out ? "#3A3F47" : "";
     if (T) { var L = callAll().filter(function (c) { return c.from !== devInfo().id && (HUB || c.app === appDir()); }), n0 = L.filter(function (c) { return !c.st && !c.fini; }).length;
-      b.style.display = L.length && (HUB || okApp) ? "" : "none"; b.textContent = "✋ " + L.length; b.title = "Appels des élèves"; b.setAttribute("aria-label", L.length + " appel" + (L.length > 1 ? "s" : "") + " d'élèves");
+      b.style.display = L.length && (HUB || okApp) ? "" : "none"; stT(b, "✋ " + L.length); stTi(b, "Appels des élèves"); stA(b, "aria-label", L.length + " appel" + (L.length > 1 ? "s" : "") + " d'élèves");
       b.style.background = n0 ? "#B4232B" : "#1E8449"; b.style.color = "#fff"; b.style.borderColor = "transparent"; b.style.fontWeight = "800";
       b.onclick = function () { if (window.EPSLC && EPSLC.controle) EPSLC.controle({ cls: (L[0] && L[0].cls) || undefined }); else if (window.epsCtlOwn && window.epsCtlOwn.open) window.epsCtlOwn.open((L[0] && L[0].cls) || ""); else callListe(); };
       var nv = L.filter(function (c) { return !c.st && c.at > callSeen; });
@@ -3125,7 +3227,7 @@
         toastHub("✋ " + nv.map(function (c) { return callNom(c) + " : " + c.motif; }).join(" · ")); }
       return; }
     var mine = callMine(); b.style.display = okApp && !HUB && callOn() ? "" : "none";
-    b.textContent = mine ? (mine.st === 1 ? "👍 Il arrive" : "⏳ Appel envoyé") : "✋ Enseignant"; b.title = "Appeler l'enseignant"; b.setAttribute("aria-label", "Appeler l'enseignant");
+    stT(b, mine ? (mine.st === 1 ? "👍 Il arrive" : "⏳ Appel envoyé") : "✋ Enseignant"); stTi(b, "Appeler l'enseignant"); stA(b, "aria-label", "Appeler l'enseignant");
     b.style.background = mine ? (mine.st === 1 ? "#1E8449" : "#F0A030") : D0; b.style.color = mine ? (mine.st === 1 ? "#fff" : "#14171C") : D1; b.style.borderColor = mine ? "transparent" : D2; b.style.fontWeight = mine ? "800" : "";
     b.onclick = callAsk;
     if (mine && mine.st === 1 && callAck !== mine.at) { callAck = mine.at; bip("info"); toastHub("👍 Ton enseignant arrive."); }
@@ -3138,26 +3240,29 @@
     if (!on) { if (b) b.style.display = "none"; return; }
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-finib"; b.className = c.className; b.setAttribute("data-eps-a11y-h", "0"); }
     if (b.parentNode !== c.parentNode || b.nextSibling !== c) c.parentNode.insertBefore(b, c);
-    b.style.cssText = c.style.cssText; b.style.display = ""; var m = finiMine();
-    var nar = innerWidth < 640; b.textContent = m ? (m.st === 1 ? "👍" + (nar ? "" : " Vu") : "✅" + (nar ? "" : " Envoyé")) : "✅" + (nar ? "" : " On a fini"); b.setAttribute("aria-label", m ? "Prévenu : touche pour annuler" : "On a fini"); b.title = "Prévenir l'enseignant que la situation est finie"; b.style.background = m ? "#1E8449" : b.style.background; b.style.color = m ? "#fff" : b.style.color; b.style.borderColor = m ? "transparent" : b.style.borderColor; b.style.fontWeight = m ? "800" : b.style.fontWeight;
+    if (b.__src !== c.style.cssText) { b.__src = c.style.cssText; b.style.cssText = c.style.cssText; } if (b.style.display) b.style.display = ""; var m = finiMine();
+    var nar = innerWidth < 640; stT(b, m ? (m.st === 1 ? "👍" + (nar ? "" : " Vu") : "✅" + (nar ? "" : " Envoyé")) : "✅" + (nar ? "" : " On a fini")); stA(b, "aria-label", m ? "Prévenu : touche pour annuler" : "On a fini"); stTi(b, "Prévenir l'enseignant que la situation est finie"); if (m) { stS(b, "background", "#1E8449"); stS(b, "color", "#fff"); stS(b, "borderColor", "transparent"); stS(b, "fontWeight", "800"); b.__g = 1; } else if (b.__g) { b.__g = 0; b.style.cssText = b.__src || ""; }
     b.onclick = function () { if (window.EPS_VUE_ELEVE) { toastHub("Aperçu : en vue élève, rien n'est envoyé."); return; } var mm = finiMine(), d = devInfo();
       if (mm) { callSet(mm.id, 2); toastHub("Annulé."); finiDraw(); return; }
       var w = callWho(); stPutRaw(KSG, { id: "call|fini|" + d.id, k: "call", fini: 1, app: appDir(), cls: w.cls, who: w.who, eq: w.eq, tab: d.nom || "", lieu: w.lieu || "", motif: "✅ On a fini", at: Date.now(), st: 0, from: d.id });
       try { EPSD.syncOne(KSG); } catch (e) {} toastHub("✅ Ton enseignant est prévenu."); finiDraw(); };
   }
-  setInterval(function () { try { finiDraw(); } catch (e) {} }, 1500);
+  setInterval(function () { try { finiDraw(); } catch (e) {} }, 2000);
 
   /* 👀 « Regardez-moi » (29/11/2026, demande de l'enseignant) : d'un appui (bouton 👀 du bandeau, mode enseignant), toutes les tablettes
      élèves passent sur un écran plein « Regarde ton enseignant », sans bouton, jusqu'à ce qu'il les libère (ou au bout de look_min minutes,
      10). Élément « look » du magasin des signaux (relevé toutes les 8 s avec le signal : aucun autre relevé), toutes les applis. */
   function lookMin() { var v = +callP("look_min", "👀 Regardez-moi : libération automatique après (minutes)", "number", 10); return isFinite(v) && v > 0 ? v : 10; }
   function lookCur() { var c = stLd(KSG).items.look; return c && !c.del && c.on && c.until > Date.now() ? c : null; }
-  function lookSet(on) { var d = devInfo(); stPutRaw(KSG, { id: "look", on: on ? 1 : 0, at: Date.now(), until: on ? Date.now() + lookMin() * 60000 : Date.now(), from: d.id }); try { EPSD.syncOne(KSG); } catch (e) {} lookDraw(); }
+  function lookSet(on) { var d = devInfo(); stPutRaw(KSG, { id: "look", on: on ? 1 : 0, at: Date.now(), until: on ? Date.now() + lookMin() * 60000 : Date.now(), from: d.id }); try { EPSD.syncOne(KSG); } catch (e) {}
+    /* ⏸ les minuteurs de la leçon (rotations comprises) s'arrêtent pendant « Regardez-moi » et repartent à la libération (29/11/2026) */
+    try { if (window.EPSLC && EPSLC.ctl && EPSLC.ctl.pauseAll) EPSLC.ctl.pauseAll(!!on); } catch (e) {} lookDraw(); }
   function lookDraw() {
+    try { var lk = stLd(KSG).items.look; if (lk && lk.on && lk.from === devInfo().id && lk.until <= Date.now()) { lookSet(false); return; } } catch (e) {}
     var c = lookCur(), T = callT() || HUB, el = document.getElementById("eps-look"), b = document.getElementById("eps-lookb"), sl = epsSlot();
     if (T) { if (el) el.remove(); if (!sl || HUB || !isTeacher()) { if (b) b.style.display = "none"; return; }
       if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-lookb"; b.className = "epsb"; var sg = document.getElementById("eps-sigb"); sl.insertBefore(b, sg && sg.parentNode === sl ? sg : sl.firstChild); }
-      var mine = c && c.from === devInfo().id; b.style.display = ""; b.textContent = mine ? "👀 Libérer" : "👀"; b.title = mine ? "Rendre les tablettes aux élèves" : "Regardez-moi : bloquer les tablettes élèves"; b.setAttribute("aria-label", b.title);
+      var mine = c && c.from === devInfo().id; b.style.display = ""; stT(b, mine ? "👀 Libérer" : "👀"); stTi(b, mine ? "Rendre les tablettes aux élèves" : "Regardez-moi : bloquer les tablettes élèves"); stA(b, "aria-label", b.title);
       b.style.background = mine ? "#B4232B" : ""; b.style.color = mine ? "#fff" : ""; b.style.borderColor = mine ? "transparent" : "";
       b.onclick = function () { lookSet(!mine); toastHub(mine ? "Tablettes libérées." : "👀 Les tablettes affichent « Regarde ton enseignant » (8 s environ)."); }; return; }
     if (b) b.style.display = "none";
@@ -3169,7 +3274,7 @@
     ["pointerdown", "click", "touchstart", "keydown"].forEach(function (e) { el.addEventListener(e, function (ev) { ev.stopPropagation(); ev.preventDefault(); }, { passive: false }); });
     document.body.appendChild(el); bip("info");
   }
-  setInterval(function () { try { lookDraw(); } catch (e) {} }, 1500);
+  setInterval(function () { try { lookDraw(); } catch (e) {} }, 2000);
   STORES.forEach(function (st) { if (st.key === KSG) { var f2 = st.onChange; st.onChange = function () { try { f2 && f2(); } catch (e) {} try { lookDraw(); finiDraw(); } catch (e) {} }; } });
 
   /* 📴 Tablettes silencieuses (29/11/2026, demande de l'enseignant) : pendant une leçon lancée, la tablette de l'enseignant signale une
@@ -3191,7 +3296,7 @@
   function callListe() { var L = callAll(); var o = overlay('<h2 style="margin:0 0 8px">✋ Appels des élèves</h2>' + (L.map(function (c) { return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #E6E1D6"><div style="flex:1;text-align:left"><b>' + esc(callNom(c)) + '</b><div class="m" style="margin:0">' + esc((NAPP[c.app] || c.app) + (c.cls ? " · " + c.cls : "") + " · " + c.motif + " · " + ago(c.at)) + '</div></div><button class="epsd-b2" data-go="' + esc(c.id) + '">' + (c.st ? "✓ Fait" : "J'y vais") + "</button></div>"; }).join("") || '<p class="m">Aucun appel.</p>') + '<div class="epsd-act"><button data-x>✕ Fermer</button></div>');
     Array.prototype.forEach.call(o.querySelectorAll("[data-go]"), function (b) { b.onclick = function () { var c = stLd(KSG).items[b.dataset.go]; callSet(b.dataset.go, c && c.st ? 2 : 1); o.remove(); callDraw(); if (callAll().length) callListe(); }; }); return o; }
   STORES.forEach(function (st) { if (st.key === KSG) { var f1 = st.onChange; st.onChange = function () { try { f1 && f1(); } catch (e) {} try { callDraw(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("eps-appels")); } catch (e) {} }; } });
-  setInterval(function () { try { callDraw(); } catch (e) {} }, 1500); setTimeout(function () { try { callDraw(); } catch (e) {} }, 1200);
+  setInterval(function () { try { callDraw(); } catch (e) {} }, 2000); setTimeout(function () { try { callDraw(); } catch (e) {} }, 1200);
   /* les appels en cours, prêts à poser en tête de l'écran de suivi propre à une appli (Escalade, Step) : EPSD.appels.html(dossier).
      Rien quand il n'y a pas d'appel. Les boutons [data-eps-call] sont gérés ici, pour toute la page. */
   function callHtml(app) { var L = callAll().filter(function (c) { return !app || c.app === app; }), now = Date.now(); if (!L.length) return "";
@@ -3303,7 +3408,8 @@
   function overviewBtn() {
     var b = document.getElementById("eps-ovw"), sl = epsSlot();
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-ovw"; b.className = "epsb"; b.title = "Vue d'ensemble des classes"; b.setAttribute("aria-label", "Vue d'ensemble des classes"); b.innerHTML = "📊"; b.onclick = overview; var f = document.getElementById("eps-find"); sl.insertBefore(b, f && f.parentNode === sl ? f : sl.firstChild); }
-    b.style.display = isTeacher() ? "" : "none";
+    /* 📊 seulement là où l'on configure (accueil, console), plus dans les applis d'activité (demande de l'enseignant, 29/11/2026) */
+    b.style.display = isTeacher() && (HUB || appDir() === "console") ? "" : "none";
   }
   setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
@@ -3320,7 +3426,7 @@
     if (HUB && /[#&]bilans\b/.test(location.hash)) setTimeout(function () { try { history.replaceState(null, "", location.pathname); } catch (e) {} bilans(); }, 900);
     addUpdate();
     applyTeach(); setInterval(applyTeach, 1000);
-    setInterval(redock, 400);
+    setInterval(redock, 800);
     pill = document.createElement("button"); pill.id = "epsd-pill"; pill.type = "button"; pill.onclick = showList;
     var sl = epsSlot(); if (sl) sl.insertBefore(pill, sl.firstChild); else document.body.appendChild(pill);
     if (!HUB) addHome();
@@ -3331,9 +3437,13 @@
     try { simBoot(); } catch (e) {} /* 🧪 simulation : bandeau, classe fictive au premier chargement */
     /* leçons communes (eps-lecons.js) : dans les applis d'activité seulement */
     if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSLC) { var lc = document.createElement("script"); lc.src = BASE + "eps-lecons.js"; document.head.appendChild(lc); }
-    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSOB) { var ob = document.createElement("script"); ob.src = BASE + "eps-obs.js"; document.head.appendChild(ob); }
-    /* 🧭 référentiel de compétences (eps-ref.js) : relevé des évaluations de l'appli, en mode enseignant, pour le suivi toutes activités */
-    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSREF) { var rf = document.createElement("script"); rf.src = BASE + "eps-ref.js"; document.head.appendChild(rf); }
+    /* ⚡ allègement (29/11/2026) : observations dictées (eps-obs.js) et relevé du référentiel (eps-ref.js) ne servent qu'à l'enseignant :
+       chargés seulement en mode enseignant (tout de suite, ou dès qu'il le devient), jamais sur une tablette d'élèves */
+    var teachMods = function () { if (HUB || window.EPS_VUE_ELEVE || !(isTeacher() || hubTeach())) return false;
+      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSOB && !document.getElementById("eps-obs-js")) { var ob = document.createElement("script"); ob.id = "eps-obs-js"; ob.src = BASE + "eps-obs.js"; document.head.appendChild(ob); }
+      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSREF && !document.getElementById("eps-ref-js")) { var rf = document.createElement("script"); rf.id = "eps-ref-js"; rf.src = BASE + "eps-ref.js"; document.head.appendChild(rf); }
+      return true; };
+    if (!teachMods()) { var tmI = setInterval(function () { if (teachMods()) clearInterval(tmI); }, 3000); }
     if (window.EPSL) goL(); else { var ls = document.createElement("script"); ls.src = BASE + "eps-lists.js"; ls.onload = goL; document.head.appendChild(ls); }
   }
   if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);

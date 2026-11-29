@@ -73,7 +73,7 @@
       "Le principe : enchaîner des pas sur une marche, en musique, pour produire un effort choisi et le tenir dans la durée.",
       "Les règles à connaître : poser tout le pied sur la marche ; descendre près de la marche ; garder le dos droit ; suivre le tempo de la musique.",
       "Les formes de pratique : enchaînements par blocs de 32 temps, seul ou en groupe ; intensité réglée par la hauteur de la marche, le tempo et les mouvements de bras.",
-      "En dehors du lycée : cours collectifs en salle de sport ou en association, séances chez soi avec une simple marche.",
+      "En dehors du lycée : cours collectifs en salle de sport ou en association, entraînements chez soi avec une simple marche.",
       "Le savais-tu ? Les musiques de step sont découpées en phrases de 8 temps : un bloc de 32 temps correspond à quatre phrases." ] } };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function flat(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }

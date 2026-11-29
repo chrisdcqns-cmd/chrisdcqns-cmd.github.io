@@ -4101,6 +4101,8 @@ async function syPull(){
 }
 let syBusy=false,syTimer=null,syT2=null;
 function syncSoon(ms){if(!syOk())return;clearTimeout(syT2);syT2=setTimeout(syCycle,ms||1500)}
+/* 🔄 bouton commun : état de la file d'envoi de l'appli (eps-home.js syncBadge) */
+window.epsSyncState=()=>{try{return{on:syOk(),pend:Object.keys(SY.pend||{}).length,err:!!SY.err}}catch(e){return{}}};
 function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState==="hidden"?30000:8000)}
 async function syCycle(){
   if(!syOk()){syStatus();return}
