@@ -309,6 +309,8 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     function tick() {
       if (!fr.isConnected || !cur.app) { clearInterval(MT); $("#app").classList.remove("merged"); return; }
       var d, w; try { d = fr.contentDocument; w = fr.contentWindow; } catch (e) { return; } if (!d || !d.body) return;
+      /* l'appli a ouvert une autre page dans le cadre (29/11/2026 : l'emploi du temps ouvert depuis Escalade gardait le titre « Escalade ») : titre et menu suivent la page affichée */
+      try { var dm = /\/eps-autonomie-numerique\/([^\/]+)\//.exec(w.location.pathname), dir = dm ? dm[1] : ""; if (dir && dir !== cur.app) { cur.app = dir; $("#ttl").textContent = NAMES[dir] || d.title || dir; if (location.hash.slice(1) !== "app:" + dir) history.replaceState(null, "", "#app:" + dir); menu(); var ta = $("#tact a"); if (ta) ta.href = "../" + dir + "/"; } } catch (e) {}
       var vis = function (e) { if (!e || !e.isConnected) return false; var r = e.getBoundingClientRect(), st = w.getComputedStyle(e); return r.bottom > 0 && r.top < 140 && st.visibility !== "hidden" && !!(e.offsetParent || st.position === "fixed"); };
       var x = d.getElementById("epsc-x");
       if (!(x && vis(x.parentElement) && x.parentElement.getBoundingClientRect().height > 0 && x.getBoundingClientRect().width > 0)) {
