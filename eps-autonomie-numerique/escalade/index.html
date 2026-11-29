@@ -1829,9 +1829,11 @@ app:'esc',nom:'Escalade',ca:'CA2',color:'#2E7D4F',pfx:'es',code:'ESC1',url:'http
 /* 👁 aperçu de la saisie d'une grimpe avec les réglages d'une leçon préparée (cadre ?vue=eleve&apercu=1 ouvert par apercuEl) :
    classe fictive, réglages de la leçon recopiés EN MÉMOIRE seulement (escalade.cf est isolé dans la vue élève), écran « Renseigner une grimpe » */
 if(window.EPS_VUE_ELEVE&&/[?&]apercu=1\b/.test(location.search)){/* aperçu : aucune synchronisation depuis ce cadre */try{window.syCycle=async()=>{};window.syncSoon=()=>{}}catch(e){}try{const st=document.createElement('style');st.textContent='#lc-st,.lc-chip,.lc-tim{display:none!important}';document.head.appendChild(st)}catch(e){}
+  /* voile tant que la classe fictive n'est pas ouverte : jamais une vraie classe à l'écran, même un instant (tablette lente) */
+  const voile=document.createElement('div');voile.id='esc-apv';voile.style.cssText='position:fixed;inset:0;z-index:2147483100;background:#F5F3EE;display:flex;align-items:center;justify-content:center;font:700 17px system-ui;color:#14171C;text-align:center;padding:20px';voile.textContent='👁 Ouverture de la classe fictive…';(document.body||document.documentElement).appendChild(voile);
   let n=0,sw=0;const ap=setInterval(()=>{n++;let D=null;try{D=JSON.parse(sessionStorage.getItem('escalade.apercu')||'null')}catch(e){}
-  if(!D||n>40){clearInterval(ap);return}if(!CF.sea||n<8)return;const Ls=LEC().find(l=>l.id==CF.sea.id);['cr','req','ind','sit','obj','href','min'].forEach(k=>{if(D[k]!==undefined){CF.sea[k]=JSON.parse(JSON.stringify(D[k]));if(Ls)Ls[k]=JSON.parse(JSON.stringify(D[k]))}});
-  if(!sw){sw=n;try{document.querySelectorAll('.epsg').forEach(x=>x.remove())}catch(e){}S.t='gr';F.step=0;render();scrollTo(0,0)}else if(n-sw===4){render()}if(n-sw>8)clearInterval(ap)},300)}
+  if(!D||n>60){clearInterval(ap);if(!sw)voile.textContent="La classe fictive n'a pas pu s'ouvrir sur cette tablette : ferme l'aperçu et réessaie (Réglages communs → classe fictive).";else voile.remove();return}if(!CF.sea||n<8||!/^D[ÉE]MO/i.test((cls()||{}).nom||''))return;/* 29/11/2026 (remarque de l'enseignant : l'aperçu tombait sur une vraie classe) : on attend que la vue élève soit passée sur la classe fictive */const Ls=LEC().find(l=>l.id==CF.sea.id);['cr','req','ind','sit','obj','href','min'].forEach(k=>{if(D[k]!==undefined){CF.sea[k]=JSON.parse(JSON.stringify(D[k]));if(Ls)Ls[k]=JSON.parse(JSON.stringify(D[k]))}});
+  if(!sw){sw=n;try{document.querySelectorAll('.epsg').forEach(x=>x.remove())}catch(e){}S.t='gr';F.step=0;render();scrollTo(0,0);voile.remove()}else if(n-sw===4){render()}if(n-sw>8)clearInterval(ap)},300)}
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',isTeacher:()=>!!S.T,anchor:'header',main:'#m,#nav',home:'seq',
  tabs:{
@@ -1851,7 +1853,7 @@ window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',i
  isTeacher:()=>S.T,when:()=>!S.T&&['role','pickcl'].includes(S.t),
  classes:()=>CL.map(c=>({id:c.id,nom:c.nom,note:c.el.length+' élève'+(c.el.length>1?'s':'')+(lecFor(c.id,today())?' · leçon aujourd\'hui':'')})),
  current:()=>CF.wcl||'',
- demo:n=>{const k=CL.find(c=>c.nom===n);if(k&&!lecFor(k.id,today()))activate(k.id)},/* 👁 vue élève : la classe fictive a sa leçon du jour (réglages de la dernière leçon) */
+ demo:n=>{const k=CL.find(c=>c.nom===n);if(!k)return;const L=lecFor(k.id,today());if(L){CF.sea=clone(L);CF.sel=k.id}else activate(k.id)},/* 👁 vue élève : la classe fictive a sa leçon du jour (réglages de la dernière leçon) et devient la leçon de la tablette du cadre, jamais celle d'une vraie classe *//* 👁 vue élève : la classe fictive a sa leçon du jour (réglages de la dernière leçon) */
  select:id=>{S.T=false;pickCl(id)},
  noClass:CL.length?null:{label:'Sans liste',sub:'je tape mon prénom',open:()=>eleve()},
  resources:[{ico:'🔥',label:'Échauffement',open:()=>{S.t='prep';S.s='ech';render();scrollTo(0,0)}},

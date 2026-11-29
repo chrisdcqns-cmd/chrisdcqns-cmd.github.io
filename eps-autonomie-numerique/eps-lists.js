@@ -134,7 +134,8 @@ return epsPin; })();
   function hasEv(e) { return e && e.ev && Object.keys(e.ev).length > 0; }
   function anyEv(c) { return (c.eleves || []).some(hasEv); }
   function nonEmpty(o) { return o && (Array.isArray(o) ? o.length : Object.keys(o).length) > 0; }
-  function offFor(o, app) { return !!(o && (o.del || (o.off || []).indexOf(app) >= 0)); }
+  /* la classe fictive est dans toutes les applis (29/11/2026 : retirée d'une activité, la 👁 vue élève et l'aperçu d'Escalade retombaient sur une vraie classe) */
+  function offFor(o, app) { return !!(o && (o.del || (!o.demo && (o.off || []).indexOf(app) >= 0))); }
 
   /* description de chaque appli : où sont ses classes, comment lire / ajouter / retirer un élève */
   var APPS = {
