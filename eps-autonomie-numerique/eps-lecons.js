@@ -189,6 +189,15 @@
       ".lc-st .res{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed #E6E1D6;font:800 15px system-ui}",
       ".lc-st .res button,.lc-st .lc-who button{min-height:44px;border-radius:12px;border:2px solid #E6E1D6;background:#fff;font:800 15px system-ui;padding:0 12px;color:#14171C}",
       ".lc-st .res button.on[data-rv='2'],.res button.on[data-av='2']{background:#1E8449;border-color:#1E8449;color:#fff}.lc-st .res button.on[data-rv='1'],.res button.on[data-av='1']{background:#E67E22;border-color:#E67E22;color:#fff}.lc-st .res button.on[data-rv='0'],.res button.on[data-av='0']{background:#C0392B;border-color:#C0392B;color:#fff}",
+      ".lc-st.pas .in>.bk[data-st]:not(.cur){display:none}.lc-st.pas .in{padding-bottom:110px}.lc-st .bk.now.cur{box-shadow:none}",
+      ".lc-pasnav{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;background:#fff;border-top:1.5px solid #E6E1D6;padding:10px 14px;max-width:900px;margin:0 auto;box-shadow:0 -4px 12px rgba(0,0,0,.06)}",
+      ".lc-pasnav button{min-height:56px;padding:0 18px;border-radius:6px;border:2px solid #14171C;background:#fff;font:800 17px system-ui;color:#14171C;cursor:pointer}.lc-pasnav [data-pn]{background:" + COL + ";border-color:" + COL + ";color:#fff}.lc-pasnav button:disabled{opacity:.35}",
+      ".lc-pasnav [data-pl]{flex:1;min-width:0;text-align:center;line-height:1.2}.lc-pasnav [data-pl] b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc-pasnav [data-pl] small{color:#6A6F78;font-size:13px}",
+      ".lc-moi{position:sticky;top:68px;z-index:2;display:flex;gap:0;flex-wrap:wrap;align-items:stretch;margin:0 0 12px;background:#F5F3EE;padding:4px 0}",
+      ".lc-moi button{min-height:52px;padding:0 16px;margin:0 -1.5px 0 0;border:2px solid #14171C;border-radius:0;background:#fff;font:800 17px system-ui;color:#14171C;cursor:pointer}.lc-moi button:first-of-type{border-radius:5px 0 0 5px}.lc-moi button.last{border-radius:0 5px 5px 0}",
+      ".lc-moi button.on{background:" + COL + ";border-color:" + COL + ";color:#fff;position:relative;z-index:1}.lc-moi .chg{margin-left:12px!important;border-radius:5px!important;border-style:dashed;font-size:15px}.lc-moi .lab{align-self:center;margin-right:10px;font:800 14px system-ui;color:#4A4F58}",
+      "@media (max-width:640px){.lc-st .hd{flex-wrap:wrap;gap:6px;padding:8px 10px}.lc-st .hd b{flex:1 1 100%;font-size:17px}.lc-st .hd button{flex:1 1 auto;height:40px;padding:0 8px;font-size:13px}.lc-pasnav{padding:8px}.lc-pasnav button{padding:0 10px;font-size:15px}.lc-moi button{padding:0 10px;font-size:15px}.lc-moi .lab{flex:1 1 100%;margin:0 0 4px}}",
+      ".lc-st .bk.who.fold{display:none}.lc-sv{display:block;width:100%;font:700 14px system-ui;color:#4A4F58}.lc-sv.ok{color:#1E8449}.lc-sv.w{color:#9A6700}.lc-sv.off{color:#B3261E}.lc-sv.p{color:#6A6F78}",
       ".lc-st .lc-who{display:flex;gap:8px;flex-wrap:wrap}.lc-st .lc-who button.on{background:" + COL + ";border-color:" + COL + ";color:#fff}.lc-st .bk.who.need{border:3px solid #C0392B}.lc-st .bk.today{background:#F7FBFF}",
       ".lc-more{position:relative;display:inline-block}.lc-more>summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer}.lc-more>summary::-webkit-details-marker{display:none}.lc-more>div{position:absolute;z-index:20;top:calc(100% + 6px);left:0;background:#fff;border:1px solid #E6E1D6;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:280px}.lc-more>div .lc-b{width:100%;text-align:left}",
       "@media print{.lc-ov .lc-top,.lc-b{display:none!important}html.lc-print body>*:not(.lc-ov){display:none!important}html.lc-print .lc-ov{position:static!important;display:block!important;height:auto!important}html.lc-print .lc-body{overflow:visible!important;height:auto!important}}"
@@ -1735,7 +1744,7 @@
       /* ✓ la fiche contrat de chaque joueur (comme la fiche papier) : points marqués, adversaire + score, contrat, points de match ; elle va aussi dans la fiche de l'élève de l'appli (CT.save) */
       function sEndCt() { var f = ST.f, T = ST.T, th = "border:1.5px solid #333;padding:5px 2px;text-align:center;font:800 13px system-ui,sans-serif", td = "border:1.5px solid #333;padding:5px 2px;text-align:center;font:700 13px system-ui,sans-serif;min-width:24px", saved = false;
         try { var rA = ctRes(0), rB = T.length > 1 ? ctRes(1) : null; if (CT.save && rA.sc + rA.as > 0 && T.every(function (t) { return t.ct; }) && !(window.EPS_VUE_ELEVE && !same(ST.cls, "DÉMO (fictive)"))) { var id = CT.save({ cls: ST.cls, id: ST.ctm || "", A: { n: T[0].n, num: T[0].ct.id, v: rA.v, sc: rA.sc, mn: rA.mn }, B: rB ? { n: T[1].n, num: T[1].ct.id, v: rB.v, sc: rB.sc, mn: rB.mn } : { n: "", num: "", v: 0, sc: rA.as, mn: 0 } }); if (id) { ST.ctm = id; saved = true; } } } catch (e) {}
-        frame("Fiche contrat remplie", "<h2 style=\"margin:0 0 4px\">" + esc(f.t) + '</h2><p style="margin:0 0 12px;color:#4A4F58">' + esc(ST.cls) + " · " + esc(fr(today())) + " · enregistré ✓" + (saved ? " · ajouté à la fiche contrat de chaque joueur" : "") + "</p>" +
+        frame("Fiche contrat remplie", "<h2 style=\"margin:0 0 4px\">" + esc(f.t) + '</h2><p style="margin:0 0 12px;color:#4A4F58">' + esc(ST.cls) + " · " + esc(fr(today())) + '<span data-onsv></span>' + (saved ? " · ajouté à la fiche contrat de chaque joueur" : "") + "</p>" +
           T.map(function (t, k) { var r = ctRes(k);
             return '<div style="background:#fff;border:1px solid #E6E1D6;border-radius:6px;padding:10px 12px;margin:0 0 12px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px"><b style="flex:1 1 160px;font-size:19px">' + esc(t.n) + '</b><span data-ctv="' + (r.g ? 1 : 0) + '" style="padding:6px 12px;border-radius:4px;font:800 15px system-ui,sans-serif;color:#fff;background:' + (r.g ? "#1B7A2E" : "#B3261E") + '">' + (r.g ? "✅ Contrat rempli : zone verte atteinte" : "❌ Contrat non rempli") + " (" + r.mn + " / " + r.v + ")</span></div>" +
               ctTab({ sc: r.sc, mn: r.mn, as: r.as, adv: r.adv, v: r.v, cib: CT.cible, ct: "Contrat n°" + t.ct.n + " : " + t.ct.nom, pm: r.pm }) +
@@ -1809,8 +1818,10 @@
         var cb = o.querySelector("[data-ctc]"); if (cb) cb.onclick = function () { save(); sCt(); };
         o.querySelector("[data-fin]").onclick = function () { save(); onSync(); sEnd(); }; }
       /* ✓ validation : la fiche d'observation remplie, en tableau (un élève observé par ligne), et un conseil pour chacun */
-      function sEnd() { if (ST.f.ct) return sEndCt(); var f = ST.f, T = ST.T, th = "padding:8px 6px;font:800 13px system-ui,sans-serif;text-align:center;border:1px solid #fff", td = "padding:10px 6px;text-align:center;border:1px solid #E6E1D6;font:800 18px system-ui,sans-serif";
-        frame("Fiche d'observation remplie", "<h2 style=\"margin:0 0 4px\">" + esc(f.t) + '</h2><p style="margin:0 0 12px;color:#4A4F58">' + esc(ST.cls) + " · " + esc(fr(today())) + ' · enregistré ✓</p><div style="overflow-x:auto;background:#fff;border:1px solid #E6E1D6;border-radius:6px"><table data-eps-nosort style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + ';text-align:left;background:#14171C;color:#fff">Observé</th>' + f.obs.map(function (x) { return '<th style="' + th + ";background:" + x.c + ";color:" + oInk(x.c) + '">' + esc(x.n) + "</th>"; }).join("") + '<th style="' + th + ';background:#14171C;color:#fff">Total</th></tr></thead><tbody>' +
+      function onSv() { var z = o.querySelector("[data-onsv]"); if (!z) return; var ids = ST.T.filter(function (t) { return t.id; }).map(function (t) { return t.id; }); z.innerHTML = svState(KON, ids, false).replace('class="lc-sv', 'style="display:inline;font-weight:800;margin-left:6px" class="lc-sv').replace(">✓ ", "> · ✓ ").replace(">📴 ", "> · 📴 ");
+        clearTimeout(onSv.t); onSv.t = setTimeout(onSv, 2000); }
+      function sEnd() { setTimeout(onSv, 50); if (ST.f.ct) return sEndCt(); var f = ST.f, T = ST.T, th = "padding:8px 6px;font:800 13px system-ui,sans-serif;text-align:center;border:1px solid #fff", td = "padding:10px 6px;text-align:center;border:1px solid #E6E1D6;font:800 18px system-ui,sans-serif";
+        frame("Fiche d'observation remplie", "<h2 style=\"margin:0 0 4px\">" + esc(f.t) + '</h2><p style="margin:0 0 12px;color:#4A4F58">' + esc(ST.cls) + " · " + esc(fr(today())) + '<span data-onsv></span></p><div style="overflow-x:auto;background:#fff;border:1px solid #E6E1D6;border-radius:6px"><table data-eps-nosort style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + ';text-align:left;background:#14171C;color:#fff">Observé</th>' + f.obs.map(function (x) { return '<th style="' + th + ";background:" + x.c + ";color:" + oInk(x.c) + '">' + esc(x.n) + "</th>"; }).join("") + '<th style="' + th + ';background:#14171C;color:#fff">Total</th></tr></thead><tbody>' +
           T.map(function (t) { return '<tr><td style="' + td + ';text-align:left">' + esc(t.n) + "</td>" + t.c.map(function (v, i) { var x = f.obs[i]; return '<td style="' + td + '">' + v + (x.cible ? '<small style="display:block;font-weight:700;font-size:12px;color:' + (v >= x.cible ? "#1B7A2E" : "#6A6F78") + '">' + (v >= x.cible ? "✓ " : "") + "objectif " + x.cible + "</small>" : "") + "</td>"; }).join("") + '<td style="' + td + ';background:#FAF8F3">' + t.c.reduce(function (p, q) { return p + q; }, 0) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
           '<h3 style="margin:16px 0 6px">Mon conseil</h3>' + T.map(function (t, i) { return '<label style="display:block;margin:0 0 8px;font-weight:700">' + esc(t.n) + '<input data-cs="' + i + '" maxlength="200" value="' + esc(t.cs || "") + '" placeholder="Ce que tu as bien fait… Un conseil pour la prochaine fois…" style="display:block;width:100%;box-sizing:border-box;height:50px;margin-top:4px;border:1.5px solid #E6E1D6;border-radius:6px;padding:0 12px;font:16px system-ui,sans-serif"></label>'; }).join("") +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" data-more style="height:52px;padding:0 18px;border:1.5px solid #14171C;border-radius:6px;background:#fff;font:800 16px system-ui,sans-serif;cursor:pointer">＋ Continuer à compter</button><button type="button" data-again style="height:52px;padding:0 18px;border:0;border-radius:6px;background:' + COL + ';color:#fff;font:800 16px system-ui,sans-serif;cursor:pointer">👀 Nouvelle observation</button></div>');
@@ -2098,13 +2109,29 @@
   function resRow(sk) { return '<div class="res" data-sk="' + esc(sk) + '"><span>Mon résultat :</span>' + [2, 1, 0].map(function (v) { return '<button type="button" data-rv="' + v + '">' + RES_I[v] + " " + RES_L[v] + "</button>"; }).join("") + "</div>"; }
   function bindRes(o, l, cls, prev) {
     var R = cls ? whoList(cls) : [], SL = sitList(l);
-    function upd() { var W = whoGet(cls);
+    var SVK = {}, svT = 0;
+    function sv() { o.querySelectorAll(".res[data-sv]").forEach(function (r) { var ids = (r.getAttribute("data-sv") || "").split(",").filter(Boolean), z = r.querySelector(".lc-sv"), hz = svState(KS, ids, prev); if (z) z.outerHTML = hz; else r.insertAdjacentHTML("beforeend", hz); }); }
+    function noted(r) { var ids = whoAct(cls).map(function (n) { return resId(cls, today(), ekey(n)); }); r.setAttribute("data-sv", ids.join(",")); sv();
+      if (!prev) { clearTimeout(svT); svT = setTimeout(function () { try { if (window.EPSD && EPSD.syncOne) EPSD.syncOne(KS).then(sv, sv); } catch (e) {} }, 800); } }
+    clearInterval(o._svIv); o._svIv = setInterval(function () { if (o.style.display === "none" || !document.body.contains(o)) return; sv();
+      /* envoi en attente et réseau revenu : on relance tout de suite (au plus toutes les 8 s) au lieu d'attendre le tour général */
+      if (!prev && navigator.onLine !== false && Date.now() - (o._svLast || 0) > 8000 && o.querySelector(".lc-sv.w,.lc-sv.off")) { o._svLast = Date.now(); try { if (window.EPSD && EPSD.syncOne) EPSD.syncOne(KS).then(sv, sv); } catch (e) {} } }, 2000);
+    function moi() { var M = o.querySelector("[data-moi]"); if (!M) return; var W = whoGet(cls), a = actGet(cls), wb = o.querySelector(".bk.who");
+      if (wb) wb.classList.toggle("fold", W.length > 0 && !wb._open);
+      if (!W.length) { M.style.display = "none"; return; } M.style.display = ""; var hd0 = o.querySelector(".hd"); if (hd0) M.style.top = hd0.offsetHeight + "px";
+      if (a && W.indexOf(a) < 0) { actSet(cls, ""); a = ""; }
+      var B = W.length > 1 ? W.map(function (n) { return '<button type="button" data-act="' + esc(n) + '" aria-pressed="' + (a === n) + '"' + (a === n ? ' class="on"' : "") + ">" + esc(court(n, W)) + "</button>"; }).join("") + '<button type="button" data-act="" class="last' + (a ? "" : " on") + '" aria-pressed="' + !a + '">👥 Ensemble</button>'
+        : '<button type="button" class="on last" aria-pressed="true" data-act="' + esc(W[0]) + '">' + esc(court(W[0], W)) + "</button>";
+      M.innerHTML = '<span class="lab">' + (W.length > 1 ? "Qui note ?" : "C'est moi :") + "</span>" + B + '<button type="button" class="chg" data-chg>' + (wb && wb._open ? "✓ OK" : "✎ Groupe") + "</button>";
+      M.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { var n = b.getAttribute("data-act"); actSet(cls, n === actGet(cls) ? "" : n); upd(); }; });
+      M.querySelector("[data-chg]").onclick = function () { if (!wb) return; wb._open = !wb._open; upd(); if (wb._open) wb.scrollIntoView({ block: "nearest" }); }; }
+    function upd() { var W = whoAct(cls); moi();
       o.querySelectorAll("[data-xsk]").forEach(function (r) { var x = W.length ? xGet(cls, W[0], r.dataset.xsk, prev) : {}; r.querySelectorAll("[data-xf]").forEach(function (se) { if (document.activeElement !== se) se.value = x[se.dataset.xf] || ""; }); });
       o.querySelectorAll(".lc-who button").forEach(function (b) { var on = W.indexOf(R[+b.dataset.who]) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
       o.querySelectorAll(".res").forEach(function (r) { var vals = W.map(function (n) { return resGet(cls, n, r.dataset.sk, prev); }), v = vals.length && vals.every(function (x) { return x === vals[0]; }) ? vals[0] : undefined;
         r.querySelectorAll("[data-rv]").forEach(function (b) { var on = v != null && +b.dataset.rv === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
         var ir = r.querySelector("[data-ivr]"); if (ir) { ir.textContent = v == null ? "" : ["🔴 pas encore", "🟠 presque", "🟢 réussi !"][v]; ir.style.color = v == null ? "" : ["#C0392B", "#D35400", "#1E8449"][v]; } });
-      var t = o.querySelector("[data-today]"); if (!t) return;
+      var t = o.querySelector("[data-today]"); if (!t) return; W = whoGet(cls);
       if (!W.length) { t.innerHTML = "<h3>📈 Mon bilan du jour</h3><div>Touche ton nom en haut, puis note ton résultat à la fin de chaque situation.</div>"; return; }
       var h = "<h3>📈 Mon bilan du jour</h3>", worst = null;
       W.forEach(function (n) { var c = [0, 0, 0], nb = 0; SL.forEach(function (s) { var v = resGet(cls, n, s.k, prev); if (v != null) { c[v]++; nb++; if (v < 2 && (!worst || v < worst.v)) worst = { s: s, v: v }; } });
@@ -2116,14 +2143,16 @@
     o.querySelectorAll(".lc-who button").forEach(function (b) { b.onclick = function () { var W = whoGet(cls), n = R[+b.dataset.who], i = W.indexOf(n); if (i >= 0) W.splice(i, 1); else if (!W.length) W = whoGroupe(cls, n); else W.push(n); whoSet(cls, W); upd(); }; });
     o.querySelectorAll(".res [data-ivok]").forEach(function (b) { b.onclick = function () { var r = b.parentNode, x = parseFloat(String(r.querySelector("[data-iv]").value).replace(",", ".")); if (!isFinite(x)) return;
       var I = { o: +b.dataset.o, g: +b.dataset.g }; I.up = I.g > I.o; var v = indVal(I, x), out = r.querySelector("[data-ivr]"); out.textContent = ["🔴 pas encore", "🟠 presque", "🟢 réussi !"][v]; out.style.color = ["#C0392B", "#D35400", "#1E8449"][v];
-      var W = whoGet(cls); if (!W.length) { var wb = o.querySelector(".bk.who"); if (wb) { wb.scrollIntoView({ block: "center" }); wb.classList.add("need"); setTimeout(function () { wb.classList.remove("need"); }, 1600); } return; }
-      W.forEach(function (n) { resSet(cls, n, r.dataset.sk, v, prev); }); upd(); }; });
-    o.querySelectorAll("[data-xsk] [data-xf]").forEach(function (se) { se.onchange = function () { var W = whoGet(cls), sk = se.closest("[data-xsk]").dataset.xsk;
-      if (!W.length) { se.value = ""; var wb = o.querySelector(".bk.who"); if (wb) { wb.scrollIntoView({ block: "center" }); wb.classList.add("need"); setTimeout(function () { wb.classList.remove("need"); }, 1600); } return; }
+      var W = whoAct(cls); if (!W.length) { needWho(); return; }
+      W.forEach(function (n) { resSet(cls, n, r.dataset.sk, v, prev); }); upd(); noted(r); }; });
+    o.querySelectorAll("[data-xsk] [data-xf]").forEach(function (se) { se.onchange = function () { var W = whoAct(cls), sk = se.closest("[data-xsk]").dataset.xsk;
+      if (!W.length) { se.value = ""; needWho(); return; }
       W.forEach(function (n) { xSet(cls, n, sk, se.dataset.xf, se.value, prev); }); }; });
-    o.querySelectorAll(".res [data-rv]").forEach(function (b) { b.onclick = function () { var W = whoGet(cls), sk = b.parentNode.dataset.sk, v = +b.dataset.rv;
-      if (!W.length) { var wb = o.querySelector(".bk.who"); if (wb) { wb.scrollIntoView({ block: "center" }); wb.classList.add("need"); setTimeout(function () { wb.classList.remove("need"); }, 1600); } return; }
-      var allSame = W.every(function (n) { return resGet(cls, n, sk, prev) === v; }); W.forEach(function (n) { resSet(cls, n, sk, allSame ? null : v, prev); }); upd(); }; });
+    o.querySelectorAll(".res [data-rv]").forEach(function (b) { b.onclick = function () { var W = whoAct(cls), r = b.closest(".res"), sk = r.dataset.sk, v = +b.dataset.rv;
+      if (!W.length) { needWho(); return; }
+      var allSame = W.every(function (n) { return resGet(cls, n, sk, prev) === v; }); W.forEach(function (n) { resSet(cls, n, sk, allSame ? null : v, prev); }); upd(); noted(r); }; });
+    /* personne n'a touché son nom : on montre « Qui utilise cette tablette ? » (dans l'étape affichée en mode « une à la fois ») */
+    function needWho() { var wb = o.querySelector(".bk.who"); if (!wb) return; wb._open = true; moi(); wb.scrollIntoView({ block: "center" }); wb.classList.add("need"); setTimeout(function () { wb.classList.remove("need"); }, 1600); }
     upd();
   }
 
@@ -2223,6 +2252,41 @@
   }
 
   /* ================= côté élève ================= */
+  /* ▶ « Une situation à la fois » (demande de l'enseignant, 29/11/2026, amélioration 55) : la fiche élève en étapes (Pour commencer · Échauffement ·
+     Situation 1… · Remise en action · Mon bilan), une à l'écran, barre « ← Précédente · n/N · Suivante → » en bas ; quand l'enseignant change la partie
+     en cours (📡 Leçon en cours), la tablette va à cette étape. « 📄 Tout voir » / « ▶ Une à la fois » : choix gardé par tablette (eps.lcpas),
+     défaut = paramètre eleve_pas (section « Vue élève »). */
+  var PASI = {}, PASP = {};
+  function pasDef() { var d = 1; try { if (window.EPSP) d = +EPSP.p({ id: "eleve_pas", sec: "Vue élève", label: "Fiche de leçon des élèves : 1 = une situation à la fois (étapes), 0 = tout sur une page", type: "number", def: 1 }) ? 1 : 0; } catch (e) {} var t = jget("eps.lcpas", null); return t === 0 || t === 1 ? t : d; }
+  function pasSteps(o) { var S = [], intro = null; [].forEach.call(o.querySelectorAll(".in>.bk"), function (b) { if (b.classList.contains("who") || b.hasAttribute("data-aflbox")) return;
+      var p = b.getAttribute("data-p"), td = b.hasAttribute("data-today"); if (!p && !td) { if (!intro) { intro = { t: "Pour commencer", b: [] }; S.unshift(intro); } intro.b.push(b); return; }
+      var h = b.querySelector("h3"), t = td ? "📈 Mon bilan" : h ? (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : h.textContent).replace(/maintenant$/, "").trim() : "Étape"; S.push({ t: t, p: p, b: [b] }); });
+    return S; }
+  function pasApply(o, l, v) { var on = pasDef(), hd = o.querySelector(".hd"), old = o.querySelector(".lc-pasnav"); if (old) old.remove(); o.classList.toggle("pas", !!on);
+    var tg = hd.querySelector("[data-pas]"); if (!tg) { tg = document.createElement("button"); tg.type = "button"; tg.setAttribute("data-pas", ""); hd.insertBefore(tg, hd.querySelector("[data-x]")); }
+    tg.textContent = on ? "📄 Tout voir" : "▶ Une à la fois"; tg.onclick = function () { jset("eps.lcpas", on ? 0 : 1); pasApply(o, l, v); };
+    [].forEach.call(o.querySelectorAll(".in>.bk[data-st]"), function (b) { b.removeAttribute("data-st"); b.classList.remove("cur"); });
+    if (!on) return; var S = pasSteps(o); if (S.length < 2) { o.classList.remove("pas"); return; }
+    S.forEach(function (s, i) { s.b.forEach(function (b) { b.setAttribute("data-st", i); }); });
+    var id = (l && l.id) || "x", part = (v && v.part) || "", jp = -1; S.forEach(function (s, i) { if (part && s.p === part) jp = i; });
+    if (PASP[id] !== part && jp >= 0) PASI[id] = jp; PASP[id] = part; var i0 = Math.max(0, Math.min(S.length - 1, PASI[id] || 0));
+    var nav = document.createElement("div"); nav.className = "lc-pasnav"; nav.setAttribute("data-eps-compact", ""); nav.innerHTML = '<button type="button" data-pp>← Précédente</button><span data-pl></span><button type="button" data-pn>Suivante →</button>'; o.appendChild(nav);
+    function go(i) { i = Math.max(0, Math.min(S.length - 1, i)); PASI[id] = i; [].forEach.call(o.querySelectorAll(".in>.bk[data-st]"), function (b) { b.classList.toggle("cur", +b.getAttribute("data-st") === i); });
+      nav.querySelector("[data-pl]").innerHTML = "<b>" + esc(S[i].t) + "</b><small>" + (i + 1) + " / " + S.length + "</small>"; nav.querySelector("[data-pp]").disabled = i === 0;
+      var nx = nav.querySelector("[data-pn]"); nx.disabled = i === S.length - 1; nx.textContent = i === S.length - 2 && S[S.length - 1].b[0].hasAttribute("data-today") ? "Mon bilan →" : "Suivante →"; o.scrollTop = 0; }
+    nav.querySelector("[data-pp]").onclick = function () { go(PASI[id] - 1); }; nav.querySelector("[data-pn]").onclick = function () { go(PASI[id] + 1); };
+    o._pasGo = function (i) { go(i); }; go(i0); }
+  /* 👆 « Changer d'élève en un appui » (amélioration 63) : les élèves de la tablette en cases en haut de la fiche ; toucher un nom = c'est lui qui note
+     (le résultat ne va qu'à lui), « 👥 Ensemble » = tout le groupe, comme avant ; « ✎ Groupe » rouvre « Qui utilise cette tablette ? ». */
+  function actGet(cls) { try { var a = JSON.parse(sessionStorage.getItem("eps.lcact." + APP) || "null"); return a && same(a.cls, cls) ? a.n || "" : ""; } catch (e) { return ""; } }
+  function actSet(cls, n) { try { sessionStorage.setItem("eps.lcact." + APP, JSON.stringify({ cls: cls, n: n || "" })); } catch (e) {} }
+  function whoAct(cls) { var W = whoGet(cls), a = actGet(cls); return a && W.indexOf(a) >= 0 ? [a] : W; }
+  function court(n, W) { var p = String(n).split(" "), f = p[0], same1 = W.filter(function (x) { return String(x).split(" ")[0] === f; }).length > 1; return same1 && p[1] ? f + " " + p[1].charAt(0) + "." : f; }
+  /* ✓ Enregistré · envoyé (amélioration 62) : sous chaque résultat noté, l'élève voit s'il est gardé sur la tablette et s'il est bien parti au script */
+  function svState(key, ids, prev) { if (prev) return '<span class="lc-sv p">👁 Aperçu : rien n\'est enregistré</span>'; var P = ld(key).pend, att = ids.some(function (id) { return P[id]; }), sh = false; try { sh = !!(window.EPSD && EPSD.shared && EPSD.shared()); } catch (e) {}
+    if (!sh) return '<span class="lc-sv">✓ Enregistré sur la tablette</span>';
+    if (!att) return '<span class="lc-sv ok">✓ Enregistré et envoyé</span>';
+    return navigator.onLine === false ? '<span class="lc-sv off">📴 Enregistré sur la tablette · envoi au retour du wifi</span>' : '<span class="lc-sv w">✓ Enregistré · envoi en cours…</span>'; }
   function showStudent(l, v, prev) {
     css(); var o = document.getElementById("lc-st"); if (!o) { o = document.createElement("div"); o.id = "lc-st"; o.className = "lc-st"; document.body.appendChild(o); }
     o.dataset.lec = l ? l.id : ""; o.dataset.prev = prev ? "1" : ""; o.style.zIndex = prev ? "2147481400" : ""; var part = (v && v.part) || "", img = function (id) { var im = id && get(KI, id); return im ? '<img class="lc-img" src="' + im.d + '" alt="schéma">' : ""; };
@@ -2231,6 +2295,7 @@
     var k = function (lab, t) { return t ? '<div class="k">' + lab + '</div><div class="lc-pre">' + esc(t) + "</div>" : ""; };
     var h = '<div class="hd"><b>📅 ' + esc(l ? titreL(l) : "Leçon") + '</b>' + (allSits(true).length ? '<button type="button" data-auto>🎯 En autonomie</button>' : "") + (window.EPSBQ && onFiches().length ? '<button type="button" data-onum>📊 Observer</button>' : "") + '<button type="button" data-afl>📖 Ce qu\'on attend de moi</button><button type="button" data-x>✕ Fermer</button></div><div class="in">';
     var rcls = (v && v.cls) || (cur() && cur().nom) || (l && (l.prog || []).map(function (p) { return p.c; })[0]) || "", RR = l && rcls ? whoList(rcls) : [];
+    if (RR.length) h += '<div class="lc-moi" data-moi data-eps-round></div>';
     if (RR.length) h += '<div class="bk who"><h3>👥 Qui utilise cette tablette ?</h3><div class="lc-who">' + RR.map(function (n, i) { return '<button type="button" data-who="' + i + '" aria-pressed="false">' + esc(n) + "</button>"; }).join("") + '</div><div style="font-size:15px;color:#6A6F78;margin-top:6px">Touche ton nom (plusieurs si vous êtes en groupe), puis note ton résultat à la fin de chaque situation.' + (prev ? " <b>Aperçu : rien n'est enregistré.</b>" : "") + "</div></div>";
     if (v && v.grp && v.grp.g && v.grp.g.length) { var Wg = rcls ? whoGet(rcls) : []; h += '<div class="bk"><h3>👥 Groupes du jour</h3>' + v.grp.g.map(function (g, i) { var me = g.some(function (n) { return Wg.indexOf(n) >= 0; }); return '<div style="padding:4px 8px;border-radius:10px;' + (me ? "background:" + COL + "22;font-weight:800" : "") + '">' + esc(gNom(v, i)) + " : " + esc(g.join(", ")) + (me ? " 👈" : "") + "</div>"; }).join("") + (v.grp.disp && v.grp.disp.length ? '<div style="font-size:15px;color:#6A6F78">🩹 Rôles : ' + esc(v.grp.disp.join(", ")) + "</div>" : "") + "</div>"; }
     if (v && v.roles && v.roles.who && Object.keys(v.roles.who).length) { var WR = rcls ? whoGet(rcls) : [], CAT = {}; rolesCat().forEach(function (t) { var r = roleSplit(t); CAT[r.n] = r.m; });
@@ -2259,7 +2324,8 @@
       var cl = b.parentNode.cloneNode(true); cl.querySelectorAll(".res").forEach(function (z) { z.remove(); }); var t = (cl.innerText || cl.textContent).replace(/🔊/g, "").replace(/maintenant/g, "").replace(/[✅💡⬇⬆🔥🏃🏆]/g, ""), u = new SpeechSynthesisUtterance(t); u.lang = "fr-FR"; u.rate = 0.95;
       var v = S.getVoices().filter(function (x) { return /^fr/i.test(x.lang); })[0]; if (v) u.voice = v; S.speak(u); } catch (e) {} }; });
     if (l && RR.length) bindRes(o, l, rcls, prev);
-    var n = o.querySelector(".bk.now"); if (n) n.scrollIntoView({ block: "center" });
+    pasApply(o, l, v);
+    var n = o.querySelector(".bk.now"); if (n && !o.classList.contains("pas")) n.scrollIntoView({ block: "center" });
   }
   var CHIP = null, TIM = null, SEEN = jget("eps.lcseen", {}), LASTPART = {}, FAST = 0;
   function seen(id) { return !!SEEN[id]; }
