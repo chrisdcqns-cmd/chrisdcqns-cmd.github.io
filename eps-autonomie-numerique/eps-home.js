@@ -1317,7 +1317,7 @@
     /* une ressource élève en plein écran est ouverte (multicompteur, « je m'entraîne en autonomie ») : l'écran « Choisis ta classe » ne doit pas la recouvrir
        (Badminton le rouvre à chaque rafraîchissement tant qu'aucune classe n'est choisie : un élève en train de compter était bloqué, 29/11/2026) ; il revient à la fermeture */
     if (document.getElementById("lc-on") || document.getElementById("lc-au")) { clearTimeout(gateOpen._w); gateOpen._w = setTimeout(gateOpen, 1200); return; }
-    gateCss(); gateClose();
+    gateCss(); var OLD = document.querySelector(".epsg"); /* 🎬 29/11/2026 : écran redessiné seulement si son contenu change, et en place (avant : retiré puis remis 2 à 3 fois au chargement) */
     var col = G.color || "#1B1E24", L = [];
     try { L = (G.classes && G.classes()) || []; } catch (e) {}
     if (!window.EPS_VUE_ELEVE && !window.EPS_SIM) L = L.filter(function (c) { return cmp(c.nom) !== cmp(DEMO_NOM); }); /* les élèves ne voient jamais la classe fictive (demande de l'enseignant, 27/11/2026) : elle n'est proposée que dans la 👁 Vue élève et en 🧪 simulation */
@@ -1356,7 +1356,11 @@
       else if (b.dataset.r != null) { gateClose(); try { R[+b.dataset.r].open(); } catch (er) {} }
       else if (b.dataset.t) { gateClose(); try { G.teacher(); } catch (er) {} }
     });
-    document.body.appendChild(d); try { document.documentElement.style.overflow = "hidden"; } catch (e) {}
+    var hh = d.innerHTML, hk = hh.length + ":" + (function (t) { var h = 5381; for (var q = 0; q < t.length; q++) h = ((h << 5) + h + t.charCodeAt(q)) | 0; return h; })(hh);
+    if (OLD && OLD.isConnected && OLD.getAttribute("data-h") === hk) { try { document.documentElement.style.overflow = "hidden"; } catch (e) {} return; }
+    d.setAttribute("data-h", hk);
+    if (OLD && OLD.isConnected) { var sy = OLD.scrollTop; OLD.replaceWith(d); d.scrollTop = sy; try { barNow(); } catch (e) {} } else document.body.appendChild(d);
+    try { document.documentElement.style.overflow = "hidden"; } catch (e) {}
   }
   /* 👁 Vue élève (cadre ?vue=eleve) : on arrive toujours sur la classe fictive, prête à être parcourue, jamais sur une vraie classe
      (demande de l'enseignant, 27/11/2026). La classe fictive est créée au besoin ; sa fiche de leçon est remise « du jour » ;

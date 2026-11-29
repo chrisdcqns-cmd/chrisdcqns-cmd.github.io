@@ -2112,7 +2112,9 @@ function route() {
   const T = isTeacher();
   document.body.classList.toggle('lien-mode', !!LIEN && !T);
   if (LIEN && !T) { v = 'eleve'; arg = decodeURIComponent(LIEN); if (location.hash !== '#eleve=' + LIEN) history.replaceState(null, '', location.pathname + location.search + '#eleve=' + LIEN); }
-  if (!VUES[v]) v = T ? 'evaluation' : (autoOuvert() ? 'eleve' : 'procedes');
+  /* mode enseignant : on arrive sur la Séquence (espace enseignant commun, home:'seq' = observation), plus sur l'ancienne arrivée « évaluation »
+     qui dessinait « Quelle classe ? » juste avant d'être remplacée (29/11/2026, nettoyage des écrans superposés) */
+  if (!VUES[v]) v = T ? (window.EPST ? 'observation' : 'evaluation') : (autoOuvert() ? 'eleve' : 'procedes');
   if (T && !UI.choisi && (v === 'evaluation' || v === 'bilan')) { UI.apres = v; v = 'classes'; }
   if (T) UI.mode = '';
   else if (UI.mode === 'res' && v !== 'procedes' && v !== 'jeux') v = 'procedes'; /* ressources sans classe : procédés, défis, jeux et battles seulement */
