@@ -74,20 +74,24 @@
     if (window.QRLib) return Promise.resolve(window.QRLib);
     return new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = BASE + "eps-qr.js"; sc.onload = function () { res(window.QRLib); }; sc.onerror = rej; document.head.appendChild(sc); });
   }
+  /* deux étapes (29/11/2026) : 1) installer l'appli Android (page installer/, APK sur le site), 2) régler le partage (QR qui contient la clé) */
+  function qrDraw(L, cv, txt) { var q = new L.QRCode(-1, L.ECL.M); q.addData(txt); q.make();
+    var n = q.getModuleCount(), sz = Math.floor(cv.width / (n + 8)), off = Math.floor((cv.width - sz * n) / 2), g = cv.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#000";
+    for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(off + cc * sz, off + r * sz, sz, sz); }
   function shareQR() {
     var c = shCfg(); if (!c) return;
-    var url = lienPartage(c);
-    var o = overlay('<h3>📲 Régler une autre tablette</h3><p class="m">Sur l\'autre tablette, scanne ce QR code avec l\'appareil photo (ou ouvre le lien), puis tape ton code enseignant : le partage est réglé.</p>' +
-      '<div style="text-align:center"><canvas id="epsd-qr" width="260" height="260" style="width:260px;height:260px;border-radius:12px"></canvas></div>' +
-      '<p class="m" style="color:#C0392B;font-weight:700">⚠ Ce QR code contient ta clé secrète : ne le montre pas aux élèves.</p>' +
-      '<div class="epsd-act"><button data-x>Fermer</button><button id="epsd-qcp">Copier le lien</button></div>');
-    o.querySelector("#epsd-qcp").onclick = function () { try { navigator.clipboard.writeText(url).then(function () { toastHub("Lien copié"); }); } catch (e) {} };
-    loadQR().then(function (L) {
-      var q = new L.QRCode(-1, L.ECL.M); q.addData(url); q.make();
-      var cv = o.querySelector("#epsd-qr"), n = q.getModuleCount(), sz = Math.floor(cv.width / (n + 8)), off = Math.floor((cv.width - sz * n) / 2), g = cv.getContext("2d");
-      g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#000";
-      for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(off + cc * sz, off + r * sz, sz, sz);
-    }).catch(function () { var cv = o.querySelector("#epsd-qr"); if (cv) cv.replaceWith(document.createTextNode("QR code indisponible : utilise « Copier le lien ».")); });
+    var url = lienPartage(c), inst = location.origin + BASE + "installer/", box = "flex:1 1 230px;min-width:0;text-align:center;border:1px solid #E6E1D6;border-radius:6px;padding:10px";
+    var o = overlay('<h3>📲 Régler une autre tablette</h3><p class="m">Deux scans avec l\'appareil photo de l\'autre tablette : d\'abord installer l\'appli (une seule fois), puis régler le partage.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0">' +
+      '<div style="' + box + '"><b>1 · 📥 Installer l\'appli</b><br><canvas id="epsd-qri" width="200" height="200" style="width:200px;height:200px;margin:6px 0"></canvas><p class="m" style="margin:0">Android. Déjà installée : passe à l\'étape 2.</p></div>' +
+      '<div style="' + box + '"><b>2 · 🔑 Régler le partage</b><br><canvas id="epsd-qr" width="200" height="200" style="width:200px;height:200px;margin:6px 0"></canvas><p class="m" style="margin:0">Puis tape ton code enseignant.</p></div></div>' +
+      '<p class="m" style="color:#C0392B;font-weight:700">⚠ Le QR code 2 contient ta clé secrète : ne le montre pas aux élèves. Le 1 peut être montré à tous.</p>' +
+      '<div class="epsd-act"><button data-x>Fermer</button><button id="epsd-qci">Copier le lien d\'installation</button><button id="epsd-qcp">Copier le lien de réglage</button></div>');
+    o.querySelector("#epsd-qcp").onclick = function () { try { navigator.clipboard.writeText(url).then(function () { toastHub("Lien de réglage copié"); }); } catch (e) {} };
+    o.querySelector("#epsd-qci").onclick = function () { try { navigator.clipboard.writeText(inst).then(function () { toastHub("Lien d'installation copié"); }); } catch (e) {} };
+    loadQR().then(function (L) { qrDraw(L, o.querySelector("#epsd-qr"), url); qrDraw(L, o.querySelector("#epsd-qri"), inst); })
+      .catch(function () { ["#epsd-qr", "#epsd-qri"].forEach(function (k) { var cv = o.querySelector(k); if (cv) cv.replaceWith(document.createTextNode("QR code indisponible : copie le lien.")); }); });
   }
   /* arrivée par le lien / QR code « #partage=… » (page d'accueil) : code enseignant, puis réglage enregistré */
   function partageDepuisLien() {

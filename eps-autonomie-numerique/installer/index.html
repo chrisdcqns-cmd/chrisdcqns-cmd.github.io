@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : page d'installation de l'appli Android (APK PWABuilder, paquet io.github.chrisdcqns_cmd.twa). Ouverte par le QR « 📥 Installer l'appli » de « 📲 Régler une autre tablette ». Pour une nouvelle version : remplacer EPS-Autonomie-Numerique.apk (même clé de signature) et changer VERSION ci-dessous. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Installer l'appli – EPS Autonomie et numérique</title>
+<meta name="theme-color" content="#14171C">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#F5F3EE;--ink:#14171C;--muted:#5C616A;--line:#E6E1D6;--app:#0E7490}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.5}
+.hd{background:var(--ink);color:#fff;box-shadow:inset 0 -4px 0 var(--app);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.hd img{width:40px;height:40px;border-radius:6px}
+.hd h1{margin:0;font-size:20px;font-weight:800}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;margin:6px 0 4px;background:var(--app);color:#fff;border-radius:6px;font-weight:800;font-size:20px;text-decoration:none}
+.m{color:var(--muted);font-size:14px;margin:0 0 14px;text-align:center}
+.box{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin:0 0 12px}
+.box h2{margin:0 0 6px;font-size:18px}
+ol{margin:0;padding-left:22px}li{margin:4px 0}
+.ok{display:none;background:#E8F7EE;border-left:6px solid #1B7A2E;padding:10px 14px;border-radius:4px;margin:0 0 12px;font-weight:700}
+.warn{background:#FFF8E1;border-left:6px solid #FFB300;padding:10px 14px;border-radius:4px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<div class="hd"><img src="/icon-192.png" alt=""><h1>Installer l'appli EPS</h1></div>
+<div class="wrap">
+  <p class="ok" id="deja">✓ Tu es déjà dans l'appli : rien à installer sur cette tablette.</p>
+  <a class="dl" id="dl" href="EPS-Autonomie-Numerique.apk" download="EPS-Autonomie-Numerique.apk">📥 Télécharger l'appli</a>
+  <p class="m">Android · « EPS – Autonomie et Numérique » · 1,1 Mo · <span id="ver"></span></p>
+  <div class="box"><h2>1. Installer</h2><ol>
+    <li>Touche « 📥 Télécharger l'appli », puis ouvre le fichier téléchargé.</li>
+    <li>La première fois, Android demande d'autoriser l'installation depuis Chrome (« sources inconnues ») : touche <b>Paramètres</b>, active l'autorisation, puis reviens en arrière.</li>
+    <li>Touche <b>Installer</b>. Si Play Protect affiche un avertissement : <b>Plus de détails → Installer quand même</b> (l'appli ne vient pas du Play Store, c'est normal).</li>
+  </ol></div>
+  <div class="box"><h2>2. Régler le partage</h2><ol>
+    <li>Sur la tablette de l'enseignant : ⚙ Partage entre tablettes → « 📲 Régler une autre tablette ».</li>
+    <li>Sur cette tablette : scanne le QR code de réglage avec l'appareil photo, puis tape le code enseignant.</li>
+    <li>Ouvre l'appli EPS : les classes et les réglages arrivent en quelques secondes.</li>
+  </ol></div>
+  <p class="warn">Déjà installée ? Pour une nouvelle version, télécharge et installe par-dessus : les données de la tablette sont gardées.</p>
+</div>
+<script>
+var VERSION = "29/11/2026";
+document.getElementById("ver").textContent = "version du " + VERSION;
+try { if (matchMedia("(display-mode: standalone)").matches || /android-app:\/\//.test(document.referrer)) document.getElementById("deja").style.display = "block"; } catch (e) {}
+</script>
+</body>
+</html>

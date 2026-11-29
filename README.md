@@ -32,6 +32,8 @@ Les données des tablettes (localStorage, IndexedDB, vidéos en cache) dépenden
 
 ## Regénérer l'APK unique (PWABuilder)
 
+L'APK publié est sur le site : `eps-autonomie-numerique/installer/EPS-Autonomie-Numerique.apk`, page d'installation `…/eps-autonomie-numerique/installer/` (QR 1 de « 📲 Régler une autre tablette »). Après une nouvelle génération, remplacer ce fichier (même nom) et la date `VERSION` de la page.
+
 1. Sur https://www.pwabuilder.com, saisir `https://chrisdcqns-cmd.github.io/` puis **Package for stores → Android**.
 2. Options : **Package ID** `io.github.chrisdcqns.acrosport` (le même qu'avant), nom « EPS – Autonomie et Numérique », URL de démarrage `/` (redirigée vers `/eps-autonomie-numerique/`).
 3. **Signing key → Use mine** : charger le fichier `signing.keystore` d'origine avec ses mots de passe et l'alias (fichier `signing-key-info.txt` fourni par PWABuilder la première fois). Ainsi l'APK installé se met à jour sans désinstallation et l'empreinte de `assetlinks.json` reste valable.

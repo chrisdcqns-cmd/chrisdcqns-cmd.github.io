@@ -92,7 +92,7 @@ window.EPS_GUIDE = (function () {
       ["two", ["console.jpg", "La console, sur ordinateur."], ["attestation.jpg", "L'attestation, prête à imprimer."]]
     ] },
     { t: "Partage entre tablettes", b: [
-      ["flow", [["Partage", "Réglages communs : script et clé"], ["Autres tablettes", "« Régler une autre tablette » : elles scannent le QR code"], ["Hors ligne", "ouvrir chaque activité une fois avec le réseau"], ["Tablette neuve", "« 📥 Tout récupérer »"]]],
+      ["flow", [["Partage", "Réglages communs : script et clé"], ["Autres tablettes", "« Régler une autre tablette » : QR 1 pour installer l'appli, QR 2 pour le partage"], ["Hors ligne", "ouvrir chaque activité une fois avec le réseau"], ["Tablette neuve", "« 📥 Tout récupérer »"]]],
       ["tab", ["Signe", "Sens", "Que faire"], [["✓", "Tout est envoyé", "Rien"], ["⏳", "Envois en attente", "Laisser l'appli ouverte avec du réseau : l'envoi repart seul et n'est retiré de l'attente qu'une fois reçu"], ["⚠", "Hors ligne, clé refusée ou script à mettre à jour", "Vérifier le réseau, puis le partage"], ["🔄 avec pastille rouge", "Nouvelle version", "Toucher le bouton (mode enseignant)"]]]
     ] }
   ];
