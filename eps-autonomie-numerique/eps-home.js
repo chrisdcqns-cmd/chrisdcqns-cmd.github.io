@@ -1937,7 +1937,7 @@
   /* ================= Bouton « Mise à jour » : récupère les nouveautés (données et application) sans quitter ================= */
   function addUpdate() {
     var b = document.createElement("button");
-    b.type = "button"; b.id = "eps-upd"; b.title = "Forcer la mise à jour (données et application)"; b.setAttribute("aria-label", "Mettre à jour");
+    b.type = "button"; b.id = "eps-upd"; b.title = "Tout mettre à jour : données des tablettes et appli (appui long : recharger l'appli)"; b.setAttribute("aria-label", "Mettre à jour");
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg>';
     var s = b.style, slot = epsSlot();
     /* 🔄 réservé à l'enseignant (masqué côté élève : html:not(.eps-teach)) : dans la barre du haut si elle est visible, sinon bouton rond en haut à droite (placeUpd) */
@@ -1947,7 +1947,11 @@
     /* pages ouvertes aux élèves (planche, boîte à outils, quiz, carnet) : jamais de 🔄 côté élève (demande de l'enseignant) */
     if (/\/(tactique|boite|quiz|carnet|tournoi)\//.test(location.pathname)) document.documentElement.classList.add("eps-tous");
     b.className = "epsb"; b.style.display = "none"; document.body.appendChild(b); setTimeout(function () { try { placeUpd(); } catch (e) {} }, 50);
-    b.onclick = function () { syncMenu(); };
+    /* un appui = tout mettre à jour (syncMenu) ; appui long 1 s = rechargement forcé (dépannage) */
+    var lpT = 0, lpDone = false;
+    b.addEventListener("pointerdown", function () { lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {} b.epsForce(); }, 1000); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(lpT); }); });
+    b.onclick = function () { if (lpDone) { lpDone = false; return; } syncMenu(); };
     b.epsForce = async function () {
       if (b.dataset.busy) return; b.dataset.busy = "1"; s.opacity = ".6";
       var tip = document.createElement("div");
@@ -1962,13 +1966,29 @@
     (slot || document.body).appendChild(b);
   }
   /* 🔄 un seul bouton pour synchroniser et mettre à jour (29/11/2026, demande de l'enseignant : toutes les applis et la console) */
-  function syncMenu() { try { syncBadge(); } catch (e) {} var sy = SYNC_ST || {}, mine = UPD.page || UPD.loc, cfg = shCfg();
-    var o = overlay('<h2 style="margin:0 0 6px">🔄 Synchronisation</h2><p class="m" style="margin:0 0 4px"><b>Partage entre tablettes :</b> ' + esc((sy.st || "○") + " " + (sy.t || "non réglé")) + (lastOk ? " · dernier échange à " + new Date(lastOk).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "") + '</p><p class="m" style="margin:0 0 10px"><b>Application :</b> ' + (UPD.net && mine ? (mine >= UPD.net ? "à jour (version " + mine + ")" : "nouvelle version " + UPD.net + " disponible") : "version non vérifiée") + "</p>" +
-      '<div style="display:grid;gap:10px">' + (cfg ? '<button class="epsd-b2" style="min-height:56px;font-size:18px" data-s>⟳ Synchroniser maintenant</button>' : '<button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>⚙ Régler le partage entre tablettes</button>') + '<button class="epsd-b2" style="min-height:56px;font-size:18px" data-u>⬇ Mettre à jour l\'application</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
-    var bs = o.querySelector("[data-s]"); if (bs) bs.onclick = function () { bs.textContent = "⟳ Synchro en cours…"; bs.disabled = true; try { if (typeof window.syncSoon === "function") window.syncSoon(50); } catch (e) {} Promise.resolve(sync()).then(function () { o.remove(); try { syncBadge(); } catch (e) {} toastHub("✓ Synchronisé"); }, function () { o.remove(); toastHub("⚠ Synchro impossible pour l'instant (connexion ?)."); }); };
-    var bc = o.querySelector("[data-c]"); if (bc) bc.onclick = function () { o.remove(); try { shareSettings(); } catch (e) {} };
-    o.querySelector("[data-u]").onclick = function () { o.remove(); var b = document.getElementById("eps-upd"); if (b && b.epsForce) b.epsForce(); };
-    return o; }
+  /* 🔄 = une seule action, sans fenêtre de choix (29/11/2026, demande de l'enseignant : « simplifie » ; avant : fenêtre « Synchroniser maintenant »
+     + « Mettre à jour l'application ») : 1) échange des données avec les autres tablettes (si le partage est réglé), 2) vérifie la version publiée ;
+     nouvelle version → installée (epsForce : epsBeforeUpdate, caches, rechargement) ; sinon pas de rechargement, juste « ✓ Tout est à jour ».
+     Appui long (1 s) = rechargement forcé de l'appli même sans nouvelle version (dépannage). Partage non réglé : dit dans le message, réglage
+     dans ⚙ Réglages (bouton « Régler » du message). */
+  var MAJ_BUSY = false;
+  async function syncMenu() { if (MAJ_BUSY) return; MAJ_BUSY = true; var ub = document.getElementById("eps-upd"); if (ub) ub.style.opacity = ".6";
+    var wait = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r("délai"); }, ms); })]); };
+    var tip = document.createElement("div"); tip.textContent = "🔄 Mise à jour…"; tip.setAttribute("role", "status");
+    tip.style.cssText = "position:fixed;z-index:2147483002;left:50%;bottom:24px;transform:translateX(-50%);background:#1B1E24;color:#fff;padding:12px 20px;border-radius:6px;font:700 16px system-ui,sans-serif";
+    document.body.appendChild(tip);
+    var fin = function () { MAJ_BUSY = false; tip.remove(); if (ub) ub.style.opacity = ""; try { syncBadge(); } catch (e) {} };
+    try {
+      var cfg = shCfg() && !window.EPS_SIM, dOk = null;
+      if (cfg) { try { if (typeof window.syncSoon === "function") window.syncSoon(50); } catch (e) {} var t0 = Date.now(); try { var r = await wait(Promise.resolve(sync()), 8000); dOk = r !== "délai"; } catch (e) { dOk = false; } if (dOk && lastErr && (!lastOk || lastOk < t0)) dOk = false; }
+      try { await wait(verCheck(), 5000); } catch (e) {}
+      var mine = UPD.page || UPD.loc;
+      if (navigator.onLine !== false && UPD.net && (!mine || mine < UPD.net)) { tip.remove(); MAJ_BUSY = false; if (ub && ub.epsForce) return ub.epsForce(); }
+      var app = navigator.onLine === false ? "hors ligne" : UPD.net ? "appli à jour" : "version non vérifiée";
+      var msg = window.EPS_SIM ? "🧪 Simulation : partage coupé · " + app : !cfg ? "✓ " + app.charAt(0).toUpperCase() + app.slice(1) + " · partage entre tablettes non réglé" : dOk ? "✓ Tout est à jour (données des tablettes et appli)" : "⚠ Données non échangées (connexion ?) · " + app;
+      fin(); toastHub(msg);
+      if (!cfg && !window.EPS_SIM && isTeacher()) { var o = overlay('<p class="m" style="margin:0 0 10px">Le partage entre tablettes n\'est pas réglé : chaque tablette garde ses données.</p><div class="epsd-act"><button data-x>Plus tard</button><button class="p" data-c>⚙ Régler le partage</button></div>'); var bc = o.querySelector("[data-c]"); if (bc) bc.onclick = function () { o.remove(); try { shareSettings(); } catch (e) {} }; }
+    } catch (e) { fin(); toastHub("⚠ Mise à jour impossible pour l'instant."); } }
   /* 🔄 toujours dans un bandeau : emplacement réservé visible ([data-eps-upd-slot] : écran « Choisis ta classe », pages sans barre commune,
      valeur "light" pour un bandeau clair), sinon la barre commune [data-eps-bar] ; si aucun bandeau n'est visible (écran plein recouvrant), masqué. */
   function visibleFree(el) { if (!el || !el.getClientRects().length) return false; var r = el.getBoundingClientRect(); if (!r.width && !r.height) { var p = el.parentElement; if (!p) return false; r = p.getBoundingClientRect(); }
