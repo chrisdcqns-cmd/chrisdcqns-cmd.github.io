@@ -1281,6 +1281,9 @@
   window.EPSG_REFRESH = function () { gateOpen(); };
   function gateOpen() {
     var G = GATE; if (!G) return;
+    /* une ressource élève en plein écran est ouverte (multicompteur, « je m'entraîne en autonomie ») : l'écran « Choisis ta classe » ne doit pas la recouvrir
+       (Badminton le rouvre à chaque rafraîchissement tant qu'aucune classe n'est choisie : un élève en train de compter était bloqué, 29/11/2026) ; il revient à la fermeture */
+    if (document.getElementById("lc-on") || document.getElementById("lc-au")) { clearTimeout(gateOpen._w); gateOpen._w = setTimeout(gateOpen, 1200); return; }
     gateCss(); gateClose();
     var col = G.color || "#1B1E24", L = [];
     try { L = (G.classes && G.classes()) || []; } catch (e) {}
