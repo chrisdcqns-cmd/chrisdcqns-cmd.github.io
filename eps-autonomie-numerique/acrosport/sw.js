@@ -1,5 +1,5 @@
 // Acrosport EPS — service worker : appli toujours à jour quand il y a du réseau, utilisable hors connexion sinon.
-const CORE = "acro-core-v105";
+const CORE = "acro-core-v106";
 const VIDEOS = "acro-videos-v1";
 const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "trame-1gt.js"];
 // images des figures, prises et échauffements (sorties de la page le 29/11/2026) : gardées sur la tablette pour le hors ligne
@@ -7,8 +7,18 @@ const IMG_FILES = ["img/b-003cfacde408.webp", "img/b-00fb4b24d520.webp", "img/b-
 const SHARED = ["../eps-lists.js", "../eps-home.js", "../eps-eval.js", "../eps-shell.js", "../eps-lecons.js", "../eps-banque.js", "../eps-obs.js", "../eps-groupes.js", "../eps-guides.js", "../eps-remed-ref.js", "../eps-tactique.js", "../eps-ref.js", "../eps-culture.js", "../eps-qr.js"]; // fichiers communs (dossier parent), gardés aussi ici pour le hors ligne
 
 
+/* images : elles ne changent jamais (29/11/2026). À l'installation d'une nouvelle version, on reprend celles déjà sur la tablette (ancien cache)
+   au lieu de les retélécharger ; seules les nouvelles viennent du réseau, et une image qui manque n'empêche pas l'installation. */
+async function keepImages(c) {
+  const olds = (await caches.keys()).filter(k => k.startsWith("acro-core") && k !== CORE);
+  const todo = IMG_FILES.slice();
+  const one = async u => { if (await c.match(u)) return;
+    for (const k of olds) { const hit = await (await caches.open(k)).match(u); if (hit) { await c.put(u, hit); return; } }
+    try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch (err) {} };
+  await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) await one(todo.shift()); }));
+}
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CORE).then(c => c.addAll(CORE_FILES.concat(SHARED, IMG_FILES))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CORE).then(async c => { await c.addAll(CORE_FILES.concat(SHARED)); await keepImages(c); }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("acro-core") && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -39,6 +49,19 @@ self.addEventListener("fetch", e => {
       const hit = await cache.match("v/" + name) || await cache.match(req.url) || await cache.match("/acrosport/v/" + name); // vidéos téléchargées à l'ancienne adresse /acrosport/
       if (hit) return req.headers.get("range") ? rangeFrom(hit, req) : hit;
       return fetch(req);
+    })());
+    return;
+  }
+
+  // images (img/) : copie de la tablette d'abord, sans demander au réseau ; réseau seulement si elle manque
+  if (/\/img\/[^/]+\.webp$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CORE);
+      const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) cache.put(req, res.clone());
+      return res;
     })());
     return;
   }
