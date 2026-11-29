@@ -53,6 +53,16 @@ async def main():
         # retour au modèle général
         await p.click("#nPa"); await p.wait_for_timeout(300); await p.click('[data-pz="6,6,8"]'); await p.wait_for_timeout(200); await p.click("#geOk"); await p.wait_for_timeout(400)
         ok(await p.evaluate("!('pa' in (C.ncfg||{}))"),"retour à 6 + 6 · 8 : réglage retiré")
+        # ⚙ Paramètres : règles de notation en tête (niveaux comparés, balises attendues)
+        await p.evaluate("go('prof','conf')"); await p.wait_for_timeout(600)
+        ok(await p.locator('[data-gr="niv"]').is_visible(),"⚙ Paramètres : cadre « Règles de notation » avec « 🏷 Niveaux et nombre de balises »")
+        await p.click('[data-gr="niv"]'); await p.wait_for_timeout(500)
+        await p.select_option("#geH","3"); await p.wait_for_timeout(200); await p.select_option("#geL","2"); await p.wait_for_timeout(200)
+        await p.fill("#geAf","10"); await p.dispatch_event("#geAf","change"); await p.fill("#geAg","12"); await p.dispatch_event("#geAg","change")
+        await p.click("#geOk"); await p.wait_for_timeout(600)
+        cf=await p.evaluate("JSON.stringify([C.ncfg.nh,C.ncfg.nl,C.ncfg.attF,C.ncfg.attG])"); ok(cf=="[3,2,10,12]","N3 comparées aux N2, 10 / 12 balises attendues enregistrées (%s)"%cf)
+        t=await p.locator(".card").first.inner_text(); ok("N3" in t and "N2" in t and "filles 10" in t,"le cadre résume les nouvelles règles")
+        await p.screenshot(path=os.path.join(SH,"param.png"))
         # bouton Accueil dans le bandeau, pas déplaçable
         hb=await p.evaluate("(()=>{const b=document.getElementById('eps-home');return b?[b.parentElement.tagName,getComputedStyle(b).position]:null})()")
         ok(hb and hb[0]=="HEADER" and hb[1]!="fixed","Accueil dans le bandeau de CO Course (%s)"%hb)
