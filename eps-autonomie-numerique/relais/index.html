@@ -760,7 +760,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-cmp b{font-style:normal;font-size:20px}
 #chr .ch-cmp .up{color:#9BF0B4}#chr .ch-cmp .dn{color:#FFB0A0}
 #chr .ch-track{position:relative;border-radius:8px;overflow:hidden;border:2px solid #E8EDF5;background:#D9481F}
-#chr .ch-track svg{display:block;width:100%;height:auto;max-height:32vh}
+#chr .ch-track svg{display:block;width:100%;height:auto;max-height:40vh}#chr .ch-track{background:#5E7F4E}
 #chr .ch-track [data-chz]{cursor:pointer}
 #chr .ch-tab{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #chr .ch-tab>div{background:#6F84A6;border-radius:4px;padding:6px 4px;text-align:center;color:#1E2733;font-size:clamp(19px,2.7vw,28px);font-weight:600;min-height:46px;display:flex;align-items:center;justify-content:center;flex-direction:column}
@@ -4791,6 +4791,7 @@ EPSP.p({id:"chr_niveaux",sec:"Chrono de relais",label:"Noms des 4 niveaux de ma�
 EPSP.p({id:"chr_zones",sec:"Chrono de relais",label:"Chronométrer l'entrée et la sortie de la zone de transmission (1 = oui, 0 = non)",type:"number",def:1});
 EPSP.p({id:"chr_lieu",sec:"Chrono de relais",label:"Demander où le témoin a été transmis (1 = oui, 0 = non)",type:"number",def:1});
 ["dist|Afficher les distances entre les plots","zones|Afficher les zones 1 · 10 · 100","plots|Afficher les plots de vitesse (décompte)","marques|Afficher les plots de prise de marque","anim|Afficher les coureurs animés"].forEach(x=>{const [k,l]=x.split("|");EPSP.p({id:"chr_aff_"+k,sec:"Chrono de relais",label:l+" (1 = oui, 0 = non)",type:"number",def:1})});
+EPSP.p({id:"chr_pm",sec:"Chrono de relais",label:"Demander le plot de prise de marque choisi (1 = oui, 0 = non)",type:"number",def:1});
 EPSP.p({id:"chr_bips",sec:"Chrono de relais",label:"Bips du départ et de la fin du décompte (1 = oui, 0 = non)",type:"number",def:1});
 const chN=(id,def)=>{const v=parseFloat(String(EPSP.get(id,def)).replace(",","."));return isFinite(v)?v:def};
 const chOn=k=>chN("chr_"+k,1)!==0;
@@ -4809,6 +4810,7 @@ function chD(){const d=DSP(),zt0=d.ze-d.zs,r10=(d.z10-d.zs)/zt0,r100=(d.z100-d.z
   const z1=chN("chr_z1",0)>0?chN("chr_z1",0):d.zs,zt=chN("chr_zt",0)>0?chN("chr_zt",0):zt0,z2=chN("chr_z2",0)>0?chN("chr_z2",0):z1;
   return{dec:0,z1,zt,z2,ze:z1+zt,a:z1+zt*r10,b:z1+zt*r100,tot:z1+zt+z2}}
 const chPlotM=v=>v*DSP().T/3.6;
+const chPmD=n=>{const d=DSP();return Math.round((d.pmOff+(n-1)*d.pmStep)*10)/10}; /* distance avant la zone du plot de prise de marque n */
 /* cible : celle du binôme (moyenne départ arrêté / départ lancé, comme les courses), sinon celle saisie sur la tablette */
 function chCible(){const e1=chEl(CH.r1),e2=chEl(CH.r2);if(e1&&e2&&e1.ma>0&&e2.ml>0)return{v:(e1.ma+e2.ml)/2,src:pnm(e1)+" & "+pnm(e2)};return CH.tgt>0?{v:CH.tgt,src:"cible saisie"}:null}
 function chLvl(ec){if(ec==null||!isFinite(ec))return -1;const S=EPSP.get("chr_seuils",["1","2","3"]).map(x=>parseFloat(String(x).replace(",",".")));for(let i=0;i<3;i++)if(isFinite(S[i])&&ec<S[i])return i;return 3}
@@ -4833,7 +4835,8 @@ function chRunner(id,shirt,skin,hair,bat){
     arm=(p)=>p?"M1 -50L11 -41L19 -49M1 -50L-9 -42L-15 -34":"M1 -50L-8 -41L-16 -48M1 -50L9 -42L16 -35",
     fr=(p,k)=>`<g class="${k}"><path d="${leg(p)}" stroke="#2A2F38" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-6 -33h12l-1 9h-11z" fill="#2A2F38"/><path d="${arm(p)}" stroke="${skin}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${bat?`<rect class="bat" x="${p?15:12}" y="${p?-56:-41}" width="5" height="16" rx="1" fill="#3DBB3D" transform="rotate(${p?-30:20} ${p?17:14} ${p?-48:-34})"/>`:""}</g>`;
   return `<g id="${id}" class="ch-runner"><ellipse cx="0" cy="2" rx="16" ry="3" fill="rgba(0,0,0,.25)"/>${fr(1,"fA")}${fr(0,"fB")}<path d="M-6 -56h12l2 25h-15z" fill="${shirt}"/><circle cx="2" cy="-64" r="9" fill="${skin}"/><path d="M-7 -66a9 9 0 0 1 17 -3l-4 1l-3 -3l-2 3z" fill="${hair}"/><circle cx="6" cy="-65" r="1.3" fill="#1B1E24"/></g>`}
-function chTrackSVG(){const D=chD(),W=1000,x0=46,x1=954,sx=m=>x0+(x1-x0)*m/D.tot,R=chRes();
+const CHW=1320; /* largeur de la piste dessinée : assez allongée pour occuper toute la largeur sans être trop haute */
+function chTrackSVG(){const D=chD(),W=CHW,x0=46,x1=CHW-46,sx=m=>x0+(x1-x0)*m/D.tot,R=chRes();
   let g=`<defs><linearGradient id="chg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9622E"/><stop offset="1" stop-color="#D43F1C"/></linearGradient></defs><rect width="${W}" height="230" fill="url(#chg)"/>`;
   g+=`<rect x="${sx(D.z1)}" y="0" width="${sx(D.ze)-sx(D.z1)}" height="230" fill="#F3D2BC" opacity=".55"/>`;
   const zc=["#FAE3B8","#BFE8D8","#C9E3A8"],zb=[D.z1,D.a,D.b,D.ze],lieu=chOn("lieu")&&(CH.st==="done"||CH.st==="plot"),aZ=chOn("aff_zones")||lieu;
@@ -4844,15 +4847,17 @@ function chTrackSVG(){const D=chD(),W=1000,x0=46,x1=954,sx=m=>x0+(x1-x0)*m/D.tot
   g+=`<line x1="${sx(D.z1)}" y1="74" x2="${sx(D.ze)}" y2="74" stroke="#BFE6FF" stroke-width="4"/><line x1="${sx(D.z1)}" y1="148" x2="${sx(D.ze)}" y2="148" stroke="#BFE6FF" stroke-width="4"/>`;
   const lab=(a,b,t,c)=>{const xa=sx(a)+22,xb=sx(b)-22,xm=(xa+xb)/2;if(xb-xa<70)return"";return `<g stroke="${c}" stroke-width="3" fill="${c}"><line x1="${xa}" y1="112" x2="${xm-44}" y2="112"/><line x1="${xm+44}" y1="112" x2="${xb}" y2="112"/><path d="M${xa} 112l9 -6v12z M${xb} 112l-9 -6v12z" stroke="none"/></g><text x="${xm}" y="120" text-anchor="middle" font-size="24" font-weight="700" fill="${c}">${esc(chM(b-a))}</text>`};
   if(chOn("aff_dist")){g+=lab(0,D.z1,"","#FFE45C")+lab(D.z1,D.ze,"","#7FF2F0");if(!D.dec)g+=lab(D.ze,D.tot,"","#FFE45C")}
-  if(chOn("aff_marques")){const dd=DSP();for(let i=0;i<dd.pmN;i++){const m=D.z1-dd.pmOff-i*dd.pmStep;if(m<=0)break;const x=sx(m);g+=`<rect x="${x-2}" y="150" width="4" height="14" fill="#BFE6FF"/>`+(i===0||i===dd.pmN-1?`<text x="${x}" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#E3F3FF">${i+1}</text>`:"")}}
+  if(chOn("aff_marques")){const dd=DSP();for(let i=0;i<dd.pmN;i++){const m=D.z1-dd.pmOff-i*dd.pmStep;if(m<=0)break;const x=sx(m),on=CH.pm===i+1;g+=`<rect x="${x-(on?4:2)}" y="${on?144:150}" width="${on?8:4}" height="${on?22:14}" fill="${on?"#FFE45C":"#BFE6FF"}"/>`+(i===0||i===dd.pmN-1||on?`<text x="${x}" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#E3F3FF">${i+1}</text>`:"")}}
   if(D.dec&&chOn("aff_plots")){const cib=R.cib,tv=cib?Math.round(cib.v):null;
     for(let v=D.vMin;v<=D.vMax;v++){const x=sx(chPlotM(v)),on=CH.plot===v,t=tv===v;
       g+=`<path d="M${x-6} 226l6 -14l6 14z" fill="${on?"#FFF":t?"#FFE08A":"#5B4FC4"}" stroke="#2B1F80" stroke-width="1"/>`;
       if(on||t||v%2===0)g+=`<text x="${x}" y="205" text-anchor="middle" font-size="${on?18:13}" font-weight="800" fill="${on?"#fff":t?"#FFE08A":"#EDE9FF"}">${t&&!on?"🎯":""}${v}</text>`}}
-  g+=chCone(sx(0),"y")+chCone(sx(D.z1),"b")+chCone(sx(D.ze),"b")+(D.dec?"":chCone(sx(D.tot),"y"));
   if(D.dec&&CH.plot!=null)g+=chCone(sx(chPlotM(CH.plot)),"y",206);
   if(chOn("aff_anim"))g+=chRunner("chr-ra","#2E6FD6","#8D5A3B","#2A1A10",0)+chRunner("chr-rb","#8E5BD0","#F1C9A2","#E0A847",0);
-  return `<svg viewBox="0 0 ${W} 230" xmlns="http://www.w3.org/2000/svg" font-family="Barlow,system-ui,sans-serif">${g}</svg>`}
+  /* plots qui délimitent les zones : sur le bord de la piste (bande du haut), pour ne pas être cachés par les coureurs (demande du 29/11/2026) */
+  const ck=(x,c)=>`<g transform="translate(${x} 0) scale(.78) translate(${-x} 0)">${chCone(x,c,60)}</g><line x1="${x}" y1="62" x2="${x}" y2="${62+230}" stroke="#fff" stroke-width="2" opacity=".35"/>`;
+  const bord=`<rect width="${W}" height="62" fill="#5E7F4E"/><rect y="56" width="${W}" height="6" fill="#D9D2C3"/>`+ck(sx(0),"y")+ck(sx(D.z1),"b")+ck(sx(D.ze),"b")+(D.dec?"":ck(sx(D.tot),"y"));
+  return `<svg viewBox="0 0 ${W} 292" xmlns="http://www.w3.org/2000/svg" font-family="Barlow,system-ui,sans-serif">${bord}<g transform="translate(0 62)">${g}</g></svg>`}
 /* position des coureurs (estimation visuelle d'après la vitesse cible ; les temps, eux, viennent des appuis) */
 function chPos(el){const D=chD(),c=chCible(),v=((c&&c.v)||22)/3.6,zOn=chOn("zones"),end=D.dec?(CH.plot!=null?chPlotM(CH.plot):D.T*v):D.tot;
   let A=0,B=D.z1,bat="A",mvA=false,mvB=false,fadeA=false;
@@ -4865,7 +4870,7 @@ function chPos(el){const D=chD(),c=chCible(),v=((c&&c.v)||22)/3.6,zOn=chOn("zone
     else{const e=el-CH.t2;A=Math.min(D.ze+e*v*.5,D.ze+3);B=Math.min(D.ze+e*v,D.dec?D.tot-1:D.tot-.5);bat="B";mvB=true;fadeA=true;mvA=e<1}
   }else{const p=acc(el),mid=(D.z1+D.ze)/2;if(p<mid){A=p;B=Math.max(D.z1,p+1.5-((D.z1+D.ze)/2-D.z1));mvA=true;mvB=p>D.z1-3}else{A=Math.min(p,mid+3);B=Math.min(p+1.5,D.dec?D.tot-1:D.tot-.5);bat="B";mvB=true;fadeA=true}}
   return{A,B,bat,mvA,mvB,fadeA}}
-function chPlace(el){const sv=document.querySelector("#chr-track svg");if(!sv)return;const D=chD(),x0=46,x1=954,sx=m=>x0+(x1-x0)*Math.max(0,Math.min(D.tot,m))/D.tot,p=chPos(el);
+function chPlace(el){const sv=document.querySelector("#chr-track svg");if(!sv)return;const D=chD(),x0=46,x1=CHW-46,sx=m=>x0+(x1-x0)*Math.max(0,Math.min(D.tot,m))/D.tot,p=chPos(el);
   const a=sv.querySelector("#chr-ra"),b=sv.querySelector("#chr-rb");if(!a||!b)return;
   a.setAttribute("transform",`translate(${sx(p.A)} 200)`);b.setAttribute("transform",`translate(${sx(p.B)} 200)`);
   a.classList.toggle("mv",!!p.mvA);b.classList.toggle("mv",!!p.mvB);a.style.opacity=p.fadeA?".55":"1";
@@ -4910,6 +4915,8 @@ function chGo(R){const g=$("#chr-go");if(!g)return;const D=R.D,zOn=chOn("zones")
   else if(CH.st==="done"){
     if(chOn("lieu")){const L=[["Zone 1","Zone 1","1 point","#FAE3B8"],["Zone 2","Zone 10","10 points","#BFE8D8"],["Zone 3","Zone 100","100 points","#C9E3A8"],[HZ,HZ,"","#E7A99A"]];
       h+=`<div class="ch-q">Où le témoin a-t-il été transmis ? <small style="font-weight:500">(touche aussi la zone sur la piste)</small></div><div class="ch-lieu">${L.map(([v,k,s,c])=>`<button data-chl="${esc(v)}" style="background:${c}" class="${CH.lieu&&zK(CH.lieu)===k?"on":""}">${esc(v)}${s?`<small>${s}</small>`:""}</button>`).join("")}</div>`}
+    if(chOn("pm")){const dd=DSP();let sug=null;try{const m=CH.r1!=null&&CH.r2!=null?markFor(CH.r1,CH.r2):null;sug=m&&m.np!=null?m.np:null}catch(x){}
+      h+=`<div class="ch-q">Plot de prise de marque choisi ${sug?`<small style="font-weight:500">(conseillé : plot ${sug})</small>`:""}</div><div class="ch-plots">${Array.from({length:dd.pmN},(_,i)=>i+1).map(n=>`<button data-chpm="${n}" class="${CH.pm===n?"tg":""}" style="${CH.pm===n?"background:#14171C;color:#fff":""}">${n}<small>${esc(chM(chPmD(n)))} avant</small></button>`).join("")}</div>`}
     h+=`<div class="ch-acts">${CH.saved?`<button class="cb lt" data-ch="undo">↩ Annuler l'enregistrement</button><button class="cb ok" data-ch="new">↺ Course suivante</button>`:`<button class="cb ok" data-ch="save">💾 Enregistrer comme course</button><button class="cb lt" data-ch="new">Ne pas enregistrer · ↺ Nouvelle course</button>`}</div>`}
   g.innerHTML=h}
 function chHist(){const el=$("#chr-hist");if(!el)return;if(!CH.hist.length){el.style.display="none";return}el.style.display="";
@@ -4925,7 +4932,7 @@ function chTick(once){cancelAnimationFrame(CH.raf);const D=chD(),ck=$("#chr-cloc
   $("#chr-track").classList.toggle("run",CH.st==="run");chPlace(el);
   if(CH.st==="run")CH.raf=requestAnimationFrame(()=>chTick())}
 function chEnd(){const D=chD();CH.tE=D.T;CH.st="plot";chBip(440,600);chDraw()}
-function chReset(){cancelAnimationFrame(CH.raf);Object.assign(CH,{st:"idle",t0:0,t1:null,t2:null,tE:null,plot:null,lieu:null,saved:null,last:-1});chDraw()}
+function chReset(){cancelAnimationFrame(CH.raf);Object.assign(CH,{st:"idle",t0:0,t1:null,t2:null,tE:null,plot:null,lieu:null,pm:null,saved:null,last:-1});chDraw()}
 function chBig(){const now=performance.now(),D=chD(),zOn=chOn("zones");
   if(CH.st==="idle"){CH.st="run";CH.t0=now;CH.last=-1;CH.saved=null;chBip(880,220);chDraw();return}
   if(CH.st!=="run")return;const el=(now-CH.t0)/1000;
@@ -4947,7 +4954,7 @@ async function chSave(){const C=chCls();if(!C){toast("Choisis d'abord ta classe 
   const n=(C.courses||[]).filter(c=>c.lid===L.id).reduce((m,c)=>Math.max(m,c.n||0),0)+1;
   const co={cid:uid("k"),lid:L.id,n,date:fmtShort(L.date),heure:now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),gid:g?g.id:null,groupe:g?g.name:"",
     i1:e1.id,i2:e2.id,p1:e1.prenom,n1:e1.nom,v1:e1.ma,p2:e2.prenom,n2:e2.nom,v2:e2.ml,cible,ecart:Math.round((realise-cible)*10)/10,realise,
-    zone:chOn("lieu")&&CH.lieu?CH.lieu:NR,dep:NR,pt:NR,ptd:null,recul:null,dv:null,zr:null,za:null,dw:null,de:null,conseil:null,tone:null,pm:NR,pmd:null,
+    zone:chOn("lieu")&&CH.lieu?CH.lieu:NR,dep:NR,pt:NR,ptd:null,recul:null,dv:null,zr:null,za:null,dw:null,de:null,conseil:null,tone:null,pm:chOn("pm")&&CH.pm!=null?CH.pm:NR,pmd:chOn("pm")&&CH.pm!=null?chPmD(CH.pm):null,
     chr:{m:CH.mode,t:r1(R.tTot),d:r1(R.dTot),t1:r1(R.t1),tz:r1(R.tz),t2:r1(R.t2),v1:r1(R.v1),vz:r1(R.vz),v2:r1(R.v2),ec:r1(R.ec),niv:R.lv>=0?chLvlN(R.lv):null,plot:CH.plot}};
   (C.courses=C.courses||[]).push(co);persist();try{shQueue(co.cid,"up");shFlush()}catch(e){}
   CH.saved=co.cid;if(CH.cur){CH.cur.cid=co.cid;CH.cur.n=n;CH.cur.z=co.zone!==NR?co.zone:""}
@@ -4987,7 +4994,7 @@ function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.cla
     <h4>Vitesse cible de la transmission</h4><p>Écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission.</p>
     ${[0,1,2,3].map(i=>`<div class="ch-step"><span class="ch-lv" style="background:${CH_COL[i]}">${esc(chLvlN(i))}</span><label style="text-align:center">${i<3?"Écart &lt;":"Écart ≥"}</label>${i<3?`<button data-chsl="${i}" data-d="-0.5">−</button><span class="v">${(S[i]||0).toLocaleString("fr-FR")}</span><button data-chsl="${i}" data-d="0.5">+</button>`:`<span class="v">${(S[2]||0).toLocaleString("fr-FR")}</span>`}<span>km/h</span></div>`).join("")}
     <h4>Affichage à l'écran</h4>${tg("aff_dist","Distances entre les plots")}${tg("aff_zones","Zones 1 · 10 · 100")}${tg("aff_plots","Plots de vitesse (décompte)")}${tg("aff_marques","Plots de prise de marque")}${tg("aff_anim","Coureurs animés")}
-    <h4>Options</h4>${tg("zones","Chronométrer l'entrée et la sortie de zone")}${tg("lieu","Demander où le témoin a été transmis (1 · 10 · 100)")}${tg("bips","Bips et vibrations")}
+    <h4>Options</h4>${tg("zones","Chronométrer l'entrée et la sortie de zone")}${tg("lieu","Demander où le témoin a été transmis (1 · 10 · 100)")}${tg("pm","Demander le plot de prise de marque choisi")}${tg("bips","Bips et vibrations")}
     <p>Noms des niveaux et proposition de l'outil : ⚙ Réglages → 🎛 Paramètres, section « Chrono de relais ».</p>
     <div class="ch-acts" style="margin-top:10px"><button class="cb ok" data-ch="pan0">✓ Terminé</button></div>`;return}}
 async function chClick(e){const t=e.target;
@@ -4996,6 +5003,9 @@ async function chClick(e){const t=e.target;
   const l=t.closest("[data-chl]")||t.closest("[data-chz]");if(l&&CH.st==="done"&&chOn("lieu")){CH.lieu=l.dataset.chl||["Zone 1","Zone 2","Zone 3"][+l.dataset.chz-1];
     if(CH.saved){const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(co){co.zone=CH.lieu;persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}}
     if(CH.cur)CH.cur.z=CH.lieu;chDraw();return}
+  const pq=t.closest("[data-chpm]");if(pq&&CH.st==="done"){const n=+pq.dataset.chpm;CH.pm=CH.pm===n?null:n;
+    if(CH.saved){const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(co){co.pm=CH.pm!=null?CH.pm:NR;co.pmd=CH.pm!=null?chPmD(CH.pm):null;persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}}
+    chDraw();return}
   const w=t.closest("[data-chw]");if(w){const id=isNaN(+w.dataset.chw)?w.dataset.chw:+w.dataset.chw,P=CH.pk||{step:1};
     if(P.step===1){P.a=id;P.step=2;CH.pk=P;chPanel("who");return}CH.r1=P.a;CH.r2=id;const af=P.after;CH.pk=null;chPanel("");chDraw();if(af==="save")chSave();return}
   const s=t.closest("[data-chs]");if(s){const dd=DSP(),id=s.dataset.chs,cur={chr_z1:chN("chr_z1",0)>0?chN("chr_z1",0):dd.zs,chr_zt:chN("chr_zt",0)>0?chN("chr_zt",0):dd.ze-dd.zs}[id];
