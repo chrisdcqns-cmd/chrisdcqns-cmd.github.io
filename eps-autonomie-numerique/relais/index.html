@@ -535,6 +535,7 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .litem p{margin:2px 0 0;color:var(--muted)}
 .litem .arr{margin-left:auto;color:var(--track);font-weight:700}
 .seg{grid-template-columns:repeat(var(--n,3),1fr)}
+.tabpin{display:inline-flex;align-items:center;padding:0 12px;font-weight:800;color:var(--track)}.tabbtn{height:48px;padding:0 14px;border:2px solid var(--ink);background:var(--card);font-weight:700;border-radius:6px}.tabhint{flex-basis:100%;color:var(--muted);font-size:15px;margin-top:4px}
 .plothint{color:var(--muted);font-size:15px;margin:-4px 0 10px}
 .zimg{position:relative;border-radius:14px;overflow:hidden;background:#fff;user-select:none;-webkit-user-select:none}
 .zimg img{display:block;width:100%;height:auto;pointer-events:none}
@@ -2235,8 +2236,12 @@ const absJ=e=>{try{return !!(window.epsAbsJour&&e&&CL()&&epsAbsJour(e,CL().name)
 window.addEventListener("epsd-change",()=>{try{syRefreshSoon()}catch(e){}});
 function renderGPicks(){
   if(CURG()!=="all"&&!GR().some(g=>g.id===CURG()))CL().curg="all";
-  const html=GR().map(g=>`<button data-g="${g.id}" class="${CURG()===g.id?"on":""}">${esc(g.name)}<small>${groupMembers(g).length}</small></button>`).join("")
-    +(teachOn()||!GR().length?`<button data-g="all" class="${CURG()==="all"?"on":""}">Toute la classe</button>`:"");
+  const tg=tabGrp();if(tg&&CL().curg!==tg)CL().curg=tg;
+  const html=tg?GR().filter(g=>g.id===tg).map(g=>`<button data-g="${g.id}" class="on">${esc(g.name)}<small>${groupMembers(g).length}</small></button>`).join("")+`<span class="tabpin">📌 Tablette du groupe</span>`+(teachOn()?`<button class="tabbtn" data-tabpin="off">Libérer la tablette</button>`:`<button class="tabbtn" data-tabpin="chg">Changer de groupe 🔒</button>`)
+    :GR().map(g=>`<button data-g="${g.id}" class="${CURG()===g.id?"on":""}">${esc(g.name)}<small>${groupMembers(g).length}</small></button>`).join("")
+    +(teachOn()||!GR().length?`<button data-g="all" class="${CURG()==="all"?"on":""}">Toute la classe</button>`:"")
+    +(teachOn()&&GR().length&&CURG()!=="all"?`<button class="tabbtn" data-tabpin="on">📌 Tablette de ce groupe</button>`:"")
+    +(tabMode()&&!teachOn()&&GR().length&&CURG()==="all"?`<span class="tabhint">Une tablette par groupe : touche ton groupe, la tablette le garde pour la leçon.</span>`:"");
   const ds=poolFor().filter(e=>dispOf(e));
   const ab=poolFor().filter(absJ);
   const dl=(ds.length?`<div class="displine">🩹 ${ds.map(e=>`<b>${esc(pnm(e))}</b> ${esc(dispTxt(e))}`).join(" · ")}</div>`:"")+(ab.length?`<div class="displine">🙋 Absent${ab.length>1?"s":""} : ${ab.map(e=>`<b>${esc(pnm(e))}</b>`).join(", ")}</div>`:"");
@@ -2247,16 +2252,37 @@ function renderGPicks(){
   try{renderCoach()}catch(e){}
   applyNeedG();
 }
-["#c-g","#r-g"].forEach(s=>$(s).addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;
+["#c-g","#r-g"].forEach(s=>$(s).addEventListener("click",async e=>{
+  const tp=e.target.closest("[data-tabpin]");if(tp){const k=tp.dataset.tabpin;
+    if(k==="on"&&CURG()!=="all"){tabSet(CURG());toast("📌 Cette tablette est celle du groupe pour aujourd'hui")}
+    else if(k==="off"){tabSet(null);toast("Tablette libérée : elle redevient commune")}
+    else if(k==="chg"){if(!await requireCode())return;tabSet(null);CL().curg="all";$("#r-r1").value="";$("#r-r2").value="";resetST();toast("Tablette libérée : touchez le groupe")}
+    persist();renderGPicks();refillSelects();try{onCourse()}catch(x){}return}
+  const b=e.target.closest("[data-g]");if(!b)return;if(tabGrp()&&!teachOn())return;
   if(CL().curg!==b.dataset.g){$("#r-r1").value="";$("#r-r2").value="";resetST()}
-  CL().curg=b.dataset.g;GID_AT=Date.now();persist();renderGPicks();refillSelects();try{onCourse()}catch(x){}}));
+  CL().curg=b.dataset.g;GID_AT=Date.now();if(tabMode()&&!teachOn()&&b.dataset.g!=="all")tabSet(b.dataset.g);else if(tabGrp()&&teachOn())tabSet(b.dataset.g==="all"?null:b.dataset.g);
+  persist();renderGPicks();refillSelects();try{onCourse()}catch(x){}}));
 /* tablette partagée : côté élève, chaque groupe s'identifie (« Ton groupe ») avant de saisir ; l'ordre de passage, la marque et « Et maintenant ? »
    n'apparaissent qu'ensuite. Sans action pendant 5 min, la tablette redemande le groupe. */
 var GID_AT=0;
-function needG(){return !!CL()&&!teachOn()&&GR().length>0&&CURG()==="all"}
+/* 📌 Tablette d'un groupe (demande de l'enseignant, 29/11/2026) : réglage « tab_mode » (0 = tablette commune à toute la classe, fonctionnement
+   habituel ; 1 = une tablette par groupe : le premier groupe touché garde la tablette pour la journée). Dans les deux modes, l'enseignant peut
+   attribuer CETTE tablette à un groupe (« 📌 Tablette de ce groupe ») ou la libérer. Attache locale à la tablette (relais.tab.grp, jamais synchronisée) :
+   le groupe est imposé (curg), il n'expire plus, « Ton groupe » ne montre que lui, l'ordre de passage et le chrono restent dans le groupe,
+   epsTabInfo().who donne ses élèves aux outils communs (fiche de leçon, appel de l'enseignant). Changer de groupe : code enseignant. */
+EPSP.p({id:"tab_mode",sec:"Tablettes",label:"Fonctionnement des tablettes : 0 = une tablette commune à toute la classe, 1 = une tablette par groupe",type:"number",def:0,aide:"Dans les deux cas, l'enseignant peut attribuer une tablette à un groupe (📌 sur « Ton groupe »)."});
+EPSP.p({id:"tab_relance",sec:"Tablettes",label:"Tablette commune : minutes sans action avant de redemander le groupe (0 = jamais)",type:"number",def:5});
+const TAB_K="relais.tab.grp";
+const tabMode=()=>{const v=parseFloat(String(EPSP.get("tab_mode",0)).replace(",","."));return v===1?1:0};
+const tabRelance=()=>{const v=parseFloat(String(EPSP.get("tab_relance",5)).replace(",","."));return isFinite(v)&&v>=0?v:5};
+function tabGrp(){try{const o=JSON.parse(localStorage.getItem(TAB_K)||"null");if(!o||!CL()||o.cls!==CL().id||o.day!==todayISO())return null;return GR().some(g=>g.id===o.gid)?o.gid:null}catch(e){return null}}
+function tabSet(gid){try{if(gid&&CL())localStorage.setItem(TAB_K,JSON.stringify({cls:CL().id,gid,day:todayISO()}));else localStorage.removeItem(TAB_K)}catch(e){}}
+window.epsTabInfo=function(){try{const g=tabGrp()&&GR().find(x=>x.id===tabGrp());if(!g)return {mode:tabMode()?"groupe":"commune",cls:CL()?CL().name:""};
+  return {mode:"groupe",cls:CL().name,eq:g.name,lieu:g.name,who:groupMembers(g).map(e=>(e.prenom+" "+e.nom).trim())}}catch(e){return {}}};
+function needG(){return !!CL()&&!teachOn()&&GR().length>0&&CURG()==="all"&&!tabGrp()}
 function applyNeedG(){const v=$("#v-course");if(v)v.classList.toggle("needg",needG())}
 document.addEventListener("pointerdown",()=>{if(CL()&&CURG()!=="all")GID_AT=Date.now()},true);
-function gidExpire(){try{if(!CL()||teachOn()||CURG()==="all"||!GR().length)return;if(Date.now()-GID_AT<5*60000)return;
+function gidExpire(){try{if(!CL()||teachOn()||CURG()==="all"||!GR().length||tabGrp()||!tabRelance())return;if(Date.now()-GID_AT<tabRelance()*60000)return;
   CL().curg="all";$("#r-r1").value="";$("#r-r2").value="";resetST();persist();renderGPicks();refillSelects();try{onCourse()}catch(e){}}catch(e){}}
 setInterval(gidExpire,15000);setTimeout(gidExpire,800);
 function poolFor(){if(CURG()==="all")return EL();const g=GR().find(x=>x.id===CURG());return g?groupMembers(g):EL()}
@@ -4578,7 +4604,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-turn]");if
 var UNDO=null;
 function nowStep(){
   const cfg=CFG(),[el]=nextStep(),d=diagResult(),both=$("#r-r1").value!==""&&$("#r-r2").value!=="";
-  if(needG())return ["👋","Touchez le nom de votre groupe","Étape 1 · tablette partagée"];
+  if(needG())return ["👋","Touchez le nom de votre groupe",tabMode()?"Étape 1 · la tablette gardera votre groupe":"Étape 1 · tablette partagée"];
   if(!both)return ["👟",$("#r-turn").innerHTML?"« On y va » (conseil) ou choisissez les coureurs":"Choisissez les deux coureurs","Étape 1"];
   const e1=byId(+$("#r-r1").value),e2=byId(+$("#r-r2").value),who=e1&&e2?e1.prenom+" et "+e2.prenom:"Étape suivante";
   const blank=["ecart","zone","dep","pt","pm"].every(k=>ST[k]===null);
@@ -4630,6 +4656,7 @@ function qrGroupOpen(){
   const C=DATA.classes.find(c=>c.id===cid)||DATA.classes.find(c=>nm&&c.name===nm);if(!C){toast("Classe inconnue sur cette tablette : touche ⟳ ou demande à ton enseignant");return false}
   const g=(C.groupes||[]).find(x=>x.id===gid),l=(C.lecons||[]).find(x=>x.date===todayISO());
   DATA.cur=C.id;if(g){C.curg=g.id;GID_AT=Date.now()}else if(gid==="all")C.curg="all";WAIT_CL=C.id;WAIT_PICK=false;
+  if(g&&tabMode())try{localStorage.setItem(TAB_K,JSON.stringify({cls:C.id,gid:g.id,day:todayISO()}))}catch(e){} /* QR d'un groupe, mode une tablette par groupe : la tablette lui revient */
   if(!l){WAIT_PICK=false;persist();showWait();toast("Pas encore de leçon aujourd'hui pour "+C.name);return true}
   DATA.lecon=l.id;persist();resetST();try{if(window.EPSG&&EPSG.close)EPSG.close()}catch(e){}go("course");toast((g?g.name:"Groupe")+" · "+C.name);return true;
 }
@@ -4832,7 +4859,7 @@ EPSP.p({id:"chr_seuils",sec:"Chrono de relais",label:"Écarts (km/h) des niveaux
 EPSP.p({id:"chr_niveaux",sec:"Chrono de relais",label:"Noms des 4 niveaux de maîtrise",type:"list",fixed:4,def:["Très bonne maîtrise","Bonne maîtrise","Maîtrise fragile","Maîtrise insuffisante"]});
 EPSP.p({id:"chr_zones",sec:"Chrono de relais",label:"Chronométrer l'entrée et la sortie de la zone de transmission (1 = oui, 0 = non)",type:"number",def:1});
 EPSP.p({id:"chr_lieu",sec:"Chrono de relais",label:"Demander où le témoin a été transmis (1 = oui, 0 = non)",type:"number",def:1});
-["dist|Afficher les distances entre les plots","zones|Afficher les zones 1 · 10 · 100","plots|Afficher les plots de vitesse (décompte)","marques|Afficher les plots de prise de marque","anim|Afficher les coureurs animés"].forEach(x=>{const [k,l]=x.split("|");EPSP.p({id:"chr_aff_"+k,sec:"Chrono de relais",label:l+" (1 = oui, 0 = non)",type:"number",def:1})});
+["dist|Afficher les distances entre les plots","zones|Afficher les zones 1 · 10 · 100","zdist|Afficher la longueur des zones 1 · 10 · 100","plots|Afficher les plots de vitesse (décompte)","marques|Afficher les plots de prise de marque","anim|Afficher les coureurs animés"].forEach(x=>{const [k,l]=x.split("|");EPSP.p({id:"chr_aff_"+k,sec:"Chrono de relais",label:l+" (1 = oui, 0 = non)",type:"number",def:1})});
 EPSP.p({id:"chr_pm",sec:"Chrono de relais",label:"Demander le plot de prise de marque choisi (1 = oui, 0 = non)",type:"number",def:1});
 EPSP.p({id:"chr_infos",sec:"Chrono de relais",label:"Donner à chaque coureur des informations sur sa vitesse (1 = oui, 0 = non)",type:"number",def:1});
 EPSP.p({id:"chr_tol",sec:"Chrono de relais",label:"Écart toléré avec la vitesse de l'élève avant de dire qu'il n'était pas à sa vitesse maximale (km/h)",type:"number",def:1});
@@ -4923,6 +4950,7 @@ function chTrackSVG(){const D=chD(),W=CHW,x0=46,x1=CHW-46,sx=m=>x0+(x1-x0)*m/D.t
   const zc=["#FAE3B8","#BFE8D8","#C9E3A8"],zb=[D.z1,D.a,D.b,D.ze],lieu=chOn("lieu")&&(CH.st==="done"||CH.st==="plot"),aZ=chOn("aff_zones")||lieu;
   for(let i=0;i<3&&aZ;i++){g+=`<rect data-chz="${i+1}" x="${sx(zb[i])}" y="0" width="${sx(zb[i+1])-sx(zb[i])}" height="230" fill="${zc[i]}" opacity="${CH.lieu&&zK(CH.lieu)===["Zone 1","Zone 10","Zone 100"][i]?.75:lieu?.28:0}"/>`;
     g+=`<text x="${(sx(zb[i])+sx(zb[i+1]))/2}" y="22" text-anchor="middle" font-size="15" font-weight="800" fill="#7A2E10" opacity=".8">${["1","10","100"][i]}</text>`;
+    if(chOn("aff_zdist"))g+=`<text x="${(sx(zb[i])+sx(zb[i+1]))/2}" y="44" text-anchor="middle" font-size="16" font-weight="700" fill="#5A220C">${esc(chM(zb[i+1]-zb[i]))}</text>`;
     if(i)g+=`<line x1="${sx(zb[i])}" y1="30" x2="${sx(zb[i])}" y2="230" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>`}
   [74,148].forEach(y=>g+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-width="4" opacity=".9"/>`);
   g+=`<line x1="${sx(D.z1)}" y1="74" x2="${sx(D.ze)}" y2="74" stroke="#BFE6FF" stroke-width="4"/><line x1="${sx(D.z1)}" y1="148" x2="${sx(D.ze)}" y2="148" stroke="#BFE6FF" stroke-width="4"/>`;
@@ -5105,7 +5133,7 @@ function chPanel(k){CH.pan=k;const p=$("#chr-pan"),c=$("#chr-card");if(!k){p.cla
     <p>⏳ Décompte : durée ${dd.T} s, zone de ${esc(chM(dd.zs))} à ${esc(chM(dd.ze))}, plots de ${dd.vMin} à ${dd.vMax} km/h : ceux du 📐 dispositif du relais.</p>
     <h4>Vitesse cible de la transmission</h4><p>Écart = moyenne des vitesses des zones 1 et 2 − vitesse dans la zone de transmission.</p>
     ${[0,1,2,3].map(i=>`<div class="ch-step"><span class="ch-lv" style="background:${CH_COL[i]}">${esc(chLvlN(i))}</span><label style="text-align:center">${i<3?"Écart &lt;":"Écart ≥"}</label>${i<3?`<button data-chsl="${i}" data-d="-0.5">−</button><span class="v">${(S[i]||0).toLocaleString("fr-FR")}</span><button data-chsl="${i}" data-d="0.5">+</button>`:`<span class="v">${(S[2]||0).toLocaleString("fr-FR")}</span>`}<span>km/h</span></div>`).join("")}
-    <h4>Affichage à l'écran</h4>${tg("aff_dist","Distances entre les plots")}${tg("aff_zones","Zones 1 · 10 · 100")}${tg("aff_plots","Plots de vitesse (décompte)")}${tg("aff_marques","Plots de prise de marque")}${tg("aff_anim","Coureurs animés")}
+    <h4>Affichage à l'écran</h4>${tg("aff_dist","Distances entre les plots")}${tg("aff_zones","Zones 1 · 10 · 100")}${tg("aff_zdist","Longueur des zones 1 · 10 · 100")}${tg("aff_plots","Plots de vitesse (décompte)")}${tg("aff_marques","Plots de prise de marque")}${tg("aff_anim","Coureurs animés")}
     <h4>Options</h4>${tg("zones","Chronométrer l'entrée et la sortie de zone")}${tg("lieu","Demander où le témoin a été transmis (1 · 10 · 100)")}${tg("pm","Demander le plot de prise de marque choisi")}${tg("hz","Conseils de transmission et plot hors zone (comme la saisie des courses)")}${tg("infos","Informations pour chaque coureur")}
     ${(()=>{const v=chN("chr_tol",1);return `<div class="ch-step"><label>Écart toléré avec la vitesse de l'élève (km/h)</label><button data-chtol="-0.5">−</button><span class="v">${v.toLocaleString("fr-FR")}</span><button data-chtol="0.5">+</button><span class="u"></span></div>`})()}${tg("bips","Bips et vibrations")}
     <p>Noms des niveaux et proposition de l'outil : ⚙ Réglages → 🎛 Paramètres, section « Chrono de relais ».</p>
@@ -5172,7 +5200,7 @@ function chOpen(){if(!chOn("on")){toast("Chrono de relais désactivé (⚙ Régl
 function chClose(){if(CH.st==="run"&&!(CH.qa>Date.now())){CH.qa=Date.now()+3000;toast("Course en cours : touche encore « Retour » pour quitter (la course sera annulée)");return}CH.qa=0;cancelAnimationFrame(CH.raf);CH.st="idle";
   const el=$("#chr");if(el)el.classList.remove("on");document.body.classList.remove("chr-on");try{CH.wl&&CH.wl.release()}catch(e){}CH.wl=null}
 window.relaisChrono=chOpen;
-let CH_SIG="";setInterval(()=>{const el=$("#chr");if(!el||!el.classList.contains("on")||CH.st==="run")return;let g="";try{g=JSON.stringify([DSP(),localStorage.getItem("eps.param.v1")&&chD(),["zones","lieu","aff_dist","aff_zones","aff_plots","aff_marques","aff_anim"].map(chOn),EPSP.get("chr_seuils",[]),teachOn()])}catch(e){}
+let CH_SIG="";setInterval(()=>{const el=$("#chr");if(!el||!el.classList.contains("on")||CH.st==="run")return;let g="";try{g=JSON.stringify([DSP(),localStorage.getItem("eps.param.v1")&&chD(),["zones","lieu","aff_dist","aff_zones","aff_zdist","aff_plots","aff_marques","aff_anim"].map(chOn),EPSP.get("chr_seuils",[]),teachOn()])}catch(e){}
   if(g!==CH_SIG){const first=!CH_SIG;CH_SIG=g;if(!first){chDraw();if(CH.pan==="cfg")chPanel("cfg")}}},2500);
 document.addEventListener("click",e=>{if(e.target.closest("[data-chrono]"))chOpen()});
 document.addEventListener("keydown",e=>{const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(e.key==="Escape"){if(CH.pan)chPanel("");else chClose()}else if(e.key===" "&&!CH.pan){e.preventDefault();chBig()}});
