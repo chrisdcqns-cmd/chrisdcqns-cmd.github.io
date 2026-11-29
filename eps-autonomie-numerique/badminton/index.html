@@ -1752,7 +1752,7 @@ function classById(id){return S.classes.find(c=>c.id===id)}
 function replay(m){
   const pre=m.pre,R={mn:[0,0],sc:[0,0],zp:[0,0],ct:[0,0],cd:[0,0],bz:[{},{}],inst:null,srv:m.srv||0,cnt:[{},{}],det:[],fin:false,win:null,ok:0,n:0};
   const bAll=zoneIds(pre).filter(z=>zoneRule(pre,z).m==='b');
-  if(m.manu){const u=m.manu;R.sc=[+u.ms||0,+u.as||0];R.cd=[+u.cd||0,0];R.mn=[+u.ct||0,0]} /* match noté à la main sur la fiche */
+  if(m.manu){const u=m.manu;R.sc=[+u.ms||0,+u.as||0];R.cd=[+u.cd||0,0];R.mn=[+u.ct||0,+u.ctb||0]} /* match noté à la main sur la fiche, ou compté au multicompteur (ctb : points de contrat du joueur B) */
   if(pre.type==='exo'){(m.pts||[]).forEach(p=>{R.n++;if(p.ok)R.ok++;R.det.push({p,zp:p.ok?1:0})});R.fin=R.n>=(pre.essais||20);return R}
   (m.pts||[]).forEach(p=>{const w=p.w;let zp=0;if(R.inst!=null)return;
     if(pre.frappes)zp=p.nf?Math.max(0,(+pre.vf||10)-(p.nf-1)):(p.f?+pre.faute||0:1);
@@ -2249,6 +2249,7 @@ function ficheForm(c,e){const f=FMAN||{type:'badcode',adv:'',ms:'',as:'',code:''
    ${f.type==='badcode'?`<div class="g2"><div><label class="l">Code (2 chiffres)</label><input type="text" maxlength="5" value="${esc(f.code)}" oninput="FMAN.code=this.value"></div><div><label class="l">Codes réalisés</label><input type="number" min="0" value="${f.cd}" oninput="FMAN.cd=this.value"></div><div><label class="l">Code changé (nombre de fois)</label><input type="number" min="0" value="${f.ch}" oninput="FMAN.ch=this.value"></div></div>`
     :`<div class="g2"><div><label class="l">Contrat</label><select class="f" onchange="FMAN.num=this.value">${S.contrats.map((x,i)=>`<option value="${x.id}" ${f.num===x.id?'selected':''}>n°${i+1} · ${esc(x.nom)}</option>`).join('')}</select></div><div><label class="l">Points de contrat</label><input type="number" min="0" value="${f.ct}" oninput="FMAN.ct=this.value"></div><div><label class="l">Zone verte à</label><input type="number" min="1" value="${f.v}" oninput="FMAN.v=this.value"></div></div>`}
    <button class="btn or" style="margin-top:10px" onclick="ficheAdd()">Enregistrer ce match</button></details>`}
+function C_NOM_FICHE(){const c=classById(TERR.cls)||C();return c?c.nom:''}
 function ficheAdd(){const c=classById(TERR.cls)||C(),e=elById(c,TSTAT),f=FMAN;if(!e)return;if(f.ms===''||f.as===''){toast('Indique les deux scores');return}
   const pre=JSON.parse(JSON.stringify(preById(f.type==='badcode'?'badcode':'contrat')||lpPresets().find(p=>p.id==='badcode')));const id='m'+Date.now().toString(36)+uid().slice(0,3);
   const k=ctrById(f.num);
@@ -2775,7 +2776,7 @@ function renderTerr(){
   else if(TERRT==='tech')b.innerHTML=techHtml(false);
   else if(TERRT==='fiche'){const e=elById(c,TSTAT);
     b.innerHTML=`<div class="card"><h2>Qui es-tu ?</h2><div class="pres">${grpMembers(c,g).map(x=>`<button class="${x.id===TSTAT?'p':''}" onclick="TSTAT='${x.id}';FMAN=null;renderTerr()">${esc(fullName(x))}</button>`).join('')}</div></div>
-     ${e?`<div class="card"><h2>🗒 Fiche de ${esc(fullName(e))} · aujourd'hui</h2><p class="muted">Remplie automatiquement par les matchs saisis sur la tablette. Un match joué sans tablette ? Ajoute-le ci-dessous.</p>${ficheHtml2(c,e,today())}</div>${ficheForm(c,e)}
+     ${e?`<div class="card"><h2>🗒 Fiche de ${esc(fullName(e))} · aujourd'hui</h2><p class="muted">Remplie automatiquement par les matchs saisis sur la tablette. Un match joué sans tablette ? Ajoute-le ci-dessous.</p>${ficheHtml2(c,e,today())}<button class="btn" style="margin-top:10px" onclick="EPSLC.observer({cls:C_NOM_FICHE(),ct:1})">🟩 Compter un match « Gagner avec la manière » (multicompteur)</button></div>${ficheForm(c,e)}
       <div class="card"><h3>Rappel Badcode</h3><p style="font-size:.95rem">${BC_LEG}</p>${bcSchema()}</div>`:''}`}
   else{const e=elById(c,TSTAT);
     b.innerHTML=`<div class="card"><h2>Qui es-tu ?</h2><div class="pres">${grpMembers(c,g).map(x=>`<button class="${x.id===TSTAT?'p':''}" onclick="TSTAT='${x.id}';renderTerr()">${esc(fullName(x))}</button>`).join('')}</div></div>
@@ -3104,6 +3105,18 @@ window.epsCtlOwn={on:()=>{try{return tabNow()==='live'}catch(e){return false}},o
 function badCt(n){const e=document.querySelector('#t-live .lg[data-ter="'+n+'"]');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
 /* ✋ appel de l'enseignant : classe, groupe et terrain de la tablette */
 window.epsTabInfo=()=>{try{if(terrOn()&&!isUnlocked()){const c=classById(TERR.cls),g=c&&TERR.grp&&(c.groupes||{})[TERR.grp],t=g&&terrOf(c,g);return{mode:'terrain',cls:c?c.nom:'',eq:g?g.nom:'',who:g?(g.el||[]).map(id=>{const e=c.eleves.find(x=>x.id===id);return e&&!isAbs(e)?((e.prenom||'')+' '+(e.nom||'')).trim():''}).filter(Boolean):[],lieu:t?'Terrain '+t:''}}}catch(e){}return{}};
+/* 🟩 multicompteur « Gagner avec la manière » (eps-lecons.js, 29/11/2026) : l'appli donne ses contrats, la zone verte et la cible de la situation « contrat », le barème des points
+   de match ; à la validation, le match compté va dans la fiche contrat des deux joueurs (comme un match ajouté à la main : manu, avec ctb pour le joueur B) */
+window.epsContrat=()=>{try{const p=preById('contrat')||S.presets.find(x=>x.man&&x.man.on&&x.man.mode==='verte')||{},mn=p.man||{};
+  return{t:'Gagner avec la manière',cible:+p.cible||11,v:+mn.v||7,contrats:(S.contrats||[]).map((x,i)=>({id:x.id,n:i+1,nom:x.nom,txt:x.txt||''})),pts:CT_PTS,
+   save(r){const nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,''),c=S.classes.find(x=>nk(x.nom)===nk(r.cls));if(!c)return '';
+    const find=n=>n&&window.epsMatchNom?epsMatchNom(c.eleves,n,e=>((e.prenom||'')+' '+e.nom).trim()):null,ea=find(r.A.n),eb=r.B?find(r.B.n):null;if(!ea&&!eb)return '';
+    const mk=x=>{const k=x&&x.num&&ctrById(x.num);return k?{mode:'verte',v:+x.v||7,num:x.num,z:(k.z||[]).slice(),c:(k.c||[]).slice(),pd:!!k.pd,s:70,min:0}:null};
+    const pre=JSON.parse(JSON.stringify(preById('contrat')||S.presets.find(x=>x.man&&x.man.on&&x.man.mode==='verte')||lpPresets().find(x=>x.id==='badcode')));
+    c.matchs=c.matchs||{};const id=r.id&&c.matchs[r.id]?r.id:'m'+Date.now().toString(36)+uid().slice(0,3),old=c.matchs[id]||{};
+    c.matchs[id]={id,date:old.date||today(),lec:old.lec||lessonNow(),t0:old.t0||Date.now(),pre,a:ea?ea.id:'_',b:eb?eb.id:'_',an:ea?shortName(ea):r.A.n,bn:eb?shortName(eb):(r.B&&r.B.n)||'Adversaire',srv:0,pts:[],fin:true,flip:false,
+     manu:{ms:+r.A.sc||0,as:r.B?+r.B.sc||0:0,cd:0,ct:+r.A.mn||0,ctb:r.B?+r.B.mn||0:0},ca:'',cb:'',cch:[0,0],man:[mk(r.A),r.B?mk(r.B):null],poule:'',dev:'compteur'};
+    save();try{if(terrOn()&&!isUnlocked())renderTerr()}catch(e){}return id}}}catch(e){return null}};
 window.epsCurrentClass=()=>{const c=terrOn()&&!isUnlocked()?classById(TERR.cls):C();return c?{nom:c.nom,eleves:c.eleves.map(e=>((e.prenom||'')+' '+e.nom).trim())}:null};
 
 /* ================== SYNCHRONISATION ENTRE TABLETTES ==================
