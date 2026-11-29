@@ -31,6 +31,13 @@
     return "tk" + t.id; }
   function clearInterval(id) { if (typeof id === "string" && id.indexOf("tk") === 0) { var n = +id.slice(2); TK = TK.filter(function (x) { if (x.id === n) { x.dead = 1; return false; } return true; }); return; } try { window.clearInterval(id); } catch (e) {} }
   var HUB = location.pathname === BASE || location.pathname === BASE + "index.html" || location.pathname === "/" || location.pathname === "/index.html";
+  /* 🔘 Icônes de la barre commune posées tout de suite (29/11/2026, remarque de l'enseignant : « les icônes mettent du temps à charger ») :
+     chaque fonction qui pose un bouton de la barre (☀ 🌙 📖 ✋ ✅ 👀 🔍 📣 📊, partage) s'inscrit avec barReg ; barNow() les lance toutes
+     dès que la page est prête, puis à 150 ms et 600 ms (barres dessinées un peu plus tard par l'appli), au lieu d'attendre leur minuterie
+     (1,5 à 3,5 s). Les minuteries restent pour les écrans affichés plus tard. Toute nouvelle icône de barre : barReg(fonction). */
+  var BARF = [];
+  function barReg(f) { BARF.push(f); return f; }
+  function barNow() { BARF.forEach(function (f) { try { f(); } catch (e) {} }); }
 
   /* ================= Dispenses ================= */
   var KD = "eps.disp.v1";
@@ -2090,7 +2097,7 @@
     stTi(b, "Partage entre tablettes : " + t + (lastOk ? " · dernier échange " + new Date(lastOk).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "") + " · " + (lastBackup ? "sauvegarde Drive du " + new Date(lastBackup).toLocaleDateString("fr-FR") : lastBackup === 0 ? "sauvegarde Drive non installée (script : installerSauvegarde)" : "") + " · toucher pour synchroniser");
     stH(b, st + " <span>" + t + "</span>");
   }
-  setInterval(function () { try { syncBadge(); } catch (e) {} }, 3000);
+  barReg(syncBadge); setInterval(function () { try { syncBadge(); } catch (e) {} }, 3000);
   /* 🔍 recherche rapide d'un élève (mode enseignant) : classes, activités de la classe, dispense du jour, évaluations et commentaires dans chaque appli */
   var ACTDIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
   var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "OrienRun", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
@@ -2457,9 +2464,9 @@
   function fortBtn(extra) { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-fortb"; b.setAttribute("aria-label", "Contraste fort, pour le soleil"); b.title = "Contraste fort (soleil)"; b.textContent = "☀"; if (extra) b.style.cssText = extra;
     b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem("eps.fort", fortOn() ? "0" : "1"); } catch (er) {} fortApply(); }; return b; }
   try { var fst = document.createElement("style"); fst.textContent = "html.eps-fort{filter:contrast(1.12) saturate(1.2)}html.eps-fort body *:not(svg):not(path):not(circle):not(rect):not(line){border-color:#14171C!important}html.eps-fort button,html.eps-fort .btn,html.eps-fort .tab{font-weight:800}html.eps-fort .mut,html.eps-fort small,html.eps-fort .m{color:#3B4047!important}"; document.head.appendChild(fst); fortApply();
-    setInterval(function () { try { if (HUB) return; var sl = epsSlot(); if (sl && !sl.querySelector(".eps-fortb")) { sl.appendChild(fortBtn()); fortApply(); }
+    setInterval(barReg(function () { try { if (HUB) return; var sl = epsSlot(); if (sl && !sl.querySelector(".eps-fortb")) { sl.appendChild(fortBtn()); fortApply(); }
       if (sl && !sl.querySelector(".eps-nuitb")) { sl.appendChild(nuitBtn()); nuitApply(); }
-      var gh = document.querySelector(".epsg .epsg-hd"); if (gh && !gh.querySelector(".eps-fortb")) { var hm = gh.querySelector(".epsg-home"), fb = fortBtn("height:40px;min-width:44px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font-size:18px;cursor:pointer;margin-right:8px"); if (hm) gh.insertBefore(fb, hm); else gh.appendChild(fb); fortApply(); } } catch (e) {} }, 1500); } catch (e) {}
+      var gh = document.querySelector(".epsg .epsg-hd"); if (gh && !gh.querySelector(".eps-fortb")) { var hm = gh.querySelector(".epsg-home"), fb = fortBtn("height:40px;min-width:44px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font-size:18px;cursor:pointer;margin-right:8px"); if (hm) gh.insertBefore(fb, hm); else gh.appendChild(fb); fortApply(); } } catch (e) {} }), 1500); } catch (e) {}
 
   /* ================= ▦ Style « emboîté et lissé » à l'intérieur des applis (28/11/2026, demande de l'enseignant : « je n'aime pas les éléments ronds »,
      modèle iDoceo ; pas sur l'accueil) =================
@@ -2582,8 +2589,8 @@
     (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "📖", label: "Culture et lexique", sub: "Repères et mots de l'activité", when: function () { return LEXV().length > 0 || CULTV().length > 0; }, open: function () { var col = (GATE && GATE.color) || "#14171C";
       window.EPSG.sheet({ titre: "📖 Culture et lexique", color: col, html: cultHtml() }); } });
     /* petite icône du bandeau : même gabarit que ☀, pour tous (élèves et enseignant) ; rien d'autre n'apparaît à l'écran */
-    setInterval(function () { try { if (HUB) return; var sl = epsSlot(), b0 = document.querySelector(".eps-cultb"); if (!CULTON() || !(LEXV().length || CULTV().length)) { if (b0) b0.remove(); return; }
-      if (sl && !sl.querySelector(".eps-cultb")) { if (b0) b0.remove(); var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-cultb"; b.setAttribute("aria-label", "Culture et lexique de l'activité"); b.title = "Culture et lexique de l'activité"; b.textContent = "📖"; b.onclick = function (e) { e.stopPropagation(); cultOpen(); }; sl.appendChild(b); } } catch (e) {} }, 1500); } } catch (e) {}
+    setInterval(barReg(function () { try { if (HUB) return; var sl = epsSlot(), b0 = document.querySelector(".eps-cultb"); if (!CULTON() || !(LEXV().length || CULTV().length)) { if (b0) b0.remove(); return; }
+      if (sl && !sl.querySelector(".eps-cultb")) { if (b0) b0.remove(); var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-cultb"; b.setAttribute("aria-label", "Culture et lexique de l'activité"); b.title = "Culture et lexique de l'activité"; b.textContent = "📖"; b.onclick = function (e) { e.stopPropagation(); cultOpen(); }; sl.appendChild(b); } } catch (e) {} }), 1500); } } catch (e) {}
 
   /* ================= 🎒 Espace élève (page mon-bilan/, sur le téléphone de l'élève) =================
      Aucun changement du script : l'espace d'un élève est un « bilan » de plus (id <empreinte du code>|espace), chiffré avec son code personnel :
@@ -2852,7 +2859,7 @@
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-find"; b.className = "epsb"; b.title = "Rechercher un élève ou une leçon (Ctrl+K)"; b.innerHTML = "🔍"; b.onclick = searchStudents; var sy = document.getElementById("eps-sync"); sl.insertBefore(b, sy && sy.parentNode === sl ? sy : sl.firstChild); }
     b.style.display = isTeacher() ? "" : "none";
   }
-  setInterval(function () { try { searchBtn(); } catch (e) {} }, 3000);
+  barReg(searchBtn); setInterval(function () { try { searchBtn(); } catch (e) {} }, 3000);
   /* ================= 📊 Vue d'ensemble (mode enseignant, bouton 📊 de l'en-tête) =================
      Une carte par classe : appel du jour, dispensés, et pour chaque activité de la classe : leçon en cours ou prochaine leçon programmée,
      élèves évalués, auto-positionnements reçus, leçons évaluées, réussite des situations notées par les élèves, observations dictées.
@@ -3098,7 +3105,7 @@
       var f = document.getElementById("eps-ovw"); sl.insertBefore(b, f && f.parentNode === sl ? f : sl.firstChild); }
     b.style.display = isTeacher() && !HUB ? "" : "none";
   }
-  setInterval(function () { try { sigBtn(); } catch (e) {} }, 3000);
+  barReg(sigBtn); setInterval(function () { try { sigBtn(); } catch (e) {} }, 3000);
 
   /* 📋 Planche tactique (eps-tactique.js, page tactique/) : mes planches « eps.plan.v1 » (pl|), {id, nom, d:{sport, items}} ;
      planche envoyée aux tablettes : élément « plan » du magasin des signaux (sg|plan, relevé toutes les 8 s avec le signal, aucun trafic en plus) :
@@ -3223,7 +3230,7 @@
       var w = callWho(); stPutRaw(KSG, { id: "call|fini|" + d.id, k: "call", fini: 1, app: appDir(), cls: w.cls, who: w.who, eq: w.eq, tab: d.nom || "", lieu: w.lieu || "", motif: "✅ On a fini", at: Date.now(), st: 0, from: d.id });
       try { EPSD.syncOne(KSG); } catch (e) {} toastHub("✅ Ton enseignant est prévenu."); finiDraw(); };
   }
-  setInterval(function () { try { finiDraw(); } catch (e) {} }, 2000);
+  barReg(finiDraw); setInterval(function () { try { finiDraw(); } catch (e) {} }, 2000);
 
   /* 👀 « Regardez-moi » (29/11/2026, demande de l'enseignant) : d'un appui (bouton 👀 du bandeau, mode enseignant), toutes les tablettes
      élèves passent sur un écran plein « Regarde ton enseignant », sans bouton, jusqu'à ce qu'il les libère (ou au bout de look_min minutes,
@@ -3250,7 +3257,7 @@
     ["pointerdown", "click", "touchstart", "keydown"].forEach(function (e) { el.addEventListener(e, function (ev) { ev.stopPropagation(); ev.preventDefault(); }, { passive: false }); });
     document.body.appendChild(el); bip("info");
   }
-  setInterval(function () { try { lookDraw(); } catch (e) {} }, 2000);
+  barReg(lookDraw); setInterval(function () { try { lookDraw(); } catch (e) {} }, 2000);
   STORES.forEach(function (st) { if (st.key === KSG) { var f2 = st.onChange; st.onChange = function () { try { f2 && f2(); } catch (e) {} try { lookDraw(); finiDraw(); } catch (e) {} }; } });
 
   /* 📴 Tablettes silencieuses (29/11/2026, demande de l'enseignant) : pendant une leçon lancée, la tablette de l'enseignant signale une
@@ -3272,7 +3279,7 @@
   function callListe() { var L = callAll(); var o = overlay('<h2 style="margin:0 0 8px">✋ Appels des élèves</h2>' + (L.map(function (c) { return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #E6E1D6"><div style="flex:1;text-align:left"><b>' + esc(callNom(c)) + '</b><div class="m" style="margin:0">' + esc((NAPP[c.app] || c.app) + (c.cls ? " · " + c.cls : "") + " · " + c.motif + " · " + ago(c.at)) + '</div></div><button class="epsd-b2" data-go="' + esc(c.id) + '">' + (c.st ? "✓ Fait" : "J'y vais") + "</button></div>"; }).join("") || '<p class="m">Aucun appel.</p>') + '<div class="epsd-act"><button data-x>✕ Fermer</button></div>');
     Array.prototype.forEach.call(o.querySelectorAll("[data-go]"), function (b) { b.onclick = function () { var c = stLd(KSG).items[b.dataset.go]; callSet(b.dataset.go, c && c.st ? 2 : 1); o.remove(); callDraw(); if (callAll().length) callListe(); }; }); return o; }
   STORES.forEach(function (st) { if (st.key === KSG) { var f1 = st.onChange; st.onChange = function () { try { f1 && f1(); } catch (e) {} try { callDraw(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("eps-appels")); } catch (e) {} }; } });
-  setInterval(function () { try { callDraw(); } catch (e) {} }, 2000); setTimeout(function () { try { callDraw(); } catch (e) {} }, 1200);
+  barReg(callDraw); setInterval(function () { try { callDraw(); } catch (e) {} }, 2000); setTimeout(function () { try { callDraw(); } catch (e) {} }, 1200);
   /* les appels en cours, prêts à poser en tête de l'écran de suivi propre à une appli (Escalade, Step) : EPSD.appels.html(dossier).
      Rien quand il n'y a pas d'appel. Les boutons [data-eps-call] sont gérés ici, pour toute la page. */
   function callHtml(app) { var L = callAll().filter(function (c) { return !app || c.app === app; }), now = Date.now(); if (!L.length) return "";
@@ -3387,7 +3394,7 @@
     /* 📊 seulement là où l'on configure (accueil, console), plus dans les applis d'activité (demande de l'enseignant, 29/11/2026) */
     b.style.display = isTeacher() && (HUB || appDir() === "console") ? "" : "none";
   }
-  setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
+  barReg(overviewBtn); setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
   function redock() {
     var L = document.querySelectorAll("[data-eps-bar]"); if (L.length < 2) return;
@@ -3423,5 +3430,7 @@
     if (window.EPSL) goL(); else { var ls = document.createElement("script"); ls.src = BASE + "eps-lists.js"; ls.onload = goL; document.head.appendChild(ls); }
   }
   if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
+  (function () { function barGo() { barNow(); setTimeout(barNow, 150); setTimeout(barNow, 600); }   /* 🔘 icônes de la barre tout de suite (voir barReg) */
+    if (document.readyState !== "loading") barGo(); else document.addEventListener("DOMContentLoaded", barGo); addEventListener("load", barNow); })();
   if (HUB) { var goP = function () { setTimeout(partageDepuisLien, 300); }; if (document.readyState === "complete") goP(); else addEventListener("load", goP); addEventListener("hashchange", partageDepuisLien); }
 })();

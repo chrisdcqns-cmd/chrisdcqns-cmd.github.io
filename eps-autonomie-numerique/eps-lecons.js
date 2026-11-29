@@ -2771,6 +2771,10 @@
     sitNom: function (k) { try { var o = allSits(false).filter(function (x) { return x.k === k; })[0]; return o ? String(o.s.titre || "") : ""; } catch (e) { return ""; } }, /* titre d'une situation d'après sa clé « leçon:sN » */
     sitsFor: function (cr) { try { return sitsForCrit(cr).map(function (o) { return o.k; }); } catch (e) { return []; } }, /* situations liées à un critère (eps-eval.js : proposition par critère) */
     liveFor: function (cls) { try { var v = cls && live(cls);
+      /* 29/11/2026 (bug signalé en Escalade : « 📅 Ma leçon » ouvrait « La leçon a commencé… » sans leçon programmée) : une leçon lancée il y a
+         plus de 4 h (oubliée, jamais arrêtée) ou sans fiche lisible (pas de fiche, fiche effacée ou en brouillon) ne compte pas : l'appli garde
+         alors son propre écran (Escalade : « Pas encore de leçon aujourd'hui »), comme l'affichage automatique des tablettes (tickStudent) */
+      if (v && v.on) { var lf = v.lec ? get(KL, v.lec) : null; if (!(v.st > Date.now() - 4 * 3600e3) || !lf || lf.statut === "brouillon") v = null; }
       /* pas de leçon lancée : la leçon programmée qui a commencé depuis moins de 2 h (« 📅 Leçon du jour » de l'élève) compte aussi */
       if (!v || !v.on) { var now = Date.now(), pp = null; lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (same(p.c, cls) && p.at <= now && p.at > now - 2 * 3600e3 && (!pp || p.at > pp.at)) pp = { at: p.at, l: l }; }); });
         if (!pp || (same(cls, "DÉMO (fictive)") && !VUE && !window.EPS_SIM)) return null; var l0 = pp.l; return { titre: titreL(l0), sits: Array.isArray(l0.sits) ? l0.sits.length : 0, prog: 1, open: function () { showStudent(l0, null); } }; } var l = v.lec ? get(KL, v.lec) : null; return { titre: l ? titreL(l) : "Leçon du jour", sits: l && Array.isArray(l.sits) ? l.sits.length : 0, open: function () { showStudent(l, v); } }; } catch (e) { return null; } },
