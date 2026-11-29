@@ -398,3 +398,54 @@ window.epsApChip = function (o) {
   window.EPS_CONSOLE = true;
   (document.head || H).appendChild(st);
 })();
+
+/* ================= ▦ Style « emboîté et lissé » : moteur commun, AVANT l'affichage (29/11/2026) =================
+   Bug signalé par l'enseignant : les boutons apparaissaient d'abord ronds puis devenaient carrés, partout. Cause : le moteur était dans
+   eps-home.js (chargé en différé) et ne traitait les nouveaux éléments qu'après 400 ms. Désormais : chargé ici (synchrone, en tête),
+   classe eps-boxy posée tout de suite, et chaque élément ajouté (ou dont la classe change) est traité dans le rappel du MutationObserver,
+   qui passe AVANT que le navigateur ne dessine : on ne voit plus jamais l'arrondi d'origine. Lecture de tous les styles puis écriture
+   (pas d'aller-retour de mise en page). Un élément n'est marqué (data-eps-sq) qu'une fois corrigé : un élément sans arrondi reste revu
+   si sa classe change (bouton « .on » plus arrondi, styles posés plus tard). eps-home.js n'appelle plus que EPSBOXY.start().
+   Pas sur l'accueil ni sur les pages élèves autonomes (mon-bilan, terrain, scinde) ; window.EPS_NO_BOXY = page sans ce style ;
+   [data-eps-round] = élément (et contenu) gardé rond ; petits repères de couleur ≤ 14 px gardés ronds. */
+(function () {
+  var P = location.pathname, B = "/eps-autonomie-numerique/";
+  if (P === B || P === B + "index.html" || P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P)) return;
+  if (window.EPSBOXY) return;
+  var de = document.documentElement, on = false, mo = null;
+  function off() { return !!window.EPS_NO_BOXY; }
+  var CSS = "html.eps-boxy .epst-nav{gap:0!important}html.eps-boxy .epst-nav button{border-radius:0!important;border-right:1px solid rgba(255,255,255,.08)!important}" +
+    "html.eps-boxy .epse-seg{gap:0!important;padding:0!important;border:1.5px solid #CFC8BA!important;overflow:hidden;background:#fff!important;border-radius:4px!important}" +
+    "html.eps-boxy .epse-seg button{border-radius:0!important;border-right:1px solid #E1DACD!important}html.eps-boxy .epse-seg button:last-child{border-right:0!important}" +
+    "html.eps-boxy .epse-seg button.on{background:#14171C!important;color:#fff!important;box-shadow:none!important}" +
+    "html.eps-boxy [data-eps-seg]>button{position:relative}html.eps-boxy [data-eps-seg]>button:focus-visible{z-index:1}";
+  function skip(e) { return !e.getBoundingClientRect || e.hasAttribute("data-eps-sq") || e.closest("svg,canvas,.lc-schema,[data-eps-round]"); }
+  /* L = éléments à revoir : on lit tout, puis on écrit tout */
+  function sqList(L) { var W = [], i, e, r;
+    for (i = 0; i < L.length; i++) { e = L[i]; if (skip(e)) continue; r = 0; try { r = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; } catch (x) {}
+      if (r <= 6) continue; var w = e.offsetWidth, h = e.offsetHeight; if (w && w <= 14 && Math.abs(w - h) < 2) { e.setAttribute("data-eps-sq", ""); continue; } W.push(e); }
+    for (i = 0; i < W.length; i++) { W[i].setAttribute("data-eps-sq", ""); W[i].style.setProperty("border-radius", "4px", "important"); } }
+  function all(root) { var L = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll("*")) : []; if (root.nodeType === 1) L.unshift(root); return L; }
+  function seg(root) { var Pp = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll("div,span,nav")) : []; if (root.nodeType === 1 && /^(DIV|SPAN|NAV)$/.test(root.tagName)) Pp.unshift(root);
+    Pp.forEach(function (p) { if (p.hasAttribute("data-eps-seg") || p.closest(".epst-nav,.epse-seg,svg,[data-eps-compact],.epp,[data-eps-round]")) return; var k = p.children; if (k.length < 2) return;
+      for (var i = 0; i < k.length; i++) if (k[i].tagName !== "BUTTON") return;
+      var cs = getComputedStyle(p); if (!/flex/.test(cs.display) || /column/.test(cs.flexDirection)) return;
+      var t0 = null, vis = []; for (var j = 0; j < k.length; j++) { var b = k[j]; if (getComputedStyle(b).display === "none") continue; var rc = b.getBoundingClientRect(); if (!rc.width) return; if (t0 == null) t0 = rc.top; else if (Math.abs(rc.top - t0) > 4) return; if (rc.height > 70) return; vis.push(b); }
+      if (vis.length < 2) return; p.setAttribute("data-eps-seg", ""); p.style.setProperty("gap", "0", "important");
+      vis.forEach(function (b, n) { b.style.setProperty("border-radius", n === 0 ? "4px 0 0 4px" : n === vis.length - 1 ? "0 4px 4px 0" : "0", "important"); if (n) b.style.setProperty("margin-left", "-1px", "important"); }); }); }
+  function pass(root) { if (off()) return; try { sqList(all(root)); } catch (e) {} }
+  function onMut(M) { if (off()) return; var L = [], R = [];
+    M.forEach(function (m) { if (m.type === "attributes") { if (m.target.nodeType === 1) L.push(m.target); return; }
+      Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && n.isConnected) { R.push(n); L.push.apply(L, all(n)); } }); });
+    if (L.length) try { sqList(L); } catch (e) {}
+    if (R.length && document.body) R.forEach(function (n) { try { if (n.isConnected) seg(n.parentElement || n); } catch (e) {} }); }
+  function start() { if (on || off()) return; on = true; de.classList.add("eps-boxy");
+    try { var st = document.createElement("style"); st.id = "eps-boxy-css"; st.textContent = CSS; (document.head || de).appendChild(st); } catch (e) {}
+    try { mo = new MutationObserver(onMut); mo.observe(de, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+    pass(de);
+    document.addEventListener("DOMContentLoaded", function () { pass(document.body || de); try { seg(document.body); } catch (e) {} });
+    window.addEventListener("load", function () { pass(document.body || de); });
+    setInterval(function () { if (!document.hidden && document.body && !off()) try { seg(document.body); } catch (e) {} }, 2000); }   /* barres d'un écran affiché plus tard */
+  window.EPSBOXY = { start: start, pass: pass };
+  start();
+})();
