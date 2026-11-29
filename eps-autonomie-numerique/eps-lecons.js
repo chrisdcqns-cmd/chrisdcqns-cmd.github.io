@@ -110,6 +110,12 @@
   var SELC = null;
   function seqs() { var S = []; lecons().forEach(function (l) { var s = l.seq || "Sans séquence"; if (S.indexOf(s) < 0) S.push(s); }); return S; }
   function titreL(l) { return (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "Leçon sans titre"); }
+  /* ⚡ Leçon du jour sans fiche (29/11/2026, demande de l'enseignant, toutes les activités) : au lancement de 📡 Leçon en cours, « — sans fiche — »
+     peut porter un titre, un but et des situations prises dans la banque ou écrites sur place ; rangés dans la leçon lancée (v.quick), jamais dans
+     les fiches. Les élèves la voient comme une fiche (même écran, résultats notés sous l'id v.quick.id). lecOf(v) = fiche lancée, sinon cette leçon rapide. */
+  function quickLec(v) { var q = v && v.quick; if (!q) return null; return { id: q.id, titre: q.titre || "Leçon du jour", but: q.but || "", sits: Array.isArray(q.sits) ? q.sits : [], statut: "valide", seq: "", quick: 1 }; }
+  function lecOf(v) { if (!v) return null; var l = v.lec ? get(KL, v.lec) : null; return l || quickLec(v); }
+  var QK = {};
   function compact(l) { var o = {}; ["seq", "num", "titre", "duree"].concat(F.map(function (x) { return x[0]; })).concat(RF.map(function (x) { return x[0]; })).forEach(function (k) { if (l[k]) o[k] = l[k]; });
     if (l.echImg) o.echImg = l.echImg; o.sits = (l.sits || []).map(function (s) { var r = {}; SF.forEach(function (x) { if (s[x[0]]) r[x[0]] = s[x[0]]; }); if (s.img) r.img = s.img; if (s.ap) r.ap = s.ap; if (s.ind) r.ind = s.ind; return r; }); return o; }
 
@@ -492,7 +498,7 @@
     if (ov._t) clearInterval(ov._t); if (ov._h) window.removeEventListener("eps-appels", ov._h);
     function close() { ov.style.display = "none"; clearInterval(T); window.removeEventListener("eps-appels", ov._h); }
     function draw() { if (ov.style.display === "none") { clearInterval(T); return; }
-      var R = roster(cls), d = today(), v = live(cls), lec = v && v.on && v.lec ? get(KL, v.lec) : null, SL = lec ? sitList(lec) : [], now = Date.now(), on = !!(v && v.on);
+      var R = roster(cls), d = today(), v = live(cls), lec = v && v.on ? lecOf(v) : null, SL = lec ? sitList(lec) : [], now = Date.now(), on = !!(v && v.on);
       var res = {}, lastU = {}; all(KS).filter(function (x) { return same(x.cls, cls) && x.day === d; }).forEach(function (x) { res[x.ek] = Object.assign(res[x.ek] || {}, x.r || {}); lastU[x.ek] = Math.max(lastU[x.ek] || 0, x.u || 0); });
       var obs = []; try { var OV = jget("eps.obs.v1", {}); Object.keys((OV && OV.items) || {}).forEach(function (k) { var x = OV.items[k]; if (x && !x.del && same(x.cls, cls) && x.day === d && (!x.app || x.app === APP)) obs.push(x); }); } catch (e) {}
       var tabs = []; try { tabs = (EPSD.tabList(APP) || []).filter(function (t) { return Date.now() - t.at < 5 * 6e4; }); } catch (e) {}
@@ -2191,13 +2197,13 @@
   function drawLive() {
     if (!OV || OV.style.display === "none" || TAB !== "live") return;
     var C = classes(); if (!LIVECLS) { var c0 = cur(); LIVECLS = (c0 && c0.nom) || all(KV).filter(function (v) { return v.on; }).map(function (v) { return v.cls; })[0] || edtClass() || C[0] || ""; }
-    var cls = LIVECLS, v = live(cls), on = v && v.on, L = lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, cls); }), lec = on && v.lec && get(KL, v.lec);
+    var cls = LIVECLS, v = live(cls), on = v && v.on, L = lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, cls); }), lec = on && lecOf(v);
     var h = (LIVEMIN ? '<div class="lc-row" style="margin-bottom:10px"><button type="button" class="lc-b p" data-minback>← Suivi</button><h2 style="margin:0">Appel, matériel, groupes, rôles, rangement · ' + esc(cls) + "</h2></div>" + (on ? "" : '<p class="lc-mut">Démarre la leçon dans Suivi pour le matériel, les groupes du jour, les rôles et le rangement.</p>')
       : '<h2>📡 Leçon en cours</h2><p class="lc-mut">Cette tablette pilote les tablettes élèves de la classe : messages en grand avec un son, minuteur, étape en cours, rangement.</p>') +
       '<div class="lc-row" data-dup><b>Classe</b><select class="lc-sel" data-cls>' + C.map(function (c) { return "<option" + (same(c, cls) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" + (on ? '<span class="lc-tag ok">● en cours depuis ' + Math.max(1, Math.round((Date.now() - v.st) / 6e4)) + " min</span>" : "") + "</div>";
     h += appelBox(cls, on);
     try { if (window.EPSD && EPSD.note) { var np = EPSD.note.get(cls); h += '<div class="lc-box"><h3 style="margin-top:4px">📝 Note pour la prochaine fois' + (np && np.t ? " · 1" : "") + '</h3><textarea data-np rows="2" maxlength="400" aria-label="Note pour la prochaine fois" placeholder="Ex. : reprendre le service, rappeler les tenues… Elle réapparaît sur l\'accueil au prochain cours de la classe." style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;border:2px solid #E6E1D6;border-radius:6px;background:' + (np && np.t ? "#FFF8D6" : "#fff") + '">' + esc(np ? np.t : "") + "</textarea>" + (np && np.t && np.d ? '<p class="lc-mut" style="margin:4px 0 0">Notée le ' + esc(fr(np.d)) + ".</p>" : "") + "</div>"; } } catch (e) {}
-    if (!on) h += '<div class="lc-box" data-dup><div class="lc-row"><b>Leçon</b><select class="lc-sel" data-lec><option value="">— sans fiche de leçon —</option>' + L.map(function (l) { return '<option value="' + l.id + '">' + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</option>"; }).join("") + '</select><button type="button" class="lc-b p" data-start>▶ Démarrer la leçon</button></div><div data-matpre></div><p class="lc-mut">La fiche choisie s\'ouvre sur les tablettes élèves de la classe (seulement les leçons validées).</p></div>';
+    if (!on) h += '<div class="lc-box" data-dup><div class="lc-row"><b>Leçon</b><select class="lc-sel" data-lec><option value="">— sans fiche de leçon —</option>' + L.map(function (l) { return '<option value="' + l.id + '">' + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</option>"; }).join("") + '</select><button type="button" class="lc-b p" data-start>▶ Démarrer la leçon</button></div><div data-matpre></div><div data-qk></div><p class="lc-mut">La fiche choisie s\'ouvre sur les tablettes élèves de la classe (seulement les leçons validées). Sans fiche : tu peux donner un titre, un but et quelques situations, juste pour aujourd\'hui.</p></div>';
     else {
       var parts = [["", "—"], ["ech", "🔥 Échauffement"]].concat(((lec && lec.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]);
       h += '<div class="lc-box" data-dup><b>' + (lec ? esc(titreL(lec)) : "Sans fiche de leçon") + '</b><div class="lc-row">' + parts.map(function (p) { return '<button type="button" class="lc-b s' + (v.part === p[0] ? " p" : "") + '" data-part="' + p[0] + '">' + p[1] + "</button>"; }).join("") + '</div><p class="lc-mut">Étape mise en avant sur les tablettes élèves.</p></div>' +
@@ -2231,7 +2237,19 @@
     bindAppel(el, cls, drawLive);
     var ls = el.querySelector("[data-lec]"), mp = el.querySelector("[data-matpre]"); if (ls && mp) { var pg = lecons().filter(function (l) { return l.statut !== "brouillon" && (l.prog || []).some(function (p) { return same(p.c, cls) && Math.abs(p.at - Date.now()) < 3 * 3600e3; }); })[0]; if (pg) ls.value = pg.id;
       var upm = function () { var l = ls.value && get(KL, ls.value); mp.innerHTML = matBox(cls, l, nGroupes(l)); }; ls.onchange = upm; upm(); }
-    var st = el.querySelector("[data-start]"); if (st) st.onclick = function () { startLive(cls, el.querySelector("[data-lec]").value); drawLive(); };
+    var qkEl = el.querySelector("[data-qk]"), lsel = el.querySelector("[data-lec]");
+    function qkDraw() { if (!qkEl) return; var Q = QK[cls] = QK[cls] || { titre: "", but: "", sits: [] }; if (lsel && lsel.value) { qkEl.innerHTML = ""; return; }
+      qkEl.innerHTML = '<div class="lc-box" style="margin:8px 0;border-left:4px solid #F0A030"><h3 style="margin:0 0 6px">⚡ Leçon du jour sans fiche</h3><div class="lc-row"><input class="lc-sel" data-qt placeholder="Titre (ex. « Matchs à thème »)" style="flex:1" value="' + esc(Q.titre) + '"></div><textarea class="lc-sel" data-qb rows="2" placeholder="But de la leçon (facultatif)" style="width:100%;margin:6px 0">' + esc(Q.but) + "</textarea>" +
+        Q.sits.map(function (x, i) { return '<div class="lc-row" style="margin:4px 0"><b style="flex:1">' + (i + 1) + ". " + esc(x.t || "Situation") + '</b><button type="button" class="lc-b s" data-qdel="' + i + '" aria-label="Retirer">✕</button></div>'; }).join("") +
+        '<div class="lc-row" style="margin-top:6px"><button type="button" class="lc-b s" data-qbq>📚 Situation de la banque</button><button type="button" class="lc-b s" data-qnew>✏ Écrire une situation</button></div></div>';
+      var t = qkEl.querySelector("[data-qt]"), b = qkEl.querySelector("[data-qb]"); t.oninput = function () { Q.titre = t.value; }; b.oninput = function () { Q.but = b.value; };
+      qkEl.querySelectorAll("[data-qdel]").forEach(function (x) { x.onclick = function () { Q.sits.splice(+x.dataset.qdel, 1); qkDraw(); }; });
+      qkEl.querySelector("[data-qbq]").onclick = function () { sitBank(function (x) { Q.sits.push(JSON.parse(JSON.stringify(x))); qkDraw(); }); };
+      qkEl.querySelector("[data-qnew]").onclick = function () { var tt = (prompt("Intitulé de la situation :", "") || "").trim(); if (!tt) return; var cs = (prompt("Consigne (ce que les élèves font) :", "") || "").trim(), cr = (prompt("Critère de réussite (ce qu'il y a à faire pour être en réussite) :", "") || "").trim(); Q.sits.push({ t: tt, cons: cs, crQ: cr }); qkDraw(); }; }
+    if (lsel) lsel.addEventListener("change", qkDraw); qkDraw();
+    var st = el.querySelector("[data-start]"); if (st) st.onclick = function () { var lid = el.querySelector("[data-lec]").value, Q = QK[cls]; startLive(cls, lid);
+      if (!lid && Q && (Q.titre.trim() || Q.but.trim() || Q.sits.length)) liveSet(cls, function (x) { x.quick = { id: "q" + uid(), titre: Q.titre.trim() || "Leçon du jour", but: Q.but.trim(), sits: Q.sits.slice(0, 8) }; }); else liveSet(cls, function (x) { x.quick = null; });
+      QK[cls] = null; drawLive(); };
     if (!on) return;
     var gm = el.querySelector("[data-gmk]"); if (gm) gm.onclick = function () { if (!pratiquants(cls).length) { alert("Aucun élève présent dans la liste de cette classe."); return; } var W = makeWork(cls, +el.querySelector("[data-gn]").value, el.querySelector("[data-gm]").value); try { window.epsGroupesLog && epsGroupesLog(APP, cls, W.g, "jour"); } catch (e) {} liveSet(cls, function (x) { x.grp = W; }); };
     var gnv = el.querySelector("[data-gniv]"); if (gnv) gnv.onclick = function () { grOpen(cls, "grp"); };
@@ -2300,7 +2318,7 @@
   function drawLEval() {
     var C = classes(); if (!LIVECLS) { var c0 = cur(); LIVECLS = (c0 && c0.nom) || C[0] || ""; }
     var cls = LIVECLS, day = LEC_DAY || today(), id = nn(cls) + "|" + day, rec = get(KE, id) || { id: id, cls: cls, day: day, el: {} };
-    var v = live(cls), lec = (v && v.lec && get(KL, v.lec)) || lecons().filter(function (l) { return (l.prog || []).some(function (p) { return same(p.c, cls) && dayOf(p.at) === day; }); })[0] || null;
+    var v = live(cls), lec = (v && lecOf(v)) || lecons().filter(function (l) { return (l.prog || []).some(function (p) { return same(p.c, cls) && dayOf(p.at) === day; }); })[0] || null;
     var theme = rec.theme || (lec && (lec.but || lec.objM || lec.titre)) || "", CR = lecCrit(), R = roster(cls);
     var days = all(KE).filter(function (o) { return same(o.cls, cls); }).map(function (o) { return o.day; }); if (days.indexOf(day) < 0) days.push(day); days.sort().reverse();
     var h = '<h2>📊 Évaluer la leçon</h2><p class="lc-mut">Une note rapide par élève, valorisant ' + esc(CR[0].toLowerCase()) + ", " + esc(CR[1].toLowerCase()) + " et " + esc(CR[2].toLowerCase()) + '. Elle compte dans la note proposée (à titre indicatif) et dans les appréciations.</p>' +
@@ -2661,7 +2679,7 @@
     var next = P.filter(function (p) { return p.at > now; }).sort(function (a, b) { return a.at - b.at; })[0], past = P.filter(function (p) { return p.at <= now; }).sort(function (a, b) { return b.at - a.at; })[0];
     var st = document.getElementById("lc-st"), stOpen = st && st.style.display !== "none";
     if (V) {
-      var L = V.lec && get(KL, V.lec); if (L && L.statut === "brouillon") L = null;
+      var L = lecOf(V); if (L && L.statut === "brouillon") L = null;
       var key = "lv" + V.id + V.st; if (!seen(key)) { markSeen(key); showStudent(L, V); }
       else if (stOpen && (LASTPART[V.id] !== (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || ""))) showStudent(L, V);
       LASTPART[V.id] = (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || "");
@@ -2789,7 +2807,7 @@
       /* 29/11/2026 (bug signalé en Escalade : « 📅 Ma leçon » ouvrait « La leçon a commencé… » sans leçon programmée) : une leçon lancée il y a
          plus de 4 h (oubliée, jamais arrêtée) ou sans fiche lisible (pas de fiche, fiche effacée ou en brouillon) ne compte pas : l'appli garde
          alors son propre écran (Escalade : « Pas encore de leçon aujourd'hui »), comme l'affichage automatique des tablettes (tickStudent) */
-      if (v && v.on) { var lf = v.lec ? get(KL, v.lec) : null; if (!(v.st > Date.now() - 4 * 3600e3) || !lf || lf.statut === "brouillon") v = null; }
+      if (v && v.on) { var lf = lecOf(v); if (!(v.st > Date.now() - 4 * 3600e3) || !lf || lf.statut === "brouillon") v = null; }
       /* pas de leçon lancée : la leçon programmée qui a commencé depuis moins de 2 h (« 📅 Leçon du jour » de l'élève) compte aussi */
       if (!v || !v.on) { var now = Date.now(), pp = null; lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (same(p.c, cls) && p.at <= now && p.at > now - 2 * 3600e3 && (!pp || p.at > pp.at)) pp = { at: p.at, l: l }; }); });
         if (!pp || (same(cls, "DÉMO (fictive)") && !VUE && !window.EPS_SIM)) return null; var l0 = pp.l; return { titre: titreL(l0), sits: Array.isArray(l0.sits) ? l0.sits.length : 0, prog: 1, open: function () { showStudent(l0, null); } }; } var l = v.lec ? get(KL, v.lec) : null; return { titre: l ? titreL(l) : "Leçon du jour", sits: l && Array.isArray(l.sits) ? l.sits.length : 0, open: function () { showStudent(l, v); } }; } catch (e) { return null; } },
@@ -2807,7 +2825,7 @@
     /* 🎛 Commandes de « 📡 Leçon en cours » pour l'écran de suivi d'une appli (demande de l'enseignant, 27/11/2026, Relais : tout piloter depuis
        un seul onglet, sans aller-retour). state(classe) → {on, since, titre, part, tim, parts[[id, libellé]], fiches[{id, t}], msgs[]} ;
        start / stop / part / timer / timerStop / msg : les mêmes effets que les boutons de 📡 Leçon en cours (mêmes données, rien en double). */
-    ctl: { state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on && v.lec ? get(KL, v.lec) : null;
+    ctl: { state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on ? lecOf(v) : null;
         return { on: on, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
           parts: [["ech", "🔥 Échauffement"]].concat(((l && l.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]),
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
