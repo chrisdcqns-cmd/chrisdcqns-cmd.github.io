@@ -494,7 +494,7 @@ function terrainsBK(cls,j,M){ const A=terA(j), E=eqs(cls), mb=id=>((E.find(e=>e.
 function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le basket-ball</h3><p class="doux">Attribue l'activité à une classe : onglet 👥 Classe → Listes d'élèves.</p></div>`;
   const j=jour(cls), E=eqs(cls), md=modeCfg(j.mode), B=bonusList(), M=matchsDe(cls,j.day).sort((a,b)=>(a.rot||0)-(b.rot||0)||(a.ter||0)-(b.ter||0)), O=obsDe(cls,j.day), PL=schemas(cls), pr=presents(cls), places=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!places.has(n)), SV=!!S.suivi, si=x=>SV?x:"", se=x=>SV?"":x; /* 📡 Suivi (terrains, rotations, matchs, classement, observations) ou 📅 Séquence (réglages du jour, équipes, rencontres, schémas) */
   return `<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(j.day)} · ${pr.length} présent${pr.length>1?"s":""}</span></div>
-   ${si(`${window.EPSD&&EPSD.appels?EPSD.appels.html("basket"):""}${window.EPSD&&EPSD.courts?EPSD.courts({dispo:j.mode==="3"?(j.nt===4?"demi4":"ligne"):j.nt===2?"duo":"ligne",sport:j.mode==="3"?"basket3":"basket",app:"basket",color:"#A4161A",cfg:1,redraw:"rendre",cts:terrainsBK(cls,j,M)}):""}`)}
+   ${si(`${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):'')}${window.EPSD&&EPSD.appels?EPSD.appels.html("basket"):""}${window.EPSD&&EPSD.courts?EPSD.courts({dispo:j.mode==="3"?(j.nt===4?"demi4":"ligne"):j.nt===2?"duo":"ligne",sport:j.mode==="3"?"basket3":"basket",app:"basket",color:"#A4161A",cfg:1,redraw:"rendre",cts:terrainsBK(cls,j,M)}):""}`)}
    ${se(`<div class="carte"><div class="ligne"><h3 style="margin:0">🏀 ${md.nom}</h3><span class="doux petit">${md.sub} · ${md.duree} min${md.cible?" ou "+md.cible+" pts":""} · se change avec le bouton de la barre du haut</span></div>
     <div class="ligne" style="margin-top:12px"><label class="ligne"><input type="checkbox" data-ch="libre" ${j.libre?"checked":""} style="width:22px;height:22px"> Les équipes peuvent changer de forme</label>
      <label class="ligne"><input type="checkbox" data-ch="simple" ${j.simple?"checked":""} style="width:22px;height:22px"> Fiches d'observation simplifiées</label>
@@ -766,7 +766,9 @@ if(S.classe==="-"){ S.classe=""; SS.del("classe"); }
 if(estProf()) S.vue="prof"; else if(aClasse()&&S.eq) S.vue=S.mid&&stGet(S.mid)&&stGet(S.mid).st!==1?"match":"home"; else if(aClasse()) S.vue="eq";
 rendre();
 </script>
-<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=classesBK().find(x=>x.nom===n);if(!c)return;S.classe=c.id;SS.set('classe',S.classe);S.pick='';try{localStorage.setItem('eps.eval.cls.bk',n)}catch(e){}refaire()};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=classesBK().find(x=>x.nom===n);if(!c)return;S.classe=c.id;SS.set('classe',S.classe);S.pick='';try{localStorage.setItem('eps.eval.cls.bk',n)}catch(e){}refaire()};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
+window.addEventListener("eps-live",()=>{try{if(S.suivi)rendre()}catch(e){}});
+</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>

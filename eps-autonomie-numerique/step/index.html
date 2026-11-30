@@ -507,7 +507,7 @@ function ctlHtml(cls,court){ const B=blocsDe(cls), J=jourDe(cls), T={}, G={}, F=
     :`<p class="doux">Aucun groupe pour cette classe. Les groupes arrivent ici dès qu'une tablette choisit ses élèves.</p>`;
   return hh; }
 function vueSuivi(){ const sel=choixClasse(); if(!S.clsP){ $("#vue").innerHTML=`<h2>🖥 Groupes en direct</h2><p class="doux">Aucune classe n'est attribuée au step pour l'instant.</p>`; return; }
-  $("#vue").innerHTML=`<h2>🖥 Groupes en direct</h2>${window.EPSD&&EPSD.appels?EPSD.appels.html("step"):""}<div class="rang" style="margin-bottom:12px">${sel}<span class="doux petit">Actualisé à ${new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</span></div>${ctlHtml(S.clsP,false)}`; }
+  $("#vue").innerHTML=`<h2>🖥 Groupes en direct</h2>${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(S.clsP):'')}${window.EPSD&&EPSD.appels?EPSD.appels.html("step"):""}<div class="rang" style="margin-bottom:12px">${sel}<span class="doux petit">Actualisé à ${new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</span></div>${ctlHtml(S.clsP,false)}`; }
 /* relevé toutes les 8 s tant que l'écran est affiché (jamais pendant une saisie ni avec une fenêtre ouverte) */
 setInterval(()=>{ try{ if(!S.prof||S.onglet!=="suivi"||$("#calque").innerHTML||document.documentElement.classList.contains("epst-pan")||document.hidden) return; const a=document.activeElement; if(a&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName)) return; try{ window.epsSyncNow(); }catch(e){} const y=window.scrollY; vueSuivi(); window.scrollTo(0,y); }catch(e){} },8000);
 /* un seul écran de suivi par activité : en step c'est « Groupes en direct » (le pilotage commun n'est pas proposé, les ✋ appels s'affichent ici) */
@@ -682,6 +682,8 @@ window.EPSTST = window.EPST ? EPST.init({app:"step", nom:"Step", color:COL, isTe
 <script>
 /* 📘 fiches techniques communes (eps-lecons.js techAll) : une seule source, les techniques de cette appli (28/11/2026) */
 window.epsTech=function(){ try{ return tousPas().map(function(p){ return {t:p.nom, but:p.d||"", faire:[p.n+" temps"+(p.src?" · source : "+p.src:"")], grp:"Pas du step"}; }); }catch(e){ return []; } };
+/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
+window.addEventListener("eps-live",()=>{try{if(S.prof&&S.onglet==="suivi")vueSuivi()}catch(e){}});
 </script>
 <script src="../eps-home.js" defer></script>
 </body>

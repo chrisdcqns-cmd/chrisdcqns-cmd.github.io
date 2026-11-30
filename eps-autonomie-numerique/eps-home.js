@@ -2126,8 +2126,15 @@
     else if (hd._mx && hd.style.minHeight !== hd._mx + "px") hd.style.minHeight = hd._mx + "px"; }
   barReg(hdLock); setInterval(function () { try { hdLock(); } catch (e) {} }, 800);
   addEventListener("scroll", function () { try { hdLock(); } catch (e) {} }, { passive: true, capture: true }); addEventListener("resize", function () { try { hdLock(); } catch (e) {} });
+  /* 30/11/2026 (demande de l'enseignant : en descendant, 🎙 apparaissait dans les onglets puis se recalait dans la barre en remontant, avec
+     un rechargement à chaque fois) : quand l'espace enseignant a sa barre d'onglets (collée en haut, toujours visible), 🔄 🎙 ✋ ✅ y restent
+     EN PERMANENCE ; ils ne bougent plus au défilement. Sans barre d'onglets (mode élève…), règle d'avant : barre de l'appli. */
+  function navHost() { var n = document.querySelector("html.epst-on .epst-nav"); if (!n || !n.getClientRects().length) return null; var cs = getComputedStyle(n); return cs.display === "none" || cs.visibility === "hidden" ? null : n; }
+  window.epsNavHost = navHost;
   function placeUpd() {
     var b = document.getElementById("eps-upd"); if (!b) return; if (window.EPS_VUE_ELEVE && window.top !== window) { b.style.display = "none"; return; }
+    var NV = !(document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) && navHost();
+    if (NV) { if (b.parentNode !== NV) NV.appendChild(b); updCls(b, "epsb eps-upd-n"); if (b.style.display !== "inline-flex") b.style.display = "inline-flex"; return; }
     /* pages outils (console, emploi du temps, appel AS, CO Course, pose des balises…) : 🔄 seulement pour l'enseignant (code donné), jamais pour un élève (29/11/2026) */
     if (document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) { b.style.display = "none"; return; }
     var S = Array.prototype.filter.call(document.querySelectorAll("[data-eps-upd-slot]"), function (x) { return visibleFree(x); })[0], sl = S || (function () { var e = epsSlot(); return e && (visibleFree(e) || (b.parentNode === e && visibleFree(b))) ? e : null; })();
@@ -2503,9 +2510,12 @@
     Storage.prototype.setItem = function (k, v) { try { if (this === window.localStorage) note(String(k)); } catch (e) {} return oset.apply(this, arguments); };
     Storage.prototype.removeItem = function (k) { try { if (this === window.localStorage) note(String(k)); } catch (e) {} return orem.apply(this, arguments); };
     function show() { var b = B; B = null; if (!b) return; var ch = Object.keys(b.old).filter(function (k) { var v = localStorage.getItem(k); return b.old[k] !== v && (/^(escalade\.cl|relais-vitesse-data-v3|eps_volley_eval_v1|eps_badminton_v1|danse-eps-v1|eps\.edt\.v1)$/.test(k) || /"items"\s*:\s*\{/.test(String(v == null ? b.old[k] : v).slice(0, 4000))); }); if (!ch.length) return; U = { old: b.old, keys: ch, at: Date.now() };
-      var el = document.getElementById("eps-undo"); if (!el) { el = document.createElement("div"); el.id = "eps-undo"; el.setAttribute("role", "status"); el.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:2147483200;background:#14171C;color:#fff;border-radius:4px;box-shadow:0 4px 18px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;font:600 14px system-ui,sans-serif"; document.body.appendChild(el); }
-      el.innerHTML = '<span>✓ Enregistré</span><button type="button" style="min-height:40px;padding:0 14px;border:0;border-radius:4px;background:#FFD54A;color:#14171C;font:800 14px system-ui,sans-serif;cursor:pointer">↩ Annuler</button>'; el.style.display = "flex";
-      el.style.bottom = document.getElementById("lc-on") ? "84px" : "12px"; if (document.querySelector("#lc-on [data-ogrid]")) el.style.display = "none"; /* multicompteur : sa barre a déjà « ↩ Annuler », le bandeau cacherait une touche */ el.querySelector("button").onclick = undo; clearTimeout(ut); ut = setTimeout(function () { el.style.display = "none"; U = null; }, 10000); }
+      /* 30/11/2026 (demande de l'enseignant : « enregistré » trop visible à chaque geste) : plus de « ✓ Enregistré », un petit « ↩ » discret
+         pendant 6 s ; paramètre « undo_bar » (0 = jamais affiché, Ctrl+Z reste possible sur ordinateur) */
+      var ub = 1; try { ub = +pCommun({ id: "undo_bar", sec: "Tablettes", label: "Petit bouton « ↩ Annuler » après une modification (1 = affiché, 0 = masqué ; Ctrl+Z reste possible)", type: "number", def: 1 }); } catch (e) {} if (ub === 0) return;
+      var el = document.getElementById("eps-undo"); if (!el) { el = document.createElement("div"); el.id = "eps-undo"; el.setAttribute("role", "status"); el.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483200;display:flex;align-items:center;opacity:.85"; document.body.appendChild(el); }
+      el.innerHTML = '<button type="button" title="Annuler la dernière modification" aria-label="Annuler la dernière modification" data-eps-a11y-h="0" style="height:30px;padding:0 10px;border:1px solid #3A3F47;border-radius:3px;background:#14171C;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer">↩ Annuler</button>'; el.style.display = "flex";
+      el.style.bottom = document.getElementById("lc-on") ? "84px" : "12px"; if (document.querySelector("#lc-on [data-ogrid]")) el.style.display = "none"; /* multicompteur : sa barre a déjà « ↩ Annuler », le bandeau cacherait une touche */ el.querySelector("button").onclick = undo; clearTimeout(ut); ut = setTimeout(function () { el.style.display = "none"; U = null; }, 6000); }
     function undo() { var u = U; U = null; if (!u) return; BUSY = true; try { u.keys.forEach(function (k) { var o = u.old[k], c = localStorage.getItem(k), po = null, pc = null; try { po = JSON.parse(o); } catch (e) {} try { pc = JSON.parse(c); } catch (e) {}
           if (po && pc && po.items && pc.items && typeof pc.items === "object") { pc.pend = pc.pend || {}; var ids = {}; Object.keys(po.items).concat(Object.keys(pc.items)).forEach(function (i) { ids[i] = 1; });
             Object.keys(ids).forEach(function (i) { var a = po.items[i], z = pc.items[i]; if (JSON.stringify(a) === JSON.stringify(z)) return; var it = a ? JSON.parse(JSON.stringify(a)) : { id: i, del: 1 }; it.u = Math.max(Date.now(), ((z && z.u) || 0) + 1); pc.items[i] = it; pc.pend[i] = it.u; });
@@ -3303,7 +3313,7 @@
   var callSeen = +(sessionStorage.getItem("eps.call.seen") || 0) || Date.now() - 60000, callAck = 0;
   function callT() { if (window.EPS_VUE_ELEVE) return false; if (isTeacher()) return true; var H = document.documentElement.classList; return H.contains("eps-teach") || H.contains("epst-on"); }
   function callDraw() {
-    var T = callT(), okApp = CALL_APPS.indexOf(appDir()) >= 0, b = document.getElementById("eps-callb"), sl = callHost() || (b && b.parentNode);
+    var T = callT(), okApp = CALL_APPS.indexOf(appDir()) >= 0, b = document.getElementById("eps-callb"), sl = navHost() || callHost() || (b && b.parentNode);
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-callb"; b.className = "epsb"; b.setAttribute("data-eps-a11y-h", "0"); }
     if (sl && b.parentNode !== sl) { var slot = sl.hasAttribute("data-eps-bar");
       /* hors de la barre commune (écran plein écran d'une appli) : le bouton porte lui-même son style, à la fin du bandeau de cet écran */

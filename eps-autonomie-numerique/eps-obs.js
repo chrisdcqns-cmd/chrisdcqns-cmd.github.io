@@ -62,7 +62,8 @@
   }
   var BTN = null, SH = null, TAB = "dict", DAY = day(), LAST = null;
   /* 🎙 dans le bandeau (barre de l'appli, sinon barre des onglets enseignant), jamais flottant : demande de l'enseignant */
-  function slot() { var vis = function (e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+  function slot() { try { var nh = window.epsNavHost && window.epsNavHost(); if (nh) return nh; } catch (e) {} /* barre d'onglets enseignant : place fixe (30/11/2026) */
+    var vis = function (e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
     var B = Array.prototype.filter.call(document.querySelectorAll("[data-eps-bar]"), vis)[0]; if (B) return B; var n = document.querySelector(".epst-nav"); return vis(n) ? n : null; }
   function btn() {
     if (!BTN) { css(); BTN = document.createElement("button"); BTN.id = "eob-btn"; BTN.type = "button"; BTN.className = "epsb"; BTN.title = "Observation dictée : dis le prénom puis ton observation"; BTN.setAttribute("aria-label", "Observation dictée"); BTN.textContent = "🎙"; BTN.onclick = function () { open("dict", true); }; }

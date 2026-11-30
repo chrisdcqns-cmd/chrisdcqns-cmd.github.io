@@ -4445,7 +4445,7 @@ function renderLvCtl(force){
   if(!S.on||!le){
     h=`<div class="r">${le?"":`<span class="note" style="flex:1 1 100%;margin:0">Pas encore de leçon aujourd'hui pour ${esc(C.name)}.</span>`}
       <select id="lv-fiche" aria-label="Fiche de leçon"><option value="">— sans fiche de leçon —</option>${S.fiches.map(f=>`<option value="${esc(f.id)}">${esc(f.t)}</option>`).join("")}</select>
-      <button class="go" data-lvc="start">▶ Démarrer la leçon</button><button data-lvc="pan" data-p="msg" class="${LV_PAN==="msg"?"on":""}">📣 Message</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">⋯ Plus</button></div>`;
+      <button class="go" data-lvc="start">▶ Démarrer la leçon</button>${S.stopped&&le?`<button data-lvc="resume">↩ Reprendre la leçon arrêtée à ${new Date(S.stopped).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</button>`:""}<button data-lvc="pan" data-p="msg" class="${LV_PAN==="msg"?"on":""}">📣 Message</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">⋯ Plus</button></div>`;
   }else{
     const pl=(S.parts.find(p=>p[0]===S.part)||[])[1];
     h=`<div class="r"><span class="st">● En cours <small>· ${Math.max(1,Math.round((Date.now()-S.since)/6e4))} min${S.titre?" · "+esc(S.titre):""}</small></span></div>
@@ -4465,6 +4465,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("#lv-ctl [data-
     if(!l){l={id:uid("l"),date:t,cfg:lastCfg(C)};C.lecons.push(l);delete C.nextCfg}
     if(DATA.lecon!==l.id){DATA.lecon=l.id;resetST()}ensureLeconGroups(l);persist();K.start(n,f);LV_PAN=null;renderClassAll();renderLive();toast("Leçon démarrée sur les tablettes de "+n);return}
   if(a==="stop"){if(!confirm("Terminer la leçon pour "+n+" ?"))return;K.stop(n);LV_PAN=null;renderLvCtl(true);return}
+  if(a==="resume"){if(K.resume)K.resume(n);LV_PAN=null;renderLvCtl(true);toast("Leçon reprise pour "+n);return}
   if(a==="course"){go("course");return}
   if(a==="plus"){try{EPSLC.plus(n)}catch(e){console.warn(e)}return}
   if(a==="part"){K.part(n,p);LV_PAN=null}
@@ -5247,7 +5248,9 @@ try{(window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:'rel-type',seq:'Relais-vi
 </script>
 <script>window.epsAppHome=function(){try{if(!teachOn()){WAIT_CL=null;WAIT_PICK=false;showWait();return}go("home")}catch(e){location.href=location.pathname}};</script>
 <script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{UNLOCK_UNTIL=0;hubOn(false)}catch(e){}};</script>
-<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que la liste des classes */window.epsSelectClass=function(n){const c=DATA.classes.find(x=>x.name===n||x.nom===n);if(!c)return;DATA.cur=c.id;DATA.lecon=null;persist();const v=document.querySelector('.view.on');go(v&&v.id&&v.id!=='v-classes'?v.id.replace(/^v-/,''):'lecons')};</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que la liste des classes */window.epsSelectClass=function(n){const c=DATA.classes.find(x=>x.name===n||x.nom===n);if(!c)return;DATA.cur=c.id;DATA.lecon=null;persist();const v=document.querySelector('.view.on');go(v&&v.id&&v.id!=='v-classes'?v.id.replace(/^v-/,''):'lecons')};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
+window.addEventListener("eps-live",()=>{try{if(viewNow()==="live")renderLvCtl(true)}catch(e){}});
+</script>
 <script src="../eps-home.js" defer></script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});</script>
 </body>

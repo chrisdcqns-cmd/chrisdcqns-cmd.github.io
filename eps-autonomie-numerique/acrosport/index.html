@@ -2702,7 +2702,7 @@ async function lessonDashboard(){
     finally{busy=false}
   };
   const draw=()=>{
-    try{q("#dCalls").innerHTML=window.EPSD&&EPSD.appels?EPSD.appels.html("acrosport"):""}catch(e){}
+    try{q("#dCalls").innerHTML=(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(classe):'')+(window.EPSD&&EPSD.appels?EPSD.appels.html("acrosport"):"")}catch(e){}
     const d=todayKey(),n=lessonN(classe),cs=classSettings(classe);
     const gs=(data.groups||[]).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr",{numeric:true}));
     const obsT=(data.observations||[]).filter(o=>o.date&&dayOf(o.date)===d);
@@ -2739,6 +2739,7 @@ async function lessonDashboard(){
   };
   q("#dCl").onchange=e=>{classe=e.target.value;q("#dBody").innerHTML='<p class="muted">Chargement…</p>';load()};
   q("#dRef").onclick=load;
+  const lvE=()=>{if(!document.body.contains(m)){removeEventListener('eps-live',lvE);return}try{if(data)draw()}catch(e){}};addEventListener('eps-live',lvE);
   load();tm=setInterval(load,30000);
 }
 

@@ -560,8 +560,8 @@
   function ctlOpen(o) { css(); o = o || {};
     var C = classes(), lv = all(KV).filter(function (v) { return v.on; })[0], cls = o.cls || (lv && lv.cls) || (cur() && cur().nom) || edtClass() || C[0] || "", T = null;
     var ov = document.getElementById("lc-ctl"); if (!ov) { ov = document.createElement("div"); ov.id = "lc-ctl"; ov.className = "lc-ov"; document.body.appendChild(ov); } ov.style.display = "flex"; ov.style.zIndex = "2147483100";
-    if (ov._t) clearInterval(ov._t); if (ov._h) window.removeEventListener("eps-appels", ov._h);
-    function close() { ov.style.display = "none"; clearInterval(T); window.removeEventListener("eps-appels", ov._h); }
+    ov._hh = null; if (ov._t) clearInterval(ov._t); if (ov._h) { window.removeEventListener("eps-appels", ov._h); window.removeEventListener("eps-live", ov._h); }
+    function close() { ov.style.display = "none"; clearInterval(T); window.removeEventListener("eps-appels", ov._h); window.removeEventListener("eps-live", ov._h); }
     function draw() { if (ov.style.display === "none") { clearInterval(T); return; }
       var R = roster(cls), d = today(), v = live(cls), lec = v && v.on ? lecOf(v) : null, SL = lec ? sitList(lec) : [], now = Date.now(), on = !!(v && v.on);
       var res = {}, lastU = {}; all(KS).filter(function (x) { return same(x.cls, cls) && x.day === d; }).forEach(function (x) { res[x.ek] = Object.assign(res[x.ek] || {}, x.r || {}); lastU[x.ek] = Math.max(lastU[x.ek] || 0, x.u || 0); });
@@ -583,9 +583,9 @@
       if (CTL_F !== "tous" && !NB[CTL_F]) CTL_F = "tous";
       var grpOf = function (n) { var g = v && v.grp && v.grp.g; if (!g) return ""; for (var i = 0; i < g.length; i++) if (g[i].some(function (m) { return ekey(m) === ekey(n); })) return gNom(v, i); return ""; };
       var h = '<div class="lc-top"><b>🧭 Pilotage de leçon · ' + esc(NOM) + '</b><span style="flex:1"></span><button type="button" class="x" data-x>✕ Fermer</button></div><div class="lc-body"><div class="lc-in" style="max-width:1400px">' +
-        '<div class="lc-row"><b>Classe</b><select class="lc-sel" data-c>' + C.map(function (c) { return "<option" + (same(c, cls) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
+        '<div class="lc-row"><b>Classe</b>' + clsPick(C, cls, on).replace("data-cls", "data-c") +
         (on ? '<span class="lc-tag ok">● ' + esc(lec ? titreL(lec) : "leçon sans fiche") + (v.part ? " · " + esc({ ech: "échauffement", rem: "remise en action", bilan: "bilan" }[v.part] || "situation " + (+String(v.part).slice(1) + 1)) : "") + " · " + Math.max(1, Math.round((now - v.st) / 6e4)) + " min</span>" : '<span class="lc-tag">Pas de leçon lancée</span>') +
-        '<span style="flex:1"></span><button type="button" class="lc-b s" data-live>📡 Leçon en cours</button><button type="button" class="lc-b" data-sig>📣 Message à tous</button><button type="button" class="lc-b" data-plan>📋 Planche</button><button type="button" class="lc-b" data-terr>🗺 Plan</button></div>';
+        '<span style="flex:1"></span><button type="button" class="lc-b s" data-live>📡 Leçon en cours</button><button type="button" class="lc-b" data-sig>📣 Message à tous</button><button type="button" class="lc-b" data-plan>📋 Planche</button><button type="button" class="lc-b" data-terr>🗺 Plan</button></div>' + liveBar(cls);
       /* 1 · appels et sécurité */
       var SEC = EL.filter(function (e) { return e.x && e.x.niv === "secu" && !e.abs; });
       h += '<h3 style="margin-bottom:6px">✋ Appels' + (CA.length ? " (" + CA.length + ")" : "") + "</h3>" + (CA.length || SEC.length ? CA.map(function (c) { var lieu = c.lieu || ((c.who || [])[0] ? grpOf(c.who[0]) : "") || "", qui = (c.who && c.who.length ? c.who.join(", ") : c.eq || c.tab || (c.cls ? "Une tablette · " + c.cls : "Une tablette")), mn = Math.max(0, Math.round((now - c.at) / 6e4));
@@ -610,9 +610,10 @@
         '<p class="lc-mut" style="margin-top:10px">Actualisé à <span data-ctlts></span></p>';
       /* 30/11/2026 : la fenêtre était reconstruite toutes les 8 s même sans changement (écran qui clignote) : seule l'heure est mise à jour */
       var hts = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), tsE = ov.querySelector("[data-ctlts]");
-      if (h === ov._h && tsE) { tsE.textContent = hts; return; } ov._h = h;
+      if (h === ov._hh && tsE) { tsE.textContent = hts; return; } ov._hh = h; /* ov._h = écouteur d'événements, pas le cache (bug : 2e ouverture du pilotage) */
       var sy = ov.querySelector(".lc-body"), top = sy ? sy.scrollTop : 0; ov.innerHTML = h + "</div></div>"; try { ov.querySelector("[data-ctlts]").textContent = hts; } catch (e) {} var sy2 = ov.querySelector(".lc-body"); if (sy2) sy2.scrollTop = top;
-      ov.querySelector("[data-x]").onclick = close; ov.querySelector("[data-c]").onchange = function () { cls = this.value; CTL_F = "tous"; draw(); };
+      ov.querySelector("[data-x]").onclick = close; var cse = ov.querySelector("[data-c]"); if (cse) cse.onchange = function () { cls = this.value; CTL_F = "tous"; CLS_ALL = 0; draw(); };
+      var csa = ov.querySelector("[data-clsall]"); if (csa) csa.onclick = function () { CLS_ALL = 1; draw(); };
       ov.querySelector("[data-live]").onclick = function () { close(); LIVECLS = cls; open("live"); };
       ov.querySelector("[data-sig]").onclick = function () { try { EPSD.signal(); } catch (e) {} };
       ov.querySelector("[data-plan]").onclick = function () { if (window.EPSD && EPSD.planche) EPSD.planche({ cls: cls }); };
@@ -627,7 +628,7 @@
       var xb = ov.querySelector("[data-xa]"); if (xb) xb.onclick = function () { close(); try { window.epsCtlApp.open(cls); } catch (e) {} };  ctlTmTick(ov); }
     draw(); T = ov._t = setInterval(function () { try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} draw(); }, 8000);
     if (ov._tm) clearInterval(ov._tm); ov._tm = setInterval(function () { if (ov.style.display === "none") { clearInterval(ov._tm); return; } ctlTmTick(ov); }, 500);
-    ov._h = function () { try { draw(); } catch (e) {} }; window.addEventListener("eps-appels", ov._h);
+    ov._h = function () { try { draw(); } catch (e) {} }; window.addEventListener("eps-appels", ov._h); window.addEventListener("eps-live", ov._h);
   }
   /* 🗺 Plan de terrain (eps-groupes.js `EPSGR.terrain`) : groupes du jour posés sur les installations, déplacés au doigt, envoyés aux tablettes */
   function terrOpen(cls) { if (!window.EPSGR || !EPSGR.terrain) { alert("Module en cours de chargement : réessaie dans un instant."); return; } EPSGR.terrain({ dir: APP, cls: cls || (cur() && cur().nom) || edtClass() || classes()[0] || "" }); }
@@ -1550,6 +1551,29 @@
     if ((v.grp && v.grp.g) || (v.roles && v.roles.on && v.roles.on.length)) v.prev = { at: v.st || Date.now(), grp: v.grp || null, roles: v.roles || null };
     v.cls = cls; v.on = 1; v.st = Date.now(); v.lec = lec || ""; v.part = ""; v.msgs = []; v.tim = null; v.rang = null; v.grp = null; put(KV, v, true); }
   function liveSet(cls, f) { var v = live(cls); if (!v) return; f(v); put(KV, v, true); drawLive(); }
+  /* ⏹ / ↩ arrêter et reprendre la leçon (30/11/2026, demande de l'enseignant) : une leçon arrêtée aujourd'hui (v.stopAt) se reprend telle quelle
+     (fiche, étape, groupes, rôles) ; le lendemain, on repart d'une nouvelle leçon. EPSLC.liveBar(classe) : bandeau compact à poser en tête
+     de l'écran de suivi d'une appli (boutons [data-eps-lstop] / [data-eps-lres], gérés ici pour toutes les applis) ; événement « eps-live ». */
+  function hhmm(t) { return new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
+  function stoppedAt(v) { if (!v || v.on || !v.stopAt) return 0; var a = new Date(v.stopAt), b = new Date(); return a.toDateString() === b.toDateString() ? v.stopAt : 0; }
+  function liveEvt(cls) { try { window.dispatchEvent(new CustomEvent("eps-live", { detail: { cls: cls } })); } catch (e) {} }
+  function resumeLive(cls) { var v = live(cls); if (!stoppedAt(v)) return false; v.on = 1; delete v.stopAt; put(KV, v, true); try { drawLive(); } catch (e) {} liveEvt(cls); try { var r = document.getElementById("lc-recap"); if (r) r.remove(); } catch (e) {} return true; }
+  function liveBar(cls) { var v = live(cls); if (!cls || !v) return "";
+    var B = "min-height:36px;padding:0 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;";
+    if (v.on) return '<div class="eps-lbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:6px 6px 6px 12px;background:#E9F6EE;border:1.5px solid #1E8449;border-radius:4px;font:700 14px system-ui,sans-serif;color:#14171C"><span style="flex:1;min-width:0">● Leçon en cours · ' + esc(cls) + " · depuis " + hhmm(v.st) + '</span><button type="button" data-eps-lstop="' + esc(cls) + '" style="' + B + 'border:1.5px solid #C0392B;background:#fff;color:#C0392B">⏹ Arrêter la leçon</button></div>';
+    if (stoppedAt(v)) return '<div class="eps-lbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:6px 6px 6px 12px;background:#F4F2EC;border:1.5px solid #B9B2A3;border-radius:4px;font:700 14px system-ui,sans-serif;color:#14171C"><span style="flex:1;min-width:0">⏹ Leçon arrêtée à ' + hhmm(v.stopAt) + " · " + esc(cls) + '</span><button type="button" data-eps-lres="' + esc(cls) + '" style="' + B + 'border:1.5px solid #1E8449;background:#fff;color:#1E8449">↩ Reprendre la leçon</button></div>';
+    return ""; }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-eps-lstop],[data-eps-lres]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+    var c = b.getAttribute("data-eps-lstop"); if (c != null) { if (!confirm("Arrêter la leçon pour " + c + " ?\nLes tablettes élèves quittent la leçon. Tu pourras la reprendre aujourd'hui si c'est une erreur.")) return; window.EPSLC.ctl.stop(c); return; }
+    c = b.getAttribute("data-eps-lres"); if (c != null && resumeLive(c)) { try { if (window.epsToast) epsToast("↩ Leçon reprise pour " + c); } catch (er) {} } }, true);
+  /* classe d'une leçon lancée : seule cette classe est proposée (30/11/2026, demande de l'enseignant : ne pas voir les autres classes) ;
+     « ⇄ » rouvre la liste complète pour changer de classe */
+  var CLS_ALL = 0;
+  function clsPick(C, cls, on) { var L = all(KV).filter(function (v) { return v.on && v.cls; }).map(function (v) { return v.cls; });
+    if (!CLS_ALL && (on || L.length) && (on || L.some(function (c) { return same(c, cls); }))) { L = C.filter(function (c) { return same(c, cls) || L.some(function (x) { return same(x, c); }); }); if (!L.length) L = [cls]; }
+    else L = C;
+    if (L.length === 1) return '<b class="lc-tag" style="font-size:15px">' + esc(L[0]) + "</b>" + (L !== C && C.length > 1 ? '<button type="button" class="lc-b s" data-clsall title="Changer de classe" style="min-height:36px">⇄</button>' : "");
+    return '<select class="lc-sel" data-cls>' + L.map(function (c) { return "<option" + (same(c, cls) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" + (L !== C ? '<button type="button" class="lc-b s" data-clsall title="Voir toutes les classes" style="min-height:36px">⇄</button>' : ""); }
   function sendMsg(cls, txt) { liveSet(cls, function (v) { v.msgs = (v.msgs || []).filter(function (x) { return x.at > Date.now() - 15 * 6e4; }).concat([{ id: uid(), at: Date.now(), t: txt }]); }); }
   function rang(cls) { return all(KR).filter(function (r) { return same(r.cls, cls); })[0] || null; }
   function makeGroups(cls, n) { var R = roster(cls).slice(); for (var i = R.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = R[i]; R[i] = R[j]; R[j] = t; } var G = []; for (var k = 0; k < n; k++) G.push([]); R.forEach(function (x, i) { G[i % n].push(x); }); var r = rang(cls) || { id: nn(cls) || uid(), cls: cls, h: [] }; r.g = G; put(KR, r); }
@@ -2290,10 +2314,10 @@
     var cls = LIVECLS, v = live(cls), on = v && v.on, L = lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, cls); }), lec = on && lecOf(v);
     var h = (LIVEMIN ? '<div class="lc-row" style="margin-bottom:10px"><button type="button" class="lc-b p" data-minback>← Suivi</button><h2 style="margin:0">Appel, matériel, groupes, rôles, rangement · ' + esc(cls) + "</h2></div>" + (on ? "" : '<p class="lc-mut">Démarre la leçon dans Suivi pour le matériel, les groupes du jour, les rôles et le rangement.</p>')
       : '<h2>📡 Leçon en cours</h2><p class="lc-mut">Cette tablette pilote les tablettes élèves de la classe : messages en grand avec un son, minuteur, étape en cours, rangement.</p>') +
-      '<div class="lc-row" data-dup><b>Classe</b><select class="lc-sel" data-cls>' + C.map(function (c) { return "<option" + (same(c, cls) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" + (on ? '<span class="lc-tag ok">● en cours depuis ' + Math.max(1, Math.round((Date.now() - v.st) / 6e4)) + " min</span>" : "") + "</div>";
+      '<div class="lc-row" data-dup><b>Classe</b>' + clsPick(C, cls, on) + (on ? '<span class="lc-tag ok">● en cours depuis ' + Math.max(1, Math.round((Date.now() - v.st) / 6e4)) + " min</span>" : "") + "</div>";
     h += appelBox(cls, on);
     try { if (window.EPSD && EPSD.note) { var np = EPSD.note.get(cls); h += '<div class="lc-box"><h3 style="margin-top:4px">📝 Note pour la prochaine fois' + (np && np.t ? " · 1" : "") + '</h3><textarea data-np rows="2" maxlength="400" aria-label="Note pour la prochaine fois" placeholder="Ex. : reprendre le service, rappeler les tenues… Elle réapparaît sur l\'accueil au prochain cours de la classe." style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;border:2px solid #E6E1D6;border-radius:6px;background:' + (np && np.t ? "#FFF8D6" : "#fff") + '">' + esc(np ? np.t : "") + "</textarea>" + (np && np.t && np.d ? '<p class="lc-mut" style="margin:4px 0 0">Notée le ' + esc(fr(np.d)) + ".</p>" : "") + "</div>"; } } catch (e) {}
-    if (!on) h += '<div class="lc-box" data-dup><div class="lc-row"><b>Leçon</b><select class="lc-sel" data-lec><option value="">— sans fiche de leçon —</option>' + L.map(function (l) { return '<option value="' + l.id + '">' + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</option>"; }).join("") + '</select><button type="button" class="lc-b p" data-start>▶ Démarrer la leçon</button></div><div data-matpre></div><div data-qk></div><p class="lc-mut">La fiche choisie s\'ouvre sur les tablettes élèves de la classe (seulement les leçons validées). Sans fiche : tu peux donner un titre, un but et quelques situations, juste pour aujourd\'hui.</p></div>';
+    if (!on) h += '<div class="lc-box" data-dup><div class="lc-row"><b>Leçon</b><select class="lc-sel" data-lec><option value="">— sans fiche de leçon —</option>' + L.map(function (l) { return '<option value="' + l.id + '">' + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</option>"; }).join("") + '</select><button type="button" class="lc-b p" data-start>▶ Démarrer la leçon</button>' + (stoppedAt(v) ? '<button type="button" class="lc-b" data-eps-lres="' + esc(cls) + '">↩ Reprendre la leçon arrêtée à ' + hhmm(v.stopAt) + "</button>" : "") + '</div><div data-matpre></div><div data-qk></div><p class="lc-mut">La fiche choisie s\'ouvre sur les tablettes élèves de la classe (seulement les leçons validées). Sans fiche : tu peux donner un titre, un but et quelques situations, juste pour aujourd\'hui.</p></div>';
     else {
       var parts = [["", "—"], ["ech", "🔥 Échauffement"]].concat(((lec && lec.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]);
       h += '<div class="lc-box" data-dup><b>' + (lec ? esc(titreL(lec)) : "Sans fiche de leçon") + '</b><div class="lc-row">' + parts.map(function (p) { return '<button type="button" class="lc-b s' + (v.part === p[0] ? " p" : "") + '" data-part="' + p[0] + '">' + p[1] + "</button>"; }).join("") + '</div><p class="lc-mut">Étape mise en avant sur les tablettes élèves.</p></div>' +
@@ -2323,7 +2347,8 @@
     var el = shell(h); foldBoxes(el); OV.classList.toggle("lc-min", !!LIVEMIN);
     var npf = el.querySelector("[data-np]"); if (npf) { var npT = 0, npS = function () { clearTimeout(npT); try { EPSD.note.set(cls, npf.value.trim()); } catch (e) {} }; npf.oninput = function () { clearTimeout(npT); npT = setTimeout(npS, 800); }; npf.onchange = npS; }
     if (LIVEMIN) { [].forEach.call(el.querySelectorAll("[data-dup]"), function (n) { n.style.display = "none"; }); var mb = el.querySelector("[data-minback]"); if (mb) mb.onclick = function () { close(); try { if (window.epsCtlOwn) window.epsCtlOwn.open(cls); } catch (e) {} }; }
-    el.querySelector("[data-cls]").onchange = function () { LIVECLS = this.value; drawLive(); };
+    var lcs = el.querySelector("[data-cls]"); if (lcs) lcs.onchange = function () { LIVECLS = this.value; CLS_ALL = 0; drawLive(); };
+    var lca = el.querySelector("[data-clsall]"); if (lca) lca.onclick = function () { CLS_ALL = 1; drawLive(); };
     bindAppel(el, cls, drawLive);
     var ls = el.querySelector("[data-lec]"), mp = el.querySelector("[data-matpre]"); if (ls && mp) { var pg = lecons().filter(function (l) { return l.statut !== "brouillon" && (l.prog || []).some(function (p) { return same(p.c, cls) && Math.abs(p.at - Date.now()) < 3 * 3600e3; }); })[0]; if (pg) ls.value = pg.id;
       var upm = function () { var l = ls.value && get(KL, ls.value); mp.innerHTML = matBox(cls, l, nGroupes(l)); }; ls.onchange = upm; upm(); }
@@ -2377,7 +2402,7 @@
     el.querySelectorAll("[data-rg]").forEach(function (b) { b.onclick = function () { var R = rang(cls), i = +b.dataset.rg; R.h = (R.h || []).concat([{ at: Date.now(), g: i, app: NOM }]); put(KR, R);
       var NP = R.g[i].filter(function (n) { return !isAbs(cls, n); }); liveSet(cls, function (x) { x.rang = { g: i, noms: NP }; x.msgs = (x.msgs || []).concat([{ id: uid(), at: Date.now(), t: "🧹 Rangement : groupe " + (i + 1) + "\n" + NP.join(", ") }]); }); }; });
     var vu = el.querySelector("[data-vue]"); if (vu) vu.onclick = function () { close(); EPST.openVue(); };
-    el.querySelector("[data-stop]").onclick = function () { if (!confirm("Terminer la leçon pour " + cls + " ?")) return; var v0 = live(cls); liveSet(cls, function (x) { x.on = 0; x.tim = null; }); recapOpen(cls, v0); };
+    el.querySelector("[data-stop]").onclick = function () { if (!confirm("Terminer la leçon pour " + cls + " ?")) return; var v0 = live(cls); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); recapOpen(cls, v0); };
   }
 
   /* 🧪 leçon simulée : classe fictive (créée au besoin), fiche de démonstration de l'appli lancée tout de suite, pilotage ouvert */
@@ -2941,16 +2966,19 @@
        un seul onglet, sans aller-retour). state(classe) → {on, since, titre, part, tim, parts[[id, libellé]], fiches[{id, t}], msgs[]} ;
        start / stop / part / timer / timerStop / msg : les mêmes effets que les boutons de 📡 Leçon en cours (mêmes données, rien en double). */
     ctl: { state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on ? lecOf(v) : null;
-        return { on: on, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
+        return { on: on, stopped: stoppedAt(v) ? v.stopAt : 0, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
           parts: [["ech", "🔥 Échauffement"]].concat(((l && l.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]),
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
-      start: function (cls, lec) { startLive(cls, lec || ""); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; }); },
+      start: function (cls, lec) { startLive(cls, lec || ""); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); liveEvt(cls); },
+      /* ↩ reprendre une leçon arrêtée par erreur (30/11/2026) : le jour même, tout est gardé (fiche, étape, groupes, rôles, messages) */
+      resume: function (cls) { resumeLive(cls); }, stopped: function (cls) { var v = live(cls); return stoppedAt(v) ? v.stopAt : 0; },
       part: function (cls, p) { liveSet(cls, function (x) { x.part = x.part === p ? "" : p; }); },
       /* ⏸ « Regardez-moi » (eps-home.js lookSet) : arrête / relance tous les minuteurs de leçon lancés de cette appli ; à la reprise, le temps de pause est rendu */
       recap: function (cls) { recapOpen(cls, live(cls)); },
       pauseAll: function (on) { var now = Date.now(); all(KV).forEach(function (v) { if (!v.on || !v.tim) return; if (on && !v.tim.pz) { v.tim.pz = now; put(KV, v, true); } else if (!on && v.tim.pz) { var d = now - v.tim.pz; if (v.tim.st) v.tim.st += d; v.tim.end += d; delete v.tim.pz; put(KV, v, true); } }); try { drawLive(); } catch (e) {} },
       timer: function (cls, min, lab) { liveSet(cls, function (x) { x.tim = { end: Date.now() + (+min) * 6e4, lab: lab || "" }; }); }, timerStop: function (cls) { liveSet(cls, function (x) { x.tim = null; }); },
       msg: function (cls, t) { var v = live(cls); if (v && v.on) sendMsg(cls, t); else if (window.EPSD && EPSD.signal) EPSD.signal(t); } },
+    liveBar: function (cls) { return liveBar(cls); },
     controle: function (o) { if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") { try { window.epsCtlOwn.open((o && o.cls) || ""); return; } catch (e) {} } ctlOpen(o); },
     /* onglet 📜 CCF de l'espace enseignant (eps-shell.js) : choix de la classe (terminales en premier), puis 🏫 Ma classe → 📜 CCF */
     ccfPanel: function (el) { css(); var C = classes(), T = C.filter(isTerm), O = C.filter(function (c) { return !isTerm(c); });
