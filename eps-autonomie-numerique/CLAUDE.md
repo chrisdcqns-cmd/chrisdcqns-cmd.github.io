@@ -437,6 +437,7 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - Règle : tout ce qui modifie la taille d'un élément affiché (attribut, style) doit être fait au moment où il est ajouté, jamais dans une boucle différée.
 - Import CSV (commun eps-home, Escalade, Volley, Badminton) : guillemets des cellules retirés (« "Louis";"BENARD" »).
 - ✅ « On a fini » (eps-home `finiDraw`) : affiché seulement si un groupe est choisi sur la tablette (`callWho()` : eq ou noms) ou si la tablette est attribuée à un groupe dans 📡 Leçon en cours (`EPSLC.tabGroup(cls)`, = `myGi`). Un message déjà envoyé reste visible pour pouvoir l'annuler.
+<<<<<<< Updated upstream
 
 ## 30/11/2026 (3) · arrêter / reprendre la leçon, classe de la leçon seule, « ↩ Annuler » discret, boutons fixes dans les onglets
 - **⏹ Arrêter · ↩ Reprendre la leçon** (eps-lecons.js) : `EPSLC.ctl.stop` et « ⏹ Terminer » de 📡 Leçon en cours gardent `v.stopAt` ; `EPSLC.ctl.resume(classe)` / `resumeLive` relance **le jour même** la leçon telle quelle (fiche, étape, groupes, rôles ; `st` inchangé) ; `ctl.state().stopped`. `EPSLC.liveBar(classe)` = bandeau compact « ● Leçon en cours · depuis hh:mm · ⏹ Arrêter la leçon » ou « ⏹ Leçon arrêtée à hh:mm · ↩ Reprendre la leçon » (`[data-eps-lstop]` / `[data-eps-lres]`, écouteur commun, confirmation avant l'arrêt), événement `eps-live` pour redessiner. Posé dans le 🧭 pilotage commun et en tête des écrans de suivi : Escalade (tablette de contrôle + carte « Aujourd'hui » de Leçons et classes), Volley, Badminton, Basket, Step, Acrosport ; Relais : « ↩ Reprendre » à côté de « ▶ Démarrer ». Toute nouvelle appli à écran de suivi pose `EPSLC.liveBar(classe)` en tête. Test : `outils/tests/t_arret_lecon.py`.
@@ -444,3 +445,6 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - Pilotage commun : le cache du contenu est `ov._hh` (il écrasait l'écouteur `ov._h` : la 2e ouverture plantait).
 - **« ↩ Annuler » discret** (eps-home.js) : plus de « ✓ Enregistré », petit bouton 30 px, 6 s ; paramètre commun `undo_bar` (section « Tablettes », 0 = jamais ; Ctrl+Z reste).
 - **🔄 🎙 ✋ ✅ à place fixe** (remarque de l'enseignant : en défilant, 🎙 passait dans les onglets puis revenait dans la barre, avec un rechargement) : `navHost()` / `window.epsNavHost` — dès que la barre d'onglets enseignant `html.epst-on .epst-nav` est affichée (collée en haut, toujours visible), ces boutons y restent en permanence (`placeUpd`, `callDraw`, `slot()` d'eps-obs.js) ; sans onglets (mode élève), règle d'avant.
+=======
+- Tableaux (eps-home `tables()` : tri ↕, poignées de largeur, défilement horizontal) : préparés dès leur ajout dans le MutationObserver (avant l'affichage), plus 0,3 s après. Avant, chaque redessin (carnet, conseil de classe, sommaire…, à chaque synchro) montrait le tableau sans flèches puis avec : colonnes qui changent de largeur, noms qui passent d'une à deux lignes.
+>>>>>>> Stashed changes

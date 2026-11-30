@@ -2690,7 +2690,12 @@
     function scan(root) { var L = root.querySelectorAll ? root.querySelectorAll("table") : []; Array.prototype.forEach.call(L, function (t) { try { prep(t); } catch (e) {} }); if (root.tagName === "TABLE") try { prep(root); } catch (e) {} }
     var pend = [], tm = 0;
     function go() { if (!document.body) return; scan(document.body); hsAll();
-      try { new MutationObserver(function (M) { M.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && !n.classList.contains("eps-hs")) pend.push(n); }); }); if (pend.length && !tm) tm = setTimeout(function () { tm = 0; var L = pend; pend = []; L.forEach(function (n) { if (n.isConnected) scan(n); }); hsAll(); }, 300); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+      /* 30/11/2026 (« les colonnes bougent en largeur », « le nom passe sur une ligne puis revient sur deux ») : flèches ↕ et poignées ajoutées
+         0,3 s après chaque redessin → largeurs recalculées sous les yeux. Les tableaux ajoutés sont maintenant préparés tout de suite (avant l'affichage). */
+      try { new MutationObserver(function (M) { var T = []; M.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1 || n.classList.contains("eps-hs")) return;
+          if (n.tagName === "TABLE" || (n.querySelector && n.querySelector("table"))) T.push(n); }); });
+        T.forEach(function (n) { if (n.isConnected) { scan(n); try { (n.tagName === "TABLE" ? [n] : Array.prototype.slice.call(n.querySelectorAll("table"))).forEach(function (t) { if (t.offsetParent) hs(t); }); } catch (e) {} } });
+        if (T.length && !tm) tm = setTimeout(function () { tm = 0; hsAll(); }, 300); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
       addEventListener("resize", function () { clearTimeout(go._r); go._r = setTimeout(hsAll, 200); }); setInterval(function () { if (!document.hidden) hsAll(); }, 2500); }
     if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
     window.EPSTBL = { scan: scan, hs: hsAll };
