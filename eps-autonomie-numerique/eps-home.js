@@ -221,6 +221,15 @@
         }
         if (recs.length) await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, sync: { dev: "dispenses", recs: recs } }) });
         await new Promise(function (r) { setTimeout(r, 1200); });
+        /* 30/11/2026 (« partage : 6 à envoyer » qui ne passait jamais au vert) : l'attente n'était levée qu'en revoyant l'élément au relevé ;
+           un envoi refusé par le script (version plus récente déjà là) restait « à envoyer » pour toujours. Comme pour les listes : réception
+           confirmée par le script, sinon abandon après ESSAIS_MAX tours (la donnée reste sur la tablette). */
+        var dw = {}, dcf = null; recs.forEach(function (r0) { dw[r0.k] = r0.u; });
+        try { dcf = recs.length ? await confirmes(cfg, dw) : {}; } catch (e) { dcf = null; }
+        D.essais = D.essais || {};
+        ks.forEach(function (id) { if (!D.pend[id]) return; if (dcf === "ancien" || (dcf && dcf["disp|" + id])) { delete D.pend[id]; delete D.essais[id]; return; }
+          D.essais[id] = (D.essais[id] || 0) + 1; if (D.essais[id] >= ESSAIS_MAX) { delete D.pend[id]; delete D.essais[id]; } });
+        sv(D);
       }
       var LL = lld(), lk = Object.keys(LL.pend);
       if (lk.length) {
@@ -2018,6 +2027,20 @@
      Appui long (1 s) = rechargement forcé de l'appli même sans nouvelle version (dépannage). Partage non réglé : dit dans le message, réglage
      dans ⚙ Réglages (bouton « Régler » du message). */
   var MAJ_BUSY = false;
+  /* ⏳ détail de ce qui attend d'être envoyé (30/11/2026) : affiché par 🔄 quand il reste des envois après la synchro */
+  var STLBL = { "eps.ref.v1": "Carnet de notes et compétences", "eps.avis.v1": "Avis et appréciations", "eps.param.v1": "Paramètres des applis", "eps.niv.v1": "Niveaux des élèves", "eps.grphist.v1": "Groupes", "eps.obs.v1": "Fiches d'observation", "eps.console.v1": "Console", "eps.ccfcfg.v1": "Réglages CCF" };
+  function pendDetail() { var L = [], a = Object.keys(D.pend || {}).length, b = Object.keys(lld().pend || {}).length; if (a) L.push(["Dispenses et réglages communs", a]); if (b) L.push(["Listes d'élèves", b]);
+    STORES.concat(autoStores(false)).forEach(function (st, i, A) { if (A.findIndex(function (x) { return x.key === st.key; }) !== i) return; var n = Object.keys(stLd(st.key).pend || {}).length; if (!n) return;
+      var m = /^eps\.(leceval|evmod|lecons?|eval)\.([a-z-]+)/.exec(st.key); L.push([STLBL[st.key] || (m ? ({ leceval: "Évaluations de leçon", evmod: "Modalités", lecon: "Leçons", lecons: "Leçons", eval: "Évaluations" }[m[1]] || m[1]) + " · " + m[2] : st.key), n]); });
+    try { if (typeof window.epsSyncState === "function") { var A2 = window.epsSyncState() || {}; if (A2.on && A2.pend) L.push(["Appli ouverte (sa propre file)", A2.pend]); } } catch (e) {}
+    return L; }
+  function pendClear() { D.pend = {}; D.essais = {}; sv(D); var LL = lld(); LL.pend = {}; LL.essais = {}; lsv(LL); STORES.concat(autoStores(false)).forEach(function (st) { try { var V = stLd(st.key); if (Object.keys(V.pend || {}).length) { V.pend = {}; V.essais = {}; jsetS(st.key, V); } } catch (e) {} }); }
+  function pendShow() { var L = pendDetail(); if (!L.length) return false;
+    var o = overlay('<h3>⏳ En attente d\'envoi</h3><p class="m">La synchro est passée, mais ces données ne sont pas encore confirmées par le script commun. Elles restent enregistrées sur cette tablette.</p><ul style="margin:6px 0 10px;padding-left:20px">' + L.map(function (x) { return "<li><b>" + esc(x[0]) + "</b> : " + x[1] + "</li>"; }).join("") + '</ul><p class="m" style="font-size:.9em;color:#666">« Ne plus attendre » lève l\'attente : rien n\'est effacé sur cette tablette, mais ces modifications ne partiront plus vers les autres appareils (sauf si tu les refais).</p><div class="epsd-act"><button data-x>Fermer</button><button data-c>Ne plus attendre</button><button class="p" data-r>↻ Renvoyer</button></div>');
+    o.querySelector("[data-x]").onclick = function () { o.remove(); };
+    o.querySelector("[data-r]").onclick = function () { o.remove(); syncMenu(); };
+    o.querySelector("[data-c]").onclick = function () { if (!confirm("Lever l'attente ? Les données restent sur cette tablette, sans partir vers les autres.")) return; pendClear(); o.remove(); try { syncBadge(); } catch (e) {} toastHub("✓ Plus rien en attente"); };
+    return true; }
   async function syncMenu() { if (MAJ_BUSY) return; MAJ_BUSY = true; var ub = document.getElementById("eps-upd"); if (ub) ub.style.opacity = ".6";
     var wait = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r("délai"); }, ms); })]); };
     var tip = document.createElement("div"); tip.textContent = "🔄 Mise à jour…"; tip.setAttribute("role", "status");
@@ -2032,7 +2055,7 @@
       if (navigator.onLine !== false && UPD.net && (!mine || mine < UPD.net)) { tip.remove(); MAJ_BUSY = false; if (ub && ub.epsForce) return ub.epsForce(); }
       var app = navigator.onLine === false ? "hors ligne" : UPD.net ? "appli à jour" : "version non vérifiée";
       var msg = window.EPS_SIM ? "🧪 Simulation : partage coupé · " + app : !cfg ? "✓ " + app.charAt(0).toUpperCase() + app.slice(1) + " · partage entre tablettes non réglé" : dOk ? "✓ Tout est à jour (données des tablettes et appli)" : "⚠ Données non échangées (connexion ?) · " + app;
-      fin(); toastHub(msg);
+      fin(); if (cfg && dOk && nPend() && pendShow()) return; toastHub(msg);
       if (!cfg && !window.EPS_SIM && isTeacher()) { var o = overlay('<p class="m" style="margin:0 0 10px">Le partage entre tablettes n\'est pas réglé : chaque tablette garde ses données.</p><div class="epsd-act"><button data-x>Plus tard</button><button class="p" data-c>⚙ Régler le partage</button></div>'); var bc = o.querySelector("[data-c]"); if (bc) bc.onclick = function () { o.remove(); try { shareSettings(); } catch (e) {} }; }
     } catch (e) { fin(); toastHub("⚠ Mise à jour impossible pour l'instant."); } }
   /* 🔄 toujours dans un bandeau : emplacement réservé visible ([data-eps-upd-slot] : écran « Choisis ta classe », pages sans barre commune,
