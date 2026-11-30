@@ -45,6 +45,7 @@ async def main():
         r=await p.evaluate("(()=>{const x=allStudents().find(y=>y.me.prenom=='Hugo');return x.runs.map(r=>r&&r.fin?(r.ress&&r.ress.papier?'papier':'num')+':'+Math.round((r.fin-r.debut)/1000):null)})()")
         ok(r==["num:1080","papier:1200"],"Hugo : un parcours numérique + un parcours papier (%s)"%r)
         ok("Tous ses parcours sont saisis" in await p.evaluate("document.querySelector('#peOkM').innerText"),"la fenêtre reste ouverte et l'annonce")
+        ok("vient d'être enregistré" in await p.evaluate("document.querySelector('#peR').innerText") and "déjà un résultat" not in await p.evaluate("document.querySelector('#peR').innerText"),"parcours tout juste saisi : pas d'avertissement « déjà un résultat »")
         # tout papier, avec jour et heures
         await p.click("#peO"); await p.wait_for_timeout(300); await pick(p,"Inès")
         ok(await p.evaluate("document.querySelector('#peK').value")=="0","Inès : premier parcours proposé")

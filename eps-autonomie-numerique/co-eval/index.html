@@ -2018,7 +2018,7 @@ function rempList(after) { const d = modal(""), box = d.firstElementChild;
         L2.splice(+b.dataset.rr, 1); LS.set("remp", L2); if (cur && cur.fin) rempKeep(o.who, o.k, cur, "remis"); flash("↩ Résultat remis"); draw(); after && after(); } catch (e) { flash("⚠ " + e.message); b.disabled = false; } }); };
   draw(); }
 function paperEntry(after) {
-  let who = null, mate = null, saved = 0;
+  let who = null, mate = null, saved = 0, justK = -1; /* parcours que l'on vient d'enregistrer : pas d'avertissement « déjà un résultat » pour lui (30/11/2026) */
   const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">✍ Parcours papier</h2><button class="btn sm gh" id="peRp">🗂 Remplacés${LS.get("remp", []).length ? " (" + LS.get("remp", []).length + ")" : ""}</button><button class="btn sm gh" id="peX">✕ Fermer</button></div><div id="peW"></div><div id="peF" style="display:none">
    <div class="row" style="margin:6px 0"><span class="grow" id="peN"></span><button class="btn sm gh" id="peO">👤 Autre élève</button></div>
    <div class="row small" id="peS" style="gap:4px"></div>
@@ -2036,7 +2036,8 @@ function paperEntry(after) {
   const state = () => { const x = mine(); return C.parcours.map((p, k) => { const r = x && x.runs[k]; return r && r.fin ? { r, pap: !!(r.ress && r.ress.papier) } : null; }); };
   const status = () => { const S = state();
     $("#peS", m).innerHTML = C.parcours.map((p, k) => `<span class="chip ${S[k] ? "ok" : ""}">${esc(p.nom)} : ${S[k] ? (S[k].pap ? "✍ papier" : "📱 numérique") + " · " + fmt(S[k].r.fin - S[k].r.debut) : "—"}</span>`).join("");
-    const k = +$("#peK", m).value; $("#peR", m).textContent = S[k] ? `⚠ ${C.parcours[k].nom} a déjà un résultat ${S[k].pap ? "papier" : "numérique"} : tu pourras comparer avant de le remplacer (l'ancien est gardé).` : ""; };
+    const k = +$("#peK", m).value, e = $("#peR", m); e.style.color = S[k] && justK === k ? "var(--gr)" : "var(--or)";
+    e.textContent = !S[k] ? "" : justK === k ? `✓ ${C.parcours[k].nom} vient d'être enregistré. Pour le corriger, saisis-le de nouveau : tu pourras comparer.` : `⚠ ${C.parcours[k].nom} a déjà un résultat ${S[k].pap ? "papier" : "numérique"} : tu pourras comparer avant de le remplacer (l'ancien est gardé).`; };
   const defDay = () => { const o = state().find(Boolean); return dKey(o ? o.r.debut : VIEW ? Math.min(now(), (VIEW.from || now())) : now()); };
   const drawMate = () => { const k = +$("#peK", m).value, cl = (C.parcours[k].cartes || []).map(i => [i, (C.cartes || [])[i]]).filter(c => c[1]);
     $("#peCt", m).innerHTML = cl.length > 1 ? `<label class="l">Carte du parcours</label><select class="inp" id="peCa">${cl.map(([i, c]) => `<option value="${i}">${esc(c.nom)}</option>`).join("")}</select>` : "";
@@ -2047,7 +2048,7 @@ function paperEntry(after) {
     picker($("#peW", m), { q1: "Enseignant de l'élève ?", q3: "Touche l'élève" }, e => { who = { prenom: e.prenom, nom: e.nom, classe: e.classe, prof: e.prof, id: studentId(e) }; $("#peW", m).style.display = "none"; $("#peF", m).style.display = ""; $("#peN", m).innerHTML = `👤 <b>${esc(studentName(who))}</b> · ${esc(who.classe)} · ${esc(who.prof)}`; $("#peOkM", m).textContent = ""; $("#peD", m).value = defDay(); next(); }); };
   pick();
   $("#peRp", m).onclick = () => rempList(() => { status(); after && after(); });
-  $("#peK", m).onchange = drawMate; $("#peO", m).onclick = pick; $("#peX", m).onclick = () => { m.close(); if (saved) after && after(); };
+  $("#peK", m).onchange = () => { justK = -1; drawMate(); }; $("#peO", m).onclick = () => { justK = -1; pick(); }; $("#peX", m).onclick = () => { m.close(); if (saved) after && after(); };
   $("#peOk", m).onclick = async () => {
     const k = +$("#peK", m).value, err = t => { $("#peE", m).textContent = t; $("#peOkM", m).textContent = ""; }, ca = $("#peCa", m) ? +$("#peCa", m).value : (C.parcours[k].cartes || []).length === 1 ? C.parcours[k].cartes[0] : null;
     const plan = $("#peB", m).value.split(/[^\d]+/).filter(Boolean).map(Number), codes = $("#peC", m).value.toUpperCase().split(/[\s,;]+/).filter(Boolean);
@@ -2065,7 +2066,7 @@ function paperEntry(after) {
     r.saisies.forEach((s0, i) => s0.t = debut + Math.round(T * 1000 * (i + 1) / (plan.length + 1))); delete r.idx;
     const old = state()[k]; if (old && old.r) { if (!(await runCmp(old.r, r, C.parcours[k].nom + " · " + studentName(who)))) { $("#peOkM", m).textContent = "Ancien résultat gardé : rien n'a été changé."; return; } }
     const run = packRun(r); $("#peOk", m).disabled = true;
-    try { await api("coeResult", { eleve: who.id, nom: who.prenom + " " + who.nom, classe: who.classe || "", prof: who.prof, k, data: { me: who, run } }); await pullResults(); saved++; if (old && old.r) rempKeep(who, k, old.r, "papier");
+    try { await api("coeResult", { eleve: who.id, nom: who.prenom + " " + who.nom, classe: who.classe || "", prof: who.prof, k, data: { me: who, run } }); await pullResults(); saved++; if (old && old.r) rempKeep(who, k, old.r, "papier"); justK = k;
       $("#peE", m).textContent = ""; flash("✓ Résultat papier enregistré"); next(); const S = state();
       $("#peOkM", m).textContent = `✓ ${C.parcours[k].nom} enregistré.` + (S.every(Boolean) ? " Tous ses parcours sont saisis." : " Parcours suivant ?"); after && after(); }
     catch (e) { err(e.message); } finally { $("#peOk", m).disabled = false; }
