@@ -735,7 +735,7 @@ function renderClassSel(){
   s.innerHTML=S.classes.map((c,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(c.nom)} (${c.eleves.length})</option>`).join('');
 }
 document.getElementById('classSel').onchange=e=>{S.cur=+e.target.value;save();refresh()};
-function refresh(){try{window.EPSD&&EPSD.refresh&&EPSD.refresh()}catch(e){}renderClassSel();const t=document.querySelector('#nav button.on').dataset.t;showTab(t)}
+function refresh(){try{window.EPSD&&EPSD.refresh&&EPSD.refresh()}catch(e){}renderClassSel();const t=document.querySelector('#nav button.on').dataset.t;SEQ_RF=true;try{showTab(t)}finally{SEQ_RF=false}}
 
 /* ================== ÉVALUER : LISTE ================== */
 let curEl=null;
@@ -951,7 +951,9 @@ let SEQT='fic',SEQEDIT=null;
    Relais et Escalade) : l'onglet ouvre les fiches (EPSLC, rangées sous le bandeau, séquences par classe « 👥 Séquence par classe »). Les pages
    propres au volley (Leçons détaillées, Échauffement, AFL, Idées) restent en segments. SEQT 'fic' = fiches ouvertes. */
 let SEQ_ON=false,SEQ_T=null;
-function seqFic(){clearTimeout(SEQ_T);if(tabNow()!=='seq'||SEQT!=='fic')return;if(window.EPSLC&&EPSLC.open){try{EPSLC.open('lec');SEQ_ON=true}catch(e){console.warn(e)}}else SEQ_T=setTimeout(seqFic,50)}
+let SEQ_RF=false;
+/* 30/11/2026 : les fiches ne se rouvrent plus d'elles-mêmes par-dessus la vue élève (cadre ?vue=eleve qui enregistre → événement storage → refresh()) ni à chaque rafraîchissement (la navigation dans les fiches est gardée) ; refermées par ✕, elles restent fermées jusqu'au prochain clic sur Séquence */
+function seqFic(){clearTimeout(SEQ_T);if(tabNow()!=='seq'||SEQT!=='fic')return;if(document.documentElement.classList.contains('epst-vue-on')||(window.EPST&&EPST.vueEleve))return;const ov=document.querySelector('body>.lc-ov');if(ov&&getComputedStyle(ov).display!=='none')return;if(SEQ_RF&&SEQ_ON)return;if(window.EPSLC&&EPSLC.open){try{EPSLC.open('lec');SEQ_ON=true}catch(e){console.warn(e)}}else SEQ_T=setTimeout(seqFic,50)}
 function seqFicClose(){clearTimeout(SEQ_T);if(!SEQ_ON)return;SEQ_ON=false;try{if(window.EPSLC&&EPSLC.close)EPSLC.close()}catch(e){}}
 /* routines avec ballon : relevé de la routine renforcée par l'élève (AFL2) ; anciens relevés P/M/S → P1/M/S */
 function routine(id){const m={P:'P1'};id=m[id]||id;return (S.seq.routines||[]).find(r=>r.id===id)}
@@ -2023,7 +2025,7 @@ async function unlock(){
 }
 function lockApp(){unlockedUntil=0;try{localStorage.setItem('eps.teach.until','0')}catch(e){}setLock()}
 setInterval(setLock,30000);
-window.epsAppHome=function(){if(coachOn()&&!isUnlocked()){if(window.EPSG&&EPSG.open)coachQuit();else{CO.tab='lecon';renderCoach()}}else{SEQT='fic';showTab('seq')}}; /* 30/11/2026 : ⌂ en mode enseignant → Séquence (fiches de leçon), plus Évaluer */
+window.epsAppHome=function(){if(coachOn()&&!isUnlocked()){if(window.EPSG&&EPSG.open)coachQuit();else{CO.tab='lecon';renderCoach()}}else if(window.EPSTV&&EPSTV.go){EPSTV.go('seq')}else{SEQT='fic';showTab('seq')}}; /* 30/11/2026 : depuis la vue élève, ⌂ ramène bien sur Séquence (le cadre élève se referme) */ /* 30/11/2026 : ⌂ en mode enseignant → Séquence (fiches de leçon), plus Évaluer */
 /* la pastille des dispensés ne compte que la classe affichée */
 window.epsCurrentClass=()=>{const c=C();return c?{nom:c.nom,eleves:c.eleves.map(e=>((e.prenom||'')+' '+e.nom).trim())}:null};
 
