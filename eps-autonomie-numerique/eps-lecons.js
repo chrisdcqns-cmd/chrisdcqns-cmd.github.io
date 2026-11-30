@@ -607,8 +607,11 @@
           return '<div style="' + (n && c[0] / n > ctlSeuil() ? "border-color:#C0392B" : "") + '"><b style="font-size:15px">' + esc(s.t) + "</b><span>✅ " + c[2] + " · 🟠 " + c[1] + " · ❌ " + c[0] + (n ? "" : " · aucun retour") + (n && c[0] / n > ctlSeuil() ? ' · <b style="color:#C0392B">à reprendre</b>' : "") + "</span></div>"; }).join("") + "</div>";
       if (v && v.grp && v.grp.g && v.grp.g.length) h += "<h3>🧩 Groupes du jour</h3>" + v.grp.g.map(function (g, i) { return '<div class="lc-row" style="margin:3px 0"><b style="min-width:86px">' + esc(gNom(v, i)) + "</b><span>" + g.map(function (n) { var e = EL.filter(function (x) { return x.n === n; })[0]; return esc(n) + (e ? " " + (e.st === "echec" ? "🆘" : e.ok ? "✅" : e.ko ? "❌" : e.ks.length ? "🟠" : "") : ""); }).join(", ") + "</span></div>"; }).join("");
       h += (tabs.length ? "<h3>📱 Tablettes actives</h3>" + tabs.map(function (t) { return '<div class="lc-mut">' + esc(t.nom || t.id || "tablette") + " · " + new Date(t.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + (t.mode ? " · " + esc(t.mode) : "") + "</div>"; }).join("") : "") + "</details>" +
-        '<p class="lc-mut" style="margin-top:10px">Actualisé à ' + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "</p>";
-      var sy = ov.querySelector(".lc-body"), top = sy ? sy.scrollTop : 0; ov.innerHTML = h + "</div></div>"; var sy2 = ov.querySelector(".lc-body"); if (sy2) sy2.scrollTop = top;
+        '<p class="lc-mut" style="margin-top:10px">Actualisé à <span data-ctlts></span></p>';
+      /* 30/11/2026 : la fenêtre était reconstruite toutes les 8 s même sans changement (écran qui clignote) : seule l'heure est mise à jour */
+      var hts = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), tsE = ov.querySelector("[data-ctlts]");
+      if (h === ov._h && tsE) { tsE.textContent = hts; return; } ov._h = h;
+      var sy = ov.querySelector(".lc-body"), top = sy ? sy.scrollTop : 0; ov.innerHTML = h + "</div></div>"; try { ov.querySelector("[data-ctlts]").textContent = hts; } catch (e) {} var sy2 = ov.querySelector(".lc-body"); if (sy2) sy2.scrollTop = top;
       ov.querySelector("[data-x]").onclick = close; ov.querySelector("[data-c]").onchange = function () { cls = this.value; CTL_F = "tous"; draw(); };
       ov.querySelector("[data-live]").onclick = function () { close(); LIVECLS = cls; open("live"); };
       ov.querySelector("[data-sig]").onclick = function () { try { EPSD.signal(); } catch (e) {} };

@@ -103,8 +103,14 @@
     /* ⚡ n'écrit que ce qui change (29/11/2026 : appelée toutes les 0,7 s, elle réécrivait la position à chaque fois) */
     function setHidden(h) { var b = stickyBar(), H = b ? b.offsetHeight : 0; barHidden = !!(h && b);
       var w = function (e, k, v) { if (e.style[k] !== v) e.style[k] = v; };
+      /* 30/11/2026 (tablette en portrait, « la page saute ») : barre cachée, ses boutons communs (🔄, 🎙, ✋) passent dans les onglets et elle
+         rapetissait (118 → 70 px) : la page remontait, la barre revenait, et ainsi de suite. Sa hauteur est figée tant qu'elle est cachée,
+         puis libérée 2,5 s après son retour (les boutons y sont revenus) ; et les boutons bougent tous ensemble (événement « eps-bar »). */
+      if (b) { clearTimeout(b._mhT); if (barHidden) { if (!b.style.minHeight) b.style.minHeight = H + "px"; }
+        else if (b.style.minHeight) b._mhT = setTimeout(function () { b.style.minHeight = ""; fitTop(); }, 2500); }
       if (b) { w(b, "transition", "top 0.2s ease"); w(b, "top", barHidden ? (-H - 8) + "px" : ""); }
-      w(nav, "transition", "top 0.2s ease"); w(nav, "top", (barHidden || !b) ? "0px" : H + "px"); }
+      w(nav, "transition", "top 0.2s ease"); w(nav, "top", (barHidden || !b) ? "0px" : H + "px");
+      clearTimeout(setHidden._e); setHidden._e = setTimeout(function () { try { dispatchEvent(new Event("eps-bar")); } catch (e) {} }, 230); }
     /* la barre de l'appli peut tenir sur 2 lignes (petits écrans, boutons ajoutés) : les onglets se collent toujours juste en dessous */
     function fitTop() { if (!nav.offsetParent) return; var b = stickyBar(), H = b ? b.offsetHeight : 0;
       if (barHidden) { if (b) { var hv = (-H - 8) + "px"; if (b.style.top !== hv) b.style.top = hv; } return; }

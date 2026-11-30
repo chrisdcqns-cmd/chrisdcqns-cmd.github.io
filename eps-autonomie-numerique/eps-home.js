@@ -2109,16 +2109,33 @@
     if (document.querySelector(".epsd-ov,.epsd-win:not([hidden]),.lc-ov,#eps-sig,#eps-look,#eps-plan")) return; autoBusy = true; forceUpd(); }); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 30 * 60000) { hidAt = 0; autoUpd("retour"); } else hidAt = 0; });
   setTimeout(verCheck, 2500); setInterval(function () { verCheck().then(function () { autoUpd("idle"); }); }, 5 * 60000); window.addEventListener("online", function () { setTimeout(verCheck, 2000); });
+  /* 30/11/2026 : on garde la couleur d'état (eps-upd-ok / -old / -pend) en changeant la place du 🔄 : avant, la classe était remise à zéro
+     toutes les 800 ms puis recolorée par updDot → le bouton clignotait */
+  function updCls(b, base) { var st = (b.className.match(/\beps-upd-(ok|old|pend)\b/g) || []).join(" "), c = base + (st ? " " + st : ""); if (b.className !== c) b.className = c; }
+  addEventListener("eps-bar", function () { try { placeUpd(); } catch (e) {} barNow(); });
+  /* 30/11/2026 (tablette en portrait, « la page saute ») : quand la barre de l'appli sort de l'écran, 🔄 🎙 ✋ passent dans les onglets ;
+     une barre qui défile avec la page (Escalade…) rapetissait alors de 48 px et tout le contenu remontait, puis redescendait au retour.
+     Sa hauteur est figée tant que ces boutons sont ailleurs, libérée quand ils sont revenus (même hauteur : rien ne bouge). */
+  var HDL = null;
+  try { var hdc = document.createElement("style"); hdc.textContent = ".epst-nav>#eps-upd,.epst-nav>#eps-callb,.epst-nav>#eob-btn,.epst-nav>#eps-finib{height:36px!important;min-height:0!important;max-height:36px!important;padding-top:0!important;padding-bottom:0!important;align-self:center!important}"; document.head.appendChild(hdc); } catch (e) {}
+  function hdLock() { var sl = epsSlot(), hd = sl ? (sl.closest("header") || sl.parentElement) : HDL && HDL.isConnected ? HDL : null;
+    if (!hd || hd === document.body || hd === document.documentElement) return; if (hd !== HDL) { if (HDL && HDL.isConnected) HDL.style.minHeight = ""; HDL = hd; hd._w = 0; }
+    if (hd._w !== innerWidth) { hd._w = innerWidth; hd._mx = 0; hd.style.minHeight = ""; }
+    var nv = document.querySelector(".epst-nav"), out = nv && nv.querySelector("#eps-upd,#eob-btn,#eps-callb"), r = sl ? sl.getBoundingClientRect() : null, vis = r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    if (!out && vis) { if (hd.style.minHeight) hd.style.minHeight = ""; var cs = getComputedStyle(hd); hd._mx = cs.boxSizing === "border-box" ? hd.offsetHeight : Math.round(hd.getBoundingClientRect().height - [cs.paddingTop, cs.paddingBottom, cs.borderTopWidth, cs.borderBottomWidth].reduce(function (a, v) { return a + (parseFloat(v) || 0); }, 0)); }
+    else if (hd._mx && hd.style.minHeight !== hd._mx + "px") hd.style.minHeight = hd._mx + "px"; }
+  barReg(hdLock); setInterval(function () { try { hdLock(); } catch (e) {} }, 800);
+  addEventListener("scroll", function () { try { hdLock(); } catch (e) {} }, { passive: true, capture: true }); addEventListener("resize", function () { try { hdLock(); } catch (e) {} });
   function placeUpd() {
     var b = document.getElementById("eps-upd"); if (!b) return; if (window.EPS_VUE_ELEVE && window.top !== window) { b.style.display = "none"; return; }
     /* pages outils (console, emploi du temps, appel AS, CO Course, pose des balises…) : 🔄 seulement pour l'enseignant (code donné), jamais pour un élève (29/11/2026) */
     if (document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) { b.style.display = "none"; return; }
     var S = Array.prototype.filter.call(document.querySelectorAll("[data-eps-upd-slot]"), function (x) { return visibleFree(x); })[0], sl = S || (function () { var e = epsSlot(); return e && (visibleFree(e) || (b.parentNode === e && visibleFree(b))) ? e : null; })();
     if (!sl) { var nv = Array.prototype.filter.call(document.querySelectorAll(".epst-nav"), function (x) { return visibleFree(x); })[0]; /* barre de l'appli cachée en descendant : le 🔄 passe dans la barre des onglets, toujours visible */
-      if (nv) { if (b.parentNode !== nv) nv.appendChild(b); b.className = "epsb eps-upd-n"; b.style.display = "inline-flex"; return; }
+      if (nv) { if (b.parentNode !== nv) nv.appendChild(b); updCls(b, "epsb eps-upd-n"); b.style.display = "inline-flex"; return; }
       b.style.display = "none"; return; }
     if (b.parentNode !== sl) sl.appendChild(b);
-    var cls = S && S.getAttribute("data-eps-upd-slot") === "light" ? "epsb eps-upd-l" : "epsb"; if (b.className !== cls) b.className = cls; b.style.display = "inline-flex"; b.style.position = "relative"; if (!b.querySelector(".eps-dot") && UPD.at) updDot();
+    var cls = S && S.getAttribute("data-eps-upd-slot") === "light" ? "epsb eps-upd-l" : "epsb"; updCls(b, cls); b.style.display = "inline-flex"; b.style.position = "relative"; if (!b.querySelector(".eps-dot") && UPD.at) updDot();
   }
   /* emplacement(s) des boutons communs dans la barre du haut de l'appli : on utilise celui qui est visible
      (une appli peut en avoir plusieurs, par exemple un par écran) */

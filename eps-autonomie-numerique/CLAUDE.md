@@ -423,3 +423,10 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - `window.epsToast(t)` (eps-home.js) : message bref non bloquant (toastHub).
 - Escalade `startLe` en mode enseignant : on reste enseignant, live commun lancé pour la classe (`EPSLC.ctl.start`), onglet 📡 Suivi (`S.t='ctl'`) de cette classe, toast. La vue élève n'est plus ouverte depuis « Commencer la leçon ».
 - Escalade « Leçons et classes » : carte « Leçons préparées pour mes autres classes » (7 derniers jours et à venir, autres classes) → « Ouvrir » bascule sur la classe et édite la leçon. Une leçon passée jamais faite apparaît dans « Leçons précédentes » comme « Préparée, pas encore faite » → « Modifier / déplacer ».
+
+## 30/11/2026 · « la page saute » (tablette en portrait) et rafraîchissements
+- Barre de l'appli sortie de l'écran : 🔄 🎙 ✋ passent dans les onglets. Avant, la barre (qui défile avec la page, ex. Escalade) rapetissait de 48 px → tout le contenu remontait puis redescendait. `hdLock()` (eps-home.js) fige la hauteur de la barre tant que ces boutons sont ailleurs ; barre collante (eps-shell `setHidden`) : `minHeight` figée pendant qu'elle est cachée, libérée 2,5 s après son retour. Les boutons bougent ensemble (événement `eps-bar`, écouté par eps-home et eps-obs) ; dans les onglets ils font 36 px de haut (la barre des onglets ne grandit plus).
+- 🔄 : `placeUpd` remettait sa classe à zéro toutes les 800 ms (couleur perdue puis remise = clignotement) → `updCls(b, base)` garde `eps-upd-ok/old/pend`.
+- Escalade 📡 Suivi : plus de `render()` complet toutes les 4 s ; seul `#m` est remplacé, et seulement si `ctl()` a changé (`S._ctlH`), jamais pendant une saisie.
+- Pilotage de leçon (`ctlOpen`) : la fenêtre n'est reconstruite que si son contenu change ; sinon seule l'heure « Actualisé à » (`[data-ctlts]`) est mise à jour.
+- Ne jamais réécrire un bouton ou un bandeau à l'identique dans une boucle : comparer d'abord (texte, classe, contenu).

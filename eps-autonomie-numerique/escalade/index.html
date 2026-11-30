@@ -525,7 +525,7 @@ function render(){
  else if(S.t=='prep')m.innerHTML=`<div class="sub">${[['ech','Échauffement'],['enc',"S'encorder"],['ass','Assurage']].map(([k,n])=>`<button class="b ${S.s==k?'':'g'}" onclick="S.s='${k}';render()">${n}</button>`).join('')}</div>`+vBar()+content(S.s);
  else if(S.t=='gr')m.innerHTML=grimpe();
  else if(S.t=='sit')m.innerHTML=sitScr();
- else if(S.t=='ctl')m.innerHTML=ctl();
+ else if(S.t=='ctl')m.innerHTML=S._ctlH=ctl();
  else if(S.t=='cls')m.innerHTML=clsAdm();
  else if(S.t=='ped')m.innerHTML=pedScr();
  else if(S.t=='cot')m.innerHTML=cotation();
@@ -925,7 +925,8 @@ function ctl(){const sel=CF.sel||CF.sea?.cl||'',k=CL.find(c=>c.id==sel),nom=k?.n
    (by?blocks.map(([G,m])=>`<div class="cgrid gg">${m.map(card).join('')}</div>`).join('')+(rest.length?`<div class="cgrid gg">${rest.map(card).join('')}</div>`:'')
    :`<div class="cgrid">${names.map(card).join('')}</div>`)})():'<div class="card"><p class="mut">Aucun élève dans cette classe. Choisis une classe avec une liste.</p></div>'}
  `}${absent.length?`<div class="card cabs"><h3 style="margin:0 0 8px">Absents aujourd'hui (${absent.length})</h3><p class="mut" style="margin:0 0 8px">Ils n'apparaissent ni dans les groupes ni dans les listes de cette leçon. Touche un prénom pour le remettre présent.</p><div class="names">${absent.map(n=>chip(n,{cl:'mini',act:'setAbs(this.dataset.n,0)'})).join('')}</div></div>`:''}`}
-setInterval(()=>{if(S.t=='ctl'&&S.T&&!document.querySelector('.dlg')){const y=scrollY;render();scrollTo(0,y)}},4000);
+/* 30/11/2026 : le Suivi se redessinait entièrement toutes les 4 s (bandeau, onglets, grille : l'écran sautait). On ne remplace plus que #m, et seulement si son contenu a changé. */
+setInterval(()=>{if(S.t=='ctl'&&S.T&&!document.querySelector('.dlg')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){const h=ctl();if(h===S._ctlH)return;const y=scrollY;S._ctlH=h;$('#m').innerHTML=h;scrollTo(0,y)}},4000);
 /* ---------- leçons par classe et par date ---------- */
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 const LEC=()=>CF.lec||(CF.lec=[]),clNom=id=>{const c=CL.find(x=>x.id==id);return c?String(c.nom).trim().toLowerCase():null},

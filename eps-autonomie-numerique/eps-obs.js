@@ -170,7 +170,7 @@
   function boot() {
     if (!window.EPSD || !EPSD.store) return setTimeout(boot, 500);
     EPSD.store({ pre: "ob|", key: K, onChange: function () { if (SH && TAB === "list" && !(document.activeElement && SH.contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA")) draw(); } });
-    setInterval(btn, 1000); btn();
+    setInterval(btn, 1000); btn(); addEventListener("eps-bar", function () { try { btn(); } catch (e) {} });
   }
   boot();
   window.EPSOB = { open: open, of: of, match: match, _all: all };
