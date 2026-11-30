@@ -2260,7 +2260,9 @@ function profConf(box) {
   const drawTel = () => { $("#cTel").innerHTML = C.profs.map((p, i) => `<div class="row" style="margin-bottom:5px"><span class="small" style="min-width:120px"><b>${esc(p)}</b></span><input class="inp" style="flex:1;padding:8px" type="tel" data-tel="${i}" value="${esc((C.tels || {})[p] || "")}" placeholder="06 …"></div>`).join(""); $$("[data-tel]").forEach(x => x.oninput = () => { C.tels = C.tels || {}; C.tels[C.profs[+x.dataset.tel]] = x.value.trim(); ch(); }); };
   drawTel();
   $("#cPr").oninput = e => { C.profs = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); drawTel(); ch(); };
-  $$("[data-f]", box).forEach(x => x.onchange = x.oninput = () => { const p = C.parcours[+x.dataset.k], f = x.dataset.f; p[f] = f === "nom" ? (x.value.trim() || p.nom) : f === "type" ? x.value : f === "oblig" || f === "dn" ? (+x.value || null) : f === "dmode" ? x.value : f === "nb" ? Math.max(1, +x.value || 1) : Math.max(0, +x.value || 0); ch(); });
+  $$("[data-f]", box).forEach(x => x.onchange = x.oninput = () => { const p = C.parcours[+x.dataset.k], f = x.dataset.f; p[f] = f === "nom" ? (x.value.trim() || p.nom) : f === "type" ? x.value : f === "oblig" || f === "dn" ? (+x.value || null) : f === "dmode" ? x.value : f === "nb" ? Math.max(1, +x.value || 1) : Math.max(0, +x.value || 0); ch();
+    /* 30/11/2026 (l'enseignant passe le temps maximum de 20 à 22 min) : temps maximum changé → notes déjà générées recalculées (degrés choisis et notes modifiées à la main gardés) */
+    if (f === "max") { clearTimeout(window.__mxT); window.__mxT = setTimeout(() => { try { const L = noteList(""), n = renote(L, L.map(y => y.me.id)); if (n) flash(`⏱ Temps maximum ${p.max} min : ${n} note(s) recalculée(s)`); } catch (e) {} }, 900); } });
   $$("[data-f=dmode]", box).forEach(x => x.addEventListener("change", () => setTimeout(() => go("prof", "conf"), 50)));
   $$("[data-grp]", box).forEach(b => b.onclick = () => groupDialog());
   $$("[data-g]", box).forEach(x => x.oninput = () => { C[x.dataset.g] = Math.max(0, +x.value || 0); ch(); });
