@@ -24,7 +24,7 @@ async def main():
         p.on("dialog",lambda d:asyncio.ensure_future(d.accept()))
         # ---- enseignant
         await p.goto(B+"step/"); await p.wait_for_timeout(2500); await p.evaluate(LST,NOMS); await p.wait_for_timeout(500); await p.reload(); await p.wait_for_timeout(3000)
-        tabs=await p.evaluate("[...document.querySelectorAll('.epst-nav button')].map(b=>b.textContent.trim())")
+        tabs=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].map(b=>b.textContent.trim())")
         ok("1 espace enseignant : onglets communs",len(tabs)>=7,tabs)
         await p.click("[data-onglet=pas]"); n0=await p.locator("#vue .pas").count(); ok("2 pas vérifiés présents",n0==11,n0)
         await p.click("[data-act=edNouveau]"); await p.fill("#edNom","Pas de l'essai"); 
@@ -50,7 +50,7 @@ async def main():
         # tous les onglets communs sans erreur ni débordement
         deb=[]
         for i in range(len(tabs)):
-            await p.locator(".epst-nav button").nth(i).click(); await p.wait_for_timeout(700)
+            await p.locator(".epst-nav button[data-t]").nth(i).click(); await p.wait_for_timeout(700)
             if "Vue" in tabs[i]:
                 await p.keyboard.press("Escape"); await p.wait_for_timeout(200)
                 fr=await p.evaluate("(()=>{var f=document.querySelector('iframe');return f?f.src:''})()"); 

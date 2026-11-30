@@ -149,6 +149,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.setAttribute("role","status"); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 const SS={ get:k=>{ try{ return sessionStorage.getItem("step_"+k); }catch(e){ return null; } }, set:(k,v)=>{ try{ sessionStorage.setItem("step_"+k,v); }catch(e){} }, del:k=>{ try{ sessionStorage.removeItem("step_"+k); }catch(e){} } };
 function estProf(){ if(window.EPS_VUE_ELEVE) return false; try{ return Date.now() < +(localStorage.getItem("eps.teach.until")||0); }catch(e){ return false; } }
+/* 🔄 visible en mode enseignant (30/11/2026) : eps-home.js pose html.eps-teach d'après window.epsIsTeacher ; sans lui, le 🔄 restait masqué */
+window.epsIsTeacher=()=>estProf();
 
 /* ======================= PARAMÈTRES RÉGLABLES (⚙ Réglages → 🎛 Paramètres) ======================= */
 const P_=d=>{ try{ return window.EPSP?EPSP.p(d):d.def; }catch(e){ return d.def; } };

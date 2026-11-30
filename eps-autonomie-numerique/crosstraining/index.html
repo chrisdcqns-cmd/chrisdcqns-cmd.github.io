@@ -7,6 +7,7 @@
 <script src="../eps-eval.js"></script>
 <script src="../eps-shell.js"></script>
 <script src="ct-plus.js"></script>
+<script src="ct-saisie.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14171C">
 <title>Cross-training · EPS Autonomie et Numérique</title>
@@ -187,6 +188,7 @@ h2{font-size:22px;margin:4px 0 14px}
 .bloc-t{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;margin:0 0 12px}
 .bloc-t span{width:28px;height:28px;border-radius:9px;background:var(--ct-clair);color:var(--app);display:grid;place-items:center;font-size:14px;flex:none}
 .bloc-t{flex-wrap:wrap}.bloc-t small{flex:none;margin-left:auto;font-weight:600;font-size:12px;color:var(--doux)}
+.bloc-t small span{width:auto;height:auto;display:inline-block;padding:3px 8px;font-size:12px} /* pastille du thème d'un WOD type (elle prenait les 28 px du numéro et débordait) */
 .feuille .corps .bloc{margin-bottom:12px}
 .vign{background:linear-gradient(160deg,#F3F8EC,#DCEDC8) center/cover no-repeat}
 .vign .sans{width:56%;color:var(--app);opacity:.55;display:grid;place-items:center}.vign .sans svg{width:100%;height:auto}
@@ -301,6 +303,8 @@ html.tab .grille{grid-template-columns:repeat(4,1fr)}
 html.tab .feuille{max-width:860px}
 html.tab .barre-action .in{max-width:832px}
 html.tab .corps .std{grid-template-columns:1fr 1fr}
+/* Tablette en paysage (30/11/2026, demande de l'enseignant : « ça ne touche pas les bords ») : toute la largeur de l'écran */
+@media (orientation:landscape){html.tab .app,html.tab nav.onglets .in,html.tab .app .epst-acts,html.tab .app .epst-panel{max-width:none}html.tab .grille{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}html.tab .barre-action .in{max-width:none;padding:0 16px}html.tab main{padding-left:16px;padding-right:16px}}
 /* Téléphone : pleine largeur, gros boutons, textes lisibles */
 html.tel .app{max-width:none}
 html.tel main{padding:10px}
@@ -589,6 +593,8 @@ const S = {
 };
 if(!S.lecon) S.lecon = nouvelleLecon();
 function estProf(){ if(window.EPS_VUE_ELEVE) return false; try{ return Date.now() < +(localStorage.getItem("eps.teach.until")||0); }catch(e){ return false; } }
+/* 🔄 visible en mode enseignant (30/11/2026) : eps-home.js pose html.eps-teach d'après window.epsIsTeacher ; sans lui, le 🔄 restait masqué */
+window.epsIsTeacher=()=>estProf();
 function partage(){ try{ return JSON.parse(localStorage.getItem("eps.share.v1")||"{}")||{}; }catch(e){ return {}; } }
 function classesCT(){ try{ return (window.EPSL?EPSL.items():[]).filter(it=>it&&it.nom&&!it.del&&!(it.demo&&!(window.EPSD&&EPSD.demo&&EPSD.demo.on()))&&!(it.off||[]).includes("ct")); }catch(e){ return []; } }
 function nouvelleLecon(){ return {id:Date.now().toString(36), titre:"", theme:"R", format:"circuit", params:{}, items:[]}; }
