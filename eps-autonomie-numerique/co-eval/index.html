@@ -2686,7 +2686,7 @@ function rgEdit(after) {
      <div class="card" style="margin:0 0 10px;padding:12px;border:2px solid var(--vi)"><b>Calcul des degrés proposés</b>
       <div class="row" style="margin-top:8px"><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="rgOn" value="0" ${!D.on ? "checked" : ""}> 📜 Règles du protocole</label><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="rgOn" value="1" ${D.on ? "checked" : ""}> 🧮 Mes règles <small class="muted">(un élément sans règles garde le protocole)</small></label></div>
       <p class="small muted" style="margin:8px 0 0">1. Rédige ta grille (📝 Grille d'évaluation). 2. Traduis chaque degré en règles : à la main, en partant des règles du protocole, ou avec ✨ Claude. 3. 👁 Essaie sur tes élèves. 4. ✓ Enregistre : les notes sont recalculées (degrés choisis à la main et notes modifiées gardés).</p>
-      <div class="row" style="margin-top:8px"><button class="btn vi" id="rgAi">✨ Proposer les règles d'après mes textes</button><button class="btn gh" id="rgEs">👁 ${ess ? "Masquer l'essai" : "Essayer sur mes élèves"}</button></div>${ess ? `<div style="margin-top:8px">${essai()}</div>` : ""}</div>
+      <div class="row" style="margin-top:8px"><button class="btn vi" id="rgAi">✨ Proposer les règles d'après mes textes</button><button class="btn gh" id="rgPre" title="AFL1 élément 2 : 2 oublis ou plus → degré 2, N2 − N1 ≥ 1 → degré 3 ; AFL2 : nombre attendu atteint → degré 4, 90 % des attendues → degré 3. Les autres éléments ne changent pas.">📋 Règles conseillées (AFL1 élément 2 et AFL2)</button><button class="btn gh" id="rgEs">👁 ${ess ? "Masquer l'essai" : "Essayer sur mes élèves"}</button></div>${ess ? `<div style="margin-top:8px">${essai()}</div>` : ""}</div>
      ${[0, 1, 2, 3].map(k => { const T = gridTxt(k), E = D.el[k];
        return `<div class="card" style="margin:0 0 10px;padding:12px" data-rk="${k}"><div class="row"><b class="grow">${esc(T.t)}</b>${E ? `<button class="btn sm gh" data-rtx="${k}" title="Remplace les 4 textes de cet élément par la traduction des règles">📝 Textes d'après les règles</button><button class="btn sm gh" data-rp="${k}">↺ Règles du protocole</button><button class="btn sm gh" data-rn="${k}">✕ Revenir au protocole</button>` : `<button class="btn sm or" data-rp="${k}">✎ Écrire mes règles (en partant du protocole)</button><button class="btn sm gh" data-rv="${k}">＋ Partir de zéro</button>`}</div>
         ${st.includes(k) ? '<p class="small" style="color:var(--ko);margin:6px 0 0">⚠ Textes modifiés depuis l\'enregistrement de ces règles : vérifie qu\'elles disent toujours la même chose.</p>' : ""}
@@ -2702,6 +2702,11 @@ function rgEdit(after) {
     $("#rgX", m).onclick = () => { clearInterval(drT); LS.del("rgdraft"); m.remove(); };
     $$('[name="rgOn"]', m).forEach(x => x.onchange = () => { D.on = +x.value; });
     $("#rgEs", m).onclick = () => { ess = !ess; draw(); };
+    /* 30/11/2026, demande de l'enseignant (fiche de Baptiste : 1 oubli et plus de N2 que de N1 → degré 3 ; 19 balises / 18 attendues → degré 4) */
+    $("#rgPre", m).onclick = () => { const R = (d, ...si) => ({ si, d });
+      D.el[1] = { r: [R(1, ["over", "=", 1]), R(2, ["oublis", ">=", 2]), R(4, ["oublis", "=", 0], ["pch", "=", 100], ["avance", ">=", +g.avance || 0]), R(3, ["diff", ">=", 1])], s: 2 };
+      D.el[2] = { r: [R(1, ["pcproj", "<", 50]), R(2, ["modif", ">=", 1]), R(4, ["ecatt", ">=", 0]), R(3, ["pcatt", ">=", 90])], s: 2 };
+      D.on = 1; ess = true; draw(); flash("📋 Règles conseillées posées : regarde l'essai, puis ✓ Enregistrer"); };
     $$("[data-rp]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rp] = rgProto(+b.dataset.rp, g); D.on = 1; draw(); });
     $$("[data-rv]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rv] = { r: [{ si: [["nb", ">=", 1]], d: 4 }], s: 1 }; D.on = 1; draw(); });
     $$("[data-rn]", m).forEach(b => b.onclick = () => { delete D.el[+b.dataset.rn]; draw(); });
