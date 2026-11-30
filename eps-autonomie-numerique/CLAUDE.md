@@ -430,3 +430,8 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - Escalade 📡 Suivi : plus de `render()` complet toutes les 4 s ; seul `#m` est remplacé, et seulement si `ctl()` a changé (`S._ctlH`), jamais pendant une saisie.
 - Pilotage de leçon (`ctlOpen`) : la fenêtre n'est reconstruite que si son contenu change ; sinon seule l'heure « Actualisé à » (`[data-ctlts]`) est mise à jour.
 - Ne jamais réécrire un bouton ou un bandeau à l'identique dans une boucle : comparer d'abord (texte, classe, contenu).
+
+## 30/11/2026 (2) · l'écran ne bouge plus après un appui
+- Module accessibilité (eps-home.js `a11y`) : les boutons < 44 px (écran tactile) et les cases < 24 px étaient agrandis par un passage toutes les 1,5 s → après chaque redessin (Accueil, saisie d'une grimpe), tout descendait de quelques px un instant plus tard. Les éléments ajoutés sont maintenant traités par un MutationObserver, avant l'affichage, en deux temps (`many` / `manyC` : lectures puis écritures, pas de recalcul entre deux boutons). Le passage périodique reste en filet.
+- Règle : tout ce qui modifie la taille d'un élément affiché (attribut, style) doit être fait au moment où il est ajouté, jamais dans une boucle différée.
+- Import CSV (commun eps-home, Escalade, Volley, Badminton) : guillemets des cellules retirés (« "Louis";"BENARD" »).

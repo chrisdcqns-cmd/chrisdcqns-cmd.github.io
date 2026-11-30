@@ -454,12 +454,14 @@ async function editG(){if(!S.T&&!hubT()){const p=await epsPin({title:'🔒 Modif
 function doneG(){fresh();CF.grp=null;save();S.gs=[];S.gid=null;S.free=false;S.t=keepMyG()?'home':cls()?.el?.length?'grp':'home';render();scrollTo(0,0)}
 function useG(id){const k=cls(),G=(CF.gps||[]).find(x=>x.id==id);if(!k||!G)return;CF.grp={cl:k.id,d:today(),el:[...G.el],gid:G.id};save();fresh();S.free=false;
  if(S.t=='grp'){S.t='home';render();scrollTo(0,0)}else{const y=scrollY;render();scrollTo(0,y)}}
-const gName=G=>G.el.map(n=>n.split(' ')[0]).join(', ');
+const gName=G=>G.el.map(n=>dn(n).split(' ')[0]).join(', ');
 const hue=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return h%360};
 const ini=n=>String(n).trim().charAt(0).toUpperCase();
 /* badge prénom : pastille colorée + prénom (aucune saisie au clavier) */
 const belB=n=>{try{if(!CL.length)return '';const l=belLvl(belOf(n));return l=='grey'?'':`<em class="cbel cbel-${l}" title="${esc(BEL[l][1])}">${l=='green'?'✓':l=='yellow'?'!':'✕'}</em>`}catch(e){return ''}};
-const chip=(n,{on=false,dis=false,act='',cl=''}={})=>`<button class="chip ${on?'on':''} ${dis?'dis':''} ${cl}" data-n="${esc(n)}" ${act?`onclick="${act}"`:''}><i style="--h:${hue(n)}">${esc(ini(n))}${belB(n)}</i><span>${esc(n)}${dzE((cls()||{}).nom,n)}</span></button>`;
+/* 30/11/2026 : noms importés d'un CSV avec guillemets (« Louis" "BENARD ») : affichage nettoyé, la donnée (clé des résultats) ne change pas */
+const dn=n=>String(n??'').replace(/"\s*"/g,' ').replace(/^"+|"+$/g,'').trim();
+const chip=(n,{on=false,dis=false,act='',cl=''}={})=>`<button class="chip ${on?'on':''} ${dis?'dis':''} ${cl}" data-n="${esc(n)}" ${act?`onclick="${act}"`:''}><i style="--h:${hue(n)}">${esc(ini(dn(n)))}${belB(n)}</i><span>${esc(dn(n))}${dzE((cls()||{}).nom,n)}</span></button>`;
 const save=()=>{SV('c',C);SV('w',W);SV('r',R);SV('cf',CF);SV('cl',CL);try{syncSoon()}catch(e){}};
 function clsScr(){const cur=CF.sea?.cl||'';
  return `<div class="role"><h2>Choisis ta classe</h2><p class="mut">Touche ta classe pour retrouver ta liste de prénoms.</p>
@@ -475,8 +477,17 @@ function tclScr(){const t=today();
 function tPick(id){S.tcl0=1;CF.sel=id;const L=lecFor(id,today());if(L){CF.sea=clone(L);fresh()}save();S.t=L?'home':'set';S.ce=null;render();scrollTo(0,0)}
 function pickCl(id){if(!S.T&&!lecFor(id,today())){CF.wcl=id;save();S.t='wait';render();scrollTo(0,0);return}activate(id);fresh();const k=cls();S.gs=[];S.gid=null;S.t=k&&k.el.length?'grp':'home';render();scrollTo(0,0)}
 /* ---------- groupe ---------- */
+/* 30/11/2026 : groupes verrouillés par l'enseignant (L.gl sur la leçon du jour, partagée entre tablettes) : l'élève touche son groupe
+   parmi ceux déjà formés ; à la place de la liste pour former un groupe, la cotation des voies */
+const gLk=id=>!!(id&&(lecFor(id,today())||{}).gl);
+function gLock(sel,on){const L=lecFor(sel,today());if(!L)return say("Prépare d'abord la leçon du jour de cette classe.");L.gl=on?1:0;if(CF.sea?.id==L.id)CF.sea=clone(L);save();try{syncSoon(300)}catch(e){}
+ const m=on?'🔒 Groupes verrouillés : les élèves choisissent seulement parmi les groupes formés.':'🔓 Groupes déverrouillés : les élèves peuvent former un groupe.';if(window.epsToast)epsToast(m);else say(m);const y=scrollY;render();scrollTo(0,y)}
+const gLkBtn=sel=>lecFor(sel,today())?`<button class="b ${gLk(sel)?'':'g'}" onclick="gLock('${sel}',${gLk(sel)?0:1})">${gLk(sel)?'🔒 Groupes verrouillés · déverrouiller':'🔓 Verrouiller les groupes'}</button>`:'';
 function grpScr(){const k=cls();if(!k)return '';if(!S.gid&&myG()&&keepMyG()){setTimeout(()=>{S.t='home';render()},0);return ''}const sel=S.gs||[],n=sel.length;
  const DG=dayG(k.id).filter(G=>G.id!=S.gid),pris=new Set(DG.flatMap(G=>G.el)),okm=S.okG;S.okG='';
+ if(gLk(k.id)&&!S.gid&&!S.T&&!hubT())return `${okm?`<div class="okg" role="status">${esc(okm)}</div>`:''}<div class="role grpS"><h2>Touche ton groupe</h2><p class="mut">🔒 Les groupes sont fixés par ton enseignant aujourd'hui.</p>
+ ${DG.length?`<div class="gcards">${DG.map(G=>`<div class="gcw"><button class="gcard" onclick="useG('${G.id}')"><b>${esc(gName(G))}</b><span>${G.el.length} élèves</span></button></div>`).join('')}</div>`:`<p class="mut">Aucun groupe n'est encore enregistré : demande à ton enseignant.</p>`}
+ <h2 style="margin-top:22px">Cotation des voies</h2>${cotation()}<div class="gbar"><button class="b g" onclick="S.t='pickcl';render()">← Accueil</button></div></div>`;
  /* un élève déjà dans un groupe du jour n'est plus proposé pour un autre groupe (demande du 29/11/2026) */
  return `${okm?`<div class="okg" role="status">${esc(okm)}</div>`:''}<div class="role grpS">${DG.length&&!S.gid?`<h2>Ton groupe est déjà formé ?</h2><p class="mut">Groupes enregistrés aujourd'hui sur toutes les tablettes : touche le tien.</p>
  <div class="gcards">${DG.map(G=>`<div class="gcw"><button class="gcard" onclick="useG('${G.id}')"><b>${esc(gName(G))}</b><span>${G.el.length} élèves</span></button>${S.T||hubT()?`<button class="gdel" aria-label="Supprimer ce groupe" onclick="delG('${G.id}')">🗑</button>`:''}</div>`).join('')}</div><h2 style="margin-top:22px">Ou forme un nouveau groupe</h2>`:`<h2>${S.gid?'Modifie ton groupe':'Forme ton groupe'}</h2>`}<p class="mut">${esc(k.nom)} · touche les prénoms des élèves qui grimpent avec toi (au moins 3 : grimpeur, assureur, contre-assureur).</p>
@@ -510,7 +521,7 @@ function render(){
  if(S.t=='tcl'){S.e=false;$('#tm').innerHTML=`<button class="b on" data-eps-ownquit onclick="quitT()">Quitter mode prof</button>`;$('#nav').style.display='none';$('#m').innerHTML=tclScr();document.body.dataset.t='tcl';return}
  if(S.t=='role'||S.t=='pickcl'||S.t=='grp'||S.t=='wait'){S.e=false;$('#tm').innerHTML='';$('#nav').style.display='none';$('#m').innerHTML=S.t=='role'?roleScr():S.t=='grp'?grpScr():S.t=='wait'?waitScr():clsScr();return}
  if(!S.T){S.e=false;if(S.t=='res'||S.t=='ctl'||S.t=='cls'||S.t=='ped'||(S.t=='set'&&seaOK()))S.t='home'}
- if(S.t!='cot')S.cm='';
+ if(S.t!='cot'&&S.t!='grp')S.cm='';
  if(S.t!='set'){S.le=null;S.lv=null}
  if(S.t!='mr'){S.mr='';S.ml=''}
  $('#tm').innerHTML=S.T?(['gr','res','home','set','ctl','cls','ped'].includes(S.t)?'':`<button class="b g" onclick="S.e=!S.e;render()">${S.e?'Terminer':'Modifier'}</button>`)+`<button class="b on" data-eps-ownquit onclick="quitT()">Quitter mode prof</button>`:'';
@@ -632,7 +643,8 @@ function asgBox(sel){const DG=dayG(sel);if(!DG.length)return '';const D=Object.e
 setInterval(()=>{if(S.T||!seaOK()||document.querySelector('.dlg'))return;const G=myG();if(G&&CF.grp?.gid!=G.id&&['home','grp','sit'].includes(S.t)){keepMyG();if(S.t=='grp')S.t='home';render()}},3000);
 function home(){S.e=false;const t=S.T?[['set','Leçons et classes','#16252d','tprof','Préparer, consulter'],['cls','Classes et élèves','#16252d','tprof','Importer, renommer, modifier'],...TILES,['ctl','Tablette de contrôle','#16252d','tprof','Tous les élèves en direct'],['res','Résultats et QR codes','#16252d','tprof','Excel, Google Sheets, regroupement'],['evl','Évaluation','#16252d','tprof','Grille, auto-positionnement, fiches PDF']]:(()=>{const L=curL(),P=PH(L),X=sitsOK(L),T=[],x=k=>TILES.find(y=>y[0]==k);
   /* tuiles élèves selon l'étape réglée par l'enseignant (L.ph) : situation, grimpe libre, ou les deux */
-  if(X.length)T.push(['sitr','Renseigner ma réussite sur la situation'+(P.p=='sa'?' '+P.n:''),x('gr')[2],'main','Avec mon groupe : qui grimpe, corde, couleur, dégaine']);
+  /* 30/11/2026 : situation lancée par l'enseignant → seul le bandeau rouge (phStu) sert à renseigner la réussite ; la grande tuile en double est retirée */
+  if(X.length&&P.p!='sa')T.push(['sitr','Renseigner ma réussite sur la situation'+(P.p=='sa'?' '+P.n:''),x('gr')[2],'main','Avec mon groupe : qui grimpe, corde, couleur, dégaine']);
   if(P.p!='ech'&&P.p!='sa'){const g=x('gr');T.push([g[0],g[1],g[2],'main',g[4]])}
   const c=x('cot');T.push([c[0],c[1],c[2],T.length<2?'main':'sm',c[4]]);
   ['prep','mr','the','sec'].forEach(k=>{const y=x(k);T.push([y[0],y[1],y[2],'sm',y[4]])});return T})();
@@ -657,7 +669,7 @@ function edCl(id){S.back='cls';S.t='set';S.le=null;S.lv=null;S.ce=id;render();sc
 function backCl(){S.ce=null;S.imp=null;if(S.back=='cls'){S.back=null;S.t='cls'}render();scrollTo(0,0)}
 /* import d'une liste d'élèves depuis l'accueil enseignant : ouvre la fiche « Nouvelle classe » déjà remplie */
 async function impHome(inp){const f=inp.files[0];inp.value='';if(!f)return;
- try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(f):(await f.text()).split(/\r?\n/).map(l=>l.split(/[;\t,]/));
+ try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(f):(await f.text()).split(/\r?\n/).map(l=>l.split(/[;\t,]/).map(c=>String(c).trim().replace(/^"([\s\S]*)"$/,"$1").replace(/""/g,"\"").trim()));
   const n=pickNames(rows);if(!n.length)return say('Aucun nom trouvé dans ce fichier.');
   S.imp={nom:f.name.replace(/\.[^.]+$/,''),el:n};if(S.t=='cls')S.back='cls';S.t='set';S.ce='new';S.le=null;S.lv=null;render();scrollTo(0,0)}
  catch(e){say("Impossible de lire ce fichier. Enregistre-le au format .xlsx (ou .csv).")}}
@@ -685,7 +697,7 @@ function setup(){
  <button class="b ${sel?'g':'on'} clsb" onclick="CF.sel='';save();render()">Sans liste<small>l'élève tape son prénom</small></button></div>
  <div class="tb">${k?`<button class="b g" onclick="S.ce='${sel}';render()">Modifier la liste</button>`:''}<button class="b g" onclick="S.imp=null;S.ce='new';render()">+ Nouvelle classe</button></div></div>
  <div class="card today"><h3 style="margin-top:0">Aujourd'hui · ${cap(fday(t,true))}</h3>
- ${Lt?`<p class="tobj">🎯 ${Lt.obj?esc(Lt.obj):'<span class="mut">Pas d\'objectif écrit</span>'} <button class="lnk" onclick="editLe('${Lt.id}')">✎ corriger</button>${Lt.h?' · 🕘 '+esc(Lt.h):''}${lecFiTxt(Lt,k)?' · '+esc(lecFiTxt(Lt,k)):''}</p>${phBar(Lt)}${asgBox(sel)}<div class="lchips">${lecChips(Lt)}${nT.length?`<span class="okc">${pl(nT.length,'grimpe')} enregistrée${nT.length>1?'s':''}</span>`:''}</div>
+ ${Lt?`<p class="tobj">🎯 ${Lt.obj?esc(Lt.obj):'<span class="mut">Pas d\'objectif écrit</span>'} <button class="lnk" onclick="editLe('${Lt.id}')">✎ corriger</button>${Lt.h?' · 🕘 '+esc(Lt.h):''}${lecFiTxt(Lt,k)?' · '+esc(lecFiTxt(Lt,k)):''}</p>${phBar(Lt)}<div class="tb">${gLkBtn(sel)}</div>${asgBox(sel)}<div class="lchips">${lecChips(Lt)}${nT.length?`<span class="okc">${pl(nT.length,'grimpe')} enregistrée${nT.length>1?'s':''}</span>`:''}</div>
   <div class="tb"><button class="b g" onclick="editLe('${Lt.id}')">Modifier la leçon</button>${nT.length?`<button class="b g" onclick="S.lv='${t}';render();scrollTo(0,0)">Voir les résultats</button><button class="b g" onclick="zipLe('${t}')">🗜️ Bilans de la classe (.zip)</button>`:''}<button class="b" onclick="startLe('${Lt.id}')">${CF.sea?.id==Lt.id&&seaOK()?'Reprendre la leçon':'Commencer la leçon'}</button></div>`
  :`<p class="mut">Pas encore de leçon aujourd'hui pour ${k?esc(k.nom):'« Sans liste »'}.</p><div class="tb"><button class="b g" onclick="newLe('${t}')">Préparer la leçon du jour</button><button class="b" onclick="quickLe()">Commencer avec les réglages de la dernière leçon</button></div>`}</div>
  <div class="card"><div class="ch"><h3 style="margin:0">Leçons à venir</h3><button class="b g" onclick="newLe()">+ Préparer une leçon</button></div>
@@ -908,7 +920,7 @@ function ctl(){const sel=CF.sel||CF.sea?.cl||'',k=CL.find(c=>c.id==sel),nom=k?.n
  const act=names.filter(n=>L.some(r=>r.el==n)).length;
  return `${typeof EPSD!='undefined'&&EPSD.appels?EPSD.appels.html('escalade'):''}<div class="ctlh"><div><h2 style="margin:0">Tablette de contrôle</h2><p class="mut" style="margin:2px 0 0">${k?esc(k.nom):'Sans liste'} · ${cap(fday(t,true))}${cfg?.obj?' · 🎯 '+esc(cfg.obj):''} · mise à jour automatique</p></div>
  <div class="cols">${CL.map(c=>`<button class="b ${sel==c.id?'on':'g'}" onclick="CF.sel='${c.id}';save();render()">${esc(c.nom)}</button>`).join('')}</div></div>
- ${syWarn()}${S.T&&lecFor(sel,t)?phBar(lecFor(sel,t),1):''}<p style="margin:0 0 8px"><button class="b g" onclick="ctlRefresh()">⟳ Rafraîchir</button> <button class="b g" onclick="S.cdev=!S.cdev;render()">📡 Tablettes${S.cdev?' ▲':''}</button> <button class="b g" onclick="S.t='set';S.lv=today();S.le=null;render();scrollTo(0,0)">🤖 Bilan de la leçon</button> <small class="mut" id="ctlst">${esc(syOk()?syTxt():'')}</small></p>
+ ${syWarn()}${S.T&&lecFor(sel,t)?phBar(lecFor(sel,t),1):''}<p style="margin:0 0 8px"><button class="b g" onclick="ctlRefresh()">⟳ Rafraîchir</button> ${gLkBtn(sel)} <button class="b g" onclick="S.cdev=!S.cdev;render()">📡 Tablettes${S.cdev?' ▲':''}</button> <button class="b g" onclick="S.t='set';S.lv=today();S.le=null;render();scrollTo(0,0)">🤖 Bilan de la leçon</button> <small class="mut" id="ctlst">${esc(syOk()?syTxt():'')}</small></p>
  ${S.cdev?`<div class="card devs"><h3 style="margin:0 0 6px">Tablettes vues par la synchronisation</h3><p class="mut" style="margin:0 0 8px">Chaque tablette donne de ses nouvelles toutes les 2 minutes environ : nombre de grimpes qu'elle contient, envois en attente, problème éventuel.</p>${syDevsHTML()}
  <div class="row" style="margin-top:10px"><button class="b g" onclick="syResend()">⬆️ Renvoyer tout ce qui est sur cette tablette</button><button class="b g" onclick="syRefetch()">⬇️ Tout récupérer</button></div></div>`:''}
  <div class="sub ctab"><button class="b ${S.cv2!='a'?'':'g'}" onclick="S.cv2='g';render()">🧗 Grimpes</button><button class="b ${S.cv2=='a'?'':'g'}" onclick="S.cv2='a';render()">🪢 Assurage</button></div>
@@ -1109,7 +1121,7 @@ function saveCls(){S.imp=null;const nom=$('#ceN').value.trim(),el=lines();if(!no
  save();backCl()}
 async function delCls(){const c=CL.find(x=>x.id==S.ce);if(!c||!await ask('Supprimer la classe « '+c.nom+' » ?'))return;CL=CL.filter(x=>x!==c);if(CF.sel==c.id)CF.sel='';if(CF.sea?.cl==c.id)CF.sea.cl='';S.ce=null;save();render()}
 async function impCls(inp){const f=inp.files[0];inp.value='';if(!f)return;
- try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(f):(await f.text()).split(/\r?\n/).map(l=>l.split(/[;\t,]/));
+ try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(f):(await f.text()).split(/\r?\n/).map(l=>l.split(/[;\t,]/).map(c=>String(c).trim().replace(/^"([\s\S]*)"$/,"$1").replace(/""/g,"\"").trim()));
   const n=pickNames(rows);if(!n.length)return say('Aucun nom trouvé dans ce fichier.');
   const t=$('#ceL');t.value=t.value.trim()&&!await ask(n.length+' élève(s) trouvé(s). Que faire de la liste actuelle ?','Remplacer','Ajouter à la suite')?t.value.trim()+'\n'+n.join('\n'):n.join('\n');
   if(!$('#ceN').value.trim())$('#ceN').value=f.name.replace(/\.[^.]+$/,'');cnt()}

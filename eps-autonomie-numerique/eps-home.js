@@ -525,7 +525,7 @@
   }
   function readRows(file) {
     var low = file.name.toLowerCase();
-    if (/\.(csv|txt)$/.test(low)) return file.arrayBuffer().then(function (b) { var t = new TextDecoder("utf-8").decode(b); if (t.indexOf("�") >= 0) t = new TextDecoder("windows-1252").decode(b); return t.split(/\r?\n/).map(function (l) { return l.split(/[;\t,]/); }); });
+    if (/\.(csv|txt)$/.test(low)) return file.arrayBuffer().then(function (b) { var t = new TextDecoder("utf-8").decode(b); if (t.indexOf("�") >= 0) t = new TextDecoder("windows-1252").decode(b); return t.split(/\r?\n/).map(function (l) { return l.split(/[;\t,]/).map(function (c) { return String(c).trim().replace(/^"([\s\S]*)"$/, "$1").replace(/""/g, "\"").trim(); }); }); });
     return Promise.all([loadX(), file.arrayBuffer()]).then(function (a) { var wb = a[0].read(a[1], { type: "array" }); return a[0].utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }); });
   }
   function cap(w) { return w.toLowerCase().replace(/(^|[\s'-])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); }
@@ -2353,17 +2353,32 @@
       (document.head || document.documentElement).appendChild(st); } catch (e) {}
     var NOMS = { "↑": "Monter", "↓": "Descendre", "▲": "Monter", "▼": "Descendre", "←": "Retour", "→": "Suivant", "◀": "Précédent", "▶": "Suivant", "✕": "Fermer", "×": "Fermer", "🗑": "Supprimer", "✎": "Modifier", "✏": "Modifier", "✏️": "Modifier", "🖨": "Imprimer", "🖨️": "Imprimer", "⟳": "Synchroniser", "🔍": "Rechercher", "🎙": "Dicter une observation", "🎤": "Dicter", "🔊": "Écouter", "＋": "Ajouter", "+": "Ajouter", "−": "Retirer", "-": "Retirer", "⧉": "Dupliquer", "⚙": "Réglages", "⚙️": "Réglages", "⌂": "Accueil", "📋": "Copier", "↺": "Rétablir", "↶": "Annuler", "✓": "Valider", "★": "Favori" };
     var TOUCH = false; try { TOUCH = navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches; } catch (e) {}
+    var A11Y_SEL = "button,[role=button],a.btn,a.back,a.hb,a.lien44,select";
+    /* 30/11/2026 (« le texte bouge quand on touche Accueil ») : un écran redessiné montrait ses petits boutons à 40 px, puis ce passage
+       (toutes les 1,5 s) les passait à 44 px et tout descendait. Les boutons ajoutés sont maintenant traités tout de suite (MutationObserver,
+       avant l'affichage) ; le passage périodique reste pour le reste. */
+    /* décide sans rien écrire (lectures seulement), puis applique : pas de recalcul de mise en page entre deux boutons */
+    function dec(b) { var w = [];
+      if (b.tagName === "SELECT") { if (TOUCH && !b.hasAttribute("data-eps-a11y-h") && !b.multiple) { var rs = b.getBoundingClientRect(); if (rs.height >= 16 && rs.height < 43.5) w.push(["data-eps-a11y-h", "1"]); } return w; }
+      if (!b.offsetParent) return w; var txt = (b.innerText || "").trim(), letters = txt.replace(/[^A-Za-zÀ-ÿ0-9]/g, "");
+      if (!letters && !b.getAttribute("aria-label")) { var n = b.title || NOMS[txt] || NOMS[txt.replace(/️/g, "")]; if (n) w.push(["aria-label", n]); }
+      var r = null; if (!letters && !b.hasAttribute("data-eps-a11y-sm")) { r = b.getBoundingClientRect(); if (r.width && (r.width < 32 || r.height < 32)) w.push(["data-eps-a11y-sm", ""]); }
+      /* écran tactile (tablette, téléphone) : aucun bouton de moins de 44 px de haut (demande de l'enseignant, 27/11/2026) ; les boutons posés à un endroit précis (plan, carte) et les ⓘ ne bougent pas */
+      if (TOUCH && !b.hasAttribute("data-eps-a11y-h")) { var r2 = r || b.getBoundingClientRect(); if (r2.height >= 16 && r2.height < 43.5) { var cs = getComputedStyle(b), ok = cs.position !== "absolute" && cs.position !== "fixed" && !/eps-tipb/.test(b.className) && !b.closest("svg,[data-eps-compact]"); w.push(["data-eps-a11y-h", ok ? "1" : "0"]); } }
+      return w; }
+    function many(L) { var D = []; for (var i = 0; i < L.length; i++) { try { D.push(dec(L[i])); } catch (e) { D.push([]); } }
+      for (var k = 0; k < L.length; k++) D[k].forEach(function (a) { L[k].setAttribute(a[0], a[1]); }); }
+    var CK_SEL = "input[type=checkbox]:not([data-eps-a11y-c]),input[type=radio]:not([data-eps-a11y-c])";
+    function manyC(L) { var D = []; for (var i = 0; i < L.length; i++) { var f = L[i], r = f.getBoundingClientRect(); D.push(!r.width ? -1 : r.width < 24 && r.height < 24 && +getComputedStyle(f).opacity > .2 && !f.closest("[data-eps-compact]") ? 1 : 0); }
+      for (var k = 0; k < L.length; k++) { if (D[k] < 0) continue; var g = L[k]; g.setAttribute("data-eps-a11y-c", "1"); if (D[k]) { g.style.width = "26px"; g.style.height = "26px"; g.style.flex = "none"; } } }
+    try { new MutationObserver(function (M) { var L = [], C = []; for (var i = 0; i < M.length; i++) { var N = M[i].addedNodes; for (var k = 0; k < N.length; k++) { var n = N[k]; if (n.nodeType !== 1) continue;
+        try { if (n.matches(A11Y_SEL)) L.push(n); var Q = n.querySelectorAll(A11Y_SEL); for (var q = 0; q < Q.length; q++) L.push(Q[q]);
+          if (n.matches(CK_SEL)) C.push(n); var Q2 = n.querySelectorAll(CK_SEL); for (var q2 = 0; q2 < Q2.length; q2++) C.push(Q2[q2]); } catch (e) {} } }
+        if (L.length) many(L); if (C.length) try { manyC(C); } catch (e) {} }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
     function pass() {
-      try { document.querySelectorAll("button,[role=button],a.btn,a.back,a.hb,a.lien44,select").forEach(function (b) {
-          if (b.tagName === "SELECT") { if (TOUCH && !b.hasAttribute("data-eps-a11y-h") && !b.multiple) { var rs = b.getBoundingClientRect(); if (rs.height >= 16 && rs.height < 43.5) b.setAttribute("data-eps-a11y-h", "1"); } return; }
-          if (!b.offsetParent) return; var txt = (b.innerText || "").trim(), letters = txt.replace(/[^A-Za-zÀ-ÿ0-9]/g, "");
-          if (!letters && !b.getAttribute("aria-label")) { var n = b.title || NOMS[txt] || NOMS[txt.replace(/️/g, "")]; if (n) b.setAttribute("aria-label", n); }
-          if (!letters && !b.hasAttribute("data-eps-a11y-sm")) { var r = b.getBoundingClientRect(); if (r.width && (r.width < 32 || r.height < 32)) b.setAttribute("data-eps-a11y-sm", ""); }
-          /* écran tactile (tablette, téléphone) : aucun bouton de moins de 44 px de haut (demande de l'enseignant, 27/11/2026) ; les boutons posés à un endroit précis (plan, carte) et les ⓘ ne bougent pas */
-          if (TOUCH && !b.hasAttribute("data-eps-a11y-h")) { var r2 = b.getBoundingClientRect(); if (r2.height >= 16 && r2.height < 43.5) { var cs = getComputedStyle(b), ok = cs.position !== "absolute" && cs.position !== "fixed" && !/eps-tipb/.test(b.className) && !b.closest("svg,[data-eps-compact]"); b.setAttribute("data-eps-a11y-h", ok ? "1" : "0"); } } });
+      try { many(document.querySelectorAll(A11Y_SEL));
         /* cases à cocher et boutons radio visibles de moins de 24 px : agrandis à 26 px (tour des écrans élèves du 28/11/2026 : cases de 13 et 22 px en Badminton et Volley) */
-        document.querySelectorAll("input[type=checkbox]:not([data-eps-a11y-c]),input[type=radio]:not([data-eps-a11y-c])").forEach(function (f) { var r = f.getBoundingClientRect(); if (!r.width) return; f.setAttribute("data-eps-a11y-c", "1");
-          if (r.width < 24 && r.height < 24 && +getComputedStyle(f).opacity > .2 && !f.closest("[data-eps-compact]")) { f.style.width = "26px"; f.style.height = "26px"; f.style.flex = "none"; } });
+        manyC(document.querySelectorAll(CK_SEL));
         document.querySelectorAll("input:not([type=hidden]),select,textarea").forEach(function (f) {
           if (f.getAttribute("aria-label") || f.getAttribute("aria-labelledby") || (f.labels && f.labels.length) || f.placeholder || f.title) return;
           var pv = f.previousElementSibling, t = pv && /LABEL|SPAN|B|STRONG|DIV|SMALL/.test(pv.tagName) ? (pv.innerText || "").trim() : "";

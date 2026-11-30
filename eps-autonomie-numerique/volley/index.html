@@ -1901,7 +1901,7 @@ async function tabletLists(){
 function loadX(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('x'));document.head.appendChild(sc)})}
 function readRows(file){
   const low=file.name.toLowerCase();
-  if(/\.(csv|txt)$/.test(low))return file.arrayBuffer().then(b=>{let t=new TextDecoder('utf-8').decode(b);if(t.indexOf('�')>=0)t=new TextDecoder('windows-1252').decode(b);return t.split(/\r?\n/).map(l=>l.split(/[;\t,]/))});
+  if(/\.(csv|txt)$/.test(low))return file.arrayBuffer().then(b=>{let t=new TextDecoder('utf-8').decode(b);if(t.indexOf('�')>=0)t=new TextDecoder('windows-1252').decode(b);return t.split(/\r?\n/).map(l=>l.split(/[;\t,]/).map(c=>String(c).trim().replace(/^"([\s\S]*)"$/,"$1").replace(/""/g,"\"").trim()))});
   return Promise.all([loadX(),file.arrayBuffer()]).then(a=>{const wb=a[0].read(a[1],{type:'array'});return a[0].utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})});
 }
 function parseRows(rows){
