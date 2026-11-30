@@ -24,6 +24,8 @@ header .ic{width:34px;height:34px;border-radius:9px;background:var(--or);display
 header .epsb{background:rgba(255,255,255,.12)!important;color:#fff!important;border:0!important;border-radius:10px!important;box-shadow:none!important;width:40px;height:40px;display:inline-grid;place-items:center;padding:0}header .epsb svg{stroke:#fff}
 .hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:7px 10px;font-weight:700;font-size:.85rem}
 main{max-width:720px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+/* 30/11/2026 (demande de l'enseignant) : sur tablette et ordinateur, CO Course occupe toute la largeur de l'écran */
+@media (min-width:760px){main{max-width:none;padding-left:20px;padding-right:20px}}
 .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .card h2{margin:0 0 8px;font-size:1.15rem}
 .muted{color:var(--mu)}.small{font-size:.85rem}
@@ -2190,11 +2192,13 @@ function profRes(box) {
 // --- paramètres (publiés automatiquement) ---
 /* 📝 Règles de notation en tête de ⚙ Paramètres (30/11/2026, l'enseignant ne trouvait pas où changer niveaux de balises, nombre de balises et points) */
 function evalRulesCard() { const g = ncfg(), N = nivPair(g), pc = ptsCfg(g), PT = PTS();
-  return `<div class="card" style="border:2px solid var(--or)"><h2 style="margin-top:0">📝 Règles de notation de l'évaluation</h2>
+  return rgBanner() + `<div class="card" style="border:2px solid var(--or)"><h2 style="margin-top:0">📝 Règles de notation de l'évaluation</h2>
     <p class="small" style="margin:0 0 8px">Balises comparées : <b>${nivLbl(N.hi)}</b> face à <b>${nivLbl(N.lo)}</b>${g.nh || "nl" in (C.ncfg || {}) ? "" : ' <span class="muted">(automatique)</span>'} · balises attendues : filles <b>${g.attF}</b>, garçons <b>${g.attG}</b> · ${pc.on ? `points possibles : <b>${fr(pc.full)}</b> (degrés 2 / 3 / 4 dès ${pc.sFull.map(fr).join(" / ")})` : "AFL1 : points réalisés / annoncés"} · AFL1 <b>${fr(PT.pa[0])} + ${fr(PT.pa[1])}</b>, AFL2 + AFL3 <b>${fr(PT.pq)}</b></p>
-    <div class="row"><button class="btn or" data-gr="niv">🏷 Niveaux et nombre de balises</button><button class="btn gh" data-gr="">📝 Toute la grille (textes des degrés)</button><button class="btn gh" data-gr="pa">⚖ Points et répartition des AFL</button></div>
+    <p class="small" style="margin:0 0 8px">Calcul des degrés : <b>${rgOn() ? "🧮 mes règles écrites" : "📜 règles du protocole"}</b></p>
+    <div class="row"><button class="btn or" data-gr="niv">🏷 Niveaux et nombre de balises</button><button class="btn vi" data-rgopen>🧮 Mes règles de calcul</button><button class="btn gh" data-gr="">📝 Toute la grille (textes des degrés)</button><button class="btn gh" data-gr="pa">⚖ Points et répartition des AFL</button></div>
     <p class="small muted" style="margin:6px 0 0">Les notes déjà générées (onglet 🎓 Note) sont recalculées ; une note que tu as modifiée est gardée.</p></div>`; }
-function bindEvalRules(box, redraw) { $$("[data-gr]", box).forEach(b => b.onclick = () => gridEdit(chg => { if (chg) { const L = noteList(""), n = renote(L, L.map(x => x.me.id)); flash("📝 Règles enregistrées" + (n ? " · " + n + " note(s) recalculée(s)" : "")); } redraw(); }, b.dataset.gr || undefined)); }
+const rgAfter = redraw => chg => { if (chg) { const L = noteList(""), n = renote(L, L.map(x => x.me.id)); flash("🧮 Règles enregistrées" + (n ? " · " + n + " note(s) recalculée(s)" : "")); } else flash("🧮 Règles enregistrées"); redraw(); };
+function bindEvalRules(box, redraw) { $$("[data-rgopen]", box).forEach(b => b.onclick = () => rgEdit(rgAfter(redraw))); $$("[data-gr]", box).forEach(b => b.onclick = () => gridEdit(chg => { if (chg) { const L = noteList(""), n = renote(L, L.map(x => x.me.id)); flash("📝 Règles enregistrées" + (n ? " · " + n + " note(s) recalculée(s)" : "")); } redraw(); }, b.dataset.gr || undefined)); }
 function profConf(box) {
   box.innerHTML = evalRulesCard() + `<div class="card"><h2>Général</h2><label class="l">Titre</label><input class="inp" id="cT" value="${esc(C.titre)}">
     <label class="l">Enseignants (un par ligne)</label><textarea class="inp" id="cPr" rows="2">${esc(C.profs.join("\n"))}</textarea>
@@ -2424,15 +2428,15 @@ const npts = n => C.niv ? nivOf(n) : 1;
 function noteData(x) {
   const R = x.runs.filter(r => r && r.debut && r.fin); if (!R.length) return null;
   const g = ncfg(), sx = (C.sexe || {})[x.me.id] || "", un = !!(C.un || {})[x.me.id] && R.length === 1 && C.parcours.length > 1, att = un ? (sx === "F" ? g.attF1 : g.attG1) : sx === "F" ? g.attF : g.attG;
-  const NV = nivPair(g); let ann = 0, pts = 0, nbPlan = 0, nb = 0, nl = 0, nh = 0, modif = 0, oublis = 0, bonus = 0, over = 0, avance = 99, indMiss = 0, colOk = null, corr = 0, tfix = 0;
+  const NV = nivPair(g); let nv = [0, 0, 0, 0], ann = 0, pts = 0, nbPlan = 0, nb = 0, nl = 0, nh = 0, modif = 0, oublis = 0, bonus = 0, over = 0, avance = 99, indMiss = 0, colOk = null, corr = 0, tfix = 0;
   R.forEach(r => { const a = withStudent(x, () => analyse(r)), F = new Set(a.found.map(Number)), extra = [...F].filter(n => !a.plan.includes(n)), p = P(r.k) || {};
     inCarte(r, () => { ann += a.plan.reduce((s, n) => s + npts(n), 0); pts += [...F].reduce((s, n) => s + npts(n), 0); }); nbPlan += a.plan.length; nb += F.size; bonus += extra.length; corr += a.corrige ? 1 : 0; if (a.temps) tfix = 1;
-    inCarte(r, () => F.forEach(n => { const v = Math.min(3, +((balise(n) || {}).niv || 0)); if (v === NV.lo) nl++; if (v === NV.hi) nh++; }));
+    inCarte(r, () => F.forEach(n => { const v = Math.min(3, +((balise(n) || {}).niv || 0)); nv[v]++; if (v === NV.lo) nl++; if (v === NV.hi) nh++; }));
     modif += a.passees.length; const miss = a.plan.filter(n => !F.has(+n)).length; oublis += miss; if (a.over) over = 1;
     if (p.max) avance = Math.min(avance, Math.round((p.max * 60000 - a.chrono) / 60000));
     if (isDuoK(r.k)) colOk = (colOk !== false) && !miss; else indMiss += miss; });
   if (avance === 99) avance = 0;
-  return { R, sx, un, att, ann, pts, pmax: ptsCfg(g, un).max, nbPlan, nb, nl, nh, hi: NV.hi, lo: NV.lo, modif, oublis, bonus, over, avance, indMiss, colOk, corr, tfix, ind: R.some(r => !isDuoK(r.k)) };
+  return { R, sx, un, att, ann, pts, nv, pmax: ptsCfg(g, un).max, nbPlan, nb, nl, nh, hi: NV.hi, lo: NV.lo, modif, oublis, bonus, over, avance, indMiss, colOk, corr, tfix, ind: R.some(r => !isDuoK(r.k)) };
 }
 /* répartition AFL2 / AFL3 : 4-4, 6-2, 2-6 ou « max » = celle des trois qui donne la meilleure note (demande de l'enseignant, 27/11/2026) */
 const REPS = ["4-4", "6-2", "2-6"], REPL = { "4-4": "4-4", "6-2": "6-2", "2-6": "2-6", max: "✨ Meilleure note" };
@@ -2446,11 +2450,13 @@ function noteProp(x, dk, rpf) {
   const r4 = a2Of(g), plus = v.bonus > 0 || (r4 === "pts" && v.pts >= PC.s[2]) || (r4 === "ann" && v.pts > v.ann);
   let d3 = v.nbPlan && v.nb < v.nbPlan / 2 ? 0 : (v.modif || v.oublis) ? 1 : v.nb >= v.att ? (plus ? 3 : 2) : 1;
   let d4 = !v.ind ? 2 : v.indMiss ? 1 : v.colOk ? 3 : 2;
+  const RU = rgOn() ? rgApply(v, g, PC) : null; if (RU) [d1, d2, d3, d4] = [d1, d2, d3, d4].map((d, i) => RU[i] ? RU[i].d : d);
   const auto = [d1, d2, d3, d4]; [d1, d2, d3, d4] = auto.map((d, i) => dk && dk[i] != null ? +dk[i] : d);
   const pos = (k, d, rt) => { const b = deg1(k, d); return q25(b[0] + (b[1] - b[0]) * rt); }, r1 = mp ? ptsBand(PC, d1, v.pts) : ratio;
   const a1 = pos(0, d1, r1), a2 = pos(1, d2, ratio), a3 = barP(rp[0], d3), a4 = barP(rp[1], d4);
-  return { v, d: [d1, d2, d3, d4], auto, a: [a1, a2, a3, a4], rep: rp.join("-"), ratio, ratios: [r1, ratio], tot: q25(a1 + a2 + a3 + a4),
-    why: [mp ? `${v.pts} point(s) rapporté(s) sur ${fr(PC.max)} possibles${v.un ? " (noté sur 1 parcours)" : ""}` : `${v.pts} pts réalisés / ${v.ann} annoncés${v.modif ? ", " + v.modif + " poste(s) abandonné(s)" : ""}`, `${v.over ? "hors temps" : "dans les temps" + (v.avance > 0 ? " (" + v.avance + " min d'avance)" : "")}, ${v.oublis} balise(s) du projet manquée(s), ${nivLbl(v.lo)} ${v.nl} / ${nivLbl(v.hi)} ${v.nh}`, `${v.nb} balises ramenées / ${v.att} attendues${v.un ? " (noté sur 1 parcours)" : ""}${v.bonus ? ", " + v.bonus + " bonus" : ""}`, v.ind ? `individuel : ${v.indMiss ? v.indMiss + " balise(s) manquée(s)" : "complet"}${v.colOk != null ? ", collectif " + (v.colOk ? "complet" : "incomplet") : ""}` : "pas de parcours individuel"] };
+  const why0 = [mp ? `${v.pts} point(s) rapporté(s) sur ${fr(PC.max)} possibles${v.un ? " (noté sur 1 parcours)" : ""}` : `${v.pts} pts réalisés / ${v.ann} annoncés${v.modif ? ", " + v.modif + " poste(s) abandonné(s)" : ""}`, `${v.over ? "hors temps" : "dans les temps" + (v.avance > 0 ? " (" + v.avance + " min d'avance)" : "")}, ${v.oublis} balise(s) du projet manquée(s), ${nivLbl(v.lo)} ${v.nl} / ${nivLbl(v.hi)} ${v.nh}`, `${v.nb} balises ramenées / ${v.att} attendues${v.un ? " (noté sur 1 parcours)" : ""}${v.bonus ? ", " + v.bonus + " bonus" : ""}`, v.ind ? `individuel : ${v.indMiss ? v.indMiss + " balise(s) manquée(s)" : "complet"}${v.colOk != null ? ", collectif " + (v.colOk ? "complet" : "incomplet") : ""}` : "pas de parcours individuel"];
+  const why = RU ? why0.map((w, k) => RU[k] ? w + " · " + (RU[k].i >= 0 ? "ma règle " + (RU[k].i + 1) : "ma règle « sinon »") : w) : why0;
+  return { v, d: [d1, d2, d3, d4], auto, a: [a1, a2, a3, a4], rep: rp.join("-"), ratio, ratios: [r1, ratio], tot: q25(a1 + a2 + a3 + a4), why, rg: RU ? 1 : 0 };
 }
 const NAFL = ["AFL1 (1)", "AFL1 (2)", "AFL2", "AFL3"];
 const dKeep = o => o && o.dm ? o.d.map((d, i) => o.dm[i] ? d : null) : null;
@@ -2467,11 +2473,11 @@ function profNote(box) {
   const draw = () => { const g = ncfg(), f = LS.get("pf", ""), all = allStudents(), profs = C.profs.filter(Boolean);
     const NT = LS.get(NK(), {}), L = noteList(f, all), nbP = C.parcours.length;
     box.innerHTML = `${profs.length ? `<div class="tabs2">${profs.map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)} (${noteList(p, all).length})</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous (${noteList("", all).length})</button></div>` : ""}
-     <div class="card"><h2 style="margin-top:0">🎓 Proposition de note · ${esc(C.ev ? C.ev.nom : "évaluation en cours")}${f ? " · " + esc(f) : ""}</h2>
-      <p class="small muted" style="margin-top:0">D'après le protocole CCF de course d'orientation (AFL1 : ${fr(PTS().pa[0])} + ${fr(PTS().pa[1])} pts ; AFL2 + AFL3 : ${fr(PTS().pq)} pts selon la répartition de l'élève${PTS().def ? "" : ", points modifiés par toi"}). <b>1.</b> Règle le nombre de balises attendues et le sexe des élèves. <b>2.</b> Corrige si besoin le projet et les balises de chaque élève (✏️). <b>3.</b> Génère les notes, puis ajuste-les.</p>
+     ${rgBanner()}<div class="card"><h2 style="margin-top:0">🎓 Proposition de note · ${esc(C.ev ? C.ev.nom : "évaluation en cours")}${f ? " · " + esc(f) : ""}</h2>
+      <p class="small muted" style="margin-top:0">${rgOn() ? "🧮 Degrés calculés d'après <b>tes règles écrites</b> (les éléments sans règles suivent le protocole). " : ""}D'après le protocole CCF de course d'orientation (AFL1 : ${fr(PTS().pa[0])} + ${fr(PTS().pa[1])} pts ; AFL2 + AFL3 : ${fr(PTS().pq)} pts selon la répartition de l'élève${PTS().def ? "" : ", points modifiés par toi"}). <b>1.</b> Règle le nombre de balises attendues et le sexe des élèves. <b>2.</b> Corrige si besoin le projet et les balises de chaque élève (✏️). <b>3.</b> Génère les notes, puis ajuste-les.</p>
       <div class="row small" style="gap:10px">Balises attendues : filles <input class="inp" type="number" min="1" id="nF" value="${g.attF}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG" value="${g.attG}" style="width:70px;padding:6px"> <span class="muted">(CCF : 16 / 18)</span> · « en avance » à partir de <input class="inp" type="number" min="0" id="nA" value="${g.avance}" style="width:60px;padding:6px"> min ${g.attF !== 16 || g.attG !== 18 ? '<button class="btn sm gh" id="nCcf">↺ Valeurs du CCF</button>' : ""}</div>
       ${nbP > 1 ? `<div class="row small" style="gap:10px;margin-top:6px">📍 Élève noté sur 1 parcours : filles <input class="inp" type="number" min="1" id="nF1" value="${g.attF1}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG1" value="${g.attG1}" style="width:70px;padding:6px"> <span class="muted">${g.a1 ? "(proposé : attendues ÷ " + nbP + " parcours)" : ""}</span></div>` : ""}
-      <div class="row" style="margin-top:10px"><button class="btn or" id="nGen">🧮 Générer les notes</button>${Object.values(NT).filter(o => o.pend).length ? `<button class="btn or" id="nRpz">🔄 Repositionner (${Object.values(NT).filter(o => o.pend).length})</button>` : ""}<button class="btn gh" id="nPa" title="Points de chaque AFL et répartition AFL2 / AFL3 de tous les élèves">⚖ Points et répartition des AFL</button><button class="btn gh" id="nGe" title="Niveaux des balises comparées, nombre de balises attendues, points par parcours, textes des degrés">📝 Grille : niveaux et nombre de balises</button><button class="btn vi" id="nExp">📤 Exporter (PDF · Excel)</button>${pnClasses().map(c => `<button class="btn sm gh" data-pn="${esc(c)}">📋 Pronote${pnClasses().length > 1 ? " " + esc(c) : ""}</button>`).join("")}<span class="small muted grow" style="text-align:right">${L.length} élève(s) avec au moins un parcours terminé${C.niv ? "" : " · sans niveaux de balises : 1 balise = 1 point"}</span></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn or" id="nGen">🧮 Générer les notes</button>${Object.values(NT).filter(o => o.pend).length ? `<button class="btn or" id="nRpz">🔄 Repositionner (${Object.values(NT).filter(o => o.pend).length})</button>` : ""}<button class="btn gh" data-rgopen title="Calculer les degrés d'après ta grille rédigée">🧮 Mes règles de calcul${rgOn() ? " ✓" : ""}</button><button class="btn gh" id="nPa" title="Points de chaque AFL et répartition AFL2 / AFL3 de tous les élèves">⚖ Points et répartition des AFL</button><button class="btn gh" id="nGe" title="Niveaux des balises comparées, nombre de balises attendues, points par parcours, textes des degrés">📝 Grille : niveaux et nombre de balises</button><button class="btn vi" id="nExp">📤 Exporter (PDF · Excel)</button>${pnClasses().map(c => `<button class="btn sm gh" data-pn="${esc(c)}">📋 Pronote${pnClasses().length > 1 ? " " + esc(c) : ""}</button>`).join("")}<span class="small muted grow" style="text-align:right">${L.length} élève(s) avec au moins un parcours terminé${C.niv ? "" : " · sans niveaux de balises : 1 balise = 1 point"}</span></div></div>
      <div class="card" style="overflow:auto"><table class="t small"><thead><tr><th>Élève</th><th>Sexe</th><th>Répartition<br>AFL2 / AFL3<br><select class="inp" id="nRpAll" title="La même répartition pour tous les élèves affichés" style="width:auto;padding:3px 4px;margin-top:3px;font-size:.78rem"><option value="">Pour tous…</option>${["max", ...REPS].map(o => `<option value="${o}">${repLbl(REPL[o])}</option>`).join("")}</select></th><th>Balises<br>ramenées / attendues</th><th>${ptsCfg(g).on ? "Points<br>rapportés / possibles" : "Points<br>réalisés / annoncés"}</th><th>Temps</th><th></th><th>Proposition</th><th>Note retenue</th></tr></thead><tbody>
       ${L.map(x => { const id = x.me.id, v = noteData(x), sx = (C.sexe || {})[id] || "", rp = repOf(id), nt = NT[id];
         return `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom)}<br><small class="muted">${esc(x.me.classe)}${!f && profs.length > 1 ? " · " + esc(x.me.prof) : ""}</small></td>
@@ -2506,6 +2512,7 @@ function profNote(box) {
     $("#nGen").onclick = async () => { const miss = L.filter(x => !(C.sexe || {})[x.me.id]).length; if (miss && !(await ask("Sexe non précisé", `${miss} élève(s) sans sexe : le nombre de balises attendues des garçons (${ncfg().attG}) leur est appliqué.`, "Générer quand même", "or"))) return;
       const N = LS.get(NK(), {}); let n = 0; L.forEach(x => { if (noteSet(N, x)) n++; }); LS.set(NK(), N); draw(); flash(`🧮 ${n} note(s) proposée(s)`); };
     $("#nExp").onclick = () => noteExport(f);
+    $$("[data-rgopen]", box).forEach(b => b.onclick = () => rgEdit(rgAfter(draw)));
     $("#nPa").onclick = () => gridEdit(chg => { if (chg) { const n = renote(L, L.map(x => x.me.id)); if (n) flash("⚖ Points enregistrés · " + n + " note(s) recalculée(s)"); } draw(); }, "pa");
     $("#nGe").onclick = () => gridEdit(chg => { if (chg) { const n = renote(L, L.map(x => x.me.id)); if (n) flash("📝 Grille enregistrée · " + n + " note(s) recalculée(s)"); } draw(); });
     /* 📋 Pronote (fenêtre commune EPSR.pronote d'eps-home.js) : un bouton par classe ; note retenue /20 + points par AFL ;
@@ -2587,7 +2594,7 @@ function gridEdit(after, focus) {
        return `<div class="card" style="margin:0 0 10px;padding:12px" data-gk="${k}"><div class="row"><input class="inp grow" data-ge="t" value="${esc(r.t)}" style="font-weight:800;padding:8px">${o.t || o.s != null || (o.d || []).some(Boolean) ? `<button class="btn sm gh" data-gz="${k}" title="Textes d'origine">↺</button>` : ""}</div>
         <input class="inp" data-ge="s" value="${esc(r.s)}" style="margin-top:6px;padding:8px" placeholder="Description">
         <div class="geg">${r.d.map((x, i) => `<label style="--dc:${DCOL[i]}"><b>Degré ${i + 1}</b><textarea class="inp" data-ge="d${i}" rows="3">${esc(x)}</textarea><small class="muted">${/\{/.test(x) ? "→ " + esc(gridFill(x, gx())) : ""}</small></label>`).join("")}</div></div>`; }).join("")}
-     <p class="small muted">Repères remplacés automatiquement : <b>{haut}</b>, <b>{bas}</b> (niveaux ci-dessus) et <b>{avance}</b> (avance demandée, onglet Note). Les textes sont ceux de l'évaluation en grand, des fiches élèves et des exports ; le calcul des degrés proposés suit les règles du protocole, avec les niveaux choisis ici.</p>
+     <p class="small muted">Repères remplacés automatiquement : <b>{haut}</b>, <b>{bas}</b> (niveaux ci-dessus) et <b>{avance}</b> (avance demandée, onglet Note). Les textes sont ceux de l'évaluation en grand, des fiches élèves et des exports ; le calcul des degrés proposés suit les règles du protocole, avec les niveaux choisis ici, <b>sauf si tu écris tes propres règles</b> : bouton « 🧮 Mes règles de calcul » (⚙ Paramètres ou onglet 🎓 Note), qui traduit tes textes en calcul.</p>
      <div class="row"><button class="btn gh" id="geZ">↺ Tout remettre d'origine</button><span class="grow"></span><button class="btn or" id="geOk">✓ Enregistrer</button></div>`;
     $("#geX", m).onclick = () => m.remove();
     $$("[data-pa]", m).forEach(x => x.onchange = () => { const k = parseFloat(String(x.value).replace(",", ".")); if (k > 0) pa[+x.dataset.pa] = Math.round(k * 4) / 4; read(); draw(); });
@@ -2622,6 +2629,119 @@ function gridEdit(after, focus) {
     const d = A[2].map((x, i) => v("d" + i) && v("d" + i) !== x ? v("d" + i) : ""); if (d.some(Boolean)) o.d = d;
     if (Object.keys(o).length) gt[k] = o; else delete gt[k]; });
   draw();
+}
+
+/* 🧮 Mes règles de calcul (30/11/2026, demande de l'enseignant : « rédiger proprement ma grille, puis générer les notes d'après ce que j'ai écrit »).
+   C.ncfg.rg = {on, el:{k:{r:[{si:[[indicateur, op, nombre]…], d:1-4}], s: degré « sinon », sig: textes des degrés au moment de l'enregistrement}}}.
+   Par élément : la 1re règle dont toutes les conditions sont vraies donne le degré, sinon `s` ; un élément sans règles garde le calcul du protocole.
+   Indicateurs `RGI` lus dans noteData ; « ↺ Règles du protocole » écrit les règles actuelles (mêmes degrés) pour partir d'elles ;
+   « ✨ Proposer d'après mes textes » = Claude (Code.gs, lc.op = coregles), proposition à relire, rien n'est enregistré avant « ✓ Enregistrer ».
+   Textes modifiés après l'enregistrement des règles (sig différente) : avertissement dans l'onglet Note, Paramètres et la fenêtre des règles. */
+const RGI = [["pts", "points rapportés (ramenés à toute l'évaluation)"], ["ptsp", "points rapportés, en % des points possibles"], ["ecart", "points rapportés − points annoncés dans le projet"],
+  ["nb", "balises ramenées"], ["ecatt", "balises ramenées − balises attendues"], ["pcatt", "balises ramenées, en % des balises attendues"], ["pcproj", "balises ramenées, en % des balises du projet"],
+  ["oublis", "balises du projet oubliées"], ["modif", "postes abandonnés"], ["bonus", "balises bonus (hors projet)"], ["over", "hors temps (1 = oui, 0 = non)"], ["avance", "minutes d'avance"],
+  ["n1", "balises de niveau 1 trouvées"], ["n2", "balises de niveau 2 trouvées"], ["n3", "balises de niveau 3 trouvées"], ["nh", "balises {haut} trouvées"], ["nl", "balises {bas} trouvées"],
+  ["diff", "balises {haut} − balises {bas}"], ["pch", "balises {haut}, en % des balises trouvées"], ["ind", "a fait un parcours individuel (1 = oui)"], ["indMiss", "balises manquées en individuel"], ["colOk", "collectif complet (1 = oui)"]];
+const RGOP = { ">=": "≥", "<=": "≤", ">": ">", "<": "<", "=": "=", "!=": "≠" }, RGF = { ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, ">": (a, b) => a > b, "<": (a, b) => a < b, "=": (a, b) => Math.abs(a - b) < 1e-9, "!=": (a, b) => Math.abs(a - b) >= 1e-9 };
+const rgLbl = (i, g) => { const x = RGI.find(y => y[0] === i); return x ? gridFill(x[1], g) : i; };
+const rgCfg = () => { const r = (C.ncfg || {}).rg; return r && typeof r === "object" ? r : null; };
+const rgOk = E => E && Array.isArray(E.r) && E.s >= 1 && E.s <= 4;
+const rgOn = () => { const r = rgCfg(); return !!(r && r.on && r.el && [0, 1, 2, 3].some(k => rgOk(r.el[k]))); };
+function rgVals(v, g, PC) { const pc = PC || ptsCfg(g, v.un), f = pc.max ? pc.full / pc.max : 1, nb = v.nb;
+  return { pts: v.pts * f, ptsp: pc.max ? v.pts / pc.max * 100 : 0, ecart: v.pts - v.ann, nb, ecatt: nb - v.att, pcatt: v.att ? nb / v.att * 100 : 0, pcproj: v.nbPlan ? nb / v.nbPlan * 100 : 100,
+    oublis: v.oublis, modif: v.modif, bonus: v.bonus, over: v.over ? 1 : 0, avance: v.avance, n1: (v.nv || [])[1] || 0, n2: (v.nv || [])[2] || 0, n3: (v.nv || [])[3] || 0,
+    nh: v.nh, nl: v.nl, diff: v.nh - v.nl, pch: nb ? v.nh / nb * 100 : 0, ind: v.ind ? 1 : 0, indMiss: v.indMiss, colOk: v.colOk ? 1 : 0 }; }
+function rgEval(E, V) { for (let i = 0; i < E.r.length; i++) { const R = E.r[i]; if (R.si && R.si.length && R.si.every(c => c[0] in V && RGF[c[1]] && RGF[c[1]](V[c[0]], +c[2]))) return { d: R.d - 1, i }; } return { d: E.s - 1, i: -1 }; }
+function rgApply(v, g, PC, rg) { rg = rg || rgCfg(); if (!rg || !rg.el) return null; const V = rgVals(v, g, PC); return [0, 1, 2, 3].map(k => rgOk(rg.el[k]) ? rgEval(rg.el[k], V) : null); }
+/* règles qui donnent exactement le calcul du protocole, avec les réglages du moment */
+function rgProto(k, g) { g = g || ncfg(); const pc = ptsCfg(g), R = (d, ...si) => ({ si, d });
+  if (k === 0) return g.e1 === "projet" ? { r: [R(1, ["ecart", "<", 0]), R(4, ["ecart", ">", 0]), R(2, ["modif", ">=", 1])], s: 3 }
+    : { r: [R(4, ["pts", ">=", pc.sFull[2]]), R(3, ["pts", ">=", pc.sFull[1]]), R(2, ["pts", ">=", pc.sFull[0]])], s: 1 };
+  if (k === 1) return { r: [R(1, ["over", "=", 1]), R(2, ["oublis", ">=", 1]), R(4, ["nb", ">=", 1], ["pch", "=", 100], ["avance", ">=", g.avance]), R(3, ["diff", ">=", 1])], s: 2 };
+  if (k === 2) { const w = a2Of(g), r = [R(1, ["pcproj", "<", 50]), R(2, ["modif", ">=", 1]), R(2, ["oublis", ">=", 1]), R(4, ["ecatt", ">=", 0], ["bonus", ">=", 1])];
+    if (w === "pts") r.push(R(4, ["ecatt", ">=", 0], ["pts", ">=", pc.sFull[2]])); if (w === "ann") r.push(R(4, ["ecatt", ">=", 0], ["ecart", ">", 0])); r.push(R(3, ["ecatt", ">=", 0])); return { r, s: 2 }; }
+  return { r: [R(3, ["ind", "=", 0]), R(2, ["indMiss", ">=", 1]), R(4, ["colOk", "=", 1])], s: 3 }; }
+const rgCond = (c, g) => `${rgLbl(c[0], g)} ${RGOP[c[1]] || c[1]} ${fr(+c[2])}`;
+const rgRuleTxt = (R, g) => R.si.map(c => rgCond(c, g)).join(" et ");
+const rgSig = k => JSON.stringify(gridRaw(k).d);
+const rgStale = () => { const r = rgCfg(); if (!r || !r.on || !r.el) return []; return [0, 1, 2, 3].filter(k => rgOk(r.el[k]) && r.el[k].sig && r.el[k].sig !== rgSig(k)); };
+const rgBanner = () => { const st = rgStale(); return st.length ? `<div class="card" style="border:2px solid var(--ko);background:#fdecee;padding:10px 12px"><b>⚠ Grille modifiée depuis tes règles de calcul</b> : ${st.map(k => esc(gridTxt(k).t)).join(", ")}. Les notes suivent encore les anciennes règles. <button class="btn sm or" data-rgopen>🧮 Revoir mes règles</button></div>` : ""; };
+/* phrase de chaque degré d'après les règles (bouton « 📝 Écrire les textes d'après les règles ») */
+function rgTexts(E, g) { return [1, 2, 3, 4].map(d => { const L = E.r.filter(R => R.d === d && R.si.length).map(R => rgRuleTxt(R, g)); return [L.join(" ; ou "), E.s === d ? (L.length ? "sinon (aucune autre règle)" : "dans tous les autres cas") : ""].filter(Boolean).join(" ; ") || "—"; }); }
+function rgEdit(after) {
+  const g = ncfg(), r0 = rgCfg() || {}, D = { on: r0.on ? 1 : 0, el: {} }; [0, 1, 2, 3].forEach(k => { if (rgOk((r0.el || {})[k])) D.el[k] = JSON.parse(JSON.stringify(r0.el[k])); });
+  const m = modal(""), box = m.firstElementChild; m.classList.add("big"); m.onclick = null; let ess = false, rem = {};
+  const sel = (o, cur, attr) => `<select class="inp" ${attr} style="width:auto;padding:5px">${o.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const IOPT = RGI.map(([k]) => [k, rgLbl(k, g)]), OOPT = Object.keys(RGOP).map(o => [o, RGOP[o]]), DOPT = [1, 2, 3, 4].map(d => [d, "degré " + d]);
+  const essai = () => { const L = noteList(""); if (!L.length) return '<p class="small muted">Aucun élève noté pour l\'instant : l\'essai apparaîtra quand des élèves auront terminé un parcours.</p>';
+    const rg = { on: 1, el: D.el }; return `<div style="overflow-x:auto"><table class="t small"><thead><tr><th>Élève</th>${NAFL.map(a => `<th>${a}<br><small class="muted">protocole → mes règles</small></th>`).join("")}</tr></thead><tbody>${L.map(x => { const v = noteData(x); if (!v) return ""; const PC = ptsCfg(g, v.un); C.ncfg = C.ncfg || {}; const sv = C.ncfg.rg; let p0; C.ncfg.rg = null; try { p0 = noteProp(x, null, "4-4"); } finally { C.ncfg.rg = sv; } const RU = rgApply(v, g, PC, rg);
+      return `<tr><td>${esc(x.me.prenom + " " + x.me.nom)} <small class="muted">${esc(x.me.classe || "")}</small></td>${[0, 1, 2, 3].map(k => { const a = p0 ? p0.d[k] + 1 : "–", b = RU && RU[k] ? RU[k].d + 1 : a;
+        return `<td style="${a !== b ? "background:#fff1e4;font-weight:800" : ""}">D${a}${a !== b ? " → D" + b : ""}${RU && RU[k] ? `<br><small class="muted">${RU[k].i >= 0 ? "règle " + (RU[k].i + 1) : "sinon"}</small>` : ""}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`; };
+  const draw = () => { const st = rgStale();
+    box.innerHTML = `<div class="row" style="margin-bottom:8px"><h2 style="margin:0" class="grow">🧮 Mes règles de calcul</h2><button class="btn sm gh" id="rgX">✕ Fermer</button></div>
+     <div class="card" style="margin:0 0 10px;padding:12px;border:2px solid var(--vi)"><b>Calcul des degrés proposés</b>
+      <div class="row" style="margin-top:8px"><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="rgOn" value="0" ${!D.on ? "checked" : ""}> 📜 Règles du protocole</label><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="rgOn" value="1" ${D.on ? "checked" : ""}> 🧮 Mes règles <small class="muted">(un élément sans règles garde le protocole)</small></label></div>
+      <p class="small muted" style="margin:8px 0 0">1. Rédige ta grille (📝 Grille d'évaluation). 2. Traduis chaque degré en règles : à la main, en partant des règles du protocole, ou avec ✨ Claude. 3. 👁 Essaie sur tes élèves. 4. ✓ Enregistre : les notes sont recalculées (degrés choisis à la main et notes modifiées gardés).</p>
+      <div class="row" style="margin-top:8px"><button class="btn vi" id="rgAi">✨ Proposer les règles d'après mes textes</button><button class="btn gh" id="rgEs">👁 ${ess ? "Masquer l'essai" : "Essayer sur mes élèves"}</button></div>${ess ? `<div style="margin-top:8px">${essai()}</div>` : ""}</div>
+     ${[0, 1, 2, 3].map(k => { const T = gridTxt(k), E = D.el[k];
+       return `<div class="card" style="margin:0 0 10px;padding:12px" data-rk="${k}"><div class="row"><b class="grow">${esc(T.t)}</b>${E ? `<button class="btn sm gh" data-rtx="${k}" title="Remplace les 4 textes de cet élément par la traduction des règles">📝 Textes d'après les règles</button><button class="btn sm gh" data-rp="${k}">↺ Règles du protocole</button><button class="btn sm gh" data-rn="${k}">✕ Revenir au protocole</button>` : `<button class="btn sm or" data-rp="${k}">✎ Écrire mes règles (en partant du protocole)</button><button class="btn sm gh" data-rv="${k}">＋ Partir de zéro</button>`}</div>
+        ${st.includes(k) ? '<p class="small" style="color:var(--ko);margin:6px 0 0">⚠ Textes modifiés depuis l\'enregistrement de ces règles : vérifie qu\'elles disent toujours la même chose.</p>' : ""}
+        <div class="geg" style="margin-top:8px">${T.d.map((x, i) => `<label style="--dc:${DCOL[i]}"><b>Degré ${i + 1}</b><small>${esc(x)}</small></label>`).join("")}</div>
+        ${rem[k] ? `<p class="small" style="background:#fff7d6;padding:6px 8px;border-radius:4px;margin:8px 0 0">✨ ${esc(rem[k])}</p>` : ""}
+        ${E ? `<ol style="margin:10px 0 0;padding-left:22px">${E.r.map((R, i) => `<li style="margin:6px 0"><div class="row small" style="gap:6px">Si ${R.si.map((c, j) => `${j ? "<b>et</b> " : ""}${sel(IOPT, c[0], `data-ci="${k}.${i}.${j}"`)}${sel(OOPT, c[1], `data-co="${k}.${i}.${j}"`)}<input class="inp" data-cv="${k}.${i}.${j}" value="${esc(String(c[2]))}" inputmode="decimal" style="width:70px;padding:5px"><button class="btn sm gh" data-cx="${k}.${i}.${j}" title="Retirer la condition">✕</button>`).join(" ")}
+           <button class="btn sm gh" data-ca="${k}.${i}">＋ et</button> → ${sel(DOPT, R.d, `data-rd="${k}.${i}"`)}<span class="grow"></span><button class="btn sm gh" data-ru="${k}.${i}" title="Monter" ${i ? "" : "disabled"}>↑</button><button class="btn sm gh" data-rdn="${k}.${i}" title="Descendre" ${i < E.r.length - 1 ? "" : "disabled"}>↓</button><button class="btn sm gh" data-rx="${k}.${i}" title="Supprimer la règle">🗑</button></div></li>`).join("")}</ol>
+         <div class="row small" style="margin-top:6px;gap:8px"><button class="btn sm gh" data-ra="${k}">＋ Règle</button><span class="grow"></span>Sinon → ${sel(DOPT, E.s, `data-rs="${k}"`)}</div>
+         <p class="small muted" style="margin:6px 0 0">Lues de haut en bas : la première règle vraie donne le degré. Pour « ou », écris deux règles du même degré.</p>` : '<p class="small muted" style="margin:8px 0 0">Calcul du protocole pour cet élément.</p>'}</div>`; }).join("")}
+     <details class="small"><summary class="muted" style="cursor:pointer">Indicateurs disponibles</summary><ul>${RGI.map(([k]) => `<li>${esc(rgLbl(k, g))}</li>`).join("")}</ul></details>
+     <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn or" id="rgOk">✓ Enregistrer</button></div>`;
+    const at = (a, fn) => $$(`[${a}]`, m).forEach(x => { const [k, i, j] = x.getAttribute(a).split(".").map(Number); fn(x, k, i, j); });
+    $("#rgX", m).onclick = () => m.remove();
+    $$('[name="rgOn"]', m).forEach(x => x.onchange = () => { D.on = +x.value; });
+    $("#rgEs", m).onclick = () => { ess = !ess; draw(); };
+    $$("[data-rp]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rp] = rgProto(+b.dataset.rp, g); D.on = 1; draw(); });
+    $$("[data-rv]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rv] = { r: [{ si: [["nb", ">=", 1]], d: 4 }], s: 1 }; D.on = 1; draw(); });
+    $$("[data-rn]", m).forEach(b => b.onclick = () => { delete D.el[+b.dataset.rn]; draw(); });
+    $$("[data-rtx]", m).forEach(b => b.onclick = async () => { const k = +b.dataset.rtx; if (!await window.epsConfirm("Remplacer les 4 textes de « " + gridTxt(k).t + " » par la traduction de tes règles ?", { titre: "📝 Textes d'après les règles", oui: "Remplacer" })) return;
+      const c = { ...(C.ncfg || {}) }, gt = { ...(c.gt || {}) }; gt[k] = { ...(gt[k] || {}), d: rgTexts(D.el[k], g) }; c.gt = gt; C.ncfg = c; confChanged(); draw(); flash("📝 Textes réécrits d'après les règles"); });
+    at("data-ci", (x, k, i, j) => x.onchange = () => { D.el[k].r[i].si[j][0] = x.value; });
+    at("data-co", (x, k, i, j) => x.onchange = () => { D.el[k].r[i].si[j][1] = x.value; });
+    at("data-cv", (x, k, i, j) => x.onchange = () => { const v = parseFloat(String(x.value).replace(",", ".")); if (isNaN(v)) { x.value = D.el[k].r[i].si[j][2]; flash("Écris un nombre"); return; } D.el[k].r[i].si[j][2] = v; });
+    at("data-cx", (x, k, i, j) => x.onclick = () => { D.el[k].r[i].si.splice(j, 1); if (!D.el[k].r[i].si.length) D.el[k].r.splice(i, 1); draw(); });
+    at("data-ca", (x, k, i) => x.onclick = () => { D.el[k].r[i].si.push(["nb", ">=", 1]); draw(); });
+    at("data-rd", (x, k, i) => x.onchange = () => { D.el[k].r[i].d = +x.value; });
+    at("data-ru", (x, k, i) => x.onclick = () => { const A = D.el[k].r; [A[i - 1], A[i]] = [A[i], A[i - 1]]; draw(); });
+    at("data-rdn", (x, k, i) => x.onclick = () => { const A = D.el[k].r; [A[i + 1], A[i]] = [A[i], A[i + 1]]; draw(); });
+    at("data-rx", (x, k, i) => x.onclick = () => { D.el[k].r.splice(i, 1); draw(); });
+    at("data-ra", (x, k) => x.onclick = () => { D.el[k].r.push({ si: [["nb", ">=", 1]], d: 3 }); draw(); });
+    at("data-rs", (x, k) => x.onchange = () => { D.el[k].s = +x.value; });
+    $("#rgAi", m).onclick = () => rgAsk(D, rem, draw);
+    $("#rgOk", m).onclick = () => { const c = { ...(C.ncfg || {}) }, el = {}; [0, 1, 2, 3].forEach(k => { if (rgOk(D.el[k])) el[k] = { r: D.el[k].r.filter(R => R.si.length), s: D.el[k].s, sig: rgSig(k) }; });
+      if (D.on && !Object.keys(el).length) { flash("🧮 Écris des règles pour au moins un élément, ou choisis « Règles du protocole »"); return; }
+      const old = JSON.stringify(c.rg || null); c.rg = Object.keys(el).length ? { on: D.on ? 1 : 0, el } : null; if (!c.rg) delete c.rg;
+      const chg = old !== JSON.stringify(c.rg || null); C.ncfg = c; confChanged(); m.remove(); after && after(chg); };
+  };
+  draw();
+}
+/* ✨ Claude traduit les textes rédigés en règles (proposition chargée dans la fenêtre, enregistrée seulement par ✓) */
+async function rgAsk(D, rem, draw) { const g = ncfg(), n = nivPair(g), pc = ptsCfg(g);
+  if (!window.EPSD || !EPSD.post) { flash("✨ Module commun indisponible : vérifie le partage entre tablettes"); return; }
+  const grille = [0, 1, 2, 3].map(k => { const T = gridTxt(k); return { k, titre: T.t, desc: T.s, d: T.d }; });
+  flash("✨ Claude lit ta grille…");
+  let r; try { r = await EPSD.post({ lc: { op: "coregles", act: "course d'orientation", grille, indicateurs: RGI.map(([k]) => [k, rgLbl(k, g)]),
+    contexte: { balises_attendues_filles: g.attF, balises_attendues_garcons: g.attG, niveau_haut: n.hi, niveau_bas: n.lo, avance_min: g.avance, points_possibles: pc.full, seuils_points_degres_2_3_4: pc.sFull, parcours: C.parcours.length } } }); }
+  catch (e) { flash("✨ Pas de connexion au script"); return; }
+  if (!r || !r.ok) { const er = r && r.error || ""; flash(/inconnue/.test(er) ? "✨ Le script Google n'est pas encore à jour : colle le nouveau Code.gs et redéploie (nouvelle version)" : /ANTHROPIC_KEY/.test(er) ? "✨ Clé Claude absente du script" : "✨ " + (er || "Pas de réponse")); return; }
+  const P = r.regles || {}, ok = new Set(RGI.map(x => x[0])), got = {};
+  (Array.isArray(P.el) ? P.el : []).forEach(e => { const k = +e.k; if (!(k >= 0 && k <= 3)) return;
+    const rr = (Array.isArray(e.regles) ? e.regles : []).map(R => ({ d: Math.min(4, Math.max(1, Math.round(+R.d) || 1)), si: (Array.isArray(R.si) ? R.si : []).filter(c => Array.isArray(c) && ok.has(c[0]) && RGOP[c[1]] && !isNaN(parseFloat(c[2]))).map(c => [c[0], c[1], parseFloat(c[2])]) })).filter(R => R.si.length);
+    got[k] = { r: rr, s: Math.min(4, Math.max(1, Math.round(+e.sinon) || 1)), rem: String(e.remarque || "").slice(0, 400) }; });
+  const ks = Object.keys(got).map(Number).sort(); if (!ks.length) { flash("✨ Claude n'a proposé aucune règle utilisable"); return; }
+  const g2 = ncfg(), html = ks.map(k => `<p><b>${esc(gridTxt(k).t)}</b></p><ol class="small">${got[k].r.map(R => `<li>si ${esc(rgRuleTxt(R, g2))} → degré ${R.d}</li>`).join("")}<li>sinon → degré ${got[k].s}</li></ol>${got[k].rem ? `<p class="small muted">${esc(got[k].rem)}</p>` : ""}`).join("") + (P.remarque ? `<p class="small muted">${esc(String(P.remarque).slice(0, 400))}</p>` : "");
+  const m = modal(""), box = m.firstElementChild; m.classList.add("big"); m.onclick = null;
+  box.innerHTML = `<h2 style="margin-top:0">✨ Règles proposées d'après tes textes</h2><p class="small muted">Proposition de Claude, à relire : rien n'est enregistré tant que tu n'as pas touché « ✓ Enregistrer » dans la fenêtre des règles.</p>${html}<p class="small muted">🤖 Texte proposé par une IA.</p>
+    <div class="row"><button class="btn gh" id="raN">✕ Ne rien reprendre</button><span class="grow"></span><button class="btn or" id="raY">✓ Reprendre ces règles</button></div>`;
+  $("#raN", m).onclick = () => m.remove();
+  $("#raY", m).onclick = () => { ks.forEach(k => { D.el[k] = { r: got[k].r, s: got[k].s }; rem[k] = got[k].rem; }); D.on = 1; m.remove(); draw(); };
 }
 
 function noteBig(L, id, after) {

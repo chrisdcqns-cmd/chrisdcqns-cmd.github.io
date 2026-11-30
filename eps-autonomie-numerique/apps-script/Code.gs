@@ -49,7 +49,7 @@ function doGet(e) {
   if (res.keyOk && p.as) { try { Object.assign(res, appelAS_(p)); } catch (err) { res.asErr = String(err && err.message || err); } }
   if (p.bil) { try { res.bil = bilansGet_(String(p.bil)); res.bilv = 1; } catch (err) { res.bilErr = String(err && err.message || err); } }
   if (res.keyOk) { const lb = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP'); res.sauv = lb ? Number(lb) : 0; }
-  res.aiv = 9; /* 2 : bilan de leçon (ai=lecon) ; 3 : indicateur de performance pour une leçon (ai=indic) ; 4 : appréciation de bulletin générale, sans l'activité ; 5 : bulletin avec [Prénom], accords fille / garçon, aucun chiffre ni critère ; 6 : thèmes variés, moyenne de la classe ; 7 : conseil final, thèmes du champ d'apprentissage ; 8 : la consigne de la tablette fixe longueur, thèmes et formules à éviter ; 9 : appréciation de la classe (ai=classe), nuance permise, modèles de l'enseignant */
+  res.aiv = 10; /* 10 : règles de calcul de CO Course d'après la grille rédigée (lc.op = coregles) ; 2 : bilan de leçon (ai=lecon) ; 3 : indicateur de performance pour une leçon (ai=indic) ; 4 : appréciation de bulletin générale, sans l'activité ; 5 : bulletin avec [Prénom], accords fille / garçon, aucun chiffre ni critère ; 6 : thèmes variés, moyenne de la classe ; 7 : conseil final, thèmes du champ d'apprentissage ; 8 : la consigne de la tablette fixe longueur, thèmes et formules à éviter ; 9 : appréciation de la classe (ai=classe), nuance permise, modèles de l'enseignant */
   if (res.keyOk && p.aiget) { const c = CacheService.getScriptCache().get('ai_' + String(p.aiget).slice(0, 40)); res.aiRes = c ? JSON.parse(c) : null; }
   if (res.keyOk && p.ai) { try { res.ai = p.ai === 'lecon' ? reformuler_(p) : propre_(reformuler_(p)); } catch (err) { res.aiErr = String(err && err.message || err); } }
   const body = asc_(JSON.stringify(res));
@@ -333,6 +333,24 @@ function lecon_(q) {
     if (a < 0 || b < a) return { console: { reponse: t, actions: [] } };
     let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (e) { return { console: { reponse: t, actions: [] } }; }
     return { console: { reponse: String(o.reponse || ''), actions: Array.isArray(o.actions) ? o.actions.slice(0, 20) : [] } };
+  }
+  /* CO Course (30/11/2026) : l'enseignant rédige sa grille d'évaluation ; Claude la traduit en règles de calcul (listes « si … → degré »)
+     sur les indicateurs mesurés par l'appli. Proposition seulement : l'enseignant la relit, la corrige et l'enregistre. Aucun nom d'élève. */
+  if (q.op === 'coregles') {
+    const ind = (q.indicateurs || []).map(function (x) { return '- ' + String(x[0]).slice(0, 20) + ' : ' + String(x[1]).slice(0, 160); }).join('\n');
+    const gr = (q.grille || []).map(function (e) { return 'ÉLÉMENT ' + e.k + ' — ' + String(e.titre || '').slice(0, 200) + (e.desc ? ' (' + String(e.desc).slice(0, 400) + ')' : '') + '\n' +
+      (e.d || []).map(function (t, i) { return '  Degré ' + (i + 1) + ' : ' + String(t || '').slice(0, 600); }).join('\n'); }).join('\n\n');
+    const sys = 'Tu aides un enseignant d\'EPS (activité : ' + act + ') à traduire la grille d\'évaluation qu\'il a rédigée en règles de calcul pour son application. ' +
+      'Pour chaque élément, écris une liste ORDONNÉE de règles : la première règle dont toutes les conditions sont vraies donne le degré (1 à 4) ; si aucune ne s\'applique, le degré « sinon ». ' +
+      'Une condition = [indicateur, opérateur, nombre] ; opérateurs permis : ">=", "<=", ">", "<", "=", "!=". Les conditions d\'une règle sont liées par ET ; pour un OU, écris deux règles du même degré. ' +
+      'Mets d\'abord les règles qui doivent l\'emporter (ex. hors temps → degré 1 avant tout le reste). N\'utilise QUE les indicateurs de la liste, avec leur clé exacte. ' +
+      'Ne rien inventer : si un texte ne peut pas se traduire avec les indicateurs (critère observé par l\'enseignant, mot vague), dis-le dans "remarque" de l\'élément et propose la règle la plus proche, ou aucune. ' +
+      'Les valeurs du contexte (balises attendues, niveaux, seuils, avance) peuvent servir de nombres. ' +
+      'Réponds UNIQUEMENT par du JSON : {"el":[{"k":numéro de l\'élément,"regles":[{"si":[["clé",">=",1]],"d":2}],"sinon":1,"remarque":""}],"remarque":""}.';
+    const user = 'INDICATEURS MESURÉS PAR L\'APPLICATION (clé : signification) :\n' + ind + '\n\nCONTEXTE : ' + JSON.stringify(q.contexte || {}).slice(0, 2000) + '\n\nGRILLE RÉDIGÉE PAR L\'ENSEIGNANT :\n' + gr;
+    const t = claude_(key, sys, user, CLAUDE_MODEL_LECON, 4000), a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a < 0 || b < a) throw new Error('Réponse de Claude illisible');
+    return { regles: lisJson_(t) };
   }
   if (q.op !== 'lecon') throw new Error('opération inconnue');
   /* Inventaire : liste des leçons contenues dans un document (pour les mettre en fiches une par une). */
