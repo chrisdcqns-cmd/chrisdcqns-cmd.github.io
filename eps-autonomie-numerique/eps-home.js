@@ -35,6 +35,9 @@
      chaque fonction qui pose un bouton de la barre (☀ 🌙 📖 ✋ ✅ 👀 🔍 📣 📊, partage) s'inscrit avec barReg ; barNow() les lance toutes
      dès que la page est prête, puis à 150 ms et 600 ms (barres dessinées un peu plus tard par l'appli), au lieu d'attendre leur minuterie
      (1,5 à 3,5 s). Les minuteries restent pour les écrans affichés plus tard. Toute nouvelle icône de barre : barReg(fonction). */
+  /* 30/11/2026 : une mutation d'attribut qui peut faire apparaître un bloc (classe, hidden, open, ou display / visibility dans style) */
+  function visMut(m) { if (m.type !== "attributes") return false; if (m.attributeName !== "style") return true; var t = m.target, o = String(m.oldValue || ""), n = (t.getAttribute && t.getAttribute("style")) || "";
+    var d = function (x) { var r = /(?:^|;)\s*(display|visibility)\s*:[^;]*/g, a = [], z; while ((z = r.exec(x))) a.push(z[0].trim()); return a.join(); }; return d(o) !== d(n); }
   var BARF = [];
   function barReg(f) { BARF.push(f); return f; }
   function barNow() { BARF.forEach(function (f) { try { f(); } catch (e) {} }); }
@@ -2331,8 +2334,14 @@
       Array.prototype.forEach.call(L, function (el) { if (el.dataset.epsTip) return; var t = (el.textContent || "").replace(/\s+/g, " ").trim(); if (t.length <= LIM || !plain(el)) return;
         var html = el.innerHTML; el.dataset.epsTip = "1"; el.textContent = short(t); var b = document.createElement("button"); b.type = "button"; b.className = "eps-tipb"; b.setAttribute("aria-label", "Lire l'explication"); b.title = "Lire l'explication"; b.innerHTML = "<i>i</i>";
         b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); open(html); }; el.appendChild(b); }); }
+    /* 30/11/2026 (« des textes se remettent en forme », « l'ancien style puis le nouveau ») : le texte entier s'affichait, puis était raccourci
+       60 ms plus tard, à chaque redessin. Maintenant raccourci dans le rappel du MutationObserver (avant que le navigateur ne dessine) : nœuds
+       ajoutés, et blocs qui deviennent visibles (classe, style, hidden). Le passage périodique reste pour le reste. */
     var T = null; function soon() { if (T) return; T = setTimeout(function () { T = null; run(document); codes(document); }, 60); }
-    function start() { run(document); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) {} setInterval(soon, 2500); }
+    function now(M) { var R = []; M.forEach(function (m) { if (m.type === "attributes") { if (!visMut(m)) return; var t = m.target; if (t && t.nodeType === 1 && t.querySelector && R.indexOf(t) < 0) R.push(t); return; }
+        Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) R.push(n); else if (n.parentElement) R.push(n.parentElement); }); });
+      R.forEach(function (n) { if (!n.isConnected) return; try { var p = n.matches && n.matches(SEL) ? n.parentNode : n; run(p); codes(p); } catch (e) {} }); }
+    function start() { run(document); codes(document); try { new MutationObserver(now).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "hidden", "style", "open"] }); } catch (e) {} setInterval(soon, 2500); }
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
     window.EPSTIP = { run: run, open: open };
   })();
@@ -2361,6 +2370,8 @@
     var NOMS = { "↑": "Monter", "↓": "Descendre", "▲": "Monter", "▼": "Descendre", "←": "Retour", "→": "Suivant", "◀": "Précédent", "▶": "Suivant", "✕": "Fermer", "×": "Fermer", "🗑": "Supprimer", "✎": "Modifier", "✏": "Modifier", "✏️": "Modifier", "🖨": "Imprimer", "🖨️": "Imprimer", "⟳": "Synchroniser", "🔍": "Rechercher", "🎙": "Dicter une observation", "🎤": "Dicter", "🔊": "Écouter", "＋": "Ajouter", "+": "Ajouter", "−": "Retirer", "-": "Retirer", "⧉": "Dupliquer", "⚙": "Réglages", "⚙️": "Réglages", "⌂": "Accueil", "📋": "Copier", "↺": "Rétablir", "↶": "Annuler", "✓": "Valider", "★": "Favori" };
     var TOUCH = false; try { TOUCH = navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches; } catch (e) {}
     var A11Y_SEL = "button,[role=button],a.btn,a.back,a.hb,a.lien44,select";
+    /* éléments pas encore décidés (un bouton décidé porte data-eps-a11y-h) */
+    var A11Y_SEL_NEW = "button:not([data-eps-a11y-h]),[role=button]:not([data-eps-a11y-h]),a.btn:not([data-eps-a11y-h]),a.back:not([data-eps-a11y-h]),select:not([data-eps-a11y-h])";
     /* 30/11/2026 (« le texte bouge quand on touche Accueil ») : un écran redessiné montrait ses petits boutons à 40 px, puis ce passage
        (toutes les 1,5 s) les passait à 44 px et tout descendait. Les boutons ajoutés sont maintenant traités tout de suite (MutationObserver,
        avant l'affichage) ; le passage périodique reste pour le reste. */
@@ -2381,7 +2392,11 @@
     try { new MutationObserver(function (M) { var L = [], C = []; for (var i = 0; i < M.length; i++) { var N = M[i].addedNodes; for (var k = 0; k < N.length; k++) { var n = N[k]; if (n.nodeType !== 1) continue;
         try { if (n.matches(A11Y_SEL)) L.push(n); var Q = n.querySelectorAll(A11Y_SEL); for (var q = 0; q < Q.length; q++) L.push(Q[q]);
           if (n.matches(CK_SEL)) C.push(n); var Q2 = n.querySelectorAll(CK_SEL); for (var q2 = 0; q2 < Q2.length; q2++) C.push(Q2[q2]); } catch (e) {} } }
-        if (L.length) many(L); if (C.length) try { manyC(C); } catch (e) {} }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+        /* 30/11/2026 : un onglet déjà construit mais caché qui devient visible (classe, style, hidden) : ses boutons sont traités avant l'affichage
+           (avant : au passage suivant, jusqu'à 1,5 s plus tard, et tout descendait de quelques pixels) */
+        for (var a = 0; a < M.length; a++) { if (!visMut(M[a])) continue; var tg = M[a].target; if (!tg || tg.nodeType !== 1 || !tg.offsetParent && tg !== document.body) continue;
+          try { var Q3 = tg.querySelectorAll(A11Y_SEL_NEW); for (var q3 = 0; q3 < Q3.length; q3++) if (L.indexOf(Q3[q3]) < 0) L.push(Q3[q3]); } catch (e) {} }
+        if (L.length) many(L); if (C.length) try { manyC(C); } catch (e) {} }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "hidden", "style", "open"] }); } catch (e) {}
     function pass() {
       try { many(document.querySelectorAll(A11Y_SEL));
         /* cases à cocher et boutons radio visibles de moins de 24 px : agrandis à 26 px (tour des écrans élèves du 28/11/2026 : cases de 13 et 22 px en Badminton et Volley) */
@@ -2392,7 +2407,7 @@
           if (!t) { var c = f.closest("td,th,.field,.row,div"); var h = c && c.querySelector("label,b,strong,span"); t = h && h !== f ? (h.innerText || "").trim() : ""; }
           if (t) f.setAttribute("aria-label", t.slice(0, 80)); }); } catch (e) {}
     }
-    setInterval(pass, 1500); setTimeout(pass, 400);
+    setInterval(pass, 1500); pass(); /* 30/11/2026 : premier passage tout de suite (avant : 0,4 s après l'ouverture, boutons de la barre 40 → 44 px sous les yeux) */
   })();
   /* ================= 🧪 SIMULATION (bac à sable) =================
      Entrer : toutes les données de la tablette (localStorage + base d'OrienRun) sont mises de côté dans IndexedDB « eps-sim »,
@@ -3581,7 +3596,7 @@
     var t = "👥 " + (cur && cur.nom ? cur.nom : "Classe") + " ▾"; if (b.textContent !== t) b.textContent = t;
     if (sl && (b.parentNode !== sl || sl.firstElementChild !== b)) sl.insertBefore(b, sl.firstChild);
     if (b.style.display === "none") b.style.display = ""; }
-  barReg(clsBtn); setInterval(function () { try { clsBtn(); } catch (e) {} }, 2000);
+  barReg(clsBtn); setInterval(function () { try { clsBtn(); } catch (e) {} }, 300); /* 30/11/2026 : 2 s → 0,3 s, le nom de la classe arrivait une seconde après (n'écrit que si le texte change) */
   barReg(quitBtn); setInterval(function () { try { quitBtn(); } catch (e) {} }, 2000);
   barReg(overviewBtn); setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
@@ -3599,7 +3614,7 @@
     if (HUB && /[#&]bilans\b/.test(location.hash)) setTimeout(function () { try { history.replaceState(null, "", location.pathname); } catch (e) {} bilans(); }, 900);
     addUpdate();
     applyTeach(); setInterval(applyTeach, 1000);
-    setInterval(redock, 800);
+    setInterval(redock, 800); BARF.unshift(redock); /* 30/11/2026 : bouton Accueil reposé avec les autres boutons de la barre, avant l'affichage (en premier : « Quitter » se range ensuite en dernier) */
     pill = document.createElement("button"); pill.id = "epsd-pill"; pill.type = "button"; pill.onclick = showList;
     var sl = epsSlot(); if (sl) sl.insertBefore(pill, sl.firstChild); else document.body.appendChild(pill);
     if (!HUB) addHome();
@@ -3621,6 +3636,15 @@
   }
   if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
   (function () { function barGo() { barNow(); setTimeout(barNow, 150); setTimeout(barNow, 600); }   /* 🔘 icônes de la barre tout de suite (voir barReg) */
-    if (document.readyState !== "loading") barGo(); else document.addEventListener("DOMContentLoaded", barGo); addEventListener("load", barNow); })();
+    if (document.readyState !== "loading") barGo(); else document.addEventListener("DOMContentLoaded", barGo); addEventListener("load", barNow);
+    /* 30/11/2026 (« des appuis sur des boutons font bouger », « l'ancien style puis le nouveau ») : après un appui, ou quand le mode change
+       (classe de <html> : enseignant / élève, vue élève), la barre est remise à jour AVANT l'affichage (micro-tâche) : nom de la classe, boutons
+       Accueil / Quitter… n'arrivent plus un par un pendant la seconde qui suit (minuteries de 1,5 à 3 s). */
+    var bq = 0; function barSoon() { if (bq) return; bq = 1; Promise.resolve().then(function () { bq = 0; barNow(); }); }
+    addEventListener("click", barSoon); addEventListener("eps-bar", barSoon);
+    try { new MutationObserver(function () { barSoon(); try { if (window.EPSTIP) EPSTIP.run(document); } catch (e) {} }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+    /* une barre d'appli (re)dessinée (CCF, Badminton… redessinent leur en-tête) : boutons communs posés tout de suite, pas un par un */
+    try { new MutationObserver(function (M) { for (var i = 0; i < M.length; i++) { var N = M[i].addedNodes; for (var k = 0; k < N.length; k++) { var n = N[k];
+        if (n.nodeType === 1 && !(n.id && /^eps-/.test(n.id)) && (n.hasAttribute("data-eps-bar") || (n.querySelector && n.querySelector("[data-eps-bar],header")) || n.tagName === "HEADER")) { barNow(); return; } } } }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} })();
   if (HUB) { var goP = function () { setTimeout(partageDepuisLien, 300); }; if (document.readyState === "complete") goP(); else addEventListener("load", goP); addEventListener("hashchange", partageDepuisLien); }
 })();

@@ -1,5 +1,5 @@
 // Acrosport EPS — service worker : appli toujours à jour quand il y a du réseau, utilisable hors connexion sinon.
-const CORE = "acro-core-v117";
+const CORE = "acro-core-v118";
 const VIDEOS = "acro-videos-v1";
 const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "trame-1gt.js"];
 // images des figures, prises et échauffements (sorties de la page le 29/11/2026) : gardées sur la tablette pour le hors ligne

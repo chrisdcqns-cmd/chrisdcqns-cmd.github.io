@@ -23,7 +23,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 h1,h2,h3,.num{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif"Arial Narrow",sans-serif;letter-spacing:.01em}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .wrap{max-width:1100px;margin:0 auto;padding:20px 22px 40px}
-.view{display:none}.view.on{display:block;animation:in .2s ease}
+.view{display:none}.view.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 .top{display:flex;align-items:center;gap:14px;margin-bottom:20px;min-height:var(--tap);flex-wrap:wrap}
@@ -890,7 +890,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 
 <!-- SÉQUENCE (enseignant) : les fiches de leçon communes s'ouvrent ici, sous le bandeau, comme dans les autres applis -->
 <section class="view" id="v-seq">
-  <div class="card" style="text-align:center;margin-top:24px"><div class="label">📝 Fiches de leçon</div><p class="note" id="seq-msg">Ouverture des fiches de leçon…</p><button class="btn primary" id="seq-open">Ouvrir les fiches de leçon</button></div>
+  <div class="card" style="text-align:center;margin-top:24px"><div class="label">📝 Fiches de leçon</div><p class="note" id="seq-msg">Fiches de leçon, programmation et leçon en cours.</p><button class="btn primary" id="seq-open">Ouvrir les fiches de leçon</button></div>
 </section>
 
 <!-- ÉCRAN ÉLÈVE QUAND AUCUNE LEÇON N'EST EN COURS -->
@@ -1727,12 +1727,13 @@ function goBilans(){
   if(!L.some(l=>l.id===BILAN)){const co=new Set(ALLCO().map(c=>c.lid)),w=L.filter(l=>co.has(l.id)).pop()||L.filter(l=>l.date<=todayISO()).pop();BILAN=w?w.id:null}
   if(BILAN)go("bilan");else{go("eval");toast("Pas encore de leçon : voici le bilan de l'évaluation")}
 }
+/* 30/11/2026 : vue qui apparaît sans glisser (animation « in » retirée de .view.on : « l'écran bouge »). */
 /* 📅 Séquence (demande de l'enseignant, 27/11/2026) : l'onglet ouvre les fiches de leçon communes, comme dans les autres applis,
    et non plus une classe. Les fiches (EPSLC, chargées après la page) se rangent sous le bandeau (eps-shell.js). */
 let SEQ_T=null,SEQ_ON=false;
 function seqOpen(){clearTimeout(SEQ_T);if(viewNow()!=="seq")return;
   if(window.EPSLC&&EPSLC.open){try{EPSLC.open("lec");SEQ_ON=true;$("#seq-msg").textContent="Fiches de leçon, programmation et leçon en cours."}catch(e){console.warn(e)}}
-  else SEQ_T=setTimeout(seqOpen,400)}
+  else SEQ_T=setTimeout(seqOpen,50)} /* 30/11/2026 : 400 → 50 ms, les fiches s'ouvrent avant l'affichage de la page (et non 0,4 s après, sous les yeux) */
 function seqClose(){clearTimeout(SEQ_T);if(!SEQ_ON)return;SEQ_ON=false;try{if(window.EPSLC&&EPSLC.close)EPSLC.close()}catch(e){}}
 /* RL_LB : résultats d'une leçon ouverts depuis Évaluer → « Bilan des leçons (courses) » (l'onglet Évaluer reste allumé) ; sinon ils font partie de 👥 Classe */
 var RL_LB=0;

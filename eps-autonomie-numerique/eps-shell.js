@@ -108,14 +108,20 @@
          puis libérée 2,5 s après son retour (les boutons y sont revenus) ; et les boutons bougent tous ensemble (événement « eps-bar »). */
       if (b) { clearTimeout(b._mhT); if (barHidden) { if (!b.style.minHeight) b.style.minHeight = H + "px"; }
         else if (b.style.minHeight) b._mhT = setTimeout(function () { b.style.minHeight = ""; fitTop(); }, 2500); }
-      if (b) { w(b, "transition", "top 0.2s ease"); w(b, "top", barHidden ? (-H - 8) + "px" : ""); }
-      w(nav, "transition", "top 0.2s ease"); w(nav, "top", (barHidden || !b) ? "0px" : H + "px");
+      /* glissement seulement quand la barre se cache ou revient (30/11/2026 : appelée à chaque action avec la barre déjà visible, elle faisait
+         glisser les onglets vers leur nouvelle place quand la barre avait changé de hauteur : « l'écran bouge ») */
+      var tr = barHidden !== !!setHidden._was ? "top 0.2s ease" : ""; setHidden._was = barHidden;
+      if (b) { w(b, "transition", tr); w(b, "top", barHidden ? (-H - 8) + "px" : ""); }
+      w(nav, "transition", tr); w(nav, "top", (barHidden || !b) ? "0px" : H + "px");
       clearTimeout(setHidden._e); setHidden._e = setTimeout(function () { try { dispatchEvent(new Event("eps-bar")); } catch (e) {} }, 230); }
     /* la barre de l'appli peut tenir sur 2 lignes (petits écrans, boutons ajoutés) : les onglets se collent toujours juste en dessous */
     function fitTop() { if (!nav.offsetParent) return; var b = stickyBar(), H = b ? b.offsetHeight : 0;
       if (barHidden) { if (b) { var hv = (-H - 8) + "px"; if (b.style.top !== hv) b.style.top = hv; } return; }
       var v = H + "px"; if (nav.style.top !== v) { nav.style.transition = ""; nav.style.top = v; } }
     setInterval(fitTop, 700); addEventListener("resize", fitTop);
+    /* 30/11/2026 (Danse : les onglets restaient 0,7 s décalés quand la barre changeait de hauteur, puis sautaient) : la barre est suivie par
+       un ResizeObserver, dont le rappel passe avant l'affichage ; l'intervalle reste en secours (barre remplacée). */
+    try { if (window.ResizeObserver) { var roB = null, ro = new ResizeObserver(function () { fitTop(); }); setInterval(function () { var b = stickyBar(); if (b && b !== roB) { if (roB) ro.unobserve(roB); ro.observe(b); roB = b; } }, 700); var b0 = stickyBar(); if (b0) { ro.observe(b0); roB = b0; } } } catch (e) {}
     document.addEventListener("scroll", function (e) {
       if (!nav.offsetParent) return; var t = (e.target === document || e.target === document.documentElement) ? (document.scrollingElement || document.documentElement) : e.target;
       if (!t || t.scrollTop == null || (t !== document.scrollingElement && t !== document.documentElement && !t.contains(nav))) return;

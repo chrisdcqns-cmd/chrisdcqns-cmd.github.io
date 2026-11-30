@@ -488,7 +488,10 @@ window.epsApChip = function (o) {
       vis.forEach(function (b, n) { b.style.setProperty("border-radius", n === 0 ? "4px 0 0 4px" : n === vis.length - 1 ? "0 4px 4px 0" : "0", "important"); if (n) b.style.setProperty("margin-left", "-1px", "important"); }); }); }
   function pass(root) { if (off()) return; try { sqList(all(root)); } catch (e) {} }
   function onMut(M) { if (off()) return; var L = [], R = [], css = false;
-    M.forEach(function (m) { if (m.type === "attributes") { var t = m.target; if (t.nodeType === 1 && !t.hasAttribute("data-eps-sq")) { try { if (t.matches(candSel())) L.push(t); } catch (e) { L.push(t); } } return; }
+    M.forEach(function (m) { if (m.type === "attributes") { var t = m.target; if (t.nodeType === 1 && !t.hasAttribute("data-eps-sq")) { try { if (t.matches(candSel())) L.push(t); } catch (e) { L.push(t); } }
+        /* 30/11/2026 : écran déjà construit qui devient visible (onglet, classe .on…) : ses barres de boutons sont collées avant l'affichage,
+           et non au passage des 2 s (Volley, onglet Classe : les boutons se collaient une seconde après) */
+        if (t.nodeType === 1 && t.firstElementChild && t.offsetParent !== null && SEGQ.indexOf(t) < 0) { SEGQ.push(t); if (!SEGT) SEGT = requestAnimationFrame(segFlush); } return; }
       if (m.target && m.target.nodeName === "STYLE" && m.target.id !== "eps-boxy-ovr") css = true;
       Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) { if (n.parentNode && n.parentNode.nodeName === "STYLE") css = true; return; } if (n.nodeName === "STYLE" || n.nodeName === "LINK") { if (n.id !== "eps-boxy-ovr") css = true; return; } if (n.isConnected) { R.push(n); L.push.apply(L, all(n)); } }); });
     if (css) { try { ovrUpd(); } catch (e) {} }
