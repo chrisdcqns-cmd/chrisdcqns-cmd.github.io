@@ -41,6 +41,21 @@ a.app i{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);text
 #eps-fav{display:none}html.eps-teach #eps-fav{display:block}
 #eps-fav .lab{display:flex;align-items:center;gap:8px}#eps-fav .lab button{margin-left:auto;height:34px;padding:0 12px;border-radius:8px;border:1.5px solid #C9C3B6;background:#fff;font:700 13px system-ui,sans-serif;color:#14171C;cursor:pointer;text-transform:none;letter-spacing:0}
 #eps-fav .vide{color:var(--muted);font-size:14px;margin:0 0 20px}
+/* affichage des raccourcis (30/11/2026, demande de l'enseignant : « en paysage il se met sur 3 lignes », pouvoir le cacher ou l'afficher autrement) :
+   ▬ Barre = une seule ligne de segments collés, nom sous l'icône (icônes seules sous 66 px par case), ▦ Tuiles, — Masqué ; choix gardé sur l'appareil (eps.fav.disp) */
+#eps-fav .lab{flex-wrap:wrap}#eps-fav .favseg{display:inline-flex;margin-left:auto}
+#eps-fav .lab .favseg button{margin:0 0 0 -1.5px;border-radius:0;height:34px;padding:0 10px}
+#eps-fav .lab .favseg button:first-child{margin-left:0;border-radius:4px 0 0 4px}#eps-fav .lab .favseg button:last-child{border-radius:0 4px 4px 0}
+#eps-fav .lab .favseg button[aria-pressed="true"]{background:#14171C;border-color:#14171C;color:#fff;position:relative}
+#eps-fav .lab #favedit{margin-left:0;border-radius:4px}
+html.eps-favcache #favgrid,html.eps-favcache #favedit{display:none!important}html.eps-favcache #eps-fav .lab{margin-bottom:18px}
+#favgrid.favbar{display:flex!important;flex-wrap:nowrap;gap:0!important;margin-bottom:22px}
+#favgrid.favbar a.app{flex:1 1 0;min-width:0;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:6px 4px;min-height:0;border-radius:0;margin-left:-1px;border-color:#D9D3C6}
+#favgrid.favbar a.app:first-child{margin-left:0;border-radius:6px 0 0 6px}#favgrid.favbar a.app:last-child{border-radius:0 6px 6px 0}
+#favgrid.favbar a.app .ico{width:34px;height:34px;border-radius:4px;align-self:center}#favgrid.favbar a.app .ico svg{width:24px;height:24px}#favgrid.favbar a.app .ico img{width:30px;height:30px;border-radius:4px}
+#favgrid.favbar a.app .tx{min-width:0;max-width:100%;padding:0}#favgrid.favbar a.app h2{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#favgrid.favbar a.app i,#favgrid.favbar a.app p{display:none}
+#favgrid.favbar.favico a.app{justify-content:center;padding:6px 4px}#favgrid.favbar.favico a.app .tx{display:none}
 a.app{position:relative}.favst{display:none;position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:10px;border:1.5px solid #C9C3B6;background:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:2}
 html.eps-favedit .favst{display:block}html.eps-favedit a.app{outline:2px dashed #C9C3B6;outline-offset:-2px}
 .favmv{display:none;position:absolute;bottom:6px;right:6px;gap:4px;z-index:2}html.eps-favedit #eps-fav .favmv{display:flex}
@@ -70,7 +85,7 @@ html.eps-favedit .favst{display:block}html.eps-favedit a.app{outline:2px dashed 
 </div></header>
 <div class="wrap">
   <p class="off" id="off">Pas de connexion : les applications déjà ouvertes sur cette tablette restent utilisables.</p>
-  <div id="eps-fav"><div class="lab">⭐ Mes raccourcis <button type="button" id="favedit">☆ Organiser</button></div><div class="grid outils" id="favgrid"></div></div>
+  <div id="eps-fav"><div class="lab"><span id="favtit">⭐ Mes raccourcis</span><span class="favseg" role="group" aria-label="Affichage des raccourcis"><button type="button" data-fd="barre" title="Une seule ligne">▬ Barre</button><button type="button" data-fd="tuiles" title="Tuiles">▦ Tuiles</button><button type="button" data-fd="cache" title="Masquer les raccourcis">— Masqué</button></span><button type="button" id="favedit">☆ Organiser</button></div><div class="grid outils" id="favgrid"></div></div>
   <div class="lab">Activités</div>
   <div class="grid">
     <a class="app acro" href="acrosport/">
@@ -205,7 +220,13 @@ addEventListener("online",upd);addEventListener("offline",upd);upd();
   function S(v){try{EPSP.set(D.id,v.length?v:null)}catch(e){}}
   var tiles=function(){return Array.prototype.slice.call(document.querySelectorAll(".wrap > .grid:not(#favgrid) > a.app"))};
   var edit=false;
-  function draw(){var F=L(),g=document.getElementById("favgrid");if(!g)return;g.innerHTML="";
+  function M(){var m="barre";try{m=localStorage.getItem("eps.fav.disp")||"barre"}catch(e){}return /^(barre|tuiles|cache)$/.test(m)?m:"barre"}
+  function setM(m){try{localStorage.setItem("eps.fav.disp",m)}catch(e){}if(m==="cache"&&edit){edit=false;document.documentElement.classList.remove("eps-favedit");document.getElementById("favedit").textContent="☆ Organiser"}draw()}
+  function fit(){var g=document.getElementById("favgrid");if(!g||!g.classList.contains("favbar"))return;g.classList.remove("favico");var n=g.querySelectorAll("a.app").length;if(n&&g.clientWidth/n<66)g.classList.add("favico")}
+  function draw(){var F=L(),g=document.getElementById("favgrid");if(!g)return;g.innerHTML="";var m=M(),bar=m==="barre"&&!edit;
+    document.documentElement.classList.toggle("eps-favcache",m==="cache"&&!edit);g.classList.toggle("favbar",bar);g.classList.toggle("outils",!bar);
+    document.querySelectorAll("#eps-fav [data-fd]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.fd===m?"true":"false")});
+    var tt=document.getElementById("favtit");if(tt)tt.textContent="⭐ Mes raccourcis"+(m==="cache"&&F.length?" ("+F.length+")":"");
     F.forEach(function(h,i){var t=tiles().filter(function(a){return a.getAttribute("href")===h})[0];if(!t)return;var c=t.cloneNode(true);
       c.removeAttribute("id");c.removeAttribute("data-eps-teach");c.style.display="";c.querySelectorAll(".favst").forEach(function(x){x.remove()});
       var mv=document.createElement("span");mv.className="favmv";mv.innerHTML='<button type="button" data-mv="-1" aria-label="Avancer">‹</button><button type="button" data-mv="1" aria-label="Reculer">›</button>';
@@ -214,7 +235,8 @@ addEventListener("online",upd);addEventListener("offline",upd);upd();
     if(!g.children.length)g.insertAdjacentHTML("beforeend",'<p class="vide">Touche « ☆ Organiser », puis l\'étoile des outils que tu utilises le plus.</p>');
     tiles().forEach(function(a){var b=a.querySelector(".favst");if(!b){b=document.createElement("button");b.type="button";b.className="favst";a.appendChild(b);
       b.onclick=function(e){e.preventDefault();e.stopPropagation();var A=L(),h=a.getAttribute("href"),k=A.indexOf(h);if(k<0)A.push(h);else A.splice(k,1);S(A);draw()}}
-      var on=F.indexOf(a.getAttribute("href"))>=0;b.textContent=on?"★":"☆";b.setAttribute("aria-label",on?"Retirer des raccourcis":"Ajouter aux raccourcis")})}
+      var on=F.indexOf(a.getAttribute("href"))>=0;b.textContent=on?"★":"☆";b.setAttribute("aria-label",on?"Retirer des raccourcis":"Ajouter aux raccourcis")});if(bar){g.querySelectorAll("a.app").forEach(function(a){var h=a.querySelector("h2");if(h)a.title=h.textContent});fit()}}
+  document.querySelectorAll("#eps-fav [data-fd]").forEach(function(b){b.onclick=function(){setM(b.dataset.fd)}});addEventListener("resize",fit);
   document.getElementById("favedit").onclick=function(){edit=!edit;document.documentElement.classList.toggle("eps-favedit",edit);this.textContent=edit?"✓ Terminé":"☆ Organiser";draw()};
   /* en mode « Organiser », un appui sur une tuile ne l'ouvre pas */
   document.addEventListener("click",function(e){if(!edit)return;var a=e.target.closest&&e.target.closest("a.app");if(a&&!e.target.closest(".favst,.favmv")){e.preventDefault()}},true);
@@ -233,10 +255,11 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 (function () { var N = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "OrienRun", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function f() { var L = []; try { Object.keys(N).forEach(function (d) { var I = (JSON.parse(localStorage.getItem("eps.live." + d + ".v1") || "{}") || {}).items || {}; Object.keys(I).forEach(function (k) { var v = I[k]; if (v && v.on && v.cls && Date.now() - (+v.st || 0) < 4 * 3600e3) L.push({ d: d, c: v.cls, st: +v.st }); }); }); } catch (e) {}
+    L = L.filter(function (x) { return !(window.EPSNX && EPSNX.off("live|" + x.d + "|" + x.st, "1")); }); /* ✕ masquée (30/11/2026) */
     L.sort(function (a, b) { return b.st - a.st; }); var el = document.getElementById("live-now"), w = document.querySelector(".wrap"), first = w && w.querySelector(".lab");
     if (!L.length || !first) { if (el) el.remove(); return; }
-    var h = L.slice(0, 3).map(function (x) { return '<a href="' + x.d + '/" style="display:flex;align-items:center;gap:12px;background:#14171C;color:#fff;border-radius:16px;padding:14px 18px;margin:0 0 10px;text-decoration:none;font-weight:800;font-size:18px"><span aria-hidden="true" style="font-size:22px">▶</span><span style="flex:1">Leçon en cours · ' + esc(N[x.d]) + '<small style="display:block;font-weight:500;color:#C9CDD4;font-size:14px">' + esc(x.c) + "</small></span><span aria-hidden=\"true\">›</span></a>"; }).join("");
-    if (!el) { el = document.createElement("div"); el.id = "live-now"; first.parentNode.insertBefore(el, first); } if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
+    var h = L.slice(0, 3).map(function (x) { return '<div style="display:flex;margin:0 0 10px"><a href="' + x.d + '/" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:#14171C;color:#fff;border-radius:6px 0 0 6px;padding:14px 18px;text-decoration:none;font-weight:800;font-size:18px"><span aria-hidden="true" style="font-size:22px">▶</span><span style="flex:1">Leçon en cours · ' + esc(N[x.d]) + '<small style="display:block;font-weight:500;color:#C9CDD4;font-size:14px">' + esc(x.c) + "</small></span><span aria-hidden=\"true\">›</span></a><button type=\"button\" data-nx=\"live|" + esc(x.d) + "|" + x.st + "\" data-nxs=\"1\" aria-label=\"Masquer\" title=\"Masquer\" style=\"flex:none;width:52px;border:0;border-left:1px solid #3A3F47;border-radius:0 6px 6px 0;background:#14171C;color:#C9CDD4;font:800 18px system-ui,sans-serif;cursor:pointer\">✕</button></div>"; }).join("");
+    if (!el) { el = document.createElement("div"); el.id = "live-now"; first.parentNode.insertBefore(el, first); } if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; if (window.EPSNX) EPSNX.bind(el, function () { el.dataset.h = ""; f(); }); } }
   f(); setInterval(f, 5000); })();
 </script>
 </body>
