@@ -1507,8 +1507,8 @@ function fullHTML(teacher) {
    ${A.map(x => `<div class="pb">${bilanHTML(x.k, teacher)}</div>`).join("")}`;
 }
 function vFull(teacher) {
-  $("#app").innerHTML = fullHTML(teacher) + `<div class="row noprint"><button class="btn gh grow" id="fH">← Retour</button><button class="btn vi grow" id="fPdf">📄 Enregistrer en PDF</button><button class="btn or grow" id="fP">🖨 Imprimer</button></div>`;
-  fillBilanMaps(); if (teacher) bindBilanEdit(); $("#fPdf").onclick = () => bilanPdf($("#fPdf"), "complet"); $("#fH").onclick = () => teacher ? go("prof", "res") : go("home"); $("#fP").onclick = () => print();
+  $("#app").innerHTML = fullHTML(teacher) + `<div class="row noprint"><button class="btn gh grow" id="fH">← Retour</button><button class="btn vi grow" id="fPdf">📄 Enregistrer en PDF</button><button class="btn or grow" id="fP">🖨 Imprimer</button>${teacher && ME ? '<button class="btn gh grow" id="fBi">🖨 Bilan du binôme (une page)</button>' : ""}</div>`;
+  fillBilanMaps(); if (teacher) bindBilanEdit(); $("#fPdf").onclick = () => bilanPdf($("#fPdf"), "complet"); $("#fH").onclick = () => teacher ? go("prof", "res") : go("home"); $("#fP").onclick = () => print(); if ($("#fBi")) { const id = ME.id; $("#fBi").onclick = () => bilansPrint("", id); }
 }
 
 // ---------- Résultats : envoi au serveur + secours par QR code ----------
@@ -2845,11 +2845,51 @@ function noteRows(who) {
     return { x, prof: x.me.prof || "", classe: x.me.classe || "", nom: x.me.nom, prenom: x.me.prenom || "", sx, st, abs: x.abs, v, d, a, rep, np: v ? (v.un ? "1 (noté sur 1)" : v.R.length + " / " + nbP) : "", prop: o ? o.prop : pr ? pr.tot : null, note: o && !x.abs ? o.note : null, man: !!(o && o.man), why: o ? o.why : pr ? pr.why : null };
   });
 }
+/* 🖨 Bilans à imprimer (30/11/2026, demande de l'enseignant, maquette validée) : une page A4 par binôme = parcours collectif (avec qui)
+   + parcours individuel de chacun ; un élève seul = sa page. Par parcours : points, temps de course, balises trouvées / projet, dans les temps,
+   puis la liste des balises (n°, niveau, points, code tapé, code réel surligné s'il diffère, contrôle) et la ligne « Erreurs ».
+   Ni ressenti, ni temps entre les balises. Corrections de l'enseignant prises en compte (analyse dans le contexte de l'élève et de la carte). */
+const BI_ST = { ok: ["✓ juste", "ok"], retour: ["hors ordre", "or"], saut: ["balise(s) sautée(s) avant", "or"], hors: ["✗ hors parcours", "ko"], faux: ["✗ code faux", "ko"], passe: ["oubliée", "ko"], nonval: ["✗ retirée par l'enseignant", "ko"] };
+function biBlock(x, k, r, names, wide) {
+  return withStudent(x, () => inCarte(r, () => { const a = analyse(r), up = c => String(c || "").toUpperCase().replace(/[^A-Z]/g, ""), seen = new Set(), err = [];
+    const row = (n, typed, st, corr) => { const b = balise(n), real = b ? up(b.code) : "—", t = typed ? up(typed) : "", lab = BI_ST[st] || [st || "—", ""], ok = st === "ok";
+      const lb = ok && corr ? "✓ juste · validée par l'enseignant" : ok && t && t !== real ? "✓ juste · code accepté" : lab[0];
+      if (!ok && st !== "retour" && st !== "saut") err.push(n + (st === "faux" && t ? ` (tapé ${t} au lieu de ${real})` : ` (${lab[0].replace(/^✗ /, "")})`));
+      return `<tr><td>${b ? n : "—"}</td><td>${b && b.niv ? "N" + b.niv : ""}</td>${wide && C.niv ? `<td>${b ? nivOf(n) : ""}</td>` : ""}<td>${t || "—"}</td><td${t && t !== real && !ok ? ' class="dif"' : ""}>${real}</td><td class="${lab[1]}">${esc(lb)}</td></tr>`; };
+    const rows = (a.legs || []).map(s0 => { const n = +(s0.st === "hors" ? (s0.bal || s0.attendu) : (s0.bal != null && s0.st === "ok" ? s0.bal : s0.attendu)); seen.add(n); return row(n, s0.code, s0.st, s0.corrige); });
+    (a.oublis || []).forEach(n => { if (!seen.has(+n)) rows.push(row(+n, "", "passe")); });
+    const trouv = (a.plan || []).length - (a.oublis || []).length, kpi = (l, v, c) => `<div><span>${l}</span><b${c ? ` class="${c}"` : ""}>${v}</b></div>`;
+    return `<div class="blk"><div class="bh"><span class="tag ${isDuoK(k) ? "" : "ind"}">${esc(C.parcours[k].nom)}</span><b>${names}</b></div>
+      <div class="k ${C.niv && a.ptsMax ? (wide ? "" : "k2") : "k3"}">${C.niv && a.ptsMax ? kpi("Points rapportés", a.pts + " / " + a.ptsMax) : ""}${kpi("Temps de course", r.fin && r.debut ? fmt(r.fin - r.debut) : "—")}${kpi("Balises", trouv + " / " + (a.plan || []).length)}${kpi("Temps", a.over ? "hors temps" : "dans les temps", a.over ? "ko" : "ok")}</div>
+      <table><thead><tr><th>Balise</th><th>Niv.</th>${wide && C.niv ? "<th>Points</th>" : ""}<th>Code tapé</th><th>Code réel</th><th>Contrôle</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+      <p class="miss"><b>Erreurs :</b> ${err.length ? esc(err.join(" · ")) : "aucune"}</p></div>`; })); }
+function bilansPrint(who, oneId) {
+  const AS = allStudents(), byId = {}; AS.forEach(x => byId[x.me.id] = x);
+  const L = AS.filter(x => x.runs.some(r => r && r.fin) && (!who || x.me.prof === who)).sort((a, b) => byFr(a.me.prof || "", b.me.prof || "") || byFr(a.me.classe || "", b.me.classe || "") || byFr(a.me.nom, b.me.nom) || byFr(a.me.prenom || "", b.me.prenom || ""));
+  const done = new Set(), pages = [], nm = x => esc(x.me.prenom + " " + x.me.nom);
+  (oneId ? [byId[oneId]].filter(Boolean) : L).forEach(x => { if (done.has(x.me.id)) return; const kc = duoKs().find(k => x.runs[k] && x.runs[k].fin), rc = kc != null ? x.runs[kc] : null;
+    const G = [x]; if (rc) teamOf(rc).forEach(m => { const y = byId[m.id || studentId(m)]; if (y && !G.includes(y)) G.push(y); }); G.forEach(y => done.add(y.me.id)); pages.push({ G, kc, rc }); });
+  if (!pages.length) return flash("Aucun parcours terminé à imprimer");
+  const ev = C.ev ? esc(C.ev.nom || "Évaluation") + (C.ev.date ? " du " + new Date(C.ev.date).toLocaleDateString("fr-FR") : "") : "Évaluation";
+  const body = pages.map(({ G, kc, rc }) => { const x = G[0], names = G.map(nm).join(" et ");
+    const coll = rc ? biBlock(x, kc, rc, G.map(nm).join(" + ") + (G.length > 1 ? ' <span>' + (G.length > 2 ? "équipe" : "binôme") + "</span>" : ""), true) : "";
+    const inds = G.map(y => { const K = C.parcours.map((p, k) => k).filter(k => !isDuoK(k) && y.runs[k] && y.runs[k].fin);
+      return K.length ? K.map(k => biBlock(y, k, y.runs[k], nm(y), G.length === 1)).join("") : `<div class="blk"><div class="bh"><span class="tag ind">Parcours individuel</span><b>${nm(y)}</b></div><p class="miss">Pas de parcours individuel terminé.</p></div>`; });
+    return `<div class="pg"><h1>Bilan de course d'orientation · ${names}</h1><p class="sub">${esc([...new Set(G.map(y => y.me.classe).filter(Boolean))].join(", "))} · ${esc([...new Set(G.map(y => y.me.prof).filter(Boolean))].join(", "))} · ${ev} · imprimé le ${new Date().toLocaleDateString("fr-FR")}</p>
+      ${coll}<div class="two" style="grid-template-columns:repeat(${Math.min(G.length, 2)},1fr)">${inds.join("")}</div></div>`; }).join("");
+  printDoc("Bilans CO", body, `.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}h1{font-size:13.5pt;margin:0}.sub{color:#555;font-size:8.5pt;margin:1mm 0 3mm}
+    .blk{border:.4mm solid #14213D;border-radius:1mm;margin:0 0 3mm;padding:2mm 2.6mm;break-inside:avoid}.bh{display:flex;align-items:baseline;gap:2.5mm;margin-bottom:1.6mm}.bh b{font-size:11pt}.bh span{color:#555;font-size:8pt;font-weight:400}
+    .tag{background:#14213D;color:#fff!important;-webkit-text-fill-color:#fff;font-weight:700;font-size:8pt;padding:.5mm 1.8mm;border-radius:.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tag.ind{background:#C8551B}
+    .k{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6mm;margin-bottom:1.6mm}.k.k2{grid-template-columns:1fr 1fr}.k.k3{grid-template-columns:repeat(3,1fr)}.k div{border:.25mm solid #ccc;padding:1mm 1.6mm}.k span{display:block;font-size:7.3pt;color:#555}.k b{font-size:10.5pt}
+    table{border-collapse:collapse;width:100%;font-size:8.3pt}th,td{border:.25mm solid #bbb;padding:.7mm 1.4mm;text-align:left}th{background:#eef0f5;font-size:7.6pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .ok{color:#1b7a3a;font-weight:700}.ko{color:#c0392b;font-weight:700}.or{color:#c8551b;font-weight:700}.dif{background:#fdecee;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .miss{font-size:8pt;margin:1.2mm 0 0}.two{display:grid;gap:3mm}`); }
 function noteExport(f0) {
   const profs = C.profs.filter(Boolean); let who = profs.includes(f0) ? f0 : "";
   const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📤 Exporter les notes</h2><button class="btn sm gh" id="exX">✕ Fermer</button></div>
     <label class="l">Quels élèves ?</label><div class="row" id="exW"></div><p class="small muted" id="exI"></p>
     <label class="l">Tableau de la classe</label><div class="row"><button class="btn vi grow" id="exPdf">📄 PDF</button><button class="btn gr grow" id="exXl" title="Degrés modifiables : les points et la note se recalculent dans Excel">📊 Excel (degrés modifiables)</button><button class="btn gh grow" id="exPr">🖨 Imprimer</button></div>
+    <label class="l">Bilan de course à imprimer <small class="muted">(une page par binôme : collectif + individuel de chacun ; balises, codes tapés et réels, erreurs)</small></label><div class="row"><button class="btn or grow" id="exBi">🖨 Bilans de course · une page par binôme</button></div>
     <label class="l">Fiche de chaque élève <small class="muted">(grille avec l'endroit où il est placé)</small></label><div class="row"><button class="btn vi grow" id="exFi">🧾 PDF · une page par élève</button><button class="btn gh grow" id="exFz">🗜 Zip par classe · un PDF par élève</button></div>`);
   const draw = () => { const R = noteRows(who), n = R.filter(r => r.note != null).length;
     $("#exW", m).innerHTML = [["", "👥 Tous les enseignants"], ...profs.map(p => [p, "👤 " + p])].map(([v, l], k) => `<button class="btn sm ${v === who ? "vi" : "gh"}" data-w="${k}">${esc(l)}</button>`).join("");
@@ -2862,6 +2902,7 @@ function noteExport(f0) {
   $("#exXl", m).onclick = () => run($("#exXl", m), () => notesXlsx(who));
   $("#exPr", m).onclick = () => notesPrint(who);
   $("#exFi", m).onclick = () => run($("#exFi", m), () => fichesPdf(noteRows(who), "pdf", who));
+  $("#exBi", m).onclick = () => bilansPrint(who);
   $("#exFz", m).onclick = () => run($("#exFz", m), () => fichesPdf(noteRows(who), "zip", who));
 }
 const exName = (who, ext) => ("Notes_CO_" + (C.ev ? C.ev.nom : "evaluation") + "_" + (who || "tous") + "_" + new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/_+/g, "_") + "." + ext;
