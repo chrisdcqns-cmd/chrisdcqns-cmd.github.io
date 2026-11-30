@@ -203,6 +203,14 @@
       if (!nb) return;                                                   /* rien d'évalué : on garde l'ancien relevé tel quel */
       Object.keys(stO).forEach(function (k) { if (!el[k]) el[k] = stO[k]; });
       var id = "sn|" + an + "|" + A.app + "|" + ck(c.nom), old = one(id);
+      /* 30/11/2026 (notes de Relais « disparues » : saisies sur l'ordinateur, la tablette n'avait que les auto-évaluations des élèves et son relevé
+         a remplacé celui de l'ordinateur) : un relevé n'efface jamais ce qu'un autre appareil a déjà relevé. Pour chaque élève, ce qui manque ici
+         (degrés de l'enseignant, note, niveaux par AFL, statut, auto-positionnement) est repris de l'ancien relevé ; un élève absent d'ici est gardé. */
+      if (old && old.el && !old.del) Object.keys(old.el).forEach(function (k) { var o0 = old.el[k], o1 = el[k]; if (!o0) return; if (!o1) { el[k] = o0; return; }
+        if (!Object.keys(obj(o1.p)).length && Object.keys(obj(o0.p)).length) o1.p = o0.p;
+        if (!Object.keys(obj(o1.a)).length && Object.keys(obj(o0.a)).length) o1.a = o0.a;
+        if (o1.nt == null && o0.nt != null) { o1.nt = o0.nt; if (o0.af) o1.af = o0.af; }
+        if (!o1.st && o0.st && o1.nt == null) o1.st = o0.st; });
       if (old && same(old.crit, crit) && same(old.el, el)) return;
       var it = { id: id, k: "sn", an: an, app: A.app, nom: String(A.nom || A.app), ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: (old && old.d0) || today(), d: today(), crit: crit, el: el };
       if (/^D[ÉE]MO/i.test(c.nom)) it.demo = 1;
