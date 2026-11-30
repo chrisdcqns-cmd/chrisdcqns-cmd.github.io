@@ -393,7 +393,21 @@
     pill: pill, bar: bar, trend: trend, ogChip: ogChip, htmlProfil: htmlProfil, css: css, cfg: cfg, snap: snapAll, clean: clean };
 
   /* synchronisation (eps-home.js) et relevé automatique dans les applis d'activité */
-  (function reg(n) { if (window.EPSD && EPSD.store) { try { EPSD.store({ key: K, pre: PRE, onChange: function () { try { document.dispatchEvent(new CustomEvent("eps-ref")); } catch (e) {} } }); } catch (e) {} return; } if ((n || 0) < 80) setTimeout(function () { reg((n || 0) + 1); }, 250); })(0);
+  /* fusion à la synchro (eps-home syncStore) : relevé « sn » = union élève par élève, rien de ce qu'un appareil a relevé n'est perdu ;
+     le reste : le plus récent (comportement habituel). Renvoie null pour laisser faire la règle habituelle. */
+  function mergeRec(cur, o) { if (!cur || !o || String(o.id || "").indexOf("sn|") !== 0 || cur.del || o.del || !cur.el || !o.el) return null;
+    var nw = (o.u || 0) >= (cur.u || 0) ? o : cur, od = nw === o ? cur : o, m = JSON.parse(JSON.stringify(nw));
+    Object.keys(od.el).forEach(function (k) { var o0 = od.el[k], o1 = m.el[k]; if (!o0) return; if (!o1) { m.el[k] = o0; return; }
+      if (!Object.keys(obj(o1.p)).length && Object.keys(obj(o0.p)).length) o1.p = o0.p;
+      if (!Object.keys(obj(o1.a)).length && Object.keys(obj(o0.a)).length) o1.a = o0.a;
+      if (o1.nt == null && o0.nt != null) { o1.nt = o0.nt; if (o0.af) o1.af = o0.af; }
+      if (!o1.st && o0.st && o1.nt == null) o1.st = o0.st; });
+    return m; }
+  /* une fois par appareil (30/11/2026) : renvoyer, après fusion avec le serveur, les relevés qui contiennent des notes (réparer les relevés écrasés) */
+  try { if (!localStorage.getItem("eps.ref.remerge1")) { var V0 = ld(), nb0 = 0; Object.keys(V0.items).forEach(function (id) { var it = V0.items[id];
+      if (it && it.k === "sn" && !it.del && it.el && Object.keys(it.el).some(function (k) { return it.el[k] && it.el[k].nt != null; })) { V0.pend[id] = it.u || Date.now(); nb0++; } });
+    if (nb0) localStorage.setItem(K, JSON.stringify(V0)); localStorage.setItem("eps.ref.remerge1", String(Date.now())); } } catch (e) {}
+  (function reg(n) { if (window.EPSD && EPSD.store) { try { EPSD.store({ key: K, pre: PRE, merge: mergeRec, onChange: function () { try { document.dispatchEvent(new CustomEvent("eps-ref")); } catch (e) {} } }); } catch (e) {} return; } if ((n || 0) < 80) setTimeout(function () { reg((n || 0) + 1); }, 250); })(0);
   /* page Suivi et compétences seulement : relevé (et pas seulement envoi) du carnet de classe, des repères rapides, de la coévaluation, et (carnet de notes, 28/11/2026) des évaluations de leçon et des modalités de toutes les activités */
   if (window.EPS_REF_PAGE) (function reg2(n) { if (window.EPSD && EPSD.store) { [[KC, "kc|"], ["eps.ico.v1", "iq|"], ["eps.coeval.v1", "cv|"]].concat(Object.keys(DIRS).reduce(function (L, a) { var d = DIRS[a]; return L.concat([["eps.leceval." + d + ".v1", "le." + d + "|"], ["eps.evmod." + d + ".v1", "em." + d + "|"], ["eps.lecons." + d + ".v1", "lc." + d + "|"], ["eps.lecres." + d + ".v1", "lr." + d + "|"]]); }, [])).forEach(function (x) { try { EPSD.store({ key: x[0], pre: x[1], onChange: function () { try { document.dispatchEvent(new CustomEvent("eps-ref")); } catch (e) {} } }); } catch (e) {} }); return; } if ((n || 0) < 80) setTimeout(function () { reg2((n || 0) + 1); }, 250); })(0);
   function tick() { try { if (!document.hidden) snapAll(); } catch (e) {} }

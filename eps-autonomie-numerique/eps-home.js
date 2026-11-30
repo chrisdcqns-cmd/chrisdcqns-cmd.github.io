@@ -326,7 +326,9 @@
     return ok;
   }
   async function syncStore(cfg, st) {
-    var V = stLd(st.key), pk = Object.keys(V.pend), sent = {};
+    /* magasin avec fusion : lire (et fusionner) AVANT d'envoyer, sinon notre version écrase sur le serveur celle d'un autre appareil sans l'avoir vue */
+    if (st.merge && !st._po && !st.pushOnly) { try { await syncStore(cfg, { key: st.key, pre: st.pre, merge: st.merge, onChange: st.onChange, _po: 1 }); } catch (e) {} }
+    var V = stLd(st.key), pk = st._po ? [] : Object.keys(V.pend), sent = {};
     if (pk.length) { var recs = [];
       for (var i = 0; i < pk.length; i++) { var it = V.items[pk[i]]; if (!it) continue; sent[pk[i]] = V.pend[pk[i]]; recs.push({ k: st.pre + pk[i], u: V.pend[pk[i]], d: 0, x: await enc(cfg.key, JSON.stringify(it)) }); }
       if (recs.length) await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, sync: { dev: "eval", recs: recs } }) });
@@ -348,6 +350,13 @@
       var L = r.recs || [];
       for (var j = 0; j < L.length; j++) { var k = String(L[j][1]); if (k.indexOf(st.pre) !== 0 || +L[j][3]) continue; var id = k.slice(st.pre.length);
         try { var o = JSON.parse(await dec(cfg.key, L[j][4])), cur = V.items[id];
+          /* 30/11/2026 : magasin avec fusion (relevés des notes du carnet, eps-ref.js) : on fusionne au lieu de garder le plus récent ;
+             si la fusion apporte quelque chose que l'autre appareil n'a pas, elle repart (nouvelle date) pour que tous convergent */
+          if (st.merge && cur) { var mg = null; try { mg = st.merge(cur, o); } catch (e2) { mg = null; }
+            if (mg) { var sm = JSON.stringify(mg), sc = JSON.stringify(cur), so = JSON.stringify(o);
+              if (sm !== sc) { if (sm !== so) { mg.u = Math.max(Date.now(), (o.u || 0) + 1, (cur.u || 0) + 1); V.pend[id] = mg.u; } else if (V.pend[id]) delete V.pend[id]; V.items[id] = mg; ch = true; }
+              else if (V.pend[id] && sm === so) delete V.pend[id];
+              continue; } }
           if (V.pend[id] && (!o.u || V.pend[id] >= o.u)) continue;
           if (!cur || (o.u || 0) > (cur.u || 0)) { V.items[id] = o; ch = true; } } catch (e) {} }
       V.since = L.length ? +L[L.length - 1][0] : Math.max(V.since || 0, +r.seq || 0); jsetS(st.key, V);
