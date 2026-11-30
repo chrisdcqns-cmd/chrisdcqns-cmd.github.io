@@ -1463,21 +1463,32 @@
   function isDisp(cls, n) { var A = APL(); try { return !!(A && A.dispense(cls, n)); } catch (e) { return false; } }
   function presents(cls) { return roster(cls).filter(function (n) { return !isAbs(cls, n); }); }
   function pratiquants(cls) { return presents(cls).filter(function (n) { return !isDisp(cls, n); }); }
+  /* 🙋 appel : 30/11/2026, remarque de l'enseignant (Escalade) : « à chaque fois que je sélectionne un élève, ça bouge ». Avant, chaque appui
+     redessinait toute la fenêtre et le bouton s'allongeait (« · absent » ajouté au nom), décalant les suivants. Désormais l'appui change le
+     bouton sur place (couleur, barré, même largeur), les compteurs et le bouton de validation se mettent à jour, sans redessin ; la fenêtre
+     n'est redessinée qu'à la validation (« ✓ Valider l'appel », « Personne d'absent »). */
+  function apHead(cls) { var A = APL(), R = roster(cls); var ab = R.filter(function (n) { return isAbs(cls, n); }), dp = R.filter(function (n) { return !isAbs(cls, n) && isDisp(cls, n); }), fait = A.fait(cls);
+    return "🙋 Appel · <b>" + (R.length - ab.length) + " présent" + (R.length - ab.length > 1 ? "s" : "") + "</b> / " + R.length + (ab.length ? " · " + ab.length + " absent" + (ab.length > 1 ? "s" : "") : "") + (dp.length ? " · 🩹 " + dp.length + " dispensé" + (dp.length > 1 ? "s" : "") : "") + (fait ? "" : ' <span class="lc-tag" style="background:#FFF1BF;color:#7A5A00">à faire</span>'); }
+  function apOkLab(cls) { var A = APL(), R = roster(cls), n = R.filter(function (x) { return isAbs(cls, x); }).length; return A.fait(cls) && !A._chg ? "✓ Appel enregistré" : (n ? "✓ Valider l'appel" : "✓ Tout le monde est là"); }
+  var AB_ON = "background:#C0392B;border-color:#C0392B;color:#fff;text-decoration:line-through";
   function appelBox(cls, compact) {
     var A = APL(), R = roster(cls); if (!A || !R.length) return "";
-    var ab = R.filter(function (n) { return isAbs(cls, n); }), dp = R.filter(function (n) { return !isAbs(cls, n) && isDisp(cls, n); }), fait = A.fait(cls);
-    var head = "🙋 Appel · <b>" + (R.length - ab.length) + " présent" + (R.length - ab.length > 1 ? "s" : "") + "</b> / " + R.length + (ab.length ? " · " + ab.length + " absent" + (ab.length > 1 ? "s" : "") : "") + (dp.length ? " · 🩹 " + dp.length + " dispensé" + (dp.length > 1 ? "s" : "") : "") + (fait ? "" : ' <span class="lc-tag" style="background:#FFF1BF;color:#7A5A00">à faire</span>');
+    var ab = R.filter(function (n) { return isAbs(cls, n); }), fait = A.fait(cls); A._chg = 0;
+    var head = '<span data-aphd>' + apHead(cls) + "</span>";
     var body = '<p class="lc-mut" style="margin:4px 0 8px">Touche les absents. Groupes, matériel, rangement et évaluation de la leçon ne comptent que les présents (🩹 dispensé : présent, ne pratique pas). Commun à toutes les applis et tablettes.</p><div class="lc-row" style="gap:6px">' +
-      R.map(function (n, i) { var a = isAbs(cls, n), d = isDisp(cls, n); return '<button type="button" class="lc-b s" data-ab="' + i + '" aria-pressed="' + a + '" style="' + (a ? "background:#C0392B;border-color:#C0392B;color:#fff;text-decoration:line-through" : "") + '">' + esc(n) + (d ? " 🩹" : "") + (a ? " · absent" : "") + "</button>"; }).join("") +
-      '</div><div class="lc-row"><button type="button" class="lc-b s p" data-abok>' + (fait ? "✓ Appel enregistré" : (ab.length ? "✓ Valider l'appel" : "✓ Tout le monde est là")) + "</button>" + (ab.length ? '<button type="button" class="lc-b s" data-ab0>Personne d\'absent</button>' : "") + "</div>";
+      R.map(function (n, i) { var a = isAbs(cls, n), d = isDisp(cls, n); return '<button type="button" class="lc-b s" data-ab="' + i + '" aria-pressed="' + a + '" title="' + (a ? "Absent : toucher pour le remettre présent" : "Présent : toucher s'il est absent") + '" style="' + (a ? AB_ON : "") + '">' + esc(n) + (d ? " 🩹" : "") + "</button>"; }).join("") +
+      '</div><div class="lc-row"><button type="button" class="lc-b s p" data-abok>' + apOkLab(cls) + '</button><button type="button" class="lc-b s" data-ab0' + (ab.length ? "" : ' style="display:none"') + '>Personne d\'absent</button></div>';
     return compact && fait ? '<details class="lc-box" data-appel><summary style="cursor:pointer;font-size:16px">' + head + " <small class=\"lc-mut\">(modifier)</small></summary>" + body + "</details>" : '<div class="lc-box" data-appel><div style="font-size:16px">' + head + "</div>" + body + "</div>";
   }
   function bindAppel(el, cls, redraw) {
     var A = APL(); if (!A) return; var R = roster(cls);
-    el.querySelectorAll("[data-ab]").forEach(function (b) { b.onclick = function () { var n = R[+b.dataset.ab], L = A.get(cls), i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); A.set(cls, L); redraw(); }; });
-    var ok = el.querySelector("[data-abok]"); if (ok) ok.onclick = function () { A.set(cls, A.get(cls)); redraw(); };
-    var z = el.querySelector("[data-ab0]"); if (z) z.onclick = function () { A.set(cls, []); redraw(); };
+    var maj = function () { var n = A.get(cls).length; el.querySelectorAll("[data-aphd]").forEach(function (h) { h.innerHTML = apHead(cls); }); var ok = el.querySelector("[data-abok]"); if (ok) ok.textContent = apOkLab(cls); var z = el.querySelector("[data-ab0]"); if (z) z.style.display = n ? "" : "none"; };
+    el.querySelectorAll("[data-ab]").forEach(function (b) { b.onclick = function () { var n = R[+b.dataset.ab], L = A.get(cls), i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); A.set(cls, L); A._chg = 1;
+      var a = i < 0; b.setAttribute("aria-pressed", a); ["background", "borderColor", "color", "textDecoration"].forEach(function (k, j) { b.style[k] = a ? ["#C0392B", "#C0392B", "#fff", "line-through"][j] : ""; }); /* seulement ces quatre : les autres réglages du bouton (barre collée) restent */ b.title = a ? "Absent : toucher pour le remettre présent" : "Présent : toucher s'il est absent"; maj(); }; });
+    var ok = el.querySelector("[data-abok]"); if (ok) ok.onclick = function () { A.set(cls, A.get(cls)); A._chg = 0; redraw(); };
+    var z = el.querySelector("[data-ab0]"); if (z) z.onclick = function () { A.set(cls, []); A._chg = 0; redraw(); };
   }
+
   /* 🧰 matériel recalculé : « 1 ballon pour 2 », « 1 chasuble par élève », « 1 plot par groupe », « 1 corde par binôme » */
   function nGroupes(lec) { var m = lec && String(lec.disp || "").match(/(\d+)\s*(groupes|ateliers|équipes|equipes|terrains|poules)/i); return m ? +m[1] : 0; }
   function matCalc(txt, N, G) {

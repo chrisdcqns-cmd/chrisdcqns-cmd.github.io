@@ -1257,7 +1257,9 @@
     var d = document.createElement("div"); d.textContent = t;
     d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483646;background:#1B1E24;color:#fff;font:700 16px system-ui,sans-serif;padding:12px 20px;border-radius:14px";
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2200);
-  }
+  }  /* message discret commun (disparaît seul) : window.epsToast(texte), pour les applis (30/11/2026) */
+  window.epsToast = function (t) { try { toastHub(t); } catch (e) {} };
+
   /* sauvegarde complète de la tablette (toutes les clés localStorage des applications EPS) */
   function backupSave() {
     var data = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === "eps.teach.until") continue; data[k] = localStorage.getItem(k); }

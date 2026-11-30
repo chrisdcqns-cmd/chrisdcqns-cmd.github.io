@@ -690,8 +690,9 @@ function setup(){
  :`<p class="mut">Pas encore de leçon aujourd'hui pour ${k?esc(k.nom):'« Sans liste »'}.</p><div class="tb"><button class="b g" onclick="newLe('${t}')">Préparer la leçon du jour</button><button class="b" onclick="quickLe()">Commencer avec les réglages de la dernière leçon</button></div>`}</div>
  <div class="card"><div class="ch"><h3 style="margin:0">Leçons à venir</h3><button class="b g" onclick="newLe()">+ Préparer une leçon</button></div>
  ${fut.length?fut.map(l=>litem(l.d,`${l.h?'🕘 '+esc(l.h)+' · ':''}${esc(lecFiTxt(l,k))?esc(lecFiTxt(l,k))+' · ':''}${lecChips(l,1)}`,'Préparer',`editLe('${l.id}')`)).join(''):'<p class="mut">Aucune leçon préparée. Choisis une date pour préparer la prochaine.</p>'}</div>
+ ${(()=>{/* 30/11/2026 : une leçon préparée pour une autre classe (ou un autre groupe) restait introuvable : on la montre ici. */const lim=(()=>{const x=new Date();x.setDate(x.getDate()-7);return x.toLocaleDateString('fr-CA')})(),O=LEC().filter(l=>(l.cl||'')!=sel&&l.d>=lim&&!(sel&&clNom(l.cl)==clNom(sel))).sort((a,b)=>a.d.localeCompare(b.d));return O.length?`<div class="card"><h3 style="margin-top:0">Leçons préparées pour mes autres classes</h3>${O.map(l=>{const c=CL.find(x=>x.id==l.cl);return litem(l.d,`<b>${esc(c?c.nom:'Sans liste')}</b>${l.obj?' · 🎯 '+esc(l.obj):''}`,'Ouvrir',`CF.sel='${l.cl||''}';save();editLe('${l.id}')`)}).join('')}</div>`:''})()}
  <div class="card"><h3 style="margin-top:0">Leçons précédentes</h3>
- ${pastD.length?pastD.map(d=>{const L=recOf(nomC,d),el=new Set(L.map(r=>r.el));return litem(d,`${pl(L.length,'grimpe')} · ${pl(el.size,'élève')}`,'Consulter',`S.lv='${d}';render();scrollTo(0,0)`)}).join(''):'<p class="mut">Aucune leçon précédente pour cette classe.</p>'}</div>`}
+ ${pastD.length?pastD.map(d=>{const L=recOf(nomC,d),el=new Set(L.map(r=>r.el));const Lp=LEC().find(l=>l.cl==sel&&l.d==d);if(!L.length&&Lp)return litem(d,`Préparée, pas encore faite${Lp.obj?' · 🎯 '+esc(Lp.obj):''}`,'Modifier / déplacer',`editLe('${Lp.id}')`);return litem(d,`${pl(L.length,'grimpe')} · ${pl(el.size,'élève')}`,'Consulter',`S.lv='${d}';render();scrollTo(0,0)`)}).join(''):'<p class="mut">Aucune leçon précédente pour cette classe.</p>'}</div>`}
 /* ================= pédagogie : situations d'apprentissage, séquence, remédiations, assurage en 5 temps (contenu modifiable par l'enseignant) ================= */
 const PED0={
  sit:[
@@ -961,7 +962,14 @@ function newLe(d){const sel=CF.sel||'';if(!d){const t=new Date();t.setDate(t.get
  const y=cycFor(sel,d);S.le={id:'',cl:sel,d,...lastCfg(sel,d),...(y?{obj:y.obj,sit:y.sit,...(y.ind?{ind:y.ind}:{})}:{})};render();scrollTo(0,0)}
 function editLe(id){const L=LEC().find(l=>l.id==id);if(L){S.le=clone(L);render();scrollTo(0,0)}}
 function quickLe(){const L=activate(CF.sel||'');startLe(L.id)}
-function startLe(id){const L=LEC().find(l=>l.id==id);if(!L)return;CF.sea=clone(L);CF.sel=L.cl;save();fresh();S.T=false;S.le=null;S.lv=null;S.t=L.cl&&cls()?.el.length?'grp':'home';S.gs=grp();render();scrollTo(0,0);say('Leçon commencée. La tablette est prête pour les élèves.')}
+function startLe(id){const L=LEC().find(l=>l.id==id);if(!L)return;CF.sea=clone(L);CF.sel=L.cl;save();fresh();
+ /* 30/11/2026, demande de l'enseignant : en mode enseignant, « Commencer la leçon » ne fait plus passer la tablette côté élève (choix du groupe) :
+    l'enseignant reste en mode enseignant, la leçon commune est lancée pour la classe (pilotage, appel, tablettes des élèves) et il arrive sur
+    l'écran de suivi (tablette de contrôle) de CETTE classe. Les tablettes des élèves trouvent la leçon en choisissant leur classe. */
+ if(S.T){const k=cls();S.le=null;S.lv=null;
+  try{if(k&&window.EPSLC&&EPSLC.ctl){const st=EPSLC.ctl.state(k.nom);if(!st||!st.on)EPSLC.ctl.start(k.nom,L.fi||'')}}catch(e){}
+  S.t='ctl';render();scrollTo(0,0);const ms='▶ Leçon lancée'+(k?' pour '+k.nom:'')+' : les élèves la trouvent en choisissant leur classe.';if(window.epsToast)epsToast(ms);else say(ms);return}
+ S.T=false;S.le=null;S.lv=null;S.t=L.cl&&cls()?.el.length?'grp':'home';S.gs=grp();render();scrollTo(0,0);say('Leçon commencée. La tablette est prête pour les élèves.')}
 /* 📄 fiche de leçon et heure d'une leçon préparée (29/11/2026, demande de l'enseignant) : la fiche commune programmée ce jour-là (ou « sans fiche »,
    gardé dans L.fi = ''), l'heure (L.h, sinon proposée d'après l'emploi du temps) ; enregistrées avec la leçon et dans la programmation des fiches (EPSLC.progSet) */
 const edtHeure=(nom,d)=>{try{const t=new Date(d+'T00:00').getTime(),S0=(window.EPSD&&EPSD.edtSlots&&EPSD.edtSlots(nom,'esc',t,12))||[],x=S0.find(z=>new Date(z.at).toLocaleDateString('fr-CA')==d);return x?new Date(x.at).toTimeString().slice(0,5):''}catch(e){return ''}};
