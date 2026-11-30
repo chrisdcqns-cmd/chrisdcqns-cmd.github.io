@@ -711,6 +711,7 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
     if (!shown.length && !moyOnly) tb += '<p class="mut" style="padding:8px 12px">Rien pour l\'instant : les notes de tes leçons (📊 Évaluer la leçon), de tes évaluations finales et de tes modalités arrivent ici toutes seules. ＋ Colonne pour une note à toi.</p>';
     h += '<div class="card cn-card"><div class="tw cn-tw">' + tb + '</div><div class="lg noprint">' + ["< " + cnCfg().seuils[0]].concat(cnCfg().seuils.map(function (s, i, a) { return i < a.length - 1 ? s + " – " + a[i + 1] : "≥ " + s; })).map(function (t, i) { return '<span><i style="background:' + NIVC[i] + '"></i>' + esc(t) + "</span>"; }).join("") +
       Object.keys(SRC).map(function (s) { return '<span><i style="background:' + SRC[s][2] + '"></i>' + SRC[s][0] + " " + SRC[s][1] + " ×" + fr(cnCfg().coef[s]) + "</span>"; }).join("") + '<span>🩹 dispensé(e)</span><span><i style="background:repeating-linear-gradient(135deg,#F3F0EA 0 3px,#DDD7CB 3px 4px)"></i>absent(e) à la leçon (appel)</span>' + (EC > 0 ? "<span>▲ ▼ écart d'au moins " + fr(EC) + " pts avec sa moyenne</span>" : "") + '<span><i style="background:#A8A296"></i>🗓 prévue à l\'emploi du temps, pas encore notée</span>' + (DESK() ? "<span>Clic sur un nom : fiche de l'élève</span>" : "<span>Touche un nom : fiche de l'élève</span>") + "</div></div>";
+    h += cnDiag(cur.nom, an, all, PLL);
     $("#pg").innerHTML = h; cnBind(cur, L, all, E, P, shown); cnStick();
     if (UI.relq) { var q = document.createElement("p"); q.id = "cnrel"; q.className = "mut noprint"; q.textContent = "🔄 Relevé des notes finales en cours…"; var cd = $(".cn-card"); if (cd) cd.parentNode.insertBefore(q, cd); }
     autoRel(); }
@@ -851,6 +852,18 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
         var d = addD(D.w[w], +r[0] || 0), k = d + "|" + a; if (seen[k]) return; seen[k] = 1; out.push({ d: d, app: actCodeN(act), act: String(act) }); }); });
     return out.sort(function (a, b) { return a.d.localeCompare(b.d); }); }
   /* bande grise : activité programmée dans la période mais sans aucune note dans cette période */
+  /* 🔎 « Où sont mes notes ? » (30/11/2026, l'enseignant ne voyait plus ses notes de Relais : seules les colonnes « prévue » restaient).
+     Pour chaque activité prévue à l'emploi du temps sans aucune note dans le carnet : ce que cet appareil contient vraiment (évaluations de
+     leçon et évaluations finales de cette classe, d'autres années, sous d'autres noms de classe). Lecture seule. */
+  function cnDiag(cls, an, all, PLL) { var A = []; PLL.forEach(function (x) { if (x.app && A.indexOf(x.app) < 0 && !all.some(function (c) { return c.app === x.app; })) A.push(x.app); }); if (!A.length) return "";
+    var c0 = R.ck(cls), hint = false, li = A.map(function (a) { var dir = R.DIRS[a], IE = sI("eps.leceval." + dir + ".v1"), tot = 0, del = 0, mine = 0, mineAn = 0, AN = {}, OT = {};
+        Object.keys(IE).forEach(function (id) { var r = IE[id]; if (!r) return; if (r.del) { del++; return; } tot++; var y = /^\d{4}-\d\d-\d\d$/.test(String(r.day)) ? R.anOf(r.day) : "?";
+          if (R.ck(r.cls) === c0) { mine++; if (y === an) mineAn++; else AN[y] = (AN[y] || 0) + 1; } else OT[r.cls || "?"] = (OT[r.cls || "?"] || 0) + 1; });
+        var S = R.snaps({}).filter(function (z) { return z.app === a; }), sMine = S.filter(function (z) { return R.ck(z.cls) === c0; }), sNt = 0; sMine.forEach(function (z) { if (z.an === an) Object.keys(z.el).forEach(function (k) { if (z.el[k] && isNum(z.el[k].nt)) sNt++; }); });
+        if (mine > mineAn || tot > mine || sMine.length) hint = true; var ot = Object.keys(OT).sort(function (x, y) { return OT[y] - OT[x]; }).slice(0, 6).map(function (k) { return esc(k) + " (" + OT[k] + ")"; }).join(", ");
+        return "<li><b>" + esc(ANOM[a] || a) + "</b> : " + mine + " évaluation(s) de leçon de cette classe sur cet appareil" + (mine ? " (" + mineAn + " cette année" + (Object.keys(AN).length ? ", autres années : " + Object.keys(AN).map(function (y) { return y + " ×" + AN[y]; }).join(", ") : "") + ")" : "") +
+          " · " + sNt + " note(s) d'évaluation finale" + (tot - mine ? " · sous d'autres noms de classe : " + ot : "") + (del ? " · " + del + " supprimée(s)" : "") + "</li>"; }).join("");
+    return '<details class="card noprint" style="margin-top:10px"' + (hint ? " open" : "") + '><summary style="cursor:pointer;font-weight:800">🔎 Notes introuvables ? Ce que contient cet appareil</summary><ul style="margin:8px 0 4px">' + li + '</ul><p class="mut" style="margin:0">Évaluations rangées sous un autre nom de classe ou une autre année : elles ne s\'affichent pas ici. Envoie une capture de ce cadre si besoin.</p></details>'; }
   function planCols(PLL, P, i, C) { var G = {}, out = [];
     PLL.forEach(function (x) { if (perOfDay(P, x.d) !== i || x.d < P[i].a || x.d > P[i].b) return; var g = x.app || "~" + R.ck(x.act); (G[g] || (G[g] = { app: x.app, act: x.act, L: [] })).L.push(x.d); });
     Object.keys(G).forEach(function (g) { var o = G[g]; if (o.app ? C.some(function (c) { return c.app === o.app; }) : C.some(function (c) { return c.src === "man" && R.ck(c.nom).indexOf(R.ck(o.act)) >= 0; })) return;
