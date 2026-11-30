@@ -1033,7 +1033,14 @@ table.cc th{background:#FAF8F3;font-size:12px}table.cc .epsd-cpw textarea{width:
     h += '</div><div class="card"><h2>Tout est relié</h2><p class="mut">Le carnet de notes lit en direct ce que tu saisis dans les activités : 🏁 notes des évaluations finales, 📅 évaluations de leçon (participation, tenue, thème du jour), 🧪 modalités d\'évaluation. Seules les ✏️ colonnes à toi se saisissent ici. Une note finale apparaît quand l\'activité a été ouverte en mode enseignant sur cet appareil, ou après « 🔄 Relever » dans 🔗 Activités.</p></div>';
     $("#pg").innerHTML = h; $$("[data-so]").forEach(function (b) { b.onclick = function () { UI.cls = L[+b.dataset.so].nom; UI.per = ""; UI.tab = "cn"; render(); }; }); }
 
-  function render() { keep(); R.css(); var n = $("#nav"); n.hidden = false; if (UI.tab === "cdc") UI.tab = "cn";
+  /* ↔ même vue redessinée (synchro « eps-ref », fin du relevé des notes, fenêtre refermée, tri…) : le tableau garde sa position de défilement
+     horizontal (30/11/2026, remarque de l'enseignant : « le tableau charge et se remet après en largeur » ; chaque synchro ramenait le carnet à gauche).
+     Les cadres défilants sont repris dans l'ordre (.cn-tw, et .eps-hsw posé par eps-home.js) ; une autre vue (onglet, classe, période) repart du début. */
+  var VUE = "";
+  function vueK() { return [UI.tab, UI.cls, UI.per, UI.el, UI.g, UI.voie, UI.mode, UI.txs].join("|"); } /* lue après le dessin : la vue complète UI.per, UI.cls… */
+  function render() { var same = vueK() === VUE, SX = same ? $$("#pg .cn-tw, #pg .eps-hsw").map(function (e) { return e.scrollLeft; }) : [];
+    rend0(); VUE = vueK(); if (SX.some(function (x) { return x > 0; })) { var put = function () { $$("#pg .cn-tw, #pg .eps-hsw").forEach(function (e, i) { if (SX[i] && e.scrollLeft !== SX[i]) e.scrollLeft = SX[i]; }); }; put(); requestAnimationFrame(put); } }
+  function rend0() { keep(); R.css(); var n = $("#nav"); n.hidden = false; if (UI.tab === "cdc") UI.tab = "cn";
     var cat = ""; n.innerHTML = TABS.map(function (t) { if (t[2]) cat = { Notes: "n", Suivi: "s", "Compétences": "c", "Réglages": "r" }[t[2]] || "n"; return (t[2] ? '<p class="sd-h" data-cat="' + cat + '">' + t[2] + "</p>" : "") + '<button type="button" data-cat="' + cat + '" data-t="' + t[0] + '"' + (UI.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + "</button>"; }).join("");
     $$("[data-t]", n).forEach(function (b) { b.onclick = function () { UI.tab = b.dataset.t; render(); window.scrollTo(0, 0); }; });
     $("#pg").classList.toggle("wide", UI.tab === "cn" || UI.tab === "som" || UI.tab === "cc");
