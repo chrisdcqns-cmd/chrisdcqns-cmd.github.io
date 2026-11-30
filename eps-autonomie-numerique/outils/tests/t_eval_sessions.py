@@ -96,7 +96,8 @@ async def main():
         # ---- évaluations déjà enregistrées : rangées une fois, on repart sur une nouvelle (forcé ici : la classe fictive en est dispensée)
         za = await p.evaluate("(function(){var c=EVESC.classes().filter(function(x){return /DÉMO/.test(x.nom)})[0],e=c.eleves[1];EVESC.adapter.setDeg(EVESC.adapter.grid().criteres[0],e,2);var nb=EVESC.sesAuto0(c,true);EPSTESC.go('eval');return nb})()"); await p.wait_for_timeout(900)
         op = await p.evaluate("[].map.call(document.querySelectorAll('[data-ses] option'),function(o){return o.textContent})")
-        ok("évaluation déjà enregistrée rangée d'office (" + str(za) + " fiches)", za >= 1 and any("Évaluation déjà enregistrée" in x for x in op) and "Nouvelle évaluation" in op[0], op)
+        # 30/11/2026 : l'évaluation déjà saisie reste l'évaluation en cours (plus d'évaluation vide qui cachait les notes au carnet)
+        ok("évaluation déjà enregistrée : reste l'évaluation en cours (" + str(za) + ")", za == 0 and "Évaluation déjà enregistrée" in op[0] and "(en cours)" in op[0], op)
         # ---- une autre appli du modèle commun
         await p.goto(B + "basket/"); await p.wait_for_timeout(4200); await p.evaluate("EPSTBK.go('eval')"); await p.wait_for_timeout(1500)
         tb = await p.evaluate(FICHE)
@@ -138,8 +139,12 @@ async def main():
             await p.evaluate(POSE[app])
             INS = {"volley": "evvol()", "badminton": "EVB", "danse": "evdan()", "relais": "EVRL"}[app]; LST = {"volley": "C().eleves", "badminton": "C().eleves", "danse": "curClasse().eleves", "relais": "CL().eleves"}[app]; CN = {"volley": "C().nom", "badminton": "C().nom", "danse": "curClasse().nom", "relais": "CL().name"}[app]
             nb = await p.evaluate(INS + ".sesAuto(" + CN + "," + LST + ",true)"); await p.wait_for_timeout(1200)
-            op = await p.evaluate("[].map.call(document.querySelectorAll('[data-ases] option'),function(o){return o.textContent})")
-            ok(app + " : évaluation déjà enregistrée rangée d'office", nb >= 1 and await p.evaluate(NOTES[app]) == 0 and any("Évaluation déjà enregistrée" in x for x in op), [nb, op])
+            na = await p.evaluate(NOTES[app])
+            ok(app + " : évaluation déjà enregistrée : les notes restent en cours", nb == 0 and na > 0 and (await p.evaluate(INS + ".sesInfo(" + CN + ").cur.nom")) == "Évaluation déjà enregistrée", [nb, na])
+            # ancien rangement (évaluation vide « Nouvelle évaluation » devant) : défait tout seul (dès le redessin de l'écran Évaluer)
+            await p.evaluate(INS + ".sesNew(" + CN + "," + LST + ",'Nouvelle évaluation')"); await p.wait_for_timeout(600); nv = await p.evaluate(NOTES[app])
+            un = await p.evaluate(INS + ".sesUndo0(" + CN + "," + LST + ")"); await p.wait_for_timeout(900); nu = await p.evaluate(NOTES[app])
+            ok(app + " : ancien rangement défait, les notes reviennent (" + str(nv) + " → " + str(nu) + ")", nu == na and (await p.evaluate(INS + ".sesInfo(" + CN + ").cur.nom")) == "Évaluation déjà enregistrée", [nv, un, nu, na])
         # ---- « Bilan et export » : la même page partout (export, bilan de l'évaluation, répartition, notes avec PDF par élève)
         for app, inst in (("volley", "EPSTV"), ("badminton", "EPSTB"), ("danse", "EPSTD"), ("relais", "EPSTR"), ("escalade", "EPSTESC"), ("basket", "EPSTBK")):
             await p.goto(B + app + "/"); await p.wait_for_timeout(4500); await p.evaluate(inst + ".go('eval')"); await p.wait_for_timeout(1200)
