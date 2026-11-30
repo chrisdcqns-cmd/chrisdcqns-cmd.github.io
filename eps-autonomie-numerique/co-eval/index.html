@@ -1991,9 +1991,35 @@ function addResults(after) {
 /* (27/11/2026) élève qui a fait un parcours papier et un parcours numérique, ou tout en papier : ses parcours déjà reçus sont affichés,
    le premier parcours sans résultat est proposé, la fenêtre reste ouverte pour le parcours suivant ; jour et heure de départ du carton
    (le parcours est rangé dans l'évaluation de ce jour-là) ; carte du parcours quand il en a plusieurs. */
+/* 🔁 Résultat remplacé (30/11/2026, demande de l'enseignant : « comparer, et garder une sauvegarde de ceux que je vais remplacer ») :
+   avant d'écraser un parcours déjà enregistré, comparaison ancien / nouveau ; l'ancien est gardé sur cet appareil (LS « remp », 300 au plus)
+   et peut être remis (« 🗂 Remplacés »), le résultat remis étant à son tour sauvegardé. */
+function runSum(r) { let a = null; try { a = analyse(r); } catch (e) {} const pap = !!(r.ress && r.ress.papier);
+  return { src: pap ? "✍ papier" : "📱 numérique", jour: r.debut ? new Date(r.debut).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—",
+    temps: r.fin && r.debut ? fmt(r.fin - r.debut) : "—", plan: (r.plan || []).join(" "), trouv: a ? a.found.length + " / " + (a.plan || r.plan || []).length : "—",
+    pts: a ? a.pts + " / " + a.ptsMax : "—", oub: a ? (a.oublis.length ? a.oublis.join(" ") : "aucune") : "—", faux: a ? String(a.faux.length || 0) : "—", hors: a ? (a.over ? "hors temps" : "dans les temps") : "—" }; }
+function runCmp(oldR, newR, title) { return new Promise(res => { const A = runSum(oldR), B = runSum(newR), L = [["Saisie", "src"], ["Départ", "jour"], ["Temps de course", "temps"], ["Balises du carton", "plan"], ["Balises trouvées", "trouv"], ["Points", "pts"], ["Balises oubliées", "oub"], ["Codes faux", "faux"], ["Temps", "hors"]];
+  const d = modal(`<h2 style="margin:0 0 6px">🔁 ${esc(title)}</h2><p class="small muted" style="margin:0 0 8px">Un résultat existe déjà. Compare avant de remplacer : l'ancien sera gardé dans 🗂 Remplacés (fenêtre ✍ Parcours papier) et pourra être remis.</p>
+    <div style="overflow-x:auto"><table class="t small"><thead><tr><th></th><th>Déjà enregistré</th><th>Nouveau (papier)</th></tr></thead><tbody>${L.map(([l, k]) => `<tr><td><b>${l}</b></td><td>${esc(A[k])}</td><td style="${A[k] !== B[k] ? "background:#fff1e4;font-weight:800" : ""}">${esc(B[k])}</td></tr>`).join("")}</tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn gh grow" id="rcK">Garder l'ancien</button><button class="btn or grow" id="rcR">Remplacer (ancien sauvegardé)</button></div>`);
+  d.onclick = null; $("#rcK", d).onclick = () => { d.remove(); res(false); }; $("#rcR", d).onclick = () => { d.remove(); res(true); }; }); }
+function rempKeep(who, k, r, why) { try { const L = LS.get("remp", []); L.unshift({ t: now(), who: { prenom: who.prenom, nom: who.nom, classe: who.classe || "", prof: who.prof || "", id: who.id }, k, run: packRun(r), why: why || "" }); LS.set("remp", L.slice(0, 300)); } catch (e) {} }
+function rempList(after) { const d = modal(""), box = d.firstElementChild;
+  const draw = () => { const L = LS.get("remp", []); box.innerHTML = `<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">🗂 Résultats remplacés</h2><button class="btn sm gh" id="rlX">✕ Fermer</button></div>
+    <p class="small muted" style="margin:0 0 8px">Gardés sur cet appareil. « ↩ Remettre » réenvoie ce résultat (celui en place est gardé ici à son tour).</p>
+    ${L.length ? L.map((o, i) => { let S = null; try { S = runSum(unpackRun(o.run)); } catch (e) {} return `<div class="card" style="margin:0 0 6px;padding:8px 10px"><div class="row"><b class="grow">${esc(o.who.prenom + " " + o.who.nom)} · ${esc((C.parcours[o.k] || {}).nom || "parcours " + (o.k + 1))}</b><small class="muted">remplacé le ${new Date(o.t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
+      ${S ? `<p class="small" style="margin:4px 0">${esc(S.src)} · ${esc(S.jour)} · ${esc(S.temps)} · trouvées ${esc(S.trouv)} · ${esc(S.pts)} pts · ${esc(S.hors)}</p>` : ""}
+      <div class="row"><button class="btn sm or" data-rr="${i}">↩ Remettre</button><button class="btn sm gh" data-rd="${i}">🗑</button></div></div>`; }).join("") : '<p class="muted">Aucun résultat remplacé sur cet appareil.</p>'}`;
+    $("#rlX", box).onclick = () => d.remove();
+    $$("[data-rd]", box).forEach(b => b.onclick = () => { const L2 = LS.get("remp", []); L2.splice(+b.dataset.rd, 1); LS.set("remp", L2); draw(); });
+    $$("[data-rr]", box).forEach(b => b.onclick = async () => { const L2 = LS.get("remp", []), o = L2[+b.dataset.rr]; if (!o) return; const x = allStudents().find(y => y.me.id === o.who.id), cur = x && x.runs[o.k];
+      if (cur && cur.fin) { if (!(await runCmp(cur, unpackRun(o.run), "Remettre l'ancien résultat ?"))) return; }
+      b.disabled = true; try { await api("coeResult", { eleve: o.who.id, nom: o.who.prenom + " " + o.who.nom, classe: o.who.classe || "", prof: o.who.prof, k: o.k, data: { me: o.who, run: o.run } }); await pullResults();
+        L2.splice(+b.dataset.rr, 1); LS.set("remp", L2); if (cur && cur.fin) rempKeep(o.who, o.k, cur, "remis"); flash("↩ Résultat remis"); draw(); after && after(); } catch (e) { flash("⚠ " + e.message); b.disabled = false; } }); };
+  draw(); }
 function paperEntry(after) {
   let who = null, mate = null, saved = 0;
-  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">✍ Parcours papier</h2><button class="btn sm gh" id="peX">✕ Fermer</button></div><div id="peW"></div><div id="peF" style="display:none">
+  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">✍ Parcours papier</h2><button class="btn sm gh" id="peRp">🗂 Remplacés${LS.get("remp", []).length ? " (" + LS.get("remp", []).length + ")" : ""}</button><button class="btn sm gh" id="peX">✕ Fermer</button></div><div id="peW"></div><div id="peF" style="display:none">
    <div class="row" style="margin:6px 0"><span class="grow" id="peN"></span><button class="btn sm gh" id="peO">👤 Autre élève</button></div>
    <div class="row small" id="peS" style="gap:4px"></div>
    <label class="l">Parcours</label><select class="inp" id="peK">${C.parcours.map((p, k) => `<option value="${k}">${esc(p.nom)} · ${p.type === "duo" ? "collectif" : "individuel"}</option>`).join("")}</select>
@@ -2010,7 +2036,7 @@ function paperEntry(after) {
   const state = () => { const x = mine(); return C.parcours.map((p, k) => { const r = x && x.runs[k]; return r && r.fin ? { r, pap: !!(r.ress && r.ress.papier) } : null; }); };
   const status = () => { const S = state();
     $("#peS", m).innerHTML = C.parcours.map((p, k) => `<span class="chip ${S[k] ? "ok" : ""}">${esc(p.nom)} : ${S[k] ? (S[k].pap ? "✍ papier" : "📱 numérique") + " · " + fmt(S[k].r.fin - S[k].r.debut) : "—"}</span>`).join("");
-    const k = +$("#peK", m).value; $("#peR", m).textContent = S[k] ? `⚠ ${C.parcours[k].nom} a déjà un résultat ${S[k].pap ? "papier" : "numérique"} : il sera remplacé.` : ""; };
+    const k = +$("#peK", m).value; $("#peR", m).textContent = S[k] ? `⚠ ${C.parcours[k].nom} a déjà un résultat ${S[k].pap ? "papier" : "numérique"} : tu pourras comparer avant de le remplacer (l'ancien est gardé).` : ""; };
   const defDay = () => { const o = state().find(Boolean); return dKey(o ? o.r.debut : VIEW ? Math.min(now(), (VIEW.from || now())) : now()); };
   const drawMate = () => { const k = +$("#peK", m).value, cl = (C.parcours[k].cartes || []).map(i => [i, (C.cartes || [])[i]]).filter(c => c[1]);
     $("#peCt", m).innerHTML = cl.length > 1 ? `<label class="l">Carte du parcours</label><select class="inp" id="peCa">${cl.map(([i, c]) => `<option value="${i}">${esc(c.nom)}</option>`).join("")}</select>` : "";
@@ -2020,6 +2046,7 @@ function paperEntry(after) {
   const pick = () => { $("#peW", m).style.display = ""; $("#peF", m).style.display = "none"; who = null;
     picker($("#peW", m), { q1: "Enseignant de l'élève ?", q3: "Touche l'élève" }, e => { who = { prenom: e.prenom, nom: e.nom, classe: e.classe, prof: e.prof, id: studentId(e) }; $("#peW", m).style.display = "none"; $("#peF", m).style.display = ""; $("#peN", m).innerHTML = `👤 <b>${esc(studentName(who))}</b> · ${esc(who.classe)} · ${esc(who.prof)}`; $("#peOkM", m).textContent = ""; $("#peD", m).value = defDay(); next(); }); };
   pick();
+  $("#peRp", m).onclick = () => rempList(() => { status(); after && after(); });
   $("#peK", m).onchange = drawMate; $("#peO", m).onclick = pick; $("#peX", m).onclick = () => { m.close(); if (saved) after && after(); };
   $("#peOk", m).onclick = async () => {
     const k = +$("#peK", m).value, err = t => { $("#peE", m).textContent = t; $("#peOkM", m).textContent = ""; }, ca = $("#peCa", m) ? +$("#peCa", m).value : (C.parcours[k].cartes || []).length === 1 ? C.parcours[k].cartes[0] : null;
@@ -2036,8 +2063,9 @@ function paperEntry(after) {
     r.debut = debut; r.fin = debut + T * 1000;
     inCarte(r, () => plan.forEach((n, i) => { const c = (codes[i] || "").replace(/[^A-Z]/g, ""); if (c.length !== 3) { r.saisies.push({ t: 0, code: "", attendu: r.plan[r.idx || 0] ?? n, st: "passe", bal: null }); r.idx = (r.idx || 0) + 1; } else punch(r, c); }));
     r.saisies.forEach((s0, i) => s0.t = debut + Math.round(T * 1000 * (i + 1) / (plan.length + 1))); delete r.idx;
+    const old = state()[k]; if (old && old.r) { if (!(await runCmp(old.r, r, C.parcours[k].nom + " · " + studentName(who)))) { $("#peOkM", m).textContent = "Ancien résultat gardé : rien n'a été changé."; return; } }
     const run = packRun(r); $("#peOk", m).disabled = true;
-    try { await api("coeResult", { eleve: who.id, nom: who.prenom + " " + who.nom, classe: who.classe || "", prof: who.prof, k, data: { me: who, run } }); await pullResults(); saved++;
+    try { await api("coeResult", { eleve: who.id, nom: who.prenom + " " + who.nom, classe: who.classe || "", prof: who.prof, k, data: { me: who, run } }); await pullResults(); saved++; if (old && old.r) rempKeep(who, k, old.r, "papier");
       $("#peE", m).textContent = ""; flash("✓ Résultat papier enregistré"); next(); const S = state();
       $("#peOkM", m).textContent = `✓ ${C.parcours[k].nom} enregistré.` + (S.every(Boolean) ? " Tous ses parcours sont saisis." : " Parcours suivant ?"); after && after(); }
     catch (e) { err(e.message); } finally { $("#peOk", m).disabled = false; }

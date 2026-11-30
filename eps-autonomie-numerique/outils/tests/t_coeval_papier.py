@@ -57,6 +57,19 @@ async def main():
         # jour passé sans heure → message
         await p.fill("#peD","2026-11-01"); await p.fill("#peB","31"); await p.fill("#peC","KTR"); await p.fill("#peT","5:00"); await p.click("#peOk"); await p.wait_for_timeout(400)
         ok("heure de départ" in await p.evaluate("document.querySelector('#peE').innerText"),"autre jour sans heure : l'heure de départ est demandée")
+        # 🔁 résultat déjà enregistré : comparaison, garder l'ancien / remplacer (sauvegardé), puis remettre (30/11/2026)
+        HUGO="(()=>{const x=allStudents().find(y=>y.me.prenom=='Hugo');return Math.round((x.runs[1].fin-x.runs[1].debut)/1000)})()"
+        await p.click("#peO"); await p.wait_for_timeout(300); await pick(p,"Hugo"); await p.evaluate("(()=>{const s=document.querySelector('#peK');s.value='1';s.onchange()})()")
+        ok("comparer" in await p.evaluate("document.querySelector('#peR').innerText"),"parcours déjà saisi : annonce de la comparaison")
+        await p.fill("#peD",""); await p.fill("#peB","35 36 37"); await p.fill("#peC","FER DIX PRA"); await p.fill("#peT","25:00"); await p.click("#peOk"); await p.wait_for_timeout(600)
+        cmp=await p.evaluate("document.querySelector('#rcR')?document.querySelector('#rcR').closest('.modal').innerText:''")
+        ok("déjà enregistré" in cmp.lower() and "20:00" in cmp and "25:00" in cmp,"comparaison ancien / nouveau affichée")
+        await p.click("#rcK"); await p.wait_for_timeout(600); ok(await p.evaluate(HUGO)==1200,"« Garder l'ancien » : rien de changé")
+        await p.click("#peOk"); await p.wait_for_timeout(600); await p.click("#rcR"); await p.wait_for_timeout(1200)
+        ok(await p.evaluate(HUGO)==1500 and await p.evaluate("LS.get('remp',[]).length")==1,"« Remplacer » : nouveau résultat, l'ancien sauvegardé")
+        await p.click("#peRp"); await p.wait_for_timeout(400); await p.click("[data-rr='0']"); await p.wait_for_timeout(500); await p.click("#rcR"); await p.wait_for_timeout(1500)
+        ok(await p.evaluate(HUGO)==1200 and await p.evaluate("LS.get('remp',[]).length")==1,"🗂 « ↩ Remettre » : l'ancien revient, celui remplacé est gardé à son tour")
+        await p.click("#rlX"); await p.wait_for_timeout(200)
         await p.screenshot(path=os.path.join(SH,"papier.png"),full_page=True)
         await p.click("#peX"); await p.wait_for_timeout(400)
         # SMS au même endroit, envoyés au script
