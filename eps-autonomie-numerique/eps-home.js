@@ -3330,6 +3330,10 @@
      Paramètre fini_actif (1 = affiché). Un second appui l'annule. */
   function finiDraw() {
     var c = document.getElementById("eps-callb"), b = document.getElementById("eps-finib"), on = c && c.parentNode && c.style.display !== "none" && !callT() && !HUB && CALL_APPS.indexOf(appDir()) >= 0 && +callP("fini_actif", "✅ Bouton « On a fini » sur les tablettes élèves (1 = affiché, 0 = masqué)", "number", 1) !== 0;
+    /* 30/11/2026, demande de l'enseignant : « On a fini » seulement quand un groupe est choisi sur la tablette (noms du groupe, équipe) ou
+       quand la tablette est attribuée à un groupe dans 📡 Leçon en cours ; plus jamais affiché partout. Un message déjà envoyé reste visible (pour l'annuler). */
+    if (on && !finiMine()) { var W = callWho(), gi = -1; try { gi = W.cls && window.EPSLC && EPSLC.tabGroup ? EPSLC.tabGroup(W.cls) : -1; } catch (e) {}
+      on = !!(W.eq || W.who.length || gi >= 0); }
     if (!on) { if (b) b.style.display = "none"; return; }
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-finib"; b.className = c.className; b.setAttribute("data-eps-a11y-h", "0"); }
     if (b.parentNode !== c.parentNode || b.nextSibling !== c) c.parentNode.insertBefore(b, c);

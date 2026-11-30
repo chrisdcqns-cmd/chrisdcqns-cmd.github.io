@@ -2902,6 +2902,8 @@
   function ejHint(b) { var old = document.getElementById("lc-ejh"); if (old) old.remove(); if (!b.isConnected) return; var t = document.createElement("div"); t.id = "lc-ejh"; t.setAttribute("role", "status"); t.textContent = "Double appui pour modifier";
     var r = b.getBoundingClientRect(); t.style.cssText = "position:fixed;z-index:2147483000;left:" + Math.max(8, Math.round(r.left)) + "px;top:" + Math.round(r.bottom + 6) + "px;background:#14171C;color:#fff;border-radius:10px;padding:8px 12px;font:700 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)"; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
   window.EPSLC = {
+    /* 📱 n° du groupe auquel cette tablette est attribuée pour la leçon en cours de la classe (-1 sinon) : sert au bouton ✅ « On a fini » */
+    tabGroup: function (cls) { return myGi(cls); },
     /* 📄 fiche programmée pour une classe un jour donné (29/11/2026 : l'écran « Leçon du jour » d'Escalade montre et règle la fiche et l'heure) */
     progFor: function (cls, day) { var r = null; lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (same(p.c, cls) && dayOf(p.at) === day) r = { id: l.id, titre: titreL(l), at: p.at }; }); }); return r; },
     progFiches: function (cls) { return lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, cls); }).map(function (l) { return { id: l.id, titre: (l.seq ? l.seq + " · " : "") + titreL(l) }; }); },
