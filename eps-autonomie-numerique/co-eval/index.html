@@ -2854,11 +2854,14 @@ function noteRows(who) {
 const BI_ST = { ok: ["✓ juste", "ok"], retour: ["hors ordre", "or"], saut: ["balise(s) sautée(s) avant", "or"], hors: ["✗ hors parcours", "ko"], faux: ["✗ code faux", "ko"], passe: ["oubliée", "ko"], nonval: ["✗ retirée par l'enseignant", "ko"] };
 function biBlock(x, k, r, names, wide) {
   return withStudent(x, () => inCarte(r, () => { const a = analyse(r), up = c => String(c || "").toUpperCase().replace(/[^A-Z]/g, ""), seen = new Set(), err = [];
-    const row = (n, typed, st, corr) => { const b = balise(n), real = b ? up(b.code) : "—", t = typed ? up(typed) : "", lab = BI_ST[st] || [st || "—", ""], ok = st === "ok";
-      const lb = ok && corr ? "✓ juste · validée par l'enseignant" : ok && t && t !== real ? "✓ juste · code accepté" : lab[0];
-      if (!ok && st !== "retour" && st !== "saut") err.push(n + (st === "faux" && t ? ` (tapé ${t} au lieu de ${real})` : ` (${lab[0].replace(/^✗ /, "")})`));
+    /* 30/11/2026 : code d'une autre balise tapé (« hors parcours ») → ligne de la balise du projet : « ✗ erreur · saisi la balise 49 »
+       (avant : ligne 49 « hors parcours » + 82 « oubliée » en bas, on croyait à un mélange de balises) */
+    const row = (n, typed, st, corr, autre) => { const b = balise(n), real = b ? up(b.code) : "—", t = typed ? up(typed) : "", lab = BI_ST[st] || [st || "—", ""], ok = st === "ok";
+      const lb = ok && corr ? "✓ juste · validée par l'enseignant" : ok && t && t !== real ? "✓ juste · code accepté" : st === "hors" && autre ? "✗ erreur · saisi la balise " + autre : lab[0];
+      if (!ok && st !== "retour" && st !== "saut") err.push(n + (st === "hors" && autre ? ` (saisi la balise ${autre} à la place)` : st === "faux" && t ? ` (tapé ${t} au lieu de ${real})` : ` (${lab[0].replace(/^✗ /, "")})`));
       return `<tr><td>${b ? n : "—"}</td><td>${b && b.niv ? "N" + b.niv : ""}</td>${wide && C.niv ? `<td>${b ? nivOf(n) : ""}</td>` : ""}<td>${t || "—"}</td><td${t && t !== real && !ok ? ' class="dif"' : ""}>${real}</td><td class="${lab[1]}">${esc(lb)}</td></tr>`; };
-    const rows = (a.legs || []).map(s0 => { const n = +(s0.st === "hors" ? (s0.bal || s0.attendu) : (s0.bal != null && s0.st === "ok" ? s0.bal : s0.attendu)); seen.add(n); return row(n, s0.code, s0.st, s0.corrige); });
+    const rows = (a.legs || []).map(s0 => { const hors = s0.st === "hors" && s0.attendu != null, n = +(hors ? s0.attendu : s0.st === "hors" ? s0.bal : (s0.bal != null && s0.st === "ok" ? s0.bal : s0.attendu)); seen.add(n);
+      return row(n, s0.code, s0.st, s0.corrige, hors && s0.bal != null && +s0.bal !== +s0.attendu ? +s0.bal : null); });
     (a.oublis || []).forEach(n => { if (!seen.has(+n)) rows.push(row(+n, "", "passe")); });
     const trouv = (a.plan || []).length - (a.oublis || []).length, kpi = (l, v, c) => `<div><span>${l}</span><b${c ? ` class="${c}"` : ""}>${v}</b></div>`;
     return `<div class="blk"><div class="bh"><span class="tag ${isDuoK(k) ? "" : "ind"}">${esc(C.parcours[k].nom)}</span><b>${names}</b></div>
