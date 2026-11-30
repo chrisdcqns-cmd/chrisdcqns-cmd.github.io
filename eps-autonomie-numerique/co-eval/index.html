@@ -2671,6 +2671,10 @@ function rgTexts(E, g) { return [1, 2, 3, 4].map(d => { const L = E.r.filter(R =
 function rgEdit(after) {
   const g = ncfg(), r0 = rgCfg() || {}, D = { on: r0.on ? 1 : 0, el: {} }; [0, 1, 2, 3].forEach(k => { if (rgOk((r0.el || {})[k])) D.el[k] = JSON.parse(JSON.stringify(r0.el[k])); });
   const m = modal(""), box = m.firstElementChild; m.classList.add("big"); m.onclick = null; let ess = false, rem = {};
+  /* 📝 brouillon (30/11/2026, l'enseignant perdait ses règles en cours d'écriture lors d'un rechargement) : gardé toutes les 3 s sur l'appareil,
+     repris à la réouverture ; effacé à « ✓ Enregistrer » et « ✕ Fermer » */
+  try { const dr = LS.get("rgdraft", null); if (dr && dr.el && Date.now() - (dr.t || 0) < 7 * 864e5 && JSON.stringify({ on: dr.on, el: dr.el }) !== JSON.stringify(D)) { D.on = dr.on ? 1 : 0; D.el = dr.el; setTimeout(() => flash("📝 Brouillon de tes règles repris (non enregistré)"), 300); } } catch (e) {}
+  const drT = setInterval(() => { if (!m.isConnected) return clearInterval(drT); try { LS.set("rgdraft", { on: D.on, el: D.el, t: Date.now() }); } catch (e) {} }, 3000);
   const sel = (o, cur, attr) => `<select class="inp" ${attr} style="width:auto;padding:5px">${o.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   const IOPT = RGI.map(([k]) => [k, rgLbl(k, g)]), OOPT = Object.keys(RGOP).map(o => [o, RGOP[o]]), DOPT = [1, 2, 3, 4].map(d => [d, "degré " + d]);
   const essai = () => { const L = noteList(""); if (!L.length) return '<p class="small muted">Aucun élève noté pour l\'instant : l\'essai apparaîtra quand des élèves auront terminé un parcours.</p>';
@@ -2695,7 +2699,7 @@ function rgEdit(after) {
      <details class="small"><summary class="muted" style="cursor:pointer">Indicateurs disponibles</summary><ul>${RGI.map(([k]) => `<li>${esc(rgLbl(k, g))}</li>`).join("")}</ul></details>
      <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn or" id="rgOk">✓ Enregistrer</button></div>`;
     const at = (a, fn) => $$(`[${a}]`, m).forEach(x => { const [k, i, j] = x.getAttribute(a).split(".").map(Number); fn(x, k, i, j); });
-    $("#rgX", m).onclick = () => m.remove();
+    $("#rgX", m).onclick = () => { clearInterval(drT); LS.del("rgdraft"); m.remove(); };
     $$('[name="rgOn"]', m).forEach(x => x.onchange = () => { D.on = +x.value; });
     $("#rgEs", m).onclick = () => { ess = !ess; draw(); };
     $$("[data-rp]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rp] = rgProto(+b.dataset.rp, g); D.on = 1; draw(); });
@@ -2718,7 +2722,7 @@ function rgEdit(after) {
     $("#rgOk", m).onclick = () => { const c = { ...(C.ncfg || {}) }, el = {}; [0, 1, 2, 3].forEach(k => { if (rgOk(D.el[k])) el[k] = { r: D.el[k].r.filter(R => R.si.length), s: D.el[k].s, sig: rgSig(k) }; });
       if (D.on && !Object.keys(el).length) { flash("🧮 Écris des règles pour au moins un élément, ou choisis « Règles du protocole »"); return; }
       const old = JSON.stringify(c.rg || null); c.rg = Object.keys(el).length ? { on: D.on ? 1 : 0, el } : null; if (!c.rg) delete c.rg;
-      const chg = old !== JSON.stringify(c.rg || null); C.ncfg = c; confChanged(); m.remove(); after && after(chg); };
+      const chg = old !== JSON.stringify(c.rg || null); C.ncfg = c; confChanged(); clearInterval(drT); LS.del("rgdraft"); m.remove(); after && after(chg); };
   };
   draw();
 }

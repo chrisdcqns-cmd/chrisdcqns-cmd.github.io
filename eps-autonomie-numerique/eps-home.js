@@ -2109,8 +2109,17 @@
         el.querySelector("button").onclick = function () { el.remove(); }; var o = document.getElementById("eps-finrap"); if (o) o.remove(); document.body.appendChild(el); bip("fin"); } catch (e) {} }
     setInterval(tick, 30000); setTimeout(tick, 4000);
   })();
-  function busyNow() { if (leconEnCours()) return true; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "button") return true; if (a && a.isContentEditable) return true;
-    return Array.prototype.some.call(document.querySelectorAll(".lc-ov,.lc-modal,.epse-ov,.epst-vue,#lc-cl,#lc-ctl,[role=dialog]"), function (e) { return e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; }); }
+  /* 30/11/2026 (CO Course : « au bout de quelques minutes, un rafraîchissement, je perds ce que j'ai écrit ») : dans la console, l'appli est
+     dans un cadre ; la console ne voyait ni les appuis ni les fenêtres ouvertes dedans → « inactive » 10 min → mise à jour = rechargement.
+     Activité et saisie des cadres (même site) comptées ; fenêtres « .modal » (CO Course…) comptées aussi. */
+  var BUSY_SEL = ".lc-ov,.lc-modal,.epse-ov,.epst-vue,#lc-cl,#lc-ctl,[role=dialog],.modal";
+  function busyDoc(d) { var a = d.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "button") return true; if (a && a.isContentEditable) return true;
+    var w = d.defaultView || window; return Array.prototype.some.call(d.querySelectorAll(BUSY_SEL), function (e) { return e.getClientRects().length && w.getComputedStyle(e).display !== "none" && w.getComputedStyle(e).visibility !== "hidden"; }); }
+  function frames() { var L = []; Array.prototype.forEach.call(document.querySelectorAll("iframe"), function (f) { try { var d = f.contentDocument; if (d && f.getClientRects().length && f.offsetWidth > 50) L.push(d); } catch (e) {} }); return L; }
+  setInterval(function () { frames().forEach(function (d) { if (d.__epsAct) return; d.__epsAct = 1; ["pointerdown", "keydown", "input"].forEach(function (ev) { d.addEventListener(ev, function () { lastAct = Date.now(); }, true); }); }); }, 5000);
+  function busyNow() { if (leconEnCours()) return true; if (busyDoc(document)) return true;
+    return frames().some(function (d) { try { return busyDoc(d); } catch (e) { return false; } }); }
+  window.epsBusyNow = busyNow; window.epsIdleMs = function () { return Date.now() - lastAct; };
   /* mise à jour automatique (29/11/2026 : l'enseignant voyait des rechargements intempestifs) : seulement en fin de leçon, ou après
      « maj_auto_min » minutes sans aucun appui (10 ; 0 = jamais automatique, 🔄 rouge à toucher soi-même), ou au retour sur l'appli
      après 30 minutes en arrière-plan ; jamais pendant une saisie, une leçon lancée ou une fenêtre ouverte (busyNow). */
