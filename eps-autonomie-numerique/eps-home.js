@@ -745,6 +745,20 @@
     return D.T.map(function (t) { return t[0]; }).indexOf(moi);
   }
   function clsMatch(edtName, nom) { if (!nom) return true; var parts = [edtName].concat(String(edtName).split(/[\/+,&]| et /)); return parts.some(function (p) { return p.trim() && cmp(p) === cmp(nom); }); }
+  /* 🗓 01/12/2026 (demande de l'enseignant : « dans les applications, ne voir que les classes qui ont cette activité », avec une remarque quand elle n'a
+     pas encore commencé ou qu'elle est finie) : période de l'activité pour une classe d'après MON emploi du temps → {a, b, n} (jours AAAA-MM-JJ), null sans
+     emploi du temps, {n: 0} si la classe n'a pas cette activité. actEtat → {k: "encours" | "avenir" | "fini" | "sans", t: remarque} ; marge d'une semaine. */
+  function actRange(nom, act) { var D = (eget() || {}).data; if (!D || !D.R || !D.T || !D.w || !nom || !act) return null; var ti = edtMe(D), a = "", b = "", n = 0, any = false;
+    D.R.forEach(function (r) { if (ti >= 0 && r[3] !== ti) return; if (!clsMatch(r[4], nom)) return; any = true; var cells = String(r[6] || "").split(",");
+      for (var w = 0; w < D.w.length; w++) { if ((D.vac || []).indexOf(w) >= 0 || (D.fer || []).some(function (x) { return x[0] === r[0] && x[1] === w; })) continue;
+        var t = cells[w]; if (!t || /^[scou]$/.test(t)) continue; if (actCode((D.acts || [])[+t.split("~")[0].split(".")[0]]) !== act) continue;
+        var d = new Date(D.w[w] + "T12:00:00"); d.setDate(d.getDate() + (+r[0] || 0)); var k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); n++; if (!a || k < a) a = k; if (!b || k > b) b = k; } });
+    return any ? { a: a, b: b, n: n } : null; }
+  function actEtat(nom, act) { var r = actRange(nom, act); if (!r) return null; var f = function (d) { return d.slice(8, 10) + "/" + d.slice(5, 7); }, t = today(), sh = function (d, j) { var x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + j); return x.toISOString().slice(0, 10); };
+    if (!r.n) return { k: "sans", t: "pas cette activité à l'emploi du temps" };
+    if (t < sh(r.a, -7)) return { k: "avenir", t: "commence le " + f(r.a), a: r.a, b: r.b };
+    if (t > sh(r.b, 7)) return { k: "fini", t: "activité terminée le " + f(r.b), a: r.a, b: r.b };
+    return { k: "encours", t: (t < r.a ? "commence le " + f(r.a) : "en cours") + " · jusqu'au " + f(r.b), a: r.a, b: r.b }; }
   function edtSlots(nom, act, from, max) {
     var D = (eget() || {}).data; if (!D || !D.R || !D.T || !D.w) return null;
     var ti = edtMe(D), out = []; from = from || Date.now();
@@ -1366,6 +1380,9 @@
     try { L = (G.classes && G.classes()) || []; } catch (e) {}
     if (!window.EPS_VUE_ELEVE && !window.EPS_SIM) L = L.filter(function (c) { return cmp(c.nom) !== cmp(DEMO_NOM); }); /* les élèves ne voient jamais la classe fictive (demande de l'enseignant, 27/11/2026) : elle n'est proposée que dans la 👁 Vue élève et en 🧪 simulation */
     var cur = ""; try { cur = G.current ? G.current() : ""; } catch (e) {}
+    /* 🗓 période de l'activité (01/12/2026) : classes en cours d'abord ; à venir et terminées repliées sous « Autres classes », avec leur remarque */
+    var ACO = CK_APP[appDir()], ETA = {}, HORS = []; if (ACO && !window.EPS_VUE_ELEVE && !window.EPS_SIM) { L.forEach(function (c) { var e = null; try { e = actEtat(c.nom, ACO); } catch (er) {} if (e) ETA[c.id] = e; });
+      if (Object.keys(ETA).length) { HORS = L.filter(function (c) { return ETA[c.id] && ETA[c.id].k !== "encours" && c.id !== cur; }); L = L.filter(function (c) { return HORS.indexOf(c) < 0; }); } }
     var R = (G.resources || []).concat((window.EPSG_COMMON || []).filter(function (r) { try { return !r.when || r.when(); } catch (e) { return false; } }));
     var d = document.createElement("div"); d.className = "epsg";
     d.innerHTML = '<div class="epsg-hd" style="background:#14171C;box-shadow:inset 0 -4px 0 ' + col + '"><div class="epsg-ic" style="background:' + col + '">' + (G.icon || "") + '</div><div style="flex:1"><h1>' + esc(G.app || "") + '</h1>' + (G.sub ? "<p>" + esc(G.sub) + "</p>" : "") + '</div><span data-eps-upd-slot></span><a class="epsg-home" href="' + BASE + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</a></div>' +
@@ -1383,8 +1400,9 @@
           '<button class="epsg-c on" data-c="' + esc(c.id) + '" style="' + T3 + '"><b>▶ Continuer : ' + esc(c.nom) + "</b><span>Mon activité, mes résultats</span></button>" +
           '<button class="epsg-c" data-bil="' + (carOn ? "carnet" : "mon-bilan") + '" style="margin:0;display:block;text-align:left"><b>📒 Mon bilan</b><span>' + (carOn ? "Mon carnet, mes progrès" : "Mon espace EPS, avec mon code") + "</span></button></div>"; })() + '<h2>Choisis ta classe</h2>' +
       (L.length || G.noClass ? '<div class="epsg-g">' + L.map(function (c) {
-        return '<button class="epsg-c' + (c.id === cur ? " on" : "") + '" data-c="' + esc(c.id) + '"' + (c.id === cur ? ' style="border-color:' + col + '"' : "") + '><b>' + esc(c.nom) + '</b><span>' + esc(c.note || (c.n != null ? c.n + " élève" + (c.n > 1 ? "s" : "") : "")) + "</span></button>";
-      }).join("") + (G.noClass ? '<button class="epsg-c nl" data-nl="1"><b style="font-size:17px">' + esc(G.noClass.label || "Sans liste") + "</b><span>" + esc(G.noClass.sub || "") + "</span></button>" : "") + "</div>"
+        return '<button class="epsg-c' + (c.id === cur ? " on" : "") + '" data-c="' + esc(c.id) + '"' + (c.id === cur ? ' style="border-color:' + col + '"' : "") + '><b>' + esc(c.nom) + '</b><span>' + esc(c.note || (c.n != null ? c.n + " élève" + (c.n > 1 ? "s" : "") : "")) + (ETA[c.id] && ETA[c.id].k !== "encours" ? " · " + esc(ETA[c.id].t) : "") + "</span></button>";
+      }).join("") + (HORS.length ? '<details class="epsg-hors" style="grid-column:1/-1;margin-top:6px"><summary style="cursor:pointer;font-weight:800;color:#6A6F78;padding:8px 0">Autres classes (' + HORS.length + ") : pas cette activité en ce moment</summary>" + '<div class="epsg-g" style="margin-top:8px">' + HORS.map(function (c) {
+        return '<button class="epsg-c" data-c="' + esc(c.id) + '" style="opacity:.7"><b>' + esc(c.nom) + "</b><span>" + esc(ETA[c.id].t) + "</span></button>"; }).join("") + "</div></details>" : "") + (G.noClass ? '<button class="epsg-c nl" data-nl="1"><b style="font-size:17px">' + esc(G.noClass.label || "Sans liste") + "</b><span>" + esc(G.noClass.sub || "") + "</span></button>" : "") + "</div>"
         : '<div class="epsg-empty">Aucune classe sur cette tablette pour l\'instant : demande à ton enseignant.</div>') +
       (R.length ? '<div class="epsg-lab">Ressources · sans classe</div><div class="epsg-g">' + R.map(function (r, i) {
         return '<button class="epsg-r" data-r="' + i + '" style="background:' + tint(col, .12) + ';color:' + col + '"><i>' + (r.ico || "📘") + "</i><span>" + esc(r.label) + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></button>";
@@ -1849,7 +1867,7 @@
     search: function () { searchStudents(); },
     evalsOf: function (n, c) { return evalsOf(n, c); }, qr: function () { return loadQR(); },
     overview: function () { return overview(); },
-    edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); },
+    edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); }, actRange: function (c, a) { return actRange(c, a); }, actEtat: function (c, a) { return actEtat(c, a || CK_APP[appDir()]); },
     edtInfo: function () { var D = (eget() || {}).data; return D && D.w ? { w: D.w.slice(), vac: (D.vac || []).slice() } : null; },
     check: function () { check(); },
     restoreAll: function () { return restoreAll(); },
@@ -3670,7 +3688,10 @@
     L = L.filter(function (c) { return cmp(c.nom) !== cmp(DEMO_NOM) || window.EPS_SIM; });
     var cur = ""; try { cur = (window.epsCurrentClass && window.epsCurrentClass() || {}).nom || ""; } catch (e) {}
     if (!window.epsSelectClass || !L.length) { try { if (window.EPST && EPST.cur) { EPST.cur.go("cls"); return; } } catch (e) {} }
-    var o = overlay('<h2 style="margin:0 0 10px">👥 Classe</h2><div style="display:grid;gap:8px">' + L.map(function (c, i) { var on = cmp(c.nom) === cmp(cur); return '<button class="epsd-b2" data-ci="' + i + '" style="min-height:52px;font-size:17px;text-align:left;padding:0 14px' + (on ? ";outline:3px solid #14171C" : "") + '">' + (on ? "✓ " : "") + esc(c.nom) + (c.note ? ' <small style="font-weight:500;color:#6A6F78">· ' + esc(c.note) + "</small>" : "") + "</button>"; }).join("") + '</div><div class="epsd-act"><button data-x>Fermer</button>' + (window.EPST && EPST.cur ? '<button data-cl>👥 Gérer les classes</button>' : "") + "</div>");
+    /* 🗓 01/12/2026 : classes de l'activité en ce moment d'abord, puis à venir, puis terminées (grisées), avec la remarque de l'emploi du temps */
+    var ACO = CK_APP[appDir()], ET = L.map(function (c) { var e = null; try { e = ACO ? actEtat(c.nom, ACO) : null; } catch (er) {} return e; }), RG = { encours: 0, avenir: 1, fini: 2, sans: 3 };
+    var IX = L.map(function (c, i) { return i; }).sort(function (x, y) { return (ET[x] ? RG[ET[x].k] : 0) - (ET[y] ? RG[ET[y].k] : 0) || x - y; });
+    var o = overlay('<h2 style="margin:0 0 10px">👥 Classe</h2><div style="display:grid;gap:8px">' + IX.map(function (i) { var c = L[i], on = cmp(c.nom) === cmp(cur), e = ET[i], hors = e && e.k !== "encours"; return '<button class="epsd-b2" data-ci="' + i + '" style="min-height:52px;font-size:17px;text-align:left;padding:0 14px' + (on ? ";outline:3px solid #14171C" : "") + (hors ? ";opacity:.65" : "") + '">' + (on ? "✓ " : "") + esc(c.nom) + (c.note ? ' <small style="font-weight:500;color:#6A6F78">· ' + esc(c.note) + "</small>" : "") + (e ? ' <small style="font-weight:700;color:' + (hors ? "#8A6D1F" : "#2E7D4F") + '">· ' + esc(e.t) + "</small>" : "") + "</button>"; }).join("") + '</div><div class="epsd-act"><button data-x>Fermer</button>' + (window.EPST && EPST.cur ? '<button data-cl>👥 Gérer les classes</button>' : "") + "</div>");
     Array.prototype.forEach.call(o.querySelectorAll("[data-ci]"), function (b) { b.onclick = function () { var c = L[+b.dataset.ci]; o.remove(); try { window.epsSelectClass(c.nom); } catch (e) {} setTimeout(clsBtn, 50); }; });
     var g = o.querySelector("[data-cl]"); if (g) g.onclick = function () { o.remove(); try { EPST.cur.go("cls"); } catch (e) {} }; }
   function clsBtn() {

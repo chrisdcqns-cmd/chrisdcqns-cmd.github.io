@@ -174,6 +174,14 @@ return epsPin; })();
   };
 
   /* listes communes → données de l'appli (à l'ouverture de l'appli) */
+  var KGONE = "eps.lists.gone.v1";
+  function goneRm(app, c, cls, k) { var G = jget(KGONE, []), out = null; if (!Array.isArray(G)) G = [];
+    if (Array.isArray(c.eleves)) { for (var i = c.eleves.length - 1; i >= 0; i--) { var e = c.eleves[i]; if (e && nkey(full(e)) === k) { out = c.eleves.splice(i, 1)[0]; break; } } }
+    else if (Array.isArray(c.el)) { for (var j = c.el.length - 1; j >= 0; j--) { var n = c.el[j]; if (typeof n === "string" && nkey(n) === k) { out = c.el.splice(j, 1)[0]; break; } } }
+    if (out == null) return false; G.push({ app: app, cls: String(cls || ""), k: k, at: Date.now(), e: out }); if (G.length > 400) G = G.slice(-400); jset(KGONE, G); return true; }
+  function goneTake(app, c, cls, k) { var G = jget(KGONE, []); if (!Array.isArray(G) || !G.length) return false; var i = -1;
+    for (var j = G.length - 1; j >= 0; j--) if (G[j] && G[j].app === app && G[j].k === k && norm(G[j].cls) === norm(cls)) { i = j; break; } if (i < 0) return false;
+    var g = G.splice(i, 1)[0]; if (Array.isArray(c.eleves) && g.e && typeof g.e === "object") c.eleves.push(g.e); else if (Array.isArray(c.el) && typeof g.e === "string") c.el.push(g.e); else return false; jset(KGONE, G); return true; }
   function apply(app) {
     var A = APPS[app]; if (!A) return false;
     var v = ld(), its = items(v); if (!Object.keys(v.items || {}).length) return false; /* (une liste supprimée doit aussi être retirée, même si c'était la dernière) */
@@ -202,8 +210,11 @@ return epsPin; })();
           else (c.eleves || []).forEach(function (e) { if (!e || nkey(full(e)) !== p.k) return; var pr = p.prenom != null ? p.prenom : e.prenom, no = p.nom != null ? p.nom : e.nom;
             if ((pr || no) && (e.prenom !== pr || e.nom !== no) && nkey((pr || "") + " " + (no || "")) === p.k) { e.prenom = pr; e.nom = no; ch = true; } });
           return; }
+        if (goneTake(app, c, c[A.nom], p.k)) { have[p.k] = 1; ch = true; return; }
         A.add(c, p); have[p.k] = 1; ch = true; });
-      (o.rm || []).forEach(function (k) { if (!have[k]) return; var n0 = A.names(c).length; A.del(c, k); if (A.names(c).length !== n0) ch = true; });
+      /* 01/12/2026 (demande de l'enseignant : « un élève supprimé dans les réglages doit être supprimé de partout ») : retiré de l'appli même s'il y a
+         des données ; elles sont gardées de côté sur la tablette (eps.lists.gone.v1) et rendues s'il revient dans la liste */
+      (o.rm || []).forEach(function (k) { if (!have[k]) return; var n0 = A.names(c).length; A.del(c, k); if (A.names(c).length !== n0) { ch = true; return; } if (goneRm(app, c, c[A.nom], k)) ch = true; });
     });
     /* classe vide par défaut (« Ma classe ») inutile dès qu'une vraie classe existe */
     if (ch && L.length > 1) { for (var i = L.length - 1; i >= 0; i--) if (isDefault(L[i], L[i][A.nom]) && L.length > 1) { L.splice(i, 1); if (d && typeof d.cur === "number" && d.cur >= L.length) d.cur = 0; } }
@@ -232,7 +243,7 @@ return epsPin; })();
         var seen = {}; (snap || []).forEach(function (k) { seen[k] = 1; });
         Object.keys(loc).forEach(function (k) {
           var p = loc[k];
-          if (!inEl[k] && !seen[k]) { o.el.push(p.full); inEl[k] = 1; o.rm = o.rm.filter(function (x) { return x !== k; }); dirty = true; }
+          if (!inEl[k] && !seen[k] && o.rm.indexOf(k) < 0) { o.el.push(p.full);   /* élève supprimé dans les réglages : jamais remis dans la liste par les données d'une appli */ inEl[k] = 1; o.rm = o.rm.filter(function (x) { return x !== k; }); dirty = true; }
           if (inEl[k] && p.prenom != null && !o.st[k] && (p.prenom || p.nom)) { o.st[k] = [p.prenom || "", p.nom || ""]; dirty = true; }
         });
         if (snap) Object.keys(seen).forEach(function (k) { if (inEl[k] && !loc[k]) { o.el = o.el.filter(function (f) { return nkey(f) !== k; }); if (o.rm.indexOf(k) < 0) o.rm.push(k); delete o.st[k]; dirty = true; } });

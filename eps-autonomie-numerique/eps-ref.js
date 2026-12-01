@@ -202,7 +202,11 @@
           el[nk(full)] = o; nb++; } });
       if (!nb) return;                                                   /* rien d'évalué : on garde l'ancien relevé tel quel */
       Object.keys(stO).forEach(function (k) { if (!el[k]) el[k] = stO[k]; });
-      var id = "sn|" + an + "|" + A.app + "|" + ck(c.nom), old = one(id);
+      /* 01/12/2026 (« tout communique ») : un relevé par évaluation quand la classe en a plusieurs (« …|<id> », champ ev), daté du début de
+         l'évaluation (sa colonne se range dans la bonne période) ; l'ancien relevé de la classe devient celui de l'évaluation en cours */
+      var SR = null; try { SR = x.M && typeof x.M.sesRel === "function" ? x.M.sesRel(c.nom) : null; } catch (e) { SR = null; }
+      var base = "sn|" + an + "|" + A.app + "|" + ck(c.nom), id = base + (SR && SR.id ? "|" + SR.id : ""), old = one(id), lgDel = "";
+      if (SR && SR.id && !old && !SR.arch) { var lg = one(base); if (lg && !lg.del && lg.el) { old = lg; lgDel = base; } }
       /* 30/11/2026 (notes de Relais « disparues » : saisies sur l'ordinateur, la tablette n'avait que les auto-évaluations des élèves et son relevé
          a remplacé celui de l'ordinateur) : un relevé n'efface jamais ce qu'un autre appareil a déjà relevé. Pour chaque élève, ce qui manque ici
          (degrés de l'enseignant, note, niveaux par AFL, statut, auto-positionnement) est repris de l'ancien relevé ; un élève absent d'ici est gardé. */
@@ -211,10 +215,12 @@
         if (!Object.keys(obj(o1.a)).length && Object.keys(obj(o0.a)).length) o1.a = o0.a;
         if (o1.nt == null && o0.nt != null) { o1.nt = o0.nt; if (o0.af) o1.af = o0.af; }
         if (!o1.st && o0.st && o1.nt == null) o1.st = o0.st; });
-      if (old && same(old.crit, crit) && same(old.el, el)) return;
-      var it = { id: id, k: "sn", an: an, app: A.app, nom: String(A.nom || A.app), ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: (old && old.d0) || today(), d: today(), crit: crit, el: el };
+      var nom0 = String(A.nom || A.app) + (SR && SR.id && SR.nom ? " · " + SR.nom : ""), d0 = (SR && SR.d) || (old && old.d0) || today(), d1 = (SR && SR.f) || (SR && SR.arch && old && old.d) || today();
+      if (old && !lgDel && same(old.crit, crit) && same(old.el, el) && old.d0 === d0 && (old.nom || "") === nom0 && (!SR || !SR.f || old.d === d1)) return;
+      var it = { id: id, k: "sn", an: an, app: A.app, nom: nom0, ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: d0, d: d1, crit: crit, el: el };
+      if (SR && SR.id) it.ev = SR.id;
       if (/^D[ÉE]MO/i.test(c.nom)) it.demo = 1;
-      if (put(it)) n++; });
+      if (put(it)) { n++; if (lgDel) del(lgDel); } });
     return n; }
   function snapAll() { if (!isTeach() || window.EPS_REF_PAGE) return 0; var n = 0;
     ["evvol", "evdan"].forEach(function (f) { try { if (typeof window[f] === "function") window[f](); } catch (e) {} });   /* Volley, Danse : évaluation créée à la demande */

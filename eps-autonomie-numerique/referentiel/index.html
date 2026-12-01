@@ -596,7 +596,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   function cnCols(cls, an) { var c = cnCfg(), out = [], N = leNoms();
     R.snaps({ an: an, cls: cls }).forEach(function (s) { var v = {}, any = false; Object.keys(s.el).forEach(function (k) { var o = s.el[k]; if (o && isNum(o.nt)) { v[k] = { n20: +o.nt, t: fr(+o.nt), det: "Note de l'évaluation finale : " + fr(+o.nt) + " / 20" }; any = true; }
         else if (o && CXT[o.st]) v[k] = { n20: null, t: CXL[o.st], mk: o.st, auto: 1, det: CXT[o.st] + " à l'évaluation (indiqué dans l'activité)" }; });
-      if (any) out.push({ src: "fin", sc: 20, app: s.app, nom: s.nom, sub: "/20", d: s.d0 || s.d, color: s.color || ACOL[s.app] || "#999", v: v, id: "f|" + s.app + (s.ev ? "|" + s.ev : "") }); });   /* CO Course : une colonne par évaluation (s.ev) */
+      if (any) out.push({ src: "fin", sc: 20, app: s.app, nom: s.nom, sub: "/20", d: s.d0 || s.d, color: s.color || ACOL[s.app] || "#999", v: v, id: "f|" + s.app + (s.ev ? "|" + s.ev : ""), d1: s.d || s.d0 }); });   /* CO Course : une colonne par évaluation (s.ev) */
     Object.keys(R.DIRS).forEach(function (a) { var dir = R.DIRS[a], sur = leSur(dir), IE = sI("eps.leceval." + dir + ".v1"), LC = sI("eps.lecons." + dir + ".v1"), byAct = null;
       Object.keys(IE).sort(function (x, y) { return String((IE[x] || {}).day).localeCompare(String((IE[y] || {}).day)); }).forEach(function (id) { var r = IE[id]; if (!r || r.del || R.ck(r.cls) !== R.ck(cls) || !/^\d{4}-\d\d-\d\d$/.test(String(r.day)) || R.anOf(r.day) !== an) return;
         var lt = r.lec && LC[r.lec] && LC[r.lec].titre ? String(LC[r.lec].titre) : "";
@@ -653,9 +653,16 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   function actCodeN(n) { n = String(n || "").toLowerCase(); return /escal/.test(n) ? "esc" : /relais|vitesse/.test(n) ? "rel" : /volley/.test(n) ? "vol" : /badm/.test(n) ? "bad" : /danse/.test(n) ? "dan" : /acro/.test(n) ? "acro" : /orient|\bco\b/.test(n) ? "ori" : /cross/.test(n) ? "ct" : /basket/.test(n) ? "bk" : /step/.test(n) ? "step" : ""; }
   var EDTC = { raw: null, D: null };
   function edtD() { var raw = null; try { raw = localStorage.getItem("eps.edt.v1"); } catch (e) {} if (raw !== EDTC.raw) { EDTC.raw = raw; var x = null; try { x = JSON.parse(raw || "null"); } catch (e) {} EDTC.D = x && x.data && x.data.R && x.data.w ? x.data : null; } return EDTC.D; }
+  /* 01/12/2026 (remarque de l'enseignant : « tu me mets toutes les activités à tous les trimestres ») : seulement MES cours (eps.edt.moi, sinon le nom
+     de l'enseignant des réglages communs) ; l'emploi du temps de l'équipe contient aussi les cours des collègues avec la même classe ; semaines de
+     vacances et jours fériés écartés */
+  function edtTi(D) { var moi = ""; try { moi = localStorage.getItem("eps.edt.moi") || ""; } catch (e) {} var T = (D.T || []).map(function (t) { return String(t[0]); }), i = moi ? T.indexOf(moi) : -1;
+    if (i < 0) { var pf = ""; try { pf = String(((window.EPSR && EPSR.get && EPSR.get()) || {}).prof || "").toLowerCase(); } catch (e) {} if (pf) T.forEach(function (t, j) { if (i < 0 && t && pf.indexOf(t.toLowerCase()) >= 0) i = j; }); }
+    return i; }
+  function edtOff(D, r, w) { return (D.vac || []).indexOf(w) >= 0 || (D.fer || []).some(function (x) { return x[0] === r[0] && x[1] === w; }); }
   function edtAt(cls, day) { var D = edtD(); if (!D || !day) return null; var w = -1, d0 = new Date(day + "T12:00:00"); D.w.forEach(function (m, i) { var a = new Date(m + "T12:00:00"); if (d0 >= a && d0 - a < 7 * 864e5) w = i; }); if (w < 0) return null;
     var dow = (d0.getDay() + 6) % 7, cl = R.ck(cls), out = null;
-    D.R.forEach(function (r) { if (out || +r[0] !== dow) return; var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
+    var ti = edtTi(D); D.R.forEach(function (r) { if (out || +r[0] !== dow || (ti >= 0 && r[3] !== ti) || edtOff(D, r, w)) return; var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
       var cells = String(r[6]).split(","), t = cells[w] || ""; if (!t || /^[scou]$/.test(t)) return; var a = +t.split("~")[0].split(".")[0], act = (D.acts || [])[a] || "";
       var n = 0, of = 0; for (var k = 0; k < cells.length; k++) { var tk = cells[k] || ""; if (!tk || /^[scou]$/.test(tk)) continue; var ak = +tk.split("~")[0].split(".")[0]; if (ak !== a) { if (k < w) { n = 0; of = 0; continue; } break; } of++; if (k <= w) n = of; }
       out = { app: actCodeN(act), act: act, n: n, of: of }; }); return out; }
@@ -722,6 +729,10 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
           return s.C.map(function (c, j) { var sep = j === 0 ? "cn-sep" : "", x = c.v[e.k]; if (c.src === "plan") return '<td class="cn-pl ' + sep + '"></td>';
             /* absent (appel) ou dispensé ce jour-là, sans note : la case le dit (29/11/2026, demande de l'enseignant : « les cases sont blanches alors que l'élève est absent ou dispensé ») */
             var st = !x && c.d && c.src !== "fin" && String(c.id).indexOf("la|") !== 0 ? (absOf(e.k, c.d) ? "abs" : dspAt(e.k, c.d) ? "disp" : "") : "";
+            /* évaluation finale sans note (01/12/2026) : dispensé pendant l'évaluation (du début à la fin), ou absent à tous les appels de cette période */
+            if (!x && c.src === "fin" && c.d) { var d1 = c.d1 && c.d1 > c.d ? c.d1 : c.d, dys = Object.keys(AB).filter(function (dd) { return dd >= c.d && dd <= d1; });
+              if (DL.some(function (z) { return z.k === e.k && z.du <= d1 && z.au >= c.d; })) st = "disp"; else if (dys.length && dys.every(function (dd) { return AB[dd][e.k]; })) st = "abs"; }
+            if (st && c.src === "fin") return '<td class="cn-abs ' + sep + '" title="' + (st === "abs" ? "Absent(e) pendant l'évaluation (appel)" : "Dispensé(e) pendant l'évaluation") + '"><button type="button" class="cnb" data-ce="' + esc(c.id) + "|" + esc(e.k) + '" data-st="' + st + '">' + CXL[st] + "</button></td>";
             if (st && c.src === "man") return '<td class="cn-abs ' + sep + '" title="' + (st === "abs" ? "Absent(e) ce jour-là (appel)" : "Dispensé(e) à cette date") + '"><button type="button" class="cnb" data-cm="' + esc(c.id) + "|" + esc(e.k) + '">' + CXL[st] + "</button></td>";
             if (st) return '<td class="cn-abs ' + sep + '" title="' + (st === "abs" ? "Absent(e) à cette leçon (appel)" : "Dispensé(e) à cette date") + '"><button type="button" class="cnb" data-ce="' + esc(c.id) + "|" + esc(e.k) + '" data-st="' + st + '">' + CXL[st] + "</button></td>";
             var mk = x && x.n20 != null && m != null && EC > 0 && Math.abs(x.n20 - m) >= EC ? '<span class="cn-o ' + (x.n20 > m ? "up" : "dn") + '" title="' + (x.n20 > m ? "Bien au-dessus" : "Bien en dessous") + ' de sa moyenne de la période">' + (x.n20 > m ? "▲" : "▼") + "</span>" : "";
@@ -872,9 +883,9 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   /* ================= 28/11/2026 : séquences prévues, alertes, repères, fiche élève, export Excel, conseil de classe ================= */
   function addD(ymd, n) { var d = new Date(ymd + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   /* leçons d'une classe d'après l'emploi du temps (eps.edt.v1) : [{d, app, act}] */
-  function edtLes(cls) { var D = edtD(), out = [], seen = {}; if (!D) return out; var cl = R.ck(cls);
-    D.R.forEach(function (r) { var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
-      String(r[6]).split(",").forEach(function (t, w) { if (!t || /^[scou]$/.test(t) || !D.w[w]) return; var a = +t.split("~")[0].split(".")[0], act = (D.acts || [])[a] || ""; if (!act || !isFinite(a)) return;
+  function edtLes(cls) { var D = edtD(), out = [], seen = {}; if (!D) return out; var cl = R.ck(cls), ti = edtTi(D);
+    D.R.forEach(function (r) { if (ti >= 0 && r[3] !== ti) return; var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
+      String(r[6]).split(",").forEach(function (t, w) { if (!t || /^[scou]$/.test(t) || !D.w[w] || edtOff(D, r, w)) return; var a = +t.split("~")[0].split(".")[0], act = (D.acts || [])[a] || ""; if (!act || !isFinite(a)) return;
         var d = addD(D.w[w], +r[0] || 0), k = d + "|" + a; if (seen[k]) return; seen[k] = 1; out.push({ d: d, app: actCodeN(act), act: String(act) }); }); });
     return out.sort(function (a, b) { return a.d.localeCompare(b.d); }); }
   /* bande grise : activité programmée dans la période mais sans aucune note dans cette période */
@@ -907,7 +918,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
      groupe qui réunit deux classes (TMELEC + TTBMA) est rangé sous le nom du groupe, pas sous la classe du carnet ; deux appels le même jour
      s'écrasaient. Un élève de la classe absent à n'importe quel appel de ce jour est donc noté absent ce jour-là. */
   function absMap(cls) { var I = sI("eps.appel.v1"), c = R.ck(cls), M = {}, mine = {}; students(cls).forEach(function (e) { mine[e.k] = 1; });
-    Object.keys(I).forEach(function (id) { var o = I[id]; if (!o || o.del || !o.day) return; var own = R.ck(o.cls || String(id).split("|")[0]) === c;
+    Object.keys(I).forEach(function (id) { var o = I[id]; if (!o || o.del || !o.day) return; var own = R.ck(o.cls || String(id).split("|")[0]) === c; if (own) M[o.day] = M[o.day] || {};
       (o.abs || []).forEach(function (n) { var k = R.nk(n); if (own || mine[k]) (M[o.day] || (M[o.day] = {}))[k] = 1; }); }); return M; }
   function dispOf(cls, full) { try { return !!(window.EPSD && EPSD.appel && EPSD.appel.dispense(cls, full)); } catch (e) { return false; } }
   /* intitulé d'une colonne à l'export (Pronote, Excel) : activité – leçon / évaluation, date, barème */
