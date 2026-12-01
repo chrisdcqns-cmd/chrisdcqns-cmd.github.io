@@ -69,6 +69,11 @@ async def main():
         await p.click("#aplo"); await p.wait_for_timeout(900)
         nAi = await p.evaluate("document.querySelectorAll('textarea.ap-ai').length")
         ok("⚡ Proposer sans Claude : propositions en jaune pour les élèves sans appréciation", nAi >= 3, nAi)
+        TX = await p.evaluate("[].filter.call(document.querySelectorAll('textarea.ap-ai'),function(t){var r=t.closest('tr');return !(r&&/reprise/.test(r.textContent))}).map(function(t){return t.value})")
+        for t in TX: print("   ⚡", len(t), t)
+        bad = [t for t in TX if len(t) > 255 or any(ch.isdigit() for ch in t) or any(w in t for w in ["Acrosport", "Danse", "Volley", "escalade", "critère", "note"]) or not t.split(" ")[0] in ("Excellent", "Un", "Trimestre", "Semestre")]
+        ok("⚡ règles des appréciations : courte, sans chiffre ni activité, début d'après le niveau", not bad, bad)
+        ok("⚡ formules variées dans la classe", len(set(t.split(". ")[1] for t in TX if ". " in t)) == len([t for t in TX if ". " in t]), TX)
         # ---- 🎓 Conseil de classe : même texte
         await p.click("[data-t=cc]"); await p.wait_for_timeout(900)
         if await p.locator("[data-ccp='0']").count(): await p.click("[data-ccp='0']"); await p.wait_for_timeout(700)
