@@ -153,6 +153,18 @@ label.champ{display:block;font-size:12px;font-weight:700;color:var(--doux);margi
 .qte{width:64px!important;padding:5px 6px!important;text-align:center;font-weight:700}
 .outils{display:flex;flex-direction:column;gap:4px}
 .outils button{border:0;background:#efece6;border-radius:8px;width:30px;height:26px;font-size:13px}
+.mo-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:17px;margin:0 0 12px}
+.mo-h{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.mo-tab{padding:0;overflow-x:auto}.mo-tab table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+.mo-tab th,.mo-tab td{padding:8px 10px;border-bottom:1px solid var(--ligne,#E6E1D6);text-align:left;vertical-align:top}
+.mo-tab tbody th{width:96px;color:var(--doux);font-weight:700}.mo-tab thead th{font-size:15px;color:#fff}
+.mo-tab .mo-R{background:var(--R)}.mo-tab .mo-M{background:var(--M)}.mo-tab .mo-C{background:var(--C)}
+.mo-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.mo-l{font-size:12.5px;font-weight:800;color:var(--doux);margin-bottom:4px;text-transform:none}
+.mo-fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:0;border:1px solid var(--ligne,#E6E1D6);border-radius:4px;overflow:hidden}
+.mo-f{display:flex;flex-direction:column;padding:8px 10px;border-right:1px solid var(--ligne,#E6E1D6);background:#fff}.mo-f span{font-size:14px}.mo-f small{color:var(--doux);font-size:12.5px}
+.mo-ex{display:flex;flex-wrap:wrap;gap:0}.mo-ex button{border:1px solid var(--ligne,#E6E1D6);background:#fff;margin:0 -1px -1px 0;padding:8px 10px;font-size:14px;border-radius:0;min-height:40px;cursor:pointer;text-align:left}.mo-ex button small{color:var(--doux)}
+@media print{#onglets,.bandeau-maj,.mo-h button,.epst-nav,[data-eps-bar],header{display:none!important}.mo-c{break-inside:avoid}}
 .tableau{background:var(--nuit);color:#f5f5f5;border-radius:var(--r);padding:16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;white-space:pre-wrap;line-height:1.55}
 .tableau .titre{font-family:system-ui;font-weight:800;font-size:18px;color:#ffb38a}
 .bilan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
@@ -740,15 +752,15 @@ addEventListener("resize", appliquerAffichage);
 function rendre(){
   appliquerAffichage(); CTP.styles(); CTP.perso(WODS);
   let ong;
-  if(RESS && !S.prof){ ong=[["biblio","▦","Exercices"],["wods","📚","WOD types"],["fc","❤️","Zones et pouls"],["chrono","⏱","Grand chrono"],["etir","🤸","Avant · après"]]; if(!["biblio","wods","fc","chrono","etir"].includes(S.onglet)) S.onglet="biblio"; }
+  if(RESS && !S.prof){ ong=[["biblio","▦","Exercices"],["wods","📚","WOD types"],["fc","❤️","Zones et pouls"],["chrono","⏱","Grand chrono"],["etir","🤸","Avant · après"]]; if(!["biblio","mobiles","wods","fc","chrono","etir"].includes(S.onglet)) S.onglet="biblio"; }
   else if(S.prof) ong=[["biblio","▦","Exercices"],["wods","📚","WOD types"],["lecon","⏱","WOD"],["jour","📌","Leçon du jour"],["etir","🤸","Échauff. · jeux"],["gerer","⚙","Vidéos"]];
-  else if(!aClasse()){ ong=[["biblio","▦","Bibliothèque"],["etir","🤸","Avant · après"]]; if(!["biblio","etir"].includes(S.onglet)) S.onglet="biblio"; }
+  else if(!aClasse()){ ong=[["biblio","▦","Bibliothèque"],["etir","🤸","Avant · après"]]; if(!["biblio","mobiles","etir"].includes(S.onglet)) S.onglet="biblio"; }
   else { ong=(CTP.aPlan()?[["plan","📌","Leçon"]]:[]).concat([["biblio","▦","Exercices"],["wods","📚","WOD types"],["lecon","⏱","Mon WOD"],["etir","🤸","Avant · après"],["carnet","📒","Carnet"]]); if(!S.groupe) S.onglet="groupe"; }
   if(S.onglet==="contenus"&&!S.prof) S.onglet="biblio"; if(S.onglet==="plan"&&!CTP.aPlan()) S.onglet=S.prof?"jour":aClasse()?"lecon":"biblio";
   const st=$("#sousTitre"); if(st) st.textContent = RESS&&!S.prof ? "Tablette ressource" : (BOX?"Box "+BOX+" · ":"")+(!S.prof&&aClasse() ? `${nomClasse()}${S.groupe?" · "+S.groupe.noms.join(", "):""}` : "CA5 · S'entraîner");
-  $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${S.onglet===k?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
+  $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${S.onglet===k||(k==="biblio"&&S.onglet==="mobiles")?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
   $("#bandeau").innerHTML = S.prof && S.nonPublie ? `<div class="bandeau-maj">● Modifications non publiées pour les élèves<button class="btn ct petit" data-act="publier" style="padding:6px 10px">Publier</button></div>` : "";
-  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, chrono:vueChrono, etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, fc:vueFCtab, jour:vueJour, param:vueParam})[S.onglet]();
+  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:vueChrono, etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, fc:vueFCtab, jour:vueJour, param:vueParam})[S.onglet]();
 }
 
 /* ---------- Bibliothèque ---------- */
@@ -766,7 +778,7 @@ function vueBiblio(){
   const f=S.filtre, liste=exFiltres();
   const puce=(cle,val,txt,cls="")=>`<button class="puce ${cls} ${f[cle]===val?"on":""}" data-filtre="${cle}" data-val="${val}">${txt}</button>`;
   $("#vue").innerHTML = carteHorsLigne() + `
-    <section class="bloc" style="padding:12px 12px 4px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
+    <section class="bloc" style="padding:12px 12px 4px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"><button class="btn clair petit" data-act="mobiles" style="flex:none;padding:6px 10px">🎯 Les mobiles</button></div>
     <div class="filtres">${puce("theme","R","Renforcement","R")}${puce("theme","M","Mental","M")}${puce("theme","C","Cardio","C")}</div>
     <div class="filtres">${Object.keys(ZONES).map(z=>puce("zone",z,z)).join("")}${puce("zone","Échauffement","Échauffement")}${puce("famille","G","G · poids du corps")}${puce("famille","M","M · cardio")}${CTP.opt("charge")?puce("famille","H","H · charge"):""}</div>
     <div class="filtres">${Object.entries(MATERIELS).map(([k,t])=>puce("materiel",k,t)).join("")}</div>
@@ -1101,6 +1113,9 @@ document.addEventListener("click", ev=>{
   if(d.onglet){ S.onglet=d.onglet; fermer(); rendre(); scrollTo(0,0); return; }
   if(d.filtre){ S.filtre[d.filtre] = S.filtre[d.filtre]===d.val ? "" : d.val; vueBiblio(); return; }
   if(d.fiche){ ouvrirFiche(d.fiche, +d.n||2); return; }
+  if(d.mow){ S.filtreW={mat:"",theme:d.mow}; aller("wods"); return; }
+  if(d.act==="moPrint"){ try{ window.print(); }catch(e){} return; }
+  if(d.act==="mobiles"){ aller("mobiles"); return; }
   if(d.video!==undefined && t.classList.contains("diapo")){ lancerVideo(t); return; }
   if(d.niv && !d.champ){ FICHE.niv=+d.niv; rendreFiche(); return; }
   if(d.ajout){ if(verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant"); const e=exParId(d.ajout); l.items.push({exId:e.id, niv:+d.n, qte: CTP.repQte(e,+d.n) ?? (l.theme==="R"&&e.mesure==="reps"?Math.max(12,e.qte):e.qte)});
@@ -1779,6 +1794,40 @@ function vueWods(){
       ${RESS&&!S.prof?`<button class="btn ct" data-gcwod="${w.id}">⏱ Lancer au grand chrono</button>`:`<button class="btn ct" data-prendrew="${w.id}">${S.prof?"Utiliser ce WOD":"Prendre ce WOD"}</button>`}</section>`; }).join("") || `<p class="doux">Aucun WOD avec ces filtres.</p>`}`;
 }
 
+/* ======================= 🎯 LES MOBILES (1/12/2026, demande de l'enseignant : une fiche qui reprend tous les mobiles, dans la bibliothèque) =======================
+   Lecture seule, tout vient des données de l'appli : THEMES (repères), ZONES_FC (zone), FORMATS (formes conseillées, réglages par défaut),
+   exercices de la bibliothèque (e.themes), WOD types actifs (WODS). Rien n'est recopié : une modification ailleurs se voit ici. */
+function vueMobiles(){
+  const exs=k=>S.fiches.exercices.filter(e=>(S.prof||visibleEleve(e))&&(e.themes||[]).includes(k));
+  const wds=k=>WODS.filter(w=>CTP.wodOn(w)&&CTP.fmtOn(w.format)&&(S.prof||!w.adapt)&&w.theme===k);
+  const pc=k=>ZONES_FC[k].map(x=>Math.round(x*100)).join(" à ")+" % de la FC max";
+  const fmt=f=>{ const F=FORMATS[f]; if(!F) return ""; return `<div class="mo-f"><b>${h(F.nom)}</b><span>${h(F.fr)}</span><small>${F.p.map(([,l,v])=>h(l.replace(/ \(.*\)/,""))+" "+v).join(" · ")}</small></div>`; };
+  const K=Object.keys(THEMES);
+  $("#vue").innerHTML = `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><button class="btn clair petit" data-act="moPrint">🖨 Imprimer</button></div>
+    <p class="petit doux" style="margin:4px 0 12px">Le mobile, c'est la raison pour laquelle on s'entraîne : il fixe la zone de fréquence cardiaque, les formes de travail et l'indicateur à relever.${FCT.age?` Zones calculées pour ${FCT.age} ans.`:""}</p>
+    <section class="bloc mo-tab"><table data-eps-nosort data-eps-nofreeze><thead><tr><th></th>${K.map(k=>`<th class="mo-${k}">${h(THEMES[k].nom)}</th>`).join("")}</tr></thead><tbody>
+      <tr><th>Je…</th>${K.map(k=>`<td>${h(THEMES[k].accroche)}</td>`).join("")}</tr>
+      <tr><th>Zone FC</th>${K.map(k=>`<td><b>${h(THEMES[k].fc)}</b>${FCT.age?`<br><small>${zoneTxt(k)}</small>`:""}</td>`).join("")}</tr>
+      <tr><th>Repère</th>${K.map(k=>`<td>${h(THEMES[k].repere)}</td>`).join("")}</tr>
+      <tr><th>À relever</th>${K.map(k=>`<td>${h(THEMES[k].indic)}</td>`).join("")}</tr>
+      <tr><th>Formes</th>${K.map(k=>`<td>${THEMES[k].formats.filter(f=>CTP.fmtOn(f)&&FORMATS[f]).map(f=>h(FORMATS[f].nom)).join(", ")}</td>`).join("")}</tr>
+    </tbody></table></section>
+    ${K.map(k=>{ const T=THEMES[k], E=exs(k), W=wds(k);
+      return `<section class="bloc mo-c" style="border-left:6px solid var(--${k})">
+        <div class="mo-t"><b class="m" style="background:var(--${k}-c);color:var(--${k})">${h(T.nom)}</b><b>${h(T.accroche)}</b></div>
+        <div class="mo-g">
+          <div><div class="mo-l">❤️ Zone de travail</div><b>${h(T.fc)}</b> <span class="doux">(${pc(k)})</span>${FCT.age?`<div>Pour toi : <b>${zoneTxt(k)}</b></div>`:`<div class="petit doux">Donne ton âge dans ❤️ pour voir tes battements.</div>`}</div>
+          <div><div class="mo-l">📏 Repère de travail</div>${h(T.repere)}</div>
+          <div><div class="mo-l">📈 Indicateur à relever</div>${h(T.indic)}</div>
+        </div>
+        <div class="mo-l" style="margin-top:12px">⏱ Formes de travail conseillées</div>
+        <div class="mo-fs">${T.formats.filter(f=>CTP.fmtOn(f)).map(fmt).join("")}</div>
+        <div class="mo-l" style="margin-top:12px">🏋️ Exercices de la bibliothèque (${E.length})</div>
+        <div class="mo-ex">${E.map(e=>`<button data-fiche="${e.id}">${h(e.fr)}</button>`).join("")||`<span class="doux">Aucun exercice.</span>`}</div>
+        <div class="mo-l" style="margin-top:12px">📚 WOD types (${W.length})</div>
+        <div class="mo-ex">${W.map(w=>`<button data-mow="${k}">${h(w.nom)} <small>${h((FORMATS[w.format]||{}).nom||"")}</small></button>`).join("")||`<span class="doux">Aucun WOD type.</span>`}</div>
+      </section>`; }).join("")}`;
+}
 /* ======================= FRÉQUENCE CARDIAQUE : zones et mesure du pouls ======================= */
 const MEMFC={age:0,repos:0};
 const FCT = { get age(){ return RESS?MEMFC.age:+(SS.get("age")||0); }, get repos(){ return RESS?MEMFC.repos:+(SS.get("fcrepos")||0); } };
@@ -2134,6 +2183,7 @@ window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"
          cls:{panel:el=>panneauClasses(el)},
          bil:{panel:el=>panneauCarnets(el)} },
   biblio:[{ico:"🏋️",label:"Bibliothèque d'exercices",sub:"52 exercices à niveaux, vidéos, qualités physiques",go:()=>aller("biblio")},
+          {ico:"🎯",label:"Les mobiles",sub:"Renforcement, Mental, Cardio : zones, formes, exercices, WOD",go:()=>aller("mobiles")},
           {ico:"⏱",label:"Créer un WOD",sub:"thème, format, exercices, timer",go:()=>aller("lecon")},
           {ico:"🎬",label:"Vidéos et fiches",sub:"dossier Drive, rapport d'import, édition, publication",go:()=>aller("gerer")},
           {ico:"⏱",label:"Grand chrono",sub:"Tabata, circuit training, EMOM, AMRAP, For Time, chronos enregistrés",go:()=>aller("chrono")},
