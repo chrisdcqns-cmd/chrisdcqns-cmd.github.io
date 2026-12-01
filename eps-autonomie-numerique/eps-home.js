@@ -1856,7 +1856,7 @@
     publish: function (o) { publish(o); }, bilLink: function () { return bilLink(); }, bilans: function (c) { bilans(c); },
     /* 🔑 codes personnels des élèves pour le carnet « Suivi et compétences » (29/11/2026) : liste (créés au besoin), impression, nouveau code */
     codes: { list: function (cls) { return codesPeople(cls).map(function (n) { return { n: n, c: codeFor(cls, n).c }; }); }, print: function (cls) { codesPrint(cls, codesPeople(cls)); }, renew: function (cls, n) { return codeFor(cls, n, true).c; }, link: function () { return bilLink(); } },
-    bulletin: function (c) { bulletin(c); }, fenetre: function (id, titre, html) { return win(id, titre, html); }, pool: function (L, fn, chaque) { return pool(L || [], fn, chaque); },
+    bulletin: function (c, o) { bulletin(c, o); }, bulGo: function (c) { bulGo(c); }, bul: { all: function (c, a, b) { return bulAll(c, bulPk(a, b)); }, list: function (c) { var V = stLd(KBU), pre = cmp(c) + "|"; return Object.keys(V.items).map(function (id) { return V.items[id]; }).filter(function (x) { return x && !x.del && x.el && String(x.id).indexOf(pre) === 0 && x.t; }); }, set: function (c, a, b, nom, n, r) { return bulPut(c, bulPk(a, b), nom, n, r); }, pk: bulPk }, fenetre: function (id, titre, html) { return win(id, titre, html); }, pool: function (L, fn, chaque) { return pool(L || [], fn, chaque); },
     copier: function (t) { return copyTxt(String(t || "")); }, copyBtn: function () { return cpBtn(); },
     note: { get: function (c) { return npGet(c); }, set: function (c, t) { npSet(c, t); } },
     genre: { get: function (n) { return gnGet(n); }, set: function (n, g) { gnSet(n, g); }, btn: function (n) { return gnBtn(n); }, prenom: function (n) { return prenomDe(n); } },
@@ -2959,8 +2959,32 @@
   }, true);
   /* 📝 appréciations de bulletin : Claude rédige à partir de TES commentaires et évaluations (toutes activités), sans aucun nom d'élève ;
      tu relis, corriges, coches ✓, puis copies vers Pronote. Gardées sur cette tablette seulement (eps.bulletin.v1). */
-  function bulletin(want) {
-    var W0 = document.getElementById("epsbu-w"); if (W0 && W0._open) { W0._open(want); return; } /* génération en cours, saisies : tout est gardé */
+  /* 📝 01/12/2026 (demande de l'enseignant : « gérer les appréciations depuis Suivi et compétences et le conseil de classe », celles faites en Danse
+     doivent s'y retrouver) : les appréciations de bulletin sont SYNCHRONISÉES (avant : eps.bulletin.v1, sur une seule tablette) dans eps.bul.v1 (bu|),
+     un élément par élève et par période : id = <classe>|<début>_<fin>|<élève> ({k:"bu", cls, pk, pn, a, b, el, t, ok, ai}) ; « _classe » = appréciation
+     de la classe. Même rangement pour la fenêtre 📝 de toutes les applis, Suivi et compétences (📝 Appréciations, 🎓 Conseil de classe) et la console. */
+  var KBU = "eps.bul.v1";
+  STORES.push({ pre: "bu|", key: KBU, onChange: function () { try { var w = document.getElementById("epsbu-w"); if (w && w._sync) w._sync(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("eps-bul")); } catch (e) {} } });
+  function bulPk(a, b) { return String(a || "") + "_" + String(b || ""); }
+  function bulIdOf(c, pk, n) { return cmp(c) + "|" + pk + "|" + (n === "_classe" ? "_classe" : nkey(n)); }
+  function bulAll(c, pk) { var V = stLd(KBU), o = {}, pre = cmp(c) + "|" + pk + "|"; Object.keys(V.items).forEach(function (id) { var x = V.items[id]; if (!x || x.del || id.indexOf(pre) !== 0 || !x.el) return; o[x.el] = { t: x.t || "", ok: !!x.ok, ai: x.ai ? 1 : 0, u: x.u || 0 }; }); return o; }
+  function bulPut(c, pk, pn, n, r) { var ab = String(pk).split("_"), it = { id: bulIdOf(c, pk, n), k: "bu", cls: c, pk: pk, pn: pn || "", a: ab[0] || "", b: ab[1] || "", el: n, t: String((r && r.t) || ""), ok: !!(r && r.ok), ai: r && r.ai ? 1 : 0 };
+    stPutRaw(KBU, it); clearTimeout(timer); timer = setTimeout(sync, 2500); clearTimeout(bulEvT); bulEvT = setTimeout(function () { try { window.dispatchEvent(new CustomEvent("eps-bul")); } catch (e) {} }, 400); return it.u; }
+  var bulEvT = 0;
+  function bulTR(t) { var SY = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1, pd = function (y, m, d) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); };
+    return { 1: [pd(SY, 9, 1), pd(SY, 11, 30)], 2: [pd(SY, 12, 1), pd(SY + 1, 2, new Date(SY + 1, 2, 0).getDate())], 3: [pd(SY + 1, 3, 1), pd(SY + 1, 7, 10)], 0: [pd(SY, 8, 20), pd(SY + 1, 7, 10)] }[t]; }
+  /* reprise, une fois par appareil, des appréciations rangées avant sur la tablette (eps.bulletin.v1 : « classe|trimestre ») */
+  function bulMig() { try { if (localStorage.getItem("eps.bul.mig")) return; var B = jget("eps.bulletin.v1", {}) || {}, n = 0;
+      Object.keys(B).forEach(function (k) { var m = /^(.*)\|([0-3])$/.exec(k), R = B[k]; if (!m || !R || typeof R !== "object") return; var d = bulTR(+m[2]), pk = bulPk(d[0], d[1]), S = bulAll(m[1], pk);
+        Object.keys(R).forEach(function (el) { var r = R[el]; if ((el.charAt(0) === "_" && el !== "_classe") || !r || !r.t || S[el]) return; bulPut(m[1], pk, +m[2] ? "Trimestre " + m[2] : "Toute l'année", el, r); n++; }); });
+      localStorage.setItem("eps.bul.mig", String(Date.now())); } catch (e) {} }
+  setTimeout(bulMig, 1500);
+  /* 📝 « Appréciations de bulletin » des applis (01/12/2026, demande de l'enseignant : l'option est délocalisée) : ouvre Suivi et compétences →
+     📝 Appréciations sur la classe (dans la console si l'appli y est ouverte) */
+  function bulGo(c) { var q = "ap=" + encodeURIComponent(c || ""); try { if (window.parent !== window && /\/console\//.test(window.parent.location.pathname)) { window.parent.location.hash = "app:referentiel?" + q; return; } } catch (e) {} location.href = BASE + "referentiel/?" + q; }
+  function bulletin(want, opt) {
+    var W0 = document.getElementById("epsbu-w"); if (W0 && W0._open) { W0._open(want, opt); return; } /* génération en cours, saisies : tout est gardé */
+    bulMig();
     try { EPSD.store({ key: KGN, pre: "gn|", onChange: function () { var w = document.getElementById("epsbu-w"); if (w) w.querySelectorAll("[data-eps-genre]").forEach(function (b) { b.textContent = gnLab(gnGet(b.getAttribute("data-eps-genre")).g); }); } }); } catch (e) {}
     var KB = "eps.bulletin.v1", B = jget(KB, {}), C = [];
     /* période : trimestre (année scolaire en cours) ou année ; les données datées (observations, évaluations de leçon, résultats, remédiation) sont filtrées */
@@ -2968,11 +2992,19 @@
     var TR = { 1: [pd(SY, 9, 1), pd(SY, 11, 30)], 2: [pd(SY, 12, 1), pd(SY + 1, 2, new Date(SY + 1, 2, 0).getDate())], 3: [pd(SY + 1, 3, 1), pd(SY + 1, 7, 10)], 0: [pd(SY, 8, 20), pd(SY + 1, 7, 10)] }, TCUR = [1, 2, 3].filter(function (t) { return today() >= TR[t][0] && today() <= TR[t][1]; })[0] || 0;
     var PER = TR[TCUR], inPer = function (d) { return !d || (d >= PER[0] && d <= PER[1]); }, dOf = function (t) { var x = new Date(t); return pd(x.getFullYear(), x.getMonth() + 1, x.getDate()); }; try { C = (window.EPSL ? EPSL.items() : []).map(function (it) { return it.nom; }); } catch (e) {}
     var cur = want && C.indexOf(want) >= 0 ? want : B._cls && C.indexOf(B._cls) >= 0 ? B._cls : C[0];
+    /* périodes proposées : celles du carnet de la classe (trimestres ou semestres, opt.pers = [{nom, a, b}]) sinon les trimestres ; valeur = <début>_<fin> */
+    var PL = [], plOf = function (o) { var L = o && Array.isArray(o.pers) && o.pers.length ? o.pers.map(function (p) { return { v: bulPk(p.a, p.b), nom: p.nom, a: p.a, b: p.b }; }) : [1, 2, 3, 0].map(function (t) { return { v: bulPk(TR[t][0], TR[t][1]), nom: t ? "Trimestre " + t : "Toute l'année", a: TR[t][0], b: TR[t][1] }; });
+      if (o && Array.isArray(o.pers) && o.pers.length) L.push({ v: bulPk(TR[0][0], TR[0][1]), nom: "Toute l'année", a: TR[0][0], b: TR[0][1] }); return L; };
+    PL = plOf(opt); var selV = opt && opt.per ? bulPk(opt.per.a, opt.per.b) : bulPk(TR[TCUR][0], TR[TCUR][1]); if (!PL.some(function (p) { return p.v === selV; })) selV = PL[0].v; PER = [PL.filter(function (p) { return p.v === selV; })[0].a, PL.filter(function (p) { return p.v === selV; })[0].b];
     var o = win("epsbu-w", "📝 Appréciations de bulletin", '<div id="epsbu"><p class="m">Générales et positives, avec le prénom (accords fille / garçon : 👧 / 👦 à toucher pour corriger) ; aucun nom envoyé à Claude. Relis, corrige, coche ✓ : seules les cochées sont copiées.</p>' +
-      '<div class="epsd-act" style="justify-content:flex-start;flex-wrap:wrap;align-items:center;margin-top:6px"><select class="epsd-in" id="bu-c" style="width:auto;margin:0">' + C.map(function (c) { return "<option" + (c === cur ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + '</select><select class="epsd-in" id="bu-p" style="width:auto;margin:0" aria-label="Période">' + [1, 2, 3, 0].map(function (t) { return '<option value="' + t + '"' + (t === TCUR ? " selected" : "") + ">" + (t ? "Trimestre " + t : "Toute l'année") + "</option>"; }).join("") + '</select><button type="button" id="bu-go">✨ Proposer les appréciations</button><button type="button" id="bu-cp">📋 Copier (✓)</button><button type="button" id="bu-cl">🏫 Appréciation de la classe</button></div><div id="bu-cls"></div><p class="m" id="bu-m"></p><p class="m" id="bu-s" style="margin-top:-6px">💾 Tout est enregistré au fur et à mesure sur cette tablette, même si tu fermes la fenêtre pendant que Claude rédige.</p><div id="bu-l"></div></div>');
+      '<div class="epsd-act" style="justify-content:flex-start;flex-wrap:wrap;align-items:center;margin-top:6px"><select class="epsd-in" id="bu-c" style="width:auto;margin:0">' + C.map(function (c) { return "<option" + (c === cur ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + '</select><select class="epsd-in" id="bu-p" style="width:auto;margin:0" aria-label="Période">' + PL.map(function (p) { return '<option value="' + esc(p.v) + '"' + (p.v === selV ? " selected" : "") + ">" + esc(p.nom) + "</option>"; }).join("") + '</select><button type="button" id="bu-go">✨ Proposer les appréciations</button><button type="button" id="bu-cp">📋 Copier (✓)</button><button type="button" id="bu-cl">🏫 Appréciation de la classe</button></div><div id="bu-cls"></div><p class="m" id="bu-m"></p><p class="m" id="bu-s" style="margin-top:-6px">💾 Tout est enregistré au fur et à mesure et suit sur tes autres appareils (Suivi et compétences → 📝 Appréciations), même si tu fermes la fenêtre pendant que Claude rédige.</p><div id="bu-l"></div></div>');
     var sel = o.querySelector("#bu-c"), list = o.querySelector("#bu-l"), msg = o.querySelector("#bu-m"), psel = o.querySelector("#bu-p");
-    var rk = function (c) { var k = c + "|" + psel.value; if (!B[k] && psel.value === String(TCUR) && B[c] && typeof B[c] === "object") B[k] = B[c]; return k; };
-    psel.onchange = function () { PER = TR[psel.value]; save(); draw(); clsDraw(); };
+    var pCur = function () { return PL.filter(function (p) { return p.v === psel.value; })[0] || PL[0]; };
+    /* cache de la fenêtre : B["classe|début_fin"] = {élève: {t, ok, ai, _u}}, relu du magasin synchronisé à chaque dessin, écrit élément par élément */
+    var RKI = {}, rk = function (c) { var p = pCur(), k = c + "|" + p.v; RKI[k] = { c: c, v: p.v, nom: p.nom }; var R = B[k] = B[k] || {}, S = bulAll(c, p.v);
+      Object.keys(S).forEach(function (n) { var x = R[n]; if (!x || (S[n].u > (x._u || 0) && document.activeElement !== list.querySelector('[data-t="' + people(c).indexOf(n) + '"]'))) R[n] = { t: S[n].t, ok: S[n].ok, ai: S[n].ai, _u: S[n].u }; });
+      return k; };
+    psel.onchange = function () { var p = pCur(); PER = [p.a, p.b]; save(); draw(); clsDraw(); };
     function people(c) { var P = []; try { EPSL.items().forEach(function (it) { if (it.nom === c) P = EPSL.people(it).map(function (p) { return p.full; }); }); } catch (e) {} return P; }
     function notes(c, n) { var O = (window.EPSOB ? EPSOB.of(n, c) : []).filter(function (o) { return inPer(o.day); }), fs = people(c).map(function (x) { return x.split(" ")[0]; });
       var LE = []; try { var kk = String(n).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).sort().join(" ");
@@ -2993,7 +3025,10 @@
       return lnN.concat(evalsOf(n, c).filter(function (e) { return !vu[norm(e.app)] || e.comm; }).map(function (e) { return e.app + " : " + (vu[norm(e.app)] ? "" : e.st === "ABS" ? "absent(e)" : e.st === "DISP" ? "dispensé(e)" : "évalué(e)") + (e.comm ? ". Commentaire du professeur : " + e.comm : ""); })).join("\n") + ob + le + rs + rm; }
     var stat = o.querySelector("#bu-s"), sT = 0;
     var REF = {}; try { if (window.EPSREF && EPSREF.snap) EPSREF.snap(); } catch (e) {} /* relevé frais de l'appli ouverte */
-    function save() { B._cls = sel.value; var ok = true; try { localStorage.setItem(KB, JSON.stringify(B)); } catch (e) { ok = false; }
+    function save() { B._cls = sel.value; var ok = true; try { localStorage.setItem(KB, JSON.stringify({ _cls: B._cls })); } catch (e) { ok = false; }
+      Object.keys(RKI).forEach(function (k) { var I = RKI[k], R = B[k]; if (!R) return; var S = bulAll(I.c, I.v);
+        Object.keys(R).forEach(function (n) { var r = R[n]; if (!r || typeof r !== "object" || (n.charAt(0) === "_" && n !== "_classe")) return; var o = S[n];
+          if (o ? (o.t === String(r.t || "") && o.ok === !!r.ok && o.ai === (r.ai ? 1 : 0)) : !r.t && !r.ok) return; try { r._u = bulPut(I.c, I.v, I.nom, n, r); } catch (e) { ok = false; } }); });
       stat.className = ok ? "m epsd-ok" : "m"; stat.textContent = ok ? "💾 Enregistré (" + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ")" : "⚠ Enregistrement impossible sur cette tablette (mémoire pleine ?) : copie tes appréciations.";
       clearTimeout(sT); if (ok) sT = setTimeout(function () { stat.className = "m"; }, 1500); }
     function draw() {
@@ -3015,7 +3050,7 @@
       if (!ta || !r) return; if (document.activeElement !== ta) ta.value = r.t || ""; ta.style.background = r.ai && !r.ok ? "#FFF8D6" : ""; if (cb) cb.checked = !!r.ok; cnt(i); }
     var GO = false;
     function gen(P, b) {
-      var c = sel.value, R = B[rk(c)] = B[rk(c)] || {}, per = psel.options[psel.selectedIndex].text, bb = o.querySelector("#bu-go");
+      var c = sel.value, R = B[rk(c)], per = psel.options[psel.selectedIndex].text, bb = o.querySelector("#bu-go");
       if (!P.length) { msg.textContent = "Rien à proposer : appréciations déjà écrites ou validées, ou aucune donnée."; return; }
       if (GO) { msg.textContent = "Claude rédige déjà : attends la fin."; return; }
       GO = true; bb.disabled = true; if (b) b.disabled = true; try { if (window.EPSREF && EPSREF.snap) EPSREF.snap(); } catch (e) {}
@@ -3050,7 +3085,12 @@
       b.disabled = true; msg.textContent = "Claude rédige l'appréciation de la classe…";
       reformuler(dat, { mode: "classe", act: "EPS", ctx: "Appréciation générale de la classe en EPS pour le bulletin : 2 ou 3 phrases simples et naturelles, 250 caractères au plus, dynamique d'ensemble, ambiance de travail, points forts, puis une piste pour la suite ; sans chiffres, sans nom d'élève ni d'activité. Exemple : « Un bon trimestre pour cette classe dynamique et volontaire. L'investissement est réel pour la majorité ; un travail plus régulier permettra à chacun de progresser. »" })
         .then(function (t) { R._classe = { t: String(t || "").trim() }; save(); clsDraw(); msg.textContent = "✓ Appréciation de la classe proposée : relis-la."; }, function (e) { msg.textContent = "⚠ " + e.message; }).then(function () { b.disabled = false; }); };
-    o._open = function (w2) { o.style.display = "flex"; if (typeof w2 === "string" && w2 !== sel.value && C.indexOf(w2) >= 0) { save(); sel.value = w2; draw(); clsDraw(); } };
+    o._open = function (w2, op2) { o.style.display = "flex"; var chg = false;
+      if (op2 && (op2.pers || op2.per)) { save(); if (op2.pers) { PL = plOf(op2); } var v2 = op2.per ? bulPk(op2.per.a, op2.per.b) : psel.value; if (!PL.some(function (p) { return p.v === v2; })) v2 = PL[0].v;
+        psel.innerHTML = PL.map(function (p) { return '<option value="' + esc(p.v) + '"' + (p.v === v2 ? " selected" : "") + ">" + esc(p.nom) + "</option>"; }).join(""); psel.value = v2; var p2 = pCur(); PER = [p2.a, p2.b]; chg = true; }
+      if (typeof w2 === "string" && w2 !== sel.value && C.indexOf(w2) >= 0) { save(); sel.value = w2; chg = true; } if (chg) { draw(); clsDraw(); } };
+    /* reçu d'un autre appareil (ou de Suivi et compétences) : lignes mises à jour, sauf celle en cours de frappe */
+    o._sync = function () { if (o.style.display === "none") return; var c = sel.value; rk(c); people(c).forEach(function (n) { upd(c, n); }); };
     draw(); clsDraw();
   }
   function searchBtn() {
@@ -3670,7 +3710,7 @@
        chargés seulement en mode enseignant (tout de suite, ou dès qu'il le devient), jamais sur une tablette d'élèves */
     var teachMods = function () { if (HUB || window.EPS_VUE_ELEVE || !(isTeacher() || hubTeach())) return false;
       if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSOB && !document.getElementById("eps-obs-js")) { var ob = document.createElement("script"); ob.id = "eps-obs-js"; ob.src = BASE + "eps-obs.js"; document.head.appendChild(ob); }
-      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSREF && !document.getElementById("eps-ref-js")) { var rf = document.createElement("script"); rf.id = "eps-ref-js"; rf.src = BASE + "eps-ref.js"; document.head.appendChild(rf); }
+      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step|co-eval)\//.test(location.pathname) && !window.EPSREF && !document.getElementById("eps-ref-js")) { var rf = document.createElement("script"); rf.id = "eps-ref-js"; rf.src = BASE + "eps-ref.js"; document.head.appendChild(rf); }
       return true; };
     if (!teachMods()) { var tmI = setInterval(function () { if (teachMods()) clearInterval(tmI); }, 3000); }
     if (window.EPSL) goL(); else { var ls = document.createElement("script"); ls.src = BASE + "eps-lists.js"; ls.onload = goL; document.head.appendChild(ls); }

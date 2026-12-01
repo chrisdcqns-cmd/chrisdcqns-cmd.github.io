@@ -310,7 +310,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Vue élève de l'enseignant (?sim=1) : simulation sur sa tablette, données à part, rien n'est envoyé
 const SIM = /[?&]sim=1\b/.test(location.search), LSP = SIM ? "coesim." : "coe.";
-const LS = { get(k, d) { try { const v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(LSP + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(LSP + k); } catch (e) {} } };
+const LS = { get(k, d) { try { const v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(LSP + k, JSON.stringify(v)); } catch (e) {} if (/^notes:/.test(k)) coRelSoon(); }, del(k) { try { localStorage.removeItem(LSP + k); } catch (e) {} } };
 const clone = o => JSON.parse(JSON.stringify(o));
 const pad = n => String(n).padStart(2, "0");
 const fmt = ms => { if (ms == null || isNaN(ms)) return "–"; const neg = ms < 0; ms = Math.abs(ms); const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (neg ? "−" : "") + (h ? h + ":" + pad(m) : m) + ":" + pad(x); };
@@ -2514,7 +2514,7 @@ function profNote(box) {
       <p class="small muted" style="margin-top:0">${rgOn() ? "🧮 Degrés calculés d'après <b>tes règles écrites</b> (les éléments sans règles suivent le protocole). " : ""}D'après le protocole CCF de course d'orientation (AFL1 : ${fr(PTS().pa[0])} + ${fr(PTS().pa[1])} pts ; AFL2 + AFL3 : ${fr(PTS().pq)} pts selon la répartition de l'élève${PTS().def ? "" : ", points modifiés par toi"}). <b>1.</b> Règle le nombre de balises attendues et le sexe des élèves. <b>2.</b> Corrige si besoin le projet et les balises de chaque élève (✏️). <b>3.</b> Génère les notes, puis ajuste-les.</p>
       <div class="row small" style="gap:10px">Balises attendues : filles <input class="inp" type="number" min="1" id="nF" value="${g.attF}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG" value="${g.attG}" style="width:70px;padding:6px"> <span class="muted">(CCF : 16 / 18)</span> · « en avance » à partir de <input class="inp" type="number" min="0" id="nA" value="${g.avance}" style="width:60px;padding:6px"> min ${g.attF !== 16 || g.attG !== 18 ? '<button class="btn sm gh" id="nCcf">↺ Valeurs du CCF</button>' : ""}</div>
       ${nbP > 1 ? `<div class="row small" style="gap:10px;margin-top:6px">📍 Élève noté sur 1 parcours : filles <input class="inp" type="number" min="1" id="nF1" value="${g.attF1}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG1" value="${g.attG1}" style="width:70px;padding:6px"> <span class="muted">${g.a1 ? "(proposé : attendues ÷ " + nbP + " parcours)" : ""}</span></div>` : ""}
-      <div class="row" style="margin-top:10px"><button class="btn or" id="nGen">🧮 Générer les notes</button>${Object.values(NT).filter(o => o.pend).length ? `<button class="btn or" id="nRpz">🔄 Repositionner (${Object.values(NT).filter(o => o.pend).length})</button>` : ""}<button class="btn gh" data-rgopen title="Calculer les degrés d'après ta grille rédigée">🧮 Mes règles de calcul${rgOn() ? " ✓" : ""}</button><button class="btn gh" id="nPa" title="Points de chaque AFL et répartition AFL2 / AFL3 de tous les élèves">⚖ Points et répartition des AFL</button><button class="btn gh" id="nGe" title="Niveaux des balises comparées, nombre de balises attendues, points par parcours, textes des degrés">📝 Grille : niveaux et nombre de balises</button><button class="btn vi" id="nExp">📤 Exporter (PDF · Excel)</button>${pnClasses().map(c => `<button class="btn sm gh" data-pn="${esc(c)}">📋 Pronote${pnClasses().length > 1 ? " " + esc(c) : ""}</button>`).join("")}<span class="small muted grow" style="text-align:right">${L.length} élève(s) avec au moins un parcours terminé${C.niv ? "" : " · sans niveaux de balises : 1 balise = 1 point"}</span></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn or" id="nGen">🧮 Générer les notes</button>${Object.values(NT).filter(o => o.pend).length ? `<button class="btn or" id="nRpz">🔄 Repositionner (${Object.values(NT).filter(o => o.pend).length})</button>` : ""}<button class="btn gh" data-rgopen title="Calculer les degrés d'après ta grille rédigée">🧮 Mes règles de calcul${rgOn() ? " ✓" : ""}</button><button class="btn gh" id="nPa" title="Points de chaque AFL et répartition AFL2 / AFL3 de tous les élèves">⚖ Points et répartition des AFL</button><button class="btn gh" id="nGe" title="Niveaux des balises comparées, nombre de balises attendues, points par parcours, textes des degrés">📝 Grille : niveaux et nombre de balises</button><button class="btn vi" id="nExp">📤 Exporter (PDF · Excel)</button>${pnClasses().map(c => `<button class="btn sm gh" data-pn="${esc(c)}">📋 Pronote${pnClasses().length > 1 ? " " + esc(c) : ""}</button>`).join("")}${pnClasses().map(c => `<button class="btn sm gh" data-bu="${esc(c)}" title="Suivi et compétences → 📝 Appréciations : tes notes de course d'orientation y sont reprises">📝 Appréciations${pnClasses().length > 1 ? " " + esc(c) : ""} ↗</button>`).join("")}<span class="small muted grow" style="text-align:right">${L.length} élève(s) avec au moins un parcours terminé${C.niv ? "" : " · sans niveaux de balises : 1 balise = 1 point"}</span></div></div>
      <div class="card" style="overflow:auto"><table class="t small"><thead><tr><th>Élève</th><th>Sexe</th><th>Répartition<br>AFL2 / AFL3<br><select class="inp" id="nRpAll" title="La même répartition pour tous les élèves affichés" style="width:auto;padding:3px 4px;margin-top:3px;font-size:.78rem"><option value="">Pour tous…</option>${["max", ...REPS].map(o => `<option value="${o}">${repLbl(REPL[o])}</option>`).join("")}</select></th><th>Balises<br>ramenées / attendues</th><th>${ptsCfg(g).on ? "Points<br>rapportés / possibles" : "Points<br>réalisés / annoncés"}</th><th>Temps</th><th></th><th>Proposition</th><th>Note retenue</th></tr></thead><tbody>
       ${L.map(x => { const id = x.me.id, v = noteData(x), sx = (C.sexe || {})[id] || "", rp = repOf(id), nt = NT[id];
         return `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom)}<br><small class="muted">${esc(x.me.classe)}${!f && profs.length > 1 ? " · " + esc(x.me.prof) : ""}</small></td>
@@ -2554,6 +2554,7 @@ function profNote(box) {
     $("#nGe").onclick = () => gridEdit(chg => { if (chg) { const n = renote(L, L.map(x => x.me.id)); if (n) flash("📝 Grille enregistrée · " + n + " note(s) recalculée(s)"); } draw(); });
     /* 📋 Pronote (fenêtre commune EPSR.pronote d'eps-home.js) : un bouton par classe ; note retenue /20 + points par AFL ;
        absents et dispensés codés A / D, élève sans note : N. */
+    $$("[data-bu]", box).forEach(b => b.onclick = () => { try { coRel(); } catch (e) {} if (window.EPSD && EPSD.bulGo) EPSD.bulGo(b.dataset.bu); else flash("Recharge la page."); });
     $$("[data-pn]", box).forEach(b => b.onclick = () => { if (!(window.EPSR && EPSR.pronote)) { flash("Export Pronote indisponible : recharge la page."); return; }
       const cl = b.dataset.pn, N = LS.get(NK(), {}), R = all.filter(x => x.me.classe === cl && (!f || x.me.prof === f));
       EPSR.pronote({ app: "CO – Évaluation", classe: cl, titre: C.ev ? C.ev.nom : "", color: "#14213D", cols: [{ t: "Note /20" }, { t: "Note proposée /20" }].concat(NAFL.map((l, i) => ({ t: l + (i < 2 ? " /" + fr(PTS().pa[i]) : "") }))),
@@ -2854,6 +2855,32 @@ function noteBig(L, id, after) {
 /* 📤 Exporter les notes (demande de l'enseignant, 27/11/2026) : PDF ou Excel (.xlsx), de tous les enseignants ou d'un seul.
    Tous : PDF = une partie par enseignant (nouvelle page), Excel = une feuille « Tous » + une feuille par enseignant.
    Élèves de l'évaluation : notés, sans note (proposition calculée), absents / dispensés, sans parcours terminé. */
+/* 📒 Relevé pour le carnet de notes de Suivi et compétences (01/12/2026, demande de l'enseignant : appréciations de bulletin de son groupe de
+   terminale en course d'orientation) : note retenue /20, degrés par AFL et statut (absent, dispensé) de chaque élève, rangés comme les autres
+   activités dans eps.ref.v1 (« sn|<année>|co|<classe> », eps-ref.js chargé en mode enseignant) ; seulement les classes de TES listes communes
+   (celles d'un collègue ne sont pas relevées), jamais pendant la consultation d'une évaluation sauvegardée. Lu ensuite par le carnet et les
+   appréciations (bulletin), comme pour toutes les activités. */
+let coRelT = 0; function coRelSoon() { clearTimeout(coRelT); coRelT = setTimeout(() => { try { coRel(); } catch (e) { console.warn(e); } }, 2500); }
+function coRel() { const R = window.EPSREF; if (VIEW || !R || !R.put || !window.EPSL || !EPSL.items) return 0;
+  const CL = {}; (EPSL.items() || []).forEach(it => { if (it && it.nom) CL[R.ck(it.nom)] = it.nom; });
+  const by = {}; noteRows().forEach(r => { const c = CL[R.ck(r.classe || "")]; if (c) (by[c] = by[c] || []).push(r); });
+  const an = R.annee(), pa = PTS().pa, crit = [{ id: "a0", nom: "AFL1 élément 1", afl: "AFL1", max: pa[0] }, { id: "a1", nom: "AFL1 élément 2", afl: "AFL1", max: pa[1] }, { id: "a2", nom: "AFL2", afl: "AFL2", max: 4 }, { id: "a3", nom: "AFL3", afl: "AFL3", max: 4 }];
+  let n = 0;
+  Object.keys(by).forEach(cls => { const voie = R.voieOf(cls), el = {};
+    by[cls].forEach(r => { const full = ((r.prenom || "") + " " + (r.nom || "")).trim(); if (!full) return; const k = R.nk(full);
+      if (r.abs) { el[k] = { n: full, p: {}, a: {}, st: /disp/i.test(String(r.st || "")) ? "disp" : "abs" }; return; }
+      if (r.note == null || !isFinite(+r.note)) return; const d = Array.isArray(r.d) ? r.d.map(Number) : [], p = {};
+      crit.forEach((c, i) => { if (isFinite(d[i])) p[c.id] = [Math.max(0, Math.min(3, d[i])), .5]; });
+      const af = [["AFL1", isFinite(d[0]) && isFinite(d[1]) ? (d[0] + d[1]) / 2 + .5 : null], ["AFL2", isFinite(d[2]) ? d[2] + .5 : null], ["AFL3", isFinite(d[3]) ? d[3] + .5 : null]].filter(z => z[1] != null);
+      el[k] = { n: full, p, a: {}, nt: Math.round(+r.note * 100) / 100, af }; });
+    if (!Object.keys(el).length) return;
+    const gid = "gr|co|" + voie; if (!R.one(gid)) R.put({ id: gid, k: "gr", app: "co", nom: "Course d'orientation", ca: R.caOf("CA2"), color: "#14213D", gv: voie, crit });
+    const id = "sn|" + an + "|co|" + R.ck(cls), old = R.one(id);
+    if (old && !old.del && JSON.stringify(old.el) === JSON.stringify(el) && JSON.stringify(old.crit) === JSON.stringify(crit)) return;
+    const it = { id, k: "sn", an, app: "co", nom: "Course d'orientation", ca: R.caOf("CA2"), color: "#14213D", cls, voie, gv: voie, d0: (old && old.d0) || R.today(), d: R.today(), crit, el }; if (/^D[ÉE]MO/i.test(cls)) it.demo = 1;
+    if (R.put(it)) n++; });
+  return n; }
+addEventListener("load", () => { setTimeout(coRelSoon, 6000); setTimeout(coRelSoon, 30000); });
 function noteRows(who) {
   const N = LS.get(NK(), {}), nbP = C.parcours.length;
   return allStudents().filter(x => !who || x.me.prof === who).sort((a, b) => byFr(a.me.prof || "", b.me.prof || "") || byFr(a.me.classe || "", b.me.classe || "") || byFr(a.me.nom, b.me.nom) || byFr(a.me.prenom || "", b.me.prenom || "")).map(x => {

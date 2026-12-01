@@ -829,7 +829,7 @@
     };
     M.bindPhrase = function (R, E, cls, keep) {
       var b = R.querySelector("[data-phr]"), box = R.querySelector("[data-phrbox]"), bu = R.querySelector("[data-bul]");
-      if (bu) bu.onclick = function () { if (window.EPSD && EPSD.bulletin) EPSD.bulletin(cls); };
+      if (bu) bu.onclick = function () { if (window.EPSD && EPSD.bulGo) EPSD.bulGo(cls); else if (window.EPSD && EPSD.bulletin) EPSD.bulletin(cls); };
       if (!b || !box) return;
       b.onclick = function () { var notes = M.phraseNotes(E, cls); if (!notes) { box.innerHTML = '<p class="epse-mut">Évalue d\'abord au moins un critère.</p>'; return; }
         if (!(window.EPSD && EPSD.reformuler)) { box.innerHTML = '<p class="epse-mut">Module commun indisponible.</p>'; return; }
@@ -983,7 +983,7 @@
     function qMax(cr, E) { try { if (A.max && E) return A.max(cr, E); } catch (e) {} return +cr.max || 0; }
     /* 📝 Appréciations de bulletin et 📋 Export Pronote de l'évaluation finale (demande du 27/11/2026) : à droite de la barre
        « Élève par élève · Par critère · Par groupe », dans toutes les applis ; plus dans la fiche de l'élève */
-    M.classBtnsHtml = function () { return (A.setComment ? '<button type="button" data-phrall title="Un commentaire de bilan proposé pour chaque élève de la classe, à relire puis à mettre sur les fiches" aria-label="Commentaires de bilan">✨ Bilans</button>' : "") + '<button type="button" data-bul>📝 Appréciations de bulletin</button><button type="button" data-pnall>📋 Export Pronote</button>' + (M.sesOk() ? '<span data-asesbox style="display:contents"></span>' : ""); };
+    M.classBtnsHtml = function () { return (A.setComment ? '<button type="button" data-phrall title="Un commentaire de bilan proposé pour chaque élève de la classe, à relire puis à mettre sur les fiches" aria-label="Commentaires de bilan">✨ Bilans</button>' : "") + '<button type="button" data-bul title="Ouvre Suivi et compétences → 📝 Appréciations (toutes les activités de la période)">📝 Appréciations de bulletin ↗</button><button type="button" data-pnall>📋 Export Pronote</button>' + (M.sesOk() ? '<span data-asesbox style="display:contents"></span>' : ""); };
     /* ✨ Commentaires de bilan pour toute la classe (demande de l'enseignant, 28/11/2026 : des bilans proposés « sans que j'aie grand-chose à faire », que
        l'élève retrouve) : pour chaque élève évalué, Claude propose le commentaire de sa fiche (même consigne que « ✨ Proposer une phrase pour l'élève »,
        plusieurs à la fois) ; l'enseignant relit, corrige, coche, puis « ✓ Mettre sur les fiches » l'écrit dans le commentaire de l'élève (A.setComment) :
@@ -1073,7 +1073,7 @@
       var dl = root.querySelector("[data-asesdel]"); if (dl) dl.onclick = function () { M.sesDel(cls, list, function () { toast("Évaluation supprimée."); }); }; };
     M.bindClassBtns = function (root, cls, list) { var b = root.querySelector("[data-bul]"), p = root.querySelector("[data-pnall]"), ph = root.querySelector("[data-phrall]"); M.sesBarBind(root, cls, list);
       if (ph) ph.onclick = function () { M.phrasesClasse(cls, typeof list === "function" ? list() : list); };
-      if (b) b.onclick = function () { if (window.EPSD && EPSD.bulletin) EPSD.bulletin(cls); else toast("Appréciations indisponibles (recharge la page)"); };
+      if (b) b.onclick = function () { if (window.EPSD && EPSD.bulGo) EPSD.bulGo(cls); else if (window.EPSD && EPSD.bulletin) EPSD.bulletin(cls); else toast("Appréciations indisponibles (recharge la page)"); };
       if (p) p.onclick = function () { M.pronoteAll(cls, list); }; };
     M.mode = function () { return Q.mode; };
     M.setMode = function (m) { Q.mode = m === "crit" || m === "groupe" ? m : "eleve"; try { localStorage.setItem(KMODE, Q.mode); } catch (e) {} };

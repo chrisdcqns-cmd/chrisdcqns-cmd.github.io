@@ -17,7 +17,7 @@ URL = "https://script.google.com/macros/s/TEST/exec"
 INIT = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');if(!localStorage.getItem('eps.share.v1'))localStorage.setItem('eps.share.v1',JSON.stringify({url:%s,key:'k'}));}catch(e){}" % json.dumps(URL)
 INST = {"volley": "EPSTV", "danse": "EPSTD", "escalade": "EPSTESC", "basket": "EPSTBK"}
 WIN = "(function(){var w=document.getElementById('epsbu-w');if(!w)return null;var r=w.getBoundingClientRect(),cs=getComputedStyle(w);return {shown:cs.display!=='none'&&r.height>40,dock:w.classList.contains('epst-dock'),top:Math.round(r.top),full:r.width>=innerWidth*0.9,pop:!!document.querySelector('.epsd-ov #epsbu'),mark:w.dataset.t||''}})()"
-BU = "JSON.parse(localStorage.getItem('eps.bulletin.v1')||'{}')"
+BU = "JSON.parse(localStorage.getItem('eps.bul.v1')||'{}')"   # 01/12/2026 : appréciations synchronisées (eps.bul.v1)
 CAP = []; ACT = [0, 0]
 async def main():
     out = []; errs = []
@@ -37,7 +37,10 @@ async def main():
             await p.goto(B + app + "/"); await p.wait_for_timeout(4200)
             await p.evaluate(INST[app] + ".go('eval')"); await p.wait_for_timeout(500); await p.evaluate(INST[app] + ".evGo('fin')"); await p.wait_for_timeout(1500)
             if app == "danse": await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent})[0];if(x)x.click()})()"); await p.wait_for_timeout(1200)
-            clicked = await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations de bulletin/.test(b.innerText)})[0];if(b)b.click();return !!b})()")
+            # 01/12/2026 : le bouton « 📝 Appréciations de bulletin ↗ » de l'activité mène à Suivi et compétences → 📝 Appréciations ; la fenêtre commune s'ouvre de là (✨ Rédiger avec Claude)
+            hasb = await p.evaluate("(function(){return [].some.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations de bulletin ↗/.test(b.innerText)})})()")
+            if app != "danse": ok(app + " : bouton « 📝 Appréciations de bulletin ↗ » présent", hasb)   # Danse : l'évaluation de la classe fictive n'est pas affichée dans ce parcours
+            clicked = await p.evaluate("(function(){EPSD.bulletin('DÉMO (fictive)');return true})()")
             await p.wait_for_timeout(1200); w = await p.evaluate(WIN)
             ok(app + " : fenêtre plein écran rangée sous le bandeau, pas de pop-up", clicked and w and w["shown"] and w["full"] and w["dock"] and w["top"] > 20 and not w["pop"], (clicked, w))
             for xy in [(6, 760), (1018, 400), (512, 740), (6, w["top"] + 30 if w else 300)]:
@@ -55,9 +58,9 @@ async def main():
             await p.wait_for_timeout(int(0.75 * 1000 * max(n, 1)) + 1500)
             bu = await p.evaluate(BU); nb = json.dumps(bu, ensure_ascii=False).count("remarquables")
             ok(app + " : génération poursuivie et enregistrée fenêtre fermée (" + str(nb) + ")", nb > 0 or n == 0, bu)
-            await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations de bulletin/.test(b.innerText)})[0];if(b)b.click()})()"); await p.wait_for_timeout(1000)
+            await p.evaluate("EPSD.bulletin('DÉMO (fictive)')"); await p.wait_for_timeout(1000)
             w = await p.evaluate(WIN); ok(app + " : même fenêtre retrouvée à la réouverture", w and w["shown"] and w["mark"] == "meme" and await p.evaluate("document.querySelectorAll('#epsbu-w').length") == 1, w)
-            await p.evaluate("localStorage.removeItem('eps.bulletin.v1')")
+            await p.evaluate("localStorage.removeItem('eps.bulletin.v1');localStorage.removeItem('eps.bul.v1')")
         # 🏫 Ma classe → 📝 Bilans & avis : changer d'onglet pendant la génération ne perd rien
         await p.goto(B + "volley/"); await p.wait_for_timeout(4200)
         await p.evaluate("localStorage.removeItem('eps.avis.v1');EPSLC.classe({tab:'bil',cls:(EPSL.items().filter(function(i){return /D.MO/.test(i.nom)})[0]||{}).nom})"); await p.wait_for_timeout(1500)
@@ -76,7 +79,7 @@ async def main():
         ok("bulletin : consigne avec [Prénom] et accords", all("[Prénom]" in q["ctx"] and ("fille" in q["ctx"] or "garçon" in q["ctx"]) for q in B1), B1[0]["ctx"] if B1 else "")
         ok("bulletin : plus de nombre de critères dans les données", not any("critère(s) évalué(s)" in q["t"] for q in B1), [q["t"][:200] for q in B1[:1]])
         await p.goto(B + "volley/"); await p.wait_for_timeout(4000)
-        await p.evaluate("localStorage.removeItem('eps.bulletin.v1');localStorage.removeItem('eps.genre.v1');EPSD.bulletin((EPSL.items().filter(function(i){return /D.MO/.test(i.nom)})[0]||{}).nom)"); await p.wait_for_timeout(1000)
+        await p.evaluate("localStorage.removeItem('eps.bulletin.v1');localStorage.removeItem('eps.bul.v1');localStorage.removeItem('eps.genre.v1');EPSD.bulletin((EPSL.items().filter(function(i){return /D.MO/.test(i.nom)})[0]||{}).nom)"); await p.wait_for_timeout(1000)
         G = await p.evaluate("[].map.call(document.querySelectorAll('#epsbu-w [data-eps-genre]'),function(b){return b.getAttribute('data-eps-genre')+'='+b.textContent})")
         ok("genre deviné d'après le prénom (Léa fille, Hugo garçon, Inès fille)", any(x.startswith("Léa") and "Fille" in x for x in G) and any(x.startswith("Hugo") and "Garçon" in x for x in G) and any(x.startswith("Inès") and "Fille" in x for x in G), G)
         CAP.clear()
@@ -96,7 +99,7 @@ async def main():
         NM = await p.evaluate("""(function(){var x=(window.EPSE_INST||[]).filter(function(i){return i.A.app==='esc'})[0],A=x.A,c=A.classes().filter(function(c){return /D.MO/.test(c.nom)})[0],G=A.grid(),R=[];
           [[3,.95],[2,.6]].forEach(function(v,i){var E=c.eleves[i];G.criteres.forEach(function(cr){A.setProf(cr,E,{d:v[0],pos:v[1]})});var nm=A.name(E);R.push(((nm.prenom||'')+' '+(nm.nom||'')).trim())});
           EPSREF.snap();R.push(c.nom);return R})()""")
-        await p.evaluate("(c)=>{localStorage.removeItem('eps.bulletin.v1');var w=document.getElementById('epsbu-w');if(w)w.remove();EPSD.bulletin(c)}", NM[2]); await p.wait_for_timeout(900)
+        await p.evaluate("(c)=>{localStorage.removeItem('eps.bulletin.v1');localStorage.removeItem('eps.bul.v1');var w=document.getElementById('epsbu-w');if(w)w.remove();EPSD.bulletin(c)}", NM[2]); await p.wait_for_timeout(900)
         CAP.clear()
         for who in NM[:2]:
             await p.evaluate("(n)=>{var b=[].filter.call(document.querySelectorAll('#epsbu-w [data-eps-genre]'),function(b){return b.getAttribute('data-eps-genre')===n})[0];b.parentNode.querySelector('[data-one]').click()}", who); await p.wait_for_timeout(1800)
