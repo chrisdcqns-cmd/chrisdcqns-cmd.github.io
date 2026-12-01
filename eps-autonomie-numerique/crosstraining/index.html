@@ -26,13 +26,40 @@ html.ct-sombre{--raye1:#2A2C31;--raye2:#30333A;--vg1:#2B3524;--vg2:#22301A;--fon
   --ct-clair:#253419;--ct-2:#2E4220;--R:#3EB0EA;--R-c:#1B2C40;--M:#B04DE0;--M-c:#2C2040;--C:#EE3A2C;--C-c:#3C2121;--ok:#4FD17E;--ok-c:#17352A;--ko:#FF6B5B;--ko-c:#3E2420;
   --jaune-c:#3A3318;--j-l:#6B5A1C;--j-t:#F2C94C;--ok-t:#8FE0B0;--ko-t:#F4A9A0;--R-t:#9CC4F5;color-scheme:dark}
 html.ct-sombre nav.onglets{background:var(--barre)}
+/* vert de l'appli plus lisible sur fond sombre (2/12/2026, demande de l'enseignant) : vert vif, texte presque noir dessus */
+html.ct-sombre{--ct:#86CB45;--app:#86CB45;--ct-t:#0E1A06}
+html.ct-sombre header .mk{background:#4D7C0F}
+html.ct-sombre :is(.btn.ct,.bb-nav button.on,.bb-b.ct,.bb-seg>button.on,.vign .fam,.lecture,.puce.on,.niv-mini button.on,nav.onglets .compteur,.paser b,.cp-temps>i,.cp-tag){color:var(--ct-t)!important}
 html.ct-sombre .btn:not(.ct):not(.clair):not(.contour):not(.danger){background:#454951}
 html.ct-sombre .btn.clair,html.ct-sombre .btn.contour{background:var(--carte);color:var(--encre);border-color:var(--ligne)}
-/* espace enseignant : ses fenêtres communes restent claires, seul l'écran de l'appli (#vue) passe en sombre */
-html.ct-sombre.epst-on,html.ct-sombre.epst-on body{background:#F5F3EE;color:#14171C}
-html.ct-sombre.epst-on #vue{background:var(--fond);color:var(--encre);border-radius:6px}
-html.ct-sombre.epst-on :is(#calque,#ctPick,nav.onglets,#bulleFC){color:var(--encre)}
-:where(html.ct-sombre) :where(#vue,#calque,#ctPick,#bulleFC,nav.onglets) :where(button){color:inherit}
+html.ct-sombre .dot.R,html.ct-sombre th.mo-R{color:#0B1B26}
+/* 🌙 toute la page en sombre, mode enseignant compris (2/12/2026 : « encore des barres blanches partout ») */
+html.ct-sombre,html.ct-sombre body{background:var(--fond);color:var(--encre)}
+html.ct-sombre .app{min-height:100vh}
+:where(html.ct-sombre) :where(#vue,#calque,#ctPick,#bulleFC,nav.onglets,#bandeau) :where(button){color:inherit}
+/* espace enseignant commun : onglets, barre d'outils, menus, cartes de la Bibliothèque et des Réglages */
+html.ct-sombre .epst-nav,html.ct-sombre .epst-acts,html.ct-sombre .epst-panel,html.ct-sombre .epst-mn{--epst:#86CB45!important}
+html.ct-sombre .epst-nav button.on,html.ct-sombre .epst-tb>button.seg.on{color:var(--ct-t)!important}
+html.ct-sombre .epst-tb{background:var(--carte);border-color:var(--ligne);box-shadow:none}
+html.ct-sombre .epst-tb>button{color:var(--encre);border-right-color:var(--ligne)}
+html.ct-sombre .epst-tb>button:hover,html.ct-sombre .epst-tb>button.cur{background:var(--carte2)}
+html.ct-sombre .epst-tb>button.seg{background:var(--carte2);color:var(--doux)}html.ct-sombre .epst-tb>button.seg.on{background:var(--epst)}
+html.ct-sombre .epst-tb>button.seg+button:not(.seg){border-left-color:var(--ligne)}
+html.ct-sombre .epst-tb>button.more{background:var(--carte);color:var(--doux);border-left-color:var(--ligne)}
+html.ct-sombre .epst-mn{background:var(--carte);border-color:var(--ligne)}
+html.ct-sombre .epst-mn .r>button:first-child{color:var(--encre)}html.ct-sombre .epst-mn .r>button:first-child:hover,html.ct-sombre .epst-mn .pin:hover{background:var(--carte2)}
+html.ct-sombre .epst-panel{color:var(--encre)}html.ct-sombre .epst-panel .mut{color:var(--doux)}
+html.ct-sombre .epst-card{background:var(--carte);border-color:var(--ligne);border-left-color:var(--epst)}html.ct-sombre .epst-card small{color:var(--doux)}
+html.ct-sombre .epst-b{background:var(--carte);color:var(--encre)}
+html.ct-sombre .epst-adapt{background:var(--carte)!important;border-color:var(--ligne)!important}html.ct-sombre .epst-adapt textarea,html.ct-sombre .epst-adapt select{background:var(--carte2);color:var(--encre);border-color:var(--ligne)!important}
+html.ct-sombre .epst-dock.epst-dock-m{background:var(--fond)!important}
+/* écrans des modules communs (évaluation, CCF, fiches de leçon, leçon en cours…) : écrits pour un fond clair → inversés en douceur, images remises à l'endroit
+   (même procédé que le 🌙 commun d'eps-home.js) ; les variables de l'appli y reprennent leurs valeurs claires */
+html.ct-sombre :is(.epst-panel>:not(h2):not(.mut):not(.epst-grid):not(.epst-adapt):not(div:has(>#epst-gb)),.lc-ov,.lc-modal,.co-ov,body>.epse){filter:invert(.92) hue-rotate(180deg);color:#14171C;
+  --fond:#F5F3EE;--carte:#fff;--carte2:#F2F0EA;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--barre:#fff;--ct:#4D7C0F;--app:#4D7C0F;--ct-t:#fff;--ct-clair:#eef5e4;--R:#2f6fdb;--R-c:#e9f0fd;--M:#8a3fd1;--M-c:#f3eafc;--C:#d93a3a;--C-c:#fdeaea;--ok:#1e8a4c;--ok-c:#e6f5ec;--ko:#c0392b;--ko-c:#fbeae8;--jaune-c:#fff7db;--j-l:#f2dd8f;--j-t:#b07a00;--ok-t:#174d2f;--ko-t:#6d2219;--R-t:#1d4e9e;--raye1:#e7e3dc;--raye2:#efebe5;--vg1:#F3F8EC;--vg2:#DCEDC8;color-scheme:light}
+html.ct-sombre :is(.epst-panel,.lc-ov,.lc-modal,.co-ov,body>.epse) :is(.lc-ov,.lc-modal,.co-ov,.epse){filter:none}
+html.ct-sombre :is(.epst-panel>*,.lc-ov,.lc-modal,.co-ov,body>.epse) :is(img,video,canvas,picture,iframe,[data-eps-noinv]){filter:invert(1) hue-rotate(180deg)}
+html.ct-sombre.eps-nuit{filter:none}html.ct-sombre.eps-nuit :is(#vue,#calque,#bulleFC) :is(img,video,canvas,picture,iframe){filter:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--fond);color:var(--encre);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -293,10 +320,15 @@ html:not(.ct-sombre) .bb-b.vert{color:var(--app)}.bb-b.plein{width:100%;margin-t
 .bb-go small{color:var(--doux);font-size:15px}.bb-tag{font-size:11px;font-weight:700;border:1px solid var(--ligne);padding:1px 6px;border-radius:3px;color:var(--doux);text-transform:uppercase}
 .bb-run{flex:none;width:64px;border:0;background:transparent;font-size:24px;color:var(--c)}.bb-mm{font-size:18px;color:var(--doux);letter-spacing:2px}
 .bb-menu{margin:-4px 0 12px 8px}
-.bb-tabbar{position:sticky;bottom:var(--bbBas,0px);z-index:20;display:flex;gap:0;margin:16px 0 0;background:var(--barre);border-top:1px solid var(--ligne);padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:auto}
+.bb-tabbar{position:fixed;left:0;right:0;max-width:820px;margin:0 auto;bottom:var(--bbBas,0px);z-index:25;display:flex;gap:0;background:var(--barre);border-top:1px solid var(--ligne);padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:auto}
 .bb-tabbar button{flex:1 0 76px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:var(--doux);font-weight:700;font-size:13px;padding:6px 4px;border-radius:6px;min-height:56px}
 .bb-tabbar button span{display:flex;align-items:center;justify-content:center;width:58px;height:30px;border-radius:6px;font-size:19px}.bb-tabbar button.on{color:#8EE54A}.bb-tabbar button.on span{background:#8EE54A;color:#14171C}
 html:not(.ct-sombre) .bb-tabbar button.on{color:var(--app)}html:not(.ct-sombre) .bb-tabbar button.on span{background:var(--app);color:#fff}
+.bb-page:has(>.bb-tabbar){padding-bottom:96px}
+.epst-nav .ct-ret{color:#fff!important;border-right:1px solid #3A3F47!important;border-radius:0!important;margin-right:6px}
+.bb-px{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0 14px;border-radius:6px;overflow:hidden}.bb-px>div{background:var(--c);color:#14171C;display:flex;flex-direction:column;align-items:center;padding:10px 4px}.bb-px b{font:800 44px/1 "Bebas Neue","Oswald","Roboto Condensed",sans-serif-condensed,system-ui}.bb-px span{font-weight:800;font-size:13px;text-transform:uppercase}
+.bb-pxc .bb-go{cursor:default}.bb-pxc .bb-d{font-size:34px}.bb-pxkv{margin:8px 0 0}.bb-pxkv b{font-weight:600;font-size:14.5px}
+.bb-pxex>button{font-size:13px;min-height:38px;padding:6px 10px}
 .bb-hero{border-left:8px solid var(--c);padding:6px 0 6px 14px;margin:0 0 12px}.bb-hero h2{margin:2px 0;font:800 34px/1.05 "Bebas Neue","Oswald","Roboto Condensed",sans-serif-condensed,system-ui}.bb-hero p{margin:0;color:var(--doux)}
 .bb-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0;border:1px solid var(--ligne);border-radius:6px;background:var(--carte);margin-bottom:12px;overflow:hidden}
 .bb-kv>div{display:flex;flex-direction:column;padding:10px 12px;border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}.bb-kv span{font-size:12px;color:var(--doux);font-weight:700;text-transform:uppercase;letter-spacing:.4px}.bb-kv b{font-size:16px}.bb-kv small{font-size:13px;color:var(--doux)}
@@ -848,15 +880,17 @@ addEventListener("resize", appliquerAffichage);
 function rendre(){
   appliquerAffichage(); CTP.styles(); CTP.perso(WODS);
   let ong;
-  if(RESS && !S.prof){ ong=[["biblio","▦","Exercices"],["wods","📚","WOD types"],["fc","❤️","Zones et pouls"],["chrono","⏱","Minuteurs"],["etir","🤸","Avant · après"]]; if(!["biblio","mobiles","wods","fc","chrono","etir"].includes(S.onglet)) S.onglet="biblio"; }
-  else if(S.prof) ong=[["biblio","▦","Exercices"],["wods","📚","WOD types"],["lecon","⏱","WOD"],["jour","📌","Leçon du jour"],["etir","🤸","Échauff. · jeux"],["gerer","⚙","Vidéos"]];
-  else if(!aClasse()){ ong=[["biblio","▦","Bibliothèque"],["etir","🤸","Avant · après"]]; if(!["biblio","mobiles","wods","chrono","etir"].includes(S.onglet)) S.onglet="biblio"; }
+  if(RESS && !S.prof){ ong=[["biblio","▦","Exercices"],["wods","📚","WOD types"],["fc","❤️","Zones et pouls"],["chrono","⏱","Minuteurs"],["etir","🤸","Avant · après"]]; if(!["biblio","mobiles","paser","wods","fc","chrono","etir"].includes(S.onglet)) S.onglet="biblio"; }
+  else if(S.prof) ong=[["biblio","▦","Exercices"],["lecon","🏋","WOD"],["jour","📌","Leçon du jour"],["etir","🤸","Échauffement"],["chrono","⏱","Minuteurs"]]; /* 2/12/2026 : WOD types en petit onglet dans WOD, Vidéos dans ⚙ Réglages, Minuteurs dans la barre */
+  else if(!aClasse()){ ong=[["biblio","▦","Bibliothèque"],["etir","🤸","Avant · après"]]; if(!["biblio","mobiles","paser","wods","chrono","etir"].includes(S.onglet)) S.onglet="biblio"; }
   else { ong=(CTP.aPlan()?[["plan","📌","Leçon"]]:[]).concat([["biblio","▦","Exercices"],["wods","📚","WOD types"],["lecon","⏱","Mon WOD"],["etir","🤸","Avant · après"],["carnet","📒","Carnet"]]); if(!S.groupe) S.onglet="groupe"; }
   if(S.onglet==="contenus"&&!S.prof) S.onglet="biblio"; if(S.onglet==="plan"&&!CTP.aPlan()) S.onglet=S.prof?"jour":aClasse()?"lecon":"biblio";
   const st=$("#sousTitre"); if(st) st.textContent = RESS&&!S.prof ? "Tablette ressource" : (BOX?"Box "+BOX+" · ":"")+(!S.prof&&aClasse() ? `${nomClasse()}${S.groupe?" · "+S.groupe.noms.join(", "):""}` : "CA5 · S'entraîner");
-  $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${S.onglet===k||(k==="biblio"&&["mobiles","wods","chrono"].includes(S.onglet)&&!ong.some(o=>o[0]===S.onglet))?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
+  const parent = o => ong.some(x=>x[0]===o) ? o : o==="wods"&&ong.some(x=>x[0]==="lecon")&&S.prof ? "lecon" : ["mobiles","paser","wods","chrono"].includes(o) ? "biblio" : o;
+  $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${parent(S.onglet)===k?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
   $("#bandeau").innerHTML = S.prof && S.nonPublie ? `<div class="bandeau-maj">● Modifications non publiées pour les élèves<button class="btn ct petit" data-act="publier" style="padding:6px 10px">Publier</button></div>` : "";
-  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, fc:vueFCtab, jour:vueJour, param:vueParam})[S.onglet]();
+  if(typeof navTrace==="function"&&!navRest) setTimeout(navTrace,0);
+  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), paser:()=>BIB.vuePaser(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, fc:vueFCtab, jour:vueJour, param:vueParam})[S.onglet]();
 }
 
 /* ---------- Bibliothèque ---------- */
@@ -957,7 +991,7 @@ function qteAffichee(it,e,l){
 function vueLecon(){
   appliquerJour(); const V=verrou(), J=V.J;
   const l=S.lecon, T=THEMES[l.theme], p=params(l);
-  $("#vue").innerHTML = `
+  $("#vue").innerHTML = (S.prof?BIB.nav():"") + `
     <h2>${S.prof?"Créer un WOD":"Mon WOD"}</h2>
     ${J?`<div class="alerte" style="margin-bottom:12px"><b>📌 ${h(J.titre||"Leçon du jour")}</b>${J.consigne?`<br>${h(J.consigne)}`:""}${J.theme?`<br>Thème imposé : <b>${THEMES[J.theme].nom}</b>`:""}${J.format?` · format imposé : <b>${FORMATS[J.format].nom}</b>`:""}
       <br><b>${V.wod?"🔒 Réalise le WOD de ton enseignant (tu peux adapter le niveau 1, 2 ou 3).":V.forme?"🧩 Forme de travail imposée : choisis tes exercices dans la bibliothèque.":"✏️ WOD libre : crée le WOD de ton choix."}</b></div>`:""}
@@ -1190,9 +1224,9 @@ document.addEventListener("click", ev=>{
   if(d.act==="gcXpSauver"){ const c=gcExpress(); c.id="p"+Date.now().toString(36); LS.set("chronos",LS.get("chronos",[]).concat([c])); toast("Chrono enregistré"); vueChrono(); return; }
   if(d.act==="gcEtAjout"){ const E=S.gcForm.etapes, d0=E[E.length-1]||{travail:30,repos:10}; E.push({ex:"",travail:d0.travail,repos:d0.repos}); vueChrono(); return; }
   if(d.act==="gcSauver"){ const c=gcDepuisForm(); if(!S.gcForm.nom) return toast("Donne un nom au chrono"); c.id="p"+Date.now().toString(36); LS.set("chronos",LS.get("chronos",[]).concat([c])); toast("Chrono enregistré"); vueChrono(); return; }
-  if(d.act==="gcPause"&&GC){ if(GC.enPause){ GC.t0+=Date.now()-GC.pause; GC.enPause=false; } else { GC.pause=Date.now(); GC.enPause=true; } dessinerGC(); return; }
-  if(d.act==="gcSuiv"&&GC){ gcSuivante(); return; }
-  if(d.act==="gcStop"&&GC){ if(confirm("Arrêter le chrono ?")){ clearInterval(GC.iv); try{ GC.lock&&GC.lock.release(); }catch(e){} GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); } return; }
+  if(d.act==="gcPause"&&GC){ if(GC.enPause){ GC.t0+=Date.now()-GC.pause; GC.enPause=false; } else { GC.pause=Date.now(); GC.enPause=true; } dessinerGC(); gcPlan(); return; }
+  if(d.act==="gcSuiv"&&GC){ gcSuivante(false); return; }
+  if(d.act==="gcStop"&&GC){ if(confirm("Arrêter le chrono ?")){ clearInterval(GC.iv); gcAnnule(); try{ GC.lock&&GC.lock.release(); }catch(e){} GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); } return; }
   if(d.act==="gcRejouer"&&GC){ const c=GC.c; lancerGC(c); return; }
   if(d.act==="gcFermer"){ GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); return; }
   if(d.act==="fcBulle"){ PULS=null; ouvrirFC(null); return; }
@@ -1339,7 +1373,7 @@ function vueGroupe(){
    EMOM (minute terminée). En intervalles (temps fixe), on compte seulement. Les exercices « temps » se valident par « ✓ Tenu ». */
 let TM=null, AC=null;
 const NIV = n => "Niveau "+n;
-function bip(f,d){ f=f*(BOX==="2"?0.62:1); try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=f; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(.25,AC.currentTime); o.start(); o.stop(AC.currentTime+d); }catch(e){} }
+function bip(f,d,dans){ f=f*(BOX==="2"?0.62:1); try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); const t=AC.currentTime+Math.max(0,dans||0), o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=f; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(.25,t); o.start(t); o.stop(t+d); return o; }catch(e){ return null; } }
 function phases(l){
   const p=params(l), it=l.items.map(x=>({...x, e:exParId(x.exId)})).filter(x=>x.e), P=[{t:"pret",s:10,lab:"Prêt ?"}];
   const W=(x,s,extra)=>({t:"work",s,lab:x.e.en,niv:x.niv,ex:x,...extra});
@@ -2028,22 +2062,35 @@ function gcPhases(c){
 }
 let GC=null;
 function lancerGC(c){
-  GC={c, P:gcPhases(c), i:0, t0:Date.now(), pause:0, enPause:false, dern:null};
+  if(GC){ clearInterval(GC.iv); gcAnnule(); }
+  GC={c, P:gcPhases(c), i:0, t0:Date.now(), pause:0, enPause:false, dern:null, sons:[], bk:0};
   try{ navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>GC.lock=w); }catch(e){}
-  bip(880,.15); dessinerGC(); GC.iv=setInterval(tickGC,200);
+  bip(880,.15); dessinerGC(); gcPlan(); GC.iv=setInterval(tickGC,200);
 }
 const gcEcoule = () => (GC.enPause?GC.pause:Date.now())-GC.t0;
 const gcTotEcoule = () => (GC.P.slice(0,GC.i).reduce((a,x)=>a+(x.fait!=null?x.fait:(+x.s||0)),0)+gcEcoule()/1000);
+/* 🔔 sons du chrono (2/12/2026, demande de l'enseignant : « que ça sonne au bon moment ») : à l'entrée dans une phase, ses bips sont PROGRAMMÉS
+   dans l'horloge audio (3, 2, 1 puis le changement de phase à 0) au lieu d'attendre le prochain passage de la minuterie (jusqu'à 1 s de retard,
+   et davantage quand la tablette ralentit la page) ; annulés à la pause, à « Passer » et à l'arrêt, reprogrammés à la reprise. */
+function gcAnnule(){ if(!GC) return; (GC.sons||[]).forEach(o=>{ try{ o&&o.stop(); }catch(e){} }); GC.sons=[]; }
+function gcPlan(){
+  gcAnnule(); if(!GC||GC.enPause||GC.c.muet===2) return; const ph=GC.P[GC.i]; if(!ph||!(ph.s>0)) return;
+  const rem=ph.s-gcEcoule()/1000, nx=GC.P[GC.i+1], S0=GC.sons;
+  if(!GC.c.muet) [3,2,1].forEach(k=>{ if(rem-k>0.05) S0.push(bip(660,.12,rem-k)); });
+  if(rem>0.02) S0.push(nx ? bip(nx.t==="rest"?440:990,GC.c.muet?.15:.4,rem) : bip(1200,.7,rem));
+}
 function tickGC(){
-  if(!GC||GC.enPause) return; const ph=GC.P[GC.i], e=gcEcoule()/1000, r=Math.ceil(ph.s-e);
-  if(ph.s>0&&r!==GC.dern){ GC.dern=r; if(r<=3&&r>0&&!GC.c.muet) bip(660,.12); }
-  if(ph.s>0&&e>=ph.s) return gcSuivante();
+  if(!GC||GC.enPause) return; const ph=GC.P[GC.i], e=gcEcoule()/1000;
+  if(ph.s>0&&e>=ph.s) return gcSuivante(true);
+  /* bip repère (For Time, Chrono, AMRAP : option « Bip toutes les … ») */
+  const bt=+GC.c.bipTous||0; if(bt>0&&ph.t==="work"&&GC.c.muet!==2){ const k=Math.floor(e/bt); if(k>GC.bk){ GC.bk=k; if(!(ph.s>0&&ph.s-e<1.5)){ bip(1180,.09); bip(1180,.09,.17); } } }
   const z=$("#gcT"); if(z) z.textContent = ph.up ? mmss(e) : mmss(Math.max(0,ph.s-e));
   const b=$("#gcB"); if(b) b.style.width=(ph.s>0?Math.min(100,e/ph.s*100):0)+"%";
   const R=$("#gcR"); if(R){ const reste=GC.P.slice(GC.i+1).reduce((a,x)=>a+(+x.s||0),0)+(ph.s>0?Math.max(0,ph.s-e):0); R.textContent=GC.P.some(x=>x.s===0)?mmss(gcTotEcoule()):mmss(reste); }
 }
-function gcSuivante(){ if(GC.P[GC.i]&&GC.P[GC.i].s===0) GC.P[GC.i].fait=gcEcoule()/1000; GC.i++; GC.t0=Date.now(); GC.dern=null; if(GC.i>=GC.P.length) return finGC(); if(GC.c.muet!==2) bip(GC.P[GC.i].t==="rest"?440:990,GC.c.muet?.15:.4); dessinerGC(); }
-function finGC(){ clearInterval(GC.iv); try{ GC.lock&&GC.lock.release(); }catch(e){} bip(1200,.7);
+/* auto = fin de phase au chrono (le bip a déjà été programmé) ; sinon appui sur Passer / ✓ Fait / Terminé : bip tout de suite */
+function gcSuivante(auto){ if(GC.P[GC.i]&&GC.P[GC.i].s===0) GC.P[GC.i].fait=gcEcoule()/1000; if(!auto) gcAnnule(); GC.i++; GC.t0=Date.now(); GC.dern=null; GC.bk=0; if(GC.i>=GC.P.length) return finGC(auto); if(!auto&&GC.c.muet!==2) bip(GC.P[GC.i].t==="rest"?440:990,GC.c.muet?.15:.4); dessinerGC(); gcPlan(); }
+function finGC(auto){ clearInterval(GC.iv); try{ GC.lock&&GC.lock.release(); }catch(e){} if(!auto) bip(1200,.7);
   $("#calque").innerHTML=`<div class="voile gc" style="background:#14171C"><div class="gc-in"><div class="gc-lab">Terminé</div><div class="gc-t">🏁</div><div class="gc-bas"><button class="btn ct" data-act="gcRejouer">↻ Relancer</button><button class="btn contour" data-act="gcFermer">Fermer</button></div></div></div>`; }
 const gcNomPhase = ph => ph.nomR ? ph.nomR : ph.t==="rest"?(/atelier/i.test(ph.lab)?"Changement":/tours/.test(ph.lab)?"Récupération":"Repos"):ph.t==="pret"?"Prêt":(ph.ex||"Travail");
 /* écran du chrono, le même partout (échauffement, retour au calme, WOD et minuteurs de la bibliothèque) — 1/12/2026 :
@@ -2293,6 +2340,7 @@ window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"
   biblio:[{ico:"🏋️",label:"Bibliothèque d'exercices",sub:"52 exercices à niveaux, vidéos, qualités physiques",go:()=>aller("biblio")},
           {ico:"🎯",label:"Les mobiles",sub:"Renforcement, Mental, Cardio : zones, formes, exercices, WOD",go:()=>aller("mobiles")},
           {ico:"📚",label:"WOD",sub:"consulter, lancer le chrono, modifier, remplacer des exercices",go:()=>aller("wods")},
+          {ico:"🔍",label:"PASER",sub:"observer un camarade : placement, amplitude, sécurité, expiration, rythme",go:()=>aller("paser")},
           {ico:"⏱",label:"Créer un WOD",sub:"thème, format, exercices, timer",go:()=>aller("lecon")},
           {ico:"🎬",label:"Vidéos et fiches",sub:"dossier Drive, rapport d'import, édition, publication",go:()=>aller("gerer")},
           {ico:"⏱",label:"Minuteurs",sub:"mes minuteurs, modèles (Tabata, HIIT, EMOM, AMRAP…), créer le sien",go:()=>aller("chrono")},
@@ -2303,6 +2351,42 @@ window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"
             {ico:"🗂",label:"Contenus",sub:"ajouter les tiens, modifier, supprimer ou remettre : WOD, échauffements, jeux, lexique…",go:()=>aller("contenus")},
             {ico:"🎬",label:"Vidéos du cross-training",sub:"lien du dossier Drive, partage, hors ligne",go:()=>aller("gerer")}]
 }) : null;
+/* ⌂ Accueil (2/12/2026, demande de l'enseignant : « quand j'appuie sur Accueil, retourner sur l'onglet Séquence, des fois ça ne marche pas ») :
+   avant, Accueil rechargeait la page, et l'espace enseignant rouvrait le dernier onglet utilisé (reprise de 45 min). Maintenant : sans recharger,
+   enseignant → 📅 Séquence (Leçon du jour) ; élève → « Choisis ta classe » ; tablette ressource → Exercices. */
+function ctAccueil(){
+  try{ if(GC){ clearInterval(GC.iv); gcAnnule(); GC=null; } }catch(e){}
+  const B=BIB.BB; B.wp=null; B.PK=null; B.mv=null; B.mo=""; if(B.mn==="cree"){ B.mn=""; B.ME=null; } S.cpEd=null;
+  if(estProf()){ NAVH.length=0; fermer(); if(window.EPSTCT&&EPSTCT.go){ S.onglet="jour"; EPSTCT.go("seq"); if(S.onglet!=="jour") aller("jour"); } else aller("jour"); scrollTo(0,0); setTimeout(navTrace,50); return; }
+  fermer(); if(!RESS&&window.EPSG&&EPSG.open){ try{ EPSG.open(); return; }catch(e){} }
+  aller("biblio");
+}
+window.epsAppHome = ctAccueil;
+/* ← Retour (2/12/2026, mode enseignant) : revient à l'écran d'avant (onglet de l'espace enseignant, écran de l'appli, page de la bibliothèque,
+   minuteurs…) ; des appuis répétés remontent jusqu'à l'accueil (Séquence). Relevé après chaque appui, sans minuterie. */
+var NAVH=[], navRest=false;
+function navSnap(){ const M=(window.EPSTCT||{}), B=BIB.BB, pan=document.documentElement.classList.contains("epst-pan")||document.documentElement.classList.contains("epst-vue-on");
+  return {t:M.cur||"", pan, o:S.onglet, hub:S.hub||"", out:S.cpOutil||"", wp:B.wp?JSON.stringify(B.wp):"", mn:B.mn||"", me:B.mn==="cree"&&B.ME?JSON.stringify(B.ME):"", mv:B.mv?JSON.stringify(B.mv):"", px:B.px||""}; }
+const navKey = x => x.pan ? "P/"+x.t : [x.o,x.hub,x.out,x.wp,x.mn,x.mv?"v"+x.mv.slice(0,24):"",x.o==="paser"?x.px:""].join("|");
+function navTrace(){ if(navRest||!estProf()||(typeof GC!=="undefined"&&GC)) return; const x=navSnap(), k=navKey(x), top=NAVH[NAVH.length-1];
+  if(top&&navKey(top)===k){ NAVH[NAVH.length-1]=x; return; } NAVH.push(x); if(NAVH.length>40) NAVH.shift(); }
+function navRetour(){
+  navTrace(); NAVH.pop(); const x=NAVH[NAVH.length-1]; if(!x) return ctAccueil();
+  navRest=true;
+  try{
+    if(x.pan){ EPSTCT.go(x.t); }
+    else{ const B=BIB.BB; B.wp=x.wp?JSON.parse(x.wp):null; B.PK=null; B.mn=x.mn; B.ME=x.me?JSON.parse(x.me):null; B.mv=x.mv?JSON.parse(x.mv):null; if(x.px) B.px=x.px;
+      S.hub=x.hub||S.hub; S.cpOutil=x.out||null;
+      try{ EPSTCT.closePanel(); document.documentElement.classList.remove("epst-vue-on"); if(x.t&&EPSTCT.mark) EPSTCT.mark(x.t); }catch(e){}
+      S.onglet=x.o; fermer(); rendre(); scrollTo(0,0); }
+  }catch(e){ console.warn(e); }
+  setTimeout(()=>{ navRest=false; const t=NAVH[NAVH.length-1]; if(t) NAVH[NAVH.length-1]=navSnap(); },120);
+}
+function navBouton(){ const n=document.querySelector(".epst-nav"); if(!n||n.querySelector(".ct-ret")) return;
+  const b=document.createElement("button"); b.type="button"; b.className="ct-ret"; b.textContent="← Retour"; b.title="Écran d'avant (appuis répétés : jusqu'à l'accueil, Séquence)";
+  b.addEventListener("click",ev=>{ ev.stopPropagation(); navRetour(); }); n.insertBefore(b,n.firstChild); }
+addEventListener("click",()=>setTimeout(()=>{ navBouton(); navTrace(); },80),true);
+navBouton(); /* posé tout de suite, avec les onglets (rien ne bouge à l'ouverture) */ setTimeout(navTrace,1500);
 /* écran élève commun « Choisis ta classe » : sans classe, seulement la bibliothèque */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Cross-training", sub:"CA5 · S'entraîner", color:"#4D7C0F", icon:ICONE_CT,
   isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe && !RESS,

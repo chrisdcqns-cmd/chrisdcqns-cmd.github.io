@@ -21,8 +21,16 @@ function theme() { let v = "sombre"; try { if (window.EPSP) v = EPSP.p({ id: "ct
 theme(); document.addEventListener("DOMContentLoaded", theme);
 
 /* ---------- barre commune de la bibliothèque ---------- */
-const NAV = [["biblio", "▦ Exercices"], ["mobiles", "🎯 Mobiles"], ["wods", "📚 WOD"], ["chrono", "⏱ Minuteurs"]];
-function nav() { return `<div class="bb-nav">${NAV.map(([k, t]) => `<button class="${S.onglet === k ? "on" : ""}" data-onglet="${k}">${t}</button>`).join("")}</div>`; }
+const NAV = [["biblio", "▦ Exercices"], ["mobiles", "🎯 Mobiles"], ["paser", "🔍 PASER"], ["wods", "📚 WOD"], ["chrono", "⏱ Minuteurs"]];
+/* 2/12/2026 : en mode enseignant, la barre du bas a ses propres entrées (Exercices · WOD · Leçon du jour · Échauffement · Minuteurs) :
+   la barre du haut ne montre que les petits onglets de l'entrée en cours (Exercices · Mobiles · PASER, ou Créer un WOD · WOD types) */
+function navListe() {
+  if (!S.prof) return NAV;
+  if (["wods", "lecon"].includes(S.onglet)) return [["lecon", "🏋 Créer un WOD"], ["wods", "📚 WOD types"]];
+  if (["biblio", "mobiles", "paser"].includes(S.onglet)) return NAV.slice(0, 3);
+  return [];
+}
+function nav() { const L = navListe(); return L.length ? `<div class="bb-nav">${L.map(([k, t]) => `<button class="${S.onglet === k ? "on" : ""}" data-onglet="${k}">${t}</button>`).join("")}</div>` : ""; }
 /* une page de la bibliothèque : barre commune, contenu centré, barre du bas collée au-dessus des onglets de l'appli */
 function peindre(cle, html, garder) {
   const v = $("#vue"); if (!v) return;
@@ -221,7 +229,8 @@ const MODELES = [
     Mo("r90", "Repos standard", "90 secondes de repos pour le renforcement.", "#B04DE0", { type: "decompte", duree: 90, phase: "rest", prep: 0 }),
     Mo("r180", "Repos long", "3 minutes avant de repartir.", "#FCE83A", { type: "decompte", duree: 180, phase: "rest", prep: 0 })]],
   ["Chronomètre", [
-    Mo("chrono", "Chronomètre", "Minuteur sans limite de temps.", "#B04DE0", { type: "chrono", prep: 3 })]]
+    Mo("chrono", "Chronomètre", "Minuteur sans limite de temps.", "#B04DE0", { type: "chrono", prep: 3 }),
+    Mo("chrono60", "Chrono · bip chaque minute", "Sans limite de temps, un bip à chaque minute pour se repérer.", "#2DD4BF", { type: "chrono", prep: 3, bipTous: 60 })]]
 ];
 const tousModeles = () => MODELES.flatMap(g => g[1]);
 const mesMin = () => { try { return CTP.xItems("chr").map(x => x.o).filter(o => o && o.id && TYPES[o.type]); } catch (e) { return []; } };
@@ -242,9 +251,10 @@ function resumeC(c) {
   if (c.type === "decompte") return `compte à rebours de ${M2(c.duree)}`;
   if (c.type === "seq") return `${(c.etapes || []).length} étapes${c.tours > 1 ? ` · ${c.tours} tours` : ""}`;
   return "sans limite de temps"; }
+const bipTxt = c => +c.bipTous > 0 && ["amrap", "fortime", "chrono"].includes(c.type) ? " · bip toutes les " + (c.bipTous % 60 ? c.bipTous + " s" : c.bipTous / 60 + " min") : "";
 function carteM(c, perso) {
   const o = BB.mo === c.id;
-  return `<div class="bb-c" style="--c:${c.col || "#8EE54A"}"><button class="bb-go" data-mgo="${esc(c.id)}"><span class="bb-l1"><span class="bb-d">${dureeC(c)}</span><span class="bb-n">${esc(c.nom)}</span></span><small>${esc(resumeC(c))}</small></button>
+  return `<div class="bb-c" style="--c:${c.col || "#8EE54A"}"><button class="bb-go" data-mgo="${esc(c.id)}"><span class="bb-l1"><span class="bb-d">${dureeC(c)}</span><span class="bb-n">${esc(c.nom)}</span></span><small>${esc(resumeC(c) + (c.desc ? "" : bipTxt(c)))}</small></button>
     ${S.prof ? `<button class="bb-run bb-mm" data-mmenu="${esc(c.id)}" aria-label="Plus">•••</button>` : ""}</div>
     ${o ? `<div class="bb-seg bb-menu">${perso ? `<button data-med="${esc(c.id)}">✎ Modifier</button><button data-mdup="${esc(c.id)}">⧉ Dupliquer</button><button data-mdel="${esc(c.id)}">🗑 Supprimer</button>` : `<button data-mdup="${esc(c.id)}">✎ Modifier une copie</button>`}<button data-mgo="${esc(c.id)}">▶ Lancer</button></div>` : ""}`;
 }
@@ -272,13 +282,13 @@ const ROWS = {
   circuit: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["travail", "Exercice", "Travail à chaque atelier", "work", "s"], ["repos", "Changement d'atelier", "Repos entre deux ateliers", "rest", "s"],
         ["stations", "Ateliers", "Nombre d'exercices du circuit", "", "n"], ["tours", "Tours", "Un tour = tous les ateliers", "", "n"], ["recupTour", "Repos entre les tours", "Récupération à la fin d'un tour", "cyc", "s"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]],
   emom: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["minutes", "Durée", "Durée totale du travail", "work", "min"], ["every", "Une série toutes les", "1:00 = EMOM, 2:00 = E2MOM", "", "s"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]],
-  amrap: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["minutes", "Durée", "Le plus de tours possible pendant", "work", "min"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]],
-  fortime: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["cap", "Time cap", "Temps maximum (0 = sans limite)", "work", "min"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]],
-  chrono: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"]],
+  amrap: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["minutes", "Durée", "Le plus de tours possible pendant", "work", "min"], ["bipTous", "Bip repère", "Un bip toutes les … (0 = aucun)", "", "s"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]],
+  fortime: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["cap", "Time cap", "Temps maximum (0 = sans limite)", "work", "min"], ["bipTous", "Bip repère", "Un bip toutes les … (0 = aucun)", "", "s"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]],
+  chrono: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["bipTous", "Bip repère", "Un bip toutes les … (0 = aucun)", "", "s"]],
   decompte: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["duree", "Durée", "Le temps à décompter", "rest", "s"]],
   seq: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["tours", "Tours", "Les étapes se répètent", "", "n"], ["recupTour", "Repos entre les tours", "Récupération entre deux tours", "cyc", "s"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]]
 };
-const DEF = { prep: 10, travail: 20, repos: 10, stations: 1, tours: 8, cycles: 1, recupCycle: 30, recupTour: 60, recupFin: 0, minutes: 12, every: 60, cap: 15, duree: 60 };
+const DEF = { prep: 10, travail: 20, repos: 10, stations: 1, tours: 8, cycles: 1, recupCycle: 30, recupTour: 60, recupFin: 0, minutes: 12, every: 60, cap: 15, duree: 60, bipTous: 0 };
 const COUL0 = () => (typeof GC_COL !== "undefined" ? Object.assign({}, GC_COL) : { pret: "#FCE83A", work: "#8EE54A", rest: "#EE3A2C", cyc: "#3EB0EA", recup: "#3EB0EA" });
 const MIN_N = { tours: 1, cycles: 1, stations: 1 }, MAX_N = { tours: 50, cycles: 20, stations: 20 };
 function nouveauMe(id, dup) {
@@ -289,7 +299,7 @@ function nouveauMe(id, dup) {
   Object.keys(DEF).forEach(k => { if (ME[k] == null) ME[k] = DEF[k]; }); ME.ex = ME.ex || []; ME.etapes = ME.etapes || [{ ex: "", travail: 30, repos: 10 }];
   ME.couleurs = Object.assign(COUL0(), ME.couleurs || {}); BB.ME = ME; BB.mv = null; BB.PK = null;
 }
-const vTxt = (ME, k, sorte) => sorte === "s" ? CT(ME[k]) : sorte === "min" ? (+ME[k] || 0) + " min" : String(+ME[k] || 0);
+const vTxt = (ME, k, sorte) => k === "bipTous" && !+ME[k] ? "Aucun" : sorte === "s" ? CT(ME[k]) : sorte === "min" ? (+ME[k] || 0) + " min" : String(+ME[k] || 0);
 function pageMe(garder) {
   const ME = BB.ME; if (!ME) return vueMinuteurs(); const R = ROWS[ME.type] || [];
   const row = ([k, t, s, ph, so]) => `<button class="bb-mr" data-mrow="${k}"><i style="background:${ph ? ME.couleurs[ph] : "#5B606A"}"></i><span><b>${esc(t)}</b><small>${esc(s)}</small></span><em>${esc(vTxt(ME, k, so))}</em><span class="bb-chev">›</span></button>`;
@@ -301,7 +311,7 @@ function pageMe(garder) {
     <div class="bb-chips">${ME.ex.map((x, i) => `<span>${esc(x)}<button data-mexrm="${i}" aria-label="Retirer">✕</button></span>`).join("")}<button class="bb-b" data-mexadd="1">＋ Exercice</button></div>`;
   peindre("cree:" + ME.id + ":" + ME.type, `<div class="bb-top"><button class="bb-b" data-mex="1">Annuler</button><span class="bb-tt">${esc(ME.nom || TYPES[ME.type][0])}</span><button class="bb-b vert" data-msave="1">Enregistrer</button></div>
     <div id="bbMe">
-      <div class="bb-sum"><span class="bb-d" style="color:${ME.col}">${dureeC(ME)}</span><span>${esc(resumeC(Object.assign({}, ME, { desc: "" })))}</span><button class="bb-b" data-mtry="1">▶ Essayer</button></div>
+      <div class="bb-sum"><span class="bb-d" style="color:${ME.col}">${dureeC(ME)}</span><span>${esc(resumeC(Object.assign({}, ME, { desc: "" })) + bipTxt(ME))}</span><button class="bb-b" data-mtry="1">▶ Essayer</button></div>
       <label class="bb-lab">Nom</label><input type="text" id="bbMnom" maxlength="32" value="${esc(ME.nom)}" placeholder="ex. Tabata 2nde">
       <label class="bb-lab">Description <span class="bb-doux">(facultatif)</span></label><input type="text" id="bbMdesc" maxlength="80" value="${esc(ME.desc || "")}" placeholder="ex. Minuteur classique 20/10 avec 8 rounds">
       <label class="bb-lab">Couleur de la carte</label><div class="bb-cols">${PAL.map(c => `<button class="${ME.col === c ? "on" : ""}" style="background:${c};color:${txtSur(c)}" data-mcol="${c}" aria-label="Couleur">${ME.col === c ? "✓" : ""}</button>`).join("")}</div>
@@ -361,6 +371,7 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("button,[data-mgo]"); if (!b) return; const d = b.dataset;
   const stop = () => { ev.stopPropagation(); ev.preventDefault(); };
   if (d.onglet) { BB.wp = null; BB.PK = null; BB.mv = null; if (BB.mn === "cree") { BB.mn = ""; BB.ME = null; } return; } /* barre commune : retour aux listes */
+  if (d.pxex) { stop(); BB.px = d.pxex; return vuePaser(); }
   if (d.pkx) { stop(); return finPk(null); }
   if (d.pkf && BB.PK) { stop(); const [k, v] = d.pkf.split(":"); BB.PK[k] = v; return pagePk(); }
   if (d.pkex && BB.PK) { stop(); return finPk(d.pkex); }
@@ -418,10 +429,37 @@ document.addEventListener("click", ev => {
 /* un appui sur un chiffre de la roue l'amène au centre */
 document.addEventListener("click", ev => { const it = ev.target.closest(".bb-wheel .bb-wi"); if (!it) return; const w = it.parentNode; w.scrollTo({ top: [...w.children].indexOf(it) * ITEM, behavior: "smooth" }); });
 
+/* ======================= 🔍 Fiche PASER (2/12/2026, demande de l'enseignant : une fiche sur PASER dans la bibliothèque) =======================
+   Les cinq repères d'observation du coach, comment observer, et les repères PASER de chaque exercice lus dans la bibliothèque (rien n'est recopié). */
+const PASER_F = [
+  ["P", "Placement", "#3EB0EA", "Le corps est-il bien placé ?", "Appuis (pieds, mains), alignement tête-dos-bassin, genoux dans l'axe des pieds, dos droit et gainé.", "Dos rond, genoux qui rentrent, bassin qui s'affaisse ou monte.", "« Pieds largeur d'épaules », « dos plat », « regarde devant »."],
+  ["A", "Amplitude", "#B04DE0", "Le mouvement est-il complet ?", "Le trajet va jusqu'au bout, dans les deux sens (en bas et en haut), à chaque répétition.", "Demi-mouvements, descente trop courte, bras ou jambes pas tendus en fin de mouvement.", "« Plus bas », « tends les bras en haut », « touche la cible »."],
+  ["S", "Sécurité", "#EE3A2C", "Le mouvement est-il sans danger ?", "Le mouvement est contrôlé, sans à-coup ; les articulations sont protégées ; la charge et le niveau sont adaptés ; l'espace autour est libre.", "Mouvement brusque, dos qui se cambre, réception bruyante, douleur, charge trop lourde.", "« Ralentis », « réception souple », « prends le niveau en dessous »."],
+  ["E", "Expiration", "#2DD4BF", "La respiration suit-elle l'effort ?", "On souffle pendant l'effort (la poussée, la montée), on inspire au retour ; jamais en apnée.", "Bloquer sa respiration, souffler au mauvais moment, rougir en apnée.", "« Souffle en poussant », « inspire en descendant »."],
+  ["R", "Rythme", "#FCE83A", "L'allure est-elle régulière ?", "Une vitesse constante du début à la fin, adaptée au mobile (contrôlée en renforcement, soutenue en cardio).", "Partir trop vite puis s'arrêter, accélérer en perdant la technique, pauses de plus en plus longues.", "« Garde la même allure », « 2 s pour descendre », « respire et repars »."]];
+function vuePaser() {
+  const L = (S.fiches && S.fiches.exercices || []).filter(e => e.paser && Object.keys(e.paser).length);
+  if (!BB.px || !L.some(e => e.id === BB.px)) BB.px = (L.find(e => e.id === "squat") || L[0] || {}).id;
+  const e = L.find(x => x.id === BB.px), p = (e && e.paser) || {};
+  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><button class="bb-b" data-act="moPrint">🖨 Imprimer</button></div>
+    <p class="bb-doux">Cinq repères pour observer un camarade qui s'entraîne et lui donner un conseil utile. Le coach regarde une lettre à la fois, puis valide ou corrige.</p>
+    <div class="bb-px">${PASER_F.map(([l, m, c]) => `<div style="--c:${c}"><b>${l}</b><span>${m}</span></div>`).join("")}</div>
+    ${PASER_F.map(([l, m, c, q, ok, ko, dit]) => `<div class="bb-c bb-pxc" style="--c:${c}"><div class="bb-go"><span class="bb-l1"><span class="bb-d">${l}</span><span class="bb-n">${m}</span></span><small>${esc(q)}</small>
+      <div class="bb-kv bb-pxkv"><div><span>✅ Je vois</span><b>${esc(ok)}</b></div><div><span>❌ Erreurs fréquentes</span><b>${esc(ko)}</b></div><div><span>💬 Ce que je dis</span><b>${esc(dit)}</b></div></div></div></div>`).join("")}
+    <h3 class="bb-h">Comment observer</h3>
+    <div class="bb-kv"><div><span>1 · Se placer</span><b>De côté, à 2-3 m, pour voir tout le corps.</b></div><div><span>2 · Une lettre à la fois</span><b>Une répétition pour P, la suivante pour A… puis on recommence.</b></div>
+      <div><span>3 · Compter juste</span><b>Une répétition qui ne respecte pas P, A ou S = No rep.</b></div><div><span>4 · Un conseil</span><b>Un seul conseil à la fois, court, pendant le repos.</b></div><div><span>5 · Encourager</span><b>Dire ce qui est réussi avant ce qui est à corriger.</b></div></div>
+    <h3 class="bb-h">PASER de chaque exercice <small>${L.length} exercices · touche un exercice</small></h3>
+    <div class="bb-seg bb-pxex">${L.map(x => `<button class="${x.id === BB.px ? "on" : ""}" data-pxex="${esc(x.id)}">${esc(x.fr || x.en)}</button>`).join("")}</div>
+    ${e ? `<div class="bb-tw" style="margin-top:10px"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th></th><th>${esc(e.fr || e.en)}</th></tr></thead><tbody>${PASER_F.map(([l, m, c]) => `<tr><td class="bb-i" style="color:${c}">${l}</td><td><b>${m}</b><div>${esc(p[l] || "—")}</div></td></tr>`).join("")}</tbody></table></div>
+      <button class="bb-b plein" data-fiche="${esc(e.id)}" data-n="1">Voir la fiche de l'exercice</button>` : ""}
+    <p class="bb-doux" style="margin-top:14px">Pendant le WOD, le coach touche P, A, S, E ou R sous le chrono pour noter un repère ; le bilan les reprend.</p>`);
+}
+
 /* ======================= PASER : S = Sécurité (1/12/2026) =======================
    Ancien « S » (Symétrie) remplacé par les repères de sécurité de l'exercice (champ secu), seulement s'il n'a pas été modifié. */
 const OLD_S = {"squat": "Genoux dans l'axe des pieds, poids réparti sur tout le pied.", "fente": "Alterner les jambes, même amplitude des deux côtés.", "pompe": "Coudes à 45° du corps, des deux côtés pareil.", "situp": "Monter droit, sans tourner.", "planche": "Poids réparti sur les deux bras.", "hollow": "Corps en forme de banane, symétrique.", "superman": "Lever les deux côtés à la même hauteur.", "pont": "Bassin horizontal, genoux écartés largeur de hanches.", "chaise": "Poids égal sur les deux pieds.", "ours": "Main et pied opposés avancent ensemble.", "shouldertap": "Alterner gauche/droite.", "chenille": "Avancer une main puis l'autre.", "russiantwist": "Même amplitude à gauche et à droite.", "jumpingjack": "Bras et jambes ensemble.", "grimpeur": "Alterner gauche/droite.", "burpee": "Pieds qui partent et reviennent ensemble.", "montees": "Alterner, bras opposés qui accompagnent.", "navette": "Changer de pied d'appui au demi-tour.", "patineur": "Même distance des deux côtés.", "saut": "Décollage et réception pieds joints.", "wallball": "Pousser avec les deux mains.", "slam": "Deux mains, ballon devant les pieds.", "mbclean": "Mains de chaque côté du ballon.", "chestpass": "Deux mains.", "corde": "Deux poignets qui tournent.", "cordecourse": "Alterner droite et gauche.", "doubleunder": "Deux poignets ensemble.", "kbdeadlift": "Deux mains sur la poignée.", "goblet": "Genoux dans l'axe des pieds.", "swing": "Deux mains.", "kbclean": "Changer de bras à chaque série.", "farmer": "Même charge des deux côtés (sauf niveau 3).", "gainagelat": "Même durée des deux côtés.", "birddog": "Alterner droite et gauche.", "donkey": "Même nombre de chaque côté.", "bicyclette": "Alterner droite et gauche.", "relevejambes": "Les deux jambes ensemble.", "mollets": "Poids réparti sur les deux pieds.", "hrpu": "Pousser des deux bras en même temps.", "pompedeclinee": "Coudes à 45° du corps.", "fentemarchee": "Un pas à droite, un pas à gauche.", "talonsfesses": "Alterner droite et gauche.", "sautgroupe": "Décollage et réception sur les deux pieds.", "fentebulgare": "Même nombre de chaque côté.", "echelle": "Départ pied droit puis pied gauche.", "boxjump": "Décollage et réception sur les deux pieds.", "dips": "Descendre droit, coudes vers l'arrière.", "tirageelas": "Tirer des deux côtés pareil.", "ecarteelas": "Les deux bras s'écartent en même temps.", "thruster": "Pousser des deux bras.", "pushpress": "Pousser des deux bras.", "twistmb": "Tourner autant à droite qu'à gauche."};
 function migrerS(F) { let n = 0; (F.exercices || []).forEach(e => { if (e && e.paser && e.secu && OLD_S[e.id] && e.paser.S === OLD_S[e.id]) { e.paser.S = e.secu; n++; } }); return n; }
 
-window.BIB = { nav, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
+window.BIB = { nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
 })();

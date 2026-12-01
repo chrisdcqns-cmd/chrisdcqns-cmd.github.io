@@ -16,12 +16,13 @@ async def main():
         for (W, H, nm) in [(1100, 900, "tab"), (390, 844, "tel")]:
             c = await b.new_context(service_workers="block", viewport={"width": W, "height": H}); await c.add_init_script(PROF)
             p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append(nm + " " + str(x)[:300]))
-            await p.goto(B); await p.wait_for_timeout(3500)
+            await p.goto(B); await p.wait_for_timeout(3500); await p.evaluate("window.__pasRecharge=1")
             d = {}
-            for o in ["biblio", "mobiles", "wods", "chrono"]:
+            for o in ["biblio", "mobiles", "paser", "wods", "chrono"]:
                 await p.evaluate("aller('" + o + "')"); await p.wait_for_timeout(250)
                 d[o] = [await p.evaluate(DEB), await p.evaluate("document.querySelectorAll('.bb-nav button').length"), await p.evaluate("(document.querySelector('.bb-nav .on')||{}).dataset&&document.querySelector('.bb-nav .on').dataset.onglet")]
-            ok(nm + " : barre commune sur les 4 écrans de la bibliothèque, sans débordement", all(v[0] <= 1 and v[1] == 4 and v[2] == k for k, v in d.items()), d)
+            # 2/12/2026 : en mode enseignant, petits onglets de l'entrée de la barre du bas (Exercices · Mobiles · PASER / Créer un WOD · WOD types ; rien sur Minuteurs)
+            ok(nm + " : petits onglets de la bibliothèque (enseignant), sans débordement", all(v[0] <= 1 and v[1] == {"biblio": 3, "mobiles": 3, "paser": 3, "wods": 2, "chrono": 0}[k] and (v[2] == k or k == "chrono") for k, v in d.items()), d)
             if nm == "tel":
                 await p.evaluate("BIB.editWod(WODS[0].id)"); await p.wait_for_timeout(250); e1 = await p.evaluate(DEB)
                 await p.evaluate("BIB.BB.wp=null;aller('chrono');document.querySelector('[data-mtab=cree]').click()"); await p.wait_for_timeout(250); e2 = await p.evaluate(DEB)
@@ -87,6 +88,48 @@ async def main():
             ok("échauffements : mes minuteurs à lancer depuis la page", await p.evaluate("document.querySelectorAll('#vue [data-mgo]').length") >= 1)
             s = await p.evaluate("(function(){var e=exParId('squat');ouvrirFiche('squat',2);var t=document.querySelector('#calque').innerText;fermer();return {S:e.paser.S, secu:e.secu, t:t}})()")
             ok("PASER : S = Sécurité (repères de sécurité de l'exercice), sans bloc Sécurité en double", s["S"] == s["secu"] and "Sécurité" in s["t"] and "Symétrie" not in s["t"] and s["t"].count(s["secu"]) == 1, s["S"])
+
+            # ---- 2/12/2026 : barre du bas, fiche PASER, minuteurs (barre fixe, sons programmés, bip repère), thème sombre, Accueil, ← Retour ----
+            bar = await p.evaluate("[...document.querySelectorAll('#onglets button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
+            ok("barre du bas enseignant : Exercices · WOD · Leçon du jour · Échauffement · Minuteurs (plus de « WOD types », « jeux », « Vidéos »)", [x.split(" ")[-1] if False else x for x in bar] == ["▦ Exercices", "🏋 WOD", "📌 Leçon du jour", "🤸 Échauffement", "⏱ Minuteurs"], bar)
+            await p.evaluate("aller('lecon')"); await p.wait_for_timeout(250)
+            w = await p.evaluate("[[...document.querySelectorAll('#vue .bb-nav button')].map(b=>b.dataset.onglet), (document.querySelector('#onglets .actif')||{}).dataset]")
+            await p.evaluate("document.querySelector('#vue .bb-nav [data-onglet=wods]').click()"); await p.wait_for_timeout(250)
+            w2 = await p.evaluate("[S.onglet, document.querySelector('#onglets .actif').dataset.onglet]")
+            ok("WOD : petits onglets « Créer un WOD · WOD types », l'entrée WOD reste allumée", w[0] == ["lecon", "wods"] and w2 == ["wods", "lecon"], [w, w2])
+            await p.evaluate("aller('paser')"); await p.wait_for_timeout(250)
+            px = await p.evaluate("({t:document.querySelector('#vue').innerText, n:document.querySelectorAll('#vue [data-pxex]').length, l:document.querySelectorAll('#vue .bb-px>div').length})")
+            await p.evaluate("document.querySelector('#vue [data-pxex=pompe]').click()"); await p.wait_for_timeout(200)
+            px2 = await p.evaluate("[document.querySelector('#vue [data-pxex].on').dataset.pxex, document.querySelector('#vue .bb-t').innerText.indexOf(exParId('pompe').paser.A)>=0]")
+            ok("fiche PASER : 5 repères (Placement, Amplitude, Sécurité, Expiration, Rythme), comment observer, PASER de chaque exercice", px["l"] == 5 and all(m.lower() in px["t"].lower() for m in ["Placement", "Amplitude", "Sécurité", "Expiration", "Rythme", "Comment observer"]) and px["n"] >= 40 and px2 == ["pompe", True], [px["n"], px2])
+            await p.evaluate("BIB.BB.mn='mes';aller('chrono')"); await p.wait_for_timeout(300)
+            tb = await p.evaluate("(function(){var t=document.querySelector('.bb-tabbar').getBoundingClientRect(),n=document.querySelector('nav.onglets').getBoundingClientRect();return [Math.round(n.top-t.bottom), getComputedStyle(document.body).backgroundColor]})()")
+            ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond sombre (pas de blanc)", abs(tb[0]) <= 1 and tb[1] == "rgb(28, 29, 33)", tb)
+            await p.evaluate("document.querySelector('[data-mtab=cree]').click()"); await p.wait_for_timeout(200)
+            rows = {}
+            for t in ["fortime", "chrono", "amrap", "int"]:
+                await p.evaluate(f"document.querySelector('[data-mtype={t}]').click()"); await p.wait_for_timeout(150)
+                rows[t] = await p.evaluate("!!document.querySelector('[data-mrow=bipTous]')")
+            ok("For Time, Chrono, AMRAP : ligne « Bip repère » en option (pas en Intervalles)", rows == {"fortime": True, "chrono": True, "amrap": True, "int": False}, rows)
+            snd = await p.evaluate("""(function(){var L=[],o=window.bip;window.bip=function(f,d,dans){L.push([f,Math.round((dans||0)*10)/10]);return null};
+              lancerGC({nom:'t',type:'chrono',prep:5,bipTous:60});var a=L.slice();L.length=0;GC.i=1;GC.t0=Date.now()-60500;GC.bk=0;tickGC();var b=L.slice();L.length=0;GC.t0=Date.now()-61000;tickGC();var c=L.length;
+              clearInterval(GC.iv);gcAnnule();GC=null;fermer();L.length=0;
+              lancerGC({nom:'t',type:'int',travail:20,repos:10,tours:2,cycles:1,prep:10});var d=L.slice();L.length=0;document.querySelector('[data-act=gcPause]').click();var e=GC.sons.length;document.querySelector('[data-act=gcPause]').click();var f=L.slice();
+              clearInterval(GC.iv);gcAnnule();GC=null;fermer();window.bip=o;return {a,b,c,d,e,f}})()""")
+            ok("sons programmés : 3-2-1 à 3, 2 et 1 s de la fin, changement de phase à 0 ; rien en double ; pause = sons annulés puis reprogrammés", snd["a"][1:] == [[660, 2.0], [660, 3.0], [660, 4.0], [990, 5.0]] and snd["d"][1:] == [[660, 7.0], [660, 8.0], [660, 9.0], [990, 10.0]] and snd["e"] == 0 and len(snd["f"]) == 4, snd)
+            ok("bip repère : un double bip à chaque minute du chrono, une seule fois", len(snd["b"]) == 2 and snd["b"][0][0] == 1180 and snd["c"] == 0, snd)
+            await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)
+            for sel in ["#onglets [data-onglet=lecon]", "#vue .bb-nav [data-onglet=wods]", "#vue [data-bw]", ".epst-nav [data-t=bib]"]:
+                await p.click(sel); await p.wait_for_timeout(350)
+            await p.locator(".epst-panel .epst-card", has_text="Minuteurs").first.click(); await p.wait_for_timeout(400)
+            st = "[EPSTCT.cur, document.documentElement.classList.contains('epst-pan'), S.onglet, !!(BIB.BB.wp)]"
+            seq = [await p.evaluate(st)]
+            for i in range(7):
+                await p.click(".epst-nav .ct-ret"); await p.wait_for_timeout(400); seq.append(await p.evaluate(st))
+            ok("← Retour : Minuteurs → Bibliothèque → fiche du WOD → WOD types → Créer un WOD → Séquence (accueil), puis y reste", seq[0][2] == "chrono" and seq[1][:2] == ["bib", True] and seq[2][2] == "wods" and seq[2][3] and seq[3][2] == "wods" and not seq[3][3] and seq[4][2] == "lecon" and seq[5][0] == "seq" and seq[5][2] == "jour" and seq[-1][0] == "seq" and seq[-1][2] == "jour", seq)
+            await p.evaluate("aller('chrono')"); await p.wait_for_timeout(200)
+            await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)
+            ok("⌂ Accueil (enseignant) : onglet Séquence, Leçon du jour, sans recharger", await p.evaluate("[EPSTCT.cur, S.onglet, !!window.__pasRecharge]") == ["seq", "jour", True])
             await c.close()
         await b.close()
     srv.terminate()
