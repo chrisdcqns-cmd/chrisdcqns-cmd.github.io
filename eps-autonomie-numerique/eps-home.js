@@ -2030,7 +2030,7 @@
   /* ⏳ détail de ce qui attend d'être envoyé (30/11/2026) : affiché par 🔄 quand il reste des envois après la synchro */
   var STLBL = { "eps.ref.v1": "Carnet de notes et compétences", "eps.avis.v1": "Avis et appréciations", "eps.param.v1": "Paramètres des applis", "eps.niv.v1": "Niveaux des élèves", "eps.grphist.v1": "Groupes", "eps.obs.v1": "Fiches d'observation", "eps.console.v1": "Console", "eps.ccfcfg.v1": "Réglages CCF" };
   function pendDetail() { var L = [], a = Object.keys(D.pend || {}).length, b = Object.keys(lld().pend || {}).length; if (a) L.push(["Dispenses et réglages communs", a]); if (b) L.push(["Listes d'élèves", b]);
-    STORES.concat(autoStores(false)).forEach(function (st, i, A) { if (A.findIndex(function (x) { return x.key === st.key; }) !== i) return; var n = Object.keys(stLd(st.key).pend || {}).length; if (!n) return;
+    STORES.concat(autoStores(false)).forEach(function (st, i, A) { if (A.findIndex(function (x) { return x.key === st.key; }) !== i || PEND_HORS[st.key]) return; var n = Object.keys(stLd(st.key).pend || {}).length; if (!n) return;
       var m = /^eps\.(leceval|evmod|lecons?|eval)\.([a-z-]+)/.exec(st.key); L.push([STLBL[st.key] || (m ? ({ leceval: "Évaluations de leçon", evmod: "Modalités", lecon: "Leçons", lecons: "Leçons", eval: "Évaluations" }[m[1]] || m[1]) + " · " + m[2] : st.key), n]); });
     try { if (typeof window.epsSyncState === "function") { var A2 = window.epsSyncState() || {}; if (A2.on && A2.pend) L.push(["Appli ouverte (sa propre file)", A2.pend]); } } catch (e) {}
     return L; }
@@ -2199,7 +2199,11 @@
     SLOT_C = r || L[0] || null; SLOT_T = now; return SLOT_C;
   }
   /* pastille d'état du partage entre tablettes (mode enseignant) : ✓ à jour · ⏳ envoi en attente · ⚠ problème · ○ non réglé */
-  function nPend() { var n = Object.keys(D.pend || {}).length + Object.keys(lld().pend || {}).length; STORES.forEach(function (st) { n += Object.keys(stLd(st.key).pend || {}).length; }); return n; }
+  /* 01/12/2026 (remarque de l'enseignant : 🔄 souvent orange « eps.tabs.v1 : 1 » qui freine la mise à jour) : le signe de vie de la tablette (eps.tabs.v1)
+     n'est pas une donnée de l'enseignant ; il se réécrit toutes les minutes et comptait lui-même dans « pend » qu'il envoie (sig → nouvelle écriture → en attente,
+     sans fin). Il ne compte plus dans les envois en attente ni dans le détail ⏳, et n'empêche plus la mise à jour. */
+  var PEND_HORS = { "eps.tabs.v1": 1 };
+  function nPend() { var n = Object.keys(D.pend || {}).length + Object.keys(lld().pend || {}).length; STORES.forEach(function (st) { if (!PEND_HORS[st.key]) n += Object.keys(stLd(st.key).pend || {}).length; }); return n; }
   var SYNC_ST = { st: "○", t: "", lvl: "off" };
   function syncBadge() {
     var b = document.getElementById("eps-sync"), sl = epsSlot();

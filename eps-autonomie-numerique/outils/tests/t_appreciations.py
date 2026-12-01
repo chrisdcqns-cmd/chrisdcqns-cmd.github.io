@@ -118,6 +118,8 @@ async def main():
         # classe au nom différent dans CO Course : retrouvée par ses élèves
         rel2 = await q.evaluate("""([cl,N])=>{window.noteRows=function(){return N.slice(0,4).map(function(n,i){return {prenom:n.split(' ')[0],nom:n.split(' ').slice(1).join(' '),classe:'GROUPE CO',note:10+i,d:[1,1,1,1]}})};C.ev={id:'e25',nom:'Autre',date:Date.now(),cls:[]};coRel();var s=EPSREF.all('sn').filter(function(x){return x.app==='co'&&x.ev==='e25'})[0];return s?s.cls:null}""", [CL, names])
         ok("CO Course : classe au nom différent retrouvée par ses élèves", rel2 == CL, rel2)
+        st = await q.evaluate("()=>{var d=document.createElement('div');d.id='coRelSt';document.body.appendChild(d);coRelSt();return d.textContent}")
+        ok("CO Course : état du relevé affiché (classe et nombre de notes)", "carnet" in st and "4 notes" in st, st)
         await q.goto(B + "referentiel/"); await q.wait_for_timeout(2400)
         await q.click("[data-t=cn]"); await q.wait_for_timeout(300); await q.locator("[data-c]", has_text="fictive").first.click(); await q.wait_for_timeout(900)
         ok("carnet : colonne « Course d'orientation »", "Course d'orientation" in await q.inner_text("table.cn"))
