@@ -247,12 +247,18 @@ window.EPS_GUIDES = {
     ["📋 Évaluation", "Grille CA3 proposée : difficulté et réalisation des figures, composition (AFL1), se préparer et répéter (AFL2), pareur et juge (AFL3). Onglet Grille modifiable, ✨ version élève."],
     ["Classes", "Les classes viennent du Google Sheet d'Acrosport et des listes communes ; en mode enseignant, les classes importées ailleurs y sont écrites automatiquement."]
   ] },
-  ori: { nom: "OrienRun", items: [
-    ["🧭 Espace enseignant", "OrienRun a maintenant les mêmes 7 onglets que les autres applis. Séquence : raccourcis 🛰 Leçon live (GPS), 🗺 Carte, 🚩 Balises, 〰 Parcours, 🆕 Nouvelle carte (même fond de carte, sans balise ni parcours ; l'ancienne carte est rangée dans la bibliothèque et le calage GPS est gardé), 📝 Fiches de leçon, 📡 Leçon en cours. Évaluation et Bilans : grille, auto-positionnement, PDF, Pronote, publication en ligne ; Bilans → 🏁 Résultats des courses. Classe : listes d'élèves. Bibliothèque et Réglages d'OrienRun dans les onglets communs. Les écrans (carte, GPS) n'ont pas changé."],
-    ["Espace enseignant", "Carte (création de cartes), Balises, Parcours, Bibliothèque, Leçon live (suivi GPS en direct, messages), Résultats, Réglages ; bouton 👁 Vue élève dans la barre."],
-    ["📋 Évaluation", "Grille CA2 proposée : lecture de carte et choix d'itinéraire, efficacité et performance (AFL1), analyser sa course (AFL2), sécurité et rôles (AFL3)."],
-    ["Côté élève", "La classe et la course viennent du QR code de départ ; le coureur suit son parcours, sa trace est envoyée en direct."],
-    ["Pose des balises", "Outil enseignant sur iPhone : poser les balises au GPS (photos, Google Maps) et tracer les chemins pour OrienRun."]
+  ori: { nom: "Course d'orientation", items: [
+    ["🧭 Une seule appli pour toi", "Course d'orientation réunit tout : les élèves n'ont que CO Course (téléphone), toi tu as un seul espace enseignant, celui-ci. Les écrans de CO Course (suivi, résultats, note, correction, paramètres, listes) s'ouvrent dans ses onglets, sans changer de page."],
+    ["📅 Séquence", "Fiches de leçon, 🗺 Carte, 🚩 Balises (codes, niveaux, QR), 〰 Parcours, 🆕 Nouvelle carte."],
+    ["📘 Leçon ou 📋 Évaluation", "Une leçon ordinaire travaille un thème : « 🏃 Leçon CO Course » (Séquence) → « 🆕 Nouvelle leçon » (thème, fiche de leçon reprise). Les élèves voient le thème et la consigne ; ensuite, 📊 Bilan de la leçon : résultat de la course, réussite, balises, retour sur la pratique, sans note ni AFL. Une évaluation travaille la mise en projet : 📋 Évaluer → « 🆕 Nouvelle évaluation », puis 🎓 Note (AFL, carnet de notes)."],
+    ["📡 Suivi", "Deux modes : carte à l'échelle (calée au GPS) → position GPS de chaque élève en direct, toutes les 15 s (réglable : Paramètres de CO Course → 📡 Suivi GPS en direct) ; carte pas à l'échelle → l'élève apparaît à côté de la dernière balise pointée. Heure de retour, 💬 Message, 📢 RETOUR en haut."],
+    ["📋 Évaluer", "Évaluation finale : 📋 Résultats · 🎓 Note · 🔤 Correction, ✅ Prêt ? et 📱 QR code d'accès ; « Préparer l'évaluation » envoie la carte et les balises à CO Course. Bilan et export : 🎓 Note (Pronote, appréciations, PDF, Excel)."],
+    ["★ Parcours et options", "Paramètres de CO Course : balises imposées (★) et 🔒 ordre imposé pour un parcours entièrement fixé ; ⭐ course en étoile (retour au départ après chaque balise, aller et retour chronométrés) ; 🧭 aide « je suis perdu » (carte calée : distance et direction de la balise, comptée dans le bilan) ; 📍 pose et contrôle des balises par les élèves (tableau dans 📡 Suivi) ; 📅 programmation d'une leçon ou d'une évaluation (démarrage automatique)."],
+    ["🧾 Bilan de course", "Chaque leçon et évaluation : bilan avec tracé de l'élève, trace GPS, balises, code tapé et vérification (bon code), temps entre balises, pénalités, ressenti — chaque partie en option (Paramètres → Pénalités et options, ou 📊 Bilan de la leçon)."],
+    ["📦 Archives", "C'est ton appli : les écrans montrent tes élèves. Ceux d'un collègue (évaluation faite à deux) sont rangés dans « 📦 Archives : autres enseignants », consultables pour les bilans ; les élèves n'ont plus à choisir leur enseignant."],
+    ["👥 Classe", "Tes listes communes, puis « 🔄 Reprendre mes classes » pour les proposer aux élèves dans CO Course, sans les ressaisir."],
+    ["👁 Vue élève", "CO Course en simulation (classe fictive, rien n'est envoyé)."],
+    ["Pose des balises", "Outil enseignant sur iPhone : poser les balises au GPS (photos, Google Maps) et tracer les chemins de la carte."]
   ] },
   bk: { nom: "Basket-ball", items: [
     ["🏀 3 c 3 / 4 c 4 dans la barre", "Le bouton « 3 c 3 | 4 c 4 » de la barre du haut choisit la forme de jeu du jour de la classe : règles, points, durée, terrain de la planche, systèmes de jeu et situations suivent. Dans Séquence : nombre de terrains, points bonus du jour, « Les équipes peuvent changer de forme », « Fiches d'observation simplifiées ». Le 📋 à côté ouvre la planche tactique."],

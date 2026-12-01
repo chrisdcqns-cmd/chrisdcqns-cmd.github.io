@@ -589,7 +589,7 @@
   function clsId(n) { var h = 5381, t = String(n).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " "); for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return "n" + (h >>> 0).toString(36); }
   function freeId(list, id) { return list.some(function (x) { return x.id === id; }) ? "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : id; }
   function full(e) { return (e.prenom + " " + e.nom).replace(/\s+/g, " ").trim(); }
-  var TARGETS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "OrienRun"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"]];
+  var TARGETS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "Course d'orientation"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"]];
   /* Danse (évaluation CA3) : localStorage « danse-eps-v1 » = {classes:[{id,nom,eleves:[{id,nom,prenom,groupeId,ev,comm,statut}],groupes}], classeId, …} (grille et réglages créés par l'application) */
   function toDan(cl, L) {
     var D = jget("danse-eps-v1", null); if (!D || typeof D !== "object") D = { classes: [] };
@@ -911,7 +911,7 @@
   async function editLists() {
     if (!(await askCode())) return;
     var o = overlay('<div id="epsl"></div>'), box = o.querySelector("#epsl"), M = await allLists(), cur = null;
-    var APPS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "OrienRun"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"], ["bk", "Basket-ball"], ["ct", "Cross-training"], ["step", "Step"]];
+    var APPS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "Course d'orientation"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"], ["bk", "Basket-ball"], ["ct", "Cross-training"], ["step", "Step"]];
     function itemOf(name) { var r = null; try { (window.EPSL ? EPSL.items() : []).forEach(function (it) { if (!r && (norm(it.nom) === norm(name) || (it.old && norm(it.old) === norm(name)))) r = it; }); } catch (e) {} return r; }
     function offOf(name) { var it = itemOf(name); return (it && it.off) || []; }
     function namesOf(x) { var names = []; Object.keys(x.apps).forEach(function (a) { x.apps[a].forEach(function (n) { if (!names.some(function (y) { return nkey(y) === nkey(n); })) names.push(n); }); }); return names; }
@@ -1229,7 +1229,7 @@
     /* cours ajoutés dans l'appli (edt/) : gardés quand l'emploi du temps est remis à jour depuis Planif EPS */
     getAdd: function () { return eget().add || []; },
     setAdd: function (L) { var E = eget(); E.add = L; E.u = Math.max(Date.now(), (+E.u || 0) + 1); E.pend = E.u; eset(E); setTimeout(sync, 300); } });
-  var APPS = [["acrosport", "Acrosport"], ["escalade", "Escalade"], ["orientation", "OrienRun"], ["relais", "Relais Vitesse"], ["volley", "Volley-ball"], ["badminton", "Badminton"], ["danse", "Danse"], ["co-eval", "CO Course"], ["crosstraining", "Cross-training"], ["basket", "Basket-ball"], ["step", "Step"]];
+  var APPS = [["acrosport", "Acrosport"], ["escalade", "Escalade"], ["orientation", "Course d'orientation"], ["relais", "Relais Vitesse"], ["volley", "Volley-ball"], ["badminton", "Badminton"], ["danse", "Danse"], ["co-eval", "CO Course"], ["crosstraining", "Cross-training"], ["basket", "Basket-ball"], ["step", "Step"]];
   function reglages(msg) {
     var r = rget();
     var chips = function (L, on, attr) { return L.map(function (x) { return '<button type="button" ' + attr + '="' + esc(x[0]) + '" class="' + (on(x[0]) ? "on" : "") + '">' + esc(x[1]) + "</button>"; }).join(""); };
@@ -2254,7 +2254,7 @@
   barReg(syncBadge); setInterval(function () { try { syncBadge(); } catch (e) {} }, 3000);
   /* 🔍 recherche rapide d'un élève (mode enseignant) : classes, activités de la classe, dispense du jour, évaluations et commentaires dans chaque appli */
   var ACTDIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
-  var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "OrienRun", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
+  var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
   /* 🎯 notes de l'enseignant d'un élève, toutes activités, pour le bulletin : relevés du référentiel (eps.ref.v1, « sn|<année>|<appli>|<classe> »,
      faits par chaque appli ouverte en mode enseignant : nt = note sur 20 de M.prop, barème et répartition CCF compris ; af = [[AFL, niveau 0 à 4]]).
      Période : relevé mis à jour après le début et commencé avant la fin. Le plus récent par activité. → [{app, nom, nt, rep}] */
@@ -2279,7 +2279,7 @@
       var V = jget(key, {}), I = (V && V.items) || {};
       Object.keys(I).forEach(function (id) { var r = I[id]; if (!r || id === "cfg" || nkey((r.p || "") + " " + (r.n || "")) !== k || (c && r.c && cmp(r.c) !== c)) return;
         var n = r.ev ? Object.keys(r.ev).filter(function (x) { return r.ev[x] && r.ev[x].d != null; }).length : 0;
-        out.push({ app: ACTN[m[1]] || ({ escalade: "Escalade", acrosport: "Acrosport", orientation: "OrienRun", ori: "OrienRun" }[m[1]]) || m[1], n: n, comm: r.comm || "", st: r.st || "", auto: !!(r.ap && r.ap.ev), apr: (r.ap && (r.ap.r || r.ap.reussi)) || "", apm: (r.ap && (r.ap.m || r.ap.ameliorer)) || "" }); }); }
+        out.push({ app: ACTN[m[1]] || ({ escalade: "Escalade", acrosport: "Acrosport", orientation: "Course d'orientation", ori: "Course d'orientation" }[m[1]]) || m[1], n: n, comm: r.comm || "", st: r.st || "", auto: !!(r.ap && r.ap.ev), apr: (r.ap && (r.ap.r || r.ap.reussi)) || "", apm: (r.ap && (r.ap.m || r.ap.ameliorer)) || "" }); }); }
     /* applis à évaluation propre : Volley, Badminton, Danse (e.ev, commentaire, auto-positionnement), Relais (évaluations de course) */
     [["eps_volley_eval_v1", "Volley-ball"], ["eps_badminton_v1", "Badminton"], ["danse-eps-v1", "Danse"], ["relais-vitesse-data-v3", "Relais Vitesse"]].forEach(function (A) {
       var d = jget(A[0], null); ((d && d.classes) || []).forEach(function (cl) { if (c && cmp(cl.nom || cl.name) !== c) return;
@@ -2332,7 +2332,7 @@
      quelques observations ; évaluations et auto-positionnements fictifs semés par eps-eval.js (Escalade, Acrosport, OrienRun).
      « Retirer » efface tout ce qui concerne la classe, partout (même ce que tu y as saisi). */
   var DEMO = "DÉMO (fictive)", DEMO_EL = ["Léa Démo", "Hugo Démo", "Inès Démo", "Tom Démo", "Sarah Démo", "Noah Démo", "Jade Démo", "Yanis Démo"];
-  var DEMO_APPS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "OrienRun", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
+  var DEMO_APPS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
   function demoOn() { return !!jget("eps.demo.v1", null); }
   function stPutRaw(k, it) { var V = stLd(k), o = V.items[it.id]; it.u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[it.id] = it; V.pend[it.id] = it.u; try { localStorage.setItem(k, JSON.stringify(V)); } catch (e) {} }
   function demoLesson(a, nom, at) {
@@ -3168,7 +3168,7 @@
      élèves évalués, auto-positionnements reçus, leçons évaluées, réussite des situations notées par les élèves, observations dictées.
      Tout est lu sur la tablette (données déjà synchronisées) : rien n'est envoyé. Toucher une activité ouvre l'appli. */
   var OV_DIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
-  var OV_NOM = { esc: "Escalade", rel: "Relais Vitesse", ori: "OrienRun", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
+  var OV_NOM = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
   function ovItems(k) { var V = jget(k, null); return V && V.items ? Object.keys(V.items).map(function (i) { return V.items[i]; }).filter(function (o) { return o && !o.del; }) : []; }
   function overview() {
     var CL = []; try { CL = (window.EPSL ? EPSL.items() : []).slice().sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom), "fr", { numeric: true }); }); } catch (e) {}
@@ -3221,7 +3221,7 @@
   }
   setInterval(function () { try { beat(); } catch (e) {} }, 60000); setTimeout(function () { try { beat(); } catch (e) {} }, 8000);
   document.addEventListener("visibilitychange", function () { try { beat(); } catch (e) {} });
-  var NAPP = { accueil: "Accueil", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", relais: "Relais", escalade: "Escalade", acrosport: "Acrosport", orientation: "OrienRun", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
+  var NAPP = { accueil: "Accueil", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", relais: "Relais", escalade: "Escalade", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
   function ago(t) { var s = Math.round((Date.now() - t) / 1000); return s < 60 ? "à l'instant" : s < 3600 ? "il y a " + Math.round(s / 60) + " min" : s < 86400 ? "il y a " + Math.round(s / 3600) + " h" : new Date(t).toLocaleDateString("fr-FR"); }
   /* ⏳ tablettes qui avaient des données pas encore envoyées à leur dernier signe de vie, et silencieuses depuis plus de 10 min */
   function tabsWaiting() { var me = devInfo().id, V = stLd(KTB); return Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.id !== me && x.pend > 0 && x.at && Date.now() - x.at > 10 * 60000 && Date.now() - x.at < 7 * 864e5; }).sort(function (a, b) { return b.at - a.at; }); }

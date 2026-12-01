@@ -166,6 +166,7 @@ html:has(.dr),body:has(.dr){overscroll-behavior:none;touch-action:none}
 .evgt tr.grp td{background:var(--nv);color:#fff;border-radius:10px;padding:6px 10px;font-weight:800}.evgt tr.grp small{font-weight:400;opacity:.8}.evgt tr.tot td{background:#fff;border-radius:12px;padding:10px;font-size:.95rem}
 @media (max-width:700px){.evk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ndeg{display:grid;gap:2px;white-space:nowrap}.ndeg label{display:flex;align-items:center;gap:4px}.ndeg select{padding:2px 4px;border:1px solid var(--li);border-radius:6px;font:inherit}.ndeg .man select{border:2px solid #E8701A;background:#FFF4E8}
+html.embed body>header{display:none!important}html.embed .pub{top:0}html.embed #app>.tabs2:first-child{display:none!important}html.embed #app{padding-top:6px}
 </style>
 </head>
 <body>
@@ -310,6 +311,10 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Vue élève de l'enseignant (?sim=1) : simulation sur sa tablette, données à part, rien n'est envoyé
 const SIM = /[?&]sim=1\b/.test(location.search), LSP = SIM ? "coesim." : "coe.";
+/* 🧭 regroupement (01/12/2026) : l'espace enseignant de CO Course est montré DANS l'appli Course d'orientation (orientation/, cadre ?console=<onglet>&embed=1) :
+   ni bandeau ni barre d'onglets ici, l'onglet est choisi par la page parente (postMessage {coeTab}) ; les élèves n'ont que CO Course. */
+const EMBED = /[?&]embed=1\b/.test(location.search) && window.top !== window; let PENDB = null;
+if (EMBED) document.documentElement.classList.add("embed");
 const LS = { get(k, d) { try { const v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(LSP + k, JSON.stringify(v)); } catch (e) {} if (/^notes:/.test(k)) coRelSoon(); }, del(k) { try { localStorage.removeItem(LSP + k); } catch (e) {} } };
 const clone = o => JSON.parse(JSON.stringify(o));
 const pad = n => String(n).padStart(2, "0");
@@ -715,12 +720,12 @@ const teamNames = (r, sep = ", ") => teamOf(r).map(studentName).join(sep);
 const teamFirst = (r, sep = ", ") => teamOf(r).map(x => x.prenom).join(sep);
 const strip = m => { const { binome, groupe, gu, ...x } = m || {}; return x; };
 const teamWord = (me = ME) => mates(me).length > 1 ? "groupe" : "binôme";
-function packLive(r) { if (!r) return 0; const x = packRun(r); x.tr = fitTrace(x.tr, 12000); x.pt = r.prepT; x.ix = r.idx || 0; x.pi = r.pilot || ""; x.ow = r.owner || ""; x.u = r.u || 0; x.se = r.sel || {}; x.au = r.auto || {}; return x; }
-function unpackLive(x, k) { if (!x) return null; const r = unpackRun(x); r.k = k; r.prepT = x.pt || r.debut || now(); r.idx = x.ix || 0; r.pilot = x.pi || ""; r.owner = x.ow || ""; r.u = x.u || 0; r.sel = x.se || {}; r.auto = x.au || {}; r._sig = runSig(r); return r; }
+function packLive(r) { if (!r) return 0; const x = packRun(r); x.tr = fitTrace(x.tr, 12000); x.pt = r.prepT; x.ix = r.idx || 0; x.pi = r.pilot || ""; x.ow = r.owner || ""; x.u = r.u || 0; x.se = r.sel || {}; x.au = r.auto || {}; if (r.gl) x.gl = r.gl; if (r.gt && r.gt.length) x.gt = r.gt.slice(-240); return x; }
+function unpackLive(x, k) { if (!x) return null; const r = unpackRun(x); r.k = k; r.prepT = x.pt || r.debut || now(); r.idx = x.ix || 0; r.pilot = x.pi || ""; r.owner = x.ow || ""; r.u = x.u || 0; r.sel = x.se || {}; r.auto = x.au || {}; r.gt = x.gt || null; r.gl = x.gl || null; r._sig = runSig(r); return r; }
 function pushState(soon) { if (!ME || SW) return; stateDirty = true; clearTimeout(pushT); pushT = setTimeout(sendState, soon ? 50 : 1200); }
 async function sendState() {
   if (!ME || SW) return;
-  try { const d = { me: ME, runs: RUNS.map(packLive), pos: LS.get("pos", null), v: 2 }; if (JSON.stringify(d).length > 44000) d.runs.forEach(x => { if (x) x.tr = []; });
+  try { const d = { me: ME, runs: RUNS.map(packLive), pos: LS.get("pos", null), v: 2, ...(C.pose && LS.get("pose:" + (C.ev ? C.ev.id : ""), null) ? { po: LS.get("pose:" + (C.ev ? C.ev.id : ""), null) } : {}) }; if (JSON.stringify(d).length > 44000) d.runs.forEach(x => { if (x) x.tr = []; });
     await api("coeState", { eleve: ME.id, data: d }, 15000); stateDirty = false; NET = true; }
   catch (e) { if (/Action inconnue/.test(e.message)) stateDirty = false; else NET = false; }
   setNet();
@@ -769,6 +774,45 @@ async function restore() {
   try { const j = await api("coeGet", { vc: VC, vm: VM, ids: idsToWatch() }, 8000); NET = true; const had = RUNS.some(Boolean);
     if (handleStates(j.states) === true && !had) flash("✓ Ta progression a été retrouvée"); } catch (e) {}
 }
+/* 📡 Suivi GPS en direct quand la carte est à l'échelle (01/12/2026, demande de l'enseignant : deux modes) : OrienRun envoie avec la carte ses points
+   de calage (C.geo = [{x, y (0 à 1 sur la carte), la, lo}], au moins 3) ; le téléphone de l'élève en course envoie alors sa position toutes les C.gpsS
+   secondes (r.gl = [la, lo, précision, t], dans l'état en direct) et l'enseignant le voit à sa vraie place sur la carte. Sans calage (carte pas à
+   l'échelle) : comme avant, l'élève est montré à côté de la dernière balise pointée. */
+/* 👤 « moi » et 📦 archives (01/12/2026, demande de l'enseignant : « c'est une application pour moi et ma classe ») : les écrans montrent
+   SES élèves ; ceux d'un autre enseignant (évaluation faite à deux) sont rangés dans « 📦 Archives : autres enseignants », consultables pour les bilans. */
+const moi = () => { const L = C.profs.filter(Boolean); return C.moi && L.includes(C.moi) ? C.moi : L[0] || ""; };
+const PF = () => LS.get("pf", "") === "~arch" ? "~arch" : moi();
+const pfOk = (p, f) => !f ? true : f === "~arch" ? !!p && p !== moi() : p === f;
+function pfBar(f, cnt) { const m = moi(), na = allStudents().filter(x => pfOk(x.me.prof, "~arch")).length; if (!na) return "";
+  const c = ff => cnt ? " (" + cnt(ff) + ")" : "";
+  return `<button class="btn sm ${f !== "~arch" ? "vi" : "gh"}" data-pf="${esc(m)}">👤 Mes élèves${c(m)}</button><button class="btn sm ${f === "~arch" ? "vi" : "gh"}" data-pf="~arch" title="Élèves des autres enseignants (évaluation faite à plusieurs) : gardés pour les bilans">📦 Archives : autres enseignants${c("~arch")}</button>`; }
+const geoOn = () => Array.isArray(C.geo) && C.geo.filter(g => g && isFinite(g.x) && isFinite(g.la)).length >= 3 && C.gpsLive !== 0;
+let GEOM = null;
+function geoXY(la, lo) { if (!geoOn()) return null; const P = C.geo.filter(g => g && isFinite(g.x) && isFinite(g.la)), key = JSON.stringify(P);
+  if (!GEOM || GEOM.k !== key) { /* moindres carrés : x = a·lo + b·la + c, y = d·lo + e·la + f */
+    const solve = v => { const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], T = [0, 0, 0]; P.forEach((g, i) => { const r = [g.lo, g.la, 1]; for (let a = 0; a < 3; a++) { T[a] += r[a] * v[i]; for (let b = 0; b < 3; b++) S[a][b] += r[a] * r[b]; } });
+      const M = S.map((r, i) => [...r, T[i]]); for (let c = 0; c < 3; c++) { let m = c; for (let r = c + 1; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[m][c])) m = r; [M[c], M[m]] = [M[m], M[c]]; if (Math.abs(M[c][c]) < 1e-14) return null;
+        for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } } return [0, 1, 2].map(i => M[i][3] / M[i][i]); };
+    GEOM = { k: key, X: solve(P.map(g => g.x)), Y: solve(P.map(g => g.y)) }; }
+  if (!GEOM.X || !GEOM.Y) return null; const x = GEOM.X[0] * lo + GEOM.X[1] * la + GEOM.X[2], y = GEOM.Y[0] * lo + GEOM.Y[1] * la + GEOM.Y[2];
+  return x > -.2 && x < 1.2 && y > -.2 && y < 1.2 ? { x, y } : null; }
+/* point de la carte (x, y de 0 à 1) → latitude / longitude (inverse de geoXY) */
+function xyGeo(x, y) { if (!geoOn()) return null; geoXY(C.geo[0].la, C.geo[0].lo); const X = GEOM && GEOM.X, Y = GEOM && GEOM.Y; if (!X || !Y) return null;
+  const a = X[0], b = X[1], c = Y[0], d = Y[1], det = a * d - b * c; if (Math.abs(det) < 1e-18) return null; const u = x - X[2], v = y - Y[2]; return { lo: (d * u - b * v) / det, la: (a * v - c * u) / det }; }
+/* 🧭 Aide « je suis perdu » (option C.aide, carte à l'échelle) : distance et direction de la balise suivante ; chaque aide est comptée (r.aide) */
+function aideDialog(r, n) { const b = balise(n), g = b && b.x != null ? xyGeo(b.x, b.y) : null; if (!g) return flash("Aide indisponible : balise sans position sur une carte calée");
+  if (!navigator.geolocation) return flash("GPS indisponible sur ce téléphone"); flash("🧭 Recherche de ta position…");
+  navigator.geolocation.getCurrentPosition(p => { const R = 6371000, t = Math.PI / 180, la1 = p.coords.latitude * t, la2 = g.la * t, dla = la2 - la1, dlo = (g.lo - p.coords.longitude) * t;
+    const dist = 2 * R * Math.asin(Math.sqrt(Math.sin(dla / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dlo / 2) ** 2)), brg = (Math.atan2(Math.sin(dlo) * Math.cos(la2), Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dlo)) / t + 360) % 360;
+    const dir = ["le nord", "le nord-est", "l'est", "le sud-est", "le sud", "le sud-ouest", "l'ouest", "le nord-ouest"][Math.round(brg / 45) % 8];
+    r.aide = (r.aide || 0) + 1; journal(r, { e: "aide", n }); saveRuns(); pushState(true);
+    const m = modal(`<div style="text-align:center"><div style="font-size:3rem;transform:rotate(${Math.round(brg)}deg)">⬆</div><h2 style="margin:4px 0">Balise ${n}</h2><p style="font-size:1.2rem">à environ <b>${dist < 1000 ? Math.round(dist / 10) * 10 + " m" : (dist / 1000).toFixed(1).replace(".", ",") + " km"}</b>, vers <b>${dir}</b></p><p class="small muted">Oriente ta carte avec ta boussole (la flèche montre la direction si le haut du téléphone est tourné vers le nord). Précision du GPS : ${Math.round(p.coords.accuracy)} m. Aide n° ${r.aide}, notée dans ton bilan.</p><button class="btn big or" id="aiX">✓ Compris</button></div>`); $("#aiX", m).onclick = m.close; },
+    () => flash("Position introuvable : réessaie à découvert"), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }); }
+let GPS_LAST = 0;
+function gpsTick() { if (!ME || SIM || !geoOn() || !navigator.geolocation) return; const r = (RUNS || []).find(x => x && x.debut && !x.fin); if (!r) return;
+  const every = Math.max(5, +C.gpsS || 15) * 1000; if (now() - GPS_LAST < every - 500) return; GPS_LAST = now();
+  try { navigator.geolocation.getCurrentPosition(p => { if (r.fin) return; r.gl = [+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6), Math.round(p.coords.accuracy), now()]; if (p.coords.accuracy <= 60) r.gt = (r.gt || []).concat([[r.gl[0], r.gl[1], r.gl[3]]]).slice(-240); /* trace point par point (1 h à 15 s) */ saveRuns(); pushState(true); }, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }); } catch (e) {} }
+setInterval(gpsTick, 5000);
 // position GPS au moment où l'élève valide une balise (suivi par l'enseignant)
 function locate(info, s) {
   try { navigator.geolocation && navigator.geolocation.getCurrentPosition(p => {
@@ -814,6 +858,7 @@ function vHome() {
   $("#app").innerHTML = `<button class="btn big or" id="hNext" style="width:100%;margin-bottom:10px;font-size:1.15rem;padding:16px">${nx.label}</button>${lecOn() ? `<details class="card" style="border:2px solid var(--vi)" ${LS.get("lecOpen", true) ? "open" : ""} id="hLec"><summary style="cursor:pointer;font-weight:800">📘 Leçon du jour${C.lecon.titre ? " · " + esc(C.lecon.titre) : ""}</summary>${lecHTML()}</details>` : ""}<div style="text-align:right;margin:-4px 0 6px"><button class="btn sm gh" id="hSun">☀️ Plein soleil${LS.get("sun", false) ? " ✓" : ""}</button></div>
    <div class="card"><div class="row"><div class="grow"><div class="muted small">Élève</div><b style="font-size:1.15rem">${esc(studentName(ME))}</b><div class="small muted">${ME.classe ? esc(ME.classe) + " · " : ""}${esc(ME.prof)}</div><div class="small" style="margin-top:4px">👥 ${mates().length > 1 ? "Groupe" : "Binôme"} : <b>${mates().length ? esc(mates().map(studentName).join(", ")) : "pas encore choisi"}</b> <button class="btn sm gh" id="eBin" style="min-height:28px;padding:2px 8px">${mates().length ? "Modifier" : "Choisir"}</button></div></div><button class="btn sm gh" id="eId">↺ Changer de coureur</button></div></div>
    ${C.demo ? '<p class="chip or" style="margin:0 4px 8px">Mode démonstration : l\'enseignant n\'a pas encore publié ses paramètres.</p>' : ""}
+   ${C.pose ? `<button class="btn big vi" id="hPose" style="width:100%;margin-top:6px">📍 Pose et contrôle des balises</button>` : ""}
    <h2 style="margin:16px 4px 4px">Choisis ton parcours</h2><p class="small muted" style="margin:0 4px 10px">Tu peux les faire dans l'ordre que tu veux. Ta progression est sauvegardée en ligne : en choisissant ton nom sur un autre téléphone, tu la retrouves.</p>
    ${RUNS.map((r, k) => r && r.debut && !r.fin ? `<div class="card" style="border:3px solid var(--ko);text-align:center"><b>🏃 ${esc(P(k).nom)} en cours</b> · chrono <b>${fmt(now() - r.debut)}</b><div class="row" style="margin-top:8px"><button class="btn or grow" data-go="${k}">▶ Reprendre la course</button><button class="btn ko grow" data-arr="${k}">🏁 Je suis arrivé(e)</button></div></div>` : "").join("")}
    ${C.parcours.map((p, k) => { const r = RUNS[k], done = r?.fin, next = !done; return `<button class="pc ${done ? "done" : next ? "cur" : ""}" data-p="${k}" ${!done && !next ? "disabled style='opacity:.55'" : ""}><div class="n">${done ? "✓" : k + 1}</div><div class="grow"><b>${esc(p.nom)} · ${p.type === "duo" ? "👥 collectif" : "👤 individuel"}</b><span class="small muted">${p.libre ? "Nombre de balises au choix" : p.nb + " balises à choisir"}${C.niv && p.pts ? ` · 🎯 <b>${p.pts} points</b> à viser` : ""}${p.oblig ? `, dont la n° <span style="color:var(--vi);font-weight:900">${p.oblig}</span> obligatoire` : ""}${startOf(k) ? ` · 🚩 départ par la <span style="color:var(--vi);font-weight:900">${startOf(k)}</span>` : ""} · préparation ${fmtMin(p.prep * 60)}${p.max ? ` · ${p.max} min maximum` : ""}</span>${done ? `<div style="margin-top:4px"><span class="chip ok">Temps : ${fmt(r.fin - r.debut)}</span></div>` : ""}</div>${r && !done && r.owner && r.owner !== ME.id && !r.debut ? `<div style="margin-top:4px"><span class="chip vi">préparé avec ${esc(r.duo ? r.duo.prenom : "ton binôme")} : touche pour voir</span></div>` : ""}<span style="font-size:1.4rem">${done ? "📄" : next ? "▶" : "🔒"}</span></button>`; }).join("")}
@@ -829,7 +874,7 @@ function vHome() {
   $("#eId").onclick = async () => { if (RUNS.some(Boolean) && !(await ask("Changer de coureur ?", "Les parcours enregistrés sur ce téléphone seront effacés de l'écran (ceux déjà envoyés restent chez l'enseignant).", "Changer", "ko"))) return; ME = null; PARTNERS = {}; RUNS = emptyRuns(); idbSet("bak", null); LS.del("me"); LS.del("pos"); LS.set("runs", RUNS); go("ident"); };
   $("#eBin").onclick = () => go("binome");
   $$("[data-p]").forEach(b => b.onclick = () => { const k = +b.dataset.p; if (RUNS[k]?.fin) return go("bilan", k); startPrep(k); });
-  $("#hNext").onclick = nx.go; $("#hLec") && ($("#hLec").ontoggle = () => LS.set("lecOpen", $("#hLec").open));
+  $("#hPose") && ($("#hPose").onclick = poseView); $("#hNext").onclick = nx.go; $("#hLec") && ($("#hLec").ontoggle = () => LS.set("lecOpen", $("#hLec").open));
   $("#hSun") && ($("#hSun").onclick = () => { const v = !LS.get("sun", false); LS.set("sun", v); document.body.classList.toggle("sun", v); go("home"); });
   $$("[data-go]").forEach(b => b.onclick = () => startPrep(+b.dataset.go));
   $$("[data-arr]").forEach(b => b.onclick = async () => { const k = +b.dataset.arr, r = RUNS[k]; if (!r || r.fin) return; if (!(await ask("🏁 Tu es arrivé(e) ?", "Le chronomètre s'arrête maintenant.", "Oui, j'arrive", "gr"))) return; r.fin = now(); journal(r, { e: "retour", temps: fmt(r.fin - r.debut) }); saveRuns(); pushState(true); queueResult(k); go("end", k); });
@@ -850,9 +895,10 @@ function picker(box, opt, onPick) {
   const draw = () => {
     const L = opt.hl ? withHL(C.listes || {}) : C.listes || {}, isHL = (p, c) => opt.hl && (L[p]?.[c] || []).some(x => x[2] === "hl");
     if (st.prof && !C.profs.includes(st.prof)) st.prof = null;
+    const P1 = C.profs.filter(Boolean); if (!st.prof && P1.length === 1) st.prof = P1[0]; /* un seul enseignant : pas de question « Qui est ton enseignant ? » */
     const cls = st.prof ? Object.keys(L[st.prof] || {}).filter(c => pickHas(st.prof, c) || isHL(st.prof, c)).sort(byFr) : [];
     if (st.classe && !cls.includes(st.classe)) st.classe = null;
-    const crumb = `<div class="crumb">${st.prof ? `<button data-cb="prof">👤 ${esc(st.prof)} ✕</button>` : ""}${st.classe ? `<button data-cb="classe">🏫 ${esc(st.classe)} ✕</button>` : ""}</div>`;
+    const crumb = `<div class="crumb">${st.prof && P1.length > 1 ? `<button data-cb="prof">👤 ${esc(st.prof)} ✕</button>` : ""}${st.classe ? `<button data-cb="classe">🏫 ${esc(st.classe)} ✕</button>` : ""}</div>`;
     if (!st.prof) box.innerHTML = `<h3 style="margin:4px 0 8px">${opt.q1 || "Qui est ton enseignant ?"}</h3>${!TPW && slotsNow().length ? `<p class="small" style="margin:0 0 8px;color:var(--vi);font-weight:700">📅 Créneau ${slotsNow().map(sl => sl.h1 + "–" + sl.h2).join(", ")} : ${esc(slotCls().map(x => x.split("|")[1]).join(", "))}</p>` : ""}<div class="pick big">${C.profs.filter(Boolean).filter(p => (C.ev && (C.ev.cls || []).length && !TPW) ? C.ev.cls.some(x => x.startsWith(p + "|")) && (!slotCls() || slotCls().some(x => x.startsWith(p + "|"))) : !Object.keys((C.listes || {})[p] || {}).length ? !slotCls() || TPW : Object.keys(C.listes[p]).some(c => pickHas(p, c))).map(p => `<button data-pf="${esc(p)}">${esc(p)}</button>`).join("")}</div>`;
     else if (st.manual || !cls.length) box.innerHTML = crumb + `<h3 style="margin:4px 0 8px">${cls.length ? "Écris le prénom et le nom" : "Pas encore de liste pour cet enseignant : écris le prénom et le nom"}</h3><label class="l">Prénom</label><input class="inp" id="kP"><label class="l">Nom</label><input class="inp" id="kN"><label class="l">Classe</label><input class="inp" id="kC" value="${esc(st.classe || "")}"><button class="btn big or" id="kGo" style="margin-top:12px">Valider</button>${cls.length ? '<button class="btn gh" id="kBack" style="width:100%;margin-top:8px">← Retour</button>' : ""}`;
     else if (!st.classe) box.innerHTML = crumb + `<h3 style="margin:4px 0 8px">Quelle classe ?</h3><div class="pick big">${cls.map(c => `<button data-cl="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
@@ -966,7 +1012,7 @@ function deleteRun(x, k, after) {
   });
 }
 function msgDialog(target) {
-  const profs = C.profs.filter(Boolean), me = LS.get("pf", "") || profs[0] || "";
+  const profs = C.profs.filter(Boolean), me = moi();
   const all = allStudents().filter(x => !x.abs).sort((a, b) => byFr(a.me.prof, b.me.prof) || byFr(a.me.classe || "", b.me.classe || "") || byFr(a.me.nom, b.me.nom));
   const m = modal(`<h2 style="margin:0 0 6px">💬 Envoyer un message</h2>
    <label class="l">De</label><select class="inp" id="mgDe">${profs.map(p => `<option ${p === me ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
@@ -1143,10 +1189,14 @@ function startOf(k, me = ME) {
   const d = C.deps || {}, g = d[groupKey([me.id, ...mates(me).map(m => m.id)])] || d[groupKey([me.id, me.binome && me.binome.id])] || d[groupKey([me.id])];
   return g && g[k] ? +g[k] : null;
 }
+/* ★ balises imposées (01/12/2026, demande de l'enseignant) : la balise obligatoire + p.imp (autres balises imposées) ; p.ordre = parcours
+   entièrement imposé (les balises imposées, dans cet ordre : l'élève ne choisit ni ne range rien, il estime son temps et part) */
+const impOf = k => { const p = P(k) || {}; return [...new Set([p.oblig, ...(p.imp || [])].map(Number).filter(n => n && balise(n)))]; };
+const nbOf = k => { const p = P(k) || {}; return p.ordre && impOf(k).length ? impOf(k).length : p.nb; };
 // balises interdites dans le parcours k : { numéro: raison }
 function forbidden(k) {
   const o = {}, r = RUNS[k], ob = P(k).oblig;
-  C.parcours.forEach((pj, j) => { if (j !== k && pj.oblig && +pj.oblig !== +ob && !o[pj.oblig]) o[pj.oblig] = "obligatoire de " + pj.nom; });
+  const mine = impOf(k); C.parcours.forEach((pj, j) => { if (j !== k) impOf(j).forEach(n => { if (!mine.includes(n) && !o[n]) o[n] = "obligatoire de " + pj.nom; }); });
   if (!isDuoK(k)) Object.values(PARTNERS).forEach(P0 => { const pr = P0.runs[k]; if (!pr || !pr.plan || (isDeleted(pr) && canRedo(pr))) return; const name = (P0.me && P0.me.prenom) || "ton binôme";
     pr.plan.forEach(n => { if (+n === +ob || o[n]) return; const mine = r && r.sel && r.sel[n], his = pr.sel && pr.sel[n]; if (pr.debut || !(r && r.plan.includes(+n)) || !mine || !his || his <= mine) o[n] = "choisie par " + name; }); });
   if (!C.reuse) RUNS.forEach((x, j) => { if (j !== k && x) x.plan.forEach(n => { if (!o[n] && +n !== +ob) o[n] = "déjà dans " + P(j).nom; }); });
@@ -1162,15 +1212,17 @@ function vPrep(k) {
   const p = P(k), r = RUNS[k], other = usedElsewhere(k), fb = forbidden(k), used = Object.keys(fb).map(Number);
   r.sel = r.sel || {};
   const al = allowedOf(r), crt = carteOf(r);
-  if (p.oblig && !r.plan.includes(+p.oblig) && (!al || al.has(+p.oblig))) r.plan.unshift(+p.oblig);
-  const dep = startOf(k); if (dep && balise(dep)) { r.plan = [dep, ...r.plan.filter(n => +n !== dep)]; r.sel[dep] = r.sel[dep] || 1; }
+  const IMP = impOf(k).filter(n => !al || al.has(n)), ORD = !!p.ordre && IMP.length > 0, NB = ORD ? IMP.length : p.nb;
+  if (ORD) r.plan = IMP.slice(); else IMP.slice().reverse().forEach(n => { if (!r.plan.includes(n)) r.plan.unshift(n); });
+  const dep = ORD ? null : startOf(k); if (dep && balise(dep)) { r.plan = [dep, ...r.plan.filter(n => +n !== dep)]; r.sel[dep] = r.sel[dep] || 1; }
   const conflicts = () => r.plan.filter(n => fb[n]);
   $("#app").innerHTML = `<div class="prep" id="pBar"><div><div class="small" style="opacity:.8">Préparation · ${esc(p.nom)}</div><div class="timer" id="pT">–</div></div><div style="text-align:right" class="small"><b id="pCnt"></b><br><span style="opacity:.8">balises choisies</span>${C.niv ? '<br><span id="pPts"></span>' : ""}</div></div>
    ${lecOn() ? '<button class="btn sm vi" id="pLec" style="margin-bottom:8px">📘 La leçon du jour (but, consigne)</button>' : ""}
    ${crt ? `<div class="card small row" style="border:2px solid var(--vi)"><span class="grow">🗺 Ta carte : <b>${esc(crt.nom)}</b> (${crt.bal.length} balises)</span>${cartesOf(k).length > 1 && !r.debut ? '<button class="btn sm gh" id="pCarte">🔄 Changer de carte</button>' : ""}</div>` : ""}
    ${r.duo ? `<div class="card small">👥 Équipe : <b>${esc(studentName(ME))}</b> et <b>${esc(teamNames(r, " et "))}</b><br><span class="muted">Ce parcours est partagé : ce que vous choisissez apparaît aussi sur le téléphone de ${esc(teamFirst(r, " et "))} (en moins de 10 s). Préparez-le ensemble sur un seul téléphone ; pendant la course, les autres téléphones suivent la progression en direct.</span></div>` : ""}
-   ${hasPos() ? `<div class="card" style="padding:10px"><h2 style="margin:4px 4px 4px">1. Choisis ${p.libre ? "tes" : p.nb} balises sur la carte</h2><p class="muted small" style="margin:0 4px 8px">Touche un rond violet pour ajouter ou retirer la balise. Zoome à deux doigts.</p><div class="mapv" id="pMap" style="height:44vh"></div></div>` : ""}
-   <div class="card"><h2>${hasPos() ? "… ou dans la liste" : `1. Choisis ${p.libre ? "tes" : p.nb} balises`}</h2><p class="muted small" style="margin-top:0">Touche une balise pour l'ajouter ou la retirer.${dep ? ` 🚩 Tu commences obligatoirement par la balise <b style="color:var(--vi)">${dep}</b>.` : ""}${p.oblig ? ` La balise <b style="color:var(--vi)">${p.oblig}</b> ★ est obligatoire.` : ""}${used.length ? " Les balises en pointillé sont interdites (obligatoire d'un autre parcours" + (!isDuoK(k) && mates().length ? `, ou déjà choisie par ton ${teamWord()}` : "") + ")." : ""}${Object.keys(other).length && C.reuse ? ` Une étiquette <span class="chip" style="background:#1d4ed8;color:#fff">P1</span> signale une balise de ton autre parcours.` : ""}</p><div class="bgrid" id="pGrid"></div></div>
+   ${ORD ? `<div class="card" style="border:2px solid var(--vi)"><h2 style="margin-top:0">🔒 Parcours imposé</h2><p style="margin:0">Balises dans cet ordre : <b>${IMP.join(" → ")}</b></p><p class="small muted" style="margin:6px 0 0">Ton enseignant a choisi les balises et l'ordre : repère-les sur la carte, trace ton itinéraire si tu veux, estime ton temps, puis pars.</p></div>` : ""}
+   ${hasPos() ? `<div class="card" style="padding:10px"><h2 style="margin:4px 4px 4px">${ORD ? "Tes balises sur la carte" : `1. Choisis ${p.libre ? "tes" : p.nb} balises sur la carte`}</h2><p class="muted small" style="margin:0 4px 8px">Touche un rond violet pour ajouter ou retirer la balise. Zoome à deux doigts.</p><div class="mapv" id="pMap" style="height:44vh"></div></div>` : ""}
+   <div class="card"><h2>${hasPos() ? "… ou dans la liste" : `1. Choisis ${p.libre ? "tes" : p.nb} balises`}</h2><p class="muted small" style="margin-top:0">Touche une balise pour l'ajouter ou la retirer.${dep ? ` 🚩 Tu commences obligatoirement par la balise <b style="color:var(--vi)">${dep}</b>.` : ""}${IMP.length && !ORD ? ` ${IMP.length > 1 ? "Les balises" : "La balise"} <b style="color:var(--vi)">${IMP.join(", ")}</b> ★ ${IMP.length > 1 ? "sont imposées" : "est obligatoire"}.` : ""}${used.length ? " Les balises en pointillé sont interdites (obligatoire d'un autre parcours" + (!isDuoK(k) && mates().length ? `, ou déjà choisie par ton ${teamWord()}` : "") + ")." : ""}${Object.keys(other).length && C.reuse ? ` Une étiquette <span class="chip" style="background:#1d4ed8;color:#fff">P1</span> signale une balise de ton autre parcours.` : ""}</p><div class="bgrid" id="pGrid"></div></div>
    <div class="card"><h2>2. Range-les dans ton ordre de passage</h2><p class="muted small" style="margin-top:0">Fais glisser avec le doigt sur ≡ pour changer l'ordre.</p>
     <ul class="sl"><li class="st"><span class="o"></span><span class="bn" style="border-radius:8px">▲</span><b>Départ</b></li></ul><ul class="sl" id="pList"></ul><ul class="sl"><li class="fi"><span class="o"></span><span class="bn">◎</span><b>Retour à l'arrivée</b></li></ul></div>
    <div class="card" style="padding:10px"><h2 style="margin:4px 4px 8px">3. Trace ton itinéraire <span class="chip">facultatif</span></h2>${hasPos() ? '<p class="muted small" style="margin:0 4px 8px" id="pMiss"></p>' : '<div class="mapv" id="pMap" style="height:38vh"></div>'}<button class="btn big or" id="pDraw" style="margin-top:10px">✏️ ${r.trace?.length ? "Modifier mon tracé" : "Tracer sur la carte"}</button></div>
@@ -1184,25 +1236,25 @@ function vPrep(k) {
   const miss = () => { const e = $("#pMiss"); if (!e) return; const M = traceMissing(r); e.innerHTML = !r.trace?.length ? "Facultatif : tu peux tracer ton itinéraire si tu le souhaites." : M.length ? `⚠ Ton tracé ne passe pas par la ou les balises <b>${M.join(", ")}</b>.` : r.plan.length ? "✓ Ton tracé passe par toutes tes balises." : ""; };
   $("#pDraw").onclick = () => drawEditor(r, () => { mv.redraw(); miss(); $("#pDraw").textContent = "✏️ " + (r.trace.length ? "Modifier mon tracé" : "Tracer sur la carte"); });
   const grid = $("#pGrid"), list = $("#pList");
-  if (r.prevu == null) r.prevu = Math.max(5, p.nb * 2) * 60;
-  function toggle(n) { n = +n; if (al && !al.has(n)) return flash(`La balise ${n} n'est pas sur ta carte`); if (n === dep) return flash("🚩 Balise de départ imposée"); if (n === +p.oblig) return flash("Balise obligatoire ★"); const i = r.plan.indexOf(n); if (i < 0 && fb[n]) return flash(`Interdite : ${fb[n]}`); if (i >= 0) { r.plan.splice(i, 1); delete r.sel[n]; } else { if (!p.libre && r.plan.length >= p.nb) return flash(`${p.nb} balises maximum`); r.plan.push(n); r.sel[n] = now(); if (other[n]) flash(`⚠ Déjà choisie dans ${other[n].map(j => P(j).nom).join(", ")}`); } vib(10); saveRuns(); render(); }
+  if (r.prevu == null) r.prevu = Math.max(5, NB * 2) * 60;
+  function toggle(n) { n = +n; if (al && !al.has(n)) return flash(`La balise ${n} n'est pas sur ta carte`); if (n === dep) return flash("🚩 Balise de départ imposée"); if (ORD) return flash("🔒 Parcours imposé par ton enseignant"); if (IMP.includes(n)) return flash("Balise imposée ★"); const i = r.plan.indexOf(n); if (i < 0 && fb[n]) return flash(`Interdite : ${fb[n]}`); if (i >= 0) { r.plan.splice(i, 1); delete r.sel[n]; } else { if (!p.libre && r.plan.length >= NB) return flash(`${p.nb} balises maximum`); r.plan.push(n); r.sel[n] = now(); if (other[n]) flash(`⚠ Déjà choisie dans ${other[n].map(j => P(j).nom).join(", ")}`); } vib(10); saveRuns(); render(); }
   function render() {
     r.plan = r.plan.filter(n => balise(n));
-    grid.innerHTML = balsCtx().filter(b => !al || al.has(+b.n)).map(b => `<button data-b="${b.n}" class="${r.plan.includes(+b.n) ? "on" : ""} ${+b.n === +p.oblig || +b.n === dep ? "ob" : ""} ${fb[b.n] ? "used" : ""}" style="position:relative">${b.n}${nivTag(b.n)}${fb[b.n] ? `<span class="tg" style="background:#6b7280">${/obligatoire/.test(fb[b.n]) ? "★ autre" : /choisie par/.test(fb[b.n]) ? esc(fb[b.n].replace("choisie par ", "")) : "pris"}</span>` : other[b.n] ? `<span class="tg">${other[b.n].map(shortP).join(" ")}</span>` : ""}</button>`).join("");
+    grid.innerHTML = balsCtx().filter(b => !al || al.has(+b.n)).map(b => `<button data-b="${b.n}" class="${r.plan.includes(+b.n) ? "on" : ""} ${IMP.includes(+b.n) || +b.n === dep ? "ob" : ""} ${fb[b.n] ? "used" : ""}" style="position:relative">${b.n}${nivTag(b.n)}${fb[b.n] ? `<span class="tg" style="background:#6b7280">${/obligatoire/.test(fb[b.n]) ? "★ autre" : /choisie par/.test(fb[b.n]) ? esc(fb[b.n].replace("choisie par ", "")) : "pris"}</span>` : other[b.n] ? `<span class="tg">${other[b.n].map(shortP).join(" ")}</span>` : ""}</button>`).join("");
     $$("[data-b]", grid).forEach(b => b.onclick = () => toggle(b.dataset.b));
     list.innerHTML = r.plan.map((n, i) => `<li data-i="${i}"${dep && i === 0 ? ' style="background:#fff4ea;border-color:var(--or)"' : ""}><span class="o">${i + 1}</span><span class="bn">${n}</span><b class="grow">${nivOf(n) ? `<span class="chip" style="background:#ffd23f;color:#3d2d00">${"★".repeat(nivOf(n))} ${nivOf(n)} pt${nivOf(n) > 1 ? "s" : ""}</span> ` : ""}${dep && i === 0 ? "🚩 départ imposé" : ""}${+n === +p.oblig ? " ★ obligatoire" : ""}${fb[n] ? ` <span class="chip ko">⚠ ${esc(fb[n])} : retire-la</span>` : ""}${other[n] ? ` <span class="chip" style="background:#dbe4ff;color:#1d4ed8">déjà dans ${other[n].map(j => esc(P(j).nom)).join(", ")}</span>` : ""}</b>${+n === +p.oblig || (dep && i === 0) ? "" : `<button class="x" data-rm="${n}">✕</button>`}${dep && i === 0 ? '<span style="width:52px"></span>' : '<span class="h">≡</span>'}</li>`).join("") || `<li style="justify-content:center;color:var(--mu);border-style:dashed">Aucune balise choisie</li>`;
     $$("[data-rm]", list).forEach(b => b.onclick = () => toggle(b.dataset.rm));
-    $("#pCnt").textContent = p.libre ? String(r.plan.length) : `${r.plan.length} / ${p.nb}`; const pe = $("#pPts"); if (pe) { pe.style.display = p.voirPts === false ? "none" : ""; const t = ptsOf(r.plan); pe.innerHTML = `🎯 <b>${t}</b> point${t > 1 ? "s" : ""}${p.pts ? ` / ${p.pts} à viser ${t >= p.pts ? "✓" : ""}` : ""}`; pe.style.color = p.pts && t >= p.pts ? "var(--ok)" : ""; }
+    $("#pCnt").textContent = p.libre && !ORD ? String(r.plan.length) : `${r.plan.length} / ${NB}`; const pe = $("#pPts"); if (pe) { pe.style.display = p.voirPts === false ? "none" : ""; const t = ptsOf(r.plan); pe.innerHTML = `🎯 <b>${t}</b> point${t > 1 ? "s" : ""}${p.pts ? ` / ${p.pts} à viser ${t >= p.pts ? "✓" : ""}` : ""}`; pe.style.color = p.pts && t >= p.pts ? "var(--ok)" : ""; }
     if ($("#pPv")) $("#pPv").textContent = fmt(r.prevu * 1000);
     mv.redraw(); miss(); ok();
   }
-  sortable(list, (from, to) => { if (dep && (from === 0 || to === 0)) { flash("🚩 La balise de départ reste en premier"); return render(); } const [x] = r.plan.splice(from, 1); r.plan.splice(to, 0, x); saveRuns(); render(); });
+  sortable(list, (from, to) => { if (ORD) { flash("🔒 Ordre imposé par ton enseignant"); return render(); } if (dep && (from === 0 || to === 0)) { flash("🚩 La balise de départ reste en premier"); return render(); } const [x] = r.plan.splice(from, 1); r.plan.splice(to, 0, x); saveRuns(); render(); });
   $$("[data-pv]").forEach(b => b.onclick = () => { r.prevu = Math.max(60, r.prevu + +b.dataset.pv); saveRuns(); $("#pPv").textContent = fmt(r.prevu * 1000); });
   const end = () => r.prepT + P(k).prep * 60000;
   function ok() {
-    const left = end() - now(), full = p.libre ? r.plan.length >= 1 : r.plan.length === p.nb, early = left > 0 && !C.avance, cf = conflicts();
+    const left = end() - now(), full = ORD ? r.plan.length === NB : p.libre ? r.plan.length >= 1 : r.plan.length === NB, early = left > 0 && !C.avance, cf = conflicts();
     $("#pGo").disabled = !full || early || cf.length > 0;
-    $("#pWhy").textContent = cf.length ? `La balise ${cf.join(", ")} n'est plus disponible : change-la.` : !full ? p.libre ? "Choisis au moins une balise." : (r.plan.length > p.nb ? `Tu as trop de balises : retire-en ${r.plan.length - p.nb}.` : `Il te manque ${p.nb - r.plan.length} balise(s).`) : early ? "Le départ sera possible à la fin de la préparation." : left > 0 ? "Tu peux partir dès que tu es prêt·e." : "";
+    $("#pWhy").textContent = cf.length ? `La balise ${cf.join(", ")} n'est plus disponible : change-la.` : !full ? p.libre ? "Choisis au moins une balise." : (r.plan.length > NB ? `Tu as trop de balises : retire-en ${r.plan.length - NB}.` : `Il te manque ${NB - r.plan.length} balise(s).`) : early ? "Le départ sera possible à la fin de la préparation." : left > 0 ? "Tu peux partir dès que tu es prêt·e." : "";
   }
   const upd = () => { const left = end() - now(); const t = $("#pT"); if (!t) return; t.textContent = left > 0 ? fmt(left) : "Temps écoulé"; $("#pBar").classList.toggle("low", left < 60000); if (left <= 0 && !r.auto.prepEnd) { r.auto.prepEnd = 1; saveRuns(); vib([200, 100, 200]); flash("⏰ Fin de la préparation"); } ok(); };
   render(); upd(); tick = setInterval(upd, 500);
@@ -1243,10 +1295,10 @@ function vRun(k) {
   if (r.pilot && r.pilot !== ME.id) return go("follow", k);
   let code = "";
   const draw = () => {
-    const i = r.idx || 0, fini = i >= r.plan.length, n = r.plan[i];
+    const i = r.idx || 0, fini = i >= r.plan.length, n = r.plan[i], WAIT = !!(p.etoile && r.wait && !fini);
     app.innerHTML = `<div class="card" style="text-align:center;padding-bottom:10px"><div class="small muted">${esc(p.nom)}${r.duo ? " · 👥 " + esc(teamFirst(r)) : ""}</div><div class="chrono" id="rT">0:00</div><div class="small offnote" style="display:${NET === false ? "" : "none"};color:var(--ko);font-weight:700">📴 Hors ligne : chaque balise est enregistrée sur ce téléphone</div><div class="retour" id="rRet" style="display:none"></div>${p.max ? `<div class="small muted" id="rMax"></div>` : ""}
       <div class="steps">${r.plan.map((b, j) => `<span class="${j < i ? "d" : j === i ? "c" : ""}">${b}</span>`).join("")}<span style="border-color:var(--nv);color:var(--nv)">◎</span></div></div>
-     ${fini && !arrOn() ? `<div class="card" style="text-align:center"><div style="font-size:3rem">🏁</div><h2>Toutes tes balises sont saisies</h2><p class="muted">Retourne à l'arrivée, puis touche le bouton.</p></div>` :
+     ${WAIT ? `<div class="card" style="text-align:center;border:3px solid var(--vi)"><div style="font-size:3rem">↩</div><h2 style="margin:0">Reviens au départ</h2><p class="muted">⭐ Course en étoile : balise <b>${r.plan[i - 1]}</b> enregistrée. Retourne au départ, puis touche le bouton. Ensuite : balise <b>${n}</b>.</p><button class="btn big gr" id="rBase">✓ Je suis au départ</button></div>` : fini && !arrOn() ? `<div class="card" style="text-align:center"><div style="font-size:3rem">🏁</div><h2>Toutes tes balises sont saisies</h2><p class="muted">Retourne à l'arrivée, puis touche le bouton.</p></div>` :
       `<div class="card" style="text-align:center;padding-top:10px">${fini ? `<div style="font-size:2.4rem">🏁</div><h2 style="margin:0">Toutes tes balises sont saisies</h2><div class="small muted">À l'arrivée, tape (ou scanne) le <b>code de l'arrivée</b> : le chrono s'arrête.</div>` : `<div class="small muted">Balise ${i + 1} sur ${r.plan.length}${+n === +p.oblig ? " · ★ obligatoire" : ""}</div><div class="bigb">${n}</div>
        <div class="small muted">Tape le code de 3 lettres écrit sur la balise${arrOn() ? " (ou le code de l'arrivée)" : ""}</div>`}<div class="boxes">${[0, 1, 2].map(j => `<div class="${j === code.length ? "cur" : ""}">${code[j] || ""}</div>`).join("")}</div>
        <div class="kb">${"AZERTYUIOPQSDFGHJKLMWXCVBN".split("").map(c => `<button data-k="${c}">${c}</button>`).join("")}<button class="w2" data-k="⌫" style="background:#f5f2ea">⌫</button><button class="w2" data-k="CLR" style="background:#f5f2ea;font-size:.85rem">Effacer</button></div>
@@ -1254,7 +1306,7 @@ function vRun(k) {
        ${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? `<button class="btn sm vi" id="rScan" style="margin-top:8px">📷 Scanner le QR code ${fini ? "de l'arrivée" : "de la balise"}</button>` : ""}
        ${fini ? "" : i + 1 < r.plan.length ? `<div class="small muted" style="margin-top:8px">Ensuite : balise <b>${r.plan[i + 1]}</b></div>` : `<div class="small muted" style="margin-top:8px">Ensuite : retour à l'arrivée</div>`}
        ${fini ? "" : `<button class="btn sm gh" id="rSkip" style="margin-top:12px">⏭ Je ne la trouve pas : passer la balise ${n}</button>`}</div>`}
-     <div class="row"><button class="btn gh grow" id="rMap">🗺 Ma carte et mon tracé</button>${lecOn() ? '<button class="btn gh" id="rLec">📘 Consigne</button>' : ""}<button class="btn ko" id="rSos">🆘 SOS</button></div>
+     <div class="row"><button class="btn gh grow" id="rMap">🗺 Ma carte et mon tracé</button>${lecOn() ? '<button class="btn gh" id="rLec">📘 Consigne</button>' : ""}${C.aide && geoOn() && !WAIT && !fini ? '<button class="btn vi" id="rAide">🧭 Je suis perdu</button>' : ""}<button class="btn ko" id="rSos">🆘 SOS</button></div>
      <button class="btn big ${fini ? "gr" : "gh"}" id="rBack" style="margin-top:10px">🏁 Je suis de retour</button>`;
     const kb = $(".kb", app); if (kb) {
       const press = c => { if (c === "⌫") code = code.slice(0, -1); else if (c === "CLR") code = ""; else if (code.length < 3) code += c; vib(8); drawCode(); };
@@ -1265,14 +1317,17 @@ function vRun(k) {
     }
     $("#rLec") && ($("#rLec").onclick = lecDialog);
     $("#rScan") && ($("#rScan").onclick = () => openScanner(txt => { const c = codeFromQR(txt); if (!c) { flash("QR code non reconnu"); return false; } code = c; drawCode(); setTimeout(() => $("#rOk") && $("#rOk").click(), 50); }));
+    if (PENDB && $("#rOk") && Date.now() - PENDB.t < 300000) { code = PENDB.c; PENDB = null; drawCode(); flash("📷 Code de la balise scannée : vérifie puis valide"); }
     $("#rOk") && ($("#rOk").onclick = async () => { if (code.length !== 3) return;
       if (fini || (arrOn() && code === arrCode())) { const c0 = code; code = ""; if (c0 !== arrCode()) { flash("Ce n'est pas le code de l'arrivée"); return draw(); } return arriveNow(); }
       { // code d'une balise plus loin dans le parcours : confirmer avant de sauter les balises intermédiaires
         const i0 = r.idx || 0, att = balise(r.plan[i0]), hit = att && codesOf(att).includes(code) ? att : C.balises.find(b => codesOf(b).includes(code)), j = hit ? r.plan.indexOf(+hit.n) : -1;
         if (hit && j > i0) { const sk = r.plan.slice(i0, j); const c0 = code; if (!(await ask(`⏭ Sauter ${sk.length > 1 ? "les balises" : "la balise"} ${sk.join(", ")} ?`, `Tu as tapé le code de la balise <b>${hit.n}</b>. ${sk.length > 1 ? "Les balises" : "La balise"} <b>${sk.join(", ")}</b> ${sk.length > 1 ? "seront comptées" : "sera comptée"} comme non trouvée${sk.length > 1 ? "s" : ""}.`, `Oui, je suis à la ${hit.n}`, "ko"))) { code = ""; draw(); return; } code = c0; } }
-      punch(r, code); const s0 = r.saisies[r.saisies.length - 1]; journal(r, { e: "balise", n: s0.bal || s0.attendu, code: s0.code, st: s0.st }); code = ""; saveRuns(); pushState(true); locate({ n: s0.attendu, k }, s0); vib(60); flash("✓ Enregistré"); draw(); });
-    $("#rSkip") && ($("#rSkip").onclick = async () => { if (!(await ask(`Passer la balise ${n} ?`, `Elle sera comptée comme <b>non trouvée</b> (pénalité). Tu continues vers ${i + 1 < r.plan.length ? "la balise <b>" + r.plan[i + 1] + "</b>" : "l'arrivée"}.`, "⏭ Passer", "ko"))) return; const s0 = { t: now(), code: "", attendu: n, st: "passe", bal: null }; r.saisies.push(s0); r.idx = i + 1; code = ""; journal(r, { e: "passe", n }); saveRuns(); pushState(true); locate({ n, k, passe: 1 }, s0); draw(); });
+      punch(r, code); const s0 = r.saisies[r.saisies.length - 1]; journal(r, { e: "balise", n: s0.bal || s0.attendu, code: s0.code, st: s0.st }); code = ""; if (p.etoile && (r.idx || 0) < r.plan.length) r.wait = 1; saveRuns(); pushState(true); locate({ n: s0.attendu, k }, s0); vib(60); flash("✓ Enregistré"); draw(); });
+    $("#rSkip") && ($("#rSkip").onclick = async () => { if (!(await ask(`Passer la balise ${n} ?`, `Elle sera comptée comme <b>non trouvée</b> (pénalité). Tu continues vers ${i + 1 < r.plan.length ? "la balise <b>" + r.plan[i + 1] + "</b>" : "l'arrivée"}.`, "⏭ Passer", "ko"))) return; const s0 = { t: now(), code: "", attendu: n, st: "passe", bal: null }; r.saisies.push(s0); r.idx = i + 1; code = ""; journal(r, { e: "passe", n }); if (p.etoile && r.idx < r.plan.length) r.wait = 1; saveRuns(); pushState(true); locate({ n, k, passe: 1 }, s0); draw(); });
     $("#rSos").onclick = () => sos(k);
+    $("#rAide") && ($("#rAide").onclick = async () => { if (await ask("🧭 Aide", "Tu vas voir la distance et la direction de ta balise. L'aide est notée dans ton bilan.", "Voir l'aide", "vi")) aideDialog(r, n); });
+    $("#rBase") && ($("#rBase").onclick = () => { r.bt = [...(r.bt || []), now()]; r.wait = 0; journal(r, { e: "base" }); saveRuns(); pushState(true); vib(40); draw(); });
     $("#rMap").onclick = () => { const m = modal(`<div class="row" style="margin-bottom:8px"><h2 style="margin:0" class="grow">🗺 Ta carte</h2><button class="btn sm gh" id="mX">Fermer</button></div><div class="mapv" style="height:72vh" id="mm"></div>`); $("#mX", m).onclick = m.close; mapViewer($("#mm", m), { img: imgOf(r), overlay: (W, H) => nivSVG(W, H, allowedOf(r)) + planSVG(r.plan, W, H, r.idx || 0) + traceSVG(r.trace, W, H) }); };
     async function arriveNow() { const left = r.plan.length - (r.idx || 0); if (!(await ask("🏁 Tu es de retour ?", left ? `Attention : il te reste <b>${left}</b> balise(s) de ton parcours. Le chronomètre va s'arrêter définitivement.` : "Le chronomètre va s'arrêter.", "Oui, j'arrive", "gr"))) return draw(); if (r.fin) return go("end", k); r.fin = now(); journal(r, { e: "retour", temps: fmt(r.fin - r.debut) }); saveRuns(); pushState(true); locate({ n: "arrivée", k }); vib([100, 60, 300]); queueResult(k); go("end", k); }
     $("#rBack").onclick = async () => { const left = r.plan.length - (r.idx || 0); if (!(await ask("🏁 Tu es de retour ?", left ? `Attention : il te reste <b>${left}</b> balise(s) de ton parcours. Le chronomètre va s'arrêter définitivement.` : "Le chronomètre va s'arrêter.", "Oui, j'arrive", "gr"))) return; r.fin = now(); journal(r, { e: "retour", temps: fmt(r.fin - r.debut) }); saveRuns(); pushState(true); locate({ n: "arrivée", k }); vib([100, 60, 300]); queueResult(k); go("end", k); };
@@ -1379,12 +1434,12 @@ function analyse0(r, sans) {
   const oublis = plan.filter(n => !ok.has(+n));
   const passees = S1.filter(s => s.st === "passe").map(s => s.attendu);
   const faux = S1.filter(s => s.st === "faux" || s.st === "hors").length;
-  const obligOk = !p.oblig || ok.has(+p.oblig) || retards.has(+p.oblig);
+  const impM = impOf(r.k).filter(n => (n === +p.oblig || plan.map(Number).includes(n)) && !ok.has(n) && !retards.has(n)), obligOk = !impM.length; /* ★ toutes les balises imposées */
   const chrono = (r.fin || now()) - r.debut;
   const overRaw = p.max ? Math.max(0, chrono - p.max * 60000) : 0;
   /* correction de l'enseignant (✏️ Corriger, 27/11/2026) : cr.temps = "in" (compté dans les temps) ou "out" (compté hors temps) */
   const over = cr && cr.temps === "in" ? 0 : cr && cr.temps === "out" ? Math.max(overRaw, 1) : overRaw;
-  const pen = C.noPen ? 0 : (oublis.length * C.penOubli + (obligOk ? 0 : C.penOblig) + (over ? Math.ceil(over / 60000) * C.penRetard : 0)) * 1000;
+  const pen = C.noPen ? 0 : (oublis.length * C.penOubli + impM.length * C.penOblig + (over ? Math.ceil(over / 60000) * C.penRetard : 0)) * 1000;
   let prev = r.debut; const legs = S1.map(s => { const d = s.t - prev; prev = s.t; return { ...s, leg: d, cum: s.t - r.debut }; });
   const pts = plan.filter(n => ok.has(+n) || retards.has(+n)).reduce((a, n) => a + nivOf(n), 0);
   return { found: [...fin], plan, corrige: !!cr, cplus: [...ajout], cmoins: [...retire], overRaw, temps: cr ? cr.temps || "" : "", pts, ptsMax: ptsOf(plan), chrono, pen, final: chrono + pen, oublis, passees, faux, obligOk, nErr: oublis.length, over, legs, retour: r.fin ? r.fin - prev : null, ordre: oublis.length === 0 && S1.every(s => s.st === "ok") };
@@ -1408,8 +1463,19 @@ function vEnd(k) {
   $("#eGo").onclick = () => { r.ress.conseil = $("#eC").value.trim(); saveRuns(); queueResult(k); go("bilan", k); };
 }
 const refCode = (a, r) => { const e = Math.min(9, a.nErr), s = (Math.round(r.debut / 1000) % 997).toString(36).toUpperCase().padStart(2, "0"); return `${s}${"KMPQRTVXYZ"[e]}${(r.k + 1)}`; };
+/* 🧾 Paramètres du bilan de course (01/12/2026, demande de l'enseignant : « un simple bilan de course avec le tracé, les balises, le code et la
+   vérification, tout en option ») : C.bil = {tr itinéraire tracé, gps trace GPS, code code tapé, ver vérification (bon code), tps temps entre
+   balises, pen pénalités et temps final, ress ressenti} ; valable à chaque leçon et évaluation, pour l'élève et l'enseignant. */
+const BIL_DEF = { tr: 1, gps: 1, code: 1, ver: 1, tps: 1, pen: 1, ress: 1 };
+const BIL_LBL = [["tr", "✏️ Itinéraire tracé par l'élève"], ["gps", "📡 Trace GPS (carte à l'échelle)"], ["code", "🔤 Code tapé à chaque balise"], ["ver", "✅ Vérification (bon code, balise validée ou non)"], ["tps", "⏱ Temps entre les balises"], ["pen", "➕ Pénalités et temps final"], ["ress", "💬 Ressenti de l'élève"]];
+const bilO = () => ({ ...BIL_DEF, ...(C.bil || {}) });
+function bilOptsHtml() { const B = bilO(); return `<div class="row small" style="gap:6px 14px">${BIL_LBL.map(([id, l]) => `<label class="row"><input type="checkbox" data-bo="${id}" ${B[id] ? "checked" : ""}> ${l}</label>`).join("")}</div>`; }
+function bilOptsBind(box, after) { $$("[data-bo]", box).forEach(x => x.onchange = () => { C.bil = { ...bilO(), [x.dataset.bo]: x.checked ? 1 : 0 }; confChanged(); after && after(); }); }
+const gpsSVG = (r, W, H) => { if (!bilO().gps || !geoOn() || !r || !(r.gt || []).length) return ""; const q = r.gt.map(g => geoXY(g[0], g[1])).filter(Boolean); if (q.length < 2) return ""; const K = Math.max(W, H) / 1000;
+  return `<polyline points="${q.map(p => p.x * W + "," + p.y * H).join(" ")}" fill="none" stroke="#e8701a" stroke-width="${4 * K}" stroke-dasharray="${10 * K} ${6 * K}" stroke-linejoin="round" stroke-linecap="round"/>`; };
 function bilanHTML(k, teacher) {
-  const r = RUNS[k], p = P(k), a = analyse(r), show = teacher || C.voirErr;
+  const r = RUNS[k], p = P(k), a = analyse(r), B = bilO(), show = (teacher || C.voirErr) && B.ver, showP = (teacher || C.voirErr) && B.pen, ET = !!(p.etoile && B.tps);
+  const ar = i => { const l = a.legs[i]; if (!l) return ["", ""]; const t0 = i ? (r.bt || [])[i - 1] : r.debut, t1 = (r.bt || [])[i] || (i === a.legs.length - 1 ? r.fin : null); return [t0 ? fmt(l.t - t0) : "", t1 ? fmt(t1 - l.t) : ""]; };
   const legs = a.legs, maxLeg = Math.max(1, ...legs.map(l => l.leg), a.retour || 0);
   const best = legs.length ? legs.reduce((m, l) => l.leg < m.leg ? l : m) : null, worst = legs.length ? legs.reduce((m, l) => l.leg > m.leg ? l : m) : null;
   const ecart = r.prevu ? a.chrono / 1000 - r.prevu : null, from = i => i ? legs[i - 1].attendu : "▲";
@@ -1419,17 +1485,17 @@ function bilanHTML(k, teacher) {
   const ed = !!teacher, tgL = l => (l.skip || (l.st === "saut" ? l.sk : ["ok", "retour", "nonval"].includes(l.st) ? [l.bal] : [l.attendu])).filter(n => n != null).map(Number).join(".");
   const sansTr = a.cplus.filter(n => !a.legs.some(l => +l.bal === n || (l.skip || []).includes(n))), corrLine = a.corrige && (a.cplus.length || a.cmoins.length) ? ` <span class="chip vi">✏️ corrigé par l'enseignant${a.cplus.length ? " · " + a.cplus.join(", ") + " compté" + (a.cplus.length > 1 ? "es" : "e") + " bonne" + (a.cplus.length > 1 ? "s" : "") : ""}${a.cmoins.length ? " · " + a.cmoins.join(", ") + " compté" + (a.cmoins.length > 1 ? "es" : "e") + " fausse" + (a.cmoins.length > 1 ? "s" : "") : ""}</span>` : "";
   return `<div class="card"><div class="small muted">Fiche bilan · ${esc(C.titre)}</div><h2 style="margin:2px 0">${esc(p.nom)} · ${p.type === "duo" ? "collectif" : "individuel"}</h2><div class="small"><b>${esc(studentName(ME))}</b>${ME.classe ? " (" + esc(ME.classe) + ")" : ""}${r.duo ? teamOf(r).map(x => ` et <b>${esc(studentName(x))}</b>${x.classe ? " (" + esc(x.classe) + ")" : ""}`).join("") : ""} · Enseignant : <b>${esc(ME.prof)}</b> · ${new Date(r.debut).toLocaleDateString("fr-FR")}</div>
-   <div class="kpi"><div><span>Temps de course</span><b>${fmt(a.chrono)}</b></div>${C.niv && (teacher || P(k).voirPts !== false) ? `<div><span>🎯 Points</span><b>${a.pts}${P(k).pts ? " / " + P(k).pts : ""}</b></div>` : ""}${show ? `<div><span>Pénalités</span><b style="color:${a.pen ? "var(--ko)" : "inherit"}">+${fmt(a.pen)}</b></div><div><span>Temps final</span><b>${fmt(a.final)}</b></div>` : ""}
-    <div><span>Balises</span><b>${show ? a.plan.length - a.oublis.length : r.saisies.filter(s => s.st !== "passe").length} / ${a.plan.length}</b>${a.passees.length ? `<small>${a.passees.length} passée(s)</small>` : ""}</div>${r.prevu ? `<div><span>Temps prévu</span><b>${fmt(r.prevu * 1000)}</b><small>${ecart >= 0 ? "+" : "−"}${fmt(Math.abs(ecart) * 1000)} ${Math.abs(ecart) <= 60 ? "· très bonne estimation 👍" : ecart > 0 ? "plus lent que prévu" : "plus rapide que prévu"}</small></div>` : ""}</div>
+   <div class="kpi"><div><span>Temps de course</span><b>${fmt(a.chrono)}</b></div>${C.niv && (teacher || P(k).voirPts !== false) ? `<div><span>🎯 Points</span><b>${a.pts}${P(k).pts ? " / " + P(k).pts : ""}</b></div>` : ""}${showP ? `<div><span>Pénalités</span><b style="color:${a.pen ? "var(--ko)" : "inherit"}">+${fmt(a.pen)}</b></div><div><span>Temps final</span><b>${fmt(a.final)}</b></div>` : ""}
+    ${r.aide ? `<div><span>🧭 Aides</span><b>${r.aide}</b></div>` : ""}<div><span>Balises</span><b>${show ? a.plan.length - a.oublis.length : r.saisies.filter(s => s.st !== "passe").length} / ${a.plan.length}</b>${a.passees.length ? `<small>${a.passees.length} passée(s)</small>` : ""}</div>${r.prevu ? `<div><span>Temps prévu</span><b>${fmt(r.prevu * 1000)}</b><small>${ecart >= 0 ? "+" : "−"}${fmt(Math.abs(ecart) * 1000)} ${Math.abs(ecart) <= 60 ? "· très bonne estimation 👍" : ecart > 0 ? "plus lent que prévu" : "plus rapide que prévu"}</small></div>` : ""}</div>
    ${show ? `<p class="small" style="margin:4px 0">${a.ordre ? '<span class="chip ok">Parcours réalisé sans erreur, dans l\'ordre</span>' : !a.nErr ? `<span class="chip ok">Toutes les balises validées</span> ${a.faux ? `${a.faux} code(s) faux ou hors parcours. ` : ""}` : `<span class="chip ko">${a.nErr} balise(s) non validée(s)</span> ${a.oublis.length ? `<b>${a.oublis.join(", ")}</b>. ` : ""}${a.faux ? `${a.faux} code(s) faux ou hors parcours. ` : ""}`}${teacher ? corrLine : ""} ${p.oblig ? (a.obligOk ? `<span class="chip ok">★ ${p.oblig} validée</span>` : `<span class="chip ko">★ ${p.oblig} manquée</span>`) : ""}${a.over ? ` <span class="chip ko">Temps max dépassé de ${fmt(a.over)}</span>` : ""}</p>` : ""}
-   <h3 style="margin:14px 0 4px;font-size:1rem">Temps entre chaque balise</h3>
-   <table class="t"><thead><tr><th>#</th><th>Tronçon</th><th class="n">Temps</th><th class="n">Cumul</th><th style="width:30%"></th>${show ? "<th>Contrôle</th>" : ""}</tr></thead><tbody>
-    ${legs.map((l, i) => `<tr><td>${i + 1}</td><td>${from(i)} → <b>${l.attendu}</b>${+l.attendu === +p.oblig ? " ★" : ""}${l.st === "passe" && !show ? ' <span class="chip">passée</span>' : ""}</td><td class="n">${fmt(l.leg)}</td><td class="n">${fmt(l.cum)}</td><td><div class="bar" style="width:${Math.max(4, l.leg / maxLeg * 100)}%;background:${l === best ? "var(--gr)" : l === worst ? "var(--ko)" : "var(--or)"}"></div></td>${show ? `<td>${ed ? `<span class="tg" data-tg="${k}|${tgL(l)}" role="button" tabindex="0" title="Toucher pour compter cette balise bonne ou fausse">` : ""}${stat(l.st)}${l.code && l.st !== "ok" && !l.corrige ? ` <small class="muted">saisi ${esc(l.code)}${l.bal ? " (" + l.bal + ")" : ""}</small>` : ""}${corr(l)}${ed ? "</span>" : ""}</td>` : ""}</tr>`).join("")}
-    ${a.retour != null ? `<tr><td></td><td>${legs.length ? legs.at(-1).attendu : "▲"} → <b>◎ arrivée</b></td><td class="n">${fmt(a.retour)}</td><td class="n">${fmt(a.chrono)}</td><td><div class="bar" style="width:${Math.max(4, a.retour / maxLeg * 100)}%;background:var(--nv)"></div></td>${show ? "<td></td>" : ""}</tr>` : ""}
+   <h3 style="margin:14px 0 4px;font-size:1rem">${B.tps ? "Temps entre chaque balise" : "Balises"}</h3>
+   <table class="t"><thead><tr><th>#</th><th>Tronçon</th>${B.tps ? '<th class="n">Temps</th><th class="n">Cumul</th><th style="width:30%"></th>' : ""}${ET ? '<th class="n">Aller</th><th class="n">Retour</th>' : ""}${B.code ? "<th>Code tapé</th>" : ""}${show && B.code ? "<th>Bon code</th>" : ""}${show ? "<th>Contrôle</th>" : ""}</tr></thead><tbody>
+    ${legs.map((l, i) => `<tr><td>${i + 1}</td><td>${from(i)} → <b>${l.attendu}</b>${+l.attendu === +p.oblig ? " ★" : ""}${l.st === "passe" && !show ? ' <span class="chip">passée</span>' : ""}</td>${B.tps ? `<td class="n">${fmt(l.leg)}</td><td class="n">${fmt(l.cum)}</td><td><div class="bar" style="width:${Math.max(4, l.leg / maxLeg * 100)}%;background:${l === best ? "var(--gr)" : l === worst ? "var(--ko)" : "var(--or)"}"></div></td>` : ""}${ET ? `<td class="n">${ar(i)[0]}</td><td class="n">${ar(i)[1]}</td>` : ""}${B.code ? `<td style="font-family:monospace;font-weight:800">${l.st === "passe" ? "—" : esc(String(l.code || "").toUpperCase())}</td>` : ""}${show && B.code ? `<td style="font-family:monospace">${esc((codesOf(balise(l.attendu)) || [])[0] || "")}</td>` : ""}${show ? `<td>${ed ? `<span class="tg" data-tg="${k}|${tgL(l)}" role="button" tabindex="0" title="Toucher pour compter cette balise bonne ou fausse">` : ""}${stat(l.st)}${l.code && l.st !== "ok" && !l.corrige ? ` <small class="muted">saisi ${esc(l.code)}${l.bal ? " (" + l.bal + ")" : ""}</small>` : ""}${corr(l)}${ed ? "</span>" : ""}</td>` : ""}</tr>`).join("")}
+    ${a.retour != null ? `<tr><td></td><td>${legs.length ? legs.at(-1).attendu : "▲"} → <b>◎ arrivée</b></td>${B.tps ? `<td class="n">${fmt(a.retour)}</td><td class="n">${fmt(a.chrono)}</td><td><div class="bar" style="width:${Math.max(4, a.retour / maxLeg * 100)}%;background:var(--nv)"></div></td>` : ""}${ET ? "<td></td><td></td>" : ""}${B.code ? "<td></td>" : ""}${show && B.code ? "<td></td>" : ""}${show ? "<td></td>" : ""}</tr>` : ""}
    </tbody></table>
-   ${legs.length > 1 ? `<p class="small">🟢 Tronçon le plus rapide : <b>${from(legs.indexOf(best))} → ${best.attendu}</b> (${fmt(best.leg)}) · 🔴 le plus long : <b>${from(legs.indexOf(worst))} → ${worst.attendu}</b> (${fmt(worst.leg)}). Moyenne : ${fmt(a.chrono / (legs.length + 1))} par tronçon.</p>` : ""}
-   ${r.ress && Object.keys(r.ress).length ? `<h3 style="margin:12px 0 4px;font-size:1rem">Ressenti</h3><p class="small" style="margin:0">${Q.filter(q => r.ress[q.id] && (!Array.isArray(r.ress[q.id]) || r.ress[q.id].length)).map(q => `${q.t} : <b>${esc([].concat(r.ress[q.id]).join(", "))}</b>`).join("<br>")}${r.ress.conseil ? `<br>Conseil : <b>${esc(r.ress.conseil)}</b>` : ""}</p>` : ""}
-   ${r.trace?.length ? `<h3 style="margin:12px 0 4px;font-size:1rem">Itinéraire tracé</h3><div class="bmap" data-k="${k}" style="position:relative;max-width:520px"><img src="${imgOf(r)}" style="width:100%;display:block;border-radius:10px"><svg style="position:absolute;inset:0;width:100%;height:100%"></svg></div>` : ""}
+   ${B.tps && legs.length > 1 ? `<p class="small">🟢 Tronçon le plus rapide : <b>${from(legs.indexOf(best))} → ${best.attendu}</b> (${fmt(best.leg)}) · 🔴 le plus long : <b>${from(legs.indexOf(worst))} → ${worst.attendu}</b> (${fmt(worst.leg)}). Moyenne : ${fmt(a.chrono / (legs.length + 1))} par tronçon.</p>` : ""}
+   ${B.ress && r.ress && Object.keys(r.ress).length ? `<h3 style="margin:12px 0 4px;font-size:1rem">Ressenti</h3><p class="small" style="margin:0">${Q.filter(q => r.ress[q.id] && (!Array.isArray(r.ress[q.id]) || r.ress[q.id].length)).map(q => `${q.t} : <b>${esc([].concat(r.ress[q.id]).join(", "))}</b>`).join("<br>")}${r.ress.conseil ? `<br>Conseil : <b>${esc(r.ress.conseil)}</b>` : ""}</p>` : ""}
+   ${(B.tr && r.trace?.length) || gpsSVG(r, 1000, 1000) ? `<h3 style="margin:12px 0 4px;font-size:1rem">${B.tr && r.trace?.length ? "Itinéraire tracé" : ""}${B.tr && r.trace?.length && gpsSVG(r, 1000, 1000) ? " · " : ""}${gpsSVG(r, 1000, 1000) ? '<span style="color:#e8701a">- - trace GPS</span>' : ""}</h3><div class="bmap" data-k="${k}" style="position:relative;max-width:520px"><img src="${imgOf(r)}" style="width:100%;display:block;border-radius:10px"><svg style="position:absolute;inset:0;width:100%;height:100%"></svg></div>` : ""}
    ${ed ? `<div class="row noprint" style="margin-top:8px"><span class="small muted grow">✏️ Touche le contrôle d'une balise pour la compter bonne ou fausse.${sansTr.length ? " Validée(s) sans pointage : " + sansTr.join(", ") + "." : ""}</span><button class="btn sm gh" data-bcr="${k}">✏️ Corriger ce parcours</button></div>` : ""}
    <div class="ref">réf. ${refCode(a, r)}</div></div>`;
 }
@@ -1451,7 +1517,7 @@ function bindBilanEdit(root = document) {
 // dessine le tracé par-dessus les images de carte des bilans
 function fillBilanMaps(root = document, runs = RUNS) { const keep = CTXC; try { return fillBilanMaps0(root, runs); } finally { CTXC = keep; } }
 function fillBilanMaps0(root, runs) {
-  $$(".bmap", root).forEach(b => { const img = $("img", b), sv = $("svg", b), r = runs[+b.dataset.k]; const f = () => { const W = img.naturalWidth || 1000, H = img.naturalHeight || 1300; sv.setAttribute("viewBox", `0 0 ${W} ${H}`); const kc = CTXC; CTXC = carteOf(r); try { sv.innerHTML = planSVG(r?.plan, W, H) + traceSVG(r?.trace, W, H); } finally { CTXC = kc; } }; img.complete ? f() : img.onload = f; });
+  $$(".bmap", root).forEach(b => { const img = $("img", b), sv = $("svg", b), r = runs[+b.dataset.k]; const f = () => { const W = img.naturalWidth || 1000, H = img.naturalHeight || 1300; sv.setAttribute("viewBox", `0 0 ${W} ${H}`); const kc = CTXC; CTXC = carteOf(r); try { sv.innerHTML = planSVG(r?.plan, W, H) + (bilO().tr ? traceSVG(r?.trace, W, H) : "") + gpsSVG(r, W, H); } finally { CTXC = kc; } }; img.complete ? f() : img.onload = f; });
 }
 /* 📄 Enregistrer le bilan en PDF : sur téléphone (appli installée, APK), « Imprimer » ne s'ouvre souvent pas.
    Le PDF est fabriqué sur le téléphone (pdf-lib de ../vendor, gardé hors ligne) : textes du bilan + carte avec le tracé ;
@@ -1519,8 +1585,8 @@ function vFull(teacher) {
 }
 
 // ---------- Résultats : envoi au serveur + secours par QR code ----------
-function packRun(r) { return { k: r.k, d: r.duo || 0, ...(r.team && r.team.length > 1 ? { g: r.team } : {}), p: r.plan, v: r.prevu, t0: r.debut, t1: r.fin, s: r.saisies.map(s => s.g ? [s.t - r.debut, s.code, s.attendu, s.st, s.bal, s.g] : [s.t - r.debut, s.code, s.attendu, s.st, s.bal]), q: r.ress || {}, tr: r.trace || [], ...(r.carte != null ? { c: r.carte, ct: r.ct } : {}), ...(r.dep1 ? { d1: r.dep1 } : {}) }; }
-function unpackRun(x) { return x ? { k: x.k, duo: x.d || null, team: x.g || (x.d ? [x.d] : null), plan: x.p, prevu: x.v, debut: x.t0, fin: x.t1, saisies: (x.s || []).map(s => ({ t: x.t0 + s[0], code: s[1], attendu: s[2], st: s[3], bal: s[4], g: s[5] || null })), ress: x.q || {}, trace: x.tr || [], carte: x.c ?? null, ct: x.ct || 0, dep1: x.d1 || null } : null; }
+function packRun(r) { return { k: r.k, d: r.duo || 0, ...(r.team && r.team.length > 1 ? { g: r.team } : {}), p: r.plan, v: r.prevu, t0: r.debut, t1: r.fin, s: r.saisies.map(s => s.g ? [s.t - r.debut, s.code, s.attendu, s.st, s.bal, s.g] : [s.t - r.debut, s.code, s.attendu, s.st, s.bal]), q: r.ress || {}, tr: r.trace || [], ...(r.carte != null ? { c: r.carte, ct: r.ct } : {}), ...(r.dep1 ? { d1: r.dep1 } : {}), ...(r.bt && r.bt.length ? { bt: r.bt.map(t => t - r.debut) } : {}), ...(r.wait ? { w: 1 } : {}), ...(r.gt && r.gt.length ? { gt: r.gt.slice(-240) } : {}), ...(r.aide ? { ai: r.aide } : {}) }; }
+function unpackRun(x) { return x ? { k: x.k, duo: x.d || null, team: x.g || (x.d ? [x.d] : null), plan: x.p, prevu: x.v, debut: x.t0, fin: x.t1, saisies: (x.s || []).map(s => ({ t: x.t0 + s[0], code: s[1], attendu: s[2], st: s[3], bal: s[4], g: s[5] || null })), ress: x.q || {}, trace: x.tr || [], carte: x.c ?? null, ct: x.ct || 0, dep1: x.d1 || null, bt: (x.bt || []).map(t => x.t0 + t), wait: x.w || 0, gt: x.gt || null, aide: x.ai || 0 } : null; }
 const KEY = "orienrun-eps";
 function enc(o) { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach((v, i) => s += String.fromCharCode(v ^ KEY.charCodeAt(i % KEY.length))); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function dec(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length); return JSON.parse(new TextDecoder().decode(b)); }
@@ -1620,6 +1686,8 @@ function code4() { let st = null; try { st = JSON.parse(localStorage.getItem("re
   return window.epsPin({ title: "🔒 Code enseignant", len: 4, check: v => hc(v) === String(st) }).then(v => { if (v === null) return false; hubOn(); return true; }); }
 async function openProf(tab) {
   tab = typeof tab === "string" ? tab : "suivi"; /* appelée aussi comme gestionnaire de clic (reçoit alors l'évènement) */
+  /* 🧭 un seul espace enseignant (01/12/2026) : celui de l'appli Course d'orientation, qui montre ces écrans dans ses onglets */
+  if (!EMBED && !SIM && !/[?&]console=/.test(location.search)) { location.href = "../orientation/?coe=" + tab; return; }
   if (!(await code4())) return;
   if (TPW) return go("prof", tab);
   let o = null; try { o = localStorage.getItem("orienrun.tpw"); } catch (e) {}
@@ -1669,6 +1737,11 @@ function lecFrom(l) {
     consigne: J(l.ech ? "Échauffement : " + l.ech : "", ...S.map((x, i) => (x.t ? (S.length > 1 ? i + 1 + ". " : "") + x.t + " : " : "") + (x.cons || "")), l.rem ? "Remise en action : " + l.rem : ""),
     reussite: J(...S.map(x => J(x.crQ, x.crQl)), l.remCr), aides: J(...S.map(x => J(x.crR ? "Pour réussir : " + x.crR : "", x.simp ? "Plus facile : " + x.simp : "", x.comp ? "Plus difficile : " + x.comp : ""))) };
 }
+/* 📘 Leçon ou 📋 Évaluation (01/12/2026, demande de l'enseignant : « bien différencier une leçon ordinaire qui travaille un thème et une évaluation
+   qui travaille une mise en projet ») : chaque session (C.ev) a son type k ; leçon = bilan de pratique (résultat, réussite, balises), sans note ni AFL. */
+const evK = () => (VIEW && VIEW.k) || (C.ev && C.ev.k) || (C.mode === "exo" ? "lecon" : "eval");
+const isLec = () => evK() === "lecon";
+const evMot = (k = evK()) => k === "lecon" ? "leçon" : "évaluation";
 const lecOn = () => C.mode === "exo" && C.lecon && Object.values(C.lecon).some(v => v && String(v).trim());
 function lecHTML() { const L = C.lecon || {}, nl = t => esc(t).replace(/\n/g, "<br>");
   return [["🎯 But", L.but], ["📋 Consigne", L.consigne], ["✅ Critères de réussite", L.reussite], ["💡 Aides", L.aides]].filter(x => x[1]).map(([t, v]) => `<div style="margin-top:8px"><b>${t}</b><div class="small" style="margin-top:2px">${nl(v)}</div></div>`).join(""); }
@@ -1676,7 +1749,7 @@ function lecDialog() { const m = modal(`<div class="row" style="margin-bottom:4p
 // ---------- Affiche de l'arrivée ----------
 function printArrivee() { const c = arrCode(); printDoc("Arrivée", `<div style="text-align:center;padding-top:10mm"><h1 style="font-size:44pt">🏁 ARRIVÉE</h1><p style="font-size:18pt">Tape ce code dans l'appli (ou scanne le QR code) : ton chrono s'arrête.</p><div style="font-family:'Courier New',monospace;font-size:110pt;font-weight:900;letter-spacing:8mm;margin:6mm 0">${esc(c)}</div><div style="width:95mm;margin:0 auto">${QR.svg("ARRIVEE:" + c, { ecl: "Q", border: 2 })}</div><p style="font-size:13pt;margin-top:6mm">${evHead()}</p></div>`); }
 // ---------- Modèles d'évaluation ----------
-const MODEL_KEYS = ["titre", "parcours", "balises", "depart", "carteNom", "mereNom", "cartes", "orT", "niv", "alt", "penOubli", "penOblig", "penRetard", "noPen", "reuse", "voirErr", "arrOn", "arrCode", "alerteMin", "slotAv", "slotAp", "slots", "profs", "tels", "pv"];
+const MODEL_KEYS = ["bil", "titre", "parcours", "balises", "depart", "carteNom", "mereNom", "cartes", "orT", "niv", "alt", "penOubli", "penOblig", "penRetard", "noPen", "reuse", "voirErr", "arrOn", "arrCode", "alerteMin", "slotAv", "slotAp", "slots", "profs", "tels", "pv", "geo", "gpsLive", "gpsS"];
 const modelOf = () => { const o = {}; MODEL_KEYS.forEach(k => { if (C[k] !== undefined) o[k] = clone(C[k]); }); return o; };
 function modelSave() {
   const m = modal(`<h2 style="margin:0 0 6px">💾 Enregistrer comme modèle</h2><label class="l">Nom du modèle</label><input class="inp" id="mdN" value="${esc((C.ev && C.ev.nom) || "Évaluation CO")} (modèle)"><p class="small muted">Gardé sur cette tablette, et tu peux télécharger le fichier pour un collègue.</p><div class="row"><button class="btn gh grow" id="mdX">Annuler</button><button class="btn gh grow" id="mdDl">⬇ Fichier</button><button class="btn or grow" id="mdOk">💾 Enregistrer</button></div>`);
@@ -1742,19 +1815,28 @@ function openSimView() {
   $("#svX", d).onclick = () => d.remove();
   $("#svR", d).onclick = async () => { if (await ask("Recommencer la simulation ?", "L'élève fictif, ses parcours et ses saisies de simulation sont effacés.", "↺ Recommencer", "ko")) { const w = $("#svF", d).contentWindow; if (w && w.simReset) w.simReset(); else $("#svF", d).src = src; } };
 }
+/* 📦 une seule fois : l'enseignant fait cours seul (01/12/2026) → il est le seul enseignant proposé aux élèves ; les autres enseignants
+   (évaluation faite à deux) et leurs listes sont rangés aux archives (C.profsArch, C.listesArch), leurs élèves restent consultables. */
+function soloMig() { if (VIEW || SIM || C.solo || C.demo) return; const L = C.profs.filter(Boolean); C.solo = 1; if (L.length < 2) { confChanged(); return; }
+  let me = ""; try { const nm = norm((window.EPSR && EPSR.get().prof) || ""); if (nm) me = L.find(p => nm.includes(norm(p)) || norm(p).includes(nm)) || ""; } catch (e) {}
+  me = me || L[0]; const others = L.filter(p => p !== me); C.moi = me; C.profsArch = [...new Set([...(C.profsArch || []), ...others])]; C.listesArch = C.listesArch || {};
+  others.forEach(p => { if (C.listes && C.listes[p]) { C.listesArch[p] = C.listes[p]; delete C.listes[p]; } }); C.profs = [me]; confChanged();
+  flash(`📦 ${others.join(", ")} : rangé${others.length > 1 ? "s" : ""} aux archives · tu es le seul enseignant proposé aux élèves`); }
 function vProf(tab = "res") {
   if (!TPW) return go("pwd", tab);
+  soloMig();
   if (!statP) { ensureStat().then(() => { if (CUR.v === "prof") go("prof", CUR.a[0] || tab); }); }
   clearInterval(profTick); profTick = null;
-  $("#app").innerHTML = `<div class="tabs2"><button class="btn sm ${tab === "suivi" ? "" : "gh"}" data-tb="suivi">📍 Suivi en direct</button><button class="btn sm ${tab === "res" ? "" : "gh"}" data-tb="res">📋 Résultats</button><button class="btn sm ${tab === "note" ? "" : "gh"}" data-tb="note">🎓 Note</button><button class="btn sm ${tab === "corr" ? "" : "gh"}" data-tb="corr">🔤 Correction</button><button class="btn sm ${tab === "conf" ? "" : "gh"}" data-tb="conf">⚙ Paramètres</button><button class="btn sm ${tab === "eleves" ? "" : "gh"}" data-tb="eleves">👥 Listes d'élèves</button><button class="btn sm ${tab === "carte" ? "" : "gh"}" data-tb="carte">🗺 Carte</button><button class="btn sm ${tab === "dev" ? "" : "gh"}" data-tb="dev">📱 Cet appareil</button><button class="btn sm or" id="pChk" title="Tout vérifier avant l'évaluation">✅ Prêt ?</button><button class="btn sm gh" id="pQr" title="QR code à afficher ou imprimer pour que les élèves ouvrent l'appli">📱 QR code d'accès</button><button class="btn sm vi" id="pSim" title="L'appli comme la voit un élève, avec un élève fictif : rien n'est envoyé">👁 Vue élève</button><span class="grow"></span><button class="btn sm or" id="pUp" title="Recharger la dernière version de l'appli, des paramètres et des résultats">🔄 Mise à jour</button><button class="btn sm gh" id="pX">Quitter</button></div>${["res", "dev", "suivi"].includes(tab) ? "" : '<div class="pub" id="pub"></div>'}<div class="retb" data-nolive><b>⏰ Heure de retour</b><input type="time" class="inp" id="hRet" style="width:auto;padding:6px 10px" value="${C.retour && C.retour > now() - 12 * 3600000 ? new Date(C.retour).toTimeString().slice(0, 5) : ""}"><button class="btn sm gh" id="hRetX">Effacer</button><span class="small muted grow">Les élèves sont prévenus 10 min avant, puis à l'heure.</span><button class="btn vi" id="bMsg">💬 Message</button><button class="btn ko" id="bRetour" style="font-size:1.1rem">📢 RETOUR</button></div><div id="pv"></div>`;
+  $("#app").innerHTML = `<div class="tabs2"><button class="btn sm ${tab === "suivi" ? "" : "gh"}" data-tb="suivi">📍 Suivi en direct</button><button class="btn sm ${tab === "res" ? "" : "gh"}" data-tb="res">📋 Résultats</button><button class="btn sm ${tab === "note" ? "" : "gh"}" data-tb="note">${isLec() ? "📊 Bilan de la leçon" : "🎓 Note"}</button><button class="btn sm ${tab === "corr" ? "" : "gh"}" data-tb="corr">🔤 Correction</button><button class="btn sm ${tab === "conf" ? "" : "gh"}" data-tb="conf">⚙ Paramètres</button><button class="btn sm ${tab === "eleves" ? "" : "gh"}" data-tb="eleves">👥 Listes d'élèves</button><button class="btn sm ${tab === "dev" ? "" : "gh"}" data-tb="dev">📱 Cet appareil</button><button class="btn sm or" id="pChk" title="Tout vérifier avant l'évaluation">✅ Prêt ?</button><button class="btn sm gh" id="pQr" title="QR code à afficher ou imprimer pour que les élèves ouvrent l'appli">📱 QR code d'accès</button><button class="btn sm vi" id="pSim" title="L'appli comme la voit un élève, avec un élève fictif : rien n'est envoyé">👁 Vue élève</button><span class="grow"></span><button class="btn sm or" id="pUp" title="Recharger la dernière version de l'appli, des paramètres et des résultats">🔄 Mise à jour</button><button class="btn sm gh" id="pX">Quitter</button></div>${["res", "dev", "suivi"].includes(tab) ? "" : '<div class="pub" id="pub"></div>'}<div class="retb" data-nolive${EMBED && tab !== "suivi" ? ' style="display:none"' : ""}><b>⏰ Heure de retour</b><input type="time" class="inp" id="hRet" style="width:auto;padding:6px 10px" value="${C.retour && C.retour > now() - 12 * 3600000 ? new Date(C.retour).toTimeString().slice(0, 5) : ""}"><button class="btn sm gh" id="hRetX">Effacer</button><span class="small muted grow">Les élèves sont prévenus 10 min avant, puis à l'heure.</span><button class="btn vi" id="bMsg">💬 Message</button><button class="btn ko" id="bRetour" style="font-size:1.1rem">📢 RETOUR</button></div><div id="pv"></div>`;
   $("#hRet").onchange = e => { const v = e.target.value; if (!v) return; const [h, mi] = v.split(":").map(Number), d = new Date(); d.setHours(h, mi, 0, 0); if (d.getTime() < now() - 6 * 3600000) d.setDate(d.getDate() + 1); C.retour = d.getTime(); confChanged(); flash(`Heure de retour : ${hhmm(C.retour)} ✓`); };
   $("#hRetX").onclick = () => { C.retour = null; $("#hRet").value = ""; confChanged(); };
   $("#bMsg").onclick = () => msgDialog();
   $("#bRetour").onclick = () => { const L = C.profs.filter(Boolean); const m = modal(`<h2 style="margin:0 0 6px">📢 Appel RETOUR</h2><p class="small muted" style="margin-top:0">Les téléphones des élèves sonnent, vibrent et affichent « RETOUR ! » (dans les 15 secondes).</p><div class="pick big"><button data-rp="">Tous les élèves</button>${L.map(p => `<button data-rp="${esc(p)}">Élèves de ${esc(p)}</button>`).join("")}</div><button class="btn gh" id="rpX" style="width:100%;margin-top:10px">Annuler</button>`); $("#rpX", m).onclick = m.close; $$("[data-rp]", m).forEach(b => b.onclick = () => { C.rappel = { id: now(), prof: b.dataset.rp }; confChanged(); m.close(); flash("📢 Appel RETOUR envoyé"); }); };
   $$("[data-tb]").forEach(b => b.onclick = () => go("prof", b.dataset.tb)); $("#pX").onclick = () => go("home"); $("#pSim").onclick = openSimView; $("#pQr").onclick = qrAccess; $("#pChk").onclick = checklist;
-  $("#pUp").onclick = async () => { const b = $("#pUp"); b.disabled = true; b.textContent = "⏳ Mise à jour…"; clearTimeout(pubTimer); if (PUB.st === "wait") await publish(); VC = ""; VM = ""; LS.set("vc", ""); LS.set("vm", ""); LS.set("reopen", CUR.a[0] || "res"); location.replace(location.pathname + "?maj=" + Date.now()); };
+  $("#pUp").onclick = async () => { const b = $("#pUp"); b.disabled = true; b.textContent = "⏳ Mise à jour…"; clearTimeout(pubTimer); if (PUB.st === "wait") await publish(); VC = ""; VM = ""; LS.set("vc", ""); LS.set("vm", ""); LS.set("reopen", CUR.a[0] || "res"); location.replace(location.pathname + (EMBED ? location.search.replace(/[?&]maj=\d+/, "") + "&" : "?") + "maj=" + Date.now()); };
   pubUI();
-  ({ suivi: profSuivi, res: profRes, note: profNote, corr: profCorr, conf: profConf, eleves: profEleves, carte: profCarte, dev: profDev })[tab]($("#pv"));
+  ({ suivi: profSuivi, res: profRes, note: isLec() ? profLbil : profNote, corr: profCorr, conf: profConf, eleves: profEleves, carte: profCarte, dev: profDev })[tab]($("#pv"));
+  if (EMBED) try { parent.postMessage({ coeCur: tab, lec: isLec() ? 1 : 0 }, location.origin); } catch (e) {}
   if (tab === "conf") foldCards($("#pv"));
 }
 // --- suivi en direct : progression et dernière position connue de chaque élève ---
@@ -1805,13 +1887,13 @@ async function groupDialog() {
   $("#gOk", m).onclick = () => { $$("[data-gi]", m).forEach(x => { const g = G[+x.dataset.gi], a = C.deps[g.key] = C.deps[g.key] || []; a[+x.dataset.gk] = +x.value || null; if (!a.some(Boolean)) delete C.deps[g.key]; }); confChanged(); m.close(); flash("🚩 Départs publiés"); };
 }
 function profSuivi(box) {
-  const f = LS.get("pf", C.profs[0] || "");
-  box.innerHTML = `<div class="tabs2">${C.profs.filter(Boolean).map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)}</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous</button><span class="grow"></span><span class="small muted" id="lvSt"></span></div>
+  const f = PF();
+  box.innerHTML = `<div class="tabs2">${pfBar(f)}<span class="grow"></span><span class="small muted" id="lvSt"></span></div>
    <div class="card" style="padding:10px"><div class="row" style="margin:0 4px 8px"><button class="btn sm ${LS.get("lvMode", "co") === "co" ? "" : "gh"}" data-lvmode="co">🗺 Carte de la course</button><button class="btn sm ${LS.get("lvMode", "co") === "gps" ? "" : "gh"}" data-lvmode="gps">🛰 Position GPS (élève perdu)</button><span class="grow"></span>${C.parcours.some(p => p.dmode === "groupe") ? '<button class="btn sm or" id="lvGrp">🚩 Départs par binôme</button>' : ""}<button class="btn sm gh" id="lvFit">Tout voir</button></div>
     <div class="mapv" id="lvCo" style="height:52vh;${LS.get("lvMode", "co") === "co" ? "" : "display:none"}"></div>
     <div id="lvMap" style="height:52vh;border-radius:12px;background:#e5e7eb;${LS.get("lvMode", "co") === "gps" ? "" : "display:none"}"></div>
     <p class="small muted" style="margin:6px 4px 0" id="lvLeg"></p></div>
-   <div class="card" id="lvDay" style="border:2px solid var(--nv)"></div>
+   <div class="card" id="lvDay" style="border:2px solid var(--nv)"></div><div id="lvPose"></div>
    <div class="card" id="lvList"><p class="muted">Chargement…</p></div>`;
   $$("[data-pf]", box).forEach(b => b.onclick = () => { LS.set("pf", b.dataset.pf); go("prof", "suivi"); });
   $$("[data-lvmode]", box).forEach(b => b.onclick = () => { LS.set("lvMode", b.dataset.lvmode); go("prof", "suivi"); });
@@ -1819,13 +1901,17 @@ function profSuivi(box) {
   let sel = null, LBL = [], CUR_L = [];
   const mode = LS.get("lvMode", "co");
   // carte de la course : chaque élève en course est affiché à côté de sa dernière balise pointée
-  const anchorOf = o => { if (!o.act) return null; const s = o.act.saisies[o.act.saisies.length - 1]; const b = s ? balise(s.bal || s.attendu) : null; return b && b.x != null ? { b, n: b.n, s } : (C.depart && C.depart.x != null ? { b: C.depart, n: "départ" } : null); };
+  const anchorOf = o => { if (!o.act) return null;
+    if (geoOn() && o.act.gl && now() - (+o.act.gl[3] || 0) < 180000) { const q = geoXY(o.act.gl[0], o.act.gl[1]); if (q) return { b: q, n: "gps" + o.x.eleve, gps: 1 }; }   /* 📡 position GPS en direct */ const s = o.act.saisies[o.act.saisies.length - 1]; const b = s ? balise(s.bal || s.attendu) : null; return b && b.x != null ? { b, n: b.n, s } : (C.depart && C.depart.x != null ? { b: C.depart, n: "départ" } : null); };
   const coOverlay = (W, H) => {
     const K = Math.max(W, H) / 1000, groups = {}; LBL = [];
     CUR_L.filter(o => o.ord === 0).forEach(o => { const a = anchorOf(o); if (!a) return; const key = String(a.n); const g = groups[key] = groups[key] || { a, L: [] };
       const dup = g.L.find(z => isDuoK(z.act.k) && z.act.k === o.act.k && z.act.debut === o.act.debut); if (dup) { dup.label += " + " + o.me.prenom; return; }
       g.L.push({ o, act: o.act, label: o.me.prenom + " " + (o.me.nom || "").slice(0, 1) + "." + (isDuoK(o.act.k) ? " 👥" : ""), late: o.late }); });
     let out = "";
+    /* 📡 carte à l'échelle : trace GPS point par point de chaque élève en course (élève touché : en gras) */
+    if (geoOn()) CUR_L.filter(o => o.ord === 0 && o.act && o.act.gt && o.act.gt.length > 1).forEach(o => { const q = o.act.gt.map(g => geoXY(g[0], g[1])).filter(Boolean); if (q.length < 2) return; const on = sel === o.x.eleve;
+      out += `<polyline points="${q.map(p => p.x * W + "," + p.y * H).join(" ")}" fill="none" stroke="${on ? "#14213d" : "#f47a20"}" stroke-opacity="${on ? 1 : .55}" stroke-width="${(on ? 6 : 3.5) * K}" stroke-linejoin="round" stroke-linecap="round"/>`; });
     Object.values(groups).forEach(({ a, L }) => { const bx = a.b.x * W, by = a.b.y * H;
       L.forEach((z, i) => { const fs = 15 * K, w = (z.label.length * 8.2 + 16) * K, h = 22 * K, x = bx + 30 * K, y = by - 24 * K + i * (h + 4 * K), isSel = sel === z.o.x.eleve;
         LBL.push({ x: x / W, y: y / H, w: w / W, h: h / H, id: z.o.x.eleve });
@@ -1838,21 +1924,22 @@ function profSuivi(box) {
   if (mode === "co" && !hasPos()) $("#lvCo").innerHTML = `<div style="padding:30px;text-align:center"><p>Les balises ne sont pas encore placées sur la carte.</p><button class="btn or" id="lvPlace">📍 Placer les balises sur la carte</button><p class="small muted">(ou envoie la carte depuis OrienRun : les positions suivent automatiquement)</p></div>`;
   $("#lvPlace") && ($("#lvPlace").onclick = () => { LS.set("placeNow", 1); go("prof", "carte"); });
   const draw = () => {
-    const L = liveCur().map(x => ({ x, ...liveInfo(x) })).filter(o => o.me && o.me.prof && (!f || o.me.prof === f) && !isAbs(o.me)); CUR_L = L;
+    const L = liveCur().map(x => ({ x, ...liveInfo(x) })).filter(o => o.me && o.me.prof && pfOk(o.me.prof, f) && !isAbs(o.me)); CUR_L = L;
     const nPrep = L.filter(o => o.ord === 1).length, nDone = L.filter(o => o.ord === 2).length;
     { // tableau du jour : en course, terminés, pas encore commencés (classes du créneau ou de l'évaluation), sans nouvelles, en retard
       const run = L.filter(o => o.ord === 0 && o.act), silent = run.filter(o => now() - (o.x.t || 0) > 5 * 60000);
       const late = run.filter(o => { const p = P(o.act.k); return (p && p.max && now() - o.act.debut > p.max * 60000) || (C.retour && now() > C.retour); });
       const sc = slotCls(), seen = new Set(L.map(o => o.x.eleve)), res = allStudents();
-      const todo = res.filter(x => !x.abs && (!f || x.me.prof === f) && (sc ? sc.includes(x.me.prof + "|" + x.me.classe) : evHas(x.me.prof, x.me.classe)) && !seen.has(x.me.id) && !x.runs.some(r => r));
+      const todo = res.filter(x => !x.abs && pfOk(x.me.prof, f) && (sc ? sc.includes(x.me.prof + "|" + x.me.classe) : evHas(x.me.prof, x.me.classe)) && !seen.has(x.me.id) && !x.runs.some(r => r));
       const nm = A => A.map(o => esc(o.me.prenom + " " + (o.me.nom || "")[0] + ".")).join(", ");
+      if ($("#lvPose")) $("#lvPose").innerHTML = C.pose ? poseTable() : "";
       $("#lvDay").innerHTML = `<div class="row"><h2 class="grow" style="margin:0">📋 Tableau du jour${sc ? " · créneau en cours" : ""}</h2>${run.length ? `<button class="btn sm ko" id="lvClose">⏹ Clôturer : arrêter les ${run.length} parcours en cours</button>` : ""}</div>
        <div class="row small" style="margin-top:6px;gap:12px"><span>🏃 <b>${run.length}</b> en course</span><span>⏳ <b>${nPrep}</b> en préparation</span><span>✅ <b>${nDone}</b> terminés</span><span>💤 <b>${todo.length}</b> pas encore connectés</span>${silent.length ? `<span style="color:var(--ko)">📵 <b>${silent.length}</b> sans nouvelles depuis 5 min : ${nm(silent)}</span>` : ""}${late.length ? `<span style="color:var(--ko)">⏰ <b>${late.length}</b> hors temps : ${nm(late)}</span>` : ""}</div>
        ${todo.length && todo.length <= 40 ? `<p class="small muted" style="margin:6px 0 0">Pas encore connectés : ${todo.map(x => esc(x.me.prenom + " " + (x.me.nom || "")[0] + ".")).join(", ")}</p>` : ""}`;
       $("#lvClose") && ($("#lvClose").onclick = async () => { if (!(await ask(`⏹ Clôturer le créneau ?`, `Les <b>${run.length}</b> parcours encore en cours s'arrêtent maintenant (temps arrêté, balises non saisies comptées comme erreurs) et les résultats sont enregistrés.`, "⏹ Tout arrêter", "ko"))) return;
         for (const o of run) await stopRunNow(o); flash(`⏹ ${run.length} parcours arrêtés`); setTimeout(() => go("prof", "res"), 600); });
     }
-    $("#lvLeg").innerHTML = mode === "co" ? `🟠 en course, placé à côté de sa dernière balise pointée · 🔴 sans nouvelle depuis plus de 6 min · touche une étiquette ou un élève de la liste pour voir son trajet de balise en balise. <b>${nPrep}</b> en préparation et <b>${nDone}</b> terminé(s) ne sont pas sur la carte.` : "Position GPS prise au moment de la dernière balise saisie : utile si un élève s'est perdu. 🟠 en course · 🟣 en préparation · 🟢 terminé.";
+    $("#lvLeg").innerHTML = mode === "co" ? (geoOn() ? `📡 <b>Carte à l'échelle : position GPS en direct et trace point par point</b> (toutes les ${Math.max(5, +C.gpsS || 15)} s ; sinon à côté de la dernière balise pointée) · ` : `📍 Carte pas à l'échelle : `) + `🟠 en course, placé à côté de sa dernière balise pointée · 🔴 sans nouvelle depuis plus de 6 min · touche une étiquette ou un élève de la liste pour voir son trajet de balise en balise. <b>${nPrep}</b> en préparation et <b>${nDone}</b> terminé(s) ne sont pas sur la carte.` : "Position GPS prise au moment de la dernière balise saisie : utile si un élève s'est perdu. 🟠 en course · 🟣 en préparation · 🟢 terminé.";
     if (coMv) coMv.redraw();
     const cls = {}; L.forEach(o => (cls[o.me.classe || "Sans classe"] = cls[o.me.classe || "Sans classe"] || []).push(o));
     const ago = ms => ms < 60000 ? "à l'instant" : `il y a ${Math.round(ms / 60000)} min`;
@@ -2121,11 +2208,16 @@ function slotsDialog() {
   $("#slX", m).onclick = $("#slC", m).onclick = m.close;
   $("#slOk", m).onclick = () => { const bad = S.find(sl => !sl.d || !sl.h1 || !sl.h2 || sl.h2 <= sl.h1 || !(sl.cls || []).length); if (bad) return flash("Chaque créneau : un jour, une fin après le début et au moins une classe"); C.slots = S.sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)); confChanged(); m.close(); go("prof", "res"); flash("📅 Créneaux publiés"); };
 }
-function newEvalDialog() {
+function newEvalDialog(kind) {
+  let K = kind === "lecon" ? "lecon" : "eval"; const nomDe = k => (k === "lecon" ? "Leçon du " : "Évaluation du ") + new Date().toLocaleDateString("fr-FR");
   const L = C.listes || {}, cur = C.ev ? C.ev.cls || [] : [];
-  const m = modal(`<h2 style="margin:0 0 6px">🆕 Nouvelle évaluation</h2>
-   <p class="small" style="margin-top:0">L'évaluation actuelle <b>« ${esc(C.ev ? C.ev.nom : "Évaluation précédente")} »</b> (${countRes()} résultat(s)) est <b>sauvegardée</b> : résultats, paramètres, liste des balises avec leurs codes et carte. Tu la retrouves dans « 📚 Évaluations précédentes ».</p>
-   <label class="l">Nom de la nouvelle évaluation</label><input class="inp" id="neN" value="Évaluation du ${new Date().toLocaleDateString("fr-FR")}">
+  const m = modal(`<h2 style="margin:0 0 6px" id="neH">🆕 Nouvelle ${K === "lecon" ? "leçon" : "évaluation"}</h2>
+   <div class="tabs2" id="neK"><button class="btn sm" data-nk="lecon">📘 Leçon : un thème travaillé</button><button class="btn sm" data-nk="eval">📋 Évaluation : mise en projet</button></div>
+   <p class="small muted" id="neKi" style="margin-top:0"></p>
+   <p class="small" style="margin-top:0">${isLec() ? "La leçon" : "L'évaluation"} actuelle <b>« ${esc(C.ev ? C.ev.nom : "précédente")} »</b> (${countRes()} résultat(s)) est <b>sauvegardée</b> : résultats, paramètres, liste des balises avec leurs codes et carte. Tu la retrouves dans « 📚 Leçons et évaluations précédentes ».</p>
+   <label class="l">Nom</label><input class="inp" id="neN" value="${nomDe(K)}">
+   <div id="neTh"><label class="l">🎯 Thème travaillé <small class="muted">(vu par les élèves avec la leçon du jour)</small></label><input class="inp" id="neT" value="${esc((C.lecon || {}).titre || "")}" placeholder="ex. Orienter sa carte, choisir un itinéraire, lire les lignes directrices…">
+    ${lecOrien().length ? `<label class="l">📥 Reprendre une fiche de leçon (but, consigne, critères)</label><select class="inp" id="neF"><option value="">— aucune —</option>${lecOrien().map(l => `<option value="${esc(l.id)}">${esc((l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "sans titre"))}</option>`).join("")}</select>` : ""}</div>
    <label class="l">Classes concernées</label><label class="row small"><input type="checkbox" id="neAll" ${cur.length ? "" : "checked"}> <b>Toutes les classes</b></label>
    <div id="neCl" style="max-height:30vh;overflow:auto;margin:4px 0 8px">${Object.entries(L).map(([p, cl]) => `<div class="small" style="margin-top:6px"><b>👤 ${esc(p)}</b></div><div class="row small">${Object.keys(cl).sort(byFr).map(c => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-necl="${esc(p + "|" + c)}" ${cur.includes(p + "|" + c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}</div>`).join("") || '<p class="small muted">Pas encore de liste d\'élèves.</p>'}</div>
    <label class="row small"><input type="checkbox" id="neSt" checked> Remettre à zéro les absents et dispensés</label>
@@ -2135,32 +2227,133 @@ function newEvalDialog() {
   const sync = () => { const all = $("#neAll", m).checked; $("#neCl", m).style.opacity = all ? .45 : 1; };
   $("#neAll", m).onchange = () => { if ($("#neAll", m).checked) $$("[data-necl]", m).forEach(x => x.checked = false); sync(); };
   $$("[data-necl]", m).forEach(x => x.onchange = () => { $("#neAll", m).checked = !$$("[data-necl]:checked", m).length; sync(); }); sync();
+  const kDraw = () => { $$("[data-nk]", m).forEach(b => b.className = "btn sm " + (b.dataset.nk === K ? (K === "lecon" ? "vi" : "or") : "gh")); $("#neH", m).textContent = "🆕 Nouvelle " + evMot(K);
+    $("#neTh", m).style.display = K === "lecon" ? "" : "none"; $("#neOk", m).textContent = "💾 Sauvegarder et commencer la " + evMot(K);
+    $("#neKi", m).textContent = K === "lecon" ? "Leçon ordinaire : les élèves voient le thème et la consigne ; après la course, bilan de la pratique (résultat, réussite, balises), sans note ni AFL." : "Évaluation : mise en projet, sans le contenu de la leçon ; proposition de note d'après le protocole (AFL), relevée dans le carnet de notes."; };
+  $$("[data-nk]", m).forEach(b => b.onclick = () => { const n0 = $("#neN", m).value; if (n0 === nomDe(K)) $("#neN", m).value = nomDe(b.dataset.nk); K = b.dataset.nk; kDraw(); }); kDraw();
   $("#neX", m).onclick = m.close;
   $("#neOk", m).onclick = async () => {
-    const nom = $("#neN", m).value.trim() || "Évaluation", cls = $("#neAll", m).checked ? [] : $$("[data-necl]:checked", m).map(x => x.dataset.necl);
+    const nom = $("#neN", m).value.trim() || nomDe(K), cls = $("#neAll", m).checked ? [] : $$("[data-necl]:checked", m).map(x => x.dataset.necl);
     if (!$("#neAll", m).checked && !cls.length) return $("#neE", m).textContent = "Coche au moins une classe (ou « Toutes les classes »).";
     const b = $("#neOk", m); b.disabled = true; b.textContent = "⏳ Sauvegarde…";
-    if (VIEW) archOff();
-    const a = { id: C.ev ? C.ev.id : "e" + (SRV.rows[0]?.t || now()).toString(36), nom: C.ev ? C.ev.nom : "Évaluation précédente", from: C.ev ? C.ev.date : 0, to: now(), cls: C.ev ? C.ev.cls || [] : [], n: countRes(), conf: archSnap(), carte: false };
-    const img = await idbGet("carte");
-    if (img) { await idbSet("carte_" + a.id, img); try { await api("coeSave", { teacher: TPW, cle: "carte_" + a.id, data: img }, 90000); a.carte = true; } catch (e) { a.carte = "local"; } }
-    const Ls = await archList(); Ls.unshift(a); const err = await saveArchList(Ls); if (!C.ev) coRelMove(a.id);
-    C.ev = { id: "e" + now().toString(36), nom, date: now(), cls }; C.supprAvant = 0; C.suppr = []; C.deps = {}; C.msgs = []; C.rappel = null; C.retour = null;
-    if ($("#neSt", m).checked) { C.statuts = null; C.masques = []; delete C.absents; STAT = {}; }
-    confChanged(); m.close(); go("prof", "res");
+    const f = K === "lecon" && $("#neF", m) ? $("#neF", m).value : "", fl = f ? lecOrien().find(l => l.id === f) : null;
+    const err = await sesStart({ k: K, nom, cls, theme: K === "lecon" ? $("#neT", m).value.trim() : "", lecon: fl ? lecFrom(fl) : null, rz: $("#neSt", m).checked });
+    m.close(); go("prof", "res");
+    if (K === "lecon") return flash(err ? "⚠ Nouvelle leçon créée (sauvegarde gardée sur cette tablette : " + err + ")" : "✓ Sauvegardé · nouvelle leçon publiée");
     flash(err ? "⚠ Nouvelle évaluation créée (archive gardée sur cette tablette : " + err + ")" : "✓ Évaluation sauvegardée · nouvelle évaluation publiée");
   };
+}
+/* commencer une leçon ou une évaluation (bouton, ou 📅 programmation arrivée à l'heure) : la session en cours est sauvegardée d'abord */
+async function sesStart(o) {
+  if (VIEW) archOff();
+  const a = { id: C.ev ? C.ev.id : "e" + (SRV.rows[0]?.t || now()).toString(36), k: evK(), ...(coHn() ? { hn: 1 } : {}), nom: C.ev ? C.ev.nom : "Évaluation précédente", from: C.ev ? C.ev.date : 0, to: now(), cls: C.ev ? C.ev.cls || [] : [], n: countRes(), conf: archSnap(), carte: false };
+  const img = await idbGet("carte");
+  if (img) { await idbSet("carte_" + a.id, img); try { await api("coeSave", { teacher: TPW, cle: "carte_" + a.id, data: img }, 90000); a.carte = true; } catch (e) { a.carte = "local"; } }
+  const Ls = await archList(); Ls.unshift(a); const err = await saveArchList(Ls); if (!C.ev) coRelMove(a.id);
+  C.ev = { id: "e" + now().toString(36), k: o.k, nom: o.nom, date: now(), cls: o.cls || [], ...(o.pid ? { pid: o.pid } : {}) }; C.mode = o.k === "lecon" ? "exo" : "eval";
+  if (o.k === "lecon") { if (o.lecon) C.lecon = { ...o.lecon }; C.lecon = { ...(C.lecon || {}), titre: o.theme || (C.lecon || {}).titre || "" }; }
+  C.supprAvant = 0; C.suppr = []; C.deps = {}; C.msgs = []; C.rappel = null; C.retour = null;
+  if (o.rz !== false) { C.statuts = null; C.masques = []; delete C.absents; STAT = {}; }
+  confChanged(); return err;
+}
+/* 📅 Programmer une leçon ou une évaluation (01/12/2026, demande de l'enseignant) : C.prog = [{id, k, nom, at, cls[], theme, lecon, fait}] (publié avec
+   les paramètres) ; l'appli de l'enseignant (tablette, ordinateur, cadre de Course d'orientation) la démarre toute seule C.progAv minutes avant
+   l'heure (10) : la session en cours est sauvegardée, les élèves arrivent sur la nouvelle. Heure proposée d'après l'emploi du temps (EPSD.edtSlots). */
+const progAv = () => Math.max(0, +(C.progAv ?? 10) || 0);
+const progL = () => (C.prog || []).filter(x => x && !x.fait).sort((a, b) => a.at - b.at);
+let PROG_BUSY = false;
+async function progTick() { if (!TPW || VIEW || SIM || PROG_BUSY) return; const x = progL().find(p => p.at - progAv() * 60000 <= now()); if (!x) return;
+  if (now() - x.at > 3 * 3600e3) { x.fait = now(); x.rate = 1; confChanged(); return; } /* trop tard (appli fermée à l'heure) : marquée non démarrée */
+  PROG_BUSY = true; try { x.fait = now(); await sesStart({ k: x.k, nom: x.nom, cls: x.cls, theme: x.theme, lecon: x.lecon, pid: x.id }); flash(`📅 ${x.k === "lecon" ? "Leçon" : "Évaluation"} programmée « ${x.nom} » commencée`); if (CUR.v === "prof") go("prof", CUR.a[0] || "res"); } finally { PROG_BUSY = false; } }
+setInterval(() => { progTick().catch(() => {}); }, 15000);
+const dLong = t => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+/* ★ balises imposées d'un parcours (en plus de l'obligatoire) et 🔒 ordre imposé : appui = ajout à la fin de la liste, nouvel appui = retrait */
+function impDialog(k, done) { const p = C.parcours[k]; let L = (p.imp || []).map(Number), ord = !!p.ordre;
+  const m = modal(`<h2 style="margin:0 0 6px">★ Balises imposées · ${esc(p.nom)}</h2><p class="small muted" style="margin-top:0">Touche les balises dans l'ordre de passage voulu. ${p.oblig ? `La balise obligatoire <b>${p.oblig}</b> est déjà imposée (en premier).` : ""}</p>
+    <div class="pick" id="imG" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))"></div><p class="small" id="imL" style="margin:8px 0"></p>
+    <label class="row small"><input type="checkbox" id="imO" ${ord ? "checked" : ""}> 🔒 <b>Ordre imposé</b> : le parcours est exactement ces balises, dans cet ordre (l'élève ne choisit rien ; idéal pour une leçon sur un thème)</label>
+    <div class="row" style="margin-top:10px"><button class="btn gh grow" id="imC">Tout retirer</button><button class="btn gh grow" id="imX">Annuler</button><button class="btn or grow" id="imOk">✓ Enregistrer</button></div>`);
+  const draw = () => { const all = [p.oblig ? +p.oblig : null, ...L].filter(Boolean);
+    $("#imG", m).innerHTML = C.balises.slice().sort((a, b) => a.n - b.n).map(b => `<button data-ib="${b.n}" style="${all.includes(+b.n) ? "background:var(--vi);color:#fff" : ""}">${b.n}${all.includes(+b.n) ? `<small>${all.indexOf(+b.n) + 1}</small>` : ""}</button>`).join("");
+    $("#imL", m).innerHTML = all.length ? `Ordre : <b>${all.join(" → ")}</b>` : "Aucune balise imposée.";
+    $$("[data-ib]", m).forEach(b => b.onclick = () => { const n = +b.dataset.ib; if (n === +p.oblig) return flash("Balise obligatoire : à changer dans le parcours"); L = L.includes(n) ? L.filter(x => x !== n) : [...L, n]; draw(); }); };
+  $("#imC", m).onclick = () => { L = []; draw(); }; $("#imX", m).onclick = m.close;
+  $("#imOk", m).onclick = () => { p.imp = L; p.ordre = $("#imO", m).checked && (L.length || p.oblig) ? 1 : 0; if (!p.ordre) delete p.ordre; if (!L.length) delete p.imp; m.close(); done && done(); flash("★ Balises imposées enregistrées"); };
+  draw(); }
+/* 📍 Pose et contrôle des balises par les élèves (01/12/2026, option C.pose : premières leçons) : l'élève choisit une balise, va la poser,
+   puis tape (ou scanne) son code : « posée » ; au contrôle / ramassage, même chose : « ramassée ». Gardé sur le téléphone (« pose:<session> »)
+   et envoyé avec l'état en direct (d.po = {n: {p: heure de pose, r: heure de ramassage}}) ; l'enseignant voit le tableau dans 📡 Suivi. */
+const poseK = () => "pose:" + (C.ev ? C.ev.id : "");
+function poseView() { const st = LS.get(poseK(), {}) || {}, B = C.balises.slice().sort((a, b) => a.n - b.n);
+  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📍 Pose et contrôle des balises</h2><button class="btn sm gh" id="poX">✕ Fermer</button></div>
+    <p class="small muted" style="margin-top:0">Touche la balise dont tu t'occupes. Une fois sur place, tape ou scanne son code : elle est notée <b>posée</b>. En fin de leçon, refais-le pour la noter <b>ramassée</b>.</p>
+    <div class="pick" style="grid-template-columns:repeat(auto-fill,minmax(74px,1fr))">${B.map(b => { const o = st[b.n] || {}; return `<button data-po="${b.n}" style="${o.r ? "background:#d5f0e3" : o.p ? "background:#fff4ea" : ""}">${b.n}<small>${o.r ? "🧺 ramassée" : o.p ? "📍 posée" : "à poser"}</small></button>`; }).join("")}</div>`);
+  $("#poX", m).onclick = m.close;
+  $$("[data-po]", m).forEach(b => b.onclick = () => { m.close(); poseCode(+b.dataset.po); }); }
+function poseCode(n) { const st = LS.get(poseK(), {}) || {}, o = st[n] || {}, quoi = o.p ? "ramassée" : "posée"; let code = "";
+  const m = modal(`<h2 style="margin:0 0 6px">Balise ${n} · ${o.p ? "🧺 ramassage" : "📍 pose"}</h2>${balise(n) && balise(n).x != null && hasPos() ? `<div class="mapv" id="poM" style="height:34vh;margin-bottom:8px"></div>` : ""}<p class="small muted" style="margin:0 0 6px">Sur place, tape le code écrit sur la balise (ou scanne le QR).</p><div class="boxes" id="poB"></div>
+    <div class="kb" id="poK">${"AZERTYUIOPQSDFGHJKLMWXCVBN".split("").map(c => `<button data-k="${c}">${c}</button>`).join("")}<button class="w2" data-k="⌫" style="background:#f5f2ea">⌫</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn gh grow" id="poX">Annuler</button>${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '<button class="btn vi grow" id="poS">📷 Scanner</button>' : ""}<button class="btn or grow" id="poOk" disabled>✓ Balise ${quoi}</button></div>`);
+  if ($("#poM", m)) mapViewer($("#poM", m), { overlay: (W, H) => planSVG([n], W, H) });
+  const draw = () => { $("#poB", m).innerHTML = [0, 1, 2].map(j => `<div class="${j === code.length ? "cur" : ""}">${code[j] || ""}</div>`).join(""); $("#poOk", m).disabled = code.length !== 3; };
+  $$("[data-k]", m).forEach(b => b.onclick = () => { const c = b.dataset.k; code = c === "⌫" ? code.slice(0, -1) : code.length < 3 ? code + c : code; draw(); });
+  const ok = () => { if (!codesOf(balise(n)).includes(code)) { flash("Ce n'est pas le code de la balise " + n); code = ""; return draw(); }
+    const S = LS.get(poseK(), {}) || {}; S[n] = { ...(S[n] || {}), [o.p ? "r" : "p"]: now() }; LS.set(poseK(), S); pushState(true); vib(60); m.close(); flash(`✓ Balise ${n} ${quoi}`); poseView(); };
+  $("#poOk", m).onclick = ok; $("#poX", m).onclick = m.close;
+  $("#poS", m) && ($("#poS", m).onclick = () => openScanner(t => { const c = codeFromQR(t); if (!c) { flash("QR code non reconnu"); return false; } code = c; draw(); ok(); }));
+  draw(); }
+/* tableau de l'enseignant : pour chaque balise, qui l'a posée / ramassée et quand */
+function poseTable() { const R = {}; Object.values(LIVE.st).forEach(x => { const po = x.d && x.d.po, me = x.d && x.d.me; if (!po || !me) return; Object.entries(po).forEach(([n, o]) => { const e = R[n] = R[n] || { p: [], r: [] }; if (o.p) e.p.push([o.p, me.prenom + " " + (me.nom || "").slice(0, 1) + "."]); if (o.r) e.r.push([o.r, me.prenom + " " + (me.nom || "").slice(0, 1) + "."]); }); });
+  const B = C.balises.slice().sort((a, b) => a.n - b.n), np = B.filter(b => R[b.n] && R[b.n].p.length).length, nr = B.filter(b => R[b.n] && R[b.n].r.length).length, cell = L => L.length ? L.sort((a, b) => a[0] - b[0]).map(([t, w]) => `${esc(w)} <small class="muted">${hhmm(t)}</small>`).join(", ") : '<span class="muted">—</span>';
+  return `<div class="card"><div class="row"><h2 class="grow" style="margin:0">📍 Pose et contrôle des balises</h2><span class="chip">📍 ${np} / ${B.length} posées</span><span class="chip">🧺 ${nr} / ${B.length} ramassées</span></div>
+    <div style="overflow:auto;margin-top:8px"><table class="t small"><thead><tr><th>Balise</th><th>Posée par</th><th>Ramassée par</th></tr></thead><tbody>${B.map(b => `<tr><td><b>${b.n}</b></td><td>${cell((R[b.n] || {}).p || [])}</td><td>${cell((R[b.n] || {}).r || [])}</td></tr>`).join("")}</tbody></table></div></div>`; }
+function progDialog(kind) {
+  const L = C.listes || {}, me = moi(), cl0 = Object.keys(L[me] || {}).sort(byFr);
+  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📅 Leçons et évaluations programmées</h2><button class="btn sm gh" id="pgX">✕ Fermer</button></div><div id="pgL"></div>
+    <div class="card" style="margin:10px 0 0;border:2px solid var(--vi)"><h3 style="margin:0 0 6px">＋ Programmer</h3>
+     <div class="tabs2"><button class="btn sm" data-pk="lecon">📘 Leçon : un thème travaillé</button><button class="btn sm" data-pk="eval">📋 Évaluation : mise en projet</button></div>
+     <label class="l">Classe(s)</label><div class="row small" id="pgC">${cl0.map(c => `<button class="btn sm gh" data-pc="${esc(me + "|" + c)}">${esc(c)}</button>`).join("") || '<span class="muted">Pas encore de liste : 👥 Classe → « 🔄 Reprendre mes classes ».</span>'}</div>
+     <label class="l">Quand ?</label><div class="row small" id="pgE"></div>
+     <div class="row small" style="gap:8px"><input type="date" class="inp" id="pgD" style="width:auto;padding:6px"><input type="time" class="inp" id="pgH" style="width:auto;padding:6px"></div>
+     <label class="l">Nom</label><input class="inp" id="pgN">
+     <div id="pgT"><label class="l">🎯 Thème travaillé</label><input class="inp" id="pgTh" placeholder="ex. Orienter sa carte, choisir un itinéraire…">
+      ${lecOrien().length ? `<label class="l">📥 Fiche de leçon (but, consigne, critères)</label><div class="row small" id="pgF">${lecOrien().map(l => `<button class="btn sm gh" data-pf2="${esc(l.id)}">${esc((l.num ? "L" + l.num + " · " : "") + (l.titre || "sans titre"))}</button>`).join("")}</div>` : ""}</div>
+     <p class="small muted">Démarrage automatique <b>${progAv()} min</b> avant l'heure (réglable : ⚙ Paramètres), sur ton appareil enseignant ouvert (tablette, ordinateur ou Course d'orientation) : la leçon ou l'évaluation en cours est sauvegardée, les élèves arrivent sur la nouvelle.</p>
+     <p class="small" id="pgErr" style="color:var(--ko)"></p><button class="btn or" id="pgOk" style="width:100%">📅 Programmer</button></div>`);
+  let K = kind === "eval" ? "eval" : "lecon", cls = [], fiche = "", nomAuto = true;
+  const nomDe = () => (K === "lecon" ? "Leçon" : "Évaluation") + (cls.length ? " " + cls.map(x => x.split("|")[1]).join(" + ") : "") + ($("#pgD", m).value ? " du " + $("#pgD", m).value.split("-").reverse().join("/") : "");
+  const list = () => { const P0 = progL(); $("#pgL", m).innerHTML = P0.length ? P0.map(x => `<div class="row" style="padding:8px 10px;border:1px solid var(--li);margin-bottom:4px;background:#fff"><b>${x.k === "lecon" ? "📘" : "📋"} ${esc(dLong(x.at))}</b><span class="grow">${esc(x.nom)}${x.theme ? ` · 🎯 ${esc(x.theme)}` : ""} <small class="muted">${esc(clsTxt(x.cls))}</small></span><button class="btn sm gh" data-pgdel="${esc(x.id)}" style="color:var(--ko)">🗑</button></div>`).join("") : '<p class="small muted" style="margin:0">Rien de programmé.</p>';
+    $$("[data-pgdel]", m).forEach(b => b.onclick = async () => { if (!(await ask("Retirer cette programmation ?", "La leçon ou l'évaluation ne démarrera pas toute seule.", "Retirer", "ko"))) return; C.prog = (C.prog || []).filter(x => x.id !== b.dataset.pgdel); confChanged(); list(); }); };
+  const edt = () => { const S = []; try { if (window.EPSD && EPSD.edtSlots) (cls.length ? cls : []).forEach(c => (EPSD.edtSlots(c.split("|")[1], "ori", now(), 6) || []).forEach(x => S.push(x))); } catch (e) {}
+    S.sort((a, b) => a.at - b.at); $("#pgE", m).innerHTML = S.length ? S.slice(0, 6).map(x => `<button class="btn sm gh" data-pe="${x.at}">📅 ${esc(dLong(x.at))}</button>`).join("") : `<span class="muted">${cls.length ? "Pas de cours de course d'orientation trouvé dans ton emploi du temps : choisis le jour et l'heure." : "Choisis une classe : ses prochains cours de course d'orientation sont proposés."}</span>`;
+    $$("[data-pe]", m).forEach(b => b.onclick = () => { const d = new Date(+b.dataset.pe), z = n => String(n).padStart(2, "0"); $("#pgD", m).value = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; $("#pgH", m).value = `${z(d.getHours())}:${z(d.getMinutes())}`; $$("[data-pe]", m).forEach(y => y.className = "btn sm " + (y === b ? "vi" : "gh")); draw(); }); };
+  const draw = () => { $$("[data-pk]", m).forEach(b => b.className = "btn sm " + (b.dataset.pk === K ? (K === "lecon" ? "vi" : "or") : "gh")); $("#pgT", m).style.display = K === "lecon" ? "" : "none";
+    $$("[data-pc]", m).forEach(b => b.className = "btn sm " + (cls.includes(b.dataset.pc) ? "vi" : "gh")); $$("[data-pf2]", m).forEach(b => b.className = "btn sm " + (b.dataset.pf2 === fiche ? "vi" : "gh"));
+    if (nomAuto) $("#pgN", m).value = nomDe(); };
+  $$("[data-pk]", m).forEach(b => b.onclick = () => { K = b.dataset.pk; draw(); });
+  $$("[data-pc]", m).forEach(b => b.onclick = () => { const v = b.dataset.pc; cls = cls.includes(v) ? cls.filter(x => x !== v) : [...cls, v]; draw(); edt(); });
+  $$("[data-pf2]", m).forEach(b => b.onclick = () => { fiche = fiche === b.dataset.pf2 ? "" : b.dataset.pf2; const fl = lecOrien().find(l => l.id === fiche); if (fl && !$("#pgTh", m).value) $("#pgTh", m).value = fl.titre || ""; draw(); });
+  $("#pgN", m).oninput = () => { nomAuto = false; }; $("#pgD", m).onchange = draw;
+  $("#pgX", m).onclick = m.close;
+  $("#pgOk", m).onclick = () => { const d = $("#pgD", m).value, h = $("#pgH", m).value;
+    if (!cls.length) return $("#pgErr", m).textContent = "Choisis au moins une classe.";
+    if (!d || !h) return $("#pgErr", m).textContent = "Choisis le jour et l'heure (ou un cours proposé).";
+    const at = new Date(d + "T" + h + ":00").getTime(); if (!(at > now())) return $("#pgErr", m).textContent = "Ce moment est déjà passé.";
+    const fl = fiche ? lecOrien().find(l => l.id === fiche) : null;
+    C.prog = [...(C.prog || []).filter(x => x && (!x.fait || now() - x.fait < 30 * 864e5)), { id: "p" + now().toString(36), k: K, nom: $("#pgN", m).value.trim() || nomDe(), at, cls, theme: K === "lecon" ? $("#pgTh", m).value.trim() : "", lecon: K === "lecon" && fl ? lecFrom(fl) : null }];
+    confChanged(); flash("📅 Programmé · " + dLong(at)); $("#pgErr", m).textContent = ""; cls = []; fiche = ""; nomAuto = true; $("#pgTh", m) && ($("#pgTh", m).value = ""); draw(); edt(); list(); };
+  draw(); edt(); list();
 }
 // reprendre une évaluation sauvegardée : l'évaluation en cours est sauvegardée à son tour ; ses parcours ne comptent pas dans l'évaluation reprise
 async function resumeEval(L, i) {
   const a = L[i]; if (!a || !a.conf) return flash("Sauvegarde incomplète");
   if (!(await ask(`Reprendre « ${esc(a.nom)} » ?`, `L'évaluation en cours « ${esc(C.ev ? C.ev.nom : "Évaluation en cours")} » est sauvegardée (comme pour une nouvelle évaluation). « ${esc(a.nom)} » redevient l'évaluation en cours, avec ses réglages, ses créneaux, ses résultats et ses absents. Les élèves déjà connectés repartent de zéro (identification et binôme).`, "▶ Reprendre", "or"))) return;
   if (VIEW) archOff();
-  const cur = { id: C.ev ? C.ev.id : "e" + now().toString(36), nom: C.ev ? C.ev.nom : "Évaluation précédente", from: C.ev ? C.ev.date : 0, to: now(), cls: C.ev ? C.ev.cls || [] : [], n: countRes(), conf: archSnap(), carte: false };
+  const cur = { id: C.ev ? C.ev.id : "e" + now().toString(36), k: evK(), ...(coHn() ? { hn: 1 } : {}), nom: C.ev ? C.ev.nom : "Évaluation précédente", from: C.ev ? C.ev.date : 0, to: now(), cls: C.ev ? C.ev.cls || [] : [], n: countRes(), conf: archSnap(), carte: false };
   const img = await idbGet("carte"); if (img) { await idbSet("carte_" + cur.id, img); try { await api("coeSave", { teacher: TPW, cle: "carte_" + cur.id, data: img }, 90000); cur.carte = true; } catch (e) { cur.carte = "local"; } }
-  const keep = { listes: C.listes, tels: C.tels, kick: C.kick }, x = clone(a.conf);
+  const keep = { listes: C.listes, tels: C.tels, kick: C.kick, profs: C.profs, moi: C.moi, profsArch: C.profsArch, listesArch: C.listesArch, solo: C.solo, prog: C.prog, progAv: C.progAv }, x = clone(a.conf);
   C = fixConf(Object.assign(clone(DEF), x, keep));
-  C.ev = x.ev && x.ev.id ? { ...x.ev } : { id: a.id, nom: a.nom, date: a.from || 1, cls: a.cls || [] };
+  C.ev = x.ev && x.ev.id ? { ...x.ev } : { id: a.id, k: a.k || "eval", nom: a.nom, date: a.from || 1, cls: a.cls || [] }; if (a.k) C.mode = a.k === "lecon" ? "exo" : "eval";
   C.exclu = [...(x.exclu || []), [a.to, now()]]; delete C.evEnd; C.msgs = []; C.rappel = null;
   // carte générale de cette évaluation
   let mi = await idbGet("carte_" + a.id); if (!mi && a.carte === true) try { mi = (await api("coeLoad", { teacher: TPW, cle: "carte_" + a.id }, 60000)).data || null; } catch (e) {}
@@ -2170,11 +2363,11 @@ async function resumeEval(L, i) {
   flash(`▶ « ${a.nom} » reprise${err ? " (⚠ sauvegarde : " + err + ")" : ""}`);
 }
 async function archDialog() {
-  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📚 Évaluations précédentes</h2><button class="btn sm gh" id="adX">Fermer</button></div><div id="adL"><p class="muted">⏳ Chargement…</p></div>`);
+  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📚 Leçons et évaluations précédentes</h2><button class="btn sm gh" id="adX">Fermer</button></div><div id="adL"><p class="muted">⏳ Chargement…</p></div>`);
   $("#adX", m).onclick = m.close;
   const draw = L => {
-    $("#adL", m).innerHTML = (ARCH_ERR ? `<p class="small" style="color:var(--ko)">⚠ ${esc(ARCH_ERR)}</p>` : "") + (L.length ? L.map((a, i) => `<div class="card" style="margin:0 0 8px;padding:10px"><div class="row"><div class="grow"><b>${esc(a.nom)}</b><br><small class="muted">${dShort(a.from)} → ${dShort(a.to)} · ${esc(clsTxt(a.cls))} · ${a.n || 0} résultat(s) · ${(a.conf?.balises || []).length} balises${a.up === false ? " · ⚠ sur cette tablette seulement" : ""}</small></div></div>
-      <div class="row" style="margin-top:6px"><button class="btn sm or" data-av="${i}">📋 Résultats</button><button class="btn sm vi" data-ar="${i}">▶ Reprendre</button><button class="btn sm gh" data-ab="${i}">🖨 Balises utilisées</button><button class="btn sm gh" data-af="${i}">⬇ Fichier de sauvegarde</button><span class="grow"></span><button class="btn sm gh" data-ad="${i}" style="color:var(--ko)">✕</button><button class="btn sm gh" data-adup="${i}" title="Copier cette évaluation">⧉ Dupliquer</button><button class="btn sm ${a.hn ? "gh" : "gr"}" data-ahn="${i}" title="Un appui : compter ou non dans les notes du carnet">${a.hn ? "🚫 Hors notes" : "📒 Compte dans les notes"}</button></div></div>`).join("") : '<p class="muted">Aucune évaluation sauvegardée pour l\'instant. « ＋ Nouvelle évaluation » sauvegarde l\'évaluation en cours avant d\'en commencer une autre.</p>');
+    $("#adL", m).innerHTML = (ARCH_ERR ? `<p class="small" style="color:var(--ko)">⚠ ${esc(ARCH_ERR)}</p>` : "") + (L.length ? L.map((a, i) => `<div class="card" style="margin:0 0 8px;padding:10px"><div class="row"><div class="grow"><b>${a.k === "lecon" ? "📘" : "📋"} ${esc(a.nom)}</b> <small class="muted">${a.k === "lecon" ? "leçon" : "évaluation"}</small><br><small class="muted">${dShort(a.from)} → ${dShort(a.to)} · ${esc(clsTxt(a.cls))} · ${a.n || 0} résultat(s) · ${(a.conf?.balises || []).length} balises${a.up === false ? " · ⚠ sur cette tablette seulement" : ""}</small></div></div>
+      <div class="row" style="margin-top:6px"><button class="btn sm or" data-av="${i}">📋 Résultats</button><button class="btn sm vi" data-ar="${i}">▶ Reprendre</button><button class="btn sm gh" data-ab="${i}">🖨 Balises utilisées</button><button class="btn sm gh" data-af="${i}">⬇ Fichier de sauvegarde</button><span class="grow"></span><button class="btn sm gh" data-ad="${i}" style="color:var(--ko)">✕</button><button class="btn sm gh" data-adup="${i}" title="Copier cette évaluation">⧉ Dupliquer</button><button class="btn sm ${a.hn ? "gh" : "gr"}" data-ahn="${i}" title="Un appui : compter ou non dans les notes du carnet">${a.hn ? "🚫 Hors notes" : "📒 Compte dans les notes"}</button></div></div>`).join("") : '<p class="muted">Rien de sauvegardé pour l\'instant. « 🆕 Nouvelle leçon » ou « 🆕 Nouvelle évaluation » sauvegarde la session en cours avant d\'en commencer une autre.</p>');
     $$("[data-av]", m).forEach(b => b.onclick = () => { m.close(); archOn(L[+b.dataset.av]); go("prof", "res"); });
     $$("[data-adup]", m).forEach(b => b.onclick = () => coDup(L[+b.dataset.adup], async () => draw(await archList())));
     $$("[data-ahn]", m).forEach(b => b.onclick = () => coHnTog(L[+b.dataset.ahn], async () => draw(await archList())));
@@ -2186,15 +2379,15 @@ async function archDialog() {
   await pullResults(); draw(await archList());
 }
 function profRes(box) {
-  const f = LS.get("pf", C.profs[0] || "");
+  const f = PF();
   const draw = () => {
     const all = allStudents(), L = all.filter(x => !f || x.me.prof === f), cls = {};
     L.forEach(x => (cls[x.me.classe || "Sans classe"] = cls[x.me.classe || "Sans classe"] || []).push(x));
-    box.innerHTML = `<div class="tabs2">${C.profs.filter(Boolean).map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)} (${all.filter(x => x.me.prof === p).length})</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous (${all.length})</button></div>
-     <div class="card" style="border:2px solid ${VIEW ? "var(--or)" : "var(--nv)"}"><div class="row"><div class="grow"><b>${VIEW ? "📚 Évaluation sauvegardée : " + esc(VIEW.nom) : "🗂 " + esc(C.ev ? C.ev.nom : "Évaluation en cours")}</b><br><small class="muted">${VIEW ? `${dShort(VIEW.from)} → ${dShort(VIEW.to)} · lecture seule` : C.ev ? "depuis le " + dShort(C.ev.date) : "pas encore de nouvelle évaluation"} · ${esc(clsTxt(C.ev && C.ev.cls))}</small></div>
-      ${VIEW ? '<button class="btn or" id="evBack">← Revenir à l\'évaluation en cours</button>' : '<button class="btn sm or" id="evNew">🆕 Nouvelle évaluation</button><button class="btn sm gh" id="evArch">📚 Évaluations précédentes</button><button class="btn sm vi" id="evSlots">📅 Créneaux' + ((C.slots || []).length ? " (" + C.slots.length + ")" : "") + '</button>'}</div>
+    box.innerHTML = `${pfBar(f, ff => all.filter(x => pfOk(x.me.prof, ff)).length) ? `<div class="tabs2">${pfBar(f, ff => all.filter(x => pfOk(x.me.prof, ff)).length)}</div>` : ""}
+     <div class="card" style="border:2px solid ${VIEW ? "var(--or)" : "var(--nv)"}"><div class="row"><div class="grow"><b>${VIEW ? (isLec() ? "📚 Leçon sauvegardée : " : "📚 Évaluation sauvegardée : ") + esc(VIEW.nom) : (isLec() ? "📘 Leçon · " : "📋 Évaluation · ") + esc(C.ev ? C.ev.nom : "en cours")}</b>${isLec() && (C.lecon || {}).titre ? `<br><small>🎯 Thème : <b>${esc(C.lecon.titre)}</b></small>` : ""}${!VIEW && progL().length ? `<br><small style="color:var(--vi)">📅 Ensuite : <b>${progL()[0].k === "lecon" ? "📘" : "📋"} ${esc(progL()[0].nom)}</b>, ${esc(dLong(progL()[0].at))} (démarrage automatique)</small>` : ""}<br><small class="muted">${VIEW ? `${dShort(VIEW.from)} → ${dShort(VIEW.to)} · lecture seule` : C.ev ? "depuis le " + dShort(C.ev.date) : "pas encore de nouvelle session"} · ${esc(clsTxt(C.ev && C.ev.cls))}</small></div>
+      ${VIEW ? '<button class="btn or" id="evBack">← Revenir à l\'évaluation en cours</button>' : '<button class="btn sm vi" id="evNewL" title="Leçon ordinaire : un thème travaillé, bilan de pratique sans note">🆕 Nouvelle leçon</button><button class="btn sm or" id="evNew" title="Évaluation : mise en projet, note et AFL">🆕 Nouvelle évaluation</button><button class="btn sm vi" id="evProg">📅 Programmer' + (progL().length ? " (" + progL().length + ")" : "") + '</button><button class="btn sm gh" id="evArch">📚 Leçons et évaluations précédentes</button><button class="btn sm vi" id="evSlots">📅 Créneaux' + ((C.slots || []).length ? " (" + C.slots.length + ")" : "") + '</button>'}</div>
       <div class="row" style="margin-top:8px"><button class="btn sm gh" id="evDt" title="Nom, début et fin de l'évaluation pour le carnet de notes et le bulletin">📅 ${esc(coDatesTxt())}</button><button class="btn sm gh" id="evDup" title="Copier cette évaluation (résultats, réglages, règles, notes) dans les évaluations précédentes">⧉ Dupliquer</button><button class="btn sm ${coHn() ? "gh" : "gr"}" id="evHn" title="Un appui : compter ou non cette évaluation dans les notes du carnet">${coHn() ? "🚫 Hors notes" : "📒 Compte dans les notes"}</button><button class="btn sm gh" id="evBal">🖨 Balises utilisées</button>${VIEW ? "" : '<button class="btn sm gh" id="evPap">📄 Version papier (sans téléphone)</button>'}<button class="btn sm or" id="evSai">✍ Ajouter des résultats (papier, SMS)</button></div></div>
-     <div class="card"><div class="row"><h2 class="grow" style="margin:0">Résultats ${f ? "· " + esc(f) : "· tous les enseignants"}</h2><span class="small muted" id="rSt"></span></div>
+     <div class="card"><div class="row"><h2 class="grow" style="margin:0">Résultats ${f === "~arch" ? "· 📦 archives (autres enseignants)" : ""}</h2><span class="small muted" id="rSt"></span></div>
       <p class="small muted">Touche ⋯ pour marquer un élève absent ou dispensé, ou le basculer vers un autre enseignant. Les résultats arrivent tout seuls à la fin de chaque parcours. ${C.noPen ? "Évaluation sans pénalités : temps final = temps de course." : `Temps final = temps de course + pénalités (balise non validée ${fmtMin(C.penOubli)}, obligatoire manquée ${fmtMin(C.penOblig)}${C.parcours.some(p => p.max) ? `, ${fmtMin(C.penRetard)} par minute de retard` : ""}).`}</p>
       ${Object.keys(cls).sort(byFr).map(c => `<h3 style="margin:14px 0 4px">🏫 ${esc(c)} <span class="chip">${cls[c].length} élèves</span> <span class="chip ok">${cls[c].filter(x => x.runs.some(r => r?.fin)).length} avec résultat</span>${cls[c].some(x => x.abs) ? ` <span class="chip ko">${[["absent", "absent(s)"], ["dispense", "dispensé(s)"]].map(([k, l]) => { const n = cls[c].filter(x => x.st === k).length; return n ? n + " " + l : ""; }).filter(Boolean).join(" · ")}</span>` : ""}</h3><div style="overflow:auto"><table class="t"><thead><tr><th>Élève</th>${!f ? "<th>Enseignant</th>" : ""}${C.parcours.map(p => `<th class="n">${esc(p.nom)}</th>`).join("")}<th></th></tr></thead><tbody>
        ${cls[c].sort((a, b) => byFr(a.me.nom, b.me.nom) || byFr(a.me.prenom, b.me.prenom)).map(x => `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom)}${!inList(x.me) ? ' <span class="chip or" title="Nom écrit à la main : ⋯ → Relier">✍ hors liste</span>' : ""}</td>${!f ? `<td class="small">${esc(x.me.prof)}</td>` : ""}${x.runs.map(r => { if (!r?.fin) return x.abs ? `<td class="n"><span class="chip ko">${STAT_LBL[x.st] || "absent"}</span></td>` : '<td class="n muted">–</td>'; const a = withStudent(x, () => analyse(r)); return `<td class="n"><b>${fmt(a.final)}</b><br><small>${fmt(a.chrono)}${a.pen ? ` +${fmt(a.pen)}` : ""}</small>${C.niv ? `<br><small>🎯 ${a.pts} pt${a.pts > 1 ? "s" : ""}${P(r.k).pts ? " / " + P(r.k).pts : ""}</small>` : ""} ${a.nErr ? `<span class="chip ko">${a.nErr}</span>` : '<span class="chip ok">✓</span>'}${r.duo ? `<br><small class="muted">👥 ${esc(r.duo.prenom)} ${esc(r.duo.nom)}</small>` : ""}${carteOf(r) ? `<br><small class="muted">🗺 ${esc(carteOf(r).nom)}</small>` : ""}</td>`; }).join("")}<td style="white-space:nowrap">${x.runs.some(r => r?.fin) ? `<button class="btn sm gh" data-v="${esc(x.me.id)}">Bilan</button> ` : ""}${VIEW ? "" : `<button class="btn sm gh" data-sm="${esc(x.me.id)}" title="Absent / changer d'enseignant">⋯</button>`}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<p class="muted">Aucun résultat pour l\'instant.</p>'}
@@ -2202,7 +2395,7 @@ function profRes(box) {
     $("#evBack") && ($("#evBack").onclick = () => { archOff(); go("prof", "res"); });
     $("#evDt") && ($("#evDt").onclick = () => coDates(draw));
     $("#evDup") && ($("#evDup").onclick = () => coDup(null, draw)); $("#evHn") && ($("#evHn").onclick = () => coHnTog(null, draw));
-    $("#evNew") && ($("#evNew").onclick = newEvalDialog); $("#evSlots") && ($("#evSlots").onclick = slotsDialog); $("#evArch") && ($("#evArch").onclick = archDialog);
+    $("#evNew") && ($("#evNew").onclick = () => newEvalDialog("eval")); $("#evNewL") && ($("#evNewL").onclick = () => newEvalDialog("lecon")); $("#evProg") && ($("#evProg").onclick = () => progDialog(isLec() ? "lecon" : "eval")); $("#evSlots") && ($("#evSlots").onclick = slotsDialog); $("#evArch") && ($("#evArch").onclick = archDialog);
     $("#evBal").onclick = () => printBalises(VIEW); $("#evPap") && ($("#evPap").onclick = paperDialog); $("#evSai").onclick = () => addResults(draw);
     $$("[data-pf]", box).forEach(b => b.onclick = () => { LS.set("pf", b.dataset.pf); go("prof", "res"); });
     $$("[data-v]", box).forEach(b => b.onclick = () => { const x = all.find(y => y.me.id === b.dataset.v); SW = SW || { ME, RUNS }; ME = x.me; RUNS = x.runs; go("full", true); });
@@ -2241,15 +2434,19 @@ const rgAfter = redraw => chg => { if (chg) { const L = noteList(""), n = renote
 function bindEvalRules(box, redraw) { $$("[data-rgopen]", box).forEach(b => b.onclick = () => rgEdit(rgAfter(redraw))); $$("[data-gr]", box).forEach(b => b.onclick = () => gridEdit(chg => { if (chg) { const L = noteList(""), n = renote(L, L.map(x => x.me.id)); flash("📝 Règles enregistrées" + (n ? " · " + n + " note(s) recalculée(s)" : "")); } redraw(); }, b.dataset.gr || undefined)); }
 function profConf(box) {
   box.innerHTML = evalRulesCard() + `<div class="card"><h2>Général</h2><label class="l">Titre</label><input class="inp" id="cT" value="${esc(C.titre)}">
-    <label class="l">Enseignants (un par ligne)</label><textarea class="inp" id="cPr" rows="2">${esc(C.profs.join("\n"))}</textarea>
+    <label class="l">Enseignant (toi)${(C.profsArch || []).length ? ` <span class="small muted">· 📦 aux archives : ${esc(C.profsArch.join(", "))}</span>` : ""}</label><textarea class="inp" id="cPr" rows="1">${esc(C.profs.join("\n"))}</textarea><p class="small muted" style="margin:4px 0 0">Une ligne = un enseignant que les élèves choisissent. Seul, garde une seule ligne : les élèves n'ont plus à choisir. Les élèves d'un autre enseignant restent dans 📦 Archives (Résultats, Note) pour les bilans.</p>
     <label class="l">Téléphone des enseignants (SMS de secours et résultats par SMS)</label><div id="cTel"></div><p class="small muted" style="margin:4px 0 0">Les numéros sont envoyés aux téléphones des élèves pour préparer le SMS.</p></div>
    <div class="card"><h2>Les parcours (${C.parcours.length})</h2><p class="small muted" style="margin-top:0">De 1 à ${MAXP} parcours, individuels ou collectifs. La balise obligatoire d'un parcours (facultative) est interdite dans les autres.</p>${C.parcours.map((p, k) => `<div class="${k ? "sec" : ""}"><div class="row"><span class="chip" style="background:${COLS[k % COLS.length]};color:#fff">P${k + 1}</span><input class="inp" style="flex:1;min-width:140px" data-f="nom" data-k="${k}" value="${esc(p.nom)}"><select class="inp" style="width:auto;padding:8px" data-f="type" data-k="${k}"><option value="indiv" ${p.type !== "duo" ? "selected" : ""}>👤 individuel</option><option value="duo" ${p.type === "duo" ? "selected" : ""}>👥 collectif (binôme / groupe)</option></select>${C.parcours.length > 1 && k === C.parcours.length - 1 ? `<button class="btn sm gh" id="cPDel" style="color:var(--ko)" title="Retirer ce parcours">✕ Retirer</button>` : ""}</div>
-     <div class="row small" style="margin-top:6px"><label>Balises à choisir <input class="inp" style="width:70px;padding:8px" type="number" min="1" data-f="nb" data-k="${k}" value="${p.nb}" ${p.libre ? "disabled" : ""}></label><label><input type="checkbox" data-lb="${k}" ${p.libre ? "checked" : ""}> Nombre libre (l'élève choisit combien)</label><label title="${p.type === "duo" ? "Chaque binôme / groupe reçoit une 1re balise tirée au sort" : "Chaque élève reçoit une 1re balise différente de son binôme, pour qu'ils ne se suivent pas"}"><input type="checkbox" data-h1="${k}" ${p.hasard1 ? "checked" : ""}> 🎲 1re balise imposée au hasard</label>${p.hasard1 ? `<span class="small">niveau(x) : ${[1, 2, 3].map(v => `<label style="cursor:pointer"><input type="checkbox" data-hn="${k}|${v}" ${(p.hasardNiv && p.hasardNiv.length ? p.hasardNiv : [1]).map(Number).includes(v) ? "checked" : ""}> ${"★".repeat(v)}</label>`).join(" ")}</span>` : ""}${C.niv ? `<label><input type="checkbox" data-vp="${k}" ${p.voirPts !== false ? "checked" : ""}> L'élève voit ses points</label>` : ""}<label>Obligatoire n° <select class="inp" style="width:auto;padding:8px" data-f="oblig" data-k="${k}"><option value="">aucune</option>${C.balises.map(b => `<option ${+b.n === +p.oblig ? "selected" : ""}>${b.n}</option>`).join("")}</select></label><label>Préparation (min) <input class="inp" style="width:70px;padding:8px" type="number" min="0" step="0.5" data-f="prep" data-k="${k}" value="${p.prep}"></label><label>🚩 Balise de départ imposée <select class="inp" style="width:auto;padding:8px" data-f="dmode" data-k="${k}"><option value="" ${!p.dmode ? "selected" : ""}>aucune</option><option value="tous" ${p.dmode === "tous" ? "selected" : ""}>la même pour tous</option><option value="groupe" ${p.dmode === "groupe" ? "selected" : ""}>différente par binôme</option></select></label>${p.dmode === "tous" ? `<label>n° <select class="inp" style="width:auto;padding:8px" data-f="dn" data-k="${k}"><option value="">?</option>${C.balises.map(b => `<option ${+b.n === +p.dn ? "selected" : ""}>${b.n}</option>`).join("")}</select></label>` : p.dmode === "groupe" ? `<button class="btn sm or" data-grp="${k}">🚩 Attribuer par binôme</button>` : ""}<label>Temps max (min, 0 = aucun) <input class="inp" style="width:70px;padding:8px" type="number" min="0" data-f="max" data-k="${k}" value="${p.max}"></label>${(C.cartes || []).length ? `<span class="row" style="gap:4px">🗺 Carte(s) : ${C.cartes.map((c, i) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-pc="${k}|${i}" ${(p.cartes || []).includes(i) ? "checked" : ""}> ${esc(c.nom)}</label>`).join("")}<small class="muted">${p.type === "duo" ? "" : "2 cartes = une chacun dans le binôme"}</small></span>` : ""}${C.niv ? `<label>🎯 Points à viser (0 = aucun) <input class="inp" style="width:70px;padding:8px" type="number" min="0" data-f="pts" data-k="${k}" value="${p.pts || 0}"></label>` : ""}</div></div>`).join("")}${C.parcours.length < MAXP ? `<div class="row" style="margin-top:12px"><button class="btn sm gh" data-padd="indiv">＋ Parcours individuel</button><button class="btn sm gh" data-padd="duo">＋ Parcours collectif</button><span class="small muted">en option</span></div>` : ""}</div>
-   <div class="card" style="border:2px solid var(--vi)"><h2>🎯 Mode de la leçon</h2>
-    <div class="row"><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="cMode" value="eval" ${C.mode !== "exo" ? "checked" : ""}> 📋 <b>Évaluation</b> : l'élève ne voit pas le contenu de la leçon</label><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="cMode" value="exo" ${C.mode === "exo" ? "checked" : ""}> 🏃 <b>Exercice</b> : l'élève peut voir la leçon du jour (but, consigne…)</label></div>
-    ${C.mode === "exo" ? `<div style="margin-top:10px"><div class="row"><b class="grow">📘 Leçon du jour</b>${lecOrien().length ? `<select class="inp" id="cLecImp" style="width:auto;padding:6px"><option value="">📥 Reprendre une fiche de leçon d'OrienRun…</option>${lecOrien().map(l => `<option value="${esc(l.id)}">${esc((l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "sans titre"))}</option>`).join("")}</select>` : ""}</div>
-     ${[["titre", "Titre", 1], ["but", "But de la leçon", 2], ["consigne", "Consigne", 4], ["reussite", "Critères de réussite", 3], ["aides", "Aides et variables (pour réussir, plus facile, plus difficile)", 3]].map(([f, l, n]) => `<label class="l">${l}</label>${n === 1 ? `<input class="inp" data-lec="${f}" value="${esc((C.lecon || {})[f] || "")}">` : `<textarea class="inp" rows="${n}" data-lec="${f}">${esc((C.lecon || {})[f] || "")}</textarea>`}`).join("")}
-     <p class="small muted">Publié chez les élèves dès que tu modifies un champ. En mode Évaluation, rien de tout ça n'est visible.</p></div>` : ""}</div>
+     <div class="row small" style="margin-top:6px"><label>Balises à choisir <input class="inp" style="width:70px;padding:8px" type="number" min="1" data-f="nb" data-k="${k}" value="${p.nb}" ${p.libre ? "disabled" : ""}></label><label><input type="checkbox" data-lb="${k}" ${p.libre ? "checked" : ""}> Nombre libre (l'élève choisit combien)</label><label title="Après chaque balise, l'élève revient au départ et le dit à l'appli : aller et retour chronométrés"><input type="checkbox" data-et="${k}" ${p.etoile ? "checked" : ""}> ⭐ Course en étoile (retour au départ après chaque balise)</label><label title="${p.type === "duo" ? "Chaque binôme / groupe reçoit une 1re balise tirée au sort" : "Chaque élève reçoit une 1re balise différente de son binôme, pour qu'ils ne se suivent pas"}"><input type="checkbox" data-h1="${k}" ${p.hasard1 ? "checked" : ""}> 🎲 1re balise imposée au hasard</label>${p.hasard1 ? `<span class="small">niveau(x) : ${[1, 2, 3].map(v => `<label style="cursor:pointer"><input type="checkbox" data-hn="${k}|${v}" ${(p.hasardNiv && p.hasardNiv.length ? p.hasardNiv : [1]).map(Number).includes(v) ? "checked" : ""}> ${"★".repeat(v)}</label>`).join(" ")}</span>` : ""}${C.niv ? `<label><input type="checkbox" data-vp="${k}" ${p.voirPts !== false ? "checked" : ""}> L'élève voit ses points</label>` : ""}<label>Obligatoire n° <select class="inp" style="width:auto;padding:8px" data-f="oblig" data-k="${k}"><option value="">aucune</option>${C.balises.map(b => `<option ${+b.n === +p.oblig ? "selected" : ""}>${b.n}</option>`).join("")}</select></label><button class="btn sm ${(p.imp || []).length || p.ordre ? "vi" : "gh"}" data-impb="${k}">★ Balises imposées${(p.imp || []).length ? " (+" + p.imp.length + ")" : ""}${p.ordre ? " · 🔒 ordre imposé" : ""}</button><label>Préparation (min) <input class="inp" style="width:70px;padding:8px" type="number" min="0" step="0.5" data-f="prep" data-k="${k}" value="${p.prep}"></label><label>🚩 Balise de départ imposée <select class="inp" style="width:auto;padding:8px" data-f="dmode" data-k="${k}"><option value="" ${!p.dmode ? "selected" : ""}>aucune</option><option value="tous" ${p.dmode === "tous" ? "selected" : ""}>la même pour tous</option><option value="groupe" ${p.dmode === "groupe" ? "selected" : ""}>différente par binôme</option></select></label>${p.dmode === "tous" ? `<label>n° <select class="inp" style="width:auto;padding:8px" data-f="dn" data-k="${k}"><option value="">?</option>${C.balises.map(b => `<option ${+b.n === +p.dn ? "selected" : ""}>${b.n}</option>`).join("")}</select></label>` : p.dmode === "groupe" ? `<button class="btn sm or" data-grp="${k}">🚩 Attribuer par binôme</button>` : ""}<label>Temps max (min, 0 = aucun) <input class="inp" style="width:70px;padding:8px" type="number" min="0" data-f="max" data-k="${k}" value="${p.max}"></label>${(C.cartes || []).length ? `<span class="row" style="gap:4px">🗺 Carte(s) : ${C.cartes.map((c, i) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-pc="${k}|${i}" ${(p.cartes || []).includes(i) ? "checked" : ""}> ${esc(c.nom)}</label>`).join("")}<small class="muted">${p.type === "duo" ? "" : "2 cartes = une chacun dans le binôme"}</small></span>` : ""}${C.niv ? `<label>🎯 Points à viser (0 = aucun) <input class="inp" style="width:70px;padding:8px" type="number" min="0" data-f="pts" data-k="${k}" value="${p.pts || 0}"></label>` : ""}</div></div>`).join("")}${C.parcours.length < MAXP ? `<div class="row" style="margin-top:12px"><button class="btn sm gh" data-padd="indiv">＋ Parcours individuel</button><button class="btn sm gh" data-padd="duo">＋ Parcours collectif</button><span class="small muted">en option</span></div>` : ""}</div>
+   <div class="card"><h2>📡 Suivi GPS en direct</h2><p class="small muted" style="margin-top:0">${Array.isArray(C.geo) && C.geo.length >= 3 ? `Carte à l'échelle (${C.geo.length} points de calage envoyés par Course d'orientation) : le téléphone de l'élève en course envoie sa position.` : "Carte pas à l'échelle (aucun point de calage) : l'élève est montré à côté de la dernière balise pointée. Pour le suivi GPS, cale la carte dans 📅 Séquence → Carte, puis renvoie-la."}</p>
+    <div class="row small" style="gap:10px"><label class="row"><input type="checkbox" id="cGps" ${C.gpsLive !== 0 ? "checked" : ""}> Suivi GPS en direct quand la carte est à l'échelle</label><label class="row"><input type="checkbox" data-o="aide" ${C.aide ? "checked" : ""}> 🧭 Aide « je suis perdu » pour l'élève (distance et direction de la balise, comptée dans le bilan)</label><label class="row">toutes les <input class="inp" type="number" min="5" max="120" id="cGpsS" value="${Math.max(5, +C.gpsS || 15)}" style="width:70px;padding:6px"> s</label></div></div>
+   <div class="card" style="border:2px solid var(--vi)"><h2>🎯 ${C.ev ? "« " + esc(C.ev.nom) + " » : leçon ou évaluation" : "Leçon ou évaluation"}</h2>
+    <div class="row"><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="cMode" value="eval" ${!isLec() ? "checked" : ""}> 📋 <b>Évaluation</b> : mise en projet ; l'élève ne voit pas le contenu de la leçon ; note et AFL</label><label class="chip" style="cursor:pointer;padding:8px 12px"><input type="radio" name="cMode" value="exo" ${isLec() ? "checked" : ""}> 📘 <b>Leçon</b> : un thème travaillé ; l'élève voit la leçon du jour (thème, but, consigne…) ; bilan de pratique, sans note</label></div>
+    ${isLec() ? `<div style="margin-top:10px"><div class="row"><b class="grow">📘 Leçon du jour</b>${lecOrien().length ? `<select class="inp" id="cLecImp" style="width:auto;padding:6px"><option value="">📥 Reprendre une fiche de leçon d'OrienRun…</option>${lecOrien().map(l => `<option value="${esc(l.id)}">${esc((l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "sans titre"))}</option>`).join("")}</select>` : ""}</div>
+     ${[["titre", "🎯 Thème travaillé", 1], ["but", "But de la leçon", 2], ["consigne", "Consigne", 4], ["reussite", "Critères de réussite", 3], ["aides", "Aides et variables (pour réussir, plus facile, plus difficile)", 3]].map(([f, l, n]) => `<label class="l">${l}</label>${n === 1 ? `<input class="inp" data-lec="${f}" value="${esc((C.lecon || {})[f] || "")}">` : `<textarea class="inp" rows="${n}" data-lec="${f}">${esc((C.lecon || {})[f] || "")}</textarea>`}`).join("")}
+     <p class="small muted">Publié chez les élèves dès que tu modifies un champ. En mode Évaluation, rien de tout ça n'est visible.</p></div>` : ""}
+    <label class="row small" style="margin-top:10px"><input type="checkbox" data-o="pose" ${C.pose ? "checked" : ""}> 📍 <b>Pose et contrôle des balises par les élèves</b> (bouton sur l'accueil de l'élève ; tableau dans 📡 Suivi)</label>
+    <div class="row small" style="margin-top:10px">📅 Leçons et évaluations programmées : démarrage automatique <input class="inp" type="number" min="0" max="60" id="cPgAv" value="${progAv()}" style="width:70px;padding:6px"> min avant l'heure <button class="btn sm vi" id="cPg">📅 Programmer${progL().length ? " (" + progL().length + ")" : ""}</button></div></div>
    <div class="card"><h2>🏁 Arrivée</h2><label class="row small"><input type="checkbox" data-o="arrOn" ${C.arrOn !== false ? "checked" : ""}> Code de l'arrivée : l'élève le tape (ou scanne le QR) à l'arrivée et le chrono s'arrête</label>
     <div class="row small" style="margin-top:6px">Code <input class="inp" id="cArr" maxlength="3" value="${esc(arrCode())}" style="width:90px;padding:6px;text-transform:uppercase;font-family:monospace;font-weight:900"><button class="btn sm or" id="cArrP">🖨 Affiche de l'arrivée (code + QR)</button></div>
     <p class="small muted">Le bouton « 🏁 Je suis de retour » reste disponible. Choisis un code qui n'est le code d'aucune balise.</p></div>
@@ -2257,6 +2454,7 @@ function profConf(box) {
     <div class="row"><button class="btn sm or" id="mdSave">💾 Enregistrer comme modèle</button><button class="btn sm gh" id="mdLoad">📂 Charger un modèle</button><label class="btn sm gh" style="cursor:pointer">📥 Importer un fichier<input type="file" id="mdFile" accept=".json,application/json" hidden></label></div></div>
    <div class="card"><h2>Pénalités et options</h2><label class="row small" style="margin-bottom:8px"><input type="checkbox" data-o="noPen" ${C.noPen ? "checked" : ""}> <b>Pas de pénalités</b> (temps final = temps de course)</label><div class="row small" id="cPen" style="${C.noPen ? "opacity:.4;pointer-events:none" : ""}"><label>Balise non validée (s) <input class="inp" style="width:80px;padding:8px" type="number" data-g="penOubli" value="${C.penOubli}"></label><label>Obligatoire manquée (s, en plus) <input class="inp" style="width:80px;padding:8px" type="number" data-g="penOblig" value="${C.penOblig}"></label><label>Par minute de retard (s) <input class="inp" style="width:80px;padding:8px" type="number" data-g="penRetard" value="${C.penRetard}"></label></div>
     <label class="row small" style="margin-top:10px"><input type="checkbox" data-o="voirErr" ${C.voirErr ? "checked" : ""}> Montrer les erreurs et pénalités dans le bilan de l'élève</label>
+    <div style="margin-top:10px;border-top:1px solid var(--li);padding-top:8px"><b>🧾 Bilan de course</b> <small class="muted">(chaque leçon et évaluation, élève et enseignant)</small>${bilOptsHtml()}</div>
     <label class="row small"><input type="checkbox" data-o="avance" ${C.avance ? "checked" : ""}> L'élève peut partir avant la fin du temps de préparation</label>
     <label class="row small"><input type="checkbox" data-o="prevu" ${C.prevu ? "checked" : ""}> Demander une estimation du temps de course</label>
     <label class="row small"><input type="checkbox" data-o="reuse" ${C.reuse ? "checked" : ""}> Une balise peut être reprise d'un parcours à l'autre</label>
@@ -2271,6 +2469,9 @@ function profConf(box) {
   const drawTel = () => { $("#cTel").innerHTML = C.profs.map((p, i) => `<div class="row" style="margin-bottom:5px"><span class="small" style="min-width:120px"><b>${esc(p)}</b></span><input class="inp" style="flex:1;padding:8px" type="tel" data-tel="${i}" value="${esc((C.tels || {})[p] || "")}" placeholder="06 …"></div>`).join(""); $$("[data-tel]").forEach(x => x.oninput = () => { C.tels = C.tels || {}; C.tels[C.profs[+x.dataset.tel]] = x.value.trim(); ch(); }); };
   drawTel();
   $("#cPr").oninput = e => { C.profs = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); drawTel(); ch(); };
+  bilOptsBind(box);
+  $$("[data-et]", box).forEach(x => x.onchange = () => { const p = C.parcours[+x.dataset.et]; if (x.checked) p.etoile = 1; else delete p.etoile; ch(); });
+  $$("[data-impb]", box).forEach(b => b.onclick = () => impDialog(+b.dataset.impb, () => { ch(); go("prof", "conf"); }));
   $$("[data-f]", box).forEach(x => x.onchange = x.oninput = () => { const p = C.parcours[+x.dataset.k], f = x.dataset.f; p[f] = f === "nom" ? (x.value.trim() || p.nom) : f === "type" ? x.value : f === "oblig" || f === "dn" ? (+x.value || null) : f === "dmode" ? x.value : f === "nb" ? Math.max(1, +x.value || 1) : Math.max(0, +x.value || 0); ch();
     /* 30/11/2026 (l'enseignant passe le temps maximum de 20 à 22 min) : temps maximum changé → notes déjà générées recalculées (degrés choisis et notes modifiées à la main gardés) */
     if (f === "max") { clearTimeout(window.__mxT); window.__mxT = setTimeout(() => { try { const L = noteList(""), n = renote(L, L.map(y => y.me.id)); if (n) flash(`⏱ Temps maximum ${p.max} min : ${n} note(s) recalculée(s)`); } catch (e) {} }, 900); } });
@@ -2280,7 +2481,11 @@ function profConf(box) {
   $$("[data-o]", box).forEach(x => x.onchange = () => { C[x.dataset.o] = x.checked; ch(); if (["noPen", "niv"].includes(x.dataset.o)) go("prof", "conf"); });
   $$("[data-h1]", box).forEach(x => x.onchange = () => { C.parcours[+x.dataset.h1].hasard1 = x.checked; ch(); go("prof", "conf"); });
   $$("[data-hn]", box).forEach(x => x.onchange = () => { const [k, v] = x.dataset.hn.split("|").map(Number), p = C.parcours[k]; let L = (p.hasardNiv && p.hasardNiv.length ? p.hasardNiv : [1]).map(Number).filter(z => z !== v); if (x.checked) L.push(v); if (!L.length) { x.checked = true; return flash("Garde au moins un niveau"); } p.hasardNiv = L.sort(); ch(); });
-  $$("[name=cMode]", box).forEach(x => x.onchange = () => { C.mode = x.value; ch(); go("prof", "conf"); });
+  $("#cPgAv", box) && ($("#cPgAv", box).onchange = e => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (!isFinite(v) || v < 0) { e.target.value = progAv(); return; } C.progAv = Math.min(60, Math.round(v)); ch(); });
+  $("#cPg", box) && ($("#cPg", box).onclick = () => progDialog(isLec() ? "lecon" : "eval"));
+  $$("[name=cMode]", box).forEach(x => x.onchange = () => { C.mode = x.value; if (C.ev) C.ev.k = x.value === "exo" ? "lecon" : "eval"; ch(); go("prof", "conf"); });
+  $("#cGps", box) && ($("#cGps", box).onchange = e => { C.gpsLive = e.target.checked ? 1 : 0; ch(); });
+  $("#cGpsS", box) && ($("#cGpsS", box).onchange = e => { const v = Math.round(+String(e.target.value).replace(",", ".")); if (!(v >= 5 && v <= 120)) { e.target.value = Math.max(5, +C.gpsS || 15); return; } C.gpsS = v; ch(); });
   $$("[data-lec]", box).forEach(x => x.onchange = () => { C.lecon = { ...(C.lecon || {}), [x.dataset.lec]: x.value.trim() }; ch(); });
   $("#cLecImp") && ($("#cLecImp").onchange = async () => { const l = lecOrien().find(z => z.id === $("#cLecImp").value); if (!l) return; if ((C.lecon || {}).consigne && !(await ask("Remplacer la leçon du jour ?", "Les champs sont remplacés par ceux de la fiche d'OrienRun.", "Remplacer", "or"))) return; C.lecon = lecFrom(l); ch(); go("prof", "conf"); flash("📘 Fiche reprise"); });
   $("#cArr").onchange = () => { const v = $("#cArr").value.toUpperCase().replace(/[^A-Z]/g, ""); if (v.length !== 3) { flash("3 lettres"); $("#cArr").value = arrCode(); return; } if (C.balises.some(b => codesOf(b).includes(v))) { flash("⚠ C'est déjà le code d'une balise"); $("#cArr").value = arrCode(); return; } C.arrCode = v; ch(); };
@@ -2314,12 +2519,24 @@ function profConf(box) {
 }
 const rndCode = () => { const A = "ABCDEFGHJKLMNPRSTUVWXYZ"; let c; do { c = [0, 1, 2].map(() => A[Math.floor(Math.random() * A.length)]).join(""); } while (C.balises.some(b => b.code === c)); return c; };
 // --- listes d'élèves (import Excel) ---
+/* 🔄 listes communes (Réglages communs, eps-lists.js) → listes de CO Course envoyées aux téléphones : pas de seconde saisie (01/12/2026) */
+function comListsDialog(done) { const IT = (window.EPSL && EPSL.items ? EPSL.items() : []).filter(it => it && it.nom && !it.demo), p = moi(), cur = (C.listes || {})[p] || {};
+  if (!IT.length) return flash("Aucune liste commune : ajoute tes classes dans ⚙ Réglages communs");
+  const m = modal(`<h2 style="margin:0 0 6px">🔄 Mes classes</h2><p class="small muted" style="margin-top:0">Coche les classes à proposer aux élèves dans CO Course. Les listes sont reprises des Réglages communs (mêmes élèves que dans toutes tes applis).</p>
+    <div class="pick">${IT.map((it, i) => `<button data-ci="${i}" class="${cur[it.nom] ? "on" : ""}" style="${cur[it.nom] ? "background:var(--nv);color:#fff" : ""}">${esc(it.nom)}<small>${(it.el || []).length} élèves</small></button>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn gh grow" id="ciX">Annuler</button><button class="btn or grow" id="ciOk">✓ Enregistrer</button></div>`);
+  const sel = new Set(IT.filter(it => cur[it.nom]).map(it => it.nom));
+  $$("[data-ci]", m).forEach(b => b.onclick = () => { const n = IT[+b.dataset.ci].nom; if (sel.has(n)) sel.delete(n); else sel.add(n); const on = sel.has(n); b.style.background = on ? "var(--nv)" : ""; b.style.color = on ? "#fff" : ""; });
+  $("#ciX", m).onclick = m.close;
+  $("#ciOk", m).onclick = () => { C.listes = C.listes || {}; const L = C.listes[p] = C.listes[p] || {}; IT.forEach(it => { if (sel.has(it.nom)) L[it.nom] = (EPSL.people(it) || []).map(x => [x.nom || "", x.prenom || ""]).filter(x => x[0] || x[1]); else if (cur[it.nom]) delete L[it.nom]; });
+    confChanged(); m.close(); flash("✓ Classes mises à jour"); done && done(); }; }
 function profEleves(box) {
   C.listes = C.listes || {};
   box.innerHTML = `<div class="card"><h2>👥 Listes d'élèves</h2><p class="small muted" style="margin-top:0">Importe un fichier Excel (.xlsx) ou CSV par enseignant. Colonnes reconnues : <b>Nom</b>, <b>Prénom</b> (ou une colonne « Élève » avec NOM Prénom) et <b>Classe</b>. Sans colonne Classe, chaque onglet du fichier devient une classe. Touche « Élèves » pour marquer un absent ou basculer un élève vers un autre enseignant. Les élèves choisissent ensuite : enseignant → classe → prénom.</p>
-   ${C.profs.filter(Boolean).map(p => { const L = C.listes[p] || {}; return `<div class="sec"><div class="row"><h3 class="grow" style="margin:0">👤 ${esc(p)}</h3><button class="btn sm or" data-imp="${esc(p)}">📥 Importer une liste</button></div>
+   ${C.profs.filter(Boolean).map(p => { const L = C.listes[p] || {}; return `<div class="sec"><div class="row"><h3 class="grow" style="margin:0">👤 ${esc(p)}</h3>${p === moi() && window.EPSL && EPSL.items ? '<button class="btn sm vi" id="lsCom">🔄 Reprendre mes classes (listes communes)</button>' : ""}<button class="btn sm gh" data-imp="${esc(p)}">📥 Importer un fichier</button></div>
      <div style="margin-top:8px">${Object.keys(L).sort(byFr).map(c => `<div class="cls"><b class="grow">🏫 ${esc(c)}</b><span class="small muted">${L[c].length} élèves${L[c].filter(([n, pr]) => isAbs({ nom: n, prenom: pr, classe: c, prof: p })).length ? ` · <b style="color:var(--ko)">${L[c].filter(([n, pr]) => isAbs({ nom: n, prenom: pr, classe: c, prof: p })).length} absent(s) ou dispensé(s)</b>` : ""}</span><button class="btn sm gh" data-see="${esc(p)}|${esc(c)}">Élèves</button><button class="btn sm gh" data-del="${esc(p)}|${esc(c)}" style="color:var(--ko)">✕</button></div>`).join("") || '<p class="small muted">Aucune liste.</p>'}</div></div>`; }).join("")}
    <p class="small muted sec">🔒 Les listes sont enregistrées dans ta Google Sheet (onglet CO_Eval), jamais sur GitHub.</p></div>`;
+  $("#lsCom", box) && ($("#lsCom", box).onclick = () => comListsDialog(() => profEleves(box)));
   $$("[data-imp]", box).forEach(b => b.onclick = () => { const i = document.createElement("input"); i.type = "file"; i.accept = ".xlsx,.csv,.txt"; i.onchange = () => i.files[0] && importList(b.dataset.imp, i.files[0]); i.click(); });
   $$("[data-del]", box).forEach(b => b.onclick = async () => { const [p, c] = b.dataset.del.split("|"); if (!(await ask("Supprimer ?", `La classe ${esc(c)} de ${esc(p)} sera retirée.`, "Supprimer", "ko"))) return; delete C.listes[p][c]; confChanged(); go("prof", "eleves"); });
   $$("[data-see]", box).forEach(b => b.onclick = () => { const [p, c] = b.dataset.see.split("|"); const show = () => { const L = C.listes[p]?.[c] || []; const m = modal(`<h2 style="margin:0 0 6px">${esc(c)} · ${esc(p)}</h2><p class="small muted" style="margin-top:0">Touche un élève pour le marquer absent ou dispensé, ou le basculer vers un autre enseignant.</p><table class="t"><tbody>${L.map(([n, pr], i) => `<tr data-st="${i}" style="cursor:pointer"><td><b>${esc(n)}</b></td><td>${esc(pr)}</td><td>${statOf({ nom: n, prenom: pr, classe: c, prof: p }) ? `<span class="chip ko">${STAT_LBL[statOf({ nom: n, prenom: pr, classe: c, prof: p })]}</span>` : ""}</td><td class="n">⋯</td></tr>`).join("")}</tbody></table><button class="btn" style="width:100%;margin-top:12px" id="sX">Fermer</button>`); $("#sX", m).onclick = () => { m.close(); go("prof", "eleves"); }; $$("[data-st]", m).forEach(tr => tr.onclick = () => { const [n, pr] = L[+tr.dataset.st]; m.close(); studentMenu({ nom: n, prenom: pr, classe: c, prof: p }, show); }); }; show(); });
@@ -2399,9 +2616,52 @@ function shrink(f) { return new Promise(res => { const i = new Image(); i.onload
 // ======================= 🔤 CORRECTION GÉNÉRALE (demande de l'enseignant, 27/11/2026) =======================
 // Codes acceptés en plus pour chaque balise (C.alt : seconde bonne réponse, comptée juste partout, parcours déjà faits compris)
 // et récapitulatif de l'évaluation balise par balise : visée, trouvée, codes tapés à la place → « ✓ Accepter » ajoute le code en un clic.
+/* 📊 Bilan de la leçon (📘 leçon ordinaire, 01/12/2026) : retour sur la pratique — résultat de la course, réussite, balises — sans note ni AFL */
+function lecPrat(x) { const D = x.runs.map((r, k) => r && r.fin && !isDeleted(r) ? { r, k, a: withStudent(x, () => analyse(r)) } : null).filter(Boolean);
+  const vis = D.reduce((n, d) => n + d.a.plan.length, 0), tr = D.reduce((n, d) => n + d.a.plan.filter(b => d.a.found.map(Number).includes(+b)).length, 0);
+  const faux = D.reduce((n, d) => n + d.a.faux, 0), pas = D.reduce((n, d) => n + d.a.passees.length, 0), est = D.filter(d => typeof d.r.prevu === "number" && d.r.prevu > 0).map(d => d.a.chrono / 1000 - d.r.prevu);
+  const pe = {}; D.forEach(d => ((d.r.ress || {}).perte || []).forEach(v => { if (v !== "Rien de particulier") pe[v] = 1; }));
+  const ret = [];
+  if (D.length && tr === vis && !faux && !pas) ret.push(["ok", "Parcours réussi sans erreur"]);
+  if (pas) ret.push(["ko", `${pas} balise${pas > 1 ? "s" : ""} passée${pas > 1 ? "s" : ""} : repérer un point d'appui avant la balise`]);
+  if (faux) ret.push(["ko", `${faux} code${faux > 1 ? "s" : ""} faux : vérifier numéro et code avant de valider`]);
+  if (D.some(d => !d.a.obligOk)) ret.push(["ko", "Balise obligatoire manquée"]);
+  if (D.some(d => d.a.over)) ret.push(["ko", "Retour hors temps"]);
+  if (est.length) { const e = Math.max(...est.map(Math.abs)); ret.push(e <= 90 ? ["ok", "Temps bien estimé"] : ["or", `Estimation du temps à affiner (écart ${fmt(e * 1000)})`]); }
+  const ai = D.reduce((n, d) => n + (d.r.aide || 0), 0); if (ai) ret.push(["or", `🧭 ${ai} aide${ai > 1 ? "s" : ""} utilisée${ai > 1 ? "s" : ""}`]);
+  if (Object.keys(pe).length) ret.push(["", "Ressenti : " + Object.keys(pe).join(", ").toLowerCase()]);
+  return { D, vis, tr, pc: vis ? Math.round(tr / vis * 100) : null, faux, pas, ret }; }
+function profLbil(box) {
+  const f = PF(), all = allStudents(), L = all.filter(x => !x.abs && pfOk(x.me.prof, f)).map(x => ({ x, p: lecPrat(x) })), done = L.filter(o => o.p.D.length), cls = {};
+  L.forEach(o => (cls[o.x.me.classe || "Sans classe"] = cls[o.x.me.classe || "Sans classe"] || []).push(o));
+  const pcs = done.map(o => o.p.pc).filter(v => v != null), moy = pcs.length ? Math.round(pcs.reduce((a, b) => a + b, 0) / pcs.length) : null, sans = done.filter(o => o.p.ret.some(r => r[1] === "Parcours réussi sans erreur")).length;
+  const dur = recapBal().filter(o => o.vis >= 2).map(o => ({ ...o, t: o.ok / o.vis })).sort((a, b) => a.t - b.t).slice(0, 5).filter(o => o.t < 1);
+  const col = v => v == null ? "" : v >= 80 ? "var(--gr,#1b7a3a)" : v >= 50 ? "var(--or)" : "var(--ko)", lec = C.lecon || {};
+  box.innerHTML = `${pfBar(f) ? `<div class="tabs2">${pfBar(f)}</div>` : ""}
+   <div class="card" style="border:2px solid var(--vi)"><h2 style="margin-top:0">📊 Bilan de la leçon · ${esc(VIEW ? VIEW.nom : C.ev ? C.ev.nom : "leçon en cours")}</h2>
+    ${lec.titre ? `<p style="margin:0 0 6px">🎯 Thème travaillé : <b>${esc(lec.titre)}</b></p>` : ""}${lec.reussite ? `<p class="small" style="margin:0 0 6px">✅ Critères de réussite : ${esc(lec.reussite).replace(/\n/g, " · ")}</p>` : ""}
+    <p class="small muted" style="margin:0 0 8px">Leçon ordinaire : un retour sur la pratique de chaque élève (résultat de la course, réussite, balises), sans note ni positionnement dans les AFL. Rien n'est relevé dans le carnet de notes.</p>
+    <div class="row"><span class="chip">🏃 <b>${done.length}</b> / ${L.length} élève(s) avec un parcours terminé</span>${moy != null ? `<span class="chip">🎯 réussite moyenne <b style="color:${col(moy)}">${moy} %</b> des balises visées</span>` : ""}<span class="chip">✅ <b>${sans}</b> sans erreur</span></div>
+    ${dur.length ? `<p class="small" style="margin:8px 0 0">🚩 Balises à retravailler : ${dur.map(o => `<b>${o.n}</b> (${o.ok}/${o.vis})`).join(" · ")}</p>` : ""}
+    <div class="row noprint" style="margin-top:10px"><button class="btn sm gh" id="lbPr">🖨 Imprimer</button><button class="btn sm gh" id="lbCsv">⬇ Tableur (.csv)</button><button class="btn sm vi" id="lbAll">🖨 Bilans de course de chaque élève</button></div>
+    <details class="noprint" style="margin-top:8px"><summary class="small"><b>🧾 Contenu du bilan de course</b> (tracé, codes, vérification…)</summary>${bilOptsHtml()}</details></div>
+   ${Object.keys(cls).sort(byFr).map(c => `<div class="card" style="overflow:auto"><h3 style="margin:0 0 6px">🏫 ${esc(c)}</h3><table class="t small"><thead><tr><th>Élève</th><th>Parcours</th><th class="n">Balises trouvées</th><th class="n">Réussite</th><th class="n">Erreurs</th><th>Retour sur la pratique</th><th class="noprint"></th></tr></thead><tbody>
+    ${cls[c].sort((a, b) => byFr(a.x.me.nom, b.x.me.nom) || byFr(a.x.me.prenom || "", b.x.me.prenom || "")).map(({ x, p }) => `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom || "")}</td>
+     <td>${p.D.length ? p.D.map(d => `${esc(P(d.k).nom)} : <b>${fmt(d.a.final)}</b>${d.a.pen ? ` <small class="muted">(+${fmt(d.a.pen)})</small>` : ""}`).join("<br>") : '<span class="muted">pas encore de parcours terminé</span>'}</td>
+     <td class="n">${p.D.length ? p.tr + " / " + p.vis : "–"}</td><td class="n"><b style="color:${col(p.pc)}">${p.pc != null ? p.pc + " %" : "–"}</b></td><td class="n">${p.D.length ? (p.faux + p.pas || "0") : "–"}</td>
+     <td>${p.ret.map(([k, t]) => `<div style="color:${k === "ok" ? "var(--gr,#1b7a3a)" : k === "ko" ? "var(--ko)" : k === "or" ? "var(--or)" : "inherit"}">${esc(t)}</div>`).join("")}</td>
+     <td class="noprint">${p.D.length ? `<button class="btn sm gh" data-v="${esc(x.me.id)}">Bilan</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<div class="card"><p class="muted">Aucun élève pour l\'instant.</p></div>'}`;
+  $$("[data-pf]", box).forEach(b => b.onclick = () => { LS.set("pf", b.dataset.pf); go("prof", "note"); });
+  $$("[data-v]", box).forEach(b => b.onclick = () => { const x = all.find(y => y.me.id === b.dataset.v); SW = SW || { ME, RUNS }; ME = x.me; RUNS = x.runs; go("full", true); });
+  bilOptsBind(box);
+  $("#lbPr").onclick = () => print();
+  $("#lbAll").onclick = () => { go("prof", "res"); setTimeout(() => $("#rAll") && $("#rAll").click(), 50); };
+  $("#lbCsv").onclick = () => { const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`, rows = [["Classe", "Nom", "Prénom", "Parcours", "Balises trouvées", "Balises visées", "Réussite %", "Codes faux", "Balises passées", "Retour sur la pratique"]].concat(L.map(({ x, p }) => [x.me.classe || "", x.me.nom, x.me.prenom || "", p.D.map(d => P(d.k).nom + " " + fmt(d.a.final)).join(" | "), p.tr, p.vis, p.pc, p.faux, p.pas, p.ret.map(r => r[1]).join(" ; ")]));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv" })); a.download = `CO-lecon-${(C.ev ? C.ev.nom : "lecon").normalize("NFD").replace(/[^\w]+/g, "-")}.csv`; a.click(); };
+}
 function recapBal() {
-  const f = LS.get("pf", ""), R = {}, get = n => R[n] = R[n] || { n, vis: 0, ok: 0, err: 0, passe: 0, codes: {}, autres: {} };
-  allStudents().filter(x => !x.abs && (!f || x.me.prof === f)).forEach(x => x.runs.forEach(r => { if (!r || !r.debut || !r.fin) return;
+  const f = PF(), R = {}, get = n => R[n] = R[n] || { n, vis: 0, ok: 0, err: 0, passe: 0, codes: {}, autres: {} };
+  allStudents().filter(x => !x.abs && pfOk(x.me.prof, f)).forEach(x => x.runs.forEach(r => { if (!r || !r.debut || !r.fin) return;
     const a = withStudent(x, () => analyse(r)), F = new Set(a.found.map(Number));
     a.plan.forEach(n => { const o = get(+n); o.vis++; if (F.has(+n)) o.ok++; });
     (r.saisies || []).forEach(s => { if (s.attendu == null) return; const o = get(+s.attendu), c = String(s.code || "").toUpperCase();
@@ -2417,9 +2677,9 @@ function balVerdict(o) { const top = Object.entries(o.codes).sort((a, b) => b[1]
   if (o.ok < o.vis / 2) return ["❌ beaucoup d'erreurs", "ko", null];
   return ["🟠 quelques erreurs", "or", null]; }
 function profCorr(box) {
-  const f = LS.get("pf", "");
+  const f = PF();
   const draw = () => { const R = recapBal(), A = C.alt || {}, B = C.balises.slice().sort((a, b) => a.n - b.n), nv = R.filter(o => o.vis).length, nOk = R.filter(o => o.vis && !o.err && o.ok === o.vis).length;
-    box.innerHTML = `<div class="tabs2">${C.profs.filter(Boolean).map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)}</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous</button></div>
+    box.innerHTML = `${pfBar(f) ? `<div class="tabs2">${pfBar(f)}</div>` : ""}
      <div class="card"><h2 style="margin-top:0">📊 Récapitulatif par balise · ${esc(VIEW ? VIEW.nom : C.ev ? C.ev.nom : "évaluation en cours")}</h2>
       <p class="small muted" style="margin-top:0">${nv} balise(s) visée(s) dans les projets · ${nOk} sans aucune erreur. Pour chaque balise : combien d'élèves l'avaient dans leur projet, combien l'ont trouvée, et ce qu'ils ont tapé à la place du bon code. « ✓ Accepter » ajoute ce code comme seconde bonne réponse.</p>
       <div style="overflow:auto"><table class="t small"><thead><tr><th>Balise</th><th>Code</th><th class="n">Visée</th><th class="n">Trouvée</th><th class="n">Erreurs</th><th>Tapé à la place</th><th>Bilan</th><th></th></tr></thead><tbody>
@@ -2512,16 +2772,16 @@ function noteSet(N, x, reset) { const o = N[x.me.id], pr = noteProp(x, dKeep(o))
   const dm = pr.d.map((d, i) => !!(o && o.dm && o.dm[i])), why = pr.why.map((w, i) => dm[i] ? w + " · degré choisi par l'enseignant (proposé : " + (pr.auto[i] + 1) + ")" : w);
   const keep = !reset && o && o.man; N[x.me.id] = { prop: pr.tot, a: pr.a, d: pr.d, dm, why, rep: pr.rep, max: pr.max ? 1 : 0, un: pr.v.un ? 1 : 0, note: keep ? o.note : pr.tot, man: !!keep, t: now() }; return true; }
 const NK = () => "notes:" + (C.ev ? C.ev.id : "cur");
-const pnClasses = () => { const f = LS.get("pf", ""); return [...new Set(allStudents().filter(x => (!f || x.me.prof === f) && x.me.classe).map(x => x.me.classe))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true })); };
+const pnClasses = () => { const f = PF(); return [...new Set(allStudents().filter(x => pfOk(x.me.prof, f) && x.me.classe).map(x => x.me.classe))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true })); };
 /* élèves notés (au moins un parcours terminé, ni absent ni dispensé), du filtre enseignant `f` ("" = tous) */
-const noteList = (f, all = allStudents()) => all.filter(x => !x.abs && (!f || x.me.prof === f) && x.runs.some(r => r && r.fin)).sort((a, b) => (a.me.classe + a.me.nom + a.me.prenom).localeCompare(b.me.classe + b.me.nom + b.me.prenom, "fr"));
+const noteList = (f, all = allStudents()) => all.filter(x => !x.abs && pfOk(x.me.prof, f) && x.runs.some(r => r && r.fin)).sort((a, b) => (a.me.classe + a.me.nom + a.me.prenom).localeCompare(b.me.classe + b.me.nom + b.me.prenom, "fr"));
 /* recalcule les notes déjà générées (degrés choisis et note retenue modifiée gardés) : après un changement de répartition ou « 1 parcours » */
 function renote(L, ids) { const N = LS.get(NK(), {}); let n = 0; ids.forEach(id => { const x = L.find(y => y.me.id === id); if (x && N[id] && noteSet(N, x)) n++; }); LS.set(NK(), N); return n; }
 function profNote(box) {
-  const draw = () => { coRelSoon(); const g = ncfg(), f = LS.get("pf", ""), all = allStudents(), profs = C.profs.filter(Boolean);
+  const draw = () => { coRelSoon(); const g = ncfg(), f = PF(), all = allStudents(), profs = C.profs.filter(Boolean);
     const NT = LS.get(NK(), {}), L = noteList(f, all), nbP = C.parcours.length;
-    box.innerHTML = `${profs.length ? `<div class="tabs2">${profs.map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)} (${noteList(p, all).length})</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous (${noteList("", all).length})</button></div>` : ""}
-     ${rgBanner()}<div class="card"><h2 style="margin-top:0">🎓 Proposition de note · ${esc(C.ev ? C.ev.nom : "évaluation en cours")}${f ? " · " + esc(f) : ""}</h2>
+    box.innerHTML = `${pfBar(f) ? `<div class="tabs2">${pfBar(f, ff => noteList(ff, all).length)}</div>` : ""}
+     ${rgBanner()}<div class="card"><h2 style="margin-top:0">🎓 Proposition de note · ${esc(C.ev ? C.ev.nom : "évaluation en cours")}${f === "~arch" ? " · 📦 archives (autres enseignants)" : ""}</h2>
       <p class="small muted" style="margin-top:0">${rgOn() ? "🧮 Degrés calculés d'après <b>tes règles écrites</b> (les éléments sans règles suivent le protocole). " : ""}D'après le protocole CCF de course d'orientation (AFL1 : ${fr(PTS().pa[0])} + ${fr(PTS().pa[1])} pts ; AFL2 + AFL3 : ${fr(PTS().pq)} pts selon la répartition de l'élève${PTS().def ? "" : ", points modifiés par toi"}). <b>1.</b> Règle le nombre de balises attendues et le sexe des élèves. <b>2.</b> Corrige si besoin le projet et les balises de chaque élève (✏️). <b>3.</b> Génère les notes, puis ajuste-les.</p>
       <div class="row small" style="gap:10px">Balises attendues : filles <input class="inp" type="number" min="1" id="nF" value="${g.attF}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG" value="${g.attG}" style="width:70px;padding:6px"> <span class="muted">(CCF : 16 / 18)</span> · « en avance » à partir de <input class="inp" type="number" min="0" id="nA" value="${g.avance}" style="width:60px;padding:6px"> min ${g.attF !== 16 || g.attG !== 18 ? '<button class="btn sm gh" id="nCcf">↺ Valeurs du CCF</button>' : ""}</div>
       ${nbP > 1 ? `<div class="row small" style="gap:10px;margin-top:6px">📍 Élève noté sur 1 parcours : filles <input class="inp" type="number" min="1" id="nF1" value="${g.attF1}" style="width:70px;padding:6px"> garçons <input class="inp" type="number" min="1" id="nG1" value="${g.attG1}" style="width:70px;padding:6px"> <span class="muted">${g.a1 ? "(proposé : attendues ÷ " + nbP + " parcours)" : ""}</span></div>` : ""}
@@ -2568,7 +2828,7 @@ function profNote(box) {
     coRelSt();
     $$("[data-bu]", box).forEach(b => b.onclick = () => { try { coRel(); } catch (e) {} if (window.EPSD && EPSD.bulGo) EPSD.bulGo(b.dataset.bu); else flash("Recharge la page."); });
     $$("[data-pn]", box).forEach(b => b.onclick = () => { if (!(window.EPSR && EPSR.pronote)) { flash("Export Pronote indisponible : recharge la page."); return; }
-      const cl = b.dataset.pn, N = LS.get(NK(), {}), R = all.filter(x => x.me.classe === cl && (!f || x.me.prof === f));
+      const cl = b.dataset.pn, N = LS.get(NK(), {}), R = all.filter(x => x.me.classe === cl && pfOk(x.me.prof, f));
       EPSR.pronote({ app: "CO – Évaluation", classe: cl, titre: C.ev ? C.ev.nom : "", color: "#14213D", cols: [{ t: "Note /20" }, { t: "Note proposée /20" }].concat(NAFL.map((l, i) => ({ t: l + (i < 2 ? " /" + fr(PTS().pa[i]) : "") }))),
         rows: R.map(x => { const o = N[x.me.id]; return { nom: x.me.nom, prenom: x.me.prenom || "", st: x.abs ? String(x.st || "abs") : "", v: o && !x.abs ? [o.note, o.prop].concat(NAFL.map((l, i) => o.a[i])) : [null, null, null, null, null, null] }; }) }); });
   };
@@ -2936,12 +3196,13 @@ function coDup(a, after) { const src = a || VIEW, nom0 = src ? src.nom : (C.ev ?
     flash("⧉ « " + nom + " » rangée dans 📚 Évaluations précédentes" + (compte ? "" : " · hors notes") + (err ? " · ⚠ " + err : "")); after && after(); };
 }
 function coRel() { const R = window.EPSREF;
+  if (isLec()) { CO_RS = { why: "leçon : pas de note relevée dans le carnet (seules les évaluations le sont)" }; coRelSt(); return 0; }
   if (!R || !R.put || !window.EPSL || !EPSL.items) { CO_RS = { why: !window.EPSL ? "listes d'élèves pas encore chargées" : "module du carnet pas chargé : entre en mode enseignant avec ton code à 4 chiffres, puis recharge la page" }; coRelSt(); return 0; }
   const IT = (EPSL.items() || []).filter(it => it && it.nom), CL = {}, PK = {}; IT.forEach(it => { CL[R.ck(it.nom)] = it.nom; try { PK[it.nom] = new Set((EPSL.people(it) || []).map(p => R.nk(p.full || ((p.prenom || "") + " " + (p.nom || ""))))); } catch (e) { PK[it.nom] = new Set(); } });
   const MISS = [], OK = []; const G = {}; noteRows().forEach(r => { (G[r.classe || ""] = G[r.classe || ""] || []).push(r); });
   const by = {}; Object.keys(G).forEach(c0 => { let c = CL[R.ck(c0)];
     if (!c) { const ks = G[c0].map(r => R.nk(((r.prenom || "") + " " + (r.nom || "")).trim())); let best = null, bn = 0; IT.forEach(it => { const n = ks.filter(k => PK[it.nom].has(k)).length; if (n > bn) { bn = n; best = it.nom; } }); if (best && bn >= Math.max(2, Math.ceil(ks.length * .6))) c = best; }
-    if (c) by[c] = (by[c] || []).concat(G[c0]); else if (c0 && G[c0].some(r => r.note != null && (!LS.get("pf", "") || r.prof === LS.get("pf", "")))) MISS.push(c0); });
+    if (c) by[c] = (by[c] || []).concat(G[c0]); else if (c0 && G[c0].some(r => r.note != null && pfOk(r.prof, PF()))) MISS.push(c0); });
   const ev = C.ev || null, evId = ev ? String(ev.id) : "cur", DT = coDatesOf(), evNom = (VIEW ? VIEW.nom : ev && ev.nom) ? String(VIEW ? VIEW.nom : ev.nom) : "", day = DT.d, fin = DT.f || coIso(now());
   const an = R.anOf ? R.anOf(day) : R.annee(), pa = PTS().pa, crit = [{ id: "a0", nom: "AFL1 élément 1", afl: "AFL1", max: pa[0] }, { id: "a1", nom: "AFL1 élément 2", afl: "AFL1", max: pa[1] }, { id: "a2", nom: "AFL2", afl: "AFL2", max: 4 }, { id: "a3", nom: "AFL3", afl: "AFL3", max: 4 }];
   let n = 0;
@@ -3015,7 +3276,9 @@ function bilansPrint(who, oneId) {
     .ok{color:#1b7a3a;font-weight:700}.ko{color:#c0392b;font-weight:700}.or{color:#c8551b;font-weight:700}.dif{background:#fdecee;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .miss{font-size:8pt;margin:1.2mm 0 0}.two{display:grid;gap:3mm}`); }
 function noteExport(f0) {
-  const profs = C.profs.filter(Boolean); let who = profs.includes(f0) ? f0 : "";
+  /* enseignants : le mien d'abord, puis ceux des 📦 archives (élèves d'un collègue) ; sans archives, « Tous » = mes élèves */
+  const AS = allStudents(), profs = [...new Set([moi(), ...C.profs.filter(Boolean), ...AS.map(x => x.me.prof).filter(Boolean)])].filter(Boolean), arch = AS.some(x => pfOk(x.me.prof, "~arch"));
+  let who = arch && f0 !== "~arch" ? moi() : "";
   const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📤 Exporter les notes</h2><button class="btn sm gh" id="exX">✕ Fermer</button></div>
     <label class="l">Quels élèves ?</label><div class="row" id="exW"></div><p class="small muted" id="exI"></p>
     <label class="l">Tableau de la classe</label><div class="row"><button class="btn vi grow" id="exPdf">📄 PDF</button><button class="btn gr grow" id="exXl" title="Degrés modifiables : les points et la note se recalculent dans Excel">📊 Excel (degrés modifiables)</button><button class="btn gh grow" id="exPr">🖨 Imprimer</button></div>
@@ -3280,11 +3543,19 @@ function simBar() {
   draw(); setInterval(draw, 700);
 }
 // ======================= DÉMARRAGE =======================
+/* 🧭 page parente (Course d'orientation) : onglet demandé {coeTab}, actions {coeAct} (✅ Prêt ?, 📱 QR, 👁 Vue élève, 🔄 Mise à jour) */
+if (EMBED) addEventListener("message", e => { if (e.origin !== location.origin || !e.data) return; const d = e.data;
+  if (d.coeTab) { if (TPW) go("prof", d.coeTab); else openProf(d.coeTab); }
+  if (d.coeAct) { if (CUR.v !== "prof") return; if (d.coeAct === "proglec" || d.coeAct === "progeval") { if (VIEW) archOff(); go("prof", "res"); return progDialog(d.coeAct === "proglec" ? "lecon" : "eval"); }
+    if (d.coeAct === "newlec" || d.coeAct === "neweval") { if (VIEW) archOff(); go("prof", "res"); return newEvalDialog(d.coeAct === "newlec" ? "lecon" : "eval"); }
+    const b = { chk: "#pChk", qr: "#pQr", sim: "#pSim", up: "#pUp" }[d.coeAct]; if (b && $(b)) $(b).click(); } });
 $("#hProf").onclick = openProf; document.body.classList.toggle("sun", !!LS.get("sun", false)); if (SIM) $("#hProf").remove();
 (async () => {
   $("#hT").textContent = C.titre; await loadMap(); setNet();
   if (location.hash.startsWith("#r=") && receiveResults(location.hash.slice(3))) { sync(); return; }
-  const reopen = LS.get("reopen", ""); LS.del("reopen"); if (/maj=/.test(location.search)) history.replaceState(null, "", location.pathname);
+  /* QR code d'une balise (…#b=31.KTR) lu avec l'appareil photo du téléphone : le code est proposé dans la course en cours (à valider) */
+  { const mb = location.hash.match(/#b=([^.&]*)\.([A-Za-z0-9]{3})/); if (mb) { PENDB = { c: mb[2].toUpperCase(), t: Date.now() }; history.replaceState(null, "", location.pathname + location.search); } }
+  const reopen = LS.get("reopen", ""); LS.del("reopen"); if (/maj=/.test(location.search)) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]maj=\d+/, "").replace(/^&/, "?"));
   if (reopen && TPW) { go("prof", reopen); sync().then(() => { if (CUR.v === "prof") go("prof", CUR.a[0]); flash("✓ Appli et données à jour"); }); setInterval(sync, SYNC_MS); document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); }); addEventListener("online", sync); return; }
   if (await recoverLocal()) flash("✓ Tes saisies ont été récupérées sur ce téléphone");
   evCheck();
@@ -3293,8 +3564,9 @@ $("#hProf").onclick = openProf; document.body.classList.toggle("sun", !!LS.get("
   go("home");
   /* enseignant (console ordinateur, ou mode enseignant commun ouvert sur cet appareil) : directement l'espace enseignant, jamais « Qui es-tu ? »
      (demande de l'enseignant, 27/11/2026) ; console : onglet 📋 Résultats. Le téléphone d'un élève n'a pas le mode enseignant : écran élève. */
-  const inConsole = /[?&]console=/.test(location.search);
-  if (!SIM && (inConsole || hubT())) openProf(inConsole ? "res" : "suivi");
+  const inConsole = /[?&]console=/.test(location.search), cTab = (location.search.match(/[?&](?:console|tab)=(suivi|res|note|corr|conf|eleves|dev)\b/) || [])[1];
+  if (!SIM && (inConsole || EMBED)) openProf(cTab || "res"); /* cadre de Course d'orientation : ?embed=1&tab=… (pas ?console=, qui masque les commandes de la leçon en direct) */
+  else if (!SIM && hubT() && !ME) openProf("suivi"); /* tablette du prof (mode enseignant) sans élève : son espace, dans Course d'orientation */
   if (ME && !RUNS.some(Boolean)) restore().then(() => { if (RUNS.some(Boolean) && ["home", "ident"].includes(CUR.v)) go("home"); });
   sync(); setInterval(sync, SYNC_MS); setInterval(fastSync, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });

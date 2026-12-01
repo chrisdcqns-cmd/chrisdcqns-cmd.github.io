@@ -111,7 +111,7 @@ async def main():
                 ok("Danse : degrés remis depuis le relevé (3 élèves)", nb == 3, nb)
         else: ok("Danse : classe fictive présente", False)
         # ---- CO Course : relevé pour le carnet
-        await q.goto(B + "co-eval/"); await q.wait_for_timeout(4500)
+        await q.goto(B + "co-eval/?console=res"); await q.wait_for_timeout(4500)
         rel = await q.evaluate("""([cl,N])=>{if(!window.EPSREF)return 'pas de EPSREF';window.noteRows=function(){return [{prenom:N[0].split(' ')[0],nom:N[0].split(' ').slice(1).join(' '),classe:cl,note:14.5,d:[2,3,1,2],abs:false},{prenom:N[1].split(' ')[0],nom:N[1].split(' ').slice(1).join(' '),classe:cl,abs:true,st:'absent'},{prenom:'X',nom:'Collègue',classe:'AUTRE CLASSE',note:9,d:[0,0,0,0]}]};
           C.ev={id:'e24',nom:'CO TGT',date:new Date('2026-11-24T10:00:00').getTime(),cls:[]};coRel();var s=EPSREF.all('sn').filter(function(x){return x.app==='co'&&x.ev==='e24'&&EPSREF.ck(x.cls)===EPSREF.ck(cl)})[0];return s?[s.nom,Object.keys(s.el).length,s.el[EPSREF.nk(N[0])].nt,s.el[EPSREF.nk(N[1])].st,EPSREF.all('sn').some(function(x){return x.app==='co'&&EPSREF.ck(x.cls)===EPSREF.ck('AUTRE CLASSE')}),s.d0]:null}""", [CL, names])
         ok("CO Course : relevé de l'évaluation du 24/11 (note, absent ; classe d'un collègue écartée ; daté du 24/11)", rel and rel[1] == 2 and rel[2] == 14.5 and rel[3] == "abs" and not rel[4] and rel[5] == "2026-11-24", rel)

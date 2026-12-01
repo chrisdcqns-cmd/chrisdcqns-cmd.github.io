@@ -47,7 +47,7 @@ async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch(args=["--no-sandbox"]); errs=[]
         p=await page(b,errs)
-        await p.goto(B+"co-eval/"); await p.wait_for_timeout(2500); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(2500)
+        await p.goto(B+"co-eval/?console=res"); await p.wait_for_timeout(2500); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(2500)
         # --- 1. balise sautée ---
         await p.evaluate(FULL,"Fanny"); await p.wait_for_timeout(600)
         t=await p.evaluate("document.querySelector('#app').innerText"); ok("sautée" in t,"Fanny : tronçon « balise(s) sautée(s) avant » avant correction")
@@ -94,7 +94,7 @@ async def main():
         # --- 4. deux appareils ---
         SRV.update(conf=await p.evaluate("JSON.stringify(C)"),vc="1")
         await p.evaluate("()=>{VC='1';LS.set('vc','1');MBASE=mSnap(C)}")
-        q=await page(b,errs); await q.goto(B+"co-eval/"); await q.wait_for_timeout(2500); await q.evaluate(SEED)
+        q=await page(b,errs); await q.goto(B+"co-eval/?console=res"); await q.wait_for_timeout(2500); await q.evaluate(SEED)
         await q.evaluate("(c)=>{LS.set('conf',JSON.parse(c));LS.set('vc','1')}",SRV["conf"]); await q.reload(); await q.wait_for_timeout(2500)
         await q.evaluate("syncing=true")   # appareil B resté sur l'ancienne version
         await p.evaluate("()=>{const x=allStudents().find(y=>y.me.prenom=='Fanny');withStudent(x,()=>corrToggle(x.runs[0],[32]))}"); await p.wait_for_timeout(2500)

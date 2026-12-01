@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OrienRun EPS</title>
+<title>Course d'orientation · EPS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14213d">
 <link rel="icon" href="icon-192.png">
@@ -167,11 +167,11 @@ html:not(.eps-teach) #goProf{display:none}
 </style>
 </head>
 <body>
-<header class="ebar homebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><b>OrienRun</b><small>CA2 · Course d'orientation</small><span data-eps-bar></span></header>
+<header class="ebar homebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><b>Course d'orientation</b><small>CA2 · cartes, séquences, CO Course</small><span data-eps-bar></span></header>
 <div id="home" class="hidden">
-  <div class="hero"><span class="tag">EPS · Course d'orientation</span><h1>OrienRun<br>EPS</h1><p>Cartes, balises à QR code, parcours, suivi GPS en direct et résultats.</p></div>
+  <div class="hero"><span class="tag">EPS · Course d'orientation</span><h1>Course<br>d'orientation</h1><p>Cartes, balises à QR code, parcours, suivi GPS en direct et résultats.</p></div>
   <div class="bigchoice">
-    <button id="goEleve"><span class="ic">🏃</span><span><b>Je suis élève</b><span class="muted">Scanne le QR code de départ donné par ton enseignant.</span></span></button>
+    <button id="goEleve"><span class="ic">🏃</span><span><b>Je suis élève</b><span class="muted">Ouvre CO Course : ta carte, tes balises, ta course.</span></span></button>
     <button id="goProf"><span class="ic">🧭</span><span><b>Espace enseignant</b><span class="muted">Carte, balises, parcours, tablette de contrôle.</span></span></button>
   </div>
   <div id="homeResume"></div>
@@ -179,7 +179,7 @@ html:not(.eps-teach) #goProf{display:none}
 </div>
 <div id="prof" class="hidden">
   <header>
-    <div class="topline"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><div class="logo">OrienRun · Enseignant</div><span class="grow"></span><span id="projName" class="chip" style="background:#ffffff26;color:#fff"></span><button class="iconbtn" id="profHome" title="Accueil">⌂</button><button class="epse-open" onclick="window.EPST&&EPST.openVue()">👁 Vue élève</button><button class="epse-open" onclick="window.EVORI&&EVORI.open()">📋 Évaluation</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('lec')">📝 Fiches de leçon</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('live')">📡 Leçon en cours</button><span data-eps-bar></span></div>
+    <div class="topline"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><div class="logo">Course d'orientation · Enseignant</div><span class="grow"></span><span id="projName" class="chip" style="background:#ffffff26;color:#fff"></span><button class="iconbtn" id="profHome" title="Accueil">⌂</button><button class="epse-open" onclick="window.EPST&&EPST.openVue()">👁 Vue élève</button><button class="epse-open" onclick="window.EVORI&&EVORI.open()">📋 Évaluation</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('lec')">📝 Fiches de leçon</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('live')">📡 Leçon en cours</button><span data-eps-bar></span></div>
     <nav class="tabs" id="ptabs">
       <button class="tab" data-t="carte">🗺 Carte</button><button class="tab" data-t="balises">🚩 Balises</button><button class="tab" data-t="parcours">〰 Parcours</button><button class="tab" data-t="biblio">📚 Bibliothèque</button><button class="tab" data-t="seance">📡 Leçon live<span class="bdg hidden" id="alertBdg"></span></button><button class="tab" data-t="resultats">🏁 Résultats</button><button class="tab" data-t="reglages">⚙ Réglages</button>
     </nav>
@@ -794,7 +794,7 @@ const tpw = () => sessionStorage.getItem("tpw") || "";
 async function openProf() {
   P = (await DB.get("projet")) || newProject();
   if (!P.salt) P.salt = uid(6);
-  showScreen("prof"); setPTab(LS.get("ptab", "carte"));
+  showScreen("prof"); { const t0 = LS.get("ptab", "carte"); setPTab(["seance", "resultats", "coreg"].includes(t0) ? "carte" : t0); } /* suivi et résultats : ceux de CO Course (01/12/2026) */
   resumeSession();
 }
 function setPTab(t) {
@@ -805,7 +805,7 @@ function setPTab(t) {
   $("#projName").textContent = P.nom;
   stopMyPos();
   const v = $("#pview"); v.innerHTML = "";
-  ({ carte: viewCarte, balises: viewBalises, parcours: viewParcours, biblio: viewBiblio, seance: viewSeance, resultats: viewResultats, reglages: viewReglages })[t](v);
+  ({ carte: viewCarte, balises: viewBalises, parcours: viewParcours, biblio: viewBiblio, seance: viewSeance, resultats: viewResultats, reglages: viewReglages, cosuivi: viewCoSuivi, coreg: viewCoReg })[t](v);
 }
 
 // ================= CARTE =================
@@ -1144,7 +1144,7 @@ function printBalises() {
   const small = confirm("Format compact : 4 balises par page ?\n(OK = 4 par page, Annuler = 2 grandes par page)");
   const card = c => `<div class="bal"><div class="hd">COURSE D'ORIENTATION · EPS</div><div class="in"><div class="fl"><svg viewBox="0 0 100 100"><path d="M0 0H100L0 100Z" fill="#fff"/><path d="M100 0V100H0Z" fill="#E8701A"/><rect x="1" y="1" width="98" height="98" fill="none" stroke="#000" stroke-width="2"/></svg><div class="nb">${esc(c.type === "C" ? c.n : c.type === "S" ? "DÉPART" : "ARRIVÉE")}</div></div>
     <div class="qr">${QR.svg(baliseUrl(c), { ecl: "Q" })}<div class="cd">Code : <b>${esc(c.code)}</b></div></div></div>
-    <div class="ft">Scanne avec l'appli <b>OrienRun</b> (ou l'appareil photo) · Ne pas déplacer, merci !${c.desc ? ` · ${esc(c.desc)}` : ""}</div></div>`;
+    <div class="ft">Scanne avec <b>CO Course</b> (📷) ou l'appareil photo · Ne pas déplacer, merci !${c.desc ? ` · ${esc(c.desc)}` : ""}</div></div>`;
   printWin("Balises", `<div class="pages">${C.map(card).join("")}</div>`, `
    .pages{display:grid;grid-template-columns:${small ? "1fr 1fr" : "1fr"};gap:6mm}
    .bal{border:1.5mm solid #E8701A;border-radius:4mm;padding:${small ? 4 : 7}mm;height:${small ? 132 : 132}mm;box-sizing:border-box;display:flex;flex-direction:column;page-break-inside:avoid;break-inside:avoid}
@@ -2008,6 +2008,65 @@ function openPose() {
   drawMain();
 }
 
+// ===== 🧭 CO Course dans Course d'orientation (01/12/2026, regroupement demandé par l'enseignant) =====
+/* Un seul espace enseignant : celui-ci. CO Course (../co-eval/) n'est plus qu'une appli élève ; ses écrans enseignant
+   (suivi en direct, résultats, note, correction, paramètres, listes, cet appareil) sont montrés ici, dans UN cadre gardé
+   ouvert (pas rechargé d'un onglet à l'autre) et posé sur l'emplacement [data-coe-slot] de l'écran affiché.
+   L'onglet du cadre est choisi par message {coeTab} ; actions {coeAct: chk | qr | sim | up}. */
+const COE = { host: null, f: null, tab: "", ready: false, want: "" };
+const COE_TABS = { suivi: "📍 Suivi en direct", res: "📋 Résultats", note: "🎓 Note", lbil: "📊 Bilan de la leçon", corr: "🔤 Correction", conf: "⚙ Paramètres", eleves: "👥 Listes des élèves", dev: "📱 Cet appareil" };
+function coeHost(tab) {
+  if (COE.host) return COE.host;
+  const h = document.createElement("div"); h.id = "coeHost";
+  h.style.cssText = "position:absolute;z-index:30;background:#fff;display:none;border-top:1px solid #e3e5e8";
+  h.innerHTML = `<iframe title="CO Course" style="width:100%;height:100%;border:0;display:block" src="../co-eval/index.html?embed=1&tab=${tab}"></iframe>`;
+  document.body.appendChild(h); COE.host = h; COE.f = h.querySelector("iframe"); COE.tab = tab;
+  COE.f.addEventListener("load", () => { COE.ready = true; if (COE.want && COE.want !== COE.tab) coeTab(COE.want); });
+  return h;
+}
+function coeTab(tab) { COE.want = tab; if (!COE.f) return coeHost(tab); if (COE.tab === tab && COE.ready) return; try { COE.f.contentWindow.postMessage({ coeTab: tab }, location.origin); COE.tab = tab; } catch (e) {} }
+function coeAct(a) { try { COE.f && COE.f.contentWindow.postMessage({ coeAct: a }, location.origin); } catch (e) {} }
+/* 📘 leçon ou 📋 évaluation en cours dans CO Course : l'onglet « note » s'appelle « Bilan de la leçon » pendant une leçon (pas de note ni d'AFL) */
+addEventListener("message", e => { if (e.origin !== location.origin || !e.data || !e.data.coeCur) return; COE.tab = e.data.coeCur; COE.ready = true; COE.lec = !!e.data.lec;
+  document.querySelectorAll('[data-coe-tab="note"]').forEach(b => { b.textContent = COE.lec ? COE_TABS.lbil : COE_TABS.note; });
+  document.querySelectorAll("[data-coe-tab]").forEach(b => b.classList.toggle("on", b.dataset.coeTab === COE.tab)); });
+/* emplacement : barre de sous-onglets (facultative) + zone du cadre jusqu'en bas de l'écran */
+function coeSlot(el, tabs, def, extra) {
+  const w = document.createElement("div"); w.className = "coe-wrap";
+  w.innerHTML = (tabs && tabs.length > 1 || extra ? `<div class="coe-sub">${(tabs || []).map(t => `<button type="button" data-coe-tab="${t}" class="${t === def ? "on" : ""}">${t === "note" && COE.lec ? COE_TABS.lbil : COE_TABS[t]}</button>`).join("")}<span style="flex:1"></span>${(extra || []).map((x, i) => `<button type="button" data-coe-x="${i}">${x.label}</button>`).join("")}</div>` : "") + `<div data-coe-slot></div>`;
+  el.appendChild(w);
+  w.querySelectorAll("[data-coe-tab]").forEach(b => b.onclick = () => { w.querySelectorAll("[data-coe-tab]").forEach(x => x.classList.toggle("on", x === b)); coeTab(b.dataset.coeTab); });
+  w.querySelectorAll("[data-coe-x]").forEach(b => b.onclick = () => extra[+b.dataset.coeX].go());
+  coeHost(def); coeTab(def); coePlace(); return w;
+}
+function coePlace() {
+  const h = COE.host; if (!h) return; const s = [...document.querySelectorAll("[data-coe-slot]")].find(x => x.isConnected && x.offsetParent !== null);
+  if (!s) { if (h.style.display !== "none") h.style.display = "none"; return; }
+  const r = s.getBoundingClientRect(), H = Math.max(420, Math.round(innerHeight - (r.top + scrollY) - 6)); if (s.style.height !== H + "px") s.style.height = H + "px"; /* tout le cadre visible sans faire défiler la page */
+  const st = { display: "block", top: (r.top + scrollY) + "px", left: (r.left + scrollX) + "px", width: r.width + "px", height: H + "px" };
+  Object.keys(st).forEach(k => { if (h.style[k] !== st[k]) h.style[k] = st[k]; });
+}
+setInterval(coePlace, 250); addEventListener("resize", coePlace); 
+(function () { const st = document.createElement("style");
+  st.textContent = ".coe-wrap{margin:0}.coe-sub{display:flex;flex-wrap:wrap;gap:0;margin:0 0 8px;border:1px solid #d6d9de}.coe-sub button{font-family:system-ui,-apple-system,Roboto,sans-serif!important;font-size:15px;border:0;border-right:1px solid #d6d9de;background:#f6f7f9;padding:9px 14px;font:inherit;font-weight:700;color:#14213D;cursor:pointer;border-radius:0}.coe-sub button.on{background:#14213D;color:#fff}.coe-sub button:last-child{border-right:0}.coe-sub span+button{border-left:1px solid #d6d9de}";
+  document.head.appendChild(st); })();
+/* 📡 onglet Suivi commun = suivi en direct de CO Course (carte à l'échelle : GPS en direct ; sinon : à la dernière balise pointée) */
+function viewCoSuivi(v) { v.innerHTML = `<div class="pmain" style="padding:8px 10px 0"></div>`; coeSlot(v.firstChild, ["suivi"], "suivi"); }
+window.epsCtlOwn = { on: () => { try { return typeof ptab !== "undefined" && ptab === "cosuivi" && !$("#prof").classList.contains("hidden"); } catch (e) { return false; } }, open: () => { try { setPTab("cosuivi"); scrollTo(0, 0); } catch (e) {} } };
+/* ?coe=<onglet> : arrivée depuis CO Course (🔒 de son bandeau) → espace enseignant, sur l'écran correspondant */
+(function () { const m = location.search.match(/[?&]coe=(suivi|res|note|corr|conf|eleves|dev)\b/); if (!m) return; const t = m[1]; window.COE_IN = t; history.replaceState(null, "", location.pathname);
+  let n = 0; (function w() { const P0 = document.getElementById("prof"); if (P0 && !P0.classList.contains("hidden") && window.EPSTORI && EPSTORI.go) {
+      if (t === "conf" || t === "dev") return coeReg(t); const id = t === "suivi" ? "suivi" : ["res", "note", "corr"].includes(t) ? "eval" : "cls"; EPSTORI.go(id); if (id === "eval") setTimeout(() => coeTab(t), 300); return; }
+    if (n++ === 8) { try { window.epsTeacherEntry && epsTeacherEntry(); } catch (e) {} } if (n < 80) setTimeout(w, 250); })(); })();
+/* ⚙ Réglages → Paramètres de CO Course / Cet appareil : écran « coreg » de l'espace enseignant */
+let COEREG = { t: "conf", tabs: ["conf", "dev"], x: null, seq: 0 };
+function coeReg(t) { COEREG = { t, tabs: ["conf", "dev"], x: null, seq: 0 }; setPTab("coreg"); scrollTo(0, 0); }
+/* 📅 Séquence → « 🏃 Leçon CO Course » : résultats et bilan de la leçon (retour sur la pratique, sans note) ; « 🆕 Nouvelle leçon » */
+function coeLecon(t) { COEREG = { t: t || (COE.lec ? "note" : "res"), tabs: ["res", "note", "corr"], seq: 1, x: [{ label: "🆕 Nouvelle leçon", go: () => coeAct("newlec") }, { label: "📅 Programmer", go: () => coeAct("proglec") }, { label: "⚙ Thème et consigne", go: () => coeTab("conf") }] }; setPTab("coreg"); scrollTo(0, 0); }
+function viewCoReg(v) { v.innerHTML = `<div class="pmain" style="padding:8px 10px 0"></div>`; coeSlot(v.firstChild, COEREG.tabs, COEREG.t, COEREG.x); }
+/* 📅 leçons et évaluations programmées : CO Course les démarre à l'heure tant que son cadre est ouvert → cadre chargé (caché) dès l'entrée dans l'espace enseignant */
+setInterval(() => { try { const P0 = document.getElementById("prof"); if (!COE.host && P0 && !P0.classList.contains("hidden") && window.EPSTORI) coeHost("res"); } catch (e) {} }, 2000);
+
 // ===== Bibliothèque de leçons (format fiche de leçon EPS) =====
 // Attendus : CA2 « Adapter son déplacement à des environnements variés et/ou incertains »
 const AFLP = {
@@ -2624,6 +2683,11 @@ async function libraryDialog() {
 }
 
 // ---------- Envoi vers l'appli CO Course (même script Google) ----------
+/* 📡 points de calage de la carte (0 à 1 sur l'image envoyée) pour le suivi GPS en direct de CO Course (01/12/2026) : carte à l'échelle ou calée
+   (au moins 3 points : calage + balises placées et géolocalisées) ; sinon [] = suivi à la dernière balise pointée */
+function geoPairs(proj, W, H) { const L = []; (proj.calib || []).forEach(c => { if (c && c.x != null && c.lat != null) L.push({ x: +(c.x / W).toFixed(5), y: +(c.y / H).toFixed(5), la: +(+c.lat).toFixed(6), lo: +(+c.lon).toFixed(6) }); });
+  (proj.controls || []).forEach(c => { if (c && c.x != null && c.lat != null && c.calage !== false) L.push({ x: +(c.x / W).toFixed(5), y: +(c.y / H).toFixed(5), la: +(+c.lat).toFixed(6), lo: +(+c.lon).toFixed(6) }); });
+  return L.length >= 3 ? L.slice(0, 40) : []; }
 async function coeDialog(proj = P) {
   const B = proj.controls.filter(c => c.type === "C" && c.x != null).sort((a, b) => (+a.n) - (+b.n));
   const bad = B.filter(c => !/^[A-Z]{3}$/.test(String(c.code || "").toUpperCase()));
@@ -2659,7 +2723,7 @@ async function coeDialog(proj = P) {
         await apiCall(apiUrl(), "coeSave", { teacher: tpw(), cle: "carte", data: img }, 90000);
         const have = new Set(balx.map(b => b.n + b.code)), extra = []; (conf.cartes || []).forEach(c => (c.balx || []).forEach(b => { if (!have.has(b.n + b.code)) { have.add(b.n + b.code); extra.push(b); } }));
         conf.balises = [...balx, ...extra].sort((a, b) => a.n - b.n); if (conf.balises.some(b => b.niv)) conf.niv = true;
-        conf.depart = dep ? { x: +(dep.x / W).toFixed(4), y: +(dep.y / H).toFixed(4) } : conf.depart || null; conf.mereNom = proj.nom; conf.demo = false; conf.orT = Date.now();
+        conf.depart = dep ? { x: +(dep.x / W).toFixed(4), y: +(dep.y / H).toFixed(4) } : conf.depart || null; conf.mereNom = proj.nom; conf.demo = false; conf.orT = Date.now(); conf.geo = geoPairs(proj, W, H);
         await apiCall(apiUrl(), "coeSave", { teacher: tpw(), cle: "conf", data: JSON.stringify(conf) }, 30000);
         st.innerHTML = `✅ Carte mère envoyée (${balx.length} balises)${extra.length ? ` · ⚠ ${extra.length} balise(s) des cartes des parcours absentes de la carte mère : ${extra.map(b => b.n).join(", ")}` : ""}. Les cartes des parcours sont gardées.`; btn.disabled = false; return;
       }
@@ -2681,7 +2745,7 @@ async function coeDialog(proj = P) {
       }
       conf.balises = balx; if (conf.balises.some(b => b.niv)) conf.niv = true;
       conf.depart = dep ? { x: +(dep.x / W).toFixed(4), y: +(dep.y / H).toFixed(4) } : null;
-      conf.carteNom = proj.nom; delete conf.mereNom; conf.demo = false; conf.orT = Date.now();
+      conf.carteNom = proj.nom; delete conf.mereNom; conf.demo = false; conf.orT = Date.now(); conf.geo = geoPairs(proj, W, H);
       // cartes de l'évaluation : une image par parcours d'OrienRun (seulement ses balises)
       const roles = ["coK0", "coK1", "coK2"].map(id => $("#" + id, m) && $("#" + id, m).value).map(v => v ? proj.courses.find(k => k.id === v) : null), cartes = [];
       for (let i = 0; i < 3; i++) { const k = roles[i]; if (!k) continue;
@@ -3184,7 +3248,14 @@ function showHome() {
   $("#homeResume").innerHTML = r && r.start && !r.finish && !r.abandon ? `<div class="panel" style="background:var(--orange);color:#fff"><b>Course en cours : ${esc(r.c.k)} · ${esc(r.nom)}</b> <button class="btn small alt" id="hRes">Reprendre</button></div>` : "";
   $("#hRes") && ($("#hRes").onclick = () => studentEntry());
 }
+/* 🧭 01/12/2026 : les élèves n'utilisent que CO Course (../co-eval/) ; ici, l'espace enseignant. Un téléphone d'élève (ni mode enseignant,
+   ni mot de passe du script, ni course OrienRun en cours) est envoyé vers CO Course, QR code de balise compris. */
+function versCO() { const h = location.hash, r = loadRun(); let teach = false; try { teach = Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) {}
+  let lt = ""; try { lt = localStorage.getItem("orienrun.tpw") || ""; } catch (e) {}
+  if (window.COE_IN || teach || tpw() || lt || window.EPS_CONSOLE || window.top !== window || /[?&](coe|console|vue)=/.test(location.search) || (r && r.start && !r.finish && !r.abandon)) return false;
+  location.replace("../co-eval/" + (/#b=/.test(h) ? h : "")); return true; }
 function route() {
+  if (versCO()) return;
   const h = location.hash;
   let m = h.match(/#go=([\w-]+)/);
   if (m) { try { const g = b64d(m[1]); return studentEntry(g); } catch (e) { toast("QR code de départ illisible", "ko"); } }
@@ -3201,7 +3272,7 @@ function route() {
   if (r && r.start && !r.finish && !r.abandon && !window.EPS_CONSOLE) return studentEntry();
   showHome();
 }
-$("#goEleve").onclick = () => studentEntry();
+$("#goEleve").onclick = () => { location.href = "../co-eval/"; };
 $("#goProf").onclick = () => tpw() ? openProf() : profLogin();
 $("#profHome").onclick = () => { stopMyPos(); showHome(); };
 $$("#ptabs .tab").forEach(b => b.onclick = () => setPTab(b.dataset.t));
@@ -3234,17 +3305,17 @@ window.EVORI=window.EPSE?EPSE.store({app:'ori',nom:'Course d\'orientation',ca:'C
 <script>/* accès enseignant caché : appui long (3 s) sur le logo */
 /* espace enseignant commun (eps-shell.js) : les onglets d'OrienRun sont rangés dans les 7 onglets communs ; écrans inchangés (carte, GPS, leçon live) */
 (function(){var st=document.createElement('style');st.textContent='html.epst-on #ptabs,html.epst-on #prof .epse-open{display:none!important}';document.head.appendChild(st)})();
-window.EPSTORI=window.EPST?EPST.init({app:'ori',nom:'OrienRun',color:'#E8701A',isTeacher:function(){var p=document.getElementById('prof');return !!p&&!p.classList.contains('hidden')},anchor:'#prof header',main:'#pview',home:'seq',
+window.EPSTORI=window.EPST?EPST.init({app:'ori',nom:'Course d\'orientation',vueUrl:'../co-eval/index.html?vue=eleve&sim=1',color:'#E8701A',isTeacher:function(){var p=document.getElementById('prof');return !!p&&!p.classList.contains('hidden')},anchor:'#prof header',main:'#pview',home:'seq',
  tabs:{
-  seq:{go:function(){setPTab(['carte','balises','parcours'].indexOf(ptab)>=0?ptab:'carte')},on:function(){return ['carte','balises','parcours'].indexOf(ptab)>=0},
-   actions:[{main:1,ord:0.1,ico:'🚀',label:'Créer une séquence',go:function(){if(window.EPSLC)EPSLC.open('lec');else alert('Fiches de leçon encore en chargement : réessaie dans un instant.')}},{ico:'🗺',label:'Carte',go:function(){setPTab('carte')}},{ico:'🚩',label:'Balises',go:function(){setPTab('balises')}},{ico:'〰',label:'Parcours',go:function(){setPTab('parcours')}},{ico:'🆕',label:'Nouvelle carte',sub:'Même fond de carte, sans balise',go:function(){newMapDialog()}}]},
-  eval:{panel:function(el){var c=window.epsCurrentClass&&epsCurrentClass();if(window.EVORI&&EVORI.mount)EVORI.mount(el,['eval','grille'],c&&c.nom);else el.innerHTML='<p>Évaluation indisponible.</p>'}},
-  cls:{panel:function(el){el.innerHTML='<h2>👥 Classes</h2><p class="mut">Listes d\'élèves d\'OrienRun (communes à toutes les applis).</p><div id="clPanelShell"></div>';classesPanel(el.querySelector('#clPanelShell'))}},
-  bil:{panel:function(el){el.innerHTML='<h2>📄 Bilans</h2><p class="mut">Résultats des courses et fiches d\'évaluation (PDF, .zip, Pronote, publication en ligne).</p><div class="epst-grid"><button type="button" class="epst-card" id="ori-res"><i>🏁</i><span><b>Résultats des courses</b><small>Temps, balises, classements</small></span></button></div><div id="ori-ev"></div>';
-    el.querySelector('#ori-res').onclick=function(){EPSTORI.closePanel();EPSTORI.mark('bil');setPTab('resultats')};
-    var c=window.epsCurrentClass&&epsCurrentClass();if(window.EVORI&&EVORI.mount)EVORI.mount(el.querySelector('#ori-ev'),['bilan'],c&&c.nom)},on:function(){return ptab==='resultats'}}},
- biblio:[{ico:'📚',label:'Bibliothèque OrienRun',sub:'Cartes, légendes, fiches techniques',go:function(){setPTab('biblio')}}],
- reglages:[{ico:'⚙',label:'Réglages d\'OrienRun',sub:'Projet, carte, code, sauvegarde',go:function(){setPTab('reglages')}}]
+  seq:{go:function(){setPTab(['carte','balises','parcours'].indexOf(ptab)>=0?ptab:'carte')},on:function(){return ['carte','balises','parcours'].indexOf(ptab)>=0||(ptab==='coreg'&&COEREG.seq)},
+   actions:[{main:1,ord:0.2,ico:'🏃',label:'Leçon CO Course',sub:'Résultats et bilan de la leçon (sans note), nouvelle leçon',go:function(){coeLecon()}},{main:1,ord:0.1,ico:'🚀',label:'Créer une séquence',go:function(){if(window.EPSLC)EPSLC.open('lec');else alert('Fiches de leçon encore en chargement : réessaie dans un instant.')}},{ico:'🗺',label:'Carte',go:function(){setPTab('carte')}},{ico:'🚩',label:'Balises',go:function(){setPTab('balises')}},{ico:'〰',label:'Parcours',go:function(){setPTab('parcours')}},{ico:'🆕',label:'Nouvelle carte',sub:'Même fond de carte, sans balise',go:function(){newMapDialog()}}]},
+  /* 🧭 01/12/2026 : évaluation, résultats, note, listes, paramètres = ceux de CO Course (les élèves courent avec CO Course), dans un cadre gardé ouvert (src/coeval.js) */
+  eval:{panel:function(el){el.innerHTML='';coeSlot(el,['res','note','corr'],(COE.tab==='note'||COE.tab==='corr')?COE.tab:'res',[{label:'🆕 Nouvelle évaluation',go:function(){coeAct('neweval')}},{label:'📅 Programmer',go:function(){coeAct('progeval')}},{label:'✅ Prêt ?',go:function(){coeAct('chk')}},{label:'📱 QR code d\'accès',go:function(){coeAct('qr')}}])},
+   bilan:{panel:function(el){el.innerHTML='';coeSlot(el,['note','res'],'note')}},
+   actions:[{ico:'🗺',label:'Préparer l\'évaluation (carte et balises)',sub:'Envoyer la carte et les balises à CO Course',go:function(){EPSTORI.closePanel();setPTab('carte');setTimeout(function(){try{coeDialog(P)}catch(e){}},300)}}]},
+  cls:{panel:function(el){el.innerHTML='<h2>👥 Classe</h2><p class="mut">Tes classes (listes communes à toutes les applis), puis celles proposées aux élèves dans CO Course.</p><div id="clPanelShell"></div><h2 style="margin-top:22px">📱 Classes proposées aux élèves</h2><div id="coCls"></div>';classesPanel(el.querySelector('#clPanelShell'));coeSlot(el.querySelector('#coCls'),['eleves'],'eleves')}}},
+ biblio:[{ico:'📚',label:'Bibliothèque de course d\'orientation',sub:'Cartes, légendes, fiches techniques',go:function(){setPTab('biblio')}}],
+ reglages:[{ico:'⚙',label:'Réglages de la carte',sub:'Projet, carte, code, sauvegarde',go:function(){setPTab('reglages')}},{ico:'🏃',label:'Paramètres de CO Course',sub:'Parcours, pénalités, notation, heure de retour, suivi GPS en direct',go:function(){coeReg('conf')}},{ico:'📱',label:'Cet appareil (CO Course)',sub:'Téléphone de secours, mise à jour, état',go:function(){coeReg('dev')}}]
 }):null;
 window.epsTeacherEntry=function(){try{location.hash="";showHome()}catch(e){}var b=document.getElementById("goProf");if(b)b.click()};
 /* 🖥 console ordinateur (cadre …/?console=…, 27/11/2026) : le code enseignant a déjà été donné à l'ouverture de la console → l'espace enseignant

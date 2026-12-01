@@ -20,7 +20,7 @@ async def main():
         b=await pw.chromium.launch(args=["--no-sandbox"]); c=await b.new_context(service_workers="block",viewport={"width":1280,"height":900},accept_downloads=True)
         await c.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+3600e3));localStorage.setItem('coe.tpw',JSON.stringify('x'))}catch(e){}")
         p=await c.new_page(); errs=[]; p.on("pageerror",lambda x:errs.append(str(x)[:200]))
-        await p.goto(B+"co-eval/"); await p.wait_for_timeout(3000); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(3000)
+        await p.goto(B+"co-eval/?console=res"); await p.wait_for_timeout(3000); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(3000)
         await p.evaluate("go('prof','note')"); await p.wait_for_timeout(700); await p.click("#nGen"); await p.wait_for_timeout(700)
         d0=await p.evaluate("()=>{const x=allStudents().find(y=>y.me.prenom=='Alice');return noteProp(x)}")
         ok(await p.locator("#nPa").count()==1,"onglet Note : bouton « ⚖ Points et répartition des AFL »")
@@ -69,7 +69,7 @@ async def main():
         ok(not errs,"aucune erreur "+str(errs[:3]))
         # téléphone d'élève : bandeau, pastille 🩹 jamais visible
         c2=await b.new_context(service_workers="block",viewport={"width":390,"height":800},is_mobile=True,has_touch=True)
-        q=await c2.new_page(); await q.goto(B+"co-eval/"); await q.wait_for_timeout(3000)
+        q=await c2.new_page(); await q.goto(B+"co-eval/?console=res"); await q.wait_for_timeout(3000)
         hb=await q.evaluate("(()=>{const b=document.getElementById('eps-home');if(!b)return null;const r=b.getBoundingClientRect();return [b.parentElement.tagName,getComputedStyle(b).position,Math.round(r.top)]})()")
         ok(hb and hb[0]=="HEADER" and hb[1]!="fixed" and hb[2]<80,"téléphone d'élève : Accueil fixé en haut, dans le bandeau (%s)"%hb)
         box=await q.locator("#eps-home").bounding_box(); await q.mouse.move(box["x"]+10,box["y"]+10); await q.mouse.down(); await q.mouse.move(box["x"]+150,box["y"]+300,steps=8); await q.mouse.up(); await q.wait_for_timeout(200)

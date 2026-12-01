@@ -321,7 +321,7 @@
     function openVue() {
       var f = vue.querySelector("iframe"), top = nav.getBoundingClientRect().bottom;
       vue.style.top = Math.max(0, top) + "px";
-      if (!f.getAttribute("src")) f.src = location.pathname + "?vue=eleve";
+      if (!f.getAttribute("src")) f.src = C.vueUrl || location.pathname + "?vue=eleve"; /* C.vueUrl : vue élève d'une autre page (Course d'orientation → CO Course en simulation, 01/12/2026) */
       document.documentElement.classList.add("epst-vue-on");
     }
     function closeVue() { document.documentElement.classList.remove("epst-vue-on"); }

@@ -243,7 +243,7 @@ function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
 
   /* ---------- ce qui est évalué pendant les leçons (lu en direct, jamais recopié) ---------- */
   var DIRS = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", step: "step" };
-  var DNOM = { esc: "Escalade", rel: "Relais Vitesse", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ori: "OrienRun", ct: "Cross-training", bk: "Basket-ball" };
+  var DNOM = { esc: "Escalade", rel: "Relais Vitesse", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ori: "Course d'orientation", ct: "Cross-training", bk: "Basket-ball" };
   var SC = {};   /* mémoire de lecture : le texte du magasin est comparé à chaque fois, l'analyse n'est refaite que s'il a changé (un tableau de classe relit les mêmes magasins pour chaque élève) */
   function sItems(k) { var raw = null; try { raw = localStorage.getItem(k); } catch (e) {} var c = SC[k]; if (c && c.raw === raw) return c.it; var v = null; try { v = JSON.parse(raw || "null"); } catch (e) {}
     var it = v && v.items && typeof v.items === "object" && !Array.isArray(v.items) ? v.items : {}; SC[k] = { raw: raw, it: it }; return it; }

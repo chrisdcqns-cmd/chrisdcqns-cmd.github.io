@@ -24,7 +24,7 @@ SEED="""()=>{ C.parcours[0].nb=4; C.parcours[0].oblig=0; C.parcours[1].oblig=0; 
   const me={prenom:"Hugo",nom:"TEST",classe:"2GT1",prof:"Enseignant 1"}; me.id=studentId(me); const t0=Date.now()-3600e3, r={k:0,plan:[31,32,33,34],prevu:600,debut:t0,saisies:[],idx:0,ress:{}};
   ["KTR","BOP","LUV","MAZ"].forEach((c,i)=>{punch(r,c); r.saisies[i].t=t0+(i+1)*60000;}); r.fin=t0+18*60000; LS.set("res",{[me.id]:{me,runs:[packRun(r),null],recu:Date.now()}}); LS.set("pf",""); }"""
 async def pick(p,prenom):
-    await p.click(".modal [data-pf='Enseignant 1']"); await p.wait_for_timeout(200); await p.click(".modal [data-cl='2GT1']"); await p.wait_for_timeout(200)
+    await p.wait_for_timeout(200); (await p.locator(".modal [data-pf='Enseignant 1']").count() and await p.click(".modal [data-pf='Enseignant 1']")); await p.wait_for_timeout(200); await p.click(".modal [data-cl='2GT1']"); await p.wait_for_timeout(200)
     await p.locator(".modal [data-el]",has_text=prenom).first.click(); await p.wait_for_timeout(400)
 async def main():
     async with async_playwright() as pw:
@@ -33,7 +33,7 @@ async def main():
         await c.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+3600e3));localStorage.setItem('coe.tpw',JSON.stringify('x'))}catch(e){}")
         await c.route("https://script.google.com/**",fake)
         p=await c.new_page(); p.on("pageerror",lambda x:errs.append(str(x)[:200]))
-        await p.goto(B+"co-eval/"); await p.wait_for_timeout(2500); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(2500)
+        await p.goto(B+"co-eval/?console=res"); await p.wait_for_timeout(2500); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(2500)
         await p.evaluate("go('prof','res')"); await p.wait_for_timeout(700)
         ok(await p.locator("#evSai").count()==1 and await p.locator("#rSms").count()==0,"Résultats : un seul bouton « ✍ Ajouter des résultats »")
         await p.click("#evSai"); await p.wait_for_timeout(300)

@@ -37,7 +37,14 @@ function showHome() {
   $("#homeResume").innerHTML = r && r.start && !r.finish && !r.abandon ? `<div class="panel" style="background:var(--orange);color:#fff"><b>Course en cours : ${esc(r.c.k)} · ${esc(r.nom)}</b> <button class="btn small alt" id="hRes">Reprendre</button></div>` : "";
   $("#hRes") && ($("#hRes").onclick = () => studentEntry());
 }
+/* 🧭 01/12/2026 : les élèves n'utilisent que CO Course (../co-eval/) ; ici, l'espace enseignant. Un téléphone d'élève (ni mode enseignant,
+   ni mot de passe du script, ni course OrienRun en cours) est envoyé vers CO Course, QR code de balise compris. */
+function versCO() { const h = location.hash, r = loadRun(); let teach = false; try { teach = Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) {}
+  let lt = ""; try { lt = localStorage.getItem("orienrun.tpw") || ""; } catch (e) {}
+  if (window.COE_IN || teach || tpw() || lt || window.EPS_CONSOLE || window.top !== window || /[?&](coe|console|vue)=/.test(location.search) || (r && r.start && !r.finish && !r.abandon)) return false;
+  location.replace("../co-eval/" + (/#b=/.test(h) ? h : "")); return true; }
 function route() {
+  if (versCO()) return;
   const h = location.hash;
   let m = h.match(/#go=([\w-]+)/);
   if (m) { try { const g = b64d(m[1]); return studentEntry(g); } catch (e) { toast("QR code de départ illisible", "ko"); } }
@@ -54,7 +61,7 @@ function route() {
   if (r && r.start && !r.finish && !r.abandon && !window.EPS_CONSOLE) return studentEntry();
   showHome();
 }
-$("#goEleve").onclick = () => studentEntry();
+$("#goEleve").onclick = () => { location.href = "../co-eval/"; };
 $("#goProf").onclick = () => tpw() ? openProf() : profLogin();
 $("#profHome").onclick = () => { stopMyPos(); showHome(); };
 $$("#ptabs .tab").forEach(b => b.onclick = () => setPTab(b.dataset.t));

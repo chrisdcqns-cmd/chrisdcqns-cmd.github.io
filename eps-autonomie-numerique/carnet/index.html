@@ -67,7 +67,7 @@ th{background:#FAF8F3;font-size:13px}
      année gardée {id:"a|<clé élève>|<année>", k:"arch", nom, cls, an, acts:[{nom, lec, pc, n, comm, apr, apm}], quiz:[{nom, s, n}], o:{…}}
      L'année en cours est lue en direct dans les données des applis ; « Garder l'année » en fait un résumé (rien d'autre n'est conservé). */
   var K = "eps.carnet.v1";
-  var DIRS = { acrosport: "Acrosport", escalade: "Escalade", orientation: "OrienRun", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step", ccf: "CCF" };
+  var DIRS = { acrosport: "Acrosport", escalade: "Escalade", orientation: "Course d'orientation", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step", ccf: "CCF" };
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }

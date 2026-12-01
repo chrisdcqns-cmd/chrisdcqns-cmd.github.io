@@ -19,7 +19,7 @@ def _garde(dossier, html):
                      % (len(perdues), (perdues[0][:160] if perdues else "(ordre ou lignes en trop dans src/)")))
     page.write_text(html, encoding="utf-8"); marque.write_text(h(html), encoding="utf-8")
 root = pathlib.Path(__file__).parent; src = root / "src"
-js = "\n".join((src / f).read_text(encoding="utf-8") for f in ["qr.js", "core.js", "teacher.js", "teacher2.js", "teacher3.js", "extras.js", "biblio.js", "terrainimp.js", "cartes.js", "student.js", "app.js"])
+js = "\n".join((src / f).read_text(encoding="utf-8") for f in ["qr.js", "core.js", "teacher.js", "teacher2.js", "teacher3.js", "extras.js", "coeval.js", "biblio.js", "terrainimp.js", "cartes.js", "student.js", "app.js"])
 js = js.replace('if (typeof module !== "undefined") module.exports = QR;', "")
 _garde(root, (src / "shell.html").read_text(encoding="utf-8").replace("/*__JS__*/", js))
 print("index.html reconstruit")

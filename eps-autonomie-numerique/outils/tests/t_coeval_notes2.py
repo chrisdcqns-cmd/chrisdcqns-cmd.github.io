@@ -16,14 +16,14 @@ SEED="""()=>{ // 5 élèves sur 2 enseignants ; parcours individuel de 4 balises
     res[me.id]={me,runs:[run(0,[31,32,33,34],codes,dur,0), two?run(1,[35,36,37,38],["FER","DIX","GOL","PRA"],15,1800e3):null],recu:Date.now()}; };
   mk("Alice","Enseignant 1",["KTX","BOP","LUV","MAZ"],18); mk("Bilal","Enseignant 1",["KTR","BOP","LUV","MAZ"],19);
   mk("Chloé","Enseignant 2",["KTX","BOP","LUX","MAZ"],15); mk("Dylan","Enseignant 2",["KTR","BOP","LUV","MAZ"],17); mk("Emma","Enseignant 2",["KTR","BOP","LUV","MAZ"],16,1);
-  LS.set("res",res); LS.set("pf",""); }"""
+  LS.set("res",res); LS.set("pf",""); C.solo=1; LS.set("conf",C); }"""
 ID="(p)=>allStudents().find(x=>x.me.prenom==p).me.id"
 async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch(args=["--no-sandbox"]); c=await b.new_context(service_workers="block",viewport={"width":1440,"height":900},accept_downloads=True)
         await c.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+3600e3));localStorage.setItem('coe.tpw',JSON.stringify('x'))}catch(e){}")
         p=await c.new_page(); errs=[]; p.on("pageerror",lambda x:errs.append(str(x)[:200]))
-        await p.goto(B+"co-eval/"); await p.wait_for_timeout(3000); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(3000)
+        await p.goto(B+"co-eval/?console=res"); await p.wait_for_timeout(3000); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(3000)
         ali=await p.evaluate(ID,"Alice"); chl=await p.evaluate(ID,"Chloé"); bil=await p.evaluate(ID,"Bilal"); emm=await p.evaluate(ID,"Emma")
         # --- 1. bug : correction ✏️ reportée dans le bilan ---
         await p.evaluate("go('prof','note')"); await p.wait_for_timeout(700)
@@ -37,7 +37,7 @@ async def main():
         ok("Parcours réalisé sans erreur" in t or "0 balise(s) non validée" not in t,"bilan d'Alice : plus d'erreur annoncée")
         await p.screenshot(path=os.path.join(SH,"bilan.png"),full_page=True)
         # --- correction ✏️ puis code accepté : les deux comptent ---
-        await p.evaluate("go('prof','note')"); await p.wait_for_timeout(700)
+        await p.evaluate("LS.set('pf','~arch');go('prof','note')"); await p.wait_for_timeout(700)
         await p.click("button[data-cr='%s']:not([title])"%chl); await p.wait_for_timeout(400)
         await p.check("[data-cl='0'] [data-cf='33']"); await p.click("#crOk"); await p.wait_for_timeout(600)
         await p.evaluate("go('prof','corr')"); await p.wait_for_timeout(700)
@@ -51,16 +51,21 @@ async def main():
         ok(old==[31,32,33,34],"ancienne correction (liste complète) + code accepté depuis : repris (%s)"%old)
         # --- 2. filtre enseignant dans Note ---
         await p.evaluate("go('prof','note')"); await p.wait_for_timeout(700)
-        await p.click("#pv [data-pf='Enseignant 2']"); await p.wait_for_timeout(500)
-        n=await p.evaluate("[...document.querySelectorAll('#pv [data-rp]')].length"); ok(n==3,"filtre « Enseignant 2 » : 3 élèves (%d)"%n)
-        await p.click("#pv [data-pf='']"); await p.wait_for_timeout(500)
+        await p.click("#pv [data-pf='~arch']"); await p.wait_for_timeout(500)
+        n=await p.evaluate("[...document.querySelectorAll('#pv [data-rp]')].length"); ok(n==3,"📦 archives (autre enseignant) : 3 élèves (%d)"%n)
+        await p.click("#pv [data-pf='Enseignant 1']"); await p.wait_for_timeout(500)
+        n=await p.evaluate("[...document.querySelectorAll('#pv [data-rp]')].length"); ok(n==2,"👤 mes élèves : 2 élèves (%d)"%n)
+        await p.evaluate("LS.set('pf','~arch')"); await p.wait_for_timeout(500)
         await p.evaluate("C.sexe={};allStudents().forEach(x=>C.sexe[x.me.id]='F');C.ncfg={attF:4,attG:4,avance:0};LS.set('conf',C);go('prof','note')"); await p.wait_for_timeout(500)
-        await p.click("#nGen"); await p.wait_for_timeout(800)
-        # --- 3. « Pour tous… » : ✨ meilleure note ---
-        await p.select_option("#nRpAll","max"); await p.wait_for_timeout(700)
+        # --- 3. « Pour tous… » : ✨ meilleure note (mes élèves, puis les 📦 archives) ---
+        for f in ["Enseignant 1","~arch"]:
+            await p.evaluate("(f)=>{LS.set('pf',f);go('prof','note')}",f); await p.wait_for_timeout(500)
+            await p.click("#nGen"); await p.wait_for_timeout(800)
+            await p.select_option("#nRpAll","max"); await p.wait_for_timeout(700)
         r=await p.evaluate("""()=>{const N=LS.get(NK(),{});return allStudents().filter(x=>x.runs.some(r=>r&&r.fin)).map(x=>[C.repart[x.me.id],N[x.me.id].max,N[x.me.id].prop===noteProp(x,null,'max').tot])}""")
         ok(all(x[0]=="max" and x[1]==1 and x[2] for x in r),"« Pour tous… ✨ Meilleure note » : 5 élèves, notes recalculées (%s)"%r)
         # --- 4. 📍 noter sur 1 parcours ---
+        await p.evaluate("LS.set('pf','Enseignant 1');go('prof','note')"); await p.wait_for_timeout(600)
         att0=await p.evaluate("(id)=>noteData(allStudents().find(y=>y.me.id==id)).att",bil)
         ok(await p.locator("[data-un='%s']"%emm).count()==0,"Emma (2 parcours) : pas de bouton « 1 parcours »")
         await p.click("[data-un='%s']"%bil); await p.wait_for_timeout(600)
@@ -85,11 +90,11 @@ async def main():
         await p.keyboard.press("ArrowLeft"); await p.wait_for_timeout(300); ok(await p.evaluate("document.querySelector('.modal.big h2').innerText")==nom,"‹ flèche du clavier : élève précédent")
         await p.click("#bgRz"); await p.wait_for_timeout(300); ok(await p.evaluate("(id)=>LS.get(NK(),{})[id].d[0]",ali)==d0,"↺ Degrés proposés")
         await p.click("#bgX"); await p.wait_for_timeout(400); ok(await p.locator(".modal.big").count()==0,"✕ Fermer")
-        p2=await c.new_page(); await p2.set_viewport_size({"width":390,"height":844}); await p2.goto(B+"co-eval/"); await p2.wait_for_timeout(2500); await p2.evaluate("go('prof','note')"); await p2.wait_for_timeout(600)
+        p2=await c.new_page(); await p2.set_viewport_size({"width":390,"height":844}); await p2.goto(B+"co-eval/?console=res"); await p2.wait_for_timeout(2500); await p2.evaluate("go('prof','note')"); await p2.wait_for_timeout(600)
         await p2.click("button[data-det='%s']"%ali); await p2.wait_for_timeout(600)
         ow=await p2.evaluate("document.documentElement.scrollWidth<=innerWidth+1"); ok(ow,"téléphone : la grille défile dans son cadre, pas la page"); await p2.screenshot(path=os.path.join(SH,"grand-tel.png")); await p2.close()
         # --- 6. 📤 export ---
-        await p.click("#nExp"); await p.wait_for_timeout(400)
+        await p.click("#nExp"); await p.wait_for_timeout(400); await p.click("#exW [data-w='0']"); await p.wait_for_timeout(300)
         async with p.expect_download() as dl: await p.click("#exXl")
         d=await dl.value; fx=os.path.join(SH,d.suggested_filename); await d.save_as(fx)
         import openpyxl; wb=openpyxl.load_workbook(fx,data_only=True)

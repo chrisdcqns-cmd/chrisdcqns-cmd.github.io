@@ -38,7 +38,8 @@ async def main():
             if app == "danse":   # Danse demande d'abord la classe (« Quelle classe ? »)
                 await p.evaluate(INST[app] + ".evGo('fin')"); await p.wait_for_timeout(700); await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent&&!e.closest('#eps-clsb')})[0];if(x)x.click()})()"); await p.wait_for_timeout(900)
             await p.evaluate(INST[app] + ".evGo('bil')"); await p.wait_for_timeout(2600); tb = await p.evaluate(TB); on = await p.evaluate(ON)
-            if app != "relais": ok(app + " : 📤 Bilan et export reste dans l'onglet Évaluer, avec « Bilan et appréciation » à côté", on.startswith("eval") and tb[2] == "*Bilan et export" and "Bilan et appréciation" in tb and "Export" in await p.evaluate("document.body.innerText"), (on, tb, (await p.evaluate("document.body.innerText"))[-300:]))
+            if app != "relais": ok(app + " : 📤 Bilan et export reste dans l'onglet Évaluer, avec « Bilan et appréciation » à côté", on.startswith("eval") and tb[2] == "*Bilan et export" and "Bilan et appréciation" in tb and (await p.evaluate("!!document.querySelector('[data-coe-slot]')") if app == "orientation" else "Export" in await p.evaluate("document.body.innerText")),  # orientation : bilan = 🎓 Note de CO Course (cadre, 01/12/2026)
+ (on, tb, (await p.evaluate("document.body.innerText"))[-300:]))
             if SHOTS and app in ("escalade", "danse", "volley"): await p.screenshot(path=os.path.join(SHOTS, "evaluer-bilan-" + app + ".png"))
         # ---------- 2. Escalade : leçons du jour (appui simple, double appui)
         await p.goto(B + "escalade/"); await p.wait_for_timeout(4200); await p.evaluate("EPSTESC.evGo('jour')"); await p.wait_for_timeout(1200)
@@ -139,8 +140,8 @@ async def main():
         # ---------- 4 ter. 📝 Appréciations de bulletin et 📋 Export Pronote : à droite des trois modes, dans les 10 applis, plus dans la fiche de l'élève
         CHK = "(function(){var all=[].filter.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations de bulletin|Export Pronote|Pronote : toutes/.test(b.innerText)});var seg=document.querySelector('[data-mode=groupe],[data-m=groupe]');var bar=all.filter(function(b){return b.closest('.epse-sub,.ev-bar')});return {n:all.length,bar:bar.length,droite:!!seg&&bar.every(function(b){var r=b.getBoundingClientRect(),q=seg.getBoundingClientRect();return r.left>q.right&&Math.abs(r.top-q.top)<40}),tb:[].some.call(document.querySelectorAll('.epst-tb button'),function(b){return b.title==='Pronote'})}})()"
         for app in APPS:
+            if app == "orientation": continue   # 01/12/2026 : évaluation = 🎓 Note de CO Course (Pronote et appréciations dans son écran, cadre)
             await p.goto(B + app + "/"); await p.wait_for_timeout(4000)
-            if app == "orientation": await p.evaluate("(function(){try{sessionStorage.setItem('tpw','eps');openProf()}catch(e){}})()"); await p.wait_for_timeout(1200)
             if app == "badminton": await p.evaluate("setVoie('pro')"); await p.wait_for_timeout(800)
             if app == "relais": await p.evaluate("(()=>{const c=DATA.classes.find(c=>/D.MO/.test(c.name))||DATA.classes[0];DATA.cur=c.id;persist()})()")
             await p.evaluate(INST[app] + ".go('eval')"); await p.wait_for_timeout(500); await p.evaluate(INST[app] + ".evGo('fin')"); await p.wait_for_timeout(1500)

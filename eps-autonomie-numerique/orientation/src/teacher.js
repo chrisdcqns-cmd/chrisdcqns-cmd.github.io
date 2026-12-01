@@ -67,7 +67,7 @@ const tpw = () => sessionStorage.getItem("tpw") || "";
 async function openProf() {
   P = (await DB.get("projet")) || newProject();
   if (!P.salt) P.salt = uid(6);
-  showScreen("prof"); setPTab(LS.get("ptab", "carte"));
+  showScreen("prof"); { const t0 = LS.get("ptab", "carte"); setPTab(["seance", "resultats", "coreg"].includes(t0) ? "carte" : t0); } /* suivi et résultats : ceux de CO Course (01/12/2026) */
   resumeSession();
 }
 function setPTab(t) {
@@ -78,7 +78,7 @@ function setPTab(t) {
   $("#projName").textContent = P.nom;
   stopMyPos();
   const v = $("#pview"); v.innerHTML = "";
-  ({ carte: viewCarte, balises: viewBalises, parcours: viewParcours, biblio: viewBiblio, seance: viewSeance, resultats: viewResultats, reglages: viewReglages })[t](v);
+  ({ carte: viewCarte, balises: viewBalises, parcours: viewParcours, biblio: viewBiblio, seance: viewSeance, resultats: viewResultats, reglages: viewReglages, cosuivi: viewCoSuivi, coreg: viewCoReg })[t](v);
 }
 
 // ================= CARTE =================

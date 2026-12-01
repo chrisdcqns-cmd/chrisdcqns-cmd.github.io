@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OrienRun EPS</title>
+<title>Course d'orientation · EPS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14213d">
 <link rel="icon" href="icon-192.png">
@@ -167,11 +167,11 @@ html:not(.eps-teach) #goProf{display:none}
 </style>
 </head>
 <body>
-<header class="ebar homebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><b>OrienRun</b><small>CA2 · Course d'orientation</small><span data-eps-bar></span></header>
+<header class="ebar homebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><b>Course d'orientation</b><small>CA2 · cartes, séquences, CO Course</small><span data-eps-bar></span></header>
 <div id="home" class="hidden">
-  <div class="hero"><span class="tag">EPS · Course d'orientation</span><h1>OrienRun<br>EPS</h1><p>Cartes, balises à QR code, parcours, suivi GPS en direct et résultats.</p></div>
+  <div class="hero"><span class="tag">EPS · Course d'orientation</span><h1>Course<br>d'orientation</h1><p>Cartes, balises à QR code, parcours, suivi GPS en direct et résultats.</p></div>
   <div class="bigchoice">
-    <button id="goEleve"><span class="ic">🏃</span><span><b>Je suis élève</b><span class="muted">Scanne le QR code de départ donné par ton enseignant.</span></span></button>
+    <button id="goEleve"><span class="ic">🏃</span><span><b>Je suis élève</b><span class="muted">Ouvre CO Course : ta carte, tes balises, ta course.</span></span></button>
     <button id="goProf"><span class="ic">🧭</span><span><b>Espace enseignant</b><span class="muted">Carte, balises, parcours, tablette de contrôle.</span></span></button>
   </div>
   <div id="homeResume"></div>
@@ -179,7 +179,7 @@ html:not(.eps-teach) #goProf{display:none}
 </div>
 <div id="prof" class="hidden">
   <header>
-    <div class="topline"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><div class="logo">OrienRun · Enseignant</div><span class="grow"></span><span id="projName" class="chip" style="background:#ffffff26;color:#fff"></span><button class="iconbtn" id="profHome" title="Accueil">⌂</button><button class="epse-open" onclick="window.EPST&&EPST.openVue()">👁 Vue élève</button><button class="epse-open" onclick="window.EVORI&&EVORI.open()">📋 Évaluation</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('lec')">📝 Fiches de leçon</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('live')">📡 Leçon en cours</button><span data-eps-bar></span></div>
+    <div class="topline"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3"/><path d="M6 4h13v10H6z"/><path d="M6 4l13 10"/></svg></span><div class="logo">Course d'orientation · Enseignant</div><span class="grow"></span><span id="projName" class="chip" style="background:#ffffff26;color:#fff"></span><button class="iconbtn" id="profHome" title="Accueil">⌂</button><button class="epse-open" onclick="window.EPST&&EPST.openVue()">👁 Vue élève</button><button class="epse-open" onclick="window.EVORI&&EVORI.open()">📋 Évaluation</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('lec')">📝 Fiches de leçon</button><button class="epse-open" onclick="window.EPSLC&&EPSLC.open('live')">📡 Leçon en cours</button><span data-eps-bar></span></div>
     <nav class="tabs" id="ptabs">
       <button class="tab" data-t="carte">🗺 Carte</button><button class="tab" data-t="balises">🚩 Balises</button><button class="tab" data-t="parcours">〰 Parcours</button><button class="tab" data-t="biblio">📚 Bibliothèque</button><button class="tab" data-t="seance">📡 Leçon live<span class="bdg hidden" id="alertBdg"></span></button><button class="tab" data-t="resultats">🏁 Résultats</button><button class="tab" data-t="reglages">⚙ Réglages</button>
     </nav>
@@ -217,17 +217,17 @@ window.EVORI=window.EPSE?EPSE.store({app:'ori',nom:'Course d\'orientation',ca:'C
 <script>/* accès enseignant caché : appui long (3 s) sur le logo */
 /* espace enseignant commun (eps-shell.js) : les onglets d'OrienRun sont rangés dans les 7 onglets communs ; écrans inchangés (carte, GPS, leçon live) */
 (function(){var st=document.createElement('style');st.textContent='html.epst-on #ptabs,html.epst-on #prof .epse-open{display:none!important}';document.head.appendChild(st)})();
-window.EPSTORI=window.EPST?EPST.init({app:'ori',nom:'OrienRun',color:'#E8701A',isTeacher:function(){var p=document.getElementById('prof');return !!p&&!p.classList.contains('hidden')},anchor:'#prof header',main:'#pview',home:'seq',
+window.EPSTORI=window.EPST?EPST.init({app:'ori',nom:'Course d\'orientation',vueUrl:'../co-eval/index.html?vue=eleve&sim=1',color:'#E8701A',isTeacher:function(){var p=document.getElementById('prof');return !!p&&!p.classList.contains('hidden')},anchor:'#prof header',main:'#pview',home:'seq',
  tabs:{
-  seq:{go:function(){setPTab(['carte','balises','parcours'].indexOf(ptab)>=0?ptab:'carte')},on:function(){return ['carte','balises','parcours'].indexOf(ptab)>=0},
-   actions:[{main:1,ord:0.1,ico:'🚀',label:'Créer une séquence',go:function(){if(window.EPSLC)EPSLC.open('lec');else alert('Fiches de leçon encore en chargement : réessaie dans un instant.')}},{ico:'🗺',label:'Carte',go:function(){setPTab('carte')}},{ico:'🚩',label:'Balises',go:function(){setPTab('balises')}},{ico:'〰',label:'Parcours',go:function(){setPTab('parcours')}},{ico:'🆕',label:'Nouvelle carte',sub:'Même fond de carte, sans balise',go:function(){newMapDialog()}}]},
-  eval:{panel:function(el){var c=window.epsCurrentClass&&epsCurrentClass();if(window.EVORI&&EVORI.mount)EVORI.mount(el,['eval','grille'],c&&c.nom);else el.innerHTML='<p>Évaluation indisponible.</p>'}},
-  cls:{panel:function(el){el.innerHTML='<h2>👥 Classes</h2><p class="mut">Listes d\'élèves d\'OrienRun (communes à toutes les applis).</p><div id="clPanelShell"></div>';classesPanel(el.querySelector('#clPanelShell'))}},
-  bil:{panel:function(el){el.innerHTML='<h2>📄 Bilans</h2><p class="mut">Résultats des courses et fiches d\'évaluation (PDF, .zip, Pronote, publication en ligne).</p><div class="epst-grid"><button type="button" class="epst-card" id="ori-res"><i>🏁</i><span><b>Résultats des courses</b><small>Temps, balises, classements</small></span></button></div><div id="ori-ev"></div>';
-    el.querySelector('#ori-res').onclick=function(){EPSTORI.closePanel();EPSTORI.mark('bil');setPTab('resultats')};
-    var c=window.epsCurrentClass&&epsCurrentClass();if(window.EVORI&&EVORI.mount)EVORI.mount(el.querySelector('#ori-ev'),['bilan'],c&&c.nom)},on:function(){return ptab==='resultats'}}},
- biblio:[{ico:'📚',label:'Bibliothèque OrienRun',sub:'Cartes, légendes, fiches techniques',go:function(){setPTab('biblio')}}],
- reglages:[{ico:'⚙',label:'Réglages d\'OrienRun',sub:'Projet, carte, code, sauvegarde',go:function(){setPTab('reglages')}}]
+  seq:{go:function(){setPTab(['carte','balises','parcours'].indexOf(ptab)>=0?ptab:'carte')},on:function(){return ['carte','balises','parcours'].indexOf(ptab)>=0||(ptab==='coreg'&&COEREG.seq)},
+   actions:[{main:1,ord:0.2,ico:'🏃',label:'Leçon CO Course',sub:'Résultats et bilan de la leçon (sans note), nouvelle leçon',go:function(){coeLecon()}},{main:1,ord:0.1,ico:'🚀',label:'Créer une séquence',go:function(){if(window.EPSLC)EPSLC.open('lec');else alert('Fiches de leçon encore en chargement : réessaie dans un instant.')}},{ico:'🗺',label:'Carte',go:function(){setPTab('carte')}},{ico:'🚩',label:'Balises',go:function(){setPTab('balises')}},{ico:'〰',label:'Parcours',go:function(){setPTab('parcours')}},{ico:'🆕',label:'Nouvelle carte',sub:'Même fond de carte, sans balise',go:function(){newMapDialog()}}]},
+  /* 🧭 01/12/2026 : évaluation, résultats, note, listes, paramètres = ceux de CO Course (les élèves courent avec CO Course), dans un cadre gardé ouvert (src/coeval.js) */
+  eval:{panel:function(el){el.innerHTML='';coeSlot(el,['res','note','corr'],(COE.tab==='note'||COE.tab==='corr')?COE.tab:'res',[{label:'🆕 Nouvelle évaluation',go:function(){coeAct('neweval')}},{label:'📅 Programmer',go:function(){coeAct('progeval')}},{label:'✅ Prêt ?',go:function(){coeAct('chk')}},{label:'📱 QR code d\'accès',go:function(){coeAct('qr')}}])},
+   bilan:{panel:function(el){el.innerHTML='';coeSlot(el,['note','res'],'note')}},
+   actions:[{ico:'🗺',label:'Préparer l\'évaluation (carte et balises)',sub:'Envoyer la carte et les balises à CO Course',go:function(){EPSTORI.closePanel();setPTab('carte');setTimeout(function(){try{coeDialog(P)}catch(e){}},300)}}]},
+  cls:{panel:function(el){el.innerHTML='<h2>👥 Classe</h2><p class="mut">Tes classes (listes communes à toutes les applis), puis celles proposées aux élèves dans CO Course.</p><div id="clPanelShell"></div><h2 style="margin-top:22px">📱 Classes proposées aux élèves</h2><div id="coCls"></div>';classesPanel(el.querySelector('#clPanelShell'));coeSlot(el.querySelector('#coCls'),['eleves'],'eleves')}}},
+ biblio:[{ico:'📚',label:'Bibliothèque de course d\'orientation',sub:'Cartes, légendes, fiches techniques',go:function(){setPTab('biblio')}}],
+ reglages:[{ico:'⚙',label:'Réglages de la carte',sub:'Projet, carte, code, sauvegarde',go:function(){setPTab('reglages')}},{ico:'🏃',label:'Paramètres de CO Course',sub:'Parcours, pénalités, notation, heure de retour, suivi GPS en direct',go:function(){coeReg('conf')}},{ico:'📱',label:'Cet appareil (CO Course)',sub:'Téléphone de secours, mise à jour, état',go:function(){coeReg('dev')}}]
 }):null;
 window.epsTeacherEntry=function(){try{location.hash="";showHome()}catch(e){}var b=document.getElementById("goProf");if(b)b.click()};
 /* 🖥 console ordinateur (cadre …/?console=…, 27/11/2026) : le code enseignant a déjà été donné à l'ouverture de la console → l'espace enseignant

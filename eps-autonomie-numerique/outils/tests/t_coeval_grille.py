@@ -21,7 +21,7 @@ async def main():
         b=await pw.chromium.launch(args=["--no-sandbox"]); c=await b.new_context(service_workers="block",viewport={"width":1440,"height":900},accept_downloads=True)
         await c.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+3600e3));localStorage.setItem('coe.tpw',JSON.stringify('x'))}catch(e){}")
         p=await c.new_page(); errs=[]; p.on("pageerror",lambda x:errs.append(str(x)[:200]))
-        await p.goto(B+"co-eval/"); await p.wait_for_timeout(3000); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(3000)
+        await p.goto(B+"co-eval/?console=res"); await p.wait_for_timeout(3000); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(3000)
         ali=await p.evaluate(ID,"Alice")
         np=await p.evaluate("JSON.stringify(nivPair(ncfg()))"); ok('"hi":2' in np and '"lo":1' in np,"balises N1 et N2 : N2 comparé à N1 (%s)"%np)
         v=await p.evaluate("(id)=>{const v=noteData(allStudents().find(y=>y.me.id==id));return [v.nl,v.nh]}",ali); ok(v==[2,2],"Alice : 2 balises N1, 2 balises N2 (%s)"%v)

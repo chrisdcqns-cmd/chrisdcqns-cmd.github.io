@@ -122,6 +122,11 @@ async function libraryDialog() {
 }
 
 // ---------- Envoi vers l'appli CO Course (même script Google) ----------
+/* 📡 points de calage de la carte (0 à 1 sur l'image envoyée) pour le suivi GPS en direct de CO Course (01/12/2026) : carte à l'échelle ou calée
+   (au moins 3 points : calage + balises placées et géolocalisées) ; sinon [] = suivi à la dernière balise pointée */
+function geoPairs(proj, W, H) { const L = []; (proj.calib || []).forEach(c => { if (c && c.x != null && c.lat != null) L.push({ x: +(c.x / W).toFixed(5), y: +(c.y / H).toFixed(5), la: +(+c.lat).toFixed(6), lo: +(+c.lon).toFixed(6) }); });
+  (proj.controls || []).forEach(c => { if (c && c.x != null && c.lat != null && c.calage !== false) L.push({ x: +(c.x / W).toFixed(5), y: +(c.y / H).toFixed(5), la: +(+c.lat).toFixed(6), lo: +(+c.lon).toFixed(6) }); });
+  return L.length >= 3 ? L.slice(0, 40) : []; }
 async function coeDialog(proj = P) {
   const B = proj.controls.filter(c => c.type === "C" && c.x != null).sort((a, b) => (+a.n) - (+b.n));
   const bad = B.filter(c => !/^[A-Z]{3}$/.test(String(c.code || "").toUpperCase()));
@@ -157,7 +162,7 @@ async function coeDialog(proj = P) {
         await apiCall(apiUrl(), "coeSave", { teacher: tpw(), cle: "carte", data: img }, 90000);
         const have = new Set(balx.map(b => b.n + b.code)), extra = []; (conf.cartes || []).forEach(c => (c.balx || []).forEach(b => { if (!have.has(b.n + b.code)) { have.add(b.n + b.code); extra.push(b); } }));
         conf.balises = [...balx, ...extra].sort((a, b) => a.n - b.n); if (conf.balises.some(b => b.niv)) conf.niv = true;
-        conf.depart = dep ? { x: +(dep.x / W).toFixed(4), y: +(dep.y / H).toFixed(4) } : conf.depart || null; conf.mereNom = proj.nom; conf.demo = false; conf.orT = Date.now();
+        conf.depart = dep ? { x: +(dep.x / W).toFixed(4), y: +(dep.y / H).toFixed(4) } : conf.depart || null; conf.mereNom = proj.nom; conf.demo = false; conf.orT = Date.now(); conf.geo = geoPairs(proj, W, H);
         await apiCall(apiUrl(), "coeSave", { teacher: tpw(), cle: "conf", data: JSON.stringify(conf) }, 30000);
         st.innerHTML = `✅ Carte mère envoyée (${balx.length} balises)${extra.length ? ` · ⚠ ${extra.length} balise(s) des cartes des parcours absentes de la carte mère : ${extra.map(b => b.n).join(", ")}` : ""}. Les cartes des parcours sont gardées.`; btn.disabled = false; return;
       }
@@ -179,7 +184,7 @@ async function coeDialog(proj = P) {
       }
       conf.balises = balx; if (conf.balises.some(b => b.niv)) conf.niv = true;
       conf.depart = dep ? { x: +(dep.x / W).toFixed(4), y: +(dep.y / H).toFixed(4) } : null;
-      conf.carteNom = proj.nom; delete conf.mereNom; conf.demo = false; conf.orT = Date.now();
+      conf.carteNom = proj.nom; delete conf.mereNom; conf.demo = false; conf.orT = Date.now(); conf.geo = geoPairs(proj, W, H);
       // cartes de l'évaluation : une image par parcours d'OrienRun (seulement ses balises)
       const roles = ["coK0", "coK1", "coK2"].map(id => $("#" + id, m) && $("#" + id, m).value).map(v => v ? proj.courses.find(k => k.id === v) : null), cartes = [];
       for (let i = 0; i < 3; i++) { const k = roles[i]; if (!k) continue;

@@ -252,7 +252,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 </script>
 <script>
 /* ▶ Leçon en cours : si une leçon a été lancée il y a moins de 4 h dans une activité (données déjà sur cette tablette), un bouton en haut de l'accueil y mène directement */
-(function () { var N = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "OrienRun", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
+(function () { var N = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function f() { var L = []; try { Object.keys(N).forEach(function (d) { var I = (JSON.parse(localStorage.getItem("eps.live." + d + ".v1") || "{}") || {}).items || {}; Object.keys(I).forEach(function (k) { var v = I[k]; if (v && v.on && v.cls && Date.now() - (+v.st || 0) < 4 * 3600e3) L.push({ d: d, c: v.cls, st: +v.st }); }); }); } catch (e) {}
     L = L.filter(function (x) { return !(window.EPSNX && EPSNX.off("live|" + x.d + "|" + x.st, "1")); }); /* ✕ masquée (30/11/2026) */
