@@ -2456,8 +2456,12 @@ const inCarte = (r, fn) => { const kc = CTXC, cc = carteOf(r); if (cc) CTXC = cc
 const repOf = id => (C.repart || {})[id] || C.repDef || "4-4";
 const q25 = v => Math.round(v * 4) / 4;
 const npts = n => C.niv ? nivOf(n) : 1;
+/* ✂ Parcours retiré de l'évaluation d'un élève (01/12/2026, demande de l'enseignant) : C.ecart = {id élève: [n° de parcours]} ; la course reste
+   enregistrée (résultats, bilan), elle ne compte plus pour la note ; l'élève est alors noté sur 1 parcours (C.un) s'il n'en reste qu'un. */
+const ecK = id => { const e = (C.ecart || {})[id]; return Array.isArray(e) ? e.map(Number) : []; };
+function ecSet(id, k, on) { const e = { ...(C.ecart || {}) }, L = ecK(id).filter(n => n !== +k); if (on) L.push(+k); if (L.length) e[id] = L; else delete e[id]; C.ecart = e; }
 function noteData(x) {
-  const R = x.runs.filter(r => r && r.debut && r.fin); if (!R.length) return null;
+  const EK = ecK(x.me.id), R = x.runs.filter(r => r && r.debut && r.fin && !EK.includes(+r.k)); if (!R.length) return null;
   const g = ncfg(), sx = (C.sexe || {})[x.me.id] || "", un = !!(C.un || {})[x.me.id] && R.length === 1 && C.parcours.length > 1, att = un ? (sx === "F" ? g.attF1 : g.attG1) : sx === "F" ? g.attF : g.attG;
   const NV = nivPair(g), hS = new Set(), hF = new Set(); let nv = [0, 0, 0, 0], ann = 0, pts = 0, nbPlan = 0, nb = 0, nl = 0, nh = 0, modif = 0, oublis = 0, bonus = 0, over = 0, avance = 99, indMiss = 0, colMiss = 0, colPlan = 0, colOk = null, corr = 0, tfix = 0;
   R.forEach(r => { const a = withStudent(x, () => analyse(r)), F = new Set(a.found.map(Number)), extra = [...F].filter(n => !a.plan.includes(n)), p = P(r.k) || {};
@@ -2808,7 +2812,8 @@ function noteBig(L, id, after) {
       ${[0, 1, 2, 3].map(d => { const on = d === pr.d[k], pp = man(k) && d === pr.auto[k];
         return `<td class="evc${on ? " on" : ""}${pp ? " pp" : ""}" data-gi="${k}" data-gd="${d}" style="--dc:${DCOL[d]};--db:${DBG[d]}" role="button" tabindex="0" aria-pressed="${on}">${on ? `<span class="evt">${man(k) ? "✋ choisi par toi" : "📌 proposé"}</span>` : pp ? '<span class="evt pp">📌 proposé</span>' : ""}<div>${esc(rule(k, d))}</div><small>${rng(k, d)}</small></td>`; }).join("")}
       <td class="evp" style="--dc:${DCOL[pr.d[k]]}"><b>${fr(pr.a[k])}</b><small>/ ${maxOf(k)}</small>${k < 2 ? `<small>${Math.round(pr.ratios[k] * 100)} % du degré</small>` : ""}</td></tr>`;
-    const runs = v.R.map(r => { const a = withStudent(x, () => analyse(r)), F = new Set(a.found.map(Number)); return `<span class="chip ${a.oublis.length ? "or" : "ok"}" title="Projet : ${esc(a.plan.join(" "))}">${esc((P(r.k) || {}).nom || "Parcours")} · ${a.plan.filter(n => F.has(+n)).length} / ${a.plan.length}${a.corrige ? " · ✏️" : ""}</span>`; }).join(" ");
+    const runs = v.R.map(r => { const a = withStudent(x, () => analyse(r)), F = new Set(a.found.map(Number)); return `<span class="chip ${a.oublis.length ? "or" : "ok"}" title="Projet : ${esc(a.plan.join(" "))}">${esc((P(r.k) || {}).nom || "Parcours")} · ${a.plan.filter(n => F.has(+n)).length} / ${a.plan.length}${a.corrige ? " · ✏️" : ""}${v.R.length > 1 ? ` <button class="btn sm gh" data-bgec="${r.k}" title="Retirer ce parcours de l'évaluation et noter l'élève sur un seul parcours" style="min-height:26px;padding:0 8px;margin-left:4px">✂ Retirer</button>` : ""}</span>`; }).join(" ")
+      + x.runs.filter(r => r && r.debut && r.fin && ecK(x.me.id).includes(+r.k)).map(r => ` <span class="chip" style="opacity:.75;text-decoration:line-through">${esc((P(r.k) || {}).nom || "Parcours")}</span><button class="btn sm gh" data-bgre="${r.k}" title="Compter de nouveau ce parcours">↩ Remettre</button>`).join("");
     box.innerHTML = head + `<div class="evk">
        <div><span>Balises ramenées / attendues</span><b style="color:${v.nb >= v.att ? "var(--gr)" : "var(--ko)"}">${v.nb} / ${v.att}</b>${v.un ? "<small>noté sur 1 parcours</small>" : ""}</div>
        ${ptsCfg(g).on ? `<div><span>Points rapportés / possibles</span><b>${v.pts} / ${fr(v.pmax)}</b></div>` : `<div><span>Points réalisés / annoncés</span><b>${v.pts} / ${v.ann}</b></div>`}
@@ -2831,6 +2836,11 @@ function noteBig(L, id, after) {
     $$("[data-brp]", m).forEach(b => b.onclick = () => { C.repart = { ...(C.repart || {}), [x.me.id]: b.dataset.brp }; confChanged(); renote(L, [x.me.id]); draw(); });
     $("#bgRz", m) && ($("#bgRz", m).onclick = () => save(o => { o.dm = null; }, true));
     $("#bgGen", m) && ($("#bgGen", m).onclick = () => { const N = LS.get(NK(), {}); noteSet(N, x); LS.set(NK(), N); draw(); flash("🧮 Note retenue"); });
+    $$("[data-bgec]", m).forEach(b => b.onclick = async e => { e.stopPropagation(); const k = +b.dataset.bgec, nm = (P(k) || {}).nom || "ce parcours";
+      if (!await window.epsConfirm(`Retirer « ${nm} » de l'évaluation de ${x.me.prenom} ? La course reste enregistrée ; ${x.me.prenom} sera noté(e) sur un seul parcours (balises attendues d'un parcours). « ↩ Remettre » annule.`, { titre: "✂ Retirer un parcours", oui: "Retirer" })) return;
+      ecSet(x.me.id, k, 1); const rest = x.runs.filter(r => r && r.debut && r.fin && !ecK(x.me.id).includes(+r.k)).length; if (rest === 1) C.un = { ...(C.un || {}), [x.me.id]: 1 };
+      confChanged(); renote(L, [x.me.id]); draw(); flash("✂ " + nm + " retiré · noté sur 1 parcours"); });
+    $$("[data-bgre]", m).forEach(b => b.onclick = () => { ecSet(x.me.id, +b.dataset.bgre, 0); if (C.un && C.un[x.me.id]) { const u = { ...C.un }; delete u[x.me.id]; C.un = u; } confChanged(); renote(L, [x.me.id]); draw(); flash("↩ Parcours de nouveau compté"); });
     $("#bgUn", m) && ($("#bgUn", m).onclick = () => { C.un = { ...(C.un || {}) }; if (C.un[x.me.id]) delete C.un[x.me.id]; else C.un[x.me.id] = 1; confChanged(); renote(L, [x.me.id]); draw(); });
     $("#bgCr", m) && ($("#bgCr", m).onclick = () => corrDialog(x, () => { renote(L, [x.me.id]); draw(); }));
     $("#bgPa", m) && ($("#bgPa", m).onclick = e => { e.preventDefault(); gridEdit(chg => { if (chg) renote(L, L.map(y => y.me.id)); draw(); }, "pa"); });
