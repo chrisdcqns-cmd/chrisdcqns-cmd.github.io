@@ -93,7 +93,7 @@ async def main():
         cp = await p.evaluate("navigator.clipboard.readText()"); bt = await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('#epsbu-w [data-eps-genre]'),function(b){return /^Hugo/.test(b.getAttribute('data-eps-genre'))})[0];return b.closest('div[style]').parentNode.querySelector('[data-eps-copy]').textContent})()")
         ok("📋 Copier à côté de chaque appréciation : texte de l'élève copié", cp == tx and "Copié" in bt and await p.evaluate("document.querySelectorAll('#epsbu-w .epsd-cpw [data-eps-copy]').length") == await p.evaluate("document.querySelectorAll('#epsbu-w textarea[data-t]').length"), (cp, bt))
         cn = await p.evaluate("[].map.call(document.querySelectorAll('#epsbu-w .epsd-cnt'),function(d){return d.textContent}).filter(Boolean)")
-        ok("compteur de caractères (/ 255)", any("/ 255" in x for x in cn), cn)
+        ok("compteur de caractères (/ 250)", any("/ 250" in x for x in cn), cn)
         # niveau d'après la note : un élève à 19,75 et un à 13 en Escalade (degrés posés, relevé du référentiel)
         await p.goto(B + "escalade/"); await p.wait_for_timeout(4200)
         NM = await p.evaluate("""(function(){var x=(window.EPSE_INST||[]).filter(function(i){return i.A.app==='esc'})[0],A=x.A,c=A.classes().filter(function(c){return /D.MO/.test(c.nom)})[0],G=A.grid(),R=[];

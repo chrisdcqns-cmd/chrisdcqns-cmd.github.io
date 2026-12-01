@@ -1567,8 +1567,11 @@
     return out; }
   function noteDans(s) { var m = /note[^0-9\n]{0,25}(\d{1,2}(?:[.,]\d+)?)\s*\/\s*20/i.exec(String(s || "")); return m ? +m[1].replace(",", ".") : null; }
   /* longueur (demande du 27/11/2026 : « concises, courtes, valorisantes pour Pronote ou le livret scolaire, uniques… aux alentours de 150, 200 caractères ») :
-     paramètre commun « bul_longueur » (« 150-200 »), 255 au plus ; « uniques » : formules déjà écrites pour d'autres élèves de la classe à ne pas reprendre (o.eviter). */
-  function bulLong() { var m = /(\d+)\D+(\d+)/.exec(String(pCommun({ id: "bul_longueur", sec: "Appréciations de bulletin", label: "Longueur visée en caractères (ex. 150-200 ; 255 au plus)", type: "text", def: "150-200" }) || "")); var a = m ? +m[1] : 150, b = m ? +m[2] : 200; b = Math.min(255, Math.max(60, b)); a = Math.min(b, Math.max(40, a)); return [a, b]; }
+     paramètre commun « bul_longueur » (« 150-200 »), BUL_MAX (250) au plus ; « uniques » : formules déjà écrites pour d'autres élèves de la classe à ne pas reprendre (o.eviter). */
+  /* 📏 longueur maximale d'une appréciation (demande du 01/12/2026 : « moins de 250 caractères, espaces compris, pour éviter toute troncature
+     à l'impression des bulletins ») : une seule valeur pour le compteur, la consigne et Suivi et compétences (EPSD.bulMax). */
+  var BUL_MAX = 250;
+  function bulLong() { var m = /(\d+)\D+(\d+)/.exec(String(pCommun({ id: "bul_longueur", sec: "Appréciations de bulletin", label: "Longueur visée en caractères (ex. 150-200 ; " + BUL_MAX + " au plus)", type: "text", def: "150-200" }) || "")); var a = m ? +m[1] : 150, b = m ? +m[2] : 200; b = Math.min(BUL_MAX, Math.max(60, b)); a = Math.min(b, Math.max(40, a)); return [a, b]; }
   /* mots trop employés dans les appréciations déjà écrites de la classe (demande du 28/11/2026 : « constance » revenait toutes les 3 ou 4 appréciations) */
   var MOTS_VIDES = " alors aussi autres avait avec avoir cette cours dans depuis encore entre leurs leçon leçons pendant pour pourra quand sans selon séquence toujours toute toutes tout trimestre très faire fait bien plus elle elles nous vous sont être était ainsi dont celle celui chez comme donc lors même moins notre votre peut prénom ";
   function motsUses(T) { var C = {}; (T || []).forEach(function (t) { var vu = {}; norm(String(t).replace(/\[pr[ée]nom\]/gi, " ")).split(" ").forEach(function (w) { if (w.length < 5 || MOTS_VIDES.indexOf(" " + w + " ") >= 0 || vu[w]) return; vu[w] = 1; C[w] = (C[w] || 0) + 1; }); });
@@ -1880,7 +1883,7 @@
     /* 🔑 codes personnels des élèves pour le carnet « Suivi et compétences » (29/11/2026) : liste (créés au besoin), impression, nouveau code */
     codes: { list: function (cls) { return codesPeople(cls).map(function (n) { return { n: n, c: codeFor(cls, n).c }; }); }, print: function (cls) { codesPrint(cls, codesPeople(cls)); }, renew: function (cls, n) { return codeFor(cls, n, true).c; }, link: function () { return bilLink(); } },
     bulletin: function (c, o) { bulletin(c, o); }, bulGo: function (c) { bulGo(c); }, bulNiv: function (n, m) { return bulNiveau(n, m); }, bul: { all: function (c, a, b) { return bulAll(c, bulPk(a, b)); }, list: function (c) { var V = stLd(KBU), pre = cmp(c) + "|"; return Object.keys(V.items).map(function (id) { return V.items[id]; }).filter(function (x) { return x && !x.del && x.el && String(x.id).indexOf(pre) === 0 && x.t; }); }, set: function (c, a, b, nom, n, r) { return bulPut(c, bulPk(a, b), nom, n, r); }, pk: bulPk }, fenetre: function (id, titre, html) { return win(id, titre, html); }, pool: function (L, fn, chaque) { return pool(L || [], fn, chaque); },
-    copier: function (t) { return copyTxt(String(t || "")); }, copyBtn: function () { return cpBtn(); },
+    copier: function (t) { return copyTxt(String(t || "")); }, copyBtn: function () { return cpBtn(); }, bulMax: BUL_MAX,
     note: { get: function (c) { return npGet(c); }, set: function (c, t) { npSet(c, t); } },
     genre: { get: function (n) { return gnGet(n); }, set: function (n, g) { gnSet(n, g); }, btn: function (n) { return gnBtn(n); }, prenom: function (n) { return prenomDe(n); } },
     syncSoon: function () { clearTimeout(timer); timer = setTimeout(sync, 4000); },
@@ -3076,7 +3079,7 @@
     }
     sel.onchange = function () { save(); draw(); clsDraw(); };
     /* génération : toute la classe (« ✨ Proposer les appréciations ») ou un seul élève (✨ de sa ligne, qui remplace sa proposition) */
-    function cnt(i) { var ta = list.querySelector('[data-t="' + i + '"]'), d = list.querySelector('[data-cn="' + i + '"]'); if (!ta || !d) return; var L = ta.value.length; d.textContent = L ? L + " / 255" : ""; d.classList.toggle("over", L > 255); }
+    function cnt(i) { var ta = list.querySelector('[data-t="' + i + '"]'), d = list.querySelector('[data-cn="' + i + '"]'); if (!ta || !d) return; var L = ta.value.length; d.textContent = L ? L + " / " + BUL_MAX : ""; d.classList.toggle("over", L > BUL_MAX); }
     /* une ligne seulement (génération en parallèle : on ne redessine pas toute la liste pendant que l'enseignant tape) */
     function upd(c, n) { if (sel.value !== c) return; var i = people(c).indexOf(n), ta = list.querySelector('[data-t="' + i + '"]'), cb = list.querySelector('[data-ok="' + i + '"]'), r = (B[rk(c)] || {})[n];
       if (!ta || !r) return; if (document.activeElement !== ta) ta.value = r.t || ""; ta.style.background = r.ai && !r.ok ? "#FFF8D6" : ""; if (cb) cb.checked = !!r.ok; cnt(i); }
@@ -3102,7 +3105,7 @@
       var per = psel.options[psel.selectedIndex].text, MC = moyCl(c), V = VSTY.map(function () { return null; }); bx._go = true; if (b) b.disabled = true;
       try { if (window.EPSREF && EPSREF.snap) EPSREF.snap(); } catch (e) {}
       function paint() { bx.innerHTML = '<div class="epsd-vr"><div class="epsd-vh"><b>3 propositions' + (mots ? " (avec tes mots)" : "") + '</b><span class="m">touche celle à garder</span><button type="button" data-vx>✕</button></div>' +
-        VSTY.map(function (s, k) { var v = V[k]; return v && v.t ? '<button type="button" class="epsd-v" data-pick="' + k + '"><b>' + (k + 1) + " · " + esc(s[0]) + "</b><span>" + esc(v.t) + "</span><small" + (v.t.length > 255 ? ' class="over"' : "") + ">" + v.t.length + " caractères · ✓ Garder</small></button>"
+        VSTY.map(function (s, k) { var v = V[k]; return v && v.t ? '<button type="button" class="epsd-v" data-pick="' + k + '"><b>' + (k + 1) + " · " + esc(s[0]) + "</b><span>" + esc(v.t) + "</span><small" + (v.t.length > BUL_MAX ? ' class="over"' : "") + ">" + v.t.length + " caractères · ✓ Garder</small></button>"
           : '<div class="epsd-v w"><b>' + (k + 1) + " · " + esc(s[0]) + "</b><span>" + (v && v.e ? "⚠ " + esc(v.e) : "Claude rédige…") + "</span></div>"; }).join("") +
         (bx._go ? "" : '<button type="button" class="epsd-vre" data-vre>↻ 3 autres propositions</button>') + "</div>";
         bx.querySelector("[data-vx]").onclick = function () { bx.innerHTML = ""; };
