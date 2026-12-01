@@ -596,7 +596,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   function cnCols(cls, an) { var c = cnCfg(), out = [], N = leNoms();
     R.snaps({ an: an, cls: cls }).forEach(function (s) { var v = {}, any = false; Object.keys(s.el).forEach(function (k) { var o = s.el[k]; if (o && isNum(o.nt)) { v[k] = { n20: +o.nt, t: fr(+o.nt), det: "Note de l'évaluation finale : " + fr(+o.nt) + " / 20" }; any = true; }
         else if (o && CXT[o.st]) v[k] = { n20: null, t: CXL[o.st], mk: o.st, auto: 1, det: CXT[o.st] + " à l'évaluation (indiqué dans l'activité)" }; });
-      if (any) out.push({ src: "fin", sc: 20, app: s.app, nom: s.nom, sub: "/20", d: s.d0 || s.d, color: s.color || ACOL[s.app] || "#999", v: v, id: "f|" + s.app + (s.ev ? "|" + s.ev : ""), d1: s.d || s.d0 }); });   /* CO Course : une colonne par évaluation (s.ev) */
+      if (any) out.push({ src: "fin", sc: 20, app: s.app, nom: s.nom, hn: s.hn ? 1 : 0, sub: s.hn ? "/20 · hors notes" : "/20", d: s.d0 || s.d, color: s.color || ACOL[s.app] || "#999", v: v, id: "f|" + s.app + (s.ev ? "|" + s.ev : ""), d1: s.d || s.d0 }); });   /* CO Course : une colonne par évaluation (s.ev) */
     Object.keys(R.DIRS).forEach(function (a) { var dir = R.DIRS[a], sur = leSur(dir), IE = sI("eps.leceval." + dir + ".v1"), LC = sI("eps.lecons." + dir + ".v1"), byAct = null;
       Object.keys(IE).sort(function (x, y) { return String((IE[x] || {}).day).localeCompare(String((IE[y] || {}).day)); }).forEach(function (id) { var r = IE[id]; if (!r || r.del || R.ck(r.cls) !== R.ck(cls) || !/^\d{4}-\d\d-\d\d$/.test(String(r.day)) || R.anOf(r.day) !== an) return;
         var lt = r.lec && LC[r.lec] && LC[r.lec].titre ? String(LC[r.lec].titre) : "";
@@ -620,7 +620,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
     var ord = { fin: 0, lec: 1, mod: 2, man: 3 };
     return out.sort(function (x, y) { return ord[x.src] - ord[y.src] || String(x.app || "").localeCompare(String(y.app || "")) || String(x.d || "").localeCompare(String(y.d || "")); }); }
   /* moyenne /20 d'un élève sur des colonnes : moyenne de chaque source, puis moyenne pondérée par les coefficients des sources */
-  function cnMoy(C, k) { var cf = cnCfg().coef, S = {}; C.forEach(function (c) { var x = c.v[k]; if (!x || x.n20 == null) return; var w = c.src === "man" ? (x.w || 1) : 1, o = S[c.src] || (S[c.src] = { s: 0, w: 0 }); o.s += x.n20 * w; o.w += w; });
+  function cnMoy(C, k) { var cf = cnCfg().coef, S = {}; C.forEach(function (c) { var x = c.v[k]; if (!x || x.n20 == null || c.hn) return; var w = c.src === "man" ? (x.w || 1) : 1, o = S[c.src] || (S[c.src] = { s: 0, w: 0 }); o.s += x.n20 * w; o.w += w; });
     var s = 0, w = 0, det = {}; Object.keys(S).forEach(function (src) { var m = S[src].s / S[src].w; det[src] = m; var cw = +cf[src] || 0; if (cw > 0) { s += m * cw; w += cw; } }); return { m: w ? s / w : null, det: det }; }
   function nivCol(n) { if (n == null) return ""; var T = cnCfg().seuils, i = 0; while (i < T.length && n >= T[i]) i++; return NIVC[i]; }
   var QK = false; function DESK() { try { return matchMedia("(pointer: fine)").matches; } catch (e) { return false; } }
@@ -638,7 +638,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
      Réglage « une moyenne par activité » : les leçons de l'activité dans la période sont réunies en une colonne. */
   function perCols(all, P, i) { var C = all.filter(function (c) { return perOfDay(P, c.d) === i; }), act = cnCfg().lec === "act";
     if (act) { var keep = [], agg = {}; C.forEach(function (c) { if (c.src !== "lec") { keep.push(c); return; } var g = agg[c.app]; if (!g) { g = agg[c.app] = { src: "lec", app: c.app, nom: "Leçons", n: 0, d: c.d, d1: c.d, color: c.color, id: "la|" + c.app + "|" + i, V: {}, sur: c.sub }; keep.push(g); }
-        g.n++; if (c.d < g.d) g.d = c.d; if (c.d > g.d1) g.d1 = c.d; Object.keys(c.v).forEach(function (k) { if (c.v[k].n20 == null) return; var o = g.V[k] || (g.V[k] = { s: 0, n: 0, L: [] }); o.s += c.v[k].n20; o.n++; o.L.push(jf(c.d) + " : " + c.v[k].t); }); });
+        g.n++; if (c.d < g.d) g.d = c.d; if (c.d > g.d1) g.d1 = c.d; Object.keys(c.v).forEach(function (k) { if (c.v[k].n20 == null || c.hn) return; var o = g.V[k] || (g.V[k] = { s: 0, n: 0, L: [] }); o.s += c.v[k].n20; o.n++; o.L.push(jf(c.d) + " : " + c.v[k].t); }); });
       Object.keys(agg).forEach(function (a) { var g = agg[a], sur = leSur(R.DIRS[a]); g.v = {}; g.sub = g.n + " leçon" + (g.n > 1 ? "s" : "") + " · moy. /" + sur; Object.keys(g.V).forEach(function (k) { var m = g.V[k].s / g.V[k].n; g.v[k] = { n20: m, t: fr(Math.round(m / 20 * sur * 4) / 4), det: g.V[k].L.join(" · ") }; }); g.nom = jf(g.d) + " → " + jf(g.d1); });
       C = keep; }
     var gk = function (c) { return c.src === "man" && !c.app ? "~man" : c.app || "~"; };

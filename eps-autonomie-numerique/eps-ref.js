@@ -49,7 +49,15 @@
     try { document.dispatchEvent(new CustomEvent("eps-ref")); } catch (e) {} return true; }
   function del(id) { return put({ id: id, del: 1 }); }
   function all(k) { var I = ld().items, L = []; Object.keys(I).forEach(function (id) { var o = I[id]; if (o && !o.del && o.k === k) L.push(o); }); return L; }
-  function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
+  /* 📒 Évaluation finale comptée ou non dans les notes du carnet (01/12/2026, demande de l'enseignant, toutes les applis) : champ hn des relevés sn|
+   de l'activité `app`, de la classe `cls` ("" = toutes) et de l'évaluation `ev` (id d'évaluation ; "" = relevé sans évaluation multiple). */
+function snEv(s) { if (s.ev) return String(s.ev); var p = String(s.id).split("|"); return p.length > 4 ? p.slice(4).join("|") : ""; }
+function hnSet(app, cls, ev, on) { var n = 0; all("sn").forEach(function (s) { if (s.app !== app || (cls && ck(s.cls) !== ck(cls)) || snEv(s) !== String(ev || "")) return;
+  if (!!s.hn === !!on) return; var x = JSON.parse(JSON.stringify(s)); if (on) x.hn = 1; else delete x.hn; put(x); n++; }); return n; }
+/* ⧉ copie des relevés d'une évaluation dupliquée : ev → ev2, nom de la copie */
+function snCopy(app, cls, ev, ev2, nom) { var n = 0; all("sn").forEach(function (s) { if (s.app !== app || (cls && ck(s.cls) !== ck(cls)) || snEv(s) !== String(ev || "")) return;
+  var x = JSON.parse(JSON.stringify(s)), base = "sn|" + s.an + "|" + s.app + "|" + ck(s.cls); x.id = base + "|" + ev2; x.ev = ev2; if (nom) x.nom = String(s.nom || "").split(" · ")[0] + " · " + nom; delete x.u; if (!one(x.id)) { put(x); n++; } }); return n; }
+function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
 
   /* ---------- cadre officiel ----------
      Objectifs généraux et champs d'apprentissage : intitulés des programmes (LGT : arrêté du 17-1-2019 ; voie pro : arrêté du 3-4-2019).
@@ -221,8 +229,10 @@
         if (o1.nt == null && o0.nt != null) { o1.nt = o0.nt; if (o0.af) o1.af = o0.af; }
         if (!o1.st && o0.st && o1.nt == null) o1.st = o0.st; });
       var nom0 = String(A.nom || A.app) + (SR && SR.id && SR.nom ? " · " + SR.nom : ""), d0 = (SR && SR.d) || (old && old.d0) || today(), d1 = (SR && SR.f) || (SR && SR.arch && old && old.d) || today();
-      if (old && !lgDel && same(old.crit, crit) && same(old.el, el) && old.d0 === d0 && (old.nom || "") === nom0 && (!SR || !SR.f || old.d === d1)) return;
-      var it = { id: id, k: "sn", an: an, app: A.app, nom: nom0, ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: d0, d: d1, crit: crit, el: el };
+      /* 📒 compte ou non dans les notes (01/12/2026) : choix de l'évaluation (SR.hn), sinon ce qu'avait l'ancien relevé */
+      var hn = SR && ("hn" in SR) ? !!SR.hn : !!(old && old.hn);
+      if (old && !lgDel && same(old.crit, crit) && same(old.el, el) && old.d0 === d0 && (old.nom || "") === nom0 && (!SR || !SR.f || old.d === d1) && !!old.hn === hn) return;
+      var it = { id: id, k: "sn", an: an, app: A.app, nom: nom0, ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: d0, d: d1, crit: crit, el: el }; if (hn) it.hn = 1;
       if (SR && SR.id) it.ev = SR.id;
       if (/^D[ÉE]MO/i.test(c.nom)) it.demo = 1;
       if (put(it)) { n++; if (lgDel) del(lgDel); } }
@@ -401,7 +411,7 @@
     cgs: cgs, cgPut: cgPut, cgDel: cgDel, link: link, linkSet: linkSet, aflCode: aflCode, ogOf: ogOf,
     reperes: reperes, cdc: { KEY: KC, TY: CTY, cols: cols, put: colPut, del: colDel, vals: colVals, set: valSet, part: colPart, moy: colMoy }, people: people, anOf: anOf, today: today,
     grids: grids, gridsAll: gridsAll, gridOf: gridOf, DIRS: DIRS, DNOM: DNOM, snaps: snaps, classes: classes, eleves: eleves, profil: profil, val: val, deg: deg,
-    pill: pill, bar: bar, trend: trend, ogChip: ogChip, htmlProfil: htmlProfil, css: css, cfg: cfg, snap: snapAll, clean: clean };
+    hnSet: hnSet, snCopy: snCopy, pill: pill, bar: bar, trend: trend, ogChip: ogChip, htmlProfil: htmlProfil, css: css, cfg: cfg, snap: snapAll, clean: clean };
 
   /* synchronisation (eps-home.js) et relevé automatique dans les applis d'activité */
   /* fusion à la synchro (eps-home syncStore) : relevé « sn » = union élève par élève, rien de ce qu'un appareil a relevé n'est perdu ;
