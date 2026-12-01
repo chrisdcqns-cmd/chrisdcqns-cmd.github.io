@@ -2459,7 +2459,7 @@ const npts = n => C.niv ? nivOf(n) : 1;
 function noteData(x) {
   const R = x.runs.filter(r => r && r.debut && r.fin); if (!R.length) return null;
   const g = ncfg(), sx = (C.sexe || {})[x.me.id] || "", un = !!(C.un || {})[x.me.id] && R.length === 1 && C.parcours.length > 1, att = un ? (sx === "F" ? g.attF1 : g.attG1) : sx === "F" ? g.attF : g.attG;
-  const NV = nivPair(g), hS = new Set(), hF = new Set(); let nv = [0, 0, 0, 0], ann = 0, pts = 0, nbPlan = 0, nb = 0, nl = 0, nh = 0, modif = 0, oublis = 0, bonus = 0, over = 0, avance = 99, indMiss = 0, colOk = null, corr = 0, tfix = 0;
+  const NV = nivPair(g), hS = new Set(), hF = new Set(); let nv = [0, 0, 0, 0], ann = 0, pts = 0, nbPlan = 0, nb = 0, nl = 0, nh = 0, modif = 0, oublis = 0, bonus = 0, over = 0, avance = 99, indMiss = 0, colMiss = 0, colPlan = 0, colOk = null, corr = 0, tfix = 0;
   R.forEach(r => { const a = withStudent(x, () => analyse(r)), F = new Set(a.found.map(Number)), extra = [...F].filter(n => !a.plan.includes(n)), p = P(r.k) || {};
     inCarte(r, () => { ann += a.plan.reduce((s, n) => s + npts(n), 0); pts += [...F].reduce((s, n) => s + npts(n), 0); }); nbPlan += a.plan.length; nb += F.size; bonus += extra.length; corr += a.corrige ? 1 : 0; if (a.temps) tfix = 1;
     inCarte(r, () => { const ck = CTXC ? String(CTXC.id || CTXC.nom || "c") : "", BL = (CTXC && CTXC.balx) || C.balises; /* balises du niveau difficile posées sur la carte de la course, trouvées ou non (30/11 → 01/12/2026) */
@@ -2467,9 +2467,9 @@ function noteData(x) {
       F.forEach(n => { const v = Math.min(3, +((balise(n) || {}).niv || 0)); nv[v]++; if (v === NV.lo) nl++; if (v === NV.hi) { nh++; hF.add(ck + ":" + n); } }); });
     modif += a.passees.length; const miss = a.plan.filter(n => !F.has(+n)).length; oublis += miss; if (a.over) over = 1;
     if (p.max) avance = Math.min(avance, Math.round((p.max * 60000 - a.chrono) / 60000));
-    if (isDuoK(r.k)) colOk = (colOk !== false) && !miss; else indMiss += miss; });
+    if (isDuoK(r.k)) { colOk = (colOk !== false) && !miss; colMiss += miss; colPlan += a.plan.length; } else indMiss += miss; });
   if (avance === 99) avance = 0;
-  return { R, sx, un, att, ann, pts, nv, nhd: hS.size, nhm: [...hS].filter(k => !hF.has(k)).length, pmax: ptsCfg(g, un).max, nbPlan, nb, nl, nh, hi: NV.hi, lo: NV.lo, modif, oublis, bonus, over, avance, indMiss, colOk, corr, tfix, ind: R.some(r => !isDuoK(r.k)) };
+  return { R, sx, un, att, ann, pts, nv, nhd: hS.size, nhm: [...hS].filter(k => !hF.has(k)).length, pmax: ptsCfg(g, un).max, nbPlan, nb, nl, nh, hi: NV.hi, lo: NV.lo, modif, oublis, bonus, over, avance, indMiss, colMiss, colPlan, colOk, corr, tfix, ind: R.some(r => !isDuoK(r.k)) };
 }
 /* répartition AFL2 / AFL3 : 4-4, 6-2, 2-6 ou « max » = celle des trois qui donne la meilleure note (demande de l'enseignant, 27/11/2026) */
 const REPS = ["4-4", "6-2", "2-6"], REPL = { "4-4": "4-4", "6-2": "6-2", "2-6": "2-6", max: "✨ Meilleure note" };
@@ -2674,7 +2674,7 @@ const RGI = [["pts", "points rapportés (ramenés à toute l'évaluation)"], ["p
   ["nb", "balises ramenées"], ["ecatt", "balises ramenées − balises attendues"], ["pcatt", "balises ramenées, en % des balises attendues"], ["pcproj", "balises ramenées, en % des balises du projet"],
   ["oublis", "balises du projet oubliées"], ["modif", "postes abandonnés"], ["bonus", "balises bonus (hors projet)"], ["over", "hors temps (1 = oui, 0 = non)"], ["avance", "minutes d'avance"],
   ["n1", "balises de niveau 1 trouvées"], ["n2", "balises de niveau 2 trouvées"], ["n3", "balises de niveau 3 trouvées"], ["nh", "balises {haut} trouvées"], ["nl", "balises {bas} trouvées"],
-  ["diff", "balises {haut} − balises {bas}"], ["nhm", "balises {haut} de la carte non trouvées"], ["nhd", "balises {haut} posées sur la carte"], ["pch", "balises {haut}, en % des balises trouvées"], ["ind", "a fait un parcours individuel (1 = oui)"], ["indMiss", "balises manquées en individuel"], ["colOk", "collectif complet (1 = oui)"]];
+  ["diff", "balises {haut} − balises {bas}"], ["nhm", "balises {haut} de la carte non trouvées"], ["nhd", "balises {haut} posées sur la carte"], ["pch", "balises {haut}, en % des balises trouvées"], ["ind", "a fait un parcours individuel (1 = oui)"], ["indMiss", "balises manquées en individuel"], ["colMiss", "balises manquées en collectif"], ["pcol", "balises du collectif trouvées, en %"], ["colOk", "collectif complet (1 = oui)"]];
 const RGOP = { ">=": "≥", "<=": "≤", ">": ">", "<": "<", "=": "=", "!=": "≠" }, RGF = { ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, ">": (a, b) => a > b, "<": (a, b) => a < b, "=": (a, b) => Math.abs(a - b) < 1e-9, "!=": (a, b) => Math.abs(a - b) >= 1e-9 };
 const rgLbl = (i, g) => { const x = RGI.find(y => y[0] === i); return x ? gridFill(x[1], g) : i; };
 const rgCfg = () => { const r = (C.ncfg || {}).rg; return r && typeof r === "object" ? r : null; };
@@ -2683,7 +2683,7 @@ const rgOn = () => { const r = rgCfg(); return !!(r && r.on && r.el && [0, 1, 2,
 function rgVals(v, g, PC) { const pc = PC || ptsCfg(g, v.un), f = pc.max ? pc.full / pc.max : 1, nb = v.nb;
   return { pts: v.pts * f, ptsp: pc.max ? v.pts / pc.max * 100 : 0, ecart: v.pts - v.ann, nb, ecatt: nb - v.att, pcatt: v.att ? nb / v.att * 100 : 0, pcproj: v.nbPlan ? nb / v.nbPlan * 100 : 100,
     oublis: v.oublis, modif: v.modif, bonus: v.bonus, over: v.over ? 1 : 0, avance: v.avance, n1: (v.nv || [])[1] || 0, n2: (v.nv || [])[2] || 0, n3: (v.nv || [])[3] || 0,
-    nh: v.nh, nl: v.nl, diff: v.nh - v.nl, nhm: v.nhm || 0, nhd: v.nhd || 0, pch: nb ? v.nh / nb * 100 : 0, ind: v.ind ? 1 : 0, indMiss: v.indMiss, colOk: v.colOk ? 1 : 0 }; }
+    nh: v.nh, nl: v.nl, diff: v.nh - v.nl, nhm: v.nhm || 0, nhd: v.nhd || 0, pch: nb ? v.nh / nb * 100 : 0, ind: v.ind ? 1 : 0, indMiss: v.indMiss, colMiss: v.colMiss || 0, pcol: v.colPlan ? (v.colPlan - (v.colMiss || 0)) / v.colPlan * 100 : 0, colOk: v.colOk ? 1 : 0 }; }
 function rgEval(E, V) { for (let i = 0; i < E.r.length; i++) { const R = E.r[i]; if (R.si && R.si.length && R.si.every(c => c[0] in V && RGF[c[1]] && RGF[c[1]](V[c[0]], +c[2]))) return { d: R.d - 1, i }; } return { d: E.s - 1, i: -1 }; }
 function rgApply(v, g, PC, rg) { rg = rg || rgCfg(); if (!rg || !rg.el) return null; const V = rgVals(v, g, PC); return [0, 1, 2, 3].map(k => rgOk(rg.el[k]) ? rgEval(rg.el[k], V) : null); }
 /* règles qui donnent exactement le calcul du protocole, avec les réglages du moment */
@@ -2721,7 +2721,7 @@ function rgEdit(after) {
       <p class="small muted" style="margin:8px 0 0">1. Rédige ta grille (📝 Grille d'évaluation). 2. Traduis chaque degré en règles : à la main, en partant des règles du protocole, ou avec ✨ Claude. 3. 👁 Essaie sur tes élèves. 4. ✓ Enregistre : les notes sont recalculées (degrés choisis à la main et notes modifiées gardés).</p>
       <div class="row" style="margin-top:8px"><button class="btn vi" id="rgAi">✨ Proposer les règles d'après mes textes</button><button class="btn gh" id="rgPre" title="AFL1 élément 2 : 2 oublis ou plus → degré 2, N2 − N1 ≥ 1 → degré 3 ; AFL2 : nombre attendu atteint → degré 4, 90 % des attendues → degré 3. Les autres éléments ne changent pas.">📋 Règles conseillées (AFL1 élément 2 et AFL2)</button><button class="btn gh" id="rgEs">👁 ${ess ? "Masquer l'essai" : "Essayer sur mes élèves"}</button></div>${ess ? `<div style="margin-top:8px">${essai()}</div>` : ""}</div>
      ${[0, 1, 2, 3].map(k => { const T = gridTxt(k), E = D.el[k];
-       return `<div class="card" style="margin:0 0 10px;padding:12px" data-rk="${k}"><div class="row"><b class="grow">${esc(T.t)}</b>${k === 1 ? `<button class="btn sm vi" data-rmod="1" title="Degré 4 : balises attendues atteintes et toutes les balises du niveau difficile trouvées">✨ Modèle « attendues + toutes les ${esc(nivLbl(nivPair(g).hi))} »</button>` : ""}${E ? `<button class="btn sm gh" data-rtx="${k}" title="Remplace les 4 textes de cet élément par la traduction des règles">📝 Textes d'après les règles</button><button class="btn sm gh" data-rp="${k}">↺ Règles du protocole</button><button class="btn sm gh" data-rn="${k}">✕ Revenir au protocole</button>` : `<button class="btn sm or" data-rp="${k}">✎ Écrire mes règles (en partant du protocole)</button><button class="btn sm gh" data-rv="${k}">＋ Partir de zéro</button>`}</div>
+       return `<div class="card" style="margin:0 0 10px;padding:12px" data-rk="${k}"><div class="row"><b class="grow">${esc(T.t)}</b>${k === 3 ? `<button class="btn sm vi" data-rmod="3" title="D'après ta grille : individuel complet (1 erreur possible) et collectif à 90 % → degré 3">✨ Modèle d'après ma grille (individuel + collectif)</button>` : ""}${k === 1 ? `<button class="btn sm vi" data-rmod="1" title="Degré 4 : balises attendues atteintes et toutes les balises du niveau difficile trouvées">✨ Modèle « attendues + toutes les ${esc(nivLbl(nivPair(g).hi))} »</button>` : ""}${E ? `<button class="btn sm gh" data-rtx="${k}" title="Remplace les 4 textes de cet élément par la traduction des règles">📝 Textes d'après les règles</button><button class="btn sm gh" data-rp="${k}">↺ Règles du protocole</button><button class="btn sm gh" data-rn="${k}">✕ Revenir au protocole</button>` : `<button class="btn sm or" data-rp="${k}">✎ Écrire mes règles (en partant du protocole)</button><button class="btn sm gh" data-rv="${k}">＋ Partir de zéro</button>`}</div>
         ${st.includes(k) ? '<p class="small" style="color:var(--ko);margin:6px 0 0">⚠ Textes modifiés depuis l\'enregistrement de ces règles : vérifie qu\'elles disent toujours la même chose.</p>' : ""}
         <div class="geg" style="margin-top:8px">${T.d.map((x, i) => `<label style="--dc:${DCOL[i]}"><b>Degré ${i + 1}</b><small>${esc(x)}</small></label>`).join("")}</div>
         ${rem[k] ? `<p class="small" style="background:#fff7d6;padding:6px 8px;border-radius:4px;margin:8px 0 0">✨ ${esc(rem[k])}</p>` : ""}
@@ -2742,7 +2742,8 @@ function rgEdit(after) {
       D.on = 1; ess = true; draw(); flash("📋 Règles conseillées posées : regarde l'essai, puis ✓ Enregistrer"); };
     $$("[data-rp]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rp] = rgProto(+b.dataset.rp, g); D.on = 1; draw(); });
     /* modèle demandé par l'enseignant (01/12/2026) pour l'AFL1 élément 2 : d'après les balises attendues (16 filles / 18 garçons), pas le projet */
-    $$("[data-rmod]", m).forEach(b => b.onclick = () => { D.el[1] = { r: [{ si: [["over", "=", 1]], d: 1 }, { si: [["ecatt", ">=", 0], ["nhm", "=", 0]], d: 4 }, { si: [["ecatt", ">=", -1]], d: 3 }], s: 2 }; D.on = 1; ess = true; draw(); });
+    $$('[data-rmod="3"]', m).forEach(b => b.onclick = () => { D.el[3] = { r: [{ si: [["indMiss", "=", 0], ["colMiss", "=", 0]], d: 4 }, { si: [["indMiss", "<=", 1], ["pcol", ">=", 90]], d: 3 }], s: 2 }; D.on = 1; ess = true; draw(); });
+    $$('[data-rmod="1"]', m).forEach(b => b.onclick = () => { D.el[1] = { r: [{ si: [["over", "=", 1]], d: 1 }, { si: [["ecatt", ">=", 0], ["nhm", "=", 0]], d: 4 }, { si: [["ecatt", ">=", -1]], d: 3 }], s: 2 }; D.on = 1; ess = true; draw(); });
     $$("[data-rv]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rv] = { r: [{ si: [["nb", ">=", 1]], d: 4 }], s: 1 }; D.on = 1; draw(); });
     $$("[data-rn]", m).forEach(b => b.onclick = () => { delete D.el[+b.dataset.rn]; draw(); });
     $$("[data-rtx]", m).forEach(b => b.onclick = async () => { const k = +b.dataset.rtx; if (!await window.epsConfirm("Remplacer les 4 textes de « " + gridTxt(k).t + " » par la traduction de tes règles ?", { titre: "📝 Textes d'après les règles", oui: "Remplacer" })) return;
