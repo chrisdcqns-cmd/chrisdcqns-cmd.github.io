@@ -718,7 +718,7 @@
     function moyPond(S, rec) { var n = S.length; if (!n) return null; var s = 0, w = 0; S.forEach(function (x, i) { var k = 1 + (rec / 25) * (n > 1 ? i / (n - 1) : 0); s += k * x.v; w += k; }); return s / w; }
     M.propCfg = srcCfg; M.propSources = SRC_ID.map(function (id) { return { id: id, label: SRC_LBL[id] }; }); M._moyPond = moyPond;
     M.prop = function (E, cls) {
-      var G = A.grid(), ap = A.getAp(E), groups = {}, order = [], nT = 0, nA = 0, CF = srcCfg(), on = function (x) { return CF.on.indexOf(x) >= 0; }, used = {}, est = {};
+      var G = cls && typeof A.gridFor === "function" ? (A.gridFor(cls) || A.grid()) : A.grid(),   /* 01/12/2026 : grille de la voie de la classe (Escalade, Cross-training : notes des classes pro absentes du carnet) */ ap = A.getAp(E), groups = {}, order = [], nT = 0, nA = 0, CF = srcCfg(), on = function (x) { return CF.on.indexOf(x) >= 0; }, used = {}, est = {};
       var sL = cls ? serieLec(cls, E) : [], sS = cls ? serieSit(cls, E) : [], vL = on("lecons") ? moyPond(sL, CF.rec) : null, vS = on("situations") ? moyPond(sS, CF.rec) : null, co = null;
       if (on("coeval") && cls) { try { var nm = A.name(E); co = coMoy(A.app, cls, ((nm.prenom || "") + " " + (nm.nom || "")).trim()); } catch (e) { co = null; } }
       G.criteres.forEach(function (cr) { var code = String(cr.afl || "AFL1").trim(), v = A.prof(cr, E), src = "eval";

@@ -183,7 +183,12 @@
   function snapInst(x) { var A = x && x.A, n = 0; if (!A || !A.app || typeof A.classes !== "function" || typeof A.grid !== "function") return 0;
     var byV = typeof A.gridFor === "function", vA = typeof A.voie === "function" ? A.voie() : "", an = annee(), seenG = {};
     arr(A.classes()).forEach(function (c) { if (!c || !c.nom || !Array.isArray(c.eleves)) return;
-      if (vA && c.voie && c.voie !== vA) return;                       /* Badminton : la grille affichée est celle de la voie ouverte */
+      /* 01/12/2026 (audit « tout est relié ») : Badminton ne relevait que les classes de la voie ouverte ; A.withClass(classe, f) donne la grille
+         de la voie de la classe le temps du relevé */
+      if (typeof A.withClass === "function") { try { A.withClass(c.nom, function () { one1(c, typeof A.voie === "function" ? A.voie() : ""); }); } catch (e) {} return; }
+      if (vA && c.voie && c.voie !== vA) return;                       /* (sans withClass) la grille affichée est celle de la voie ouverte */
+      one1(c, vA); });
+    function one1(c, vA) {
       var voie = voieOf(c.nom), gv = byV ? voie : vA ? (vA === "pro" ? "pro" : "gt") : "x", G; try { G = byV ? A.gridFor(c.nom) : A.grid(); } catch (e) { return; }
       var crit = critsOf(G); if (!crit.length) return;
       if (!seenG[gv]) { seenG[gv] = 1; var gid = "gr|" + A.app + "|" + gv, og = one(gid), ng = { app: A.app, nom: String(A.nom || A.app), ca: caOf(A.ca), color: String(A.color || ""), gv: gv, crit: crit };
@@ -220,7 +225,7 @@
       var it = { id: id, k: "sn", an: an, app: A.app, nom: nom0, ca: caOf(A.ca), color: String(A.color || ""), cls: c.nom, voie: voie, gv: gv, d0: d0, d: d1, crit: crit, el: el };
       if (SR && SR.id) it.ev = SR.id;
       if (/^D[ÉE]MO/i.test(c.nom)) it.demo = 1;
-      if (put(it)) { n++; if (lgDel) del(lgDel); } });
+      if (put(it)) { n++; if (lgDel) del(lgDel); } }
     return n; }
   function snapAll() { if (!isTeach() || window.EPS_REF_PAGE) return 0; var n = 0;
     ["evvol", "evdan"].forEach(function (f) { try { if (typeof window[f] === "function") window[f](); } catch (e) {} });   /* Volley, Danse : évaluation créée à la demande */

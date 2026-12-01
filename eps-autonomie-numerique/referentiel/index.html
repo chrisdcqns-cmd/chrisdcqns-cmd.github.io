@@ -659,10 +659,12 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   function edtTi(D) { var moi = ""; try { moi = localStorage.getItem("eps.edt.moi") || ""; } catch (e) {} var T = (D.T || []).map(function (t) { return String(t[0]); }), i = moi ? T.indexOf(moi) : -1;
     if (i < 0) { var pf = ""; try { pf = String(((window.EPSR && EPSR.get && EPSR.get()) || {}).prof || "").toLowerCase(); } catch (e) {} if (pf) T.forEach(function (t, j) { if (i < 0 && t && pf.indexOf(t.toLowerCase()) >= 0) i = j; }); }
     return i; }
+  function clsRows(D, cls) { var cl = R.ck(cls), ti = edtTi(D), A = D.R.filter(function (r) { var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); return names.indexOf(cl) >= 0 || R.ck(r[4]) === cl; });
+    var M = ti >= 0 ? A.filter(function (r) { return r[3] === ti; }) : []; return M.length ? M : A; }   /* 01/12/2026 : l'enseignant ne partage pas ses classes ; si aucun cours n'est à son nom, tous ceux de la classe */
   function edtOff(D, r, w) { return (D.vac || []).indexOf(w) >= 0 || (D.fer || []).some(function (x) { return x[0] === r[0] && x[1] === w; }); }
   function edtAt(cls, day) { var D = edtD(); if (!D || !day) return null; var w = -1, d0 = new Date(day + "T12:00:00"); D.w.forEach(function (m, i) { var a = new Date(m + "T12:00:00"); if (d0 >= a && d0 - a < 7 * 864e5) w = i; }); if (w < 0) return null;
     var dow = (d0.getDay() + 6) % 7, cl = R.ck(cls), out = null;
-    var ti = edtTi(D); D.R.forEach(function (r) { if (out || +r[0] !== dow || (ti >= 0 && r[3] !== ti) || edtOff(D, r, w)) return; var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
+    clsRows(D, cls).forEach(function (r) { if (out || +r[0] !== dow || edtOff(D, r, w)) return; var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
       var cells = String(r[6]).split(","), t = cells[w] || ""; if (!t || /^[scou]$/.test(t)) return; var a = +t.split("~")[0].split(".")[0], act = (D.acts || [])[a] || "";
       var n = 0, of = 0; for (var k = 0; k < cells.length; k++) { var tk = cells[k] || ""; if (!tk || /^[scou]$/.test(tk)) continue; var ak = +tk.split("~")[0].split(".")[0]; if (ak !== a) { if (k < w) { n = 0; of = 0; continue; } break; } of++; if (k <= w) n = of; }
       out = { app: actCodeN(act), act: act, n: n, of: of }; }); return out; }
@@ -883,8 +885,8 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   /* ================= 28/11/2026 : séquences prévues, alertes, repères, fiche élève, export Excel, conseil de classe ================= */
   function addD(ymd, n) { var d = new Date(ymd + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   /* leçons d'une classe d'après l'emploi du temps (eps.edt.v1) : [{d, app, act}] */
-  function edtLes(cls) { var D = edtD(), out = [], seen = {}; if (!D) return out; var cl = R.ck(cls), ti = edtTi(D);
-    D.R.forEach(function (r) { if (ti >= 0 && r[3] !== ti) return; var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
+  function edtLes(cls) { var D = edtD(), out = [], seen = {}; if (!D) return out; var cl = R.ck(cls);
+    clsRows(D, cls).forEach(function (r) { var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); if (names.indexOf(cl) < 0 && R.ck(r[4]) !== cl) return;
       String(r[6]).split(",").forEach(function (t, w) { if (!t || /^[scou]$/.test(t) || !D.w[w] || edtOff(D, r, w)) return; var a = +t.split("~")[0].split(".")[0], act = (D.acts || [])[a] || ""; if (!act || !isFinite(a)) return;
         var d = addD(D.w[w], +r[0] || 0), k = d + "|" + a; if (seen[k]) return; seen[k] = 1; out.push({ d: d, app: actCodeN(act), act: String(act) }); }); });
     return out.sort(function (a, b) { return a.d.localeCompare(b.d); }); }

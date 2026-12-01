@@ -749,7 +749,8 @@
      pas encore commencé ou qu'elle est finie) : période de l'activité pour une classe d'après MON emploi du temps → {a, b, n} (jours AAAA-MM-JJ), null sans
      emploi du temps, {n: 0} si la classe n'a pas cette activité. actEtat → {k: "encours" | "avenir" | "fini" | "sans", t: remarque} ; marge d'une semaine. */
   function actRange(nom, act) { var D = (eget() || {}).data; if (!D || !D.R || !D.T || !D.w || !nom || !act) return null; var ti = edtMe(D), a = "", b = "", n = 0, any = false;
-    D.R.forEach(function (r) { if (ti >= 0 && r[3] !== ti) return; if (!clsMatch(r[4], nom)) return; any = true; var cells = String(r[6] || "").split(",");
+    var RW = D.R.filter(function (r) { return clsMatch(r[4], nom); }), MW = ti >= 0 ? RW.filter(function (r) { return r[3] === ti; }) : []; if (MW.length) RW = MW;   /* mes cours de la classe ; sinon tous ses cours */
+    RW.forEach(function (r) { any = true; var cells = String(r[6] || "").split(",");
       for (var w = 0; w < D.w.length; w++) { if ((D.vac || []).indexOf(w) >= 0 || (D.fer || []).some(function (x) { return x[0] === r[0] && x[1] === w; })) continue;
         var t = cells[w]; if (!t || /^[scou]$/.test(t)) continue; if (actCode((D.acts || [])[+t.split("~")[0].split(".")[0]]) !== act) continue;
         var d = new Date(D.w[w] + "T12:00:00"); d.setDate(d.getDate() + (+r[0] || 0)); var k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); n++; if (!a || k < a) a = k; if (!b || k > b) b = k; } });
@@ -2277,6 +2278,10 @@
     [["eps_volley_eval_v1", "Volley-ball"], ["eps_badminton_v1", "Badminton"], ["danse-eps-v1", "Danse"], ["relais-vitesse-data-v3", "Relais Vitesse"]].forEach(function (A) {
       var d = jget(A[0], null); ((d && d.classes) || []).forEach(function (cl) { if (c && cmp(cl.nom || cl.name) !== c) return;
         (cl.eleves || []).forEach(function (e) { if (nkey((e.prenom || "") + " " + (e.nom || "")) !== k) return;
+          /* Relais range son évaluation à part (classe.evals[id élève] : prof, comm, st, ap) : lue aussi (01/12/2026, audit « tout est relié ») */
+          var rv = A[0] === "relais-vitesse-data-v3" && cl.evals && e.id != null ? cl.evals[e.id] : null;
+          if (rv && typeof rv === "object") { var nr = Object.keys(rv.prof || {}).filter(function (x) { return rv.prof[x] && rv.prof[x].d != null; }).length, sr = String(rv.st || "").toUpperCase(), apr = rv.ap || null;
+            if (nr || rv.comm || sr || apr) { out.push({ app: A[1], n: nr, comm: rv.comm || "", st: /ABS/.test(sr) ? "ABS" : /DISP/.test(sr) ? "DISP" : "", auto: !!(apr && apr.ev), apr: (apr && (apr.reussi || apr.r)) || "", apm: (apr && (apr.ameliorer || apr.m)) || "" }); return; } }
           var n = e.ev ? Object.keys(e.ev).filter(function (x) { return e.ev[x] != null && e.ev[x] !== ""; }).length : (e.ea || []).concat(e.el || []).filter(function (x) { return x != null; }).length;
           var st = String(e.statut || "").toUpperCase(); st = /ABS/.test(st) ? "ABS" : /DISP/.test(st) ? "DISP" : "";
           var ap = e.ap || e.auto || null;

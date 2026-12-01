@@ -2144,7 +2144,7 @@ function newEvalDialog() {
     const a = { id: C.ev ? C.ev.id : "e" + (SRV.rows[0]?.t || now()).toString(36), nom: C.ev ? C.ev.nom : "Évaluation précédente", from: C.ev ? C.ev.date : 0, to: now(), cls: C.ev ? C.ev.cls || [] : [], n: countRes(), conf: archSnap(), carte: false };
     const img = await idbGet("carte");
     if (img) { await idbSet("carte_" + a.id, img); try { await api("coeSave", { teacher: TPW, cle: "carte_" + a.id, data: img }, 90000); a.carte = true; } catch (e) { a.carte = "local"; } }
-    const Ls = await archList(); Ls.unshift(a); const err = await saveArchList(Ls);
+    const Ls = await archList(); Ls.unshift(a); const err = await saveArchList(Ls); if (!C.ev) coRelMove(a.id);
     C.ev = { id: "e" + now().toString(36), nom, date: now(), cls }; C.supprAvant = 0; C.suppr = []; C.deps = {}; C.msgs = []; C.rappel = null; C.retour = null;
     if ($("#neSt", m).checked) { C.statuts = null; C.masques = []; delete C.absents; STAT = {}; }
     confChanged(); m.close(); go("prof", "res");
@@ -2165,7 +2165,7 @@ async function resumeEval(L, i) {
   // carte générale de cette évaluation
   let mi = await idbGet("carte_" + a.id); if (!mi && a.carte === true) try { mi = (await api("coeLoad", { teacher: TPW, cle: "carte_" + a.id }, 60000)).data || null; } catch (e) {}
   if (mi) try { const j = await api("coeSave", { teacher: TPW, cle: "carte", data: mi }, 90000); VM = j.v; LS.set("vm", VM); await idbSet("carte", mi); MAPIMG = await blobURL(mi); } catch (e) {}
-  const L2 = L.filter((_, j) => j !== i); L2.unshift(cur); const err = await saveArchList(L2);
+  const L2 = L.filter((_, j) => j !== i); L2.unshift(cur); const err = await saveArchList(L2); coRelMove(cur.id); coRelSoon();
   statP = null; STAT = null; ensureStat(); confChanged(); await loadCartes(); go("prof", "res");
   flash(`▶ « ${a.nom} » reprise${err ? " (⚠ sauvegarde : " + err + ")" : ""}`);
 }
@@ -2191,13 +2191,14 @@ function profRes(box) {
     box.innerHTML = `<div class="tabs2">${C.profs.filter(Boolean).map(p => `<button class="btn sm ${p === f ? "vi" : "gh"}" data-pf="${esc(p)}">👤 ${esc(p)} (${all.filter(x => x.me.prof === p).length})</button>`).join("")}<button class="btn sm ${!f ? "vi" : "gh"}" data-pf="">Tous (${all.length})</button></div>
      <div class="card" style="border:2px solid ${VIEW ? "var(--or)" : "var(--nv)"}"><div class="row"><div class="grow"><b>${VIEW ? "📚 Évaluation sauvegardée : " + esc(VIEW.nom) : "🗂 " + esc(C.ev ? C.ev.nom : "Évaluation en cours")}</b><br><small class="muted">${VIEW ? `${dShort(VIEW.from)} → ${dShort(VIEW.to)} · lecture seule` : C.ev ? "depuis le " + dShort(C.ev.date) : "pas encore de nouvelle évaluation"} · ${esc(clsTxt(C.ev && C.ev.cls))}</small></div>
       ${VIEW ? '<button class="btn or" id="evBack">← Revenir à l\'évaluation en cours</button>' : '<button class="btn sm or" id="evNew">🆕 Nouvelle évaluation</button><button class="btn sm gh" id="evArch">📚 Évaluations précédentes</button><button class="btn sm vi" id="evSlots">📅 Créneaux' + ((C.slots || []).length ? " (" + C.slots.length + ")" : "") + '</button>'}</div>
-      <div class="row" style="margin-top:8px"><button class="btn sm gh" id="evBal">🖨 Balises utilisées</button>${VIEW ? "" : '<button class="btn sm gh" id="evPap">📄 Version papier (sans téléphone)</button>'}<button class="btn sm or" id="evSai">✍ Ajouter des résultats (papier, SMS)</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm gh" id="evDt" title="Nom, début et fin de l'évaluation pour le carnet de notes et le bulletin">📅 ${esc(coDatesTxt())}</button><button class="btn sm gh" id="evBal">🖨 Balises utilisées</button>${VIEW ? "" : '<button class="btn sm gh" id="evPap">📄 Version papier (sans téléphone)</button>'}<button class="btn sm or" id="evSai">✍ Ajouter des résultats (papier, SMS)</button></div></div>
      <div class="card"><div class="row"><h2 class="grow" style="margin:0">Résultats ${f ? "· " + esc(f) : "· tous les enseignants"}</h2><span class="small muted" id="rSt"></span></div>
       <p class="small muted">Touche ⋯ pour marquer un élève absent ou dispensé, ou le basculer vers un autre enseignant. Les résultats arrivent tout seuls à la fin de chaque parcours. ${C.noPen ? "Évaluation sans pénalités : temps final = temps de course." : `Temps final = temps de course + pénalités (balise non validée ${fmtMin(C.penOubli)}, obligatoire manquée ${fmtMin(C.penOblig)}${C.parcours.some(p => p.max) ? `, ${fmtMin(C.penRetard)} par minute de retard` : ""}).`}</p>
       ${Object.keys(cls).sort(byFr).map(c => `<h3 style="margin:14px 0 4px">🏫 ${esc(c)} <span class="chip">${cls[c].length} élèves</span> <span class="chip ok">${cls[c].filter(x => x.runs.some(r => r?.fin)).length} avec résultat</span>${cls[c].some(x => x.abs) ? ` <span class="chip ko">${[["absent", "absent(s)"], ["dispense", "dispensé(s)"]].map(([k, l]) => { const n = cls[c].filter(x => x.st === k).length; return n ? n + " " + l : ""; }).filter(Boolean).join(" · ")}</span>` : ""}</h3><div style="overflow:auto"><table class="t"><thead><tr><th>Élève</th>${!f ? "<th>Enseignant</th>" : ""}${C.parcours.map(p => `<th class="n">${esc(p.nom)}</th>`).join("")}<th></th></tr></thead><tbody>
        ${cls[c].sort((a, b) => byFr(a.me.nom, b.me.nom) || byFr(a.me.prenom, b.me.prenom)).map(x => `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom)}${!inList(x.me) ? ' <span class="chip or" title="Nom écrit à la main : ⋯ → Relier">✍ hors liste</span>' : ""}</td>${!f ? `<td class="small">${esc(x.me.prof)}</td>` : ""}${x.runs.map(r => { if (!r?.fin) return x.abs ? `<td class="n"><span class="chip ko">${STAT_LBL[x.st] || "absent"}</span></td>` : '<td class="n muted">–</td>'; const a = withStudent(x, () => analyse(r)); return `<td class="n"><b>${fmt(a.final)}</b><br><small>${fmt(a.chrono)}${a.pen ? ` +${fmt(a.pen)}` : ""}</small>${C.niv ? `<br><small>🎯 ${a.pts} pt${a.pts > 1 ? "s" : ""}${P(r.k).pts ? " / " + P(r.k).pts : ""}</small>` : ""} ${a.nErr ? `<span class="chip ko">${a.nErr}</span>` : '<span class="chip ok">✓</span>'}${r.duo ? `<br><small class="muted">👥 ${esc(r.duo.prenom)} ${esc(r.duo.nom)}</small>` : ""}${carteOf(r) ? `<br><small class="muted">🗺 ${esc(carteOf(r).nom)}</small>` : ""}</td>`; }).join("")}<td style="white-space:nowrap">${x.runs.some(r => r?.fin) ? `<button class="btn sm gh" data-v="${esc(x.me.id)}">Bilan</button> ` : ""}${VIEW ? "" : `<button class="btn sm gh" data-sm="${esc(x.me.id)}" title="Absent / changer d'enseignant">⋯</button>`}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<p class="muted">Aucun résultat pour l\'instant.</p>'}
       <div class="row" style="margin-top:14px"><button class="btn sm gh" id="rCsv">⬇ Tableur (CSV)</button><button class="btn sm gh" id="rPr">🖨 Imprimer ce tableau</button><button class="btn sm gh" id="rAll">🖨 Bilans complets de ces élèves</button>${VIEW ? "" : '<button class="btn sm gh" id="rDel" style="color:var(--ko)">🗑 Supprimer tous les résultats</button>'}</div></div>`;
     $("#evBack") && ($("#evBack").onclick = () => { archOff(); go("prof", "res"); });
+    $("#evDt") && ($("#evDt").onclick = () => coDates(draw));
     $("#evNew") && ($("#evNew").onclick = newEvalDialog); $("#evSlots") && ($("#evSlots").onclick = slotsDialog); $("#evArch") && ($("#evArch").onclick = archDialog);
     $("#evBal").onclick = () => printBalises(VIEW); $("#evPap") && ($("#evPap").onclick = paperDialog); $("#evSai").onclick = () => addResults(draw);
     $$("[data-pf]", box).forEach(b => b.onclick = () => { LS.set("pf", b.dataset.pf); go("prof", "res"); });
@@ -2874,6 +2875,27 @@ let coRelT = 0; function coRelSoon() { clearTimeout(coRelT); coRelT = setTimeout
    celles affichées dans 🎓 Note) ; classe retrouvée par son nom, sinon par ses élèves (la classe des listes qui en contient le plus, 60 % au moins). */
 /* état du relevé affiché dans 🎓 Note (01/12/2026 : l'enseignant ne voyait toujours pas ses notes dans le carnet, sans savoir pourquoi) */
 let CO_RS = null;
+/* 📅 dates de l'évaluation (01/12/2026, demande de l'enseignant : le même « début et fin » que dans les autres activités) : début = création de
+   l'évaluation, fin = sa sauvegarde (🆕 Nouvelle évaluation) ; l'enseignant peut les changer pour le carnet et le bulletin (C.ev.dc / fc, ou dc / fc
+   de l'évaluation sauvegardée) sans rien changer aux parcours qui lui appartiennent. */
+const coIso = t => { const d = new Date(+t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function coDatesOf() { if (VIEW) return { d: VIEW.dc || coIso(VIEW.from || now()), f: VIEW.fc || coIso(VIEW.to || now()), arch: 1 };
+  const ev = C.ev || {}; return { d: ev.dc || coIso(ev.date || now()), f: ev.fc || "", arch: 0 }; }
+function coDatesTxt() { const D = coDatesOf(), j = x => x ? x.slice(8, 10) + "/" + x.slice(5, 7) : ""; return j(D.d) + " → " + (D.f ? j(D.f) : "…"); }
+function coDates(after) { const D = coDatesOf(), nom = VIEW ? VIEW.nom : (C.ev ? C.ev.nom : "Évaluation en cours");
+  const m = modal(`<h2 style="margin:0 0 6px">📅 ${VIEW ? "Évaluation sauvegardée" : "Évaluation en cours"}</h2>
+   <label class="l">Nom</label><input class="inp" id="cdN" value="${esc(nom || "")}">
+   <div class="row" style="gap:10px"><div class="grow"><label class="l">Début</label><input class="inp" type="date" id="cdD" value="${esc(D.d)}"></div><div class="grow"><label class="l">Fin</label><input class="inp" type="date" id="cdF" value="${esc(D.f)}"></div></div>
+   <p class="small muted">Dates utilisées par le carnet de notes (période de la colonne) et le bulletin. Les parcours de l'évaluation ne changent pas. ${VIEW ? "« ▶ Reprendre » est dans 📚 Évaluations précédentes." : "Fin vide : évaluation en cours ; elle est datée de sa sauvegarde quand tu en commences une nouvelle."}</p>
+   <p class="small" id="cdE" style="color:var(--ko)"></p>
+   <div class="row"><button class="btn gh grow" id="cdX">Annuler</button><button class="btn or grow" id="cdOk">✓ Enregistrer</button></div>`);
+  $("#cdX", m).onclick = m.close;
+  $("#cdOk", m).onclick = async () => { const n = $("#cdN", m).value.trim(), d = $("#cdD", m).value, f = $("#cdF", m).value; if (d && f && f < d) return $("#cdE", m).textContent = "La fin est avant le début.";
+    if (VIEW) { const L = await archList(), a = L.find(x => x.id === VIEW.id); if (a) { if (n) a.nom = n; a.dc = d || ""; a.fc = f || ""; Object.assign(VIEW, { nom: a.nom, dc: a.dc, fc: a.fc }); await saveArchList(L); } }
+    else { if (!C.ev) C.ev = { id: "e" + now().toString(36), nom: n || "Évaluation", date: now(), cls: [] }; if (n) C.ev.nom = n; C.ev.dc = d || ""; C.ev.fc = f || ""; confChanged(); }
+    m.close(); coRelSoon(); flash("📅 Dates enregistrées"); if (after) after(); }; }
+/* relevé de l'évaluation « sans identifiant » (avant la première 🆕 Nouvelle évaluation) → relevé de l'évaluation sauvegardée sous son identifiant */
+function coRelMove(to) { const R = window.EPSREF; if (!R || !R.all || !to) return; try { R.all("sn").forEach(s => { if (s.app !== "co" || s.ev !== "cur" || s.del) return; const n = JSON.parse(JSON.stringify(s)); n.id = s.id.replace(/\|cur$/, "|" + to); n.ev = to; if (!R.one(n.id)) R.put(n); R.del(s.id); }); } catch (e) {} }
 function coRelSt() { const el = document.getElementById("coRelSt"); if (!el) return; const r = CO_RS;
   el.innerHTML = !r ? "📒 Carnet de notes : relevé en cours…" : r.why ? "⚠ 📒 Carnet de notes : " + esc(r.why)
     : (r.ok.length ? "📒 Dans le carnet de notes (Suivi et compétences), évaluation du " + esc(r.jour) + " : " + r.ok.map(x => "<b>" + esc(x[0]) + "</b> " + x[1] + " note" + (x[1] > 1 ? "s" : "")).join(" · ") : "📒 Aucune note relevée : génère d'abord les notes (🧮).") +
@@ -2885,7 +2907,7 @@ function coRel() { const R = window.EPSREF;
   const by = {}; Object.keys(G).forEach(c0 => { let c = CL[R.ck(c0)];
     if (!c) { const ks = G[c0].map(r => R.nk(((r.prenom || "") + " " + (r.nom || "")).trim())); let best = null, bn = 0; IT.forEach(it => { const n = ks.filter(k => PK[it.nom].has(k)).length; if (n > bn) { bn = n; best = it.nom; } }); if (best && bn >= Math.max(2, Math.ceil(ks.length * .6))) c = best; }
     if (c) by[c] = (by[c] || []).concat(G[c0]); else if (c0 && G[c0].some(r => r.note != null && (!LS.get("pf", "") || r.prof === LS.get("pf", "")))) MISS.push(c0); });
-  const ev = C.ev || null, evId = ev ? String(ev.id) : "cur", evNom = ev && ev.nom ? String(ev.nom) : "", d = new Date(ev && ev.date ? +ev.date : now()), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const ev = C.ev || null, evId = ev ? String(ev.id) : "cur", DT = coDatesOf(), evNom = (VIEW ? VIEW.nom : ev && ev.nom) ? String(VIEW ? VIEW.nom : ev.nom) : "", day = DT.d, fin = DT.f || coIso(now());
   const an = R.anOf ? R.anOf(day) : R.annee(), pa = PTS().pa, crit = [{ id: "a0", nom: "AFL1 élément 1", afl: "AFL1", max: pa[0] }, { id: "a1", nom: "AFL1 élément 2", afl: "AFL1", max: pa[1] }, { id: "a2", nom: "AFL2", afl: "AFL2", max: 4 }, { id: "a3", nom: "AFL3", afl: "AFL3", max: 4 }];
   let n = 0;
   Object.keys(by).forEach(cls => { const voie = R.voieOf(cls), el = {};
@@ -2899,8 +2921,8 @@ function coRel() { const R = window.EPSREF;
     const gid = "gr|co|" + voie; if (!R.one(gid)) R.put({ id: gid, k: "gr", app: "co", nom: "Course d'orientation", ca: R.caOf("CA2"), color: "#14213D", gv: voie, crit });
     const old0 = R.one("sn|" + an + "|co|" + R.ck(cls)); if (old0 && !old0.del && !old0.ev && R.del) R.del(old0.id);   /* relevé sans évaluation (version du 01/12 matin) */
     const id = "sn|" + an + "|co|" + R.ck(cls) + "|" + evId, old = R.one(id), nom = "Course d'orientation" + (evNom ? " · " + evNom : "");
-    if (old && !old.del && JSON.stringify(old.el) === JSON.stringify(el) && JSON.stringify(old.crit) === JSON.stringify(crit) && old.d0 === day && old.nom === nom) return;
-    const it = { id, k: "sn", an, app: "co", ev: evId, nom, ca: R.caOf("CA2"), color: "#14213D", cls, voie, gv: voie, d0: day, d: day, crit, el }; if (/^D[ÉE]MO/i.test(cls)) it.demo = 1;
+    if (old && !old.del && JSON.stringify(old.el) === JSON.stringify(el) && JSON.stringify(old.crit) === JSON.stringify(crit) && old.d0 === day && old.d === fin && old.nom === nom) return;
+    const it = { id, k: "sn", an, app: "co", ev: evId, nom, ca: R.caOf("CA2"), color: "#14213D", cls, voie, gv: voie, d0: day, d: fin, crit, el }; if (/^D[ÉE]MO/i.test(cls)) it.demo = 1;
     if (R.put(it)) n++; });
   CO_RS = { at: Date.now(), ok: OK, miss: MISS, jour: day.split("-").reverse().join("/") }; coRelSt();
   if (n) try { if (window.EPSD && EPSD.syncOne) EPSD.syncOne("eps.ref.v1"); } catch (e) {}

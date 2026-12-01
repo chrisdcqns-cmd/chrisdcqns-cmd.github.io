@@ -118,6 +118,8 @@ async def main():
         # classe au nom différent dans CO Course : retrouvée par ses élèves
         rel2 = await q.evaluate("""([cl,N])=>{window.noteRows=function(){return N.slice(0,4).map(function(n,i){return {prenom:n.split(' ')[0],nom:n.split(' ').slice(1).join(' '),classe:'GROUPE CO',note:10+i,d:[1,1,1,1]}})};C.ev={id:'e25',nom:'Autre',date:Date.now(),cls:[]};coRel();var s=EPSREF.all('sn').filter(function(x){return x.app==='co'&&x.ev==='e25'})[0];return s?s.cls:null}""", [CL, names])
         ok("CO Course : classe au nom différent retrouvée par ses élèves", rel2 == CL, rel2)
+        dt = await q.evaluate("""(cl)=>{C.ev={id:'e26',nom:'Datée',date:Date.now(),cls:[],dc:'2026-11-20',fc:'2026-11-27'};coRel();var s=EPSREF.all('sn').filter(function(x){return x.app==='co'&&x.ev==='e26'})[0];return s?[s.d0,s.d,coDatesTxt()]:null}""", CL)
+        ok("CO Course : début et fin choisis → relevé daté du début à la fin", dt and dt[0] == "2026-11-20" and dt[1] == "2026-11-27" and dt[2] == "20/11 → 27/11", dt)
         st = await q.evaluate("()=>{var d=document.createElement('div');d.id='coRelSt';document.body.appendChild(d);coRelSt();return d.textContent}")
         ok("CO Course : état du relevé affiché (classe et nombre de notes)", "carnet" in st and "4 notes" in st, st)
         await q.goto(B + "referentiel/"); await q.wait_for_timeout(2400)
