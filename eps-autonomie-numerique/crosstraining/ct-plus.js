@@ -334,12 +334,16 @@ function perso(PW) { let X; try { X = stItems("x|"); } catch (e) { return; }
   ["ech", "def", "cal"].forEach(b => { const M = {}; xItems(b).forEach(o => { if (o.o.id) M[o.o.id] = o.o; }); const L = LISTE[b], D = BASE0[b];
     L.length = 0; D.forEach(d => L.push(M[d.id] ? Object.assign({}, M[d.id], { mod: 1 }) : d)); Object.values(M).filter(o => !D.some(d => d.id === o.id)).forEach(o => L.push(Object.assign({}, o, { perso: 1 }))); });
   ["reg", "lex", "phr"].forEach(b => { const L = TXT[b]; L.length = TXT0[b]; xItems(b).forEach(o => L.push(b === "lex" ? [String(o.o.a || ""), String(o.o.b || "")] : String(o.o.t || ""))); });
-  if (PW) { for (let i = PW.length - 1; i >= 0; i--) if (PW[i].perso) PW.splice(i, 1);
-    xItems("wod").forEach(o => { const w = o.o; if (w && w.id && Array.isArray(w.items) && FORMATS[w.format] && THEMES[w.theme]) PW.push(Object.assign({ mat: ["PC"], params: {}, note: "" }, w, { perso: 1 })); }); PW._cp = sig; } }
+  /* WOD : même id qu'un WOD d'origine = sa version modifiée (mod, « ↺ Version d'origine » dans la bibliothèque, 1/12/2026) ; sinon WOD à soi (perso) */
+  if (PW) { if (!PW._o) PW._o = PW.filter(w => !w.perso && !w.mod);
+    const MW = {}; xItems("wod").forEach(o => { const w = o.o; if (w && w.id && Array.isArray(w.items) && FORMATS[w.format] && THEMES[w.theme]) MW[w.id] = w; });
+    const O = PW._o.slice(); PW.length = 0;
+    O.forEach(d => PW.push(MW[d.id] ? Object.assign({ mat: ["PC"], params: {}, note: "" }, MW[d.id], { mod: 1 }) : d));
+    Object.values(MW).filter(w => !O.some(d => d.id === w.id)).forEach(w => PW.push(Object.assign({ mat: ["PC"], params: {}, note: "" }, w, { perso: 1 }))); PW._cp = sig; } }
 const xKey = (b, id) => "x|" + b + "|" + id;
 const xPut = (b, o) => stPut(xKey(b, o.id), { id: xKey(b, o.id), b, o });
 function xDel(b, id, label) { const k = xKey(b, id); try { window.EPSD && EPSD.trash && EPSD.trash.keep({ type: "Contenu du cross-training", label: label || id, sub: NOMB[b] || b, items: [{ key: "ct.v1", id: k }] }); } catch (e) {} stPut(k, { id: k, del: 1 }); }
-const NOMB = { ech: "échauffement", def: "défi ou jeu", cal: "retour au calme", wod: "WOD", reg: "règle d'or", lex: "mot du lexique", phr: "phrase de motivation" };
+const NOMB = { chr: "minuteur", ech: "échauffement", def: "défi ou jeu", cal: "retour au calme", wod: "WOD", reg: "règle d'or", lex: "mot du lexique", phr: "phrase de motivation" };
 const nbr = (v, def) => { const t = String(v == null ? "" : v).trim().replace(",", "."); if (t === "") return def; const n = +t; return isFinite(n) && n >= 0 ? n : NaN; };
 
 /* ======================= OUTILS ======================= */
@@ -377,7 +381,7 @@ function vueHub() { styles(); if (S.cpOutil) return vueOutil(S.cpOutil); S.hub =
   if (S.hub === "calme") { vueEtir(); const R = actifs(CALME, "cal");
     v.insertAdjacentHTML("afterbegin", nav + `<h2>🌙 Retour au calme</h2><p class="petit doux">Pour se détendre et entretenir sa souplesse. Les étirements n'évitent pas les courbatures.</p>${R.map(o => carteBase(o, "cal")).join("")}`); return; }
   if (S.hub === "echauf") { const Ls = actifs(ECHAUF, "ech").filter(o => S.prof || o.eleve);
-    v.innerHTML = nav + `<h2>🔥 Échauffements</h2><p class="petit doux">${S.prof ? "15 min : une forme guidée, puis un jeu. Les jeux ne s'affichent chez les élèves que dans la leçon du jour." : "Choisis une forme guidée : l'appli donne le rythme."}</p>` + (Ls.map(o => carteBase(o, "ech")).join("") || `<p class="doux">Aucun échauffement actif.</p>`); return; }
+    v.innerHTML = nav + `<h2>🔥 Échauffements</h2><p class="petit doux">${S.prof ? "15 min : une forme guidée, puis un jeu. Les jeux ne s'affichent chez les élèves que dans la leçon du jour." : "Choisis une forme guidée : l'appli donne le rythme."}</p>` + (Ls.map(o => carteBase(o, "ech")).join("") || `<p class="doux">Aucun échauffement actif.</p>`) + (window.BIB ? BIB.hubMinuteurs() : ""); return; }
   if (S.hub === "defis") { v.innerHTML = nav + `<h2>🎯 Défis et jeux</h2><p class="petit doux">Le quatrième temps de la leçon : 15 min.</p>` + (actifs(DEFIS, "def").map(o => carteBase(o, "def")).join("") || `<p class="doux">Aucun défi actif.</p>`); return; }
   const lex = LEXIQUE.filter((x, i) => !isOff("lex:" + i)), reg = REGLES.filter((x, i) => !isOff("reg:" + i)), ide = IDEES.filter((x, i) => !isOff("ide:" + i));
   v.innerHTML = nav + `<h2>📖 Savoir</h2>
@@ -629,5 +633,5 @@ document.addEventListener("input", ev => { if (ev.target.dataset && ev.target.da
 function echelle(l) { const E2 = String((l && l.ech) || "21-15-9").split(/[-\s,;/]+/).map(x => x.trim().toLowerCase()).filter(Boolean).map(x => /^x\d+([.,]\d+)?$/.test(x) ? { m: +x.slice(1).replace(",", ".") } : /^\d+$/.test(x) ? { n: +x } : null).filter(Boolean); return E2.length ? E2 : [{ n: 21 }, { n: 15 }, { n: 9 }]; }
 const echTxt = l => echelle(l).map(v => v.m ? "×" + v.m : v.n).join("-");
 
-window.CTP = { styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
+window.CTP = { xItems, xPut, xDel, styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
 })();
