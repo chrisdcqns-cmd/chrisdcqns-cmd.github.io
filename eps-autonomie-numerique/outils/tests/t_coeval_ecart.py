@@ -31,6 +31,8 @@ async def main():
         ok(a1[4]!=a0[4] or a1[3]!=a0[3],"note recalculée "+str([a0[4],a1[4]]))
         ok("1" in (await p.evaluate("JSON.stringify(C.ecart)")) and await p.locator("[data-bgre]").count()==1,"parcours barré, « ↩ Remettre » proposé")
         await p.screenshot(path=os.path.join(SH,"retire.png"))
+        tx=await p.locator(".modal.big").inner_text(); s=await p.evaluate("ptsCfg(ncfg(),true).s")
+        ok("sur 15 points possibles" in tx and ("moins de %s points"%str(s[0]).replace(".",",")) in tx,"grille affichée sur 1 parcours : 15 points possibles, seuils %s"%s)
         ok(await p.evaluate("()=>{const x=noteList('').find(y=>y.me.prenom=='Alice');return x.runs.filter(Boolean).length}")==2,"la course reste enregistrée")
         await p.click("[data-bgre]"); await p.wait_for_timeout(600)
         a2=await p.evaluate(A); ok(a2[0]==2 and not a2[1] and a2[4]==a0[4],"↩ remis : 2 parcours, même note qu'avant "+str(a2))
