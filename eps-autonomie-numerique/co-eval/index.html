@@ -2748,7 +2748,7 @@ function rgEdit(after) {
     $$("[data-rp]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rp] = rgProto(+b.dataset.rp, g); D.on = 1; draw(); });
     /* modèle demandé par l'enseignant (01/12/2026) pour l'AFL1 élément 2 : d'après les balises attendues (16 filles / 18 garçons), pas le projet */
     $$('[data-rmod="3"]', m).forEach(b => b.onclick = () => { D.el[3] = { r: [{ si: [["indMiss", "=", 0], ["colMiss", "=", 0]], d: 4 }, { si: [["indMiss", "<=", 1], ["pcol", ">=", 90]], d: 3 }], s: 2 }; D.on = 1; ess = true; draw(); });
-    $$('[data-rmod="1"]', m).forEach(b => b.onclick = () => { D.el[1] = { r: [{ si: [["over", "=", 1]], d: 1 }, { si: [["ecatt", ">=", 0], ["nhm", "=", 0]], d: 4 }, { si: [["ecatt", ">=", -1]], d: 3 }], s: 2 }; D.on = 1; ess = true; draw(); });
+    $$('[data-rmod="1"]', m).forEach(b => b.onclick = () => { D.el[1] = { r: [{ si: [["over", "=", 1]], d: 1 }, { si: [["ecatt", ">=", 0], ["nhm", "=", 0], ["oublis", "=", 0]], d: 4 }, { si: [["oublis", "<=", 1], ["diff", ">=", 1]], d: 3 }], s: 2 }; /* 01/12/2026 : « 1 balise manquante maximum » = balises du projet oubliées, tous parcours confondus */ D.on = 1; ess = true; draw(); });
     $$("[data-rv]", m).forEach(b => b.onclick = () => { D.el[+b.dataset.rv] = { r: [{ si: [["nb", ">=", 1]], d: 4 }], s: 1 }; D.on = 1; draw(); });
     $$("[data-rn]", m).forEach(b => b.onclick = () => { delete D.el[+b.dataset.rn]; draw(); });
     $$("[data-rtx]", m).forEach(b => b.onclick = async () => { const k = +b.dataset.rtx; if (!await window.epsConfirm("Remplacer les 4 textes de « " + gridTxt(k).t + " » par la traduction de tes règles ?", { titre: "📝 Textes d'après les règles", oui: "Remplacer" })) return;

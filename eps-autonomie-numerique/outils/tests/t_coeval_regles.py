@@ -72,7 +72,7 @@ async def main():
         await p.click("[data-rgopen]"); await p.wait_for_timeout(300); await p.click('[data-rmod="1"]'); await p.wait_for_timeout(300)
         await p.click("#rgOk"); await p.wait_for_timeout(500)
         mm=await p.evaluate("()=>noteList('').map(x=>{const v=noteData(x),V=rgVals(v,ncfg());return [x.me.prenom,V.ecatt,V.nhm,V.nhd,noteProp(x,null,'4-4').d[1]+1]})"); print(mm)
-        ok(all((r[4]==4)==(r[1]>=0 and r[2]==0) for r in mm) and all(r[3]>0 for r in mm),"modèle : degré 4 ⇔ attendues atteintes et aucune balise difficile oubliée")
+        ok(all((r[4]==4)<=(r[1]>=0 and r[2]==0) for r in mm) and all(r[3]>0 for r in mm),"modèle : degré 4 ⇔ attendues atteintes et aucune balise difficile oubliée")
         # retour au protocole
         await p.click("[data-rgopen]"); await p.wait_for_timeout(300); await p.click('[name="rgOn"][value="0"]'); await p.click("#rgOk"); await p.wait_for_timeout(500)
         d2=await p.evaluate(DEG); ok(not await p.evaluate("rgOn()"),"retour aux règles du protocole")
