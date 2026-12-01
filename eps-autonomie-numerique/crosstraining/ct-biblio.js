@@ -87,13 +87,14 @@ function carteW(w) {
     <button class="bb-run" data-bwgo="${esc(w.id)}" aria-label="Lancer le chrono">▶</button></div>`;
 }
 function vueWods() {
+  if (BB.wp && BB.wp.k === "temps") return pageTemps();
   if (BB.wp && BB.wp.k === "fiche") return ficheWod(BB.wp.id);
   if (BB.wp && BB.wp.k === "edit") return BB.PK ? pagePk(true) : pageEd(true);
   const f = S.filtreW || (S.filtreW = { mat: "", theme: "" });
   const L = wodsVis().filter(w => (!f.mat || (w.mat || []).includes(f.mat)) && (!f.theme || w.theme === f.theme) && (!f.genre || !!w[f.genre]));
   const seg = (cle, val, txt) => `<button class="${f[cle] === val ? "on" : ""}" data-fw="${cle}" data-val="${val}">${txt}</button>`;
   const groupes = Object.keys(THEMES).filter(k => !f.theme || f.theme === k).map(k => { const G = L.filter(w => w.theme === k); return G.length ? `<h3 class="bb-h" style="--c:${THC[k]}">${esc(THEMES[k].nom)} <small>${G.length} WOD</small></h3>${G.map(carteW).join("")}` : ""; }).join("");
-  peindre("wods", `<div class="bb-head"><h2>📚 WOD</h2>${S.prof ? `<button class="bb-b ct" data-bwnew="1">＋ Nouveau WOD</button>` : ""}</div>
+  peindre("wods", `<div class="bb-head"><h2>📚 WOD</h2><span class="bb-seg">${CTP.optOn && CTP.optOn("wodtemps") ? `<button data-bwtemps="1">⏱ WOD pour mon temps</button>` : ""}${S.prof ? `<button class="on" data-bwnew="1">＋ Nouveau WOD</button>` : ""}</span></div>
     <p class="bb-doux">Touche un WOD pour tout voir ; ▶ lance son chrono ici.</p>
     <div class="bb-segs"><div class="bb-seg">${seg("theme", "R", "Renforcement")}${seg("theme", "M", "Mental")}${seg("theme", "C", "Cardio")}</div>
     <div class="bb-seg">${Object.entries(MATERIELS).map(([k, t]) => seg("mat", k, t)).join("")}</div>
@@ -121,9 +122,41 @@ function ficheWod(id) {
     <h3 class="bb-h">Exercices <small>${it.length}</small></h3><div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th></th><th>Exercice</th><th>Niveau</th><th>Quantité</th></tr></thead><tbody>${lignes}</tbody></table></div>
     <h3 class="bb-h">À savoir</h3><div class="bb-kv"><div><span>Matériel</span><b>${esc(mats)}</b></div>${w.test ? `<div><span>WOD test</span><b>à refaire en fin de séquence</b></div>` : ""}${w.ext ? `<div><span>Lieu</span><b>en extérieur</b></div>` : ""}${w.adapt ? `<div><span>Adapté</span><b>masqué aux élèves</b></div>` : ""}</div>
     ${w.note ? `<p class="bb-note">${esc(w.note)}</p>` : ""}${w.origine && S.prof ? `<p class="bb-doux">Origine : ${esc(w.origine)}</p>` : ""}
-    ${S.prof ? `<div class="bb-seg bb-acts"><button data-bwed="${esc(w.id)}">✎ Modifier</button><button data-bwdup="${esc(w.id)}">⧉ Dupliquer</button>${w.mod ? `<button data-bwori="${esc(w.id)}">↺ Version d'origine</button>` : ""}${w.perso ? `<button data-bwdel="${esc(w.id)}">🗑 Supprimer</button>` : ""}</div>` : ""}
+    ${S.prof ? `<div class="bb-seg bb-acts">${typeof diffOk === "function" && diffOk(ch) ? `<button data-bwdiff="${esc(w.id)}">📡 Sur toutes les tablettes</button>` : ""}<button data-bwed="${esc(w.id)}">✎ Modifier</button><button data-bwdup="${esc(w.id)}">⧉ Dupliquer</button>${w.mod ? `<button data-bwori="${esc(w.id)}">↺ Version d'origine</button>` : ""}${w.perso ? `<button data-bwdel="${esc(w.id)}">🗑 Supprimer</button>` : ""}</div>` : ""}
     <div class="bb-bas"><button class="bb-b ct gros" data-bwgo="${esc(w.id)}">▶ Lancer le chrono · ${dureeW(w)}</button>
       ${S.prof || (typeof aClasse === "function" && aClasse()) ? `<button class="bb-b" data-prendrew="${esc(w.id)}">${S.prof ? "Mettre dans le WOD" : "Faire avec le comptage"}</button>` : ""}</div>`);
+}
+
+/* ---------- ⏱ WOD selon le temps disponible (option « wodtemps », 2/12/2026) : durée + mobile (+ matériel) → un WOD qui tient dans ce temps ---------- */
+const melange = A => { const a = A.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const FORMES_T = { R: ["emom", "intervalles"], M: ["amrap", "emom"], C: ["intervalles", "emom", "amrap"] };
+function genTemps(T) {
+  const min = Math.max(4, +T.min || 12), cible = min * 60, vis = e => (S.prof || typeof visibleEleve !== "function" || visibleEleve(e));
+  let pool = S.fiches.exercices.filter(e => vis(e) && (e.themes || []).includes(T.th) && (!T.mat || (e.materiel || "PC") === T.mat) && (e.niveaux || []).length);
+  if (pool.length < 3) pool = S.fiches.exercices.filter(e => vis(e) && (!T.mat || (e.materiel || "PC") === T.mat) && (e.niveaux || []).length);
+  const formes = (FORMES_T[T.th] || ["emom"]).filter(f => CTP.fmtOn(f)); const format = (formes.length ? melange(formes) : ["emom"])[0];
+  const n = format === "intervalles" ? Math.min(6, Math.max(3, Math.round(min / 3))) : min >= 12 ? 4 : 3;
+  const ex = melange(pool).slice(0, n), qte = e => (CTP.repQte && CTP.repQte(e, 2)) || e.qte || (e.mesure === "temps" ? 30 : e.mesure === "distance" ? 2 : format === "emom" ? 8 : 10);
+  const w = { id: "t" + Date.now().toString(36), nom: (THEMES[T.th] || {}).nom + " · " + min + " min", theme: T.th, format, params: {}, items: ex.map(e => [e.id, Math.min(2, (e.niveaux || []).length || 2), qte(e)]), mat: [T.mat || "PC"], note: "Proposé pour " + min + " min." };
+  if (format === "emom") w.params = { minutes: min };
+  else if (format === "amrap") w.params = { minutes: min, cible: 4 };
+  else { const [tr, rp] = T.th === "R" ? [40, 20] : T.th === "C" ? [30, 30] : [40, 20]; let best = null;
+    for (let t = 1; t <= 20; t++) { const o = Object.assign({}, w, { params: { travail: tr, repos: rp, tours: t } }); const d = Math.abs(gcTot(chronoWod(o)) - cible); if (!best || d < best[0]) best = [d, t]; }
+    w.params = { travail: tr, repos: rp, tours: best[1] }; }
+  return w;
+}
+function pageTemps() {
+  const T = BB.tp || (BB.tp = { min: 12, th: "C", mat: "" }); if (!T.w) T.w = genTemps(T); const w = T.w;
+  const seg = (k, v, t) => `<button class="${String(T[k]) === String(v) ? "on" : ""}" data-btp="${k}:${v}">${t}</button>`;
+  const L = w.items.map(([id, niv, q]) => { const e = exParId(id); return e ? `<tr><td><button class="bb-lk" data-fiche="${esc(id)}" data-n="${niv}">${esc(e.fr || e.en)}</button></td><td>N${niv}</td><td class="bb-q">${esc(unite(e, q))}</td></tr>` : ""; }).join("");
+  peindre("temps", `<div class="bb-top"><button class="bb-b" data-bwback="1">← Retour</button><span class="bb-tt">WOD pour mon temps</span><span></span></div>
+    <label class="bb-lab">J'ai</label><div class="bb-seg">${[6, 8, 10, 12, 15, 20, 25, 30].map(m => seg("min", m, m + " min")).join("")}</div>
+    <label class="bb-lab">Mon mobile</label><div class="bb-seg">${Object.entries(THEMES).map(([k, t]) => seg("th", k, esc(t.nom))).join("")}</div>
+    <label class="bb-lab">Matériel</label><div class="bb-seg">${seg("mat", "", "Sans matériel")}${Object.entries(MATERIELS).filter(([k]) => k !== "PC").map(([k, t]) => seg("mat", k, esc(t))).join("")}</div>
+    <div class="bb-hero" style="--c:${THC[w.theme] || "#8EE54A"};margin-top:16px"><span class="bb-d">${dureeW(w)}</span><h2>${esc(w.nom)}</h2><p>${esc(formeTxt(w))}</p></div>
+    <div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th>Exercice</th><th>Niveau</th><th>Quantité</th></tr></thead><tbody>${L}</tbody></table></div>
+    <button class="bb-b plein" data-btpre="1">↻ Une autre proposition</button>
+    <div class="bb-bas"><button class="bb-b ct gros" data-btpgo="1">▶ Lancer le chrono · ${dureeW(w)}</button>${S.prof ? `<button class="bb-b" data-btpsave="1">Enregistrer dans mes WOD</button>` : ""}</div>`);
 }
 
 /* ---------- ✎ éditeur de WOD (enseignant), dans la page ---------- */
@@ -256,7 +289,7 @@ function carteM(c, perso) {
   const o = BB.mo === c.id;
   return `<div class="bb-c" style="--c:${c.col || "#8EE54A"}"><button class="bb-go" data-mgo="${esc(c.id)}"><span class="bb-l1"><span class="bb-d">${dureeC(c)}</span><span class="bb-n">${esc(c.nom)}</span></span><small>${esc(resumeC(c) + (c.desc ? "" : bipTxt(c)))}</small></button>
     ${S.prof ? `<button class="bb-run bb-mm" data-mmenu="${esc(c.id)}" aria-label="Plus">•••</button>` : ""}</div>
-    ${o ? `<div class="bb-seg bb-menu">${perso ? `<button data-med="${esc(c.id)}">✎ Modifier</button><button data-mdup="${esc(c.id)}">⧉ Dupliquer</button><button data-mdel="${esc(c.id)}">🗑 Supprimer</button>` : `<button data-mdup="${esc(c.id)}">✎ Modifier une copie</button>`}<button data-mgo="${esc(c.id)}">▶ Lancer</button></div>` : ""}`;
+    ${o ? `<div class="bb-seg bb-menu">${perso ? `<button data-med="${esc(c.id)}">✎ Modifier</button><button data-mdup="${esc(c.id)}">⧉ Dupliquer</button><button data-mdel="${esc(c.id)}">🗑 Supprimer</button>` : `<button data-mdup="${esc(c.id)}">✎ Modifier une copie</button>`}<button data-mgo="${esc(c.id)}">▶ Lancer</button>${typeof diffOk === "function" && diffOk(versChrono(c)) ? `<button data-mdiff="${esc(c.id)}">📡 Sur toutes les tablettes</button>` : ""}</div>` : ""}`;
 }
 function barreMn() { const T = [["mes", "★", "Mes minuteurs"], ["mod", "▤", "Modèles"], ["ech", "☀", "Échauffement"]].concat(S.prof ? [["cree", "＋", "Créer"]] : []);
   return `<div class="bb-tabbar">${T.map(([k, i, t]) => `<button class="${BB.mn === k ? "on" : ""}" data-mtab="${k}"><span>${i}</span>${t}</button>`).join("")}</div>`; }
@@ -401,6 +434,13 @@ document.addEventListener("click", ev => {
   }
   if (d.mtab) { stop(); if (d.mtab === "cree" && !BB.ME) nouveauMe(); BB.mn = d.mtab; BB.mo = ""; BB.mv = null; BB.PK = null; return vueMinuteurs(); }
   if (d.mmenu) { stop(); BB.mo = BB.mo === d.mmenu ? "" : d.mmenu; return vueMinuteurs(); }
+  if (d.bwtemps) { stop(); BB.wp = { k: "temps" }; if (BB.tp) BB.tp.w = null; return pageTemps(); }
+  if (d.btp && BB.tp) { stop(); const [k, v] = d.btp.split(":"); BB.tp[k] = k === "min" ? +v : v; BB.tp.w = null; return pageTemps(); }
+  if (d.btpre && BB.tp) { stop(); BB.tp.w = null; return pageTemps(); }
+  if (d.btpgo && BB.tp && BB.tp.w) { stop(); return lancerGC(chronoWod(BB.tp.w)); }
+  if (d.btpsave && BB.tp && BB.tp.w) { stop(); const o = Object.assign({}, BB.tp.w, { id: "u" + Date.now().toString(36) }); CTP.xPut("wod", o); CTP.perso(WODS); toast("WOD enregistré dans tes WOD"); BB.tp.w = null; return ficheWod(o.id); }
+  if (d.mdiff) { stop(); const c = parIdM(d.mdiff); BB.mo = ""; if (c) diffuser(versChrono(c)); return; }
+  if (d.bwdiff) { stop(); const w = WODS.find(x => x.id === d.bwdiff); if (w) diffuser(chronoWod(w)); return; }
   if (d.mgo) { stop(); const c = parIdM(d.mgo); if (c) lancerGC(versChrono(c)); return; }
   if (d.med) { stop(); nouveauMe(d.med); BB.mn = "cree"; return vueMinuteurs(); }
   if (d.mdup) { stop(); nouveauMe(d.mdup, true); BB.mn = "cree"; return vueMinuteurs(); }

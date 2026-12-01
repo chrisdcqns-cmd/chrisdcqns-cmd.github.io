@@ -283,6 +283,10 @@ h2{font-size:22px;margin:4px 0 14px}
 .gc-t{font:800 clamp(90px,30vmin,360px)/1 ui-monospace,Menlo,monospace;letter-spacing:-4px}
 /* chrono commun (1/12/2026) : phase en grand dans sa couleur, phase suivante, compteurs */
 .voile.gc.gc2{background:#1D2026;padding:0}
+.gc2-ic{flex:none;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:4px;min-width:44px;height:44px;font-size:20px}
+.gc2-dif{font-size:12px;font-weight:800;color:#86CB45;text-transform:uppercase;white-space:nowrap}.gc2-vide{border-color:#3A3F47!important;opacity:.8}
+.gc2.gc-grand .gc2-main .gc-t{font-size:clamp(110px,min(46vmin,29vw),640px);line-height:.95;white-space:nowrap}.gc2.gc-grand .gc-lab{font-size:clamp(34px,8vmin,120px)}
+.gc2.gc-grand :is(.gc-img,.gc-sub,.gc-liste,.gc2-ph,.gc-puis){display:none!important}.gc2.gc-grand .gc2-next{font-size:clamp(22px,4.6vmin,52px)}.gc2.gc-grand .gc2-ctl{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 .gc2-in{flex:1;display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden}
 .voile.gc2.avec-img .gc-img{width:min(30vh,300px)}.voile.gc2.avec-img .gc2-main .gc-t{font-size:clamp(56px,15vh,200px)}.voile.gc2.avec-img .gc-lab.gc-exo{font-size:clamp(24px,5.5vh,70px)}
 .gc2-top{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#fff}.gc2-nm{flex:1;font-weight:800;font-size:clamp(16px,2.6vmin,24px);text-transform:uppercase;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -325,6 +329,9 @@ html:not(.ct-sombre) .bb-b.vert{color:var(--app)}.bb-b.plein{width:100%;margin-t
 .bb-tabbar button span{display:flex;align-items:center;justify-content:center;width:58px;height:30px;border-radius:6px;font-size:19px}.bb-tabbar button.on{color:#8EE54A}.bb-tabbar button.on span{background:#8EE54A;color:#14171C}
 html:not(.ct-sombre) .bb-tabbar button.on{color:var(--app)}html:not(.ct-sombre) .bb-tabbar button.on span{background:var(--app);color:#fff}
 .bb-page:has(>.bb-tabbar){padding-bottom:96px}
+.corps{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:6px 0 10px}.corps svg{width:min(100%,300px);height:auto;flex:none}
+.corps svg :is(rect,ellipse){fill:var(--carte2);stroke:var(--ligne);stroke-width:1.5;cursor:pointer}.corps svg :is(rect,ellipse):hover{fill:var(--ct-clair)}.corps svg .on{fill:var(--ct);stroke:var(--ct)}
+.corps svg .tete{fill:none;stroke:var(--doux);stroke-width:1.5}.corps svg text{fill:var(--doux);font:700 12px system-ui}.corps-l{flex:1 1 220px;display:flex;flex-wrap:wrap;gap:6px}
 .epst-nav .ct-ret{color:#fff!important;border-right:1px solid #3A3F47!important;border-radius:0!important;margin-right:6px}
 .bb-px{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0 14px;border-radius:6px;overflow:hidden}.bb-px>div{background:var(--c);color:#14171C;display:flex;flex-direction:column;align-items:center;padding:10px 4px}.bb-px b{font:800 44px/1 "Bebas Neue","Oswald","Roboto Condensed",sans-serif-condensed,system-ui}.bb-px span{font-weight:800;font-size:13px;text-transform:uppercase}
 .bb-pxc .bb-go{cursor:default}.bb-pxc .bb-d{font-size:34px}.bb-pxkv{margin:8px 0 0}.bb-pxkv b{font-weight:600;font-size:14.5px}
@@ -811,12 +818,13 @@ const HL = {
 let PRESENTS = new Set(), TELECH = null;   // ids déjà sur la tablette · progression en cours
 async function majPresents(){ try{ PRESENTS = new Set(await HL.cles()); }catch(e){} }
 function toutesVideos(){ const t=[]; Object.values(INDEX).forEach(n=>n.forEach(l=>l.forEach(v=>v.id&&t.push(v.id)))); return [...new Set(t)]; }
-async function telechargerTout(){
-  const url=urlScript(); if(!url) return toast("Adresse du script manquante");
-  if(!navigator.onLine) return toast("Pas de connexion : connectez la tablette au Wi-Fi");
+async function telechargerTout(auto){
+  const url=urlScript(); if(!url) return auto?0:toast("Adresse du script manquante");
+  if(!navigator.onLine) return auto?0:toast("Pas de connexion : connectez la tablette au Wi-Fi");
+  if(TELECH) return;
   try{ navigator.storage?.persist?.(); }catch(e){}
-  const manquantes = toutesVideos().filter(id=>!PRESENTS.has(id));
-  TELECH = {fait:0, total:manquantes.length, erreurs:0}; rendre();
+  const manquantes = toutesVideos().filter(id=>!PRESENTS.has(id)); if(auto&&!manquantes.length) return;
+  TELECH = {fait:0, total:manquantes.length, erreurs:0, auto:!!auto}; if(!auto) rendre(); else { const z=$("#hlTexte"); if(!z&&S.onglet==="biblio"&&!GC&&!TM&&!$("#calque").children.length) rendre(); }
   for(const id of manquantes){
     try{
       const r = await fetch(url+(url.includes("?")?"&":"?")+"ct=video&id="+encodeURIComponent(id));
@@ -826,9 +834,19 @@ async function telechargerTout(){
     }catch(e){ TELECH.erreurs++; }
     TELECH.fait++; const z=$("#hlTexte"); if(z) z.textContent=`Téléchargement… ${TELECH.fait}/${TELECH.total}`;
   }
-  const err=TELECH.erreurs; TELECH=null; rendre();
-  toast(err?`${err} vidéo(s) non téléchargée(s) : relancez`:"Toutes les vidéos sont sur la tablette ✓");
+  const err=TELECH.erreurs, a=TELECH.auto; TELECH=null;
+  if(a){ if(S.onglet==="biblio"&&!GC&&!TM&&!$("#calque").children.length&&!document.activeElement?.matches?.("input,textarea")) rendre(); if(!err) toast("📥 Vidéos enregistrées sur la tablette : prêtes hors ligne ✓"); return; }
+  rendre(); toast(err?`${err} vidéo(s) non téléchargée(s) : relancez`:"Toutes les vidéos sont sur la tablette ✓");
 }
+/* 📥 téléchargement automatique des vidéos en Wi-Fi (2/12/2026, demande de l'enseignant) : sur une tablette (pas un téléphone), réseau non cellulaire,
+   sans « économie de données », hors vue élève ; une fois la bibliothèque lue, sans rien bloquer. Paramètre ct_videos_auto (1 = oui, 0 = non). */
+function videosAuto(){
+  try{ if(/[?&]vue=eleve\b/.test(location.search)||document.documentElement.classList.contains("tel")||!navigator.onLine) return;
+    const cn=navigator.connection; if(cn&&(cn.saveData||cn.type==="cellular")) return;
+    if(+prmCT("ct_videos_auto","📥 Télécharger tout seul les vidéos sur la tablette quand elle est en Wi-Fi (1 = oui, 0 = non)",1)===0) return;
+    if(toutesVideos().some(id=>!PRESENTS.has(id))) telechargerTout(true); }catch(e){}
+}
+addEventListener("online",()=>setTimeout(videosAuto,5000));
 function carteHorsLigne(){
   const tot=toutesVideos(), ok=tot.filter(id=>PRESENTS.has(id)).length;
   if(!tot.length) return "";
@@ -847,7 +865,7 @@ async function synchroniser(silencieux){
     if(!j.ok) throw new Error(j.erreur||"réponse invalide");
     S.drive = {racine:j.racine, date:j.date, dossiers:j.dossiers};
     if(j.fiches && j.fiches.exercices && !(S.prof && S.nonPublie)){ S.fiches = j.fiches; completerFiches(); }
-    indexerDrive(); sauver(); rendre();
+    indexerDrive(); sauver(); rendre(); setTimeout(videosAuto,15000);
     if(!silencieux) toast(`Drive lu : ${j.dossiers.length} dossier(s)`);
     return true;
   }catch(e){ if(!silencieux) toast("Lecture impossible : "+e.message); return false; }
@@ -902,7 +920,26 @@ function exFiltres(){
     && (!f.famille || CTP.familleDe(e)===f.famille)
     && CTP.qualOk(e, CTP.opt("qual")&&f.qual)
     && (!f.materiel || materielDe(e)===f.materiel)
-    && (!f.zone || (f.zone==="Échauffement" ? e.echauffement : e.prim.some(m=>ZONES[f.zone].includes(m)))));
+    && (!f.zone || (f.zone==="Échauffement" ? e.echauffement : e.prim.some(m=>ZONES[f.zone].includes(m))))
+    && (!f.musc || !CORPS[f.musc] || e.prim.concat(e.sec||[]).some(m=>CORPS[f.musc][1].includes(m))));
+}
+/* 🧍 recherche par zone du corps (2/12/2026, demande de l'enseignant) : silhouette face / dos, un appui sur une zone filtre les exercices (muscles principaux et secondaires) */
+const CORPS = {epaules:["Épaules",["Épaules"]], pecs:["Pectoraux",["Pectoraux"]], bras:["Bras",["Triceps","Biceps","Avant-bras"]], abdos:["Abdominaux",["Abdominaux","Obliques","Transverse"]],
+  dos:["Dos",["Dorsaux","Trapèzes"]], lombaires:["Bas du dos",["Lombaires"]], fessiers:["Fessiers",["Fessiers"]], quadri:["Avant des cuisses",["Quadriceps","Adducteurs","Fléchisseurs de hanche"]],
+  ischio:["Arrière des cuisses",["Ischio-jambiers"]], mollets:["Mollets",["Mollets"]]};
+function silhouette(sel){
+  const z=(k,shape)=>shape.replace("<r ",`<rect data-act="musc" data-val="${k}" class="${sel===k?"on":""}" `).replace("<e ",`<ellipse data-act="musc" data-val="${k}" class="${sel===k?"on":""}" `);
+  const corps=(x,dos)=>`<circle cx="${x}" cy="16" r="11" class="tete"/>`
+    +z("epaules",`<e cx="${x-23}" cy="44" rx="10" ry="8"><title>Épaules</title></ellipse>`)+z("epaules",`<e cx="${x+23}" cy="44" rx="10" ry="8"><title>Épaules</title></ellipse>`)
+    +z("bras",`<r x="${x-36}" y="54" width="10" height="44" rx="4"><title>Bras</title></rect>`)+z("bras",`<r x="${x+26}" y="54" width="10" height="44" rx="4"><title>Bras</title></rect>`)
+    +(dos? z("dos",`<r x="${x-16}" y="38" width="32" height="34" rx="4"><title>Dos</title></rect>`)+z("lombaires",`<r x="${x-14}" y="74" width="28" height="16" rx="3"><title>Bas du dos</title></rect>`)+z("fessiers",`<r x="${x-16}" y="92" width="32" height="18" rx="4"><title>Fessiers</title></rect>`)
+          +z("ischio",`<r x="${x-16}" y="113" width="14" height="42" rx="4"><title>Arrière des cuisses</title></rect>`)+z("ischio",`<r x="${x+2}" y="113" width="14" height="42" rx="4"><title>Arrière des cuisses</title></rect>`)
+         : z("pecs",`<r x="${x-16}" y="38" width="32" height="20" rx="4"><title>Pectoraux</title></rect>`)+z("abdos",`<r x="${x-14}" y="60" width="28" height="40" rx="4"><title>Abdominaux</title></rect>`)
+          +z("quadri",`<r x="${x-16}" y="104" width="14" height="50" rx="4"><title>Avant des cuisses</title></rect>`)+z("quadri",`<r x="${x+2}" y="104" width="14" height="50" rx="4"><title>Avant des cuisses</title></rect>`))
+    +z("mollets",`<r x="${x-15}" y="158" width="12" height="40" rx="4"><title>Mollets</title></rect>`)+z("mollets",`<r x="${x+3}" y="158" width="12" height="40" rx="4"><title>Mollets</title></rect>`)
+    +`<text x="${x}" y="216" text-anchor="middle">${dos?"Dos":"Face"}</text>`;
+  return `<div class="corps"><svg viewBox="0 0 240 222" role="img" aria-label="Choisir une zone du corps">${corps(60,false)}${corps(180,true)}</svg>
+    <div class="corps-l">${Object.entries(CORPS).map(([k,[t]])=>`<button class="puce ${sel===k?"on":""}" data-act="musc" data-val="${k}">${t}</button>`).join("")}</div></div>`;
 }
 function vueBiblio(){
   const f=S.filtre, liste=exFiltres();
@@ -911,7 +948,8 @@ function vueBiblio(){
     <section class="bloc" style="padding:12px 12px 4px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
     <div class="filtres">${puce("theme","R","Renforcement","R")}${puce("theme","M","Mental","M")}${puce("theme","C","Cardio","C")}</div>
     <div class="filtres">${Object.keys(ZONES).map(z=>puce("zone",z,z)).join("")}${puce("zone","Échauffement","Échauffement")}${puce("famille","G","G · poids du corps")}${puce("famille","M","M · cardio")}${CTP.opt("charge")?puce("famille","H","H · charge"):""}</div>
-    <div class="filtres">${Object.entries(MATERIELS).map(([k,t])=>puce("materiel",k,t)).join("")}</div>
+    <div class="filtres">${Object.entries(MATERIELS).map(([k,t])=>puce("materiel",k,t)).join("")}<button class="puce ${f.corps||f.musc?"on":""}" data-act="corps">🧍 Par zone du corps${f.musc&&CORPS[f.musc]?" : "+CORPS[f.musc][0]:""}</button></div>
+    ${f.corps?silhouette(f.musc||""):""}
     ${CTP.opt("qual")?`<div class="filtres"><select data-cpqual aria-label="Qualité physique ou sport" style="width:auto;max-width:100%"><option value="">Qualité physique ou sport…</option><optgroup label="Qualité physique">${CTP.QUALITES.map(q=>`<option value="q:${q}" ${f.qual==="q:"+q?"selected":""}>${q}</option>`).join("")}</optgroup><optgroup label="Pour mon sport">${Object.keys(CTP.SPORTS).map(x=>`<option value="s:${h(x)}" ${f.qual==="s:"+x?"selected":""}>${h(x)}</option>`).join("")}</optgroup></select></div>`:""}</section>
     <p class="petit doux" style="margin:0 0 8px">${liste.length} exercice${liste.length>1?"s":""} · touche une carte pour voir les niveaux</p>
     <div class="grille">${liste.map(carteEx).join("") || `<p class="doux">Aucun exercice avec ces filtres.</p>`}</div>`;
@@ -952,6 +990,7 @@ function rendreFiche(){
       </section><section class="bloc"><div class="bloc-t">Pour quels thèmes ?</div>
       <div class="ligne">${e.themes.map(t=>`<span class="m" style="background:var(--${t}-c);color:var(--${t})">${THEMES[t].nom}</span>`).join("")}
         <span class="m s">Impact ${e.impact}</span>${e.echauffement?`<span class="m s">Bon pour l'échauffement</span>`:""}${CTP.opt("qual")?(CTP.QUAL[e.id]||[]).map(q=>`<span class="m s">${q}</span>`).join(""):""}</div></section>
+      ${CTP.optOn&&CTP.optOn("exchrono")?`<section class="bloc"><div class="bloc-t">⏱ Chrono sur cet exercice</div><div class="bb-seg">${EXCHR.map(([t,r,n,l],i)=>`<button data-exchr="${i}" data-id="${e.id}">${l}</button>`).join("")}</div></section>`:""}
     </div></div></div>
     <div class="barre-action"><div class="in">
       ${S.prof?`<button class="btn clair" data-edit="${e.id}">Modifier</button>`:""}
@@ -959,6 +998,8 @@ function rendreFiche(){
     </div></div>`;
   brancherCarrousel();
 }
+/* ⏱ chrono sur un exercice seul (option « exchrono », 2/12/2026) : [travail, repos, rounds, libellé] */
+const EXCHR=[[20,10,8,"Tabata 20/10 × 8"],[30,30,5,"30/30 × 5"],[40,20,6,"40/20 × 6"],[45,15,4,"45/15 × 4"],[60,30,3,"1 min / 30 s × 3"]];
 function lecteur(vids, titre){
   if(!vids.length) return `<div class="carrousel seule"><div class="diapo vide">Vidéo à venir<br><span class="petit">(dossier Drive : N1.mp4, N2.mp4, N3.mp4)</span></div></div>`;
   return `<div class="carrousel ${vids.length===1?"seule":""}" id="carrousel">${vids.map((v,i)=>{
@@ -1224,10 +1265,12 @@ document.addEventListener("click", ev=>{
   if(d.act==="gcXpSauver"){ const c=gcExpress(); c.id="p"+Date.now().toString(36); LS.set("chronos",LS.get("chronos",[]).concat([c])); toast("Chrono enregistré"); vueChrono(); return; }
   if(d.act==="gcEtAjout"){ const E=S.gcForm.etapes, d0=E[E.length-1]||{travail:30,repos:10}; E.push({ex:"",travail:d0.travail,repos:d0.repos}); vueChrono(); return; }
   if(d.act==="gcSauver"){ const c=gcDepuisForm(); if(!S.gcForm.nom) return toast("Donne un nom au chrono"); c.id="p"+Date.now().toString(36); LS.set("chronos",LS.get("chronos",[]).concat([c])); toast("Chrono enregistré"); vueChrono(); return; }
-  if(d.act==="gcPause"&&GC){ if(GC.enPause){ GC.t0+=Date.now()-GC.pause; GC.enPause=false; } else { GC.pause=Date.now(); GC.enPause=true; } dessinerGC(); gcPlan(); return; }
-  if(d.act==="gcSuiv"&&GC){ gcSuivante(false); return; }
-  if(d.act==="gcStop"&&GC){ if(confirm("Arrêter le chrono ?")){ clearInterval(GC.iv); gcAnnule(); try{ GC.lock&&GC.lock.release(); }catch(e){} GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); } return; }
-  if(d.act==="gcRejouer"&&GC){ const c=GC.c; lancerGC(c); return; }
+  if(d.act==="gcPause"&&GC){ if(GC.diff==="recu") return; if(GC.enPause){ const dt=Date.now()-GC.pause; GC.t0+=dt; GC.t00+=dt; GC.enPause=false; } else { GC.pause=Date.now(); GC.enPause=true; } dessinerGC(); gcPlan(); if(GC.diff==="maitre") diffMaj({at0:GC.t00, pz:GC.enPause?GC.pause:0}); return; }
+  if(d.act==="gcVoix"&&GC){ LS.set("voix",!voixOn()); if(!voixOn()) try{ speechSynthesis.cancel(); }catch(e){} else dire("Annonce vocale activée"); dessinerGC(); return; }
+  if(d.act==="gcGrand"&&GC){ GC.grand=!GC.grand; LS.set("gcGrand",GC.grand); dessinerGC(); return; }
+  if(d.act==="gcSuiv"&&GC){ if(GC.diff==="recu") return; if(GC.diff==="maitre"){ gcAnnule(); return finGC(false); } gcSuivante(false); return; }
+  if(d.act==="gcStop"&&GC){ if(GC.diff==="recu") return; if(confirm(GC.diff==="maitre"?"Arrêter le chrono sur toutes les tablettes ?":"Arrêter le chrono ?")){ if(GC.diff==="maitre") diffMaj({on:0}); clearInterval(GC.iv); gcAnnule(); try{ speechSynthesis.cancel(); }catch(e){} try{ GC.lock&&GC.lock.release(); }catch(e){} GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); } return; }
+  if(d.act==="gcRejouer"&&GC){ const c=GC.c; if(GC.diff) return diffuser(c); lancerGC(c); return; }
   if(d.act==="gcFermer"){ GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); return; }
   if(d.act==="fcBulle"){ PULS=null; ouvrirFC(null); return; }
   if(d.act==="fcMesure"){ PULS=null; ouvrirFC("#fc"); return; }
@@ -1242,6 +1285,9 @@ document.addEventListener("click", ev=>{
     S.lecon=wodEnLecon(w); S.conseil=null; sauver(); aller("lecon"); toast("« "+w.nom+" » chargé : adapte les niveaux si besoin"); return; }
   if(d.onglet){ S.onglet=d.onglet; fermer(); rendre(); scrollTo(0,0); return; }
   if(d.filtre){ S.filtre[d.filtre] = S.filtre[d.filtre]===d.val ? "" : d.val; vueBiblio(); return; }
+  if(d.act==="corps"){ const f=S.filtre; if(f.corps||f.musc){ f.corps=false; f.musc=""; } else f.corps=true; return vueBiblio(); }
+  if(d.act==="musc"){ const f=S.filtre; f.musc = f.musc===d.val ? "" : d.val; f.corps=true; return vueBiblio(); }
+  if(d.exchr!=null&&d.id){ const e=exParId(d.id), [t,r,n,l]=EXCHR[+d.exchr]||EXCHR[0]; if(!e) return; fermer(); lancerGC({nom:(e.fr||e.en)+" · "+l, type:"int", travail:t, repos:r, tours:n, cycles:1, stations:1, recupTour:0, prep:10, ex:[e.fr||e.en]}); return; }
   if(d.fiche){ ouvrirFiche(d.fiche, +d.n||2); return; }
   if(d.mow){ S.filtreW={mat:"",theme:d.mow}; aller("wods"); return; }
   if(d.act==="moPrint"){ try{ window.print(); }catch(e){} return; }
@@ -2061,12 +2107,60 @@ function gcPhases(c){
   return P;
 }
 let GC=null;
-function lancerGC(c){
-  if(GC){ clearInterval(GC.iv); gcAnnule(); }
-  GC={c, P:gcPhases(c), i:0, t0:Date.now(), pause:0, enPause:false, dern:null, sons:[], bk:0};
+/* o (facultatif) : chrono diffusé sur les tablettes (2/12/2026) : {diff:"maitre"|"recu", k:identifiant de l'envoi, at0:départ commun, pz:heure de pause} */
+function lancerGC(c,o){
+  o=o||{}; if(GC){ clearInterval(GC.iv); gcAnnule(); }
+  GC={c, P:gcPhases(c), i:0, t0:Date.now(), t00:o.at0||Date.now(), pause:0, enPause:false, dern:null, sons:[], bk:0, diff:o.diff||"", k:o.k||"", grand:gcGrandDef()};
   try{ navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>GC.lock=w); }catch(e){}
-  bip(880,.15); dessinerGC(); gcPlan(); GC.iv=setInterval(tickGC,200);
+  if(o.at0){ gcRecaler(o.pz||0); if(GC.i>=GC.P.length){ const k=GC.k; clearInterval(GC.iv); GC=null; LS.set("diffVu",k); return; } }
+  bip(880,.15); dessinerGC(); gcPlan(); annoncePhase(); GC.iv=setInterval(tickGC,200);
 }
+/* chrono diffusé : phase et temps recalculés depuis le départ commun (une tablette qui reçoit en retard arrive dans la bonne phase) */
+function gcRecaler(pz){ const now=pz||Date.now(); let t=GC.t00; GC.i=0;
+  while(GC.i<GC.P.length){ const s=+GC.P[GC.i].s||0; if(s>0&&now-t>=s*1000){ t+=s*1000; GC.i++; } else break; }
+  GC.t0=t; GC.enPause=!!pz; GC.pause=pz||0; GC.bk=0; GC.dern=null; }
+/* 🗣 annonce vocale, 📳 vibration (2/12/2026, demandes de l'enseignant) ; réglages : paramètres ct_voix, ct_vibre ; 🗣 / 🔇 sur le chrono pour la tablette */
+const prmCT=(id,label,def,type)=>{ try{ return window.EPSP?EPSP.p({id,sec:"Chrono et minuteurs",label,type:type||"number",def}):def; }catch(e){ return def; } };
+function voixOn(){ const l=LS.get("voix",null); return l!=null ? !!l : +prmCT("ct_voix","🗣 Annonce vocale des phases sur le chrono (1 = oui, 0 = non) ; chaque tablette peut la couper sur le chrono (🗣 / 🔇)",1)!==0; }
+function dire(t){ if(!GC||GC.c.muet===2||!voixOn()||!t) return; try{ if(window.EPSMUTED&&EPSMUTED()) return; const sp=window.speechSynthesis; if(!sp) return; sp.cancel();
+  const u=new SpeechSynthesisUtterance(String(t).replace(/×/g," ").replace(/A\/R/g,"allers-retours").replace(/\s+/g," ").trim()); u.lang="fr-FR"; const v=(sp.getVoices()||[]).find(x=>/^fr/i.test(x.lang)); if(v) u.voice=v; u.rate=1.05; sp.speak(u); }catch(e){} }
+function vibre(p){ try{ if(GC&&GC.c.muet===2) return; if(navigator.vibrate&&+prmCT("ct_vibre","📳 Vibration de la tablette à chaque changement de phase du chrono (1 = oui, 0 = non)",1)!==0) navigator.vibrate(p); }catch(e){} }
+function annoncePhase(){ const ph=GC&&GC.P[GC.i]; if(!ph) return; let t;
+  if(ph.t==="pret") t="Préparez-vous";
+  else if(ph.t==="work") t=ph.ex ? ph.ex : GC.c.type==="amrap" ? "C'est parti, le plus de tours possible" : GC.c.type==="fortime" ? "C'est parti, le plus vite possible" : "Exercice";
+  else t=gcNomPhase(ph);
+  if(ph.t==="work"&&ph.rd&&ph.nr>1&&ph.rd===ph.nr&&!(ph.nc>1&&ph.cy<ph.nc)) t="Dernier round. "+t;
+  dire(t); }
+/* ⛶ grand écran (enseignant seulement : chrono projeté ou posé loin) : paramètre ct_chrono_grand, ⛶ sur le chrono pour la tablette */
+/* 📡 lancer un minuteur sur toutes les tablettes du cross-training (2/12/2026, demande de l'enseignant) : élément « ctchr » du magasin des signaux
+   commun (eps.sig.v1, relevé toutes les 8 s par les tablettes : aucun relevé en plus) = {c, k, at0 (départ commun), pz (pause), on, fin, from, until}.
+   Préparer dure au moins 15 s pour que les tablettes le reçoivent avant le départ ; une tablette qui le reçoit plus tard arrive dans la bonne phase.
+   L'enseignant garde Pause et Arrêt (repris par les tablettes) ; sur les tablettes, ni Pause, ni Passer, ni ✕. Rien dans la vue élève ni pendant un WOD compté. */
+const KSIG="eps.sig.v1";
+const devId=()=>{ try{ return (JSON.parse(localStorage.getItem("eps.dev.v1")||"{}")).id||""; }catch(e){ return ""; } };
+function sigPut(it){ try{ const V=JSON.parse(localStorage.getItem(KSIG)||"null")||{items:{},pend:{},since:0}; V.items=V.items||{}; V.pend=V.pend||{}; const o=V.items[it.id]; it.u=Math.max(Date.now(),((o&&o.u)||0)+1); V.items[it.id]=it; V.pend[it.id]=it.u; localStorage.setItem(KSIG,JSON.stringify(V)); }catch(e){} try{ window.EPSD&&EPSD.syncOne&&EPSD.syncOne(KSIG); }catch(e){} }
+const sigDiff=()=>{ try{ const it=((JSON.parse(localStorage.getItem(KSIG)||"null")||{}).items||{}).ctchr; return it&&!it.del?it:null; }catch(e){ return null; } };
+const diffOk = c => { try{ const P=gcPhases(c); return P.length && !P.some(x=>x.man) && P.filter(x=>x.s===0).every(x=>x===P[P.length-1]||P.indexOf(x)===P.length-2); }catch(e){ return false; } };
+function diffuser(c){
+  const o=JSON.parse(JSON.stringify(c)); o.prep=Math.max(15,+o.prep||0); if(!diffOk(o)) return toast("Ce chrono se fait au rythme de chacun : il ne peut pas partir en même temps partout");
+  const at0=Date.now(), P=gcPhases(o), inf=P.some(x=>x.s===0), tot=P.reduce((a,x)=>a+(+x.s||0),0);
+  sigPut({id:"ctchr", app:"crosstraining", c:o, k:"d"+at0.toString(36), at0, pz:0, on:1, from:devId(), until: at0+(inf?3*3600:tot+600)*1000});
+  lancerGC(o,{diff:"maitre", k:"d"+at0.toString(36), at0});
+  toast("📡 Envoyé aux tablettes du cross-training : elles démarrent toutes ensemble à la fin de « Préparer »");
+}
+function diffMaj(x){ const it=sigDiff(); if(!it||!GC||it.k!==GC.k) return; sigPut(Object.assign({},it,x,x.on===0?{until:Date.now()+60000}:{})); }
+function diffCheck(){
+  if(/[?&]vue=eleve\b/.test(location.search)) return; const it=sigDiff(); if(!it||it.app!=="crosstraining"||it.from===devId()) return;
+  const moi = GC&&GC.diff==="recu"&&GC.k===it.k; if(moi&&GC.fini) return;
+  if(!it.on||it.until<Date.now()){ if(moi){ if(it.fin){ gcAnnule(); finGC(true); } else { clearInterval(GC.iv); gcAnnule(); try{ speechSynthesis.cancel(); }catch(e){} LS.set("diffVu",it.k); GC=null; fermer(); toast("📡 Chrono arrêté par l'enseignant"); } } return; }
+  if(moi){ if(GC.t00!==it.at0||(GC.enPause?GC.pause:0)!==(it.pz||0)){ GC.t00=it.at0; gcAnnule(); gcRecaler(it.pz||0); if(GC.i>=GC.P.length) return finGC(true); dessinerGC(); gcPlan(); } return; }
+  if(LS.get("diffVu","")===it.k||(typeof TM!=="undefined"&&TM)) return;
+  fermer(); lancerGC(it.c,{diff:"recu", k:it.k, at0:it.at0, pz:it.pz||0});
+}
+addEventListener("eps-appels",()=>{ try{ diffCheck(); }catch(e){} });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") try{ diffCheck(); }catch(e){} });
+setTimeout(()=>{ try{ diffCheck(); }catch(e){} },2500);
+function gcGrandDef(){ if(!estProf()) return false; const l=LS.get("gcGrand",null); return l!=null ? !!l : +prmCT("ct_chrono_grand","⛶ Chrono en grand écran par défaut sur la tablette de l'enseignant (1 = oui, 0 = non)",0)===1; }
 const gcEcoule = () => (GC.enPause?GC.pause:Date.now())-GC.t0;
 const gcTotEcoule = () => (GC.P.slice(0,GC.i).reduce((a,x)=>a+(x.fait!=null?x.fait:(+x.s||0)),0)+gcEcoule()/1000);
 /* 🔔 sons du chrono (2/12/2026, demande de l'enseignant : « que ça sonne au bon moment ») : à l'entrée dans une phase, ses bips sont PROGRAMMÉS
@@ -2083,15 +2177,15 @@ function tickGC(){
   if(!GC||GC.enPause) return; const ph=GC.P[GC.i], e=gcEcoule()/1000;
   if(ph.s>0&&e>=ph.s) return gcSuivante(true);
   /* bip repère (For Time, Chrono, AMRAP : option « Bip toutes les … ») */
-  const bt=+GC.c.bipTous||0; if(bt>0&&ph.t==="work"&&GC.c.muet!==2){ const k=Math.floor(e/bt); if(k>GC.bk){ GC.bk=k; if(!(ph.s>0&&ph.s-e<1.5)){ bip(1180,.09); bip(1180,.09,.17); } } }
+  const bt=+GC.c.bipTous||0; if(bt>0&&ph.t==="work"&&GC.c.muet!==2){ const k=Math.floor(e/bt); if(k>GC.bk){ GC.bk=k; if(!(ph.s>0&&ph.s-e<1.5)){ bip(1180,.09); bip(1180,.09,.17); vibre(80); const tt=k*bt; dire(tt%60 ? tt+" secondes" : (tt/60)+(tt===60?" minute":" minutes")); } } }
   const z=$("#gcT"); if(z) z.textContent = ph.up ? mmss(e) : mmss(Math.max(0,ph.s-e));
   const b=$("#gcB"); if(b) b.style.width=(ph.s>0?Math.min(100,e/ph.s*100):0)+"%";
   const R=$("#gcR"); if(R){ const reste=GC.P.slice(GC.i+1).reduce((a,x)=>a+(+x.s||0),0)+(ph.s>0?Math.max(0,ph.s-e):0); R.textContent=GC.P.some(x=>x.s===0)?mmss(gcTotEcoule()):mmss(reste); }
 }
 /* auto = fin de phase au chrono (le bip a déjà été programmé) ; sinon appui sur Passer / ✓ Fait / Terminé : bip tout de suite */
-function gcSuivante(auto){ if(GC.P[GC.i]&&GC.P[GC.i].s===0) GC.P[GC.i].fait=gcEcoule()/1000; if(!auto) gcAnnule(); GC.i++; GC.t0=Date.now(); GC.dern=null; GC.bk=0; if(GC.i>=GC.P.length) return finGC(auto); if(!auto&&GC.c.muet!==2) bip(GC.P[GC.i].t==="rest"?440:990,GC.c.muet?.15:.4); dessinerGC(); gcPlan(); }
-function finGC(auto){ clearInterval(GC.iv); try{ GC.lock&&GC.lock.release(); }catch(e){} if(!auto) bip(1200,.7);
-  $("#calque").innerHTML=`<div class="voile gc" style="background:#14171C"><div class="gc-in"><div class="gc-lab">Terminé</div><div class="gc-t">🏁</div><div class="gc-bas"><button class="btn ct" data-act="gcRejouer">↻ Relancer</button><button class="btn contour" data-act="gcFermer">Fermer</button></div></div></div>`; }
+function gcSuivante(auto){ if(GC.P[GC.i]&&GC.P[GC.i].s===0) GC.P[GC.i].fait=gcEcoule()/1000; if(!auto) gcAnnule(); GC.i++; GC.t0=Date.now(); GC.dern=null; GC.bk=0; if(GC.i>=GC.P.length) return finGC(auto); if(!auto&&GC.c.muet!==2) bip(GC.P[GC.i].t==="rest"?440:990,GC.c.muet?.15:.4); vibre(250); dessinerGC(); gcPlan(); annoncePhase(); }
+function finGC(auto){ if(GC.fini) return; GC.fini=true; clearInterval(GC.iv); try{ GC.lock&&GC.lock.release(); }catch(e){} if(!auto) bip(1200,.7); vibre([300,120,300]); dire("Terminé"); if(GC.diff==="recu") LS.set("diffVu",GC.k); if(GC.diff==="maitre") diffMaj({on:0, fin:1});
+  $("#calque").innerHTML=`<div class="voile gc" style="background:#14171C"><div class="gc-in"><div class="gc-lab">Terminé</div><div class="gc-t">🏁</div><div class="gc-bas">${GC.diff==="recu"?"":`<button class="btn ct" data-act="gcRejouer">${GC.diff?"📡 Relancer sur les tablettes":"↻ Relancer"}</button>`}<button class="btn contour" data-act="gcFermer">Fermer</button></div></div></div>`; }
 const gcNomPhase = ph => ph.nomR ? ph.nomR : ph.t==="rest"?(/atelier/i.test(ph.lab)?"Changement":/tours/.test(ph.lab)?"Récupération":"Repos"):ph.t==="pret"?"Prêt":(ph.ex||"Travail");
 /* écran du chrono, le même partout (échauffement, retour au calme, WOD et minuteurs de la bibliothèque) — 1/12/2026 :
    bandeau (nom, temps restant), phase en grand dans sa couleur (Préparer jaune, Exercice vert, Repos rouge, Repos entre cycles / Récupération bleu),
@@ -2109,8 +2203,8 @@ function dessinerGC(){
   const nomS = x => x.t==="work" ? (x.ex||"Exercice") : gcNomPhase(x);
   const cpt = GC.P.slice(GC.i).find(x=>x.rd&&x.nr>1) || ph, infini=GC.P.some(x=>x.s===0);
   const reste = GC.P.slice(GC.i+1).reduce((a,x)=>a+(+x.s||0),0)+(+ph.s||0);
-  $("#calque").innerHTML = `<div class="voile gc gc2${phImg?" avec-img":""}"><div class="gc2-in">
-    <div class="gc2-top"><span class="gc2-nm">${h(GC.c.nom||GC_TYPES[GC.c.type]||"Minuteur")}</span><span class="gc2-tt"><small>${infini?"écoulé":"reste"}</small><b id="gcR">${mmss(infini?gcTotEcoule():reste)}</b></span><button class="tm-x" data-act="gcStop" aria-label="Arrêter">✕</button></div>
+  $("#calque").innerHTML = `<div class="voile gc gc2${phImg?" avec-img":""}${GC.grand?" gc-grand":""}"><div class="gc2-in">
+    <div class="gc2-top"><span class="gc2-nm">${h(GC.c.nom||GC_TYPES[GC.c.type]||"Minuteur")}</span><span class="gc2-tt"><small>${infini?"écoulé":"reste"}</small><b id="gcR">${mmss(infini?gcTotEcoule():reste)}</b></span><button class="gc2-ic" data-act="gcVoix" aria-label="Annonce vocale" title="Annonce vocale">${voixOn()?"🗣":"🔇"}</button>${estProf()?`<button class="gc2-ic" data-act="gcGrand" aria-label="Grand écran" title="Grand écran">⛶</button>`:""}${GC.diff==="recu"?`<span class="gc2-dif">📡 lancé par l'enseignant</span>`:`<button class="tm-x" data-act="gcStop" aria-label="Arrêter">✕</button>`}</div>
     <div class="gc2-main" style="background:${col};color:${tx}">
       ${ph.t==="pret"?"":`<div class="gc2-ph">${h(ph.lab)}${ph.sub?" · "+h(ph.sub):""}</div>`}
       ${phImg?`<div class="gc-img${ph.img?"":" prochain"}">${etirImg(phImg.img,phImg.flip)}</div>`:""}
@@ -2123,9 +2217,9 @@ function dessinerGC(){
     ${suiv?`<div class="gc2-next" style="background:${gcCol(suiv,GC.c)};color:${gcTxt(suiv,GC.c)}"><span class="gc-sl">Ensuite</span><b>${h(nomS(suiv))}</b><span class="gc-sd">${suiv.s?mmss(suiv.s):"à ton rythme"}</span>${apres?`<span class="gc-puis">puis ${h(nomS(apres))}${apres.s?" · "+mmss(apres.s):""}</span>`:""}</div>`:`<div class="gc2-next" style="background:#2A2E35;color:#fff"><span class="gc-sl">Dernière phase</span></div>`}
     <div class="gc2-ctl">
       <div class="gc2-k">${cpt.rd&&cpt.nr>1?`<b>${cpt.rd}/${cpt.nr}</b><small>${/Atelier/.test(cpt.lab||"")?"Tour":/Étape|Étirement/.test(cpt.lab||"")?"Tour":/Minute|Bloc/.test(cpt.lab||"")?"Minute":"Round"}</small>`:`<b>${GC.i+1}/${GC.P.length}</b><small>Phase</small>`}</div>
-      <button class="gc2-play" data-act="gcPause" style="border-color:${col}">${GC.enPause?"▶":"⏸"}<small>${GC.enPause?"Reprendre":"Pause"}</small></button>
+      ${GC.diff==="recu"?`<span class="gc2-play gc2-vide">${GC.enPause?"⏸":"📡"}<small>${GC.enPause?"En pause":"Synchro"}</small></span>`:`<button class="gc2-play" data-act="gcPause" style="border-color:${col}">${GC.enPause?"▶":"⏸"}<small>${GC.enPause?"Reprendre":"Pause"}</small></button>`}
       <div class="gc2-k">${cpt.nc>1?`<b>${cpt.cy}/${cpt.nc}</b><small>Cycle</small>`:""}</div>
-      <button class="gc2-skip" data-act="gcSuiv">${ph.man?"✓ Fait":ph.up?"🏁 Terminé":"⏭ Passer"}</button>
+      ${GC.diff==="recu"||(GC.diff==="maitre"&&ph.s!==0)?`<span></span>`:`<button class="gc2-skip" data-act="gcSuiv">${ph.man?"✓ Fait":ph.up?"🏁 Terminé":"⏭ Passer"}</button>`}
     </div>
   </div></div>`;
 }

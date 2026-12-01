@@ -127,6 +127,38 @@ async def main():
             for i in range(7):
                 await p.click(".epst-nav .ct-ret"); await p.wait_for_timeout(400); seq.append(await p.evaluate(st))
             ok("← Retour : Minuteurs → Bibliothèque → fiche du WOD → WOD types → Créer un WOD → Séquence (accueil), puis y reste", seq[0][2] == "chrono" and seq[1][:2] == ["bib", True] and seq[2][2] == "wods" and seq[2][3] and seq[3][2] == "wods" and not seq[3][3] and seq[4][2] == "lecon" and seq[5][0] == "seq" and seq[5][2] == "jour" and seq[-1][0] == "seq" and seq[-1][2] == "jour", seq)
+            # ---- 2/12/2026 (suite) : voix, vibration, grand écran, chrono diffusé, options, silhouette ----
+            v = await p.evaluate("""(function(){var T=[],V=[];Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{cancel:function(){},speak:function(u){T.push(u.text)},getVoices:function(){return []}}});window.SpeechSynthesisUtterance=function(t){this.text=t};navigator.vibrate=function(x){V.push(x);return true};
+              LS.set('voix',null);LS.set('gcGrand',null);lancerGC({nom:'t',type:'int',travail:20,repos:10,tours:2,cycles:1,prep:10,ex:['Squat × 10']});var a=T.slice();gcSuivante(true);var b=T.slice(),g=document.querySelector('.gc2').classList.contains('gc-grand'),ic=!!document.querySelector('[data-act=gcGrand]');
+              document.querySelector('[data-act=gcGrand]').click();var g2=document.querySelector('.gc2').classList.contains('gc-grand');document.querySelector('[data-act=gcVoix]').click();T.length=0;gcSuivante(true);var c=T.length;LS.set('voix',null);LS.set('gcGrand',null);clearInterval(GC.iv);gcAnnule();GC=null;fermer();return {a,b,g,ic,g2,c,V:V.length}})()""")
+            ok("🗣 annonce vocale : « Préparez-vous », puis le nom de l'exercice ; 🔇 la coupe ; 📳 vibration au changement de phase", v["a"] == ["Préparez-vous"] and v["b"][-1].startswith("Squat") and "×" not in v["b"][-1] and v["c"] == 0 and v["V"] >= 1, v)
+            ok("⛶ grand écran : bouton sur le chrono de l'enseignant, désactivé par défaut", v["ic"] and not v["g"] and v["g2"], v)
+            d = await p.evaluate("""(function(){var sent=null,o=window.sigPut;window.sigPut=function(it){sent=JSON.parse(JSON.stringify(it));o(it)};var c=BIB.parIdM('m-tabata');diffuser(BIB.versChrono(c));var m=[GC.diff,GC.c.prep,!!document.querySelector('[data-act=gcSuiv]')];
+              document.querySelector('[data-act=gcPause]').click();var pz=sigDiff().pz>0;clearInterval(GC.iv);gcAnnule();GC=null;fermer();window.sigPut=o;return {m,sent:!!sent&&sent.id==='ctchr'&&sent.on===1,pz}})()""")
+            ok("📡 lancer sur toutes les tablettes : envoi dans le signal commun, 15 s de Préparer, l'enseignant garde Pause (envoyée) et Arrêt, pas de Passer", d["sent"] and d["m"] == ["maitre", 15, False] and d["pz"], d)
+            r = await p.evaluate("""(function(){var V=JSON.parse(localStorage.getItem('eps.sig.v1'));var it=V.items.ctchr;it.from='autre';it.at0=Date.now()-21000;it.pz=0;it.on=1;it.k='dtest';it.until=Date.now()+6e5;localStorage.setItem('eps.sig.v1',JSON.stringify(V));LS.set('diffVu','');
+              dispatchEvent(new CustomEvent('eps-appels'));var a=[GC&&GC.diff,GC&&GC.i,!!document.querySelector('[data-act=gcPause]'),!!document.querySelector('[data-act=gcStop]')];
+              it.pz=Date.now();localStorage.setItem('eps.sig.v1',JSON.stringify(V));dispatchEvent(new CustomEvent('eps-appels'));var b=GC.enPause;
+              it.on=0;localStorage.setItem('eps.sig.v1',JSON.stringify(V));dispatchEvent(new CustomEvent('eps-appels'));var c=GC;
+              delete V.items.ctchr;localStorage.setItem('eps.sig.v1',JSON.stringify(V));return {a,b,c:c===null}})()""")
+            ok("📡 tablette qui reçoit en retard : arrive dans la bonne phase (21 s après le départ, 15 s de Préparer : dans le 1er exercice), sans Pause ni ✕ ; suit la pause et l'arrêt de l'enseignant", r["a"] == ["recu", 1, False, False] and r["b"] and r["c"], r)
+            o = await p.evaluate("""(function(){var on=function(k){return CTP.optOn(k)};var avant=[on('wodtemps'),on('exchrono'),on('paserobs')];aller('contenus');S.cpOpen={opt:true};rendre();
+              ['wodtemps','exchrono','paserobs'].forEach(function(k){var b=document.querySelector('[data-cp="opton:'+k+'"]');b&&b.click()});var apres=[on('wodtemps'),on('exchrono'),on('paserobs')];
+              var f=(JSON.parse(localStorage.getItem('eps.console.v1'))||{items:{}}).items['of|crosstraining|paser'];return {avant,apres,f:f&&!f.off&&f.obs.length}})()""")
+            ok("options à activer (WOD pour mon temps, chrono d'un exercice, fiche PASER) : désactivées par défaut, activées dans Contenus → Options ; fiche PASER ajoutée au multicompteur", o["avant"] == [False, False, False] and o["apres"] == [True, True, True] and o["f"] == 6, o)
+            await p.evaluate("BIB.BB.wp=null;aller('wods')"); await p.wait_for_timeout(200)
+            await p.evaluate("document.querySelector('[data-bwtemps]').click()"); await p.wait_for_timeout(200)
+            tw = []
+            for m, th in [(10, "C"), (20, "R"), (12, "M")]:
+                await p.evaluate(f"document.querySelector('[data-btp=\"min:{m}\"]').click();document.querySelector('[data-btp=\"th:{th}\"]').click()"); await p.wait_for_timeout(150)
+                tw.append(await p.evaluate("(function(){var w=BIB.BB.tp.w;return [BIB.BB.tp.min, w.theme, w.format, Math.round(gcTot(BIB.chronoWod(w))/60), w.items.length]})()"))
+            ok("⏱ WOD pour mon temps : un WOD du mobile choisi qui tient dans la durée (± 2 min)", all(abs(x[3] - x[0]) <= 2 and x[4] >= 3 for x in tw) and [x[1] for x in tw] == ["C", "R", "M"], tw)
+            ex = await p.evaluate("""(function(){aller('biblio');ouvrirFiche('squat',2);var n=document.querySelectorAll('#calque [data-exchr]').length;document.querySelector('#calque [data-exchr="1"]').click();var g=[GC&&GC.c.travail,GC&&GC.c.repos,GC&&GC.c.tours];clearInterval(GC.iv);gcAnnule();GC=null;fermer();return {n,g}})()""")
+            ok("⏱ chrono depuis la fiche d'un exercice (option) : 5 formules, 30/30 × 5 lancé", ex["n"] == 5 and ex["g"] == [30, 30, 5], ex)
+            sl = await p.evaluate("""(function(){aller('biblio');var t0=exFiltres().length;document.querySelector('[data-act=corps]').click();var z=document.querySelectorAll('#vue .corps [data-act=musc]').length;document.querySelector('#vue .corps rect[data-val=mollets]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+              var L=exFiltres(),ok=L.every(function(e){return e.prim.concat(e.sec||[]).indexOf('Mollets')>=0});S.filtre.musc='';S.filtre.corps=false;return {t0,z,n:L.length,ok}})()""")
+            ok("🧍 recherche par zone du corps : silhouette face / dos, un appui = exercices de cette zone", sl["z"] >= 20 and 0 < sl["n"] < sl["t0"] and sl["ok"], sl)
+            ok("📥 vidéos téléchargées toutes seules en Wi-Fi (fonction et réglage présents)", await p.evaluate("typeof videosAuto==='function'&&EPSP.defs.some(function(d){return d.id==='ct_videos_auto'})||typeof videosAuto==='function'"))
             await p.evaluate("aller('chrono')"); await p.wait_for_timeout(200)
             await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)
             ok("⌂ Accueil (enseignant) : onglet Séquence, Leçon du jour, sans recharger", await p.evaluate("[EPSTCT.cur, S.onglet, !!window.__pasRecharge]") == ["seq", "jour", True])

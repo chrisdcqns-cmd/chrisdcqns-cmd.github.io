@@ -271,6 +271,20 @@ const DUREES = [15, 15, 35, 15, 10], TEMPS = ["Échauffement", "Skill du jour", 
 const OPTS = [["charge", "Famille « H · charge »", "Filtre et pastille pour les exercices au kettlebell et au medicine ball"], ["diff", "Pastille de difficulté", "Point orange sur les exercices exigeants"],
  ["qual", "Qualités physiques et « pour mon sport »", "Étiquettes sur les fiches, filtre de la bibliothèque"], ["phrases", "Phrases de motivation", "Une phrase à la fin de chaque WOD"], ["plan", "Leçon en 5 temps", "Onglet « Leçon » de l'élève quand tu as rempli les temps de la leçon du jour"],
  ["reperes", "Repères chiffrés par niveau", "Sur la fiche de l'exercice ; quantité proposée quand l'élève ajoute l'exercice ou change de niveau"]];
+/* options à activer (2/12/2026, demande de l'enseignant : « en option ») : désactivées par défaut, liste cfg.on du magasin ct.v1 */
+const OPTS_ON = [["wodtemps", "⏱ WOD selon le temps disponible", "Dans 📚 WOD types : tu donnes la durée et le mobile, l'appli propose un WOD qui tient dans ce temps"],
+ ["exchrono", "⏱ Chrono depuis la fiche d'un exercice", "Sur la fiche d'un exercice : Tabata, 30/30, 40/20… sur cet exercice seul"],
+ ["paserobs", "🔍 Fiche d'observation PASER (multicompteur)", "Une fiche de l'appli dans 📊 J'observe avec les compteurs : répétition juste, erreurs P, A, S, E, R ; le nombre de fiches remplies par le coach apparaît dans l'évaluation (AFL3)"]];
+const optOn = k => { const o = cfg().on; return Array.isArray(o) && o.includes(k); };
+/* 🔍 fiche PASER du multicompteur commun, rattachée à l'appli : élément « of|crosstraining|paser » de eps.console.v1 (comme une fiche de l'enseignant), masquée (off) quand l'option est coupée */
+const KMOD = "eps.console.v1", PASER_OBS = { t: "🔍 PASER : ce que je vois", cons: "Observe ton partenaire à chaque répétition : « Répétition juste » si tout est bon, sinon touche la lettre de l'erreur vue.", disp: "grille",
+  obs: [{ n: "Répétition juste", c: "#2E7D32" }, { n: "P · Placement", c: "#1565C0" }, { n: "A · Amplitude", c: "#6A1B9A" }, { n: "S · Sécurité", c: "#C62828" }, { n: "E · Expiration", c: "#00838F" }, { n: "R · Rythme", c: "#B8860B" }] };
+function paserObs(on) { try { const id = "of|crosstraining|paser", V = JSON.parse(localStorage.getItem(KMOD) || "null") || { items: {}, pend: {}, since: 0 }; V.items = V.items || {}; V.pend = V.pend || {};
+  const o = V.items[id], it = on ? Object.assign({ cr: Date.now() }, o && o.obs && !o.del ? o : PASER_OBS, { id, k: "of", app: "crosstraining" }) : Object.assign({}, o || PASER_OBS, { id, k: "of", app: "crosstraining", off: 1 });
+  delete it.del; if (on) delete it.off; it.u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[id] = it; V.pend[id] = it.u; localStorage.setItem(KMOD, JSON.stringify(V)); if (window.EPSD && EPSD.syncOne) EPSD.syncOne(KMOD); } catch (e) {} }
+/* fiches PASER remplies par l'élève en coach (multicompteur commun, eps.obsnum.crosstraining.v1) */
+function paserFaites(E, cls) { if (!optOn("paserobs")) return 0; try { const V = JSON.parse(localStorage.getItem("eps.obsnum.crosstraining.v1") || "null"), k = nz(typeof E === "string" ? E : (E && (E.nom || E.n)) || "").split(" ").filter(Boolean);
+  if (!V || !V.items || !k.length) return 0; return Object.values(V.items).filter(r => r && r.k === "on" && !r.del && /PASER/i.test(r.f || "") && (!cls || nz(r.cls) === nz(cls)) && String(r.by || "").split(",").some(b => { const w = nz(b); return k.every(x => w.includes(x)); })).length; } catch (e) { return 0; } }
 /* repères chiffrés par niveau : « exercice : niveau 1 ; niveau 2 ; niveau 3 » (un seul texte = une remarque) ; texte réglable dans Réglages → Contenus (cfg.reperes) */
 const REP0 = "Plank : 20 s ; 30 s ; 45 s\nBroad jump : 1 m ; 1,50 m ; 2 m\nWall ball shot : en évaluation, cible à 2,40 m ou 2,70 m";
 const reperesTxt = () => { const t = cfg().reperes; return typeof t === "string" ? t : REP0; };
@@ -508,14 +522,15 @@ function evResultat(cr, E, cls) { const q = critQuoi(cr); if (!q) return null; i
   if (q === "carnet") { let v = moy(m => m.role !== "ath" ? null : .3 + (m.fc ? .3 : 0) + (m.comm ? .4 : 0)); if (v == null) return null; const p = progres(L.filter(x => x[1].role === "ath").map(x => x[0])); if (p && p.ok) v += prm(2) / 100; return Math.max(0, Math.min(1, v)); }
   return moy((m, o) => { if (m.role !== "coach") return null; const d = o.res.duo || {}; return .4 + ((d.paser || []).length ? .3 : 0) + .3 * Math.max(0, 1 - Math.abs((+d.rpeCoach || 0) - (+o.res.rpe || 0)) / 4); }); }
 function evResultats(E, cls) { const L = wodsDe(E, cls), R = { nom: "réalisation", noms: "réalisations", items: [], chips: [] };
-  if (!L.length) { if (cfg().evquiz) { const z = quizDe(E, cls); if (z) R.chips.push([Math.round(z.moy * 100) + " %", "aux quiz (" + z.n + " fait" + (z.n > 1 ? "s" : "") + ")"]); } return R; }
+  const pf = paserFaites(E, cls), pfChip = () => { if (pf) R.chips.push([String(pf), "fiche" + (pf > 1 ? "s" : "") + " PASER remplie" + (pf > 1 ? "s" : "") + " en coach"]); };
+  if (!L.length) { if (cfg().evquiz) { const z = quizDe(E, cls); if (z) R.chips.push([Math.round(z.moy * 100) + " %", "aux quiz (" + z.n + " fait" + (z.n > 1 ? "s" : "") + ")"]); } pfChip(); return R; }
   let rep = 0, no = 0, coach = 0, ana = 0, ath = 0, zn = 0, zok = 0; const ZT = { 1: "FC dans la zone visée", 0.5: "FC dans la zone voisine", 0: "FC hors de la zone visée" };
   R.items = L.map(([o, m]) => { const w = o.texte || {}, r = o.res; if (m.role === "coach") coach++; if (m.role === "ath") { ath++; if (m.comm) ana++; } if (m.zone != null) { zn++; if (m.zone === 1) zok++; } rep += m.rep; no += m.no;
     return { day: String(o.date).slice(0, 10), ok: m.val == null ? null : valPart(m.val),
       txt: [(o.wod.titre || "WOD") + (o.wod.test ? " (WOD test)" : ""), w.tete || "", r.score || "", m.role === "coach" ? "coach de " + String((r.duo || {}).ath || "").split(" ")[0] + ((r.duo.paser || []).length ? ", repères PASER notés" : "") : m.rep + m.no ? m.rep + " ✓ / " + m.no + " ✗ (" + pct(m.rep, m.no) + " de répétitions valables)" : "",
         m.role === "coach" ? "" : "ressenti " + r.rpe + "/10" + (r.fc ? ", FC " + r.fc : ""), m.zone != null ? ZT[m.zone] : "", m.role !== "coach" && m.comm ? "analyse écrite" : ""].filter(Boolean).join(" · ") }; });
   R.chips.push([String(L.length), "WOD dans son carnet"]); if (rep + no) R.chips.push([pct(rep, no), "de répétitions valables"]);
-  if (ath) R.chips.push([ana + " / " + ath, "analyses « si… alors » écrites"]); if (zn) R.chips.push([zok + " / " + zn, "WOD dans la zone de FC visée"]); if (coach) R.chips.push([String(coach), "fois coach"]);
+  if (ath) R.chips.push([ana + " / " + ath, "analyses « si… alors » écrites"]); if (zn) R.chips.push([zok + " / " + zn, "WOD dans la zone de FC visée"]); if (coach) R.chips.push([String(coach), "fois coach"]); pfChip();
   if (cfg().evquiz) { const z = quizDe(E, cls); if (z) R.chips.push([Math.round(z.moy * 100) + " %", "aux quiz (" + z.n + " fait" + (z.n > 1 ? "s" : "") + ")"]); }
   const p = progres(L.filter(x => x[1].role === "ath").map(x => x[0])); if (p && p.n > 1 && p.txt) R.chips.push([p.txt, "au WOD test (" + p.a.res.score + " → " + p.z.res.score + ")"]); else if (p) R.chips.push([String(p.a.res.score), "WOD test, premier essai"]);
   return R; }
@@ -582,6 +597,7 @@ function vueContenus() { styles(); if (S.cpEd) return vueForm(); S.cpOpen = S.cp
     ${det("phr", "💬 Phrases de motivation", PHRASES.slice(0, TXT0.phr).map((x, i) => row("phr:" + i, x, "")).join("") + XP.map(x => rowX("phr", x.o.id, x.o.t, "")).join("") + plusT("phr", "Nouvelle phrase"), PHRASES.slice(0, TXT0.phr).map((x, i) => "phr:" + i), XP.length)}
     ${det("opt", "🎛 Options", OPTS.map(([k, n, s]) => row("opt:" + k, n, s)).join("") +
       `<div class="cp-row ${cfg().evquiz ? "" : "off"}"><div><b>Quiz dans l'évaluation</b><div class="petit doux">Les quiz de cross-training faits par l'élève proposent un degré pour le critère de connaissances. ${cfg().evquiz ? "Activé." : "Désactivé."}</div></div><span class="cp-bts"><button class="btn ${cfg().evquiz ? "danger" : "ct"} petit" data-cp="evquiz" style="padding:6px 10px">${cfg().evquiz ? "Désactiver" : "Activer"}</button></span></div>` +
+      OPTS_ON.map(([k, n, d]) => `<div class="cp-row ${optOn(k) ? "" : "off"}"><div><b>${h(n)}</b><div class="petit doux">${h(d)}. ${optOn(k) ? "Activé." : "Désactivé."}</div></div><span class="cp-bts"><button class="btn ${optOn(k) ? "danger" : "ct"} petit" data-cp="opton:${k}" style="padding:6px 10px">${optOn(k) ? "Désactiver" : "Activer"}</button></span></div>`).join("") +
       (isOff("opt:reperes") ? "" : `<div class="cp-add" style="display:block"><label class="champ" style="margin-top:0">📏 Repères chiffrés : une ligne par exercice, « nom : niveau 1 ; niveau 2 ; niveau 3 »</label><textarea data-cprepere rows="4" style="width:100%">${h(reperesTxt())}</textarea></div>`), OPTS.map(x => "opt:" + x[0]))}
     <div class="carte"><b>⏲ Durée des 5 temps de la leçon</b><p class="petit doux">En minutes ; total : ${D.reduce((a, b) => a + b, 0)} min.</p><div class="params">${TEMPS.map((t, i) => `<div><label>${t}</label><input type="number" min="0" data-cpdur="${i}" value="${D[i]}"></div>`).join("")}</div></div>`;
   v.querySelectorAll("details[data-cpdet]").forEach(d => d.addEventListener("toggle", () => { S.cpOpen[d.dataset.cpdet] = d.open; }));
@@ -613,6 +629,8 @@ document.addEventListener("click", ev => {
     if (b === "wod") { const l = S.lecon; if (!l || !l.items.length) return toast("Compose d'abord un WOD dans l'onglet « WOD »"); if (!a) return toast("Donne un nom au WOD"); xPut("wod", wodDeLecon(l, a, !!a2)); }
     else { if (!a || (b === "lex" && !a2)) return toast(b === "lex" ? "Écris le mot et ce qu'il veut dire" : "Écris le texte"); xPut(b, b === "lex" ? { id, a, b: a2 } : { id, t: a }); }
     (S.cpOpen = S.cpOpen || {})[b] = true; toast("Ajouté ✓"); return rendre(); }
+  if (k === "opton") { const c = Object.assign({}, cfg()), L = Array.isArray(c.on) ? c.on.slice() : [], o = p[1], on = !L.includes(o); c.on = on ? L.concat([o]) : L.filter(x => x !== o); stPut("cfg", c);
+    if (o === "paserobs") paserObs(on); (S.cpOpen = S.cpOpen || {}).opt = true; toast((OPTS_ON.find(x => x[0] === o) || [, o])[1] + (on ? " : activé" : " : désactivé")); return rendre(); }
   if (k === "evquiz") { const c = Object.assign({}, cfg()); c.evquiz = !c.evquiz; stPut("cfg", c); (S.cpOpen = S.cpOpen || {}).opt = true; toast(c.evquiz ? "Les quiz comptent dans la proposition" : "Les quiz ne comptent plus"); return rendre(); }
   if (k === "exoff") { if (!confirm("Supprimer cette fiche d'exercice ? Tu pourras la remettre ici.")) return; S.fiches.exercices = S.fiches.exercices.filter(x => x.id !== p[1]); S.nonPublie = true; indexerDrive(); sauver(); return rendre(); }
   if (k === "exon") { const e = EXOS.find(x => x.id === p[1]); if (e && !exParId(e.id)) { S.fiches.exercices.push(JSON.parse(JSON.stringify(e))); S.nonPublie = true; indexerDrive(); sauver(); } return rendre(); }
@@ -633,5 +651,5 @@ document.addEventListener("input", ev => { if (ev.target.dataset && ev.target.da
 function echelle(l) { const E2 = String((l && l.ech) || "21-15-9").split(/[-\s,;/]+/).map(x => x.trim().toLowerCase()).filter(Boolean).map(x => /^x\d+([.,]\d+)?$/.test(x) ? { m: +x.slice(1).replace(",", ".") } : /^\d+$/.test(x) ? { n: +x } : null).filter(Boolean); return E2.length ? E2 : [{ n: 21 }, { n: 15 }, { n: 9 }]; }
 const echTxt = l => echelle(l).map(v => v.m ? "×" + v.m : v.n).join("-");
 
-window.CTP = { xItems, xPut, xDel, styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
+window.CTP = { optOn, paserObs, paserFaites, xItems, xPut, xDel, styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
 })();
