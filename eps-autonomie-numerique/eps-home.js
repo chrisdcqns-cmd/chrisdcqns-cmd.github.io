@@ -1567,11 +1567,10 @@
     return out; }
   function noteDans(s) { var m = /note[^0-9\n]{0,25}(\d{1,2}(?:[.,]\d+)?)\s*\/\s*20/i.exec(String(s || "")); return m ? +m[1].replace(",", ".") : null; }
   /* longueur (demande du 27/11/2026 : « concises, courtes, valorisantes pour Pronote ou le livret scolaire, uniques… aux alentours de 150, 200 caractères ») :
-     paramètre commun « bul_longueur » (« 150-200 »), BUL_MAX (250) au plus ; « uniques » : formules déjà écrites pour d'autres élèves de la classe à ne pas reprendre (o.eviter). */
-  /* 📏 longueur maximale d'une appréciation (demande du 01/12/2026 : « moins de 250 caractères, espaces compris, pour éviter toute troncature
-     à l'impression des bulletins ») : une seule valeur pour le compteur, la consigne et Suivi et compétences (EPSD.bulMax). */
-  var BUL_MAX = 250;
-  function bulLong() { var m = /(\d+)\D+(\d+)/.exec(String(pCommun({ id: "bul_longueur", sec: "Appréciations de bulletin", label: "Longueur visée en caractères (ex. 150-200 ; " + BUL_MAX + " au plus)", type: "text", def: "150-200" }) || "")); var a = m ? +m[1] : 150, b = m ? +m[2] : 200; b = Math.min(BUL_MAX, Math.max(60, b)); a = Math.min(b, Math.max(40, a)); return [a, b]; }
+     paramètre commun « bul_long » (« 120-160 » depuis le 01/12/2026 ; ancien identifiant « bul_longueur » à 150-200 abandonné pour que la nouvelle valeur s'applique), BUL_MAX (255) au plus ; « uniques » : formules déjà écrites pour d'autres élèves de la classe à ne pas reprendre (o.eviter). */
+  /* 📏 longueur maximale d'une appréciation (demande du 01/12/2026 : limite de 255 caractères, « mais en général, j'utilise 160 caractères maximum ») : une seule valeur pour le compteur, la consigne et Suivi et compétences (EPSD.bulMax). */
+  var BUL_MAX = 255;
+  function bulLong() { var m = /(\d+)\D+(\d+)/.exec(String(pCommun({ id: "bul_long", sec: "Appréciations de bulletin", label: "Longueur visée en caractères (ex. 120-160 ; " + BUL_MAX + " au plus)", type: "text", def: "120-160" }) || "")); var a = m ? +m[1] : 120, b = m ? +m[2] : 160; b = Math.min(BUL_MAX, Math.max(60, b)); a = Math.min(b, Math.max(40, a)); return [a, b]; }
   /* mots trop employés dans les appréciations déjà écrites de la classe (demande du 28/11/2026 : « constance » revenait toutes les 3 ou 4 appréciations) */
   var MOTS_VIDES = " alors aussi autres avait avec avoir cette cours dans depuis encore entre leurs leçon leçons pendant pour pourra quand sans selon séquence toujours toute toutes tout trimestre très faire fait bien plus elle elles nous vous sont être était ainsi dont celle celui chez comme donc lors même moins notre votre peut prénom ";
   function motsUses(T) { var C = {}; (T || []).forEach(function (t) { var vu = {}; norm(String(t).replace(/\[pr[ée]nom\]/gi, " ")).split(" ").forEach(function (w) { if (w.length < 5 || MOTS_VIDES.indexOf(" " + w + " ") >= 0 || vu[w]) return; vu[w] = 1; C[w] = (C[w] || 0) + 1; }); });
@@ -3098,7 +3097,7 @@
        l'enseignant touche celle qu'il garde (elle remplace la case, en jaune, à relire et cocher ✓) ; « ↻ 3 autres » relance. */
     var VSTY = [["Équilibrée et institutionnelle", "formulation standard idéale pour un bulletin officiel."],
       ["Méthode et compétences", "met l'accent sur les compétences utiles au lycée et dans le supérieur (autonomie, rigueur, gestion de l'effort, prise de parole, coopération)."],
-      ["Courte et percutante", "deux phrases brèves, 140 caractères au plus (plus court que la longueur indiquée)."]];
+      ["Courte et percutante", "deux phrases brèves, 110 caractères au plus (plus court que la longueur indiquée)."]];
     function vari(n, i, b) { var c = sel.value, R = B[rk(c)] = B[rk(c)] || {}, bx = list.querySelector('[data-vr="' + i + '"]'); if (!bx || bx._go) return;
       var E0 = evalsOf(n, c); if (!notesOf(n, c, PER[0], PER[1]).length && E0.length && E0.every(function (x) { return x.st === "DISP"; })) { R[n] = { t: gnGet(n).g === "f" ? "Dispensée" : "Dispensé", ai: 1, ok: false }; save(); upd(c, n); return; }
       var mots = motsDe(R, n, true); R[n] = R[n] || {}; if (mots !== String(R[n].mots || "")) { R[n].mots = mots; save(); }
@@ -3148,7 +3147,7 @@
       var nv = bulNiveau(moy), dat = "Classe de " + P0.length + " élèves, " + V.length + " évalués. Moyenne : " + String(Math.round(moy * 4) / 4).replace(".", ",") + "/20 (" + (nv ? nv.t : "") + "). Répartition : " + rep.map(function (x) { return x.n + " « " + x.t.replace(/[.!]$/, "") + " »"; }).join(", ") + "." +
         (nLe ? " Leçons avec appel : " + nLe + ", absences cumulées : " + nAb + "." : "") + (Object.keys(rq).length ? " Repères du professeur : " + Object.keys(rq).map(function (i) { return i.replace(/^[^A-Za-zÀ-ÿ]+/, "") + " (" + rq[i] + ")"; }).join(", ") + "." : "");
       b.disabled = true; msg.textContent = "Claude rédige l'appréciation de la classe…";
-      reformuler(dat, { mode: "classe", act: "EPS", ctx: "Appréciation générale de la classe en EPS pour le bulletin : 2 ou 3 phrases simples et naturelles, 250 caractères au plus, dynamique d'ensemble, ambiance de travail, points forts, puis une piste pour la suite ; sans chiffres, sans nom d'élève ni d'activité. Exemple : « Un bon trimestre pour cette classe dynamique et volontaire. L'investissement est réel pour la majorité ; un travail plus régulier permettra à chacun de progresser. »" })
+      reformuler(dat, { mode: "classe", act: "EPS", ctx: "Appréciation générale de la classe en EPS pour le bulletin : 2 ou 3 phrases simples et naturelles, 255 caractères au plus, dynamique d'ensemble, ambiance de travail, points forts, puis une piste pour la suite ; sans chiffres, sans nom d'élève ni d'activité. Exemple : « Un bon trimestre pour cette classe dynamique et volontaire. L'investissement est réel pour la majorité ; un travail plus régulier permettra à chacun de progresser. »" })
         .then(function (t) { R._classe = { t: String(t || "").trim() }; save(); clsDraw(); msg.textContent = "✓ Appréciation de la classe proposée : relis-la."; }, function (e) { msg.textContent = "⚠ " + e.message; }).then(function () { b.disabled = false; }); };
     o._open = function (w2, op2) { o.style.display = "flex"; var chg = false;
       if (op2 && (op2.pers || op2.per)) { save(); if (op2.pers) { PL = plOf(op2); } var v2 = op2.per ? bulPk(op2.per.a, op2.per.b) : psel.value; if (!PL.some(function (p) { return p.v === v2; })) v2 = PL[0].v;

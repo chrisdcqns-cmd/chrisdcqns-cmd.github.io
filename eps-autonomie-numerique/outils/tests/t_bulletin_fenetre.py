@@ -93,7 +93,7 @@ async def main():
         cp = await p.evaluate("navigator.clipboard.readText()"); bt = await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('#epsbu-w [data-eps-genre]'),function(b){return /^Hugo/.test(b.getAttribute('data-eps-genre'))})[0];return b.closest('div[style]').parentNode.querySelector('[data-eps-copy]').textContent})()")
         ok("📋 Copier à côté de chaque appréciation : texte de l'élève copié", cp == tx and "Copié" in bt and await p.evaluate("document.querySelectorAll('#epsbu-w .epsd-cpw [data-eps-copy]').length") == await p.evaluate("document.querySelectorAll('#epsbu-w textarea[data-t]').length"), (cp, bt))
         cn = await p.evaluate("[].map.call(document.querySelectorAll('#epsbu-w .epsd-cnt'),function(d){return d.textContent}).filter(Boolean)")
-        ok("compteur de caractères (/ 250)", any("/ 250" in x for x in cn), cn)
+        ok("compteur de caractères (/ 255)", any("/ 255" in x for x in cn), cn)
         # niveau d'après la note : un élève à 19,75 et un à 13 en Escalade (degrés posés, relevé du référentiel)
         await p.goto(B + "escalade/"); await p.wait_for_timeout(4200)
         NM = await p.evaluate("""(function(){var x=(window.EPSE_INST||[]).filter(function(i){return i.A.app==='esc'})[0],A=x.A,c=A.classes().filter(function(c){return /D.MO/.test(c.nom)})[0],G=A.grid(),R=[];
@@ -109,7 +109,7 @@ async def main():
         CA2 = await p.evaluate("(function(){var s=document.querySelector('script[src*=\"eps-home\"]');return null})()") or []
         CA2 = __import__("re").findall(r'"([^"]+)"', __import__("re").search(r"var BUL_CA = \{([\s\S]*?)\};", open(ROOT + "/eps-autonomie-numerique/eps-home.js", encoding="utf-8").read()).group(1))   # thèmes de tous les CA (l'élève de la classe fictive a plusieurs activités)
         ok("thème d'un champ d'apprentissage de l'élève et conseil final demandés", CAP and all(any(t in q["ctx"] for t in CA2) and "conseil concret" in q["ctx"] for q in CAP[-2:]), [q["ctx"][q["ctx"].find("Thèmes"):q["ctx"].find("Thèmes")+160] + " || " + q["t"][:200] for q in CAP[-2:]])
-        ok("appréciation courte (entre 150 et 200 caractères) et unique (formules déjà écrites à éviter)", all("entre 150 et 200 caractères" in q["ctx"] for q in CAP[-2:]) and "Ne reprends pas" in CAP[-1]["ctx"], [q["ctx"][-300:] for q in CAP[-2:]])
+        ok("appréciation courte (entre 120 et 160 caractères) et unique (formules déjà écrites à éviter)", all("entre 120 et 160 caractères" in q["ctx"] for q in CAP[-2:]) and "Ne reprends pas" in CAP[-1]["ctx"], [q["ctx"][-300:] for q in CAP[-2:]])
         # dispensé sans autre note : « Dispensé(e) » sans Claude ; appréciation de la classe ; mots trop employés
         await p.evaluate("""(function(){EPSD.listSave('TEST DISP',['Zoé LAMBERT','Paul MOREL'],[]);var K='eps.eval.esc.v1',V=JSON.parse(localStorage.getItem(K)||'{"items":{},"pend":{}}');V.items['tdisp1']={id:'tdisp1',p:'Zoé',n:'LAMBERT',c:'TEST DISP',st:'DISP',ev:{},u:Date.now()};localStorage.setItem(K,JSON.stringify(V))})()"""); await p.wait_for_timeout(800)
         n0 = len(CAP)
