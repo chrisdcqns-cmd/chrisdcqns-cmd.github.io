@@ -68,6 +68,11 @@ async def main():
         await p.click("#rgOk"); await p.wait_for_timeout(500)
         r2=await p.evaluate("C.ncfg.rg.el[2]"); ok(len(r2["r"])==2 and r2["r"][0]["si"][0][0]=="n2","règle « n2 ≥ 3 » reprise, condition inconnue écartée")
         ok(not await p.locator("text=Grille modifiée depuis tes règles").count(),"règles réenregistrées : plus d'avertissement")
+        # modèle « attendues + toutes les balises difficiles » (01/12/2026)
+        await p.click("[data-rgopen]"); await p.wait_for_timeout(300); await p.click('[data-rmod="1"]'); await p.wait_for_timeout(300)
+        await p.click("#rgOk"); await p.wait_for_timeout(500)
+        mm=await p.evaluate("()=>noteList('').map(x=>{const v=noteData(x),V=rgVals(v,ncfg());return [x.me.prenom,V.ecatt,V.nhm,V.nhd,noteProp(x,null,'4-4').d[1]+1]})"); print(mm)
+        ok(all((r[4]==4)==(r[1]>=0 and r[2]==0) for r in mm) and all(r[3]>0 for r in mm),"modèle : degré 4 ⇔ attendues atteintes et aucune balise difficile oubliée")
         # retour au protocole
         await p.click("[data-rgopen]"); await p.wait_for_timeout(300); await p.click('[name="rgOn"][value="0"]'); await p.click("#rgOk"); await p.wait_for_timeout(500)
         d2=await p.evaluate(DEG); ok(not await p.evaluate("rgOn()"),"retour aux règles du protocole")
