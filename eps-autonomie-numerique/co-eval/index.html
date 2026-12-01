@@ -777,16 +777,23 @@ function locate(info, s) {
 }
 
 // ======================= ÉCRANS ÉLÈVE =======================
+let PTAB = "suivi"; /* dernier onglet de l'espace enseignant (⌂ Accueil y ramène) */
 function go(v, ...a) {
   if (VIEW && !(v === "full" || (v === "prof" && (a[0] || "res") === "res"))) archOff();
   CTXC = ["prep", "run", "follow", "bilan", "end"].includes(v) && a[0] != null ? carteOf(RUNS[a[0]]) : null;
   wakeLock(!TPW && ["prep", "run", "follow"].includes(v));
   if (SW && v !== "full") { ME = SW.ME; RUNS = SW.RUNS; SW = null; }
   stopTick(); if (v !== "prof") { clearInterval(profTick); profTick = null; }
-  if (CUR.v !== v || v === "prof") window.scrollTo(0, 0); CUR = { v, a };
+  if (CUR.v !== v || v === "prof") window.scrollTo(0, 0); CUR = { v, a }; if (v === "prof" && typeof a[0] === "string") PTAB = a[0];
   ({ home: vHome, ident: vIdent, binome: vBinome, prep: vPrep, run: vRun, follow: vFollow, end: vEnd, bilan: vBilan, full: vFull, prof: vProf, pwd: vPwd })[v](...a);
 }
-window.epsAppHome = () => go("home");
+/* ⌂ Accueil (01/12/2026, demande de l'enseignant) : depuis l'espace enseignant (onglets, correction, évaluation en grand, mot de passe),
+   retour à l'onglet où il était, fenêtres refermées — jamais l'écran d'un élève ; côté élève : son accueil. */
+window.epsAppHome = () => { const teach = ["prof", "full", "pwd"].includes(CUR.v) || (TPW && document.querySelector(".modal"));
+  if (!teach) return go("home");
+  document.querySelectorAll(".modal").forEach(m => m.remove());
+  if (!TPW) return openProf(PTAB);
+  go("prof", CUR.v === "prof" && CUR.a[0] ? CUR.a[0] : PTAB); };
 const studentName = m => `${m.prenom} ${m.nom}`;
 
 // le gros bouton « étape suivante » de l'accueil : ce que l'élève doit faire maintenant
