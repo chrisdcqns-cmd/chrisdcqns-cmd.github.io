@@ -38,8 +38,8 @@ async def main():
             await p.evaluate(INST[app] + ".go('eval')"); await p.wait_for_timeout(500); await p.evaluate(INST[app] + ".evGo('fin')"); await p.wait_for_timeout(1500)
             if app == "danse": await p.evaluate("(function(){var x=[].filter.call(document.querySelectorAll('*'),function(e){return e.children.length===0&&/D.MO \\(fictive\\)/.test(e.textContent)&&e.offsetParent})[0];if(x)x.click()})()"); await p.wait_for_timeout(1200)
             # 01/12/2026 : le bouton « 📝 Appréciations de bulletin ↗ » de l'activité mène à Suivi et compétences → 📝 Appréciations ; la fenêtre commune s'ouvre de là (✨ Rédiger avec Claude)
-            hasb = await p.evaluate("(function(){return [].some.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations de bulletin ↗/.test(b.innerText)})})()")
-            if app != "danse": ok(app + " : bouton « 📝 Appréciations de bulletin ↗ » présent", hasb)   # Danse : l'évaluation de la classe fictive n'est pas affichée dans ce parcours
+            hasb = await p.evaluate("(function(){return [].some.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations? de bulletin/.test(b.innerText)})})()")
+            ok(app + " : plus de bouton « Appréciations de bulletin » dans l'activité (01/12/2026 : seulement dans 🎓 Conseil de classe)", not hasb)   # Danse : l'évaluation de la classe fictive n'est pas affichée dans ce parcours
             clicked = await p.evaluate("(function(){EPSD.bulletin('DÉMO (fictive)');return true})()")
             await p.wait_for_timeout(1200); w = await p.evaluate(WIN)
             ok(app + " : fenêtre plein écran rangée sous le bandeau, pas de pop-up", clicked and w and w["shown"] and w["full"] and w["dock"] and w["top"] > 20 and not w["pop"], (clicked, w))

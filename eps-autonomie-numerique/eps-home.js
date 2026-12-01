@@ -1939,6 +1939,11 @@
     return null; }
   function appRoot() { var p = location.pathname, pre = p.indexOf(BASE) === 0 ? BASE : "/", seg = p.slice(pre.length).split("/").filter(Boolean)[0]; return seg && !/\./.test(seg) ? pre + seg + "/" : BASE; }
   function appHome() {
+    /* mode enseignant (30/11 et 01/12/2026, demande de l'enseignant) : un appui ramène TOUJOURS à 📅 Séquence de l'espace enseignant, dans
+       toutes les applis (fenêtres communes de leçon refermées), jamais à l'onglet Classe ni à l'accueil du site ; mode élève : « Choisis ta classe » */
+    try { if (window.EPST && EPST.cur && typeof EPST.cur.go === "function" && document.documentElement.classList.contains("epst-on")) {
+      document.querySelectorAll(".lc-ov").forEach(function (o) { if (o.style.display !== "none") o.style.display = "none"; }); try { if (window.EPSLC && EPSLC.close) EPSLC.close(); } catch (e) {}
+      EPST.cur.go("seq"); try { window.scrollTo(0, 0); } catch (e) {} return; } } catch (e) {}
     if (typeof window.epsAppHome === "function") { try { window.epsAppHome(); return; } catch (e) {} }
     location.href = appRoot();
   }

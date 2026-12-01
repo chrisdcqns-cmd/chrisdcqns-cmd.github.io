@@ -84,7 +84,7 @@ async def main():
         # bouton de l'activité → Suivi et compétences
         await q.goto(B + "escalade/"); await q.wait_for_timeout(3500)
         await q.evaluate("EPSD.bulGo('" + CL + "')"); await q.wait_for_timeout(2500)
-        ok("📝 Appréciations de bulletin ↗ d'une activité → Suivi et compétences", "/referentiel/" in q.url and "ap=" in q.url, q.url)
+        ok("EPSD.bulGo (console) → Suivi et compétences", "/referentiel/" in q.url and "ap=" in q.url, q.url)
         # ---- Danse : élève vide ↔ élève évalué
         await q.goto(B + "danse/"); await q.wait_for_timeout(3500)
         res = await q.evaluate("""()=>{var c={id:'cT',nom:'TEST SYNC',groupes:[],eleves:[{id:'eV',nom:'A',prenom:'Vide',groupeId:'',ev:{},comm:'',statut:''},{id:'eP',nom:'B',prenom:'Plein',groupeId:'',ev:{afl1:{d:3,pos:.5}},comm:'',statut:''}]};S.classes.push(c);
