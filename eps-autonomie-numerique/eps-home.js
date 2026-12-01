@@ -439,6 +439,10 @@
     ".epsd-cpw{display:flex;gap:8px;align-items:stretch}.epsd-cpw textarea{flex:1;min-width:0;margin:0!important}.epsd-cp{flex:none;width:auto;min-width:96px;margin:0;padding:0 12px;border-radius:10px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;color:#14171C;cursor:pointer}.epsd-cp.ok{border-color:#1E7B45;color:#1E7B45}" +
     ".epsd-gn{height:34px;padding:0 10px;border-radius:999px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;color:#14171C;cursor:pointer;flex:none;width:auto;margin:0}" +
     ".epsd-one{height:34px;padding:0 10px;border-radius:10px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;cursor:pointer;flex:none;width:auto;margin:0}.epsd-cnt{font-size:12px;color:#6A6F78;text-align:right;margin-top:2px}.epsd-cnt.over{color:#B42318;font-weight:700}" +
+    ".epsd-mots{font-size:12.5px;color:#5B4A12;background:#FFF8D6;border-left:3px solid #E0B400;padding:3px 8px;margin-top:4px;border-radius:3px}.epsd-mots button{border:0;background:none;cursor:pointer;font-size:12px;padding:0 4px;width:auto;margin:0;height:auto}" +
+    ".epsd-vr{margin-top:8px;border:1.5px solid #C9C2B3;border-radius:6px;overflow:hidden;background:#FAF8F3}.epsd-vh{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#EFEBE2}.epsd-vh .m{flex:1;font-size:12.5px}.epsd-vh button{width:auto;height:28px;margin:0;padding:0 10px;border:1px solid #C9C2B3;border-radius:4px;background:#fff;cursor:pointer}" +
+    ".epsd-v{display:block;width:100%;margin:0;text-align:left;padding:8px 12px;border:0;border-top:1px solid #DDD6C8;border-radius:0;background:#fff;font:14px/1.4 system-ui,sans-serif;cursor:pointer;height:auto}.epsd-v:hover{background:#EEF6EF}.epsd-v b{display:block;font-size:12px;color:#5A6270;margin-bottom:2px}.epsd-v span{display:block}.epsd-v small{display:block;text-align:right;color:#1F7A3A;font-weight:700;margin-top:2px}.epsd-v small.over{color:#B42318}.epsd-v.w{cursor:default;color:#6A6F78}.epsd-v.w:hover{background:#fff}" +
+    ".epsd-vre{display:block;width:100%;margin:0;height:36px;border:0;border-top:1px solid #DDD6C8;border-radius:0;background:#EFEBE2;font:700 13px system-ui,sans-serif;cursor:pointer}" +
     ".epsd-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.epsd-act button{height:50px;padding:0 20px;border-radius:14px;border:2px solid #1B1E24;background:#fff;font:800 17px system-ui,sans-serif;color:#1B1E24}" +
     ".epsd-act .p{background:#C0392B;border-color:#C0392B;color:#fff}.epsd-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}" +
     ".epsd-steps{display:flex;gap:8px;margin:4px 0 8px;font-weight:800;font-size:14px;color:#6A6F78}.epsd-steps .on{color:#C0392B}" +
@@ -2994,8 +2998,8 @@
   STORES.push({ pre: "bu|", key: KBU, onChange: function () { try { var w = document.getElementById("epsbu-w"); if (w && w._sync) w._sync(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("eps-bul")); } catch (e) {} } });
   function bulPk(a, b) { return String(a || "") + "_" + String(b || ""); }
   function bulIdOf(c, pk, n) { return cmp(c) + "|" + pk + "|" + (n === "_classe" ? "_classe" : nkey(n)); }
-  function bulAll(c, pk) { var V = stLd(KBU), o = {}, pre = cmp(c) + "|" + pk + "|"; Object.keys(V.items).forEach(function (id) { var x = V.items[id]; if (!x || x.del || id.indexOf(pre) !== 0 || !x.el) return; o[x.el] = { t: x.t || "", ok: !!x.ok, ai: x.ai ? 1 : 0, u: x.u || 0 }; }); return o; }
-  function bulPut(c, pk, pn, n, r) { var ab = String(pk).split("_"), it = { id: bulIdOf(c, pk, n), k: "bu", cls: c, pk: pk, pn: pn || "", a: ab[0] || "", b: ab[1] || "", el: n, t: String((r && r.t) || ""), ok: !!(r && r.ok), ai: r && r.ai ? 1 : 0 };
+  function bulAll(c, pk) { var V = stLd(KBU), o = {}, pre = cmp(c) + "|" + pk + "|"; Object.keys(V.items).forEach(function (id) { var x = V.items[id]; if (!x || x.del || id.indexOf(pre) !== 0 || !x.el) return; o[x.el] = { t: x.t || "", ok: !!x.ok, ai: x.ai ? 1 : 0, mots: x.m || "", u: x.u || 0 }; }); return o; }
+  function bulPut(c, pk, pn, n, r) { var ab = String(pk).split("_"), it = { id: bulIdOf(c, pk, n), k: "bu", cls: c, pk: pk, pn: pn || "", a: ab[0] || "", b: ab[1] || "", el: n, t: String((r && r.t) || ""), ok: !!(r && r.ok), ai: r && r.ai ? 1 : 0, m: String((r && r.mots) || "") };
     stPutRaw(KBU, it); clearTimeout(timer); timer = setTimeout(sync, 2500); clearTimeout(bulEvT); bulEvT = setTimeout(function () { try { window.dispatchEvent(new CustomEvent("eps-bul")); } catch (e) {} }, 400); return it.u; }
   var bulEvT = 0;
   function bulTR(t) { var SY = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1, pd = function (y, m, d) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); };
@@ -3055,18 +3059,19 @@
     function save() { B._cls = sel.value; var ok = true; try { localStorage.setItem(KB, JSON.stringify({ _cls: B._cls })); } catch (e) { ok = false; }
       Object.keys(RKI).forEach(function (k) { var I = RKI[k], R = B[k]; if (!R) return; var S = bulAll(I.c, I.v);
         Object.keys(R).forEach(function (n) { var r = R[n]; if (!r || typeof r !== "object" || (n.charAt(0) === "_" && n !== "_classe")) return; var o = S[n];
-          if (o ? (o.t === String(r.t || "") && o.ok === !!r.ok && o.ai === (r.ai ? 1 : 0)) : !r.t && !r.ok) return; try { r._u = bulPut(I.c, I.v, I.nom, n, r); } catch (e) { ok = false; } }); });
+          if (o ? (o.t === String(r.t || "") && o.ok === !!r.ok && o.ai === (r.ai ? 1 : 0) && (o.mots || "") === String(r.mots || "")) : !r.t && !r.ok && !r.mots) return; try { r._u = bulPut(I.c, I.v, I.nom, n, r); } catch (e) { ok = false; } }); });
       stat.className = ok ? "m epsd-ok" : "m"; stat.textContent = ok ? "💾 Enregistré (" + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ")" : "⚠ Enregistrement impossible sur cette tablette (mémoire pleine ?) : copie tes appréciations.";
       clearTimeout(sT); if (ok) sT = setTimeout(function () { stat.className = "m"; }, 1500); }
     function draw() {
       var c = sel.value, R = B[rk(c)] = B[rk(c)] || {}, P = people(c);
       list.innerHTML = P.map(function (n, i) { var r = R[n] || {}, has = !!notes(c, n);
-        return '<div style="border:1px solid #E6E1D6;border-radius:12px;padding:8px 12px;margin:0 0 8px"><div style="display:flex;gap:8px;align-items:center"><label style="display:flex;flex:1;gap:10px;align-items:center;justify-content:flex-start;font-weight:800;text-align:left;margin:0"><input type="checkbox" style="width:24px;height:24px;flex:none;margin:0" data-ok="' + i + '"' + (r.ok ? " checked" : "") + "> " + esc(n) + (has ? "" : ' <span class="m" style="font-weight:400">(aucune donnée)</span>') + "</label>" + gnBtn(n) + (has ? '<button type="button" class="epsd-one" data-one="' + i + '" title="Proposer l\'appréciation de cet élève">✨</button>' : "") + '</div><div class="epsd-cpw" style="margin-top:6px"><textarea class="epsd-in" data-t="' + i + '" data-eps-comment data-eps-mode="bulletin" data-eps-eleve="' + esc(n) + '" style="min-height:58px' + (r.ai && !r.ok ? ";background:#FFF8D6" : "") + '" placeholder="Appréciation…">' + esc(r.t || "") + "</textarea>" + cpBtn() + '</div><div class="epsd-cnt" data-cn="' + i + '"></div></div>'; }).join("") || '<p class="m">Aucun élève dans cette classe.</p>';
+        return '<div style="border:1px solid #E6E1D6;border-radius:12px;padding:8px 12px;margin:0 0 8px"><div style="display:flex;gap:8px;align-items:center"><label style="display:flex;flex:1;gap:10px;align-items:center;justify-content:flex-start;font-weight:800;text-align:left;margin:0"><input type="checkbox" style="width:24px;height:24px;flex:none;margin:0" data-ok="' + i + '"' + (r.ok ? " checked" : "") + "> " + esc(n) + (has ? "" : ' <span class="m" style="font-weight:400">(aucune donnée)</span>') + "</label>" + gnBtn(n) + (has ? '<button type="button" class="epsd-one" data-one="' + i + '" title="Trois propositions pour cet élève (tes mots tapés dans la case sont pris en compte)">✨ 3 propositions</button>' : "") + '</div><div class="epsd-cpw" style="margin-top:6px"><textarea class="epsd-in" data-t="' + i + '" data-eps-comment data-eps-mode="bulletin" data-eps-eleve="' + esc(n) + '" style="min-height:58px' + (r.ai && !r.ok ? ";background:#FFF8D6" : "") + '" placeholder="Appréciation…">' + esc(r.t || "") + "</textarea>" + cpBtn() + '</div><div class="epsd-cnt" data-cn="' + i + '"></div>' + (r.mots ? '<div class="epsd-mots">✍ Tes mots : « ' + esc(r.mots) + ' » <button type="button" data-mx="' + i + '" title="Ne plus tenir compte de ces mots">✕</button></div>' : "") + '<div data-vr="' + i + '"></div></div>'; }).join("") || '<p class="m">Aucun élève dans cette classe.</p>';
       P.forEach(function (n, i) { cnt(i); });
       /* ✍ écrire soi-même : 🎤 Dicter et ✨ Reformuler sous chaque appréciation (comme Relais Vitesse), en plus de « ✨ » qui la génère */
       try { commentBars(); } catch (e) {}
       list.querySelectorAll("[data-t]").forEach(function (ta) { ta.oninput = function () { var n = P[+ta.dataset.t]; R[n] = R[n] || {}; R[n].t = ta.value; R[n].ai = 0; ta.style.background = ""; cnt(ta.dataset.t); save(); }; });
-      list.querySelectorAll("[data-one]").forEach(function (b) { b.onclick = function () { gen([P[+b.dataset.one]], b); }; });
+      list.querySelectorAll("[data-one]").forEach(function (b) { b.onclick = function () { vari(P[+b.dataset.one], +b.dataset.one, b); }; });
+      list.querySelectorAll("[data-mx]").forEach(function (b) { b.onclick = function () { var n = P[+b.dataset.mx]; if (R[n]) { R[n].mots = ""; save(); draw(); } }; });
       list.querySelectorAll("[data-ok]").forEach(function (cb) { cb.onchange = function () { var n = P[+cb.dataset.ok]; R[n] = R[n] || {}; R[n].ok = cb.checked; if (cb.checked) R[n].ai = 0; save(); draw(); }; });
     }
     sel.onchange = function () { save(); draw(); clsDraw(); };
@@ -3076,26 +3081,56 @@
     function upd(c, n) { if (sel.value !== c) return; var i = people(c).indexOf(n), ta = list.querySelector('[data-t="' + i + '"]'), cb = list.querySelector('[data-ok="' + i + '"]'), r = (B[rk(c)] || {})[n];
       if (!ta || !r) return; if (document.activeElement !== ta) ta.value = r.t || ""; ta.style.background = r.ai && !r.ok ? "#FFF8D6" : ""; if (cb) cb.checked = !!r.ok; cnt(i); }
     var GO = false;
+    /* ✍ mots de l'enseignant (demande du 01/12/2026 : « prendre en compte les quelques mots que je pourrais saisir ») : ce qu'il a tapé ou dicté dans la
+       case (texte qui n'est pas une proposition de Claude) ; pour « ✨ Proposer les appréciations », seulement un texte court (moins de 90 caractères),
+       un texte plus long étant une appréciation écrite par lui, jamais remplacée. Gardés avec l'appréciation (champ m) pour les propositions suivantes. */
+    function motsDe(R, n, tout) { var r = R[n]; if (!r) return ""; var t = String(r.t || "").replace(/\s+/g, " ").trim();
+      if (t && !r.ai && !r.ok && (tout || t.length < 90)) return t.slice(0, 400); return String(r.mots || ""); }
+    function moyCl(c) { try { var vs = people(c).map(function (x) { var L = notesOf(x, c, PER[0], PER[1]); return L.length ? L.reduce(function (a, z) { return a + z.nt; }, 0) / L.length : null; }).filter(function (v) { return v != null; }); if (vs.length >= 3) return vs.reduce(function (a, v) { return a + v; }, 0) / vs.length; } catch (e) {} return null; }
+    function ask(c, n, R, MC, per, mots, style) { var dn = notes(c, n);
+      var CAS = notesOf(n, c, PER[0], PER[1]).map(function (x) { return x.ca || x.nom; }).concat(evalsOf(n, c).map(function (x) { return x.app; }));
+      var tete = (mots ? "MOTS DU PROFESSEUR, à prendre en compte en priorité (idées à intégrer fidèlement, avec tact et ses propres termes quand c'est possible, sans changer le début imposé) : « " + mots + " »\n" : "") + (style ? "STYLE DEMANDÉ : " + style + "\n" : "");
+      return reformuler(tete + "Période : " + per + "\n" + dn, { mode: "bulletin", eleve: n, note: REF[n], moyClasse: MC, periode: per, ca: CAS, eviter: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t; }).map(function (x) { return { t: R[x].t, n: x }; }).slice(-3), textesClasse: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t && R[x].t.length > 20; }).map(function (x) { return R[x].t; }), ctx: "Classe de lycée. Données du professeur pour un élève, activité par activité." }); }
+    /* ✨ 3 propositions pour un élève (demande du 01/12/2026, structure reprise de Gemini) : trois styles demandés en même temps,
+       l'enseignant touche celle qu'il garde (elle remplace la case, en jaune, à relire et cocher ✓) ; « ↻ 3 autres » relance. */
+    var VSTY = [["Équilibrée et institutionnelle", "formulation standard idéale pour un bulletin officiel."],
+      ["Méthode et compétences", "met l'accent sur les compétences utiles au lycée et dans le supérieur (autonomie, rigueur, gestion de l'effort, prise de parole, coopération)."],
+      ["Courte et percutante", "deux phrases brèves, 140 caractères au plus (plus court que la longueur indiquée)."]];
+    function vari(n, i, b) { var c = sel.value, R = B[rk(c)] = B[rk(c)] || {}, bx = list.querySelector('[data-vr="' + i + '"]'); if (!bx || bx._go) return;
+      var E0 = evalsOf(n, c); if (!notesOf(n, c, PER[0], PER[1]).length && E0.length && E0.every(function (x) { return x.st === "DISP"; })) { R[n] = { t: gnGet(n).g === "f" ? "Dispensée" : "Dispensé", ai: 1, ok: false }; save(); upd(c, n); return; }
+      var mots = motsDe(R, n, true); R[n] = R[n] || {}; if (mots !== String(R[n].mots || "")) { R[n].mots = mots; save(); }
+      var per = psel.options[psel.selectedIndex].text, MC = moyCl(c), V = VSTY.map(function () { return null; }); bx._go = true; if (b) b.disabled = true;
+      try { if (window.EPSREF && EPSREF.snap) EPSREF.snap(); } catch (e) {}
+      function paint() { bx.innerHTML = '<div class="epsd-vr"><div class="epsd-vh"><b>3 propositions' + (mots ? " (avec tes mots)" : "") + '</b><span class="m">touche celle à garder</span><button type="button" data-vx>✕</button></div>' +
+        VSTY.map(function (s, k) { var v = V[k]; return v && v.t ? '<button type="button" class="epsd-v" data-pick="' + k + '"><b>' + (k + 1) + " · " + esc(s[0]) + "</b><span>" + esc(v.t) + "</span><small" + (v.t.length > 255 ? ' class="over"' : "") + ">" + v.t.length + " caractères · ✓ Garder</small></button>"
+          : '<div class="epsd-v w"><b>' + (k + 1) + " · " + esc(s[0]) + "</b><span>" + (v && v.e ? "⚠ " + esc(v.e) : "Claude rédige…") + "</span></div>"; }).join("") +
+        (bx._go ? "" : '<button type="button" class="epsd-vre" data-vre>↻ 3 autres propositions</button>') + "</div>";
+        bx.querySelector("[data-vx]").onclick = function () { bx.innerHTML = ""; };
+        var re = bx.querySelector("[data-vre]"); if (re) re.onclick = function () { vari(n, i, list.querySelector('[data-one="' + i + '"]')); };
+        bx.querySelectorAll("[data-pick]").forEach(function (q) { q.onclick = function () { var r0 = R[n] || {}; R[n] = { t: V[+q.dataset.pick].t, ai: 1, ok: false, mots: r0.mots || "" }; save(); bx.innerHTML = ""; draw(); }; }); }
+      paint();
+      Promise.all(VSTY.map(function (s, k) { return ask(c, n, R, MC, per, mots, s[0] + " : " + s[1]).then(function (t) { V[k] = { t: String(t || "").trim() }; }, function (e) { V[k] = { e: e && e.message || String(e) }; }).then(function () { if (bx.isConnected) paint(); }); }))
+        .then(function () { bx._go = false; if (b) b.disabled = false; if (bx.isConnected) paint(); }); }
     function gen(P, b) {
       var c = sel.value, R = B[rk(c)], per = psel.options[psel.selectedIndex].text, bb = o.querySelector("#bu-go");
       if (!P.length) { msg.textContent = "Rien à proposer : appréciations déjà écrites ou validées, ou aucune donnée."; return; }
       if (GO) { msg.textContent = "Claude rédige déjà : attends la fin."; return; }
       GO = true; bb.disabled = true; if (b) b.disabled = true; try { if (window.EPSREF && EPSREF.snap) EPSREF.snap(); } catch (e) {}
       msg.textContent = "Claude rédige 0 / " + P.length + "… (" + Math.min(iaPar(), P.length) + " à la fois)";
-      var MC = null; try { var vs = people(c).map(function (x) { var L = notesOf(x, c, PER[0], PER[1]); return L.length ? L.reduce(function (a, z) { return a + z.nt; }, 0) / L.length : null; }).filter(function (v) { return v != null; }); if (vs.length >= 3) MC = vs.reduce(function (a, v) { return a + v; }, 0) / vs.length; } catch (e) {}
-      pool(P, function (n) { var dn = notes(c, n);
+      var MC = moyCl(c);
+      pool(P, function (n) {
         /* dispensé à l'évaluation finale sans autre note : « Dispensé(e) », sans Claude (demande du 28/11/2026) */
         var E0 = evalsOf(n, c); if (!notesOf(n, c, PER[0], PER[1]).length && E0.length && E0.every(function (x) { return x.st === "DISP"; })) { R[n] = { t: gnGet(n).g === "f" ? "Dispensée" : "Dispensé", ai: 1, ok: false }; save(); upd(c, n); return null; }
-        var CAS = notesOf(n, c, PER[0], PER[1]).map(function (x) { return x.ca || x.nom; }).concat(evalsOf(n, c).map(function (x) { return x.app; }));
-        return reformuler("Période : " + per + "\n" + dn, { mode: "bulletin", eleve: n, note: REF[n], moyClasse: MC, periode: per, ca: CAS, eviter: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t; }).map(function (x) { return { t: R[x].t, n: x }; }).slice(-3), textesClasse: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t && R[x].t.length > 20; }).map(function (x) { return R[x].t; }), ctx: "Classe de lycée. Données du professeur pour un élève, activité par activité." })
-          .then(function (t) { R[n] = { t: String(t || "").trim(), ai: 1, ok: false }; save(); upd(c, n); }); },
+        var mots = motsDe(R, n, false);
+        return ask(c, n, R, MC, per, mots, "")
+          .then(function (t) { R[n] = { t: String(t || "").trim(), ai: 1, ok: false, mots: mots }; save(); upd(c, n); }); },
         function (f, N) { msg.textContent = "Claude rédige " + f + " / " + N + "…"; })
         .then(function (errs) { GO = false; bb.disabled = false; save(); draw();
           msg.textContent = (P.length - errs.length ? "✓ " + (P.length - errs.length) + " proposition(s) en jaune : relis, corrige et coche ✓." : "") + (errs.length ? " ⚠ " + errs.length + " non rédigée(s) (" + errs[0] + ") : touche ✨ sur leur ligne pour réessayer." : ""); });
     }
     o.querySelector("#bu-go").onclick = function () {
       var c = sel.value, R = B[rk(c)] = B[rk(c)] || {};
-      gen(people(c).filter(function (n) { return notes(c, n) && !(R[n] && (R[n].ok || (R[n].t && !R[n].ai))); }));
+      gen(people(c).filter(function (n) { var r = R[n]; return notes(c, n) && !(r && (r.ok || (r.t && !r.ai && String(r.t).trim().length >= 90))); }));
     };
     o.querySelector("#bu-cp").onclick = function () { var c = sel.value, R = B[rk(c)] || {}, txt = people(c).filter(function (n) { return R[n] && R[n].ok && R[n].t; }).map(function (n) { return n + " : " + R[n].t; }).join("\n");
       if (!txt) { msg.textContent = "Coche ✓ les appréciations relues pour les copier."; return; }
