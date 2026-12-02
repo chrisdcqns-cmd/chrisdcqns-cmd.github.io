@@ -138,6 +138,7 @@ return epsPin; })();
 (function () {
   if (!/[?&]vue=eleve\b/.test(location.search)) return;
   window.EPS_VUE_ELEVE = true;
+  if (/[?&]libre=1\b/.test(location.search)) window.EPS_VUE_LIBRE = true; /* 🔓 mode libre : la tablette hors leçon (aucune leçon simulée) */
   var T = { "eps.teach.until": 1, "tpw": 1, "acro.tpw": 1 };
   try {
     var g = Storage.prototype.getItem, st = Storage.prototype.setItem;

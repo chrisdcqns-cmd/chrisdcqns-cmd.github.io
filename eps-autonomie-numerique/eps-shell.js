@@ -71,7 +71,8 @@
       "html.epst-vue-on .epst-vue{display:flex}",
       "/* 👁 vue élève : plus de bandeau de texte (demande de l'enseignant, 29/11/2026), un simple filet qui sépare l'espace enseignant de la simulation ; on la quitte en touchant n'importe quel onglet */ .epst-vue:not(#epst-vue1) .h{height:6px;padding:0;overflow:hidden;font-size:0;background:repeating-linear-gradient(135deg,#F0A030 0 10px,#14171C 10px 20px);border:0}",
       ".epst-vue:not(#epst-vue1) .h button{display:none}", "#epst-vue1 .h{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#FFF6E0;border-bottom:1px solid #F0D58A;font:600 14px system-ui,sans-serif;color:#6b4e00}", "#epst-vue1 .h button{margin-left:auto;height:44px;flex:none;border-radius:4px;border:1.5px solid #D8C27A;background:#fff;font:700 14px system-ui,sans-serif;padding:0 12px;cursor:pointer}",
-      ".epst-vue iframe{flex:1;border:0;width:100%;background:#F5F3EE}"
+      ".epst-vue iframe{flex:1;border:0;width:100%;background:#F5F3EE}",
+      ".epst-vm{display:none;align-self:center;flex:none;margin:0 6px}html.epst-vue-on .epst-vm{display:inline-flex}.epst-vm button{height:34px;padding:0 10px;border:1px solid #3A3F47;background:#1F232A;color:#D5D8DE;font:700 13px system-ui,sans-serif;cursor:pointer;margin-left:-1px;white-space:nowrap}.epst-vm button:first-child{border-radius:6px 0 0 6px;margin-left:0}.epst-vm button:last-child{border-radius:0 6px 6px 0}.epst-vm button.on{background:#F0A030;border-color:#F0A030;color:#14171C}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -321,10 +322,20 @@
         if (n < 0) return; if (!n) { msg.textContent = "Aucun changement."; return; }
         try { window.EPSD && EPSD.syncSoon && EPSD.syncSoon(); } catch (e) {} msg.textContent = "✓ Enregistré. L'appli se recharge…"; setTimeout(function () { location.reload(); }, 1200); };
     }
+    /* 👁 Vue élève : « 📅 Avec la leçon » (classe fictive et sa leçon du jour simulée, comme avant) ou « 🔓 Mode libre » (la tablette
+       telle que les élèves l'utilisent hors leçon : aucune fiche ni leçon lancée) — 02/12/2026, demande de l'enseignant. Choix gardé (eps.vue.libre). */
+    function vueLibre() { try { return localStorage.getItem("eps.vue.libre") === "1"; } catch (e) { return false; } }
+    function vueSrc() { var u = C.vueUrl || location.pathname + "?vue=eleve"; return vueLibre() ? u + (u.indexOf("?") < 0 ? "?" : "&") + "libre=1" : u; }
+    function vueSeg() { var vb = nav.querySelector('button[data-t="vue"]'); if (!vb) return; var s = nav.querySelector(".epst-vm");
+      if (!s) { s = document.createElement("span"); s.className = "epst-vm"; s.innerHTML = '<button type="button" data-vm="0">📅 Avec la leçon</button><button type="button" data-vm="1">🔓 Mode libre</button>';
+        s.addEventListener("click", function (e) { var b = e.target.closest("[data-vm]"); if (!b) return; e.stopPropagation(); if ((b.dataset.vm === "1") === vueLibre()) return;
+          try { localStorage.setItem("eps.vue.libre", b.dataset.vm); } catch (x) {} vueSeg(); vue.querySelector("iframe").src = vueSrc(); }); }
+      if (s.previousElementSibling !== vb) vb.parentNode.insertBefore(s, vb.nextSibling);
+      Array.prototype.forEach.call(s.children, function (b) { b.classList.toggle("on", (b.dataset.vm === "1") === vueLibre()); }); }
     function openVue() {
       var f = vue.querySelector("iframe"), top = nav.getBoundingClientRect().bottom;
-      vue.style.top = Math.max(0, top) + "px";
-      if (!f.getAttribute("src")) f.src = C.vueUrl || location.pathname + "?vue=eleve"; /* C.vueUrl : vue élève d'une autre page (Course d'orientation → CO Course en simulation, 01/12/2026) */
+      vue.style.top = Math.max(0, top) + "px"; try { vueSeg(); } catch (e) {}
+      if (!f.getAttribute("src")) f.src = vueSrc(); /* C.vueUrl : vue élève d'une autre page (Course d'orientation → CO Course en simulation, 01/12/2026) */
       document.documentElement.classList.add("epst-vue-on");
     }
     function closeVue() { document.documentElement.classList.remove("epst-vue-on"); }

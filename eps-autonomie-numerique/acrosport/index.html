@@ -364,6 +364,9 @@ body.online .onlyOffline{display:none}
 .carnetD button{min-height:44px;padding:0 12px;border:1.5px solid var(--c);background:#fff;color:var(--c);font-weight:800;border-radius:0;margin-left:-1.5px}
 .carnetD button:first-child{border-radius:4px 0 0 4px;margin-left:0}.carnetD button:last-child{border-radius:0 4px 4px 0}
 .carnetD button.on{background:var(--c);color:#fff}
+.carnetF{display:flex;flex-wrap:wrap;gap:0;margin:0 0 12px}.carnetF button{min-height:44px;padding:0 14px;border:1.5px solid var(--c);background:#fff;color:var(--c);font-weight:800;border-radius:0;margin-left:-1.5px}.carnetF button:first-child{border-radius:4px 0 0 4px;margin-left:0}.carnetF button:last-child{border-radius:0 4px 4px 0}.carnetF button.on{background:var(--c);color:#fff}
+.favPick{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:8px}.favPick button{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px solid var(--c);background:#fff;color:var(--c);font-weight:800;font-size:1.05rem;border-radius:0;margin-left:-2px}.favPick button span{font-size:1.8rem}.favPick button:first-child{border-radius:6px 0 0 6px;margin-left:0}.favPick button:last-child{border-radius:0 6px 6px 0}.favPick button.on{background:var(--c);color:#fff}
+.detFav{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:6px 0 10px}.detFav>b{margin-right:10px}.detFav button{min-height:44px;padding:0 12px;border:1.5px solid var(--c);background:#fff;color:var(--c);font-weight:800;border-radius:0;margin-left:-1.5px}.detFav button.on{background:var(--c);color:#fff}.detFav button:nth-child(2){border-radius:4px 0 0 4px;margin-left:0}.detFav button:nth-child(4){border-radius:0 4px 4px 0}.detFav .dfx{margin-left:10px;border-color:#9AA0A8;color:#5A6068;border-radius:4px}
 .carnetX{flex:none;width:44px;height:44px;border-radius:4px;color:#E0A100;font-size:1.5rem;background:var(--paper)}
 @media (max-width:640px){.carnetI{flex-wrap:wrap}.carnetPh{width:90px;height:68px}.carnetD button{flex:1 1 45%;padding:0 6px;font-size:.85rem}}
 .lockBadge{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;background:#14213dcc;display:grid;place-items:center;font-size:.85rem;z-index:2}
@@ -408,6 +411,14 @@ body:has(#home.hidden) .homebar{display:none}
 #app header.cmp [data-eps-bar]>*:not(#eps-callb):not(#eps-home){display:none!important}
 #app header.cmp .gmini{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:800;font-size:1rem;cursor:pointer}
 #app header.cmp .iconbtn{width:40px;height:40px}
+html,body{overflow-anchor:none} /* 02/12/2026 : l'ancrage du défilement de Chrome ramenait la page en haut quand le bandeau se réduisait (clignotement) */
+/* 02/12/2026 : ✋ Appeler l'enseignant et ⌂ Accueil à la même taille dans le bandeau du groupe */
+#app header [data-eps-bar] #eps-callb,#app header [data-eps-bar] #eps-home{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important}
+#app header.cmp [data-eps-bar] #eps-callb,#app header.cmp [data-eps-bar] #eps-home{height:40px!important;min-height:40px!important;max-height:40px!important}
+/* 02/12/2026 : la frise des étapes tient sur la largeur (plus de glissement sur le côté) : étapes qui rétrécissent, texte et pastilles réduits */
+#app .stepBar{overflow:hidden}#app .stepBar .stp{flex:0 1 auto;min-width:0;padding:3px 8px 3px 4px;gap:5px;font-size:clamp(.68rem,1.25vw,.82rem);min-height:34px;white-space:nowrap}
+#app .stepBar .stp i{width:24px;height:24px;flex:none;font-size:.8rem}#app .stepBar .stp>span,#app .stepBar .stp b{overflow:hidden;text-overflow:ellipsis}
+#app .stepBar .stpSep{min-width:6px;flex:1 1 6px}
 #app header.cmp .tabs{margin-top:4px}
 #app header.cmp .tab{padding:8px 12px;font-size:1rem}
 .topline .logo{display:inline-flex;align-items:center;gap:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;font-size:20px;letter-spacing:0}
@@ -425,6 +436,7 @@ html:not(.eps-teach) .epse-open,html.epst-on .epse-open{display:none}
 .stepBar .stp.done{color:#2E7D4F}.stepBar .stp.done i{background:#2E7D4F;color:#fff}
 .stepBar .stp.cur{border-color:#1F4FA3;box-shadow:0 0 0 3px #1F4FA333}.stepBar .stp.cur i{background:#1F4FA3;color:#fff}
 .stepBar .stpSep{color:#6A6F78;font-weight:400}.stepBar .stpAll{margin-left:8px;font-weight:800;color:#2E7D4F}
+.lkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}.lkGrid .link{min-height:52px;font-size:1rem;justify-content:center;text-align:center}
 .linkBtn{background:none;border:0;color:#1F4FA3;text-decoration:underline;font-weight:600;padding:8px 0;min-height:40px;cursor:pointer}
 .newPw{margin:12px 0;padding:14px;border-radius:14px;background:#FFF6DA;border:2px solid #F4B63F;text-align:center;font-weight:700}
 .newPw b{display:block;font-size:2.6rem;letter-spacing:.2em;margin-top:4px}
@@ -554,7 +566,7 @@ html:not(.eps-teach) .epse-open,html.epst-on .epse-open{display:none}
       <button class="tab" data-tab="obs">Observation</button>
       <button class="tab" data-tab="path">🥋 Ceintures</button>
       <button class="tab" data-tab="bonus">Bonus</button>
-      <button class="tab" data-tab="carnet">⭐ Mon carnet</button>
+      <button class="tab" data-tab="carnet">⭐ Mes favoris</button>
     </nav>
     <div id="stepBar" class="stepBar hidden" aria-label="Étapes de la leçon"></div>
   </header>
@@ -1102,10 +1114,12 @@ function openApp(){
 }
 (function(){let on=false;const hd=()=>document.querySelector("#app header");
   const f=()=>{const h=hd();if(!h||document.getElementById("app").classList.contains("hidden"))return;const y=window.scrollY||0;
-    if(!on&&y>90){on=true;h.classList.add("cmp")}else if(on&&y<12){on=false;h.classList.remove("cmp")}};
+    /* 02/12/2026 (« en descendant lentement, le bandeau clignote : en haut, en bas, en haut… ») : réduire le bandeau raccourcissait la page d'autant,
+       la page remontait sous le seuil et le bandeau se rouvrait. La hauteur perdue est rendue en marge sous le bandeau : la page ne bouge plus. */
+    if(!on&&y>90){on=true;const a=h.offsetHeight;h.classList.add("cmp");h.style.marginBottom=Math.max(0,a-h.offsetHeight)+"px"}else if(on&&y<12){on=false;h.classList.remove("cmp");h.style.marginBottom=""}};
   window.addEventListener("scroll",f,{passive:true});
   document.addEventListener("click",e=>{if(e.target&&e.target.id==="gMini")window.scrollTo({top:0,behavior:"smooth"})});
-  window.acroCmpReset=()=>{on=false;const h=hd();if(h)h.classList.remove("cmp")};})();
+  window.acroCmpReset=()=>{on=false;const h=hd();if(h){h.classList.remove("cmp");h.style.marginBottom=""}};})();
 document.getElementById("backHome").onclick=()=>{try{acroCmpReset()}catch(e){}
   persist(); G=null;
   document.getElementById("app").classList.add("hidden");
@@ -1162,7 +1176,7 @@ function lvlDots(lv){const i=LV.indexOf(lv);return `<span class="lvl" title="Dif
 function figCard(f){
   const lk=figLocked(f);
   const fv=G&&isFav(f.id);
-  return `<button class="fig ${lk?"locked":""}" data-id="${f.id}">${lk?`<span class="lockBadge" title="${esc(lockMsg(f))}">🔒</span>`:""}${G?`<span class="favB${fv?" on":""}" data-fav role="button" aria-label="${fv?"Retirer de mon carnet":"Ajouter à mon carnet"}" title="${fv?"Dans mon carnet":"Ajouter à mon carnet"}">${fv?"★":"☆"}</span>`:""}
+  return `<button class="fig ${lk?"locked":""}" data-id="${f.id}">${lk?`<span class="lockBadge" title="${esc(lockMsg(f))}">🔒</span>`:""}${G?`<span class="favB${fv?" on":""}" data-fav role="button" aria-label="${fv?"Retirer de mon carnet":"Ajouter à mon carnet"}" title="${fv?"Dans mes favoris":"Ajouter à mes favoris"}">${favBadge(f.id)}</span>`:""}
     <div class="ph"><img loading="lazy" src="${f.img}" alt=""></div><span class="play">▶</span>
     <div class="meta"><span class="code">${f.code}</span><span class="fbadge ${f.f}">${f.f==="dyn"?F_LABEL[f.sub]||"Dyn.":F_LABEL[f.f]}</span>${lvlDots(f.lv)}</div></button>`;
 }
@@ -1179,7 +1193,7 @@ function renderGrid(container,state,onPick){
   // figures dynamiques : un seul ensemble, sans les thématiques de rotation
   for(const sb of ["duo","trio","quatuor",null]){const g=list.filter(x=>x.f==="dyn"&&(sb?x.sub===sb:!["duo","trio","quatuor"].includes(x.sub)));if(g.length)sec("Figures dynamiques",sb?F_PLURAL[sb]:"Autres",g.sort((a,b)=>a.lv.localeCompare(b.lv)||a.code.localeCompare(b.code)))}
   container.innerHTML=html;
-  container.querySelectorAll(".fig").forEach(b=>b.onclick=e=>{const fv=e.target.closest&&e.target.closest("[data-fav]");if(fv){e.stopPropagation();e.preventDefault();toggleFav(b.dataset.id);const on=isFav(b.dataset.id);fv.classList.toggle("on",on);fv.textContent=on?"★":"☆";return}onPick(byId[b.dataset.id])});
+  container.querySelectorAll(".fig").forEach(b=>b.onclick=e=>{const fv=e.target.closest&&e.target.closest("[data-fav]");if(fv){e.stopPropagation();e.preventDefault();favPick(b.dataset.id,()=>{const on=isFav(b.dataset.id);fv.classList.toggle("on",on);fv.textContent=favBadge(b.dataset.id)});return}onPick(byId[b.dataset.id])});
 }
 function dayThemeBanner(){
   const t=G&&classSettings().theme; if(!t||!T_LABEL[t]) return null;
@@ -1188,27 +1202,42 @@ function dayThemeBanner(){
 /* ⭐ favoris et carnet du groupe (02/12/2026, demande de l'enseignant : « ajouter des figures en favoris et avoir leur propre carnet à la fin
    où ils pourraient renseigner leur degré de réussite ») : G.favs = {id figure: {on, d (0 = rien, 1 à 4), at}}, gardé avec le groupe (envoyé en ligne,
    fusionné entre tablettes : le plus récent l'emporte, figure par figure) */
-const FAV_DEG = EPSP.p({id:'fav_degres',sec:'Mon carnet (élèves)',label:'Degrés de réussite du carnet (du plus faible au plus fort)',type:'list',def:["Pas encore","Avec de l'aide","Réussie","Maîtrisée"],fixed:4,aide:"Quatre degrés : l'élève touche celui qui correspond à sa réussite sur la figure."});
-const FAV_COL=["#C0392B","#E67E22","#2E7D4F","#1F4FA3"];
+/* 02/12/2026 (demande de l'enseignant) : une figure s'ajoute aux favoris avec un des trois choix « M'intéresse », « Je la réalise », « Je la maîtrise »
+   (G.favs[id].d = 1, 2 ou 3 ; les anciens degrés 4 deviennent 3), filtre par choix dans ⭐ Mes favoris. */
+const FAV_DEG = EPSP.p({id:'fav_choix',sec:'Mes favoris (élèves)',label:'Les trois choix pour ajouter une figure aux favoris',type:'list',def:["M'intéresse","Je la réalise","Je la maîtrise"],fixed:3,aide:"Trois choix, dans cet ordre : intéressé, réalisé, maîtrisé."});
+const FAV_COL=["#B7791F","#2E7D4F","#1F4FA3"], FAV_IC=["👀","🤸","🏆"];
+function favD(id){const o=G&&G.favs&&G.favs[id];return o&&o.on?Math.min(3,+o.d||0):0}
+let CARN_F=0;
+function favSet(id,d){if(!G)return;G.favs=G.favs&&typeof G.favs==="object"?G.favs:{};G.favs[id]={on:d?1:0,d:d||0,at:new Date().toISOString()};favTouch()}
+function favPick(id,done){const f=byId[id];if(!f)return;const cur=favD(id),fav=isFav(id);
+  const m=openModal(`<div class="sheet" style="max-width:560px"><button class="close" data-close>×</button><h2 style="font-size:1.5rem">⭐ Ajouter aux favoris</h2>
+    <p class="muted" style="margin-top:0">${esc(figTitle(f))}</p><div class="favPick">${FAV_DEG.map((l,i)=>`<button data-fp="${i+1}" class="${cur===i+1?"on":""}" style="--c:${FAV_COL[i]}"><span>${FAV_IC[i]}</span>${esc(l)}</button>`).join("")}</div>
+    ${fav?`<button class="btn alt" data-fx style="margin-top:12px;width:100%">✕ Retirer de mes favoris</button>`:""}</div>`);
+  m.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>{favSet(id,+b.dataset.fp);closeModal();toast(FAV_IC[+b.dataset.fp-1]+" "+FAV_DEG[+b.dataset.fp-1]+" · dans mes favoris");done&&done()});
+  const x=m.querySelector("[data-fx]");if(x)x.onclick=async()=>{if(window.epsConfirm&&!(await epsConfirm("Retirer cette figure de tes favoris ?",{oui:"Retirer",non:"Garder"})))return;favSet(id,0);closeModal();toast("Retirée de mes favoris");done&&done()};}
+function favRefresh(id){document.querySelectorAll(`.fig[data-id="${id}"] [data-fav]`).forEach(s=>{s.classList.toggle("on",isFav(id));s.textContent=favBadge(id)});if(curTab==="carnet")try{renderCarnet()}catch(e){}}
+function favBadge(id){const d=favD(id);return d?FAV_IC[d-1]:isFav(id)?"★":"☆"}
 function isFav(id){return !!(G&&G.favs&&G.favs[id]&&G.favs[id].on)}
 function favTouch(){G.favAt=new Date().toISOString();G.autoDirty=true;persist()}
 function toggleFav(id){if(!G)return;G.favs=G.favs&&typeof G.favs==="object"?G.favs:{};const o=G.favs[id]||{d:0};o.on=o.on?0:1;o.at=new Date().toISOString();G.favs[id]=o;favTouch();toast(o.on?"⭐ Ajoutée à mon carnet":"Retirée de mon carnet")}
 function renderCarnet(){
   const root=document.getElementById("tab-carnet");if(!root||!G)return;
   const F=Object.entries(G.favs||{}).filter(([id,o])=>o&&o.on&&byId[id]).map(([id,o])=>({f:byId[id],o})).sort((a,b)=>String(a.f.code).localeCompare(String(b.f.code),"fr",{numeric:true}));
-  const lab=FAV_DEG.length===4?FAV_DEG:["Pas encore","Avec de l'aide","Réussie","Maîtrisée"];
-  const nb=[1,2,3,4].map(d=>F.filter(x=>x.o.d===d).length);
-  root.innerHTML=`<div class="themeHead"><h3>⭐ Mon carnet</h3><span>${F.length} figure${F.length>1?"s":""} · ${G.name}</span></div>`+
-    (F.length?`<p class="muted" style="margin:0 0 10px">Touche ton degré de réussite pour chaque figure. ${nb.map((n,i)=>n?`<b style="color:${FAV_COL[i]}">${n} ${esc(lab[i].toLowerCase())}</b>`:"").filter(Boolean).join(" · ")}</p>
-    <div class="carnetL">${F.map(({f,o})=>`<div class="carnetI" data-cid="${f.id}"><button class="carnetPh" data-cview title="Voir la figure"><img loading="lazy" src="${f.img}" alt=""></button>
+  const lab=FAV_DEG.length===3?FAV_DEG:["M'intéresse","Je la réalise","Je la maîtrise"];
+  F.forEach(x=>{x.o.d=Math.min(3,+x.o.d||0)});
+  const nb=[1,2,3].map(d=>F.filter(x=>x.o.d===d).length), FV=CARN_F?F.filter(x=>x.o.d===CARN_F):F;
+  root.innerHTML=`<div class="themeHead"><h3>⭐ Mes favoris</h3><span>${F.length} figure${F.length>1?"s":""} · ${G.name}</span></div>`+
+    (F.length?`<div class="carnetF"><button data-cf="0" class="${CARN_F?"":"on"}" style="--c:#14171C">Toutes (${F.length})</button>${lab.map((l,i)=>`<button data-cf="${i+1}" class="${CARN_F===i+1?"on":""}" style="--c:${FAV_COL[i]}">${FAV_IC[i]} ${esc(l)} (${nb[i]})</button>`).join("")}</div>
+    <div class="carnetL">${FV.length?"":`<div class="empty">Aucune figure avec ce choix.</div>`}${FV.map(({f,o})=>`<div class="carnetI" data-cid="${f.id}"><button class="carnetPh" data-cview title="Voir la figure"><img loading="lazy" src="${f.img}" alt=""></button>
       <div class="carnetM"><b>${esc(figTitle(f))}</b><small class="muted">${f.f==="dyn"?"Figure dynamique":esc(T_LABEL[f.t]||"")} · ${lvlDots(f.lv)}${o.d&&o.at?` · ${new Date(o.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}`:""}</small>
-      <div class="carnetD">${lab.map((l,i)=>`<button data-cd="${i+1}" class="${o.d===i+1?"on":""}" style="--c:${FAV_COL[i]}">${i+1} · ${esc(l)}</button>`).join("")}</div></div>
-      <button class="carnetX" data-cx title="Retirer de mon carnet">★</button></div>`).join("")}</div>`
-    :`<div class="empty">Ton carnet est vide. Dans la <b>Vidéothèque</b>, touche ☆ sur une figure pour l'ajouter ici, puis note ton degré de réussite.</div>`);
+      <div class="carnetD">${lab.map((l,i)=>`<button data-cd="${i+1}" class="${o.d===i+1?"on":""}" style="--c:${FAV_COL[i]}">${FAV_IC[i]} ${esc(l)}</button>`).join("")}</div></div>
+      <button class="carnetX" data-cx title="Retirer de mes favoris">✕</button></div>`).join("")}</div>`
+    :`<div class="empty">Aucun favori. Dans la <b>Vidéothèque</b>, touche ☆ sur une figure (ou ouvre-la) et choisis : 👀 M'intéresse, 🤸 Je la réalise ou 🏆 Je la maîtrise.</div>`);
+  root.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{CARN_F=+b.dataset.cf;renderCarnet()});
   root.querySelectorAll(".carnetI").forEach(r=>{const id=r.dataset.cid;
-    r.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const o=G.favs[id];const d=+b.dataset.cd;o.d=o.d===d?0:d;o.at=new Date().toISOString();favTouch();renderCarnet()});
+    r.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const o=G.favs[id];o.d=+b.dataset.cd;o.at=new Date().toISOString();favTouch();renderCarnet()});
     r.querySelector("[data-cview]").onclick=()=>openDetail(byId[id]);
-    r.querySelector("[data-cx]").onclick=async()=>{if(window.epsConfirm&&!(await epsConfirm("Retirer cette figure de ton carnet ? Ton degré de réussite sera oublié.",{oui:"Retirer",non:"Garder"})))return;G.favs[id]={on:0,d:0,at:new Date().toISOString()};favTouch();renderCarnet()};});
+    r.querySelector("[data-cx]").onclick=async()=>{if(window.epsConfirm&&!(await epsConfirm("Retirer cette figure de tes favoris ?",{oui:"Retirer",non:"Garder"})))return;G.favs[id]={on:0,d:0,at:new Date().toISOString()};favTouch();renderCarnet()};});
 }
 function renderVideos(){
   const root=document.getElementById("tab-videos");root.innerHTML="";
@@ -1247,6 +1276,7 @@ function openDetail(f,opts={}){
     <span class="fbadge ${f.f}">${f.f==="dyn"?"Dynamique":F_LABEL[f.f]}</span>
     <h2>${esc(figTitle(f))}</h2>
     <div class="sub">${f.f==="dyn"?"Figure dynamique":T_LABEL[f.t]} · Difficulté ${f.lv} ${lvlDots(f.lv)}</div>
+    ${G&&!opts.pick?`<div class="detFav" data-dfav></div>`:""}
     <div class="detail">
       <div>
         <div class="vid"><video src="${f.v}" controls playsinline muted loop autoplay preload="metadata" poster="${f.img}"></video></div>
@@ -1260,6 +1290,9 @@ function openDetail(f,opts={}){
   const m=openModal(html);
   m.querySelector("video").play?.().catch(()=>{});
   m.querySelector("[data-zoom]").onclick=()=>zoomImg(f.img,figTitle(f)+" · position à atteindre");
+  const df=m.querySelector("[data-dfav]");if(df){const draw=()=>{const d=favD(f.id);df.innerHTML=`<b>⭐ Favori :</b>${FAV_DEG.map((l,i)=>`<button data-df="${i+1}" class="${d===i+1?"on":""}" style="--c:${FAV_COL[i]}">${FAV_IC[i]} ${esc(l)}</button>`).join("")}${isFav(f.id)?`<button class="dfx" data-dfx>✕ Retirer</button>`:""}`;
+    df.querySelectorAll("[data-df]").forEach(b=>b.onclick=()=>{favSet(f.id,+b.dataset.df);draw();favRefresh(f.id)});
+    const x=df.querySelector("[data-dfx]");if(x)x.onclick=async()=>{if(window.epsConfirm&&!(await epsConfirm("Retirer cette figure de tes favoris ?",{oui:"Retirer",non:"Garder"})))return;favSet(f.id,0);draw();favRefresh(f.id)};};draw();}
   const ch=m.querySelector("[data-choose]"); if(opts.pick&&ch) ch.onclick=()=>{closeModal();opts.pick(f)};
 }
 function zoomImg(src,cap){
@@ -1562,9 +1595,8 @@ function renderRoutine(){
     </div>
     <div class="dojoTools">
       <span class="muted" style="font-weight:700">Liaisons :</span>
+      <button class="link" data-lpick>➕ Choisir une liaison</button>
       <button class="link gym" data-gym>🤸 Éléments gymniques A–D</button>
-      ${LINKS.slice(0,4).map(x=>`<button class="link" data-link="${esc(x)}">+ ${esc(x)}</button>`).join("")}
-      ${LINKS.length>4?`<span class="linkMore hidden" style="display:contents">${LINKS.slice(4).map(x=>`<button class="link" data-link="${esc(x)}">+ ${esc(x)}</button>`).join("")}<button class="link" data-link="?">+ Autre…</button></span><button class="link" data-lmore>▾ ${LINKS.length-4} autres</button>`:`<button class="link" data-link="?">+ Autre…</button>`}
     </div>
     <div class="dojoTools">
       <span class="muted" style="font-weight:700">Tracé :</span>
@@ -1778,15 +1810,21 @@ function setupDojo(){
       ${["A","B","C","D"].map(l=>`<div class="themeHead"><h3>Niveau ${l}</h3></div><div class="gymGrid">${BONUS.trans.filter(t=>t.lv===l).map(t=>`<button class="gymEl" data-pic="${t.id}"><img src="${t.img}" alt=""><b>${l}</b></button>`).join("")}</div>`).join("")}</div>`);
     m.querySelectorAll("[data-pic]").forEach(b=>b.onclick=()=>{const t=TRANS_BY_ID[b.dataset.pic];closeModal();addLink("Élément "+t.lv,t.id)});
   };
-  {const lm=wrap.querySelector("[data-lmore]");if(lm)lm.onclick=()=>{const s=wrap.querySelector(".linkMore");const o=s.classList.toggle("hidden");lm.textContent=o?`▾ ${LINKS.length-4} autres`:"▴ Moins";s.style.display=o?"none":"contents"};const s=wrap.querySelector(".linkMore");if(s)s.style.display="none";}
-  wrap.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>{
-    if(b.dataset.link!=="?"){addLink(b.dataset.link);return}
+  /* 02/12/2026 (demande de l'enseignant : « que l'élève clique sur Liaison et qu'il puisse choisir ses liaisons ») : un seul bouton ouvre la liste
+     des liaisons (paramètre « links ») ; touche une liaison pour la poser sur le tapis de l'élève choisi, « + Autre… » pour l'écrire. */
+  wrap.querySelector("[data-lpick]").onclick=()=>{
+    const m=openModal(`<div class="sheet" style="max-width:640px"><button class="close" data-close>×</button><h2 style="font-size:1.5rem">Élément de liaison</h2>
+      <p class="muted" style="margin-top:0">Pour <b>${esc(nameOf(who))}</b> · touche une liaison pour la poser sur le tapis.</p>
+      <div class="lkGrid">${LINKS.map(x=>`<button class="link" data-link="${esc(x)}">${esc(x)}</button>`).join("")}<button class="link" data-link="?">+ Autre…</button></div></div>`);
+    m.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>{if(b.dataset.link!=="?"){closeModal();addLink(b.dataset.link);return}closeModal();otherLink()});
+  };
+  const otherLink=()=>{
     const m=openModal(`<div class="sheet" style="max-width:480px"><button class="close" data-close>×</button><h2 style="font-size:1.5rem">Élément de liaison</h2>
       <p class="muted">Pour ${esc(nameOf(who))}</p><div class="textIn"><input class="inp" id="linkTxt" maxlength="30" placeholder="ex. Équilibre sur un pied"><button class="btn sun" id="linkOk">Ajouter</button></div></div>`);
     const go=()=>{const v=m.querySelector("#linkTxt").value.trim();if(v){closeModal();addLink(v)}};
     m.querySelector("#linkOk").onclick=go;m.querySelector("#linkTxt").onkeydown=e=>{if(e.key==="Enter")go()};
     setTimeout(()=>m.querySelector("#linkTxt").focus(),50);
-  });
+  };
   wrap.querySelector("[data-dash]").onclick=e=>{dash=!dash;e.currentTarget.classList.toggle("on",dash)};
   wrap.querySelector("[data-undo]").onclick=()=>{D.strokes.pop();redraw();persist()};
   wrap.querySelector("[data-clearlines]").onclick=()=>{D.strokes=[];redraw();persist()};
@@ -2992,14 +3030,17 @@ window.EPSTA=window.EPST?EPST.init({app:'acro',nom:'Acrosport',color:'#1F4FA3',i
   "#scrollRail .sr-track{position:relative;flex:1;width:4px;border-radius:99px;background:#1F2A4430}"+
   "#scrollRail .sr-thumb{position:absolute;left:50%;width:10px;transform:translateX(-50%);border-radius:99px;background:#F4B63F;box-shadow:0 1px 4px #0005;cursor:grab;color:transparent;font-size:0;touch-action:none}"+
   "#scrollRail .sr-thumb::before{content:'';position:absolute;inset:-6px -16px}"+
-  "body.hasRail{padding-right:36px}";
+  "body.hasRail #tab-routine{padding-right:36px}";
   document.head.appendChild(css);
   const r=document.createElement("div");r.id="scrollRail";r.setAttribute("aria-label","Faire défiler la page");
   r.innerHTML='<button type="button" class="sr-up" aria-label="Monter">▲</button><div class="sr-track"><div class="sr-thumb">≡</div></div><button type="button" class="sr-dn" aria-label="Descendre">▼</button>';
   const tr=r.querySelector(".sr-track"),th=r.querySelector(".sr-thumb");
   const max=()=>Math.max(0,document.documentElement.scrollHeight-innerHeight);
   function upd(){
-    const show=!!document.querySelector(".dojo")&&!document.querySelector(".dojoWrap.full")&&max()>40;
+    /* 02/12/2026 : le curseur n'apparaît que sur le tapis à l'écran (plus dans la Vidéothèque ni sur les autres onglets) et ne décale plus
+       les bandeaux (marge réservée dans l'onglet du tapis seulement) */
+    const dj=document.querySelector("#dojo"),vis=!!(dj&&dj.getClientRects().length&&!dj.closest(".hidden"));
+    const show=vis&&!document.querySelector(".dojoWrap.full")&&max()>40;
     r.style.display=show?"flex":"none";document.body.classList.toggle("hasRail",show);if(!show)return;
     const H=tr.clientHeight,h=Math.max(56,H*innerHeight/document.documentElement.scrollHeight);
     th.style.height=h+"px";th.style.top=((H-h)*(scrollY/(max()||1)))+"px";

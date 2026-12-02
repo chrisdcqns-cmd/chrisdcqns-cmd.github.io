@@ -89,6 +89,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);margin:4px 0}
 .pdoc .court text{fill:#14171C}.pdoc .court rect:first-child{fill:#fff;stroke:#14171C}
 @media print{@page{size:A4;margin:10mm}html.prt #m .wrap>*:not(#prdocs),html.prt .noprint,html.prt .epst-panel,html.prt .toast{display:none!important}html.prt #prdocs .pdoc{box-shadow:none;margin:0;padding:0;max-width:none;min-height:0;page-break-after:always;break-after:page}html.prt #prdocs .pdoc.land{page:land}@page land{size:A4 landscape}
 #hd,.epst-nav,.epst-acts,.noprint,.row.wrapf,.chips,button{display:none!important}body{background:#fff}.wrap{padding:0}.print{display:block}}
+/* 02/12/2026 : 🔓 Quitter commun (à côté du nom) en mode enseignant : pas de second bouton */
+html.epst-on .tb[onclick="lockApp()"]{display:none!important}
 </style>
 </head>
 <body>

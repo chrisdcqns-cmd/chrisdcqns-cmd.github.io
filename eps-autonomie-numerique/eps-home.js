@@ -437,7 +437,7 @@
     ".epsd-win{position:fixed;inset:0;z-index:2147483100;background:#F5F3EE;color:#1B1E24;display:flex;flex-direction:column;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
     ".epsd-wtop{display:flex;align-items:center;gap:10px;padding:10px 18px;background:#fff;border-bottom:1.5px solid #E6E1D6}.epsd-wtop b{flex:1;font-size:19px;font-weight:900}" +
     ".epsd-wtop button{height:44px;padding:0 16px;border-radius:12px;border:2px solid #1B1E24;background:#fff;font:800 16px system-ui,sans-serif;color:#1B1E24;cursor:pointer}" +
-    ".epsd-wbody{flex:1;overflow:auto;padding:14px 18px 30px}.epsd-win .epsd-box{width:min(1000px,100%);max-height:none;overflow:visible;margin:0 auto;box-shadow:none;border:1.5px solid #E6E1D6;border-radius:16px}" +
+    ".epsd-wbody{flex:1;overflow:auto;padding:14px 18px 30px}.epsd-win .epsd-box{width:100%;max-height:none;overflow:visible;margin:0 auto;box-shadow:none;border:1.5px solid #E6E1D6;border-radius:16px}" +
     ".epst-dock.epsd-win>.epsd-wtop{display:none!important}.epsd-ok{color:#1E7B45;font-weight:700}" +
     ".epsd-cpw{display:flex;gap:8px;align-items:stretch}.epsd-cpw textarea{flex:1;min-width:0;margin:0!important}.epsd-cp{flex:none;width:auto;min-width:96px;margin:0;padding:0 12px;border-radius:10px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;color:#14171C;cursor:pointer}.epsd-cp.ok{border-color:#1E7B45;color:#1E7B45}" +
     ".epsd-gn{height:34px;padding:0 10px;border-radius:999px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;color:#14171C;cursor:pointer;flex:none;width:auto;margin:0}" +
@@ -1441,7 +1441,7 @@
      l'appli prépare ce qu'il lui faut avec cfg.demo(nom de la classe) (leçon du jour, groupes, équipes…) puis cfg.select(id).
      Le choix reste dans le cadre (voir eps-lists.js) : la tablette et les élèves ne sont pas touchés. « Changer de classe » reste possible. */
   var VUE_DEMO = 0;
-  function vueDemoFiche() { try { var a = appDir(); if (!DEMO_APPS[a]) return; var k = "eps.lecons." + a + ".v1", V = stLd(k), l = V.items["demo-" + a], now = Date.now();
+  function vueDemoFiche() { try { var a = appDir(); if (!DEMO_APPS[a] || window.EPS_VUE_LIBRE) return; var k = "eps.lecons." + a + ".v1", V = stLd(k), l = V.items["demo-" + a], now = Date.now();
     if (!l || l.del) { stPutRaw(k, demoLesson(a, DEMO_APPS[a], now - 30000)); return; }
     var ok = (l.prog || []).some(function (p) { return p && cmp(p.c) === cmp(DEMO_NOM) && p.at > now - 90 * 60000 && p.at <= now; });
     if (!ok) { l.prog = (l.prog || []).filter(function (p) { return p && cmp(p.c) !== cmp(DEMO_NOM); }).concat([{ c: DEMO_NOM, at: now - 30000 }]); stPutRaw(k, l); } } catch (e) {} }
@@ -2234,8 +2234,31 @@
      toujours visible ») : en mode enseignant, 🔄 · ⌂ Accueil · 🔓 Quitter sont réunis au bout de la barre des onglets, dans un bloc épinglé à
      droite (position sticky) : toujours à l'écran, même quand les onglets débordent ou que la barre de l'appli se cache en descendant.
      Ils ne sont plus dans la barre de l'appli (pas de double). Mode élève : inchangé. */
+  /* 02/12/2026 (demande de l'enseignant) : en mode enseignant, 🔄 ⌂ 🔓 se placent À CÔTÉ DU NOM de l'activité, dans la barre du titre, à la place
+     du sous-titre (« CA3 · Figures et pyramides » : inutile en mode enseignant, masqué) ; quand cette barre sort de l'écran en descendant,
+     ils passent au bout de la barre des onglets (toujours visible), puis reviennent. Titre = texte le plus grand de l'en-tête (hors boutons). */
+  var SUBC = [], TGRO = null;
+  function titleSpot() { var sl = epsSlot(), hd = sl && (sl.closest("header") || sl.parentElement); if (!hd || hd === document.body) return null;
+    var r = hd.getBoundingClientRect(); if (!r.height || getComputedStyle(hd).visibility === "hidden") return null;
+    /* sans va-et-vient (déplacer le bloc change la hauteur des barres et faisait sauter la page) : il quitte la barre du titre seulement quand
+       il sort lui-même de l'écran, et n'y revient qu'en haut de page */
+    var ne = document.getElementById("eps-navend"), inT = ne && ne.classList.contains("eps-nt") && hd.contains(ne);
+    if (inT) { if (ne.getBoundingClientRect().top < 0) return null; } else if ((window.scrollY || 0) > 2 || r.top < -1) return null;
+    var ok = function (x) { return !x.closest("[data-eps-bar],#eps-navend,button,select,nav,a,label,input") && x.getClientRects().length; }, T = null, fs = 0;
+    Array.prototype.forEach.call(hd.querySelectorAll("*"), function (x) { if (!ok(x)) return; var own = Array.prototype.some.call(x.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }); if (!own) return; var f = parseFloat(getComputedStyle(x).fontSize) || 0; if (f > fs + .5) { fs = f; T = x; } });
+    if (!T) return null; var B = T;
+    while (B.parentElement && B.parentElement !== hd) { var p = B.parentElement, cs = getComputedStyle(p); if (/flex/.test(cs.display) && !/^column/.test(cs.flexDirection) && p.querySelector("[data-eps-bar],button,select")) break; B = p; }
+    var S = [], small = function (x) { return x.children.length === 0 && x.textContent.trim() && (x.classList.contains("eps-subt") ? !x.closest("[data-eps-bar],#eps-navend,button,select,nav,a,label,input") : ok(x)) && (parseFloat(getComputedStyle(x).fontSize) || 0) < fs * .85; };
+    Array.prototype.forEach.call(B.querySelectorAll("*"), function (x) { if (small(x)) S.push(x); }); var nx = B.nextElementSibling; if (nx && nx.id === "eps-navend") nx = nx.nextElementSibling; if (nx && small(nx)) S.push(nx);
+    return { B: B, S: S }; }
+  function subHide(L) { SUBC.forEach(function (x) { if (L.indexOf(x) < 0) x.classList.remove("eps-subt"); }); L.forEach(function (x) { x.classList.add("eps-subt"); }); SUBC = L; }
   function navEnd(NV) { NV = NV || navHost(); if (!NV) return null; var e = document.getElementById("eps-navend");
     if (!e) { e = document.createElement("span"); e.id = "eps-navend"; }
+    var T = null; try { T = !HUB && !window.EPS_VUE_ELEVE ? titleSpot() : null; } catch (x) {}
+    if (T) { if (e.parentNode !== T.B.parentNode || e.previousElementSibling !== T.B) T.B.parentNode.insertBefore(e, T.B.nextSibling); e.classList.add("eps-nt"); subHide(T.S);
+      /* titre qui s'étire (Volley, Badminton, CCF) : il prend sa largeur naturelle, le bloc vient juste après le nom */
+      if (TGRO && TGRO !== T.B) { TGRO.style.flex = TGRO.style.minWidth = ""; TGRO = null; } if (!TGRO && parseFloat(getComputedStyle(T.B).flexGrow) > 0) { T.B.style.flex = "none"; T.B.style.minWidth = "0"; TGRO = T.B; } return e; }
+    if (TGRO) { TGRO.style.flex = TGRO.style.minWidth = ""; TGRO = null; } e.classList.remove("eps-nt"); subHide([]);
     if (e.parentNode !== NV || NV.lastElementChild !== e) NV.appendChild(e); return e; }
   function navPin() { var NV = navHost(), q = document.getElementById("eps-quitb"), h = document.getElementById("eps-home"), e = document.getElementById("eps-navend");
     if (NV && !HUB && !window.EPS_VUE_ELEVE) { e = navEnd(NV); var nar = innerWidth < 1100;
@@ -2247,7 +2270,7 @@
       if (q && q.parentNode === e) { q.classList.remove("eps-navb"); var sl = epsSlot(); if (sl) sl.appendChild(q); }
       var u = document.getElementById("eps-upd"); if (u && u.parentNode === e) { var nv0 = e.parentNode; nv0.appendChild(u); }
       e.remove(); } }
-  try { var npc = document.createElement("style"); npc.textContent = "#eps-navend{margin-left:auto;position:sticky;right:0;z-index:4;flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 6px 0 10px;background:#14171C;align-self:stretch}#eps-navend #eps-upd.eps-upd-n{margin-left:0!important;position:relative!important;right:auto!important}#eps-navend .eps-navb{height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap;flex:none;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;margin:0!important}#eps-navend #eps-home.eps-navb{display:inline-flex!important;align-items:center;gap:6px;width:auto!important}#eps-navend #eps-home svg{width:20px!important;height:20px!important;flex:none}#eps-navend #eps-home.eps-navb>*:not(svg){display:none!important}@media (min-width:1100px){#eps-navend #eps-home.eps-navb::after{content:'Accueil';font:700 14px system-ui,sans-serif}}"; (document.head || document.documentElement).appendChild(npc); } catch (e) {}
+  try { var npc = document.createElement("style"); npc.textContent = "#eps-navend{margin-left:auto;position:sticky;right:0;z-index:4;flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 6px 0 10px;background:#14171C;align-self:stretch}#eps-navend.eps-nt{margin:0 12px 0 16px;position:static;background:transparent;padding:0;align-self:center;flex:1 1 auto;min-width:0;justify-content:flex-start;gap:0;display:inline-flex;vertical-align:middle;font-size:14px}#eps-navend.eps-nt>*{height:40px!important;min-height:40px!important;max-height:40px!important;border:1px solid #3A3F47!important;border-radius:0!important;margin:0 0 0 -1px!important;padding:0 12px!important;font:700 14px system-ui,sans-serif!important;box-shadow:none!important;display:inline-flex!important;align-items:center;gap:6px;width:auto!important;line-height:1!important;text-transform:none!important;letter-spacing:0!important}#eps-navend.eps-nt>*:not(.eps-upd-ok):not(.eps-upd-old):not(.eps-upd-pend){background:#1F232A!important;color:#fff!important}#eps-navend.eps-nt>*:first-child{border-radius:6px 0 0 6px!important;margin-left:0!important}#eps-navend.eps-nt>*:last-child{border-radius:0 6px 6px 0!important}#eps-navend.eps-nt svg{stroke:currentColor}.eps-subt{display:none!important}#eps-navend #eps-upd.eps-upd-n{margin-left:0!important;position:relative!important;right:auto!important}#eps-navend .eps-navb{height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap;flex:none;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;margin:0!important}#eps-navend #eps-home.eps-navb{display:inline-flex!important;align-items:center;gap:6px;width:auto!important}#eps-navend #eps-home svg{width:20px!important;height:20px!important;flex:none}#eps-navend #eps-home.eps-navb>*:not(svg){display:none!important}@media (min-width:1100px){#eps-navend #eps-home.eps-navb::after{content:'Accueil';font:700 14px system-ui,sans-serif}}"; (document.head || document.documentElement).appendChild(npc); } catch (e) {}
   function placeUpd() {
     var b = document.getElementById("eps-upd"); if (!b) return; if (window.EPS_VUE_ELEVE && window.top !== window) { b.style.display = "none"; return; }
     var NV = !(document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) && navHost();
@@ -3824,7 +3847,7 @@
     if (b.style.display === "none") b.style.display = ""; }
   barReg(clsBtn); setInterval(function () { try { clsBtn(); } catch (e) {} }, 300); /* 30/11/2026 : 2 s → 0,3 s, le nom de la classe arrivait une seconde après (n'écrit que si le texte change) */
   barReg(quitBtn); setInterval(function () { try { quitBtn(); } catch (e) {} }, 2000);
-  barReg(navPin); setInterval(function () { try { navPin(); } catch (e) {} }, 700); addEventListener("eps-bar", function () { try { navPin(); } catch (e) {} });
+  barReg(navPin); setInterval(function () { try { navPin(); } catch (e) {} }, 700); var NPR = 0; addEventListener("scroll", function () { if (NPR) return; NPR = requestAnimationFrame(function () { NPR = 0; try { navPin(); } catch (e) {} }); }, { passive: true, capture: true }); addEventListener("eps-bar", function () { try { navPin(); } catch (e) {} });
   barReg(overviewBtn); setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
   function redock() {
