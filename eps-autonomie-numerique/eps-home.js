@@ -2071,6 +2071,18 @@
     o.querySelector("[data-r]").onclick = function () { o.remove(); syncMenu(); };
     o.querySelector("[data-c]").onclick = function () { if (!confirm("Lever l'attente ? Les données restent sur cette tablette, sans partir vers les autres.")) return; pendClear(); o.remove(); try { syncBadge(); } catch (e) {} toastHub("✓ Plus rien en attente"); };
     return true; }
+  /* 🔎 pourquoi l'échange a échoué : la raison connue (clé, script, réseau) puis un essai chronométré du script commun */
+  async function syncDiag(cfg, lent) {
+    var why = lent ? "L'échange a duré plus de 3 minutes." : lastErr === "clé" ? "Le script commun refuse la clé de cette tablette." : lastErr === "script à mettre à jour" ? "Le script commun n'a pas la bonne version." : lastErr === "réseau" ? "La connexion a été coupée pendant l'échange." : "Le script commun n'a pas répondu.";
+    var o = overlay('<h3>⚠ Données non échangées</h3><p class="m">' + esc(why) + ' Rien n\'est perdu : tout reste sur cette tablette et partira au prochain échange réussi.</p><p class="m" data-d>🔎 Essai du script commun…</p><div class="epsd-act"><button data-x>Fermer</button><button class="p" data-r>🔄 Réessayer</button></div>');
+    o.querySelector("[data-x]").onclick = function () { o.remove(); }; o.querySelector("[data-r]").onclick = function () { o.remove(); syncMenu(); };
+    var d = o.querySelector("[data-d]"), t = Date.now(), r = null; try { r = await jsonp(cfg, { pull: 1, since: Date.now(), pre: "disp|" }, 30000); } catch (e) {} var s = Math.round((Date.now() - t) / 100) / 10;
+    var txt = navigator.onLine === false ? "📴 Cette tablette est hors ligne : vérifie le Wi-Fi." :
+      !r ? "❌ Pas de réponse du script en 30 s. Causes possibles : Wi-Fi du lycée qui filtre Google (script.google.com), script supprimé ou déploiement dont l'accès n'est plus « Tout le monde ». Essaie avec le partage de connexion de ton téléphone : si ça marche, c'est le réseau du lycée." :
+      !r.keyOk ? "🔑 Le script répond (" + s + " s) mais refuse la clé : refais « ⚙ Réglages → Partage entre tablettes » avec le lien de réglage." :
+      !r.sync ? "🧩 Le script répond (" + s + " s) mais n'est pas à jour : dans Apps Script, Déployer → Gérer les déploiements → ✏️ → Nouvelle version." :
+      "✅ Le script répond maintenant (" + s + " s)" + (s > 8 ? ", lentement (démarrage du script Google)" : "") + " : touche « Réessayer ».";
+    if (d) d.textContent = txt; }
   async function syncMenu() { if (MAJ_BUSY) return; MAJ_BUSY = true; var ub = document.getElementById("eps-upd"); if (ub) ub.style.opacity = ".6";
     var wait = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r("délai"); }, ms); })]); };
     var tip = document.createElement("div"); tip.textContent = "🔄 Mise à jour…"; tip.setAttribute("role", "status");
@@ -2079,7 +2091,12 @@
     var fin = function () { MAJ_BUSY = false; tip.remove(); if (ub) ub.style.opacity = ""; try { syncBadge(); } catch (e) {} };
     try {
       var cfg = shCfg() && !window.EPS_SIM, dOk = null;
-      if (cfg) { try { if (typeof window.syncSoon === "function") window.syncSoon(50); } catch (e) {} var t0 = Date.now(); try { var r = await wait(Promise.resolve(sync()), 8000); dOk = r !== "délai"; } catch (e) { dOk = false; } if (dOk && lastErr && (!lastOk || lastOk < t0)) dOk = false; }
+      /* 02/12/2026 (capture de l'enseignant : « ⚠ Données non échangées (connexion ?) » alors que l'appli était à jour) : l'attente était de 8 s, or le
+         script Google met souvent 5 à 15 s à répondre au premier appel (démarrage) et l'échange en enchaîne plusieurs : un échange lent passait pour
+         une panne. Plus de limite courte : après 8 s, « répond lentement, l'échange continue », résultat à la fin (3 min au plus), puis, en cas d'échec, une fenêtre qui dit la vraie raison (syncDiag). */
+      if (cfg) { try { if (typeof window.syncSoon === "function") window.syncSoon(50); } catch (e) {} var t0 = Date.now(), pS = Promise.resolve(sync()), r = await wait(pS, 8000);
+        if (r === "délai") { tip.textContent = "⏳ Le script commun répond lentement, l'échange continue…"; try { r = await wait(pS, 170000); } catch (e) { r = "erreur"; } }
+        dOk = r !== "délai" && r !== "erreur"; if (dOk && lastErr && (!lastOk || lastOk < t0)) dOk = false; if (!dOk) { fin(); syncDiag(cfg, r === "délai"); return; } }
       try { await wait(verCheck(), 5000); } catch (e) {}
       var mine = UPD.page || UPD.loc;
       if (navigator.onLine !== false && UPD.net && (!mine || mine < UPD.net)) { tip.remove(); MAJ_BUSY = false; if (ub && ub.epsForce) return ub.epsForce(); }

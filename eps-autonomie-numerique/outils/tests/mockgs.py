@@ -1,5 +1,5 @@
 # Faux script Google commun (mêmes règles que Code.gs : syncPush_, syncPull_, chk) + commandes de test
-import http.server, json, urllib.parse, threading
+import http.server, json, urllib.parse, threading, time
 S={"bil":{}, "drop":{}, "dseq":0, "rows":{}, "seq":0, "fail":False, "old":False, "nochk":False, "posts":0}
 KEY="CLE"
 class H(http.server.BaseHTTPRequestHandler):
@@ -12,7 +12,11 @@ class H(http.server.BaseHTTPRequestHandler):
             for k in ("fail","old","nochk"):
                 if k in p: S[k]=p[k]=="1"
             if "reset" in p: S["rows"]={}; S["seq"]=0; S["posts"]=0
+            if "delay" in p: S["delay"]=float(p["delay"])
+            if "down" in p: S["down"]=p["down"]=="1"
             return self._send(200,json.dumps({"n":len(S["rows"]),"keys":sorted(S["rows"]),"posts":S["posts"],"u":{k:v[1] for k,v in S["rows"].items()}}),"application/json")
+        if S.get("delay"): time.sleep(S["delay"])
+        if S.get("down"): return self._send(500,"erreur")
         res={"ok":True,"app":"EPS commun","keyOk":p.get("key")==KEY}
         if "bil" in p: res["bil"]=[{"id":k,"parts":v,"t":""} for k,v in S["bil"].items() if k.startswith(p["bil"]+"|")]; res["bilv"]=1
         if "dropchk" in p: res["drop"]=(S["drop"].get(p["dropchk"]) or [0,""])[1][:16]
