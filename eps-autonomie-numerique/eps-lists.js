@@ -4,6 +4,42 @@
 /* 📱 iPhone (29/11/2026, demande de l'enseignant, téléphone seulement) : Safari agrandit la page dès qu'on touche un champ écrit en moins de 16 px
    et ne la rend pas ensuite ; sur téléphone (≤ 600 px, écran tactile), les champs passent à 16 px. Rien ne change sur tablette ni ordinateur. */
 (function () { try { var st = document.createElement("style"); st.id = "eps-tel"; st.textContent = "@media (max-width:600px) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}"; (document.head || document.documentElement).appendChild(st); } catch (e) {} })();
+/* ⌨ clavier de l'appli pour les mots de passe et codes des élèves (02/12/2026, demande de l'enseignant : « il s'agit du clavier Android,
+   j'aimerais que tu génères un clavier ; en général les élèves ont mis des lettres et des chiffres, possibilité de passer de l'un à l'autre ») :
+   tout champ <input data-eps-kbd="txt|num"> ouvre le pavé commun epsPin (chiffres, « ABC » pour les lettres minuscules / majuscules et - _ . ! @),
+   jamais le clavier du système (readonly + inputmode=none). Options : data-eps-kbd-title, -min, -len (validation automatique), -show
+   (caractères visibles : création d'un mot de passe), -go (id du bouton à toucher après), -enter (envoie Entrée au champ). */
+(function () { try {
+  function prep(i) { if (i._kbd) return; i._kbd = 1; i.readOnly = true; i.setAttribute("inputmode", "none"); i.setAttribute("autocomplete", "off"); }
+  function open(i) { if (i._kbdOpen || !window.epsPin) return; i._kbdOpen = 1; try { i.blur(); } catch (e) {}
+    var num = i.getAttribute("data-eps-kbd") === "num", ln = +(i.getAttribute("data-eps-kbd-len") || 0), lab = i.getAttribute("data-eps-kbd-title") || (i.labels && i.labels[0] && i.labels[0].textContent.trim()) || i.placeholder || (num ? "Code" : "Mot de passe");
+    window.epsPin({ title: "🔑 " + lab, text: num ? "" : "« ABC » pour les lettres, « 123 » pour les chiffres.", letters: !num, len: ln || 0, min: ln || +(i.getAttribute("data-eps-kbd-min") || 1), max: i.maxLength > 0 ? i.maxLength : 40, noAuto: true, show: i.hasAttribute("data-eps-kbd-show") }).then(function (v) {
+      setTimeout(function () { i._kbdOpen = 0; }, 300); if (v == null) return; i.value = v;
+      i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true }));
+      var go = i.getAttribute("data-eps-kbd-go"); if (go) { var b = document.getElementById(go); if (b) setTimeout(function () { b.click(); }, 60); }
+      else if (i.hasAttribute("data-eps-kbd-enter")) i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); }); }
+  /* appui : pointerdown empêche la prise de focus (pas de clavier Android) ; le pavé s'ouvre au « click », sinon le même appui touchait la touche
+     posée sous le doigt (un « 6 » en trop, vu au test) */
+  document.addEventListener("pointerdown", function (e) { var i = e.target && e.target.closest && e.target.closest("input[data-eps-kbd]"); if (!i) return; prep(i); e.preventDefault(); }, true);
+  document.addEventListener("click", function (e) { var i = e.target && e.target.closest && e.target.closest("input[data-eps-kbd]"); if (!i) return; prep(i); e.preventDefault(); open(i); }, true);
+  document.addEventListener("focusin", function (e) { var i = e.target; if (i && i.matches && i.matches("input[data-eps-kbd]")) { prep(i); open(i); } }, true);
+  var scan = function (r) { try { (r.querySelectorAll ? r : document).querySelectorAll("input[data-eps-kbd]").forEach(prep); } catch (e) {} };
+  new MutationObserver(function (M) { M.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches && n.matches("input[data-eps-kbd]")) prep(n); else if (n.querySelector) scan(n); } }); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.epsKbdOpen = function (i) { prep(i); open(i); };
+  if (document.readyState !== "loading") scan(document); else document.addEventListener("DOMContentLoaded", function () { scan(document); });
+} catch (e) {} })();
+/* ✋ pas de sélection de texte ni de bulle à l'appui long, sur écran tactile (02/12/2026, demande de l'enseignant : « je n'aime pas qu'on puisse
+   sélectionner du texte, ça peut créer des bugs ; quand on appuie sur Accueil, une notification « Maintenir… » apparaît ») : sélection coupée
+   hors des champs de saisie, menu de l'appui long coupé, bulles d'aide (title) des boutons et liens retirées (gardées pour les lecteurs d'écran
+   en aria-label). Ordinateur (souris) : inchangé. */
+(function () { try { if (!(window.matchMedia && matchMedia("(pointer: coarse)").matches)) return;
+  var st = document.createElement("style"); st.id = "eps-nosel"; st.textContent = "html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable],[contenteditable] *,.eps-sel,.eps-sel *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}img,a{-webkit-user-drag:none}"; (document.head || document.documentElement).appendChild(st);
+  document.addEventListener("contextmenu", function (e) { var t = e.target; if (t && t.closest && t.closest("input,textarea,[contenteditable],.eps-sel")) return; e.preventDefault(); }, true);
+  var untitle = function (e) { if (!e || e.nodeType !== 1 || !e.hasAttribute("title")) return; var t = e.getAttribute("title"); if (t && !e.hasAttribute("aria-label") && !e.textContent.trim()) e.setAttribute("aria-label", t); e.removeAttribute("title"); };
+  var sweep = function (r) { untitle(r); if (r.querySelectorAll) r.querySelectorAll("[title]").forEach(untitle); };
+  new MutationObserver(function (M) { M.forEach(function (m) { if (m.type === "attributes") untitle(m.target); else m.addedNodes.forEach(function (n) { if (n.nodeType === 1) sweep(n); }); }); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["title"] });
+  if (document.readyState !== "loading") sweep(document.documentElement); else document.addEventListener("DOMContentLoaded", function () { sweep(document.documentElement); });
+} catch (e) {} })();
 /* 🔍 pas de zoom (02/12/2026, demande de l'enseignant : « annuler la possibilité de zoomer ou dézoomer », il avait pu zoomer sur une tablette) :
    balise viewport de chaque page (maximum-scale=1, user-scalable=no), remise ici si une page l'a perdue ; touch-action « pan-x pan-y » sur la
    page (pincement et double appui sans effet sur Android et iPad, le défilement reste) ; iPhone / iPad : gestes de pincement annulés.
@@ -38,6 +74,7 @@ function epsPin(o){o=o||{};return new Promise(function(res){
   ".epp-b{width:100%;max-width:380px;color:#fff;text-align:center}"+
   ".epp .epp-b h3{margin:0 0 6px;font-size:22px;font-weight:800;color:#fff;background:none;border:0;padding:0;text-transform:none;letter-spacing:0}.epp .epp-t{margin:0 0 10px;font-size:15px;color:#fff;opacity:.75;line-height:1.35}"+
   ".epp-d{display:flex;justify-content:center;gap:12px;min-height:22px;margin:16px 0 6px;flex-wrap:wrap}.epp-d i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}.epp-d i.f{background:#fff;border-color:#fff}"+
+  ".epp-d.v{font:800 30px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:#fff;min-height:40px;word-break:break-all}"+
   ".epp-e{min-height:22px;margin:4px 0 10px;color:#ff8a7a;font-weight:700;font-size:15px}"+
   ".epp-k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}"+
   ".epp-k.l{grid-template-columns:repeat(10,1fr);gap:5px}"+
@@ -52,7 +89,7 @@ function epsPin(o){o=o||{};return new Promise(function(res){
   el.innerHTML='<div class="epp-b" role="dialog" aria-label="Code"><h3></h3><p class="epp-t"></p><div class="epp-d" aria-hidden="true"></div><div class="epp-e" aria-live="polite"></div><div class="epp-k"></div><div class="epp-a"><button type="button" class="no">Annuler</button><button type="button" class="ok">Valider</button></div></div>';
   el.querySelector("h3").textContent=o.title||"🔒 Code enseignant";var tx=el.querySelector(".epp-t");tx.textContent=o.text||"";if(!o.text)tx.style.display="none";
   var D=el.querySelector(".epp-d"),E=el.querySelector(".epp-e"),K=el.querySelector(".epp-k"),OK=el.querySelector(".ok");if(len)OK.style.display="none",el.querySelector(".epp-a").style.gridTemplateColumns="1fr";
-  function dots(){var n=Math.max(len,v.length,len?0:min),h="";for(var i=0;i<n;i++)h+='<i class="'+(i<v.length?"f":"")+'"></i>';D.innerHTML=h;OK.disabled=v.length<min}
+  function dots(){if(o.show){D.className="epp-d v";D.textContent=v||"\u00a0";OK.disabled=v.length<min;return}var n=Math.max(len,v.length,len?0:min),h="";for(var i=0;i<n;i++)h+='<i class="'+(i<v.length?"f":"")+'"></i>';D.innerHTML=h;OK.disabled=v.length<min}
   function keys(){var h="";if(!lt){"123456789".split("").forEach(function(c){h+='<button type="button" data-k="'+c+'">'+c+"</button>"});h+=o.letters?'<button type="button" class="x" data-m="1">ABC</button>':"<span></span>";h+='<button type="button" data-k="0">0</button><button type="button" class="x" data-b="1" aria-label="Effacer">⌫</button>';K.className="epp-k"}
   else{"AZERTYUIOPQSDFGHJKLMWXCVBN-_.!".split("").forEach(function(c){var d=/[A-Z]/.test(c)?(up?c:c.toLowerCase()):c;h+='<button type="button" data-k="'+d+'">'+d+"</button>"});h+='<button type="button" class="x w" data-u="1">'+(up?"⇩ abc":"⇧ ABC")+'</button><button type="button" class="x w" data-m="1">123</button><button type="button" data-k="@">@</button><button type="button" class="x w" data-b="1" aria-label="Effacer">⌫</button>';K.className="epp-k l"}
   K.innerHTML=h}

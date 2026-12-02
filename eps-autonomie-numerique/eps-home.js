@@ -458,7 +458,7 @@
     var all0 = activeOn(), cc = curClass(), n = cc ? all0.filter(function (x) { return inClass(x, cc); }).length : all0.length;
     pill.classList.toggle("on", n > 0 && !HUB && pillTeach()); /* mode enseignant seulement ; classe choisie : ses dispensés uniquement, sinon tous */
     stT(pill, "🩹 " + n); /* logo + nombre ; le détail est dans l'infobulle et la liste */
-    stTi(pill, n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" + (cc ? " (" + cc.nom + ")" : "")); stA(pill, "aria-label", pill.title);
+    var ptx = n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" + (cc ? " (" + cc.nom + ")" : ""); stTi(pill, ptx); stA(pill, "aria-label", ptx);
     var hc = document.getElementById("epsd-hubcount");
     if (hc) stT(hc, !hubTeach() ? "Mode enseignant pour voir les dispenses" : n ? n + " élève" + (n > 1 ? "s" : "") + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" : "Aucun élève dispensé aujourd'hui");
   }
@@ -1952,7 +1952,7 @@
     var b = document.createElement("button");
     b.type = "button"; b.id = "eps-home";
     b.setAttribute("aria-label", "Accueil de l'application (maintenir 2 secondes : toutes les applications EPS)");
-    b.title = "Appui : accueil de l'application · Maintenir 2 s : toutes les applications";
+    /* 02/12/2026 : plus de bulle d'aide (« Maintenir… » s'affichait à l'appui long sur tablette) ; le geste reste */
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:relative"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>';
     var s = b.style, BG = "rgba(27,30,36,.78)", host = homeHost(), slot = host && host.el;
     var old = document.getElementById("eps-home-tip"); if (old) old.remove();

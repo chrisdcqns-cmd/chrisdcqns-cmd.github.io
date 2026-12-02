@@ -503,7 +503,7 @@ html:not(.eps-teach) .epse-open,html.epst-on .epse-open{display:none}
       <h2 id="groupTitle">2 · Notre groupe</h2>
       <div class="row" style="gap:14px;align-items:flex-end">
         <div class="field" style="flex:2;min-width:220px"><label for="gSel">Groupe</label><select id="gSel" class="inp"></select></div>
-        <div class="field onlyOnline" style="flex:2;min-width:200px"><label for="gPwIn">Mot de passe</label><input id="gPwIn" class="inp" type="password" autocomplete="current-password" maxlength="40"></div>
+        <div class="field onlyOnline" style="flex:2;min-width:200px"><label for="gPwIn">Mot de passe</label><input id="gPwIn" class="inp" type="password" autocomplete="off" maxlength="40" data-eps-kbd="txt" data-eps-kbd-title="Mot de passe du groupe" data-eps-kbd-go="enterBtn"></div>
         <div class="field" style="flex:none"><button class="btn sun" id="enterBtn">Entrer →</button></div>
       </div>
       <p class="muted" id="listStatus" style="margin:0;font-size:.9rem"></p>
@@ -513,7 +513,7 @@ html:not(.eps-teach) .epse-open,html.epst-on .epse-open{display:none}
         <h3>Nouveau groupe</h3>
         <div class="row" style="gap:14px">
           <div class="field" style="flex:2;min-width:220px"><label for="gName">Nom du groupe</label><input id="gName" class="inp" placeholder="ex. Les Équilibristes" maxlength="40"></div>
-          <div class="field onlyOnline" style="flex:2;min-width:220px"><label for="gPw">Mot de passe (au choix, 4 caractères minimum)</label><input id="gPw" class="inp" type="password" autocomplete="new-password" maxlength="40"></div>
+          <div class="field onlyOnline" style="flex:2;min-width:220px"><label for="gPw">Mot de passe (au choix, 4 caractères minimum)</label><input id="gPw" class="inp" type="password" autocomplete="off" maxlength="40" data-eps-kbd="txt" data-eps-kbd-title="Choisis le mot de passe du groupe" data-eps-kbd-show data-eps-kbd-min="4"></div>
         </div>
         <div class="field"><label>Les acrobates</label><div class="members" id="members"></div></div>
         <div class="row">
@@ -633,7 +633,7 @@ function cleanForCloud(g){
 function askPassword(title){
   return new Promise(res=>{
     const m=openModal(`<div class="sheet" style="max-width:460px"><button class="close" data-close>×</button><h2 style="font-size:1.5rem">${esc(title)}</h2>
-      <div class="textIn"><input class="inp" id="askPw" type="password" placeholder="Mot de passe"><button class="btn" id="askOk">OK</button></div></div>`);
+      <div class="textIn"><input class="inp" id="askPw" type="password" placeholder="Mot de passe" data-eps-kbd="txt" data-eps-kbd-enter><button class="btn" id="askOk">OK</button></div></div>`);
     let done=false;
     const go=()=>{done=true;const v=m.querySelector("#askPw").value;closeModal();res(v)};
     m.querySelector("#askOk").onclick=go;m.querySelector("#askPw").onkeydown=e=>{if(e.key==="Enter")go()};

@@ -32,7 +32,10 @@ async def main():
         if not n: ok("liste des groupes de la classe (faux script)", False, [x.get("action") for x in CALLS]); 
         else:
             await p.evaluate("(function(){var s=document.getElementById('gSel');s.value=[].filter.call(s.options,function(o){return /Groupe 1/.test(o.textContent)})[0].value})()")
-            await p.fill("#gPwIn", "PROF"); await p.click("#enterBtn"); await p.wait_for_timeout(2500)
+            # clavier de l'appli : ABC, ⇧, P R O F, Valider → « Entrer » touché tout seul
+            await p.click("#gPwIn"); await p.wait_for_selector(".epp", timeout=4000)
+            await p.evaluate("(function(){var P=document.querySelector('.epp');function k(t){var b=[].filter.call(P.querySelectorAll('.epp-k button'),function(x){return x.textContent.trim()===t})[0];if(b)b.click()}k('ABC');P.querySelector('[data-u]').click();'PROF'.split('').forEach(k);P.querySelector('.ok').click()})()")
+            await p.wait_for_timeout(2800)
             r = await p.evaluate("[!document.getElementById('app').classList.contains('hidden'), document.documentElement.classList.contains('epst-on'), !!window.epsIsTeacher&&epsIsTeacher(), String(G&&G.token)]")
             ok("mot de passe enseignant dans le groupe : groupe ouvert pour les élèves, PAS de mode enseignant", r[0] and not r[1] and not r[2] and r[3] == "tk-g1", r)
             await p.click("#profBtn"); await p.wait_for_timeout(600)
