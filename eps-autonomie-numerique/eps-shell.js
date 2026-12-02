@@ -92,7 +92,10 @@
        Dans ces applis, le suivi n'est plus une action de Séquence ni de Classe. */
     var EVON0 = C.app !== "ccf" && !!(C.tabs && C.tabs.eval) && C.evalTabs !== false; /* 📄 Bilans retiré (27/11/2026) : tout est dans 📋 Évaluer → 📤 Bilan et export */
     var tabs = ORDER.filter(function (t) { if (t[0] === "bil" && EVON0) return false; return t[0] === "vue" || t[0] === "bib" || t[0] === "reg" || (t[0] === "suivi" && !!(C.tabs && C.tabs.seq) && C.app !== "ccf" && C.suivi !== false) || (t[0] === "ccf" && !!(C.tabs && C.tabs.eval) && C.tabs.ccf !== false) || (C.tabs && C.tabs[t[0]]); });
-    nav.innerHTML = tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + t[2] + "</button>"; }).join("");
+    /* applis d'activité (même liste qu'eps-home.js pour eps-lecons.js) : 📡 Suivi affiché dès le premier dessin (02/12/2026 : en Danse et
+       Cross-training il apparaissait à l'arrivée d'eps-lecons.js et décalait les onglets de 90 px) */
+    var LCAPP = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname);
+    nav.innerHTML = tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC && !LCAPP ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + t[2] + "</button>"; }).join("");
     /* deux bandeaux (barre de l'appli + onglets enseignant) : en descendant, seuls les onglets restent en haut ;
        la barre de l'appli revient dès qu'on remonte */
     var barHidden = false, lastY = {};
@@ -376,8 +379,8 @@
       if (on && !document.documentElement.classList.contains("epst-pan") && M.cur !== "vue") { /* onglet actif suivant l'écran affiché par l'appli */
         var T = C.tabs || {}, k = Object.keys(T).filter(function (id) { return T[id].on && (function () { try { return T[id].on(); } catch (e) { return false; } })(); })[0];
         /* 📡 Suivi : actif tant que l'écran de suivi est affiché (il l'emporte sur l'onglet qui portait cet écran) ; refermé, on revient à l'onglet d'avant */
-        var sb0 = nav.querySelector('[data-t="suivi"]'); if (sb0) sb0.style.display = window.epsCtlOwn || window.EPSLC ? "" : "none";
-        if (sb0 && (window.epsCtlOwn || window.EPSLC)) { if (suiviOn()) k = "suivi"; else if (M.cur === "suivi" && Date.now() - (M.sv || 0) > 1500) k = k || M.back || "seq"; else if (M.cur === "suivi") k = "suivi"; }
+        var sb0 = nav.querySelector('[data-t="suivi"]'); if (sb0) sb0.style.display = window.epsCtlOwn || window.EPSLC || LCAPP ? "" : "none";
+        if (sb0 && (window.epsCtlOwn || window.EPSLC || LCAPP)) { if (suiviOn()) k = "suivi"; else if (M.cur === "suivi" && Date.now() - (M.sv || 0) > 1500) k = k || M.back || "seq"; else if (M.cur === "suivi") k = "suivi"; }
         /* 📋 Évaluer → 📤 Bilan et export : quand c'est l'écran de bilan de l'appli qui s'affiche, l'onglet Évaluer reste allumé ; si l'appli revient d'elle-même à son écran d'évaluation, l'entrée suit */
         if (EVON && k === "bil") { k = "eval"; if (M.ev !== "bil") { M.ev = "bil"; M.evt = Date.now(); try { sessionStorage.setItem(EVK, "bil"); } catch (e) {} if (M.cur === "eval") mark("eval"); } }
         else if (EVON && M.cur === "eval" && M.ev === "bil" && Date.now() - (M.evt || 0) > 900 && evBilOn() === false && k === "eval") { M.ev = "fin"; try { sessionStorage.setItem(EVK, "fin"); } catch (e) {} mark("eval"); }

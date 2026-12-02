@@ -4,6 +4,17 @@
 /* 📱 iPhone (29/11/2026, demande de l'enseignant, téléphone seulement) : Safari agrandit la page dès qu'on touche un champ écrit en moins de 16 px
    et ne la rend pas ensuite ; sur téléphone (≤ 600 px, écran tactile), les champs passent à 16 px. Rien ne change sur tablette ni ordinateur. */
 (function () { try { var st = document.createElement("style"); st.id = "eps-tel"; st.textContent = "@media (max-width:600px) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}"; (document.head || document.documentElement).appendChild(st); } catch (e) {} })();
+/* 🔍 pas de zoom (02/12/2026, demande de l'enseignant : « annuler la possibilité de zoomer ou dézoomer », il avait pu zoomer sur une tablette) :
+   balise viewport de chaque page (maximum-scale=1, user-scalable=no), remise ici si une page l'a perdue ; touch-action « pan-x pan-y » sur la
+   page (pincement et double appui sans effet sur Android et iPad, le défilement reste) ; iPhone / iPad : gestes de pincement annulés.
+   Les cartes (CO) qui gèrent elles-mêmes le pincement le font en JavaScript : non concernées. Le zoom du navigateur sur ordinateur reste. */
+(function () { try {
+  var m = document.querySelector('meta[name="viewport"]'), want = "width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover";
+  if (!m) { m = document.createElement("meta"); m.name = "viewport"; (document.head || document.documentElement).appendChild(m); }
+  if (!/user-scalable=no/.test(m.content || "")) m.content = want;
+  var st = document.createElement("style"); st.id = "eps-nozoom"; st.textContent = "html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}"; (document.head || document.documentElement).appendChild(st);
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (k) { document.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });
+} catch (e) {} })();
 /* 🗑 confirmation avant une suppression (29/11/2026, demande de l'enseignant : « je veux une confirmation avant de supprimer ») : fenêtre de l'appli,
    pas la boîte du navigateur (absente ou bloquée dans certains cadres et dans l'appli installée) ; rien n'est effacé sans « Supprimer ».
    window.epsConfirm(message, {titre, oui, non}) → Promise<bool>. Échap / « Annuler » / appui à côté = non. */

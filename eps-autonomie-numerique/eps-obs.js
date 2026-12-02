@@ -68,7 +68,7 @@
   function btn() {
     if (!BTN) { css(); BTN = document.createElement("button"); BTN.id = "eob-btn"; BTN.type = "button"; BTN.className = "epsb"; BTN.title = "Observation dictée : dis le prénom puis ton observation"; BTN.setAttribute("aria-label", "Observation dictée"); BTN.textContent = "🎙"; BTN.onclick = function () { open("dict", true); }; }
     var lc = document.querySelector(".lc-ov"), hide = !!(lc && lc.style.display !== "none"), sl = slot();
-    if (sl && BTN.parentNode !== sl) { var u = sl.querySelector("#eps-upd"); sl.insertBefore(BTN, u || null); BTN.classList.toggle("eob-nav", sl.classList.contains("epst-nav")); }
+    if (sl && BTN.parentNode !== sl) { var u = sl.querySelector(":scope > #eps-navend, :scope > #eps-upd"); sl.insertBefore(BTN, u || null); /* 02/12/2026 : avant le bloc épinglé 🔄 ⌂ 🔓 */ BTN.classList.toggle("eob-nav", sl.classList.contains("epst-nav")); }
     BTN.style.display = isT() && !hide && !SH && sl ? "" : "none";
   }
   function close() { if (SH) { SH.remove(); SH = null; } stopRec(); }

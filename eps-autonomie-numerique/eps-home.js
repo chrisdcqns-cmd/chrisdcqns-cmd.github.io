@@ -2222,10 +2222,28 @@
      EN PERMANENCE ; ils ne bougent plus au défilement. Sans barre d'onglets (mode élève…), règle d'avant : barre de l'appli. */
   function navHost() { var n = document.querySelector("html.epst-on .epst-nav"); if (!n || !n.getClientRects().length) return null; var cs = getComputedStyle(n); return cs.display === "none" || cs.visibility === "hidden" ? null : n; }
   window.epsNavHost = navHost;
+  /* 📌 02/12/2026 (remarque de l'enseignant : « le cadenas n'apparaît pas ou apparaît sur le côté et il faut bouger ; le bouton Accueil n'est pas
+     toujours visible ») : en mode enseignant, 🔄 · ⌂ Accueil · 🔓 Quitter sont réunis au bout de la barre des onglets, dans un bloc épinglé à
+     droite (position sticky) : toujours à l'écran, même quand les onglets débordent ou que la barre de l'appli se cache en descendant.
+     Ils ne sont plus dans la barre de l'appli (pas de double). Mode élève : inchangé. */
+  function navEnd(NV) { NV = NV || navHost(); if (!NV) return null; var e = document.getElementById("eps-navend");
+    if (!e) { e = document.createElement("span"); e.id = "eps-navend"; }
+    if (e.parentNode !== NV || NV.lastElementChild !== e) NV.appendChild(e); return e; }
+  function navPin() { var NV = navHost(), q = document.getElementById("eps-quitb"), h = document.getElementById("eps-home"), e = document.getElementById("eps-navend");
+    if (NV && !HUB && !window.EPS_VUE_ELEVE) { e = navEnd(NV); var nar = innerWidth < 1100;
+      if (h && h.parentNode !== e) e.appendChild(h); if (h) { var ht = nar ? "⌂" : "⌂ Accueil"; if (h.getAttribute("data-nt") !== ht) { h.setAttribute("data-nt", ht); h.title = "Accueil : 📅 Séquence"; } h.classList.add("eps-navb"); }
+      if (q && q.style.display !== "none") { if (q.parentNode !== e || e.lastElementChild !== q) e.appendChild(q); q.classList.add("eps-navb"); var qt = nar ? "🔓" : "🔓 Quitter"; if (q.textContent !== qt) q.textContent = qt; }
+      return; }
+    if (e && e.parentNode) { /* plus de barre d'onglets : retour dans la barre de l'appli */
+      if (h && h.parentNode === e) { h.classList.remove("eps-navb"); var hh = homeHost(); if (hh) hh.el.appendChild(h); }
+      if (q && q.parentNode === e) { q.classList.remove("eps-navb"); var sl = epsSlot(); if (sl) sl.appendChild(q); }
+      var u = document.getElementById("eps-upd"); if (u && u.parentNode === e) { var nv0 = e.parentNode; nv0.appendChild(u); }
+      e.remove(); } }
+  try { var npc = document.createElement("style"); npc.textContent = "#eps-navend{margin-left:auto;position:sticky;right:0;z-index:4;flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 6px 0 10px;background:#14171C;align-self:stretch}#eps-navend #eps-upd.eps-upd-n{margin-left:0!important;position:relative!important;right:auto!important}#eps-navend .eps-navb{height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap;flex:none;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;margin:0!important}#eps-navend #eps-home.eps-navb{display:inline-flex!important;align-items:center;gap:6px;width:auto!important}#eps-navend #eps-home svg{width:20px!important;height:20px!important;flex:none}#eps-navend #eps-home.eps-navb>*:not(svg){display:none!important}@media (min-width:1100px){#eps-navend #eps-home.eps-navb::after{content:'Accueil';font:700 14px system-ui,sans-serif}}"; (document.head || document.documentElement).appendChild(npc); } catch (e) {}
   function placeUpd() {
     var b = document.getElementById("eps-upd"); if (!b) return; if (window.EPS_VUE_ELEVE && window.top !== window) { b.style.display = "none"; return; }
     var NV = !(document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) && navHost();
-    if (NV) { if (b.parentNode !== NV) NV.appendChild(b); updCls(b, "epsb eps-upd-n"); if (b.style.display !== "inline-flex") b.style.display = "inline-flex"; return; }
+    if (NV) { var NE = navEnd(NV) || NV; if (b.parentNode !== NE) NE.insertBefore(b, NE.firstChild); updCls(b, "epsb eps-upd-n"); if (b.style.display !== "inline-flex") b.style.display = "inline-flex"; return; }
     /* pages outils (console, emploi du temps, appel AS, CO Course, pose des balises…) : 🔄 seulement pour l'enseignant (code donné), jamais pour un élève (29/11/2026) */
     if (document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) { b.style.display = "none"; return; }
     var S = Array.prototype.filter.call(document.querySelectorAll("[data-eps-upd-slot]"), function (x) { return visibleFree(x); })[0], sl = S || (function () { var e = epsSlot(); return e && (visibleFree(e) || (b.parentNode === e && visibleFree(b))) ? e : null; })();
@@ -3739,6 +3757,7 @@
     if (!on) { if (b) b.style.display = "none"; return; }
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-quitb"; b.className = "epsb"; b.title = "Quitter le mode enseignant (la tablette revient au mode élève)"; b.setAttribute("aria-label", "Quitter le mode enseignant");
       b.onclick = function () { try { if (typeof window.epsTeacherExit === "function") window.epsTeacherExit(); } catch (e) {} try { localStorage.setItem("eps.teach.until", "0"); } catch (e) {} setTimeout(function () { location.reload(); }, 60); }; }
+    if (b.parentNode && b.parentNode.id === "eps-navend" && navHost()) { if (b.style.display === "none") b.style.display = ""; navPin(); return; }
     var t = innerWidth < 700 ? "🔓" : "🔓 Quitter"; if (b.textContent !== t) b.textContent = t;
     if (sl && (b.parentNode !== sl || sl.lastElementChild !== b)) sl.appendChild(b);
     if (b.style.display === "none") b.style.display = ""; }
@@ -3768,10 +3787,11 @@
     if (b.style.display === "none") b.style.display = ""; }
   barReg(clsBtn); setInterval(function () { try { clsBtn(); } catch (e) {} }, 300); /* 30/11/2026 : 2 s → 0,3 s, le nom de la classe arrivait une seconde après (n'écrit que si le texte change) */
   barReg(quitBtn); setInterval(function () { try { quitBtn(); } catch (e) {} }, 2000);
+  barReg(navPin); setInterval(function () { try { navPin(); } catch (e) {} }, 700); addEventListener("eps-bar", function () { try { navPin(); } catch (e) {} });
   barReg(overviewBtn); setInterval(function () { try { overviewBtn(); } catch (e) {} }, 3000);
 
   function redock() {
-    var hb = document.getElementById("eps-home"); if (!hb && !HUB && document.body) { addHome(); hb = document.getElementById("eps-home"); } if (hb && !HUB && (hb.parentNode === document.body || (hb.classList.contains("eps-homei") && epsSlot()))) { var hh = homeHost(); if (hh && (hh.bar || hb.parentNode === document.body)) { hb.remove(); addHome(); } }
+    var hb = document.getElementById("eps-home"); if (!hb && !HUB && document.body) { addHome(); hb = document.getElementById("eps-home"); } if (hb && hb.parentNode && hb.parentNode.id === "eps-navend" && navHost()) hb = null; if (hb && !HUB && (hb.parentNode === document.body || (hb.classList.contains("eps-homei") && epsSlot()))) { var hh = homeHost(); if (hh && (hh.bar || hb.parentNode === document.body)) { hb.remove(); addHome(); } }
     var L = document.querySelectorAll("[data-eps-bar]"); if (L.length < 2) return;
     var sl = epsSlot();
     ["eps-find", "eps-sync", "epsd-pill", "eps-upd", "eps-home"].forEach(function (id) {
