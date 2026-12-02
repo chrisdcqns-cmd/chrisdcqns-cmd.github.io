@@ -2789,7 +2789,7 @@
     function jg(st, k) { try { return JSON.parse(st.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
     function js(st, k, v) { try { st.setItem(k, JSON.stringify(v)); } catch (e) {} }
     try { var cs = document.createElement("style"); cs.textContent = "th.eps-ths{cursor:pointer;user-select:none;-webkit-user-select:none}th.eps-ths .eps-ar{font-size:11px;margin-left:3px;color:#6A6F78;white-space:nowrap}th.eps-ths.eps-on .eps-ar{color:#14171C}" +
-      "th.eps-thw{position:relative}th .eps-rz{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:3;touch-action:none}th .eps-rz:hover,th .eps-rz.on{background:rgba(31,95,139,.35)}" +
+      "th.eps-thw{position:relative}th .eps-rz{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:3;touch-action:none}th:last-child>.eps-rz{right:0}th .eps-rz:hover,th .eps-rz.on{background:rgba(31,95,139,.35)}" +
       "td.eps-cut,th.eps-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       /* ⇆ défilement horizontal : barre de défilement collée en bas de l'écran sur ordinateur, glisser au doigt sur tablette */
       ".eps-hsw{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}" +

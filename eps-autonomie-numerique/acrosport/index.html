@@ -99,7 +99,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 110px}
 .empty{padding:40px;text-align:center;color:var(--ink2)}
 
 /* modal */
-.modal{position:fixed;inset:0;z-index:50;background:#14213d99;display:flex;align-items:flex-end;justify-content:center}
+.modal{position:fixed;inset:0;z-index:2147482050;background:#14213d99;display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:700px){.modal{align-items:center;padding:20px}}
 .sheet{background:var(--paper);width:100%;max-width:1000px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px 24px}
 @media(min-width:700px){.sheet{border-radius:22px}}
@@ -152,7 +152,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 110px}
 .colorDot{border:2px solid #d7d0c2!important;width:30px!important;height:30px;min-height:30px!important;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 3px #fff}
 .colorDot.on{outline:3px solid var(--ink)}
 /* zoom */
-.zoom{position:fixed;inset:0;z-index:90;background:#0b1224f2;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.zoom{position:fixed;inset:0;z-index:2147482090;background:#0b1224f2;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .zoom img{width:100vw;height:100vh;object-fit:contain;background:radial-gradient(#ffffff 0,#f1ede4 70%)}
 .zoom .close{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;width:56px;height:56px;border-radius:50%;background:#fff;font-size:1.8rem;z-index:2}
 .zoom .cap{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 18px;border-radius:99px;font-weight:700}
@@ -179,7 +179,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 110px}
 .piece.sel{outline:3px dashed var(--sun);outline-offset:4px;border-radius:6px}
 .pbar{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);display:flex;gap:4px;background:var(--ink);padding:5px;border-radius:99px;white-space:nowrap;z-index:5}
 .pbar button{width:40px;height:40px;border-radius:50%;background:#ffffff22;color:#fff;font-weight:800;font-size:1.1rem}
-.dojoWrap.full{position:fixed;inset:0;z-index:60;border-radius:0;margin:0;display:flex;flex-direction:column;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dojoWrap.full{position:fixed;inset:0;z-index:2147482060;border-radius:0;margin:0;display:flex;flex-direction:column;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .dojoWrap.full .dojo{flex:none}
 .dojoWrap.full .dojoArea{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
 .dojoWrap.full .hideFull{display:none}
@@ -441,7 +441,7 @@ html:not(.eps-teach) .epse-open,html.epst-on .epse-open{display:none}
 .newPw{margin:12px 0;padding:14px;border-radius:14px;background:#FFF6DA;border:2px solid #F4B63F;text-align:center;font-weight:700}
 .newPw b{display:block;font-size:2.6rem;letter-spacing:.2em;margin-top:4px}
 /* mode répétition */
-#repMode{position:fixed;inset:0;z-index:300;background:#F5F3EE;overflow:auto;display:flex;flex-direction:column}
+#repMode{position:fixed;inset:0;z-index:2147482300;background:#F5F3EE;overflow:auto;display:flex;flex-direction:column}
 #repMode .repTop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#14171C;color:#fff;padding:10px 16px;box-shadow:inset 0 -4px 0 #1F4FA3}
 #repMode .repTop b{font-size:1.4rem}#repMode .repTop small{color:#A9AEB8;font-weight:700}
 #repMode .repX{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #3A3F47;background:none;color:#D5D8DE;font-weight:700}
@@ -2616,7 +2616,7 @@ const acroGrpAsked={};
 window.EVACRO=window.EPSE?EPSE.store({app:'acro',nom:'Acrosport',ca:'CA3',color:'#1F4FA3',pfx:'ac',code:'ACRO1',url:'https://chrisdcqns-cmd.github.io/eps-autonomie-numerique/acrosport/',
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="3.5" r="1.8"/><path d="M8 7.5h8M12 7.5v3"/><circle cx="7.5" cy="11.5" r="1.8"/><circle cx="16.5" cy="11.5" r="1.8"/><path d="M7.5 13.5v7M16.5 13.5v7M5 16h5M14 16h5"/></svg>',
  isTeacher:()=>{try{return Number(localStorage.getItem('eps.teach.until')||0)>Date.now()||!!teacherPw}catch(e){return !!teacherPw}},
- groups:cls=>{const seen={},out=[];const add=(nom,m)=>{const k=norm(nom);if(!nom||seen[k])return;seen[k]=1;out.push({nom,membres:(Array.isArray(m)?m:String(m||"").split(",")).map(x=>String(x).trim()).filter(Boolean)})};
+ groups:window.epsLecGroupes=cls=>{const seen={},out=[];const add=(nom,m)=>{const k=norm(nom);if(!nom||seen[k])return;seen[k]=1;out.push({nom,membres:(Array.isArray(m)?m:String(m||"").split(",")).map(x=>String(x).trim()).filter(Boolean)})};
    try{(store.get(K_CACHE,{})[norm(cls)]||[]).forEach(g=>add(g.nom,g.membres))}catch(e){}
    Object.values(groups).filter(g=>norm(g.classe)===norm(cls)).forEach(g=>add(g.name||(g.members||[]).join(" · "),g.members));
    if(!acroGrpAsked[norm(cls)]&&apiUrl()){acroGrpAsked[norm(cls)]=1;groupsOfClass(cls).then(()=>{try{EVACRO.changed()}catch(e){}}).catch(()=>{})}
