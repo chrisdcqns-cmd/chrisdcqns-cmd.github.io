@@ -274,8 +274,11 @@
         if (!rr || !rr.keyOk || !rr.sync) break;
         var RL = rr.recs || [];
         for (var q = 0; q < RL.length; q++) {
-          var lid = String(RL[q][1]).slice(4), ldel = +RL[q][3];
-          if (ldel || LS2.pend[lid]) continue;
+          var lid = String(RL[q][1]).slice(4), ldel = +RL[q][3], su = +RL[q][2] || 0;
+          /* envoi en attente sur cette tablette : gardé s'il est plus récent ; sinon la version reçue (plus récente) l'emporte (avant : elle était
+             sautée pour toujours, et cette tablette gardait — puis renvoyait — une ancienne liste) */
+          if (LS2.pend[lid]) { if (su > +LS2.pend[lid]) { delete LS2.pend[lid]; if (LS2.essais) delete LS2.essais[lid]; } else continue; }
+          if (ldel) { var lo2 = LS2.items[lid]; if (lo2 && !lo2.del) { lo2.del = true; lo2.ts = Date.now(); LS2.app[lid] = JSON.stringify(lo2); lsv(LS2); lch = true; } continue; } /* liste supprimée sur une autre tablette */
           try { var ob = JSON.parse(await dec(cfg.key, RL[q][4])), sig = JSON.stringify(ob);
             if (LS2.app[lid] !== sig) { LS2.items[lid] = ob; LS2.app[lid] = sig; lsv(LS2); lch = true; } } catch (e) {}
         }
@@ -854,8 +857,11 @@
      dans une appli : seulement OrienRun (IndexedDB) ici, l'appli elle-même les reçoit à sa prochaine ouverture (eps-lists.js) */
   async function applyLocal() {
     if (!window.EPSL) return;
-    if (HUB) ["esc", "rel", "vol", "bad", "dan"].forEach(function (a) { try { if (localStorage.getItem({ esc: "escalade.cl", rel: "relais-vitesse-data-v3", vol: "eps_volley_eval_v1", bad: "eps_badminton_v1", dan: "danse-eps-v1" }[a]) != null) EPSL.apply(a); } catch (e) {} });
-    else if (EPSL.app) { /* appli ouverte : ses données sont enregistrées, la liste est ajoutée, puis l'appli se recharge (mise à jour en direct) */
+    /* 02/12/2026 (remarque de l'enseignant : « je modifie une liste, elle revient à son état initial ») : la liste commune est reportée dans
+       TOUTES les applis de l'appareil, quelle que soit la page (accueil, console, activité) ; avant, seulement depuis l'accueil, et les autres
+       applis gardaient l'ancienne liste (l'élève retiré réapparaissait dans l'éditeur des listes, qui les réunit). */
+    ["esc", "rel", "vol", "bad", "dan"].forEach(function (a) { if (a === EPSL.app) return; try { if (localStorage.getItem({ esc: "escalade.cl", rel: "relais-vitesse-data-v3", vol: "eps_volley_eval_v1", bad: "eps_badminton_v1", dan: "danse-eps-v1" }[a]) != null) EPSL.apply(a); } catch (e) {} });
+    if (EPSL.app) { /* appli ouverte : ses données sont enregistrées, la liste est ajoutée, puis l'appli se recharge (mise à jour en direct) */
       var H = window.epsListsHook, ch = false;
       try { if (H && H.save) H.save(); } catch (e) {}
       try { ch = EPSL.apply(EPSL.app); } catch (e) {}
@@ -914,7 +920,8 @@
     var APPS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "Course d'orientation"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"], ["bk", "Basket-ball"], ["ct", "Cross-training"], ["step", "Step"]];
     function itemOf(name) { var r = null; try { (window.EPSL ? EPSL.items() : []).forEach(function (it) { if (!r && (norm(it.nom) === norm(name) || (it.old && norm(it.old) === norm(name)))) r = it; }); } catch (e) {} return r; }
     function offOf(name) { var it = itemOf(name); return (it && it.off) || []; }
-    function namesOf(x) { var names = []; Object.keys(x.apps).forEach(function (a) { x.apps[a].forEach(function (n) { if (!names.some(function (y) { return nkey(y) === nkey(n); })) names.push(n); }); }); return names; }
+    /* la liste commune fait foi (02/12/2026) ; la réunion des listes des applis ne sert que pour une classe qui n'a pas encore de liste commune */
+    function namesOf(x) { if (x.apps.com) return x.apps.com.slice(); var names = []; Object.keys(x.apps).forEach(function (a) { x.apps[a].forEach(function (n) { if (!names.some(function (y) { return nkey(y) === nkey(n); })) names.push(n); }); }); return names; }
     /* listes très proches (beaucoup d'élèves en commun) : fusion proposée */
     function similar() {
       var keys = Object.keys(M), out = [];
