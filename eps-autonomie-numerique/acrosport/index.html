@@ -386,6 +386,16 @@ body:not(.acroProf) .profOnly{display:none!important}
 .ebar b{font-size:20px;font-weight:800}.ebar small{color:#A9AEB8;font-weight:600;font-size:14px;flex:1}
 body:has(#home.hidden) .homebar{display:none}
 #app header{background:#14171C;box-shadow:inset 0 -4px 0 var(--app);padding-bottom:4px}
+/* 02/12/2026 (remarque de l'enseignant : sur téléphone, le bandeau du groupe prenait la moitié de l'écran) : réduit à une ligne dès qu'on défile */
+#app header .gmini{display:none}
+#app header.cmp{padding-top:4px}
+#app header.cmp .topline{flex-wrap:nowrap;gap:8px}
+#app header.cmp .chips,#app header.cmp #syncBadge,#app header.cmp #beltChip,#app header.cmp .logo,#app header.cmp .stepBar,#app header.cmp .epse-open,#app header.cmp .sp{display:none!important}
+#app header.cmp [data-eps-bar]>*:not(#eps-callb):not(#eps-home){display:none!important}
+#app header.cmp .gmini{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:800;font-size:1rem;cursor:pointer}
+#app header.cmp .iconbtn{width:40px;height:40px}
+#app header.cmp .tabs{margin-top:4px}
+#app header.cmp .tab{padding:8px 12px;font-size:1rem}
 .topline .logo{display:inline-flex;align-items:center;gap:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;font-size:20px;letter-spacing:0}
 .iconbtn{border-radius:10px;width:40px;height:40px;background:transparent;border:1.5px solid #3A3F47;color:#D5D8DE}
 .tab{color:#B9BEC7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;letter-spacing:0;font-size:16px;padding:11px 16px;border-radius:10px 10px 0 0}.tab.on{background:var(--app);color:#fff}
@@ -518,7 +528,7 @@ html:not(.eps-teach) .epse-open,html.epst-on .epse-open{display:none}
       <span class="syncBadge hidden" id="syncBadge"></span>
       <span class="beltChip" id="beltChip" title="Ceintures"></span>
       <span class="sp"></span>
-      <button class="iconbtn" id="profBtn" title="Espace enseignant">⚙</button>
+      <span class="gmini" id="gMini"></span><button class="iconbtn" id="profBtn" title="Réglages du groupe">⚙</button>
       <button class="epse-open" onclick="window.EVACRO&&EVACRO.open(typeof homeClass!=='undefined'?homeClass:null)">📋 Évaluation</button>
       <span data-eps-bar></span>
     </div>
@@ -1055,6 +1065,7 @@ function openApp(){
   setTimeout(updateBadge,0);
   document.getElementById("home").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
+  try{acroCmpReset();document.getElementById("gMini").textContent=G.name+" · "+G.members.map(m=>String(m).split(" ")[0]).join(", ")}catch(e){}
   document.getElementById("memberChips").innerHTML=
     `<span class="chip" style="background:var(--sun);color:var(--ink)">${esc(G.classe)}</span>`+G.members.map(m=>`<span class="chip"${absA(G.classe,m)?' style="text-decoration:line-through;opacity:.6"':""}>${esc(m)}${dzA(G.classe,m)?" 🩹":""}${absA(G.classe,m)?" · absent":""}</span>`).join("")+(G.members.filter(m=>dzA(G.classe,m)).length?`<div class="dzline" style="width:100%;margin-top:6px;padding:6px 10px;border-radius:10px;background:#FDF0EE;color:#9C2B10;font-weight:700;font-size:14px">🩹 ${G.members.filter(m=>dzA(G.classe,m)).map(m=>esc(m)+" "+esc(EPSD.label(EPSD.find(G.classe,m)))).join(" · ")}</div>`:"");
   const n=G.members.length;
@@ -1066,7 +1077,13 @@ function openApp(){
   showTab(G.current.slots.some(s=>partsOf(s).length)?"routine":"videos");
   window.scrollTo(0,0);
 }
-document.getElementById("backHome").onclick=()=>{
+(function(){let on=false;const hd=()=>document.querySelector("#app header");
+  const f=()=>{const h=hd();if(!h||document.getElementById("app").classList.contains("hidden"))return;const y=window.scrollY||0;
+    if(!on&&y>90){on=true;h.classList.add("cmp")}else if(on&&y<12){on=false;h.classList.remove("cmp")}};
+  window.addEventListener("scroll",f,{passive:true});
+  document.addEventListener("click",e=>{if(e.target&&e.target.id==="gMini")window.scrollTo({top:0,behavior:"smooth"})});
+  window.acroCmpReset=()=>{on=false;const h=hd();if(h)h.classList.remove("cmp")};})();
+document.getElementById("backHome").onclick=()=>{try{acroCmpReset()}catch(e){}
   persist(); G=null;
   document.getElementById("app").classList.add("hidden");
   document.getElementById("home").classList.remove("hidden");
@@ -2040,7 +2057,15 @@ async function openProf(){
         return await ok(); // ancien script sans teacherCheck : le mot de passe a été accepté
       }
     }});
-  if(v!==null)profPanel();
+  if(v!==null)teacherLand();
+}
+/* 02/12/2026 (remarque de l'enseignant : « l'espace enseignant s'ouvre mal lorsque j'entre mon code depuis le groupe d'un élève ») :
+   le groupe est refermé (enregistré), puis l'espace enseignant commun s'ouvre sur 📅 Séquence ; l'ancien panneau reste dans ⚙ Réglages */
+function teacherLand(){
+  try{if(G&&!document.getElementById("app").classList.contains("hidden"))document.getElementById("backHome").click()}catch(e){}
+  try{while(modalStack.length)closeModal()}catch(e){}
+  window.scrollTo(0,0);
+  if(window.EPST&&EPST.cur&&typeof EPST.cur.go==="function"){setTimeout(()=>{try{EPST.cur.go("seq")}catch(e){profPanel()}},250)}else profPanel();
 }
 function profPanel(){
   const lessonClass=(G&&G.classe)||homeClass||classes()[0];
@@ -2227,7 +2252,36 @@ function profPanel(){
     if(G){ensureSlots();showTab(curTab)}
   };
 }
-document.getElementById("profBtn").onclick=openProf;
+document.getElementById("profBtn").onclick=groupSettings;
+/* ⚙ du groupe (02/12/2026, demande de l'enseignant : « la roue crantée ne doit pas demander le mot de passe enseignant, mais permettre à l'élève de modifier son mot de passe ») :
+   réglages du groupe ; l'accès enseignant reste l'appui long sur le logo (commun à toutes les applis) */
+function groupSettings(){
+  if(!G)return;
+  const demo=G.id===GDEMO||G.demo, enLigne=!!(apiUrl()&&G.online&&!demo);
+  const m=openModal(`<div class="sheet" style="max-width:520px"><button class="close" data-close>×</button><h2>⚙ Réglages du groupe</h2>
+    <p class="muted"><b>${esc(G.name)}</b> · ${esc(G.classe)}<br>${G.members.map(esc).join(", ")}</p>
+    ${demo?'<p class="note">Groupe fictif : pas de mot de passe.</p>':`<button class="btn" id="gsPw" style="width:100%">🔑 Changer le mot de passe du groupe</button>
+    <p class="muted" style="margin-top:6px">${enLigne?"Il faut l'ancien mot de passe. Le nouveau vaut aussitôt sur toutes les tablettes et les téléphones du groupe.":"Ce groupe n'est pas enregistré en ligne : le mot de passe change seulement sur cet appareil."}</p>`}
+    ${hubT()?'<button class="btn alt" id="gsProf" style="width:100%;margin-top:12px">🧑‍🏫 Espace enseignant complet</button>':""}</div>`);
+  const pb=m.querySelector("#gsPw"); if(pb)pb.onclick=()=>changeGroupPw(G);
+  const tb=m.querySelector("#gsProf"); if(tb)tb.onclick=()=>{closeModal();profPanel()};
+}
+async function changeGroupPw(g){
+  const old=g.pwh||apiUrl()?await epsPin({title:"🔑 Ancien mot de passe",text:"Le mot de passe actuel du groupe (touche ABC pour les lettres).",min:4,letters:true,noAuto:true}):"";
+  if(old===null)return;
+  const nw=await epsPin({title:"🔑 Nouveau mot de passe",text:"4 caractères au moins (touche ABC pour les lettres).",min:4,letters:true,noAuto:true}); if(nw===null)return;
+  const nw2=await epsPin({title:"🔑 Encore une fois",text:"Tape à nouveau le nouveau mot de passe.",min:4,letters:true,noAuto:true}); if(nw2===null)return;
+  if(nw!==nw2){toast("Les deux mots de passe ne sont pas les mêmes : rien n'a changé");return}
+  if(String(nw).length<4){toast("4 caractères au moins");return}
+  if(apiUrl()&&g.online&&g.online.nom){
+    try{const r=await api("changePassword",{classe:g.online.classe||g.classe,nom:g.online.nom,password:old,newPassword:nw});
+      if(r.token)g.token=r.token}
+    catch(e){toast(e.network?"Pas de connexion : réessaie quand l'appareil est en ligne.":/Action inconnue/.test(e.message)?"Le professeur doit d'abord mettre à jour le script Acrosport.":e.message);return}
+  }else if(g.pwh&&g.pwh!==await sha(old+"|"+g.id)){toast("Ancien mot de passe incorrect");return}
+  PW[g.id]=nw; g.pwh=await sha(nw+"|"+g.id); saveGroups(); persist();
+  setBox(getBox().map(it=>it.gid===g.id&&it.hold?{...it,hold:false}:it));
+  closeModal(); toast("🔑 Mot de passe du groupe changé ✓");
+}
 document.getElementById("profHome").onclick=openProf;
 window.addEventListener("hashchange",()=>{if(G){ensureSlots();showTab(curTab)}});
 
@@ -2853,7 +2907,7 @@ function acroProfAt(t){try{profPanel()}catch(e){return}if(!t)return;setTimeout((
 window.EPSTA=window.EPST?EPST.init({app:'acro',nom:'Acrosport',color:'#1F4FA3',isTeacher:()=>!!teacherPw||hubT(),home:'seq',
  anchor:()=>{const a=document.querySelector('#app');return a&&!a.classList.contains('hidden')?a.querySelector('header'):document.querySelector('header.homebar')},
  main:'#home > *:not(header), #app > *:not(header)',
- tabs:{seq:{panel:el=>{el.innerHTML='<h2>📅 Séquence</h2><p class="mut">Leçon du jour (pyramides, thématique) et parcours des ceintures, appliqués à toutes les tablettes.</p><div class="epst-grid"><button type="button" class="epst-card" data-f="dash"><i>📊</i><span><b>Tableau de bord de la leçon</b><small>Qui a enregistré, figures choisies, observations, rotation</small></span></button><button type="button" class="epst-card" data-f="wiz"><i>🚀</i><span><b>Démarrer une séquence</b><small>Tous les réglages de la classe sur une page</small></span></button><button type="button" class="epst-card" data-f="belts"><i>🥋</i><span><b>Ceintures de la classe</b><small>Activer, suivre et valider les niveaux A → D par position</small></span></button><button type="button" class="epst-card" data-k="Leçon"><i>📅</i><span><b>Leçon du jour</b><small>Numéro de leçon, appliquer à toutes les tablettes</small></span></button><button type="button" class="epst-card" data-k="Ceintures"><i>🥋</i><span><b>Ceintures, parcours et thématique</b><small>Par classe</small></span></button></div>';el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>acroProfAt(b.dataset.k));el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>({dash:lessonDashboard,wiz:seqWizard,names:fixNames,belts:beltsClass})[b.dataset.f]())}},
+ tabs:{seq:{panel:el=>{el.innerHTML='<h2>📅 Séquence</h2><p class="mut">Figures du jour, thématique et parcours des ceintures, appliqués à toutes les tablettes. Le tableau de bord de la leçon est dans 📡 Suivi.</p><div class="epst-grid"><button type="button" class="epst-card" data-f="wiz"><i>🚀</i><span><b>Démarrer une séquence</b><small>Tous les réglages de la classe sur une page</small></span></button><button type="button" class="epst-card" data-f="belts"><i>🥋</i><span><b>Ceintures de la classe</b><small>Activer, suivre et valider les niveaux A → D par position</small></span></button><button type="button" class="epst-card" data-k="Leçon"><i>🧩</i><span><b>Figures du jour</b><small>Nombre de figures à construire ce jour, pour toutes les tablettes</small></span></button><button type="button" class="epst-card" data-k="Ceintures"><i>🥋</i><span><b>Ceintures, parcours et thématique</b><small>Par classe</small></span></button></div>';el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>acroProfAt(b.dataset.k));el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>({dash:lessonDashboard,wiz:seqWizard,names:fixNames,belts:beltsClass})[b.dataset.f]())}},
   eval:{panel:el=>{if(window.EVACRO)EVACRO.mount(el,['eval','grille'],(epsCurrentClass()||{}).nom)}},
   cls:{panel:el=>{el.innerHTML='<h2>👥 Classe</h2><p class="mut">Listes d\'élèves d\'Acrosport (Google Sheet) et groupes.</p><div class="epst-grid"><button type="button" class="epst-card" data-k="Listes"><i>👥</i><span><b>Listes d\'élèves</b><small>Envoyer la liste en ligne</small></span></button><button type="button" class="epst-card" data-k="En ligne"><i>☁</i><span><b>Groupes et observations</b><small>Tous les groupes en ligne, qui a observé qui</small></span></button><button type="button" class="epst-card" data-f="names"><i>🔗</i><span><b>Noms à rattacher</b><small>Élèves des groupes mal reconnus dans la liste</small></span></button></div>';el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>acroProfAt(b.dataset.k));el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>({dash:lessonDashboard,wiz:seqWizard,names:fixNames,belts:beltsClass})[b.dataset.f]())}},
   bil:{panel:el=>{el.innerHTML='<h2>📄 Bilans</h2><div class="epst-grid"><button type="button" class="epst-card" id="acz"><i>🗜️</i><span><b>Bilans des groupes (.zip)</b><small>Un PDF par élève, depuis le Google Sheet</small></span></button></div><div id="acev"></div>';el.querySelector('#acz').onclick=()=>acroProfAt('En ligne');if(window.EVACRO)EVACRO.mount(el.querySelector('#acev'),['bilan'],homeClass)}}},

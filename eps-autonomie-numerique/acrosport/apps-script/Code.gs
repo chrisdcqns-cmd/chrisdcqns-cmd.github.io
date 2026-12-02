@@ -94,7 +94,7 @@ function traiter_(req) {
     });
   }
 
-  if (a === 'load' || a === 'save' || a === 'saveObservation' || a === 'myObservations') {
+  if (a === 'load' || a === 'save' || a === 'saveObservation' || a === 'myObservations' || a === 'changePassword') {
     const prof = String(req.teacher || '') === MOT_DE_PASSE_PROF;
     const cle = cle_(req.classe, req.nom);
     const ligne = trouverGroupe_(cle);
@@ -102,6 +102,17 @@ function traiter_(req) {
     const parJeton = req.token && req.token === jeton_(ligne.cle, ligne.empreinte);
     if (!prof && !parJeton && hash_(req.password, ligne.sel) !== ligne.empreinte) throw new Error('Mot de passe incorrect');
     if (a === 'load') return { ok: true, data: lireDonnees_(T_GROUPES, ligne.row), token: jeton_(ligne.cle, ligne.empreinte) };
+    /* 02/12/2026 : l'élève change le mot de passe de son groupe (ancien mot de passe exigé, le jeton ne suffit pas) ; nouveau jeton renvoyé */
+    if (a === 'changePassword') {
+      if (!prof && hash_(req.password, ligne.sel) !== ligne.empreinte) throw new Error('Ancien mot de passe incorrect');
+      const np = String(req.newPassword || '');
+      if (np.length < 4) throw new Error('Nouveau mot de passe trop court (4 caractères minimum)');
+      return verrou_(function () {
+        const sel = Utilities.getUuid(), emp = hash_(np, sel);
+        feuille_(T_GROUPES).getRange(ligne.row, 5, 1, 2).setValues([[emp, sel]]);
+        return { ok: true, token: jeton_(ligne.cle, emp) };
+      });
+    }
     if (a === 'save') return verrou_(function () { return sauverAvecRevision_(ligne, req); });
     if (a === 'saveObservation') return verrou_(function () { ecrireObs_(req.obs, ligne); return { ok: true }; });
     if (a === 'myObservations') {
