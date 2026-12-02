@@ -1851,7 +1851,7 @@
     reformuler: function (t, o) { return reformuler(t, o); },
     shareSettings: function () { return shareSettings(); }, devId: function () { return devInfo().id; }, devName: function () { return devInfo().nom || ""; },
     tabList: function (app) { var V = stLd(KTB), L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.at && (!app || x.app === app) && x.mode !== "enseignant" && Date.now() - x.at < 60 * 864e5; }); return L.sort(function (a, b) { return String(a.nom || "zz").localeCompare(String(b.nom || "zz"), "fr", { numeric: true }) || b.at - a.at; }); }, sigCheck: function () { sigCheck(); },
-    tablets: function () { return tablets(); }, telEleves: function () { telOpen(); }, signal: function (t, min, tout) { return t ? sigSend(t, min, tout) : signal(); },
+    tablets: function () { return tablets(); }, majTablettes: function (ids) { return majOpen(ids); }, telEleves: function () { telOpen(); }, signal: function (t, min, tout) { return t ? sigSend(t, min, tout) : signal(); },
     store: function (o) { if (!STORES.some(function (x) { return x.key === o.key; })) STORES.push(o); clearTimeout(timer); timer = setTimeout(sync, 2000); },
     /* ✨ version élève d'un critère (éditeurs de grille propres à Volley, Badminton, Danse) : Claude propose les 4 descripteurs « Je… »
        dans les champs élève (en jaune, non enregistrés) ; enregistrement seulement au 2e appui « ✓ Valider » après relecture. */
@@ -2137,10 +2137,11 @@
     wait = wait || function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
     try { await wait(sync(), 6000); } catch (e) {}
     try { if (navigator.serviceWorker) { var regs = await navigator.serviceWorker.getRegistrations(); await wait(Promise.all(regs.map(function (r) { return r.update().catch(function () {}); })), 4000); } } catch (e) {}
-    try { await wait(verCheck(), 4000); var mine = UPD.page || UPD.loc; if (navigator.onLine !== false && UPD.net && (!mine || mine < UPD.net)) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (e) {}
+    try { await wait(verCheck(), 4000); var mine = UPD.page || UPD.loc, cib = Math.max(UPD.net || 0, MAJ_CIBLE || 0); if (navigator.onLine !== false && cib && (!mine || mine < cib)) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (e) {}
     location.reload();
   }
   window.epsForceUpdate = function () { return forceUpd(); };
+  var MAJ_CIBLE = 0; /* version demandée à distance par l'enseignant (⬇ Mettre à jour les tablettes) */
   /* 🔄 automatique (élèves ET enseignant) : une nouvelle version publiée s'installe seule, sans rien interrompre :
      au retour sur la tablette après au moins 1 min en veille / sur une autre appli, ou après 2 min sans toucher l'écran ;
      jamais pendant une saisie ni avec une fenêtre ouverte (fiche, évaluation, leçon en cours…) */
@@ -3275,21 +3276,23 @@
     var vmax = Math.max.apply(null, [+VER || 0].concat(L.map(function (x) { return +x.ver || 0; })));
     var row = function (x) {
       var old = Date.now() - x.at > 5 * 60000, st = (x.pend > 0 ? '<b style="color:#B4232B">⏳ ' + x.pend + " donnée(s) pas encore envoyée(s)</b> · " : "") + (x.err ? "⚠ partage : " + esc(x.err) : x.ok ? "✓ synchronisée " + ago(x.ok) : "○ pas encore synchronisée");
-      var maj = x.ver && +x.ver < vmax ? '<b style="color:#B4232B">⚠ ancienne version (v' + esc(x.ver) + ") : touche ⟳ sur cette tablette</b>" : x.ver ? "version à jour (v" + esc(x.ver) + ")" : "";
+      var maj = x.ver && +x.ver < vmax ? '<b style="color:#B4232B">⚠ ancienne version (v' + esc(x.ver) + ") : touche ⬇</b>" : x.ver ? "version à jour (v" + esc(x.ver) + ")" : "";
       return '<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #E6E1D6;' + (old ? "opacity:.6" : "") + '"><div style="font-size:26px">' + (x.mode === "enseignant" ? "🧑‍🏫" : x.mode === "coach" ? "🧢" : "📱") + '</div><div style="flex:1;text-align:left">' +
         "<b>" + esc(x.nom || (NAPP[x.app] || x.app) + (x.eq ? " · " + x.eq : "")) + "</b>" + (x.id === me ? ' <small style="color:#6B3FA0">(cette tablette)</small>' : "") +
         '<div class="m" style="margin:2px 0">' + esc((NAPP[x.app] || x.app) + " · " + x.mode + (x.cls ? " · " + x.cls : "") + (x.eq ? " · équipe " + x.eq : "")) + "</div>" +
         '<div class="m" style="margin:0">' + (old ? "⏸ plus de signe de vie depuis " + ago(x.at).replace("il y a ", "") : "🟢 active " + ago(x.at)) + " · " + st + (maj ? " · " + maj : "") + "</div></div>" +
-        (x.id !== me && x.mode !== "enseignant" ? '<button class="epsd-b2" data-dm="' + esc(x.id) + '" title="Message à cette tablette">🎯</button><button class="epsd-b2" data-asg="' + esc(x.id) + '" title="Transférer vers une autre tablette (batterie vide…)">🔁</button>' : "") +
+        (x.id !== me ? '<button class="epsd-b2" data-majt="' + esc(x.id) + '" title="Mettre à jour cette tablette">⬇</button>' : "") + (x.id !== me && x.mode !== "enseignant" ? '<button class="epsd-b2" data-dm="' + esc(x.id) + '" title="Message à cette tablette">🎯</button><button class="epsd-b2" data-asg="' + esc(x.id) + '" title="Transférer vers une autre tablette (batterie vide…)">🔁</button>' : "") +
         '<button class="epsd-b2" data-hide="' + esc(x.id) + '" title="Retirer de la liste">✕</button></div>';
     };
     var act = L.filter(function (x) { return Date.now() - x.at < 15 * 60000; }), anc = L.filter(function (x) { return Date.now() - x.at >= 15 * 60000; });
-    var o = overlay('<h2 style="margin:0 0 4px">📱 Tablettes connectées</h2><p class="m">Chaque tablette se signale toutes les minutes quand elle est allumée (partage entre tablettes réglé). Une tablette « ancienne version » : touche ⟳ dessus.</p>' +
+    var o = overlay('<h2 style="margin:0 0 4px">📱 Tablettes connectées</h2><p class="m">Chaque tablette se signale toutes les minutes quand elle est allumée (partage entre tablettes réglé). Une tablette « ancienne version » : touche ⬇ sur sa ligne, ou ⬇ Mettre à jour toutes les tablettes.</p>' +
       '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label class="m" style="margin:0">Nom de cette tablette</label><input data-nom value="' + esc(devInfo().nom || "") + '" placeholder="Ex. : Tablette 3" style="flex:1;min-height:40px;border:1.5px solid #E6E1D6;border-radius:10px;padding:0 10px;font:inherit"><button class="epsd-b2" data-sv>Enregistrer</button></div>' +
       (shCfg() ? "" : '<p style="background:#fff4dc;border-radius:10px;padding:8px">⚠ Partage entre tablettes non réglé sur cette tablette : rien ne peut s\'afficher.</p>') +
       "<h3 style=\"margin:10px 0 0\">Actives (" + act.length + ")</h3>" + (act.map(row).join("") || '<p class="m">Aucune tablette active depuis 15 min.</p>') +
       (anc.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Plus anciennes (' + anc.length + ")</summary>" + anc.map(row).join("") + "</details>" : "") +
-      '<div class="epsd-act"><button data-r>⟳ Actualiser</button><button data-x>Fermer</button></div>');
+      '<div class="epsd-act"><button data-maj>⬇ Mettre à jour toutes les tablettes</button><button data-r>⟳ Actualiser</button><button data-x>Fermer</button></div>');
+    o.querySelector("[data-maj]").onclick = function () { o.remove(); majOpen(); };
+    o.querySelectorAll("[data-majt]").forEach(function (b) { b.onclick = function () { var x = L.filter(function (t) { return t.id === b.dataset.majt; })[0]; if (x) { o.remove(); majOpen([x.id], tabName(x)); } }; });
     o.querySelector("[data-sv]").onclick = function () { var d = devInfo(); d.nom = o.querySelector("[data-nom]").value.trim(); try { localStorage.setItem("eps.dev.v1", JSON.stringify(d)); } catch (e) {} tbLast.s = ""; beat(); o.remove(); tablets(); };
     o.querySelector("[data-r]").onclick = function () { var k = KTB; EPSD.syncOne(k).then(function () { o.remove(); tablets(); }); };
     o.querySelectorAll("[data-dm]").forEach(function (b) { b.onclick = function () { var x = V.items["tb|" + b.dataset.dm] || L.filter(function (t) { return t.id === b.dataset.dm; })[0]; if (x) { o.remove(); dmOpen(x); } }; });
@@ -3437,13 +3440,40 @@
     try { if (c.eq && typeof window.epsAssign === "function") done = window.epsAssign(c.eq, c.cls) !== false; else done = true; } catch (e) { done = true; }
     if (done) { try { localStorage.setItem("eps.asg.seen", String(c.at)); } catch (e) {} toastHub("🔁 Cette tablette reprend " + (c.eq || c.cls) + "."); } }
   setInterval(function () { try { asgCheck(); } catch (e) {} }, 2500);
+  /* ⬇ Mettre à jour les tablettes à distance (02/12/2026, demande de l'enseignant : « éviter d'aller dans le mode enseignant de chaque tablette ») :
+     élément « maj » du magasin des signaux {at, until (+60 min), from, v (dernière version connue de l'enseignant), to ('*' ou [id de tablette])},
+     relevé avec le signal (8 à 20 s). Chaque tablette visée (élève ou enseignant, sauf celle qui envoie) l'applique une fois (eps.majr.seen) :
+     déjà à jour → rien ne bouge ; sinon, attend qu'aucune saisie ne soit en cours (3 min au plus), bandeau 5 s, puis la même mise à jour que 🔄 appui long
+     (données de l'appli enregistrées et envoyées, caches vidés, rechargement). Depuis 📣 → Toutes les tablettes, 📱 Tablettes connectées et la console. */
+  function majVer() { return Math.max(+UPD.net || 0, +UPD.page || 0, +UPD.loc || 0, +VER || 0); }
+  function majSend(ids) { var d = devInfo(); stPutRaw(KSG, { id: "maj", at: Date.now(), until: Date.now() + 60 * 60000, from: d.id, v: majVer(), to: ids && ids.length ? ids : "*" }); return EPSD.syncOne(KSG); }
+  function majOpen(ids, nom) { var V = stLd(KTB), me = devInfo().id, L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (t) { return t && t.id !== me && t.at && Date.now() - t.at < 15 * 60000 && (!ids || ids.indexOf(t.id) >= 0); }), vm = majVer();
+    var vieux = L.filter(function (t) { return t.ver && vm && +t.ver < vm; }).length;
+    var o = overlay('<h2 style="margin:0 0 6px">⬇ Mettre à jour ' + (nom ? esc(nom) : "les tablettes") + '</h2><p class="m" style="text-align:left">' + (nom ? "Cette tablette" : "Les tablettes allumées") + " se mettent à jour d'elles-mêmes en 8 à 20 s" + (nom ? "" : " (" + L.length + " active" + (L.length > 1 ? "s" : "") + " depuis 15 min" + (vieux ? ", dont " + vieux + " avec une ancienne version" : "") + ")") + ".</p>" +
+      '<ul class="m" style="text-align:left;margin:4px 0 8px;padding-left:20px"><li>Les données sont enregistrées et envoyées avant ; rien n\'est perdu.</li><li>Une tablette déjà à jour ne bouge pas.</li><li>Une saisie en cours est attendue (3 min au plus).</li><li>Une tablette éteinte ou en veille se met à jour en se rallumant (dans l\'heure).</li></ul>' +
+      '<div class="epsd-act"><button data-x>Annuler</button><button class="p" data-go style="background:#14171C;color:#fff">⬇ Mettre à jour</button></div>');
+    o.querySelector("[data-go]").onclick = function () { o.remove(); majSend(ids); toastHub("⬇ Demande envoyée : " + (nom || "les tablettes allumées") + " se mettent à jour (8 à 20 s). Vérifie dans 📱 Tablettes connectées."); }; return o; }
+  var majWait = 0;
+  function majCheck() { if (window.EPS_VUE_ELEVE || window.top !== window || location.protocol === "file:") return; var c = stLd(KSG).items.maj, me = devInfo().id;
+    if (!c || c.del || !c.at || c.until <= Date.now() || c.from === me || (c.to !== "*" && !(Array.isArray(c.to) && c.to.indexOf(me) >= 0))) return;
+    if (localStorage.getItem("eps.majr.seen") === String(c.at) || document.getElementById("eps-majr")) return;
+    var tape = function () { var a = document.activeElement; return !!(a && ((/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|range)$/.test(a.type)) || a.isContentEditable) || document.querySelector(".epp")); };
+    if (tape() && (!majWait || Date.now() - majWait < 180000)) { if (!majWait) majWait = Date.now(); return; }
+    try { localStorage.setItem("eps.majr.seen", String(c.at)); } catch (e) {} majWait = 0;
+    verCheck().then(function () { var mine = UPD.page || UPD.loc, cib = Math.max(+c.v || 0, UPD.net || 0); if (mine && cib && mine >= cib) { tbLast.s = ""; try { beat(); } catch (e) {} return; }
+      MAJ_CIBLE = cib; var el = document.createElement("div"); el.id = "eps-majr"; el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;inset:0;z-index:2147483640;background:rgba(20,23,28,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:800 clamp(1.4rem,4vw,2.4rem) system-ui,sans-serif";
+      el.innerHTML = "<div>⬇ Mise à jour demandée par l'enseignant</div><div style=\"font-size:18px;font-weight:600;color:#A9AEB8\">L'appli se recharge dans quelques secondes. Tes données sont enregistrées.</div>"; document.body.appendChild(el);
+      setTimeout(function () { var b = document.getElementById("eps-upd"); if (b && b.epsForce) b.epsForce(); else forceUpd(); }, 5000); }, function () {}); }
+  setInterval(function () { try { majCheck(); } catch (e) {} }, 3000);
   function sigBtn() {
     var b = document.getElementById("eps-sigb"), sl = epsSlot();
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-sigb"; b.className = "epsb"; b.title = "Signal général et tablettes"; b.setAttribute("aria-label", "Signal général et tablettes connectées"); b.innerHTML = "📣";
-      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-look>👀 Regardez-moi (bloquer les tablettes élèves)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-tel>📱 Lien pour les téléphones des élèves</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+      b.onclick = function () { var o = overlay('<h2 style="margin:0 0 10px">Toutes les tablettes</h2><div style="display:grid;gap:10px"><button class="epsd-b2" style="min-height:56px;font-size:18px" data-look>👀 Regardez-moi (bloquer les tablettes élèves)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-a>📣 Envoyer un signal (rassemblement, rotation…)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-b>📱 Tablettes connectées</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-c>📋 Planche tactique (envoyer un schéma)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-p>🙋 Sondage éclair' + (pollCur() ? " · résultats" : "") + '</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-d>📲 Préparer les tablettes (activité et classe)</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-maj>⬇ Mettre à jour toutes les tablettes</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-tel>📱 Lien pour les téléphones des élèves</button><button class="epsd-b2" style="min-height:56px;font-size:18px" data-e>' + (muteCur() ? "🔊 Remettre le son des tablettes" : "🔇 Couper le son des tablettes") + '</button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
         o.querySelector("[data-look]").onclick = function () { o.remove(); lookSet(true); toastHub("👀 Les tablettes affichent « Regarde ton enseignant » (8 s environ). Touche 👀 Libérer dans le bandeau pour les rendre."); };
         o.querySelector("[data-d]").onclick = function () { o.remove(); prepOpen(); };
         o.querySelector("[data-tel]").onclick = function () { o.remove(); telOpen(); };
+        o.querySelector("[data-maj]").onclick = function () { o.remove(); majOpen(); };
         o.querySelector("[data-p]").onclick = function () { o.remove(); if (pollCur()) pollRes(); else pollOpen(); };
         o.querySelector("[data-e]").onclick = function () { var on = !muteCur(); o.remove(); muteSet(on); toastHub(on ? "🔇 Son coupé sur les tablettes élèves (8 s environ). Elles vibrent encore." : "🔊 Son remis sur les tablettes élèves."); };
         o.querySelector("[data-a]").onclick = function () { o.remove(); signal(); }; o.querySelector("[data-b]").onclick = function () { o.remove(); tablets(); }; o.querySelector("[data-c]").onclick = function () { o.remove(); var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} EPSD.planche({ cls: cc && cc.nom }); }; };

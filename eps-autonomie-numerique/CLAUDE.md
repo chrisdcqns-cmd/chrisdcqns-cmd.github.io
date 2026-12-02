@@ -502,3 +502,8 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - **🪟 Fenêtres toujours au-dessus de tout (02/12/2026)** : contrôlé par `outils/tests/t_fenetres.py` (chaque onglet, action, entrée de « ⋯ Plus » et carte des panneaux, paysage et portrait : la fenêtre ouverte n'est couverte par aucune barre ni coupée) ; à relancer après toute nouvelle fenêtre.
 - **📌 Épinglage d'écran** rappelé aussi dans la fiche d'utilisation de chaque appli (eps-guides.js, section commune), en plus des guides enseignant (`G.b.gen`, `G.c.gen`).
 
+
+## ⬇ Mettre à jour les tablettes à distance (02/12/2026, demande de l'enseignant)
+- eps-home.js : élément « maj » du magasin des signaux (sg|maj : at, until +60 min, from, v = dernière version connue de l'enseignant, to '*' ou [id de tablette]), relevé avec le signal (8 à 20 s). Chaque tablette visée (sauf celle qui envoie) l'applique une fois (eps.majr.seen) : déjà à jour → rien ; sinon attend la fin d'une saisie (champ actif ou clavier de l'appli, 3 min au plus), bandeau 5 s, puis la même mise à jour que l'appui long sur 🔄 (epsForce : epsBeforeUpdate, envoi, caches vidés si version < cible MAJ_CIBLE, rechargement).
+- Boutons : 📣 → « ⬇ Mettre à jour toutes les tablettes » ; 📱 Tablettes connectées : ⬇ sur chaque ligne + bouton en bas ; console → Tablettes. Toujours une confirmation (majOpen). API EPSD.majTablettes(ids).
+- Test : outils/tests/t_maj_distance.py.
