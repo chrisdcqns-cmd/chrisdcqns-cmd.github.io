@@ -4446,14 +4446,14 @@ function renderLvCtl(force){
   if(!S.on||!le){
     h=`<div class="r">${le?"":`<span class="note" style="flex:1 1 100%;margin:0">Pas encore de leçon aujourd'hui pour ${esc(C.name)}.</span>`}
       <select id="lv-fiche" aria-label="Fiche de leçon"><option value="">— sans fiche de leçon —</option>${S.fiches.map(f=>`<option value="${esc(f.id)}">${esc(f.t)}</option>`).join("")}</select>
-      <button class="go" data-lvc="start">▶ Démarrer la leçon</button>${S.stopped&&le?`<button data-lvc="resume">↩ Reprendre la leçon arrêtée à ${new Date(S.stopped).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</button>`:""}<button data-lvc="pan" data-p="msg" class="${LV_PAN==="msg"?"on":""}">📣 Message</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">⋯ Plus</button></div>`;
+      <button class="go" data-lvc="start">▶ Démarrer la leçon</button>${S.stopped&&le?`<button data-lvc="resume">↩ Reprendre la leçon arrêtée à ${new Date(S.stopped).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</button>`:""}<button data-lvc="pan" data-p="msg" class="${LV_PAN==="msg"?"on":""}">📣 Message</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">🙋 Appel · groupes</button></div>`;
   }else{
     const pl=(S.parts.find(p=>p[0]===S.part)||[])[1];
     h=`<div class="r"><span class="st">● En cours <small>· ${Math.max(1,Math.round((Date.now()-S.since)/6e4))} min${S.titre?" · "+esc(S.titre):""}</small></span></div>
       <div class="r"><button data-lvc="pan" data-p="part" class="${LV_PAN==="part"?"on":""}">🧭 ${pl?esc(pl.replace(/^\S+\s/,"")):"Étape"}</button>
       <button data-lvc="pan" data-p="tim" class="${LV_PAN==="tim"?"on":""}">⏱ ${S.tim?`<span id="lv-tleft">${lvTim(S.tim)}</span>`:"Minuteur"}</button>
       <button data-lvc="pan" data-p="msg" class="${LV_PAN==="msg"?"on":""}">📣 Message</button>
-      <button data-lvc="course">⏱ Enregistrer une course</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">⋯ Plus</button><button class="end" data-lvc="stop">⏹ Terminer</button></div>`;
+      <button data-lvc="course">⏱ Enregistrer une course</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">🙋 Appel · groupes</button><button class="end" data-lvc="stop">⏹ Terminer</button></div>`;
   }
   if(LV_PAN==="part"&&S.on)h+=`<div class="r">${S.parts.map(p=>`<button data-lvc="part" data-p="${p[0]}" class="${S.part===p[0]?"on":""}">${esc(p[1])}</button>`).join("")}</div>`;
   if(LV_PAN==="tim"&&S.on)h+=`<div class="r">${[1,2,3,5,8,10,15,20].map(n=>`<button data-lvc="tim" data-p="${n}">${n} min</button>`).join("")}${S.tim?`<button data-lvc="timstop">⏹ Arrêter</button>`:""}</div>`;

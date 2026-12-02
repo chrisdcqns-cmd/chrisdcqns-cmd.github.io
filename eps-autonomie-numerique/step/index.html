@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<script src="../eps-lists.js"></script>
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
 <script src="../eps-eval.js"></script>
 <script src="../eps-shell.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -663,7 +663,7 @@ window.EVST = window.EPSE ? EPSE.store({ app:"step", nom:"Step", ca:"CA5", color
 /* espace enseignant commun (eps-shell.js) */
 window.EPSTST = window.EPST ? EPST.init({app:"step", nom:"Step", color:COL, isTeacher:()=>estProf(), anchor:"header", main:"#vue,nav.onglets", home:"seq",
   tabs:{ seq:{go:()=>aller("jour"), on:()=>S.onglet==="jour",
-           actions:[{main:1,ico:"📌",label:"Leçon du jour",go:()=>aller("jour")},{ico:"👣",label:"Créer un pas",go:()=>{ aller("pas"); edOuvrir(null); }}]},
+           actions:[{main:1,ico:"📅",label:"Leçon du jour",sub:"Tempo, blocs, fréquence cardiaque ; appel dans 📡 Suivi",go:()=>aller("jour")},{ico:"👣",label:"Créer un pas",go:()=>{ aller("pas"); edOuvrir(null); }}]},
          eval:{panel:el=>{ if(window.EVST) EVST.mount(el,["eval","grille"],S.clsP||(classes()[0]||{}).nom); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
          cls:{panel:el=>panneauClasses(el)},
          bil:{panel:el=>panneauBilans(el)} },

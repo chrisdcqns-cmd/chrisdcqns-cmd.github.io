@@ -25,6 +25,9 @@ async def main():
             p = await c.new_page(); p.on("pageerror", lambda x, a=app: errs.append(a + " " + str(x)[:200])); p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
             await p.goto(B + app + "/"); await p.wait_for_timeout(5000)
             await p.evaluate("(function(){try{var C=window.epsSelectClass;if(C)C('" + CL + "')}catch(e){}})()"); await p.wait_for_timeout(800)
+            # 02/12/2026 : Séquence = Fiches de leçon + une seule « Leçon du jour » ; plus de « Leçon en cours » ni de « Pilotage de leçon » en action
+            acts = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-acts button'),function(b){return b.offsetParent}).map(function(b){return b.innerText.replace(/\\s+/g,' ').trim()}).join('|')")
+            ok(app + " : Séquence = « Fiches de leçon » + une seule « Leçon du jour »", "Fiches de leçon" in acts and acts.count("Leçon du jour") == 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
             if app == "acrosport":
                 # Acrosport : son tableau de bord demande l'enregistrement en ligne ; 📡 Leçon en cours commune (même moteur)
                 await p.evaluate("EPSLC.open('live','" + CL + "')"); await p.wait_for_timeout(1200)
@@ -46,6 +49,7 @@ async def main():
                 await p.click("#lc-launch [data-su='1']"); await p.click("#lc-launch [data-go]"); await p.wait_for_timeout(900)
             st = await p.evaluate("EPSLC.ctl.state('" + CL + "')")
             ok(app + " : leçon lancée sans tablettes", st["on"] and st["ns"], st)
+            if app not in ("relais", "acrosport"): ok(app + " : 📡 Suivi : « 🙋 Appel · groupes » à côté de ⏹ Arrêter", await p.evaluate("[].some.call(document.querySelectorAll('[data-eps-lpanel]'),function(b){return b.offsetParent})"))
             ok(app + " : rien ne s'ouvre chez les élèves (leçon sans tablettes)", await p.evaluate("EPSLC.liveFor('" + CL + "')") is None)
             await p.evaluate("EPSLC.ctl.stop('" + CL + "')"); await p.wait_for_timeout(1200)
             t = await p.evaluate("(document.getElementById('lc-recap')||{}).innerText||''")

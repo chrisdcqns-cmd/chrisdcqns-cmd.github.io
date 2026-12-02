@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<script src="../eps-lists.js"></script>
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
 <script src="../eps-eval.js"></script>
 <script src="../eps-shell.js"></script>
 <script src="../eps-tactique.js"></script>
@@ -740,7 +740,7 @@ try{ (window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:"bk-3c3-4c4",seq:"Basket
 /* espace enseignant commun (eps-shell.js) */
 window.EPSTBK = window.EPST ? EPST.init({app:CODE, nom:"Basket-ball", color:COL, isTeacher:()=>estProf(), anchor:"header", main:"#vue", home:"seq",
   tabs:{ seq:{go:()=>{ S.suivi=0; aller("prof"); }, on:()=>S.vue==="prof"&&!S.suivi,
-           actions:[{main:1,ico:"🏀",label:"Leçon du jour",go:()=>{ S.suivi=0; aller("prof"); }},
+           actions:[{main:1,ico:"📅",label:"Leçon du jour",sub:"Réglages du jour, équipes, rencontres ; appel dans 📡 Suivi",go:()=>{ S.suivi=0; aller("prof"); }},
                     {main:1,ico:"📋",label:"Planche tactique",go:()=>{ try{ EPSD.planche({sport:jour(clsProf()).mode==="4"?"basket":"basket3",cls:clsProf()}); }catch(e){} }},
                     {ico:"👥",label:"Équipes",go:()=>{ try{ EPSTBK.go("cls"); }catch(e){} }}]},
          eval:{panel:el=>{ if(window.EVBK) EVBK.mount(el,["eval","grille"],clsProf()); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},

@@ -92,7 +92,7 @@
        Dans ces applis, le suivi n'est plus une action de Séquence ni de Classe. */
     var EVON0 = C.app !== "ccf" && !!(C.tabs && C.tabs.eval) && C.evalTabs !== false; /* 📄 Bilans retiré (27/11/2026) : tout est dans 📋 Évaluer → 📤 Bilan et export */
     var tabs = ORDER.filter(function (t) { if (t[0] === "bil" && EVON0) return false; return t[0] === "vue" || t[0] === "bib" || t[0] === "reg" || (t[0] === "suivi" && !!(C.tabs && C.tabs.seq) && C.app !== "ccf" && C.suivi !== false) || (t[0] === "ccf" && !!(C.tabs && C.tabs.eval) && C.tabs.ccf !== false) || (C.tabs && C.tabs[t[0]]); });
-    nav.innerHTML = tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === "suivi" && !window.epsCtlOwn ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + t[2] + "</button>"; }).join("");
+    nav.innerHTML = tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + t[2] + "</button>"; }).join("");
     /* deux bandeaux (barre de l'appli + onglets enseignant) : en descendant, seuls les onglets restent en haut ;
        la barre de l'appli revient dès qu'on remonte */
     var barHidden = false, lastY = {};
@@ -239,7 +239,7 @@
       drawActs(A); }
     /* actions principales : les 4 communes les plus utilisées + celles que l'appli marque main:1 + celles épinglées ★ par l'enseignant (sur cette tablette) ;
        un onglet avec 5 actions ou moins les montre toutes. Le reste est dans « ⋯ Plus ». */
-    var MAIN = /^(Fiches de leçon|Leçon en cours|Évaluer la leçon|Ma classe : vue d'ensemble)$/, PKB = "eps.acts.pin." + (C.app || location.pathname);
+    var MAIN = /^(Fiches de leçon|Leçon du jour|Évaluer la leçon|Ma classe : vue d'ensemble)$/, PKB = "eps.acts.pin." + (C.app || location.pathname);
     /* barre de chaque onglet réglable aussi dans ⚙ Réglages → 🎛 Paramètres → « Barres d'outils » (28/11/2026, demande de l'enseignant) :
        paramètre barre_<onglet> = intitulés des boutons de la barre (vide = barre par défaut), synchronisé ; ☆ / ★ du menu « Plus » l'écrivent aussi. */
     function pdecl() { if (!window.EPSP || !EPSP.p) return null; var o = ORDER.filter(function (x) { return x[0] === M.cur; })[0];
@@ -248,7 +248,7 @@
     function pinsSet(P) { try { if (window.EPSP && EPSP.set) EPSP.set("barre_" + M.cur, P && P.length ? P : null); } catch (e) {} try { if (P) localStorage.setItem(PKB + "." + M.cur, JSON.stringify(P)); else localStorage.removeItem(PKB + "." + M.cur); } catch (e) {} }
     function short(l) { return String(l).replace(/\s*\(.*\)\s*$/, "").replace(/ : vue d'ensemble$/, "").replace(/^Tableau de bord de la leçon$/, "Tableau de bord"); }
     function drawActs(A) {
-      var P = pins(), nrm = function (t) { return String(t).replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").trim().toLowerCase(); }, PN = P ? P.map(nrm) : null,
+      var P = pins(), nrm = function (t) { return String(t).replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").trim().toLowerCase().replace(/^leçon en cours$/, "leçon du jour"); }, PN = P ? P.map(nrm) : null,
         isMain = function (x) { return !!x.seg || (PN ? PN.indexOf(nrm(x.label)) >= 0 || PN.indexOf(nrm(short(x.label))) >= 0 : (x.main || MAIN.test(x.label))); }, N = A.filter(function (x) { return !x.seg; }).length; /* les entrées d'un onglet (segments) restent toujours dans la barre et ne comptent pas */
       var top = N <= 5 ? A : A.filter(isMain), rest = N <= 5 ? [] : A.filter(function (x) { return !isMain(x); });
       if (PN) { var pos = function (x) { if (x.seg) return -1; var i = PN.indexOf(nrm(x.label)); if (i < 0) i = PN.indexOf(nrm(short(x.label))); return i < 0 ? 999 : i; }; top = top.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return pos(a[0]) - pos(b[0]) || a[1] - b[1]; }).map(function (z) { return z[0]; }); }
@@ -326,7 +326,7 @@
     }
     function closeVue() { document.documentElement.classList.remove("epst-vue-on"); }
     vue.querySelector(".h button").onclick = function () { closeVue(); go(M.prev || C.home || "seq"); };
-    function suiviOn() { var o = window.epsCtlOwn; try { if (o && typeof o.on === "function") return !!o.on(); } catch (e) {} return false; }
+    function suiviOn() { var o = window.epsCtlOwn; try { if (o && typeof o.on === "function") return !!o.on(); } catch (e) {} var cx = document.getElementById("lc-ctl"); return !!(cx && cx.style.display !== "none"); }
     /* ↩ reprise (29/11/2026, demande de l'enseignant) : après une mise en veille ou une fermeture, l'espace enseignant
        rouvre sur le dernier onglet s'il a servi il y a moins de « reprise_min » minutes (45), sinon sur Séquence */
     var RK = "eps.lasttab." + (C.app || location.pathname);
@@ -339,7 +339,9 @@
       if (id === "suivi") { /* l'écran de suivi de l'appli, ou le pilotage commun posé par-dessus */
         closeVue(); closePanel(); if (M.cur && M.cur !== "suivi" && M.cur !== "vue") M.back = M.cur; var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
         mark("suivi"); M.sv = Date.now();
-        try { if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") window.epsCtlOwn.open((cc && cc.nom) || ""); } catch (e) { console.warn(e); }
+        try { if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") window.epsCtlOwn.open((cc && cc.nom) || "");
+          /* 02/12/2026 : Danse, Cross-training (pas d'écran de suivi propre) : le pilotage commun, posé sous les onglets */
+          else if (window.EPSLC && EPSLC.pilotage) EPSLC.pilotage({ cls: (cc && cc.nom) || "", dock: 1 }); } catch (e) { console.warn(e); }
         return; }
       if (id === "eval" && EVON) { evGo(evCur()); return; }
       if (id === "bil" && EVON) { evGo("bil"); return; }
@@ -374,8 +376,8 @@
       if (on && !document.documentElement.classList.contains("epst-pan") && M.cur !== "vue") { /* onglet actif suivant l'écran affiché par l'appli */
         var T = C.tabs || {}, k = Object.keys(T).filter(function (id) { return T[id].on && (function () { try { return T[id].on(); } catch (e) { return false; } })(); })[0];
         /* 📡 Suivi : actif tant que l'écran de suivi est affiché (il l'emporte sur l'onglet qui portait cet écran) ; refermé, on revient à l'onglet d'avant */
-        var sb0 = nav.querySelector('[data-t="suivi"]'); if (sb0) sb0.style.display = window.epsCtlOwn ? "" : "none";
-        if (sb0 && window.epsCtlOwn) { if (suiviOn()) k = "suivi"; else if (M.cur === "suivi" && Date.now() - (M.sv || 0) > 1500) k = k || M.back || "seq"; else if (M.cur === "suivi") k = "suivi"; }
+        var sb0 = nav.querySelector('[data-t="suivi"]'); if (sb0) sb0.style.display = window.epsCtlOwn || window.EPSLC ? "" : "none";
+        if (sb0 && (window.epsCtlOwn || window.EPSLC)) { if (suiviOn()) k = "suivi"; else if (M.cur === "suivi" && Date.now() - (M.sv || 0) > 1500) k = k || M.back || "seq"; else if (M.cur === "suivi") k = "suivi"; }
         /* 📋 Évaluer → 📤 Bilan et export : quand c'est l'écran de bilan de l'appli qui s'affiche, l'onglet Évaluer reste allumé ; si l'appli revient d'elle-même à son écran d'évaluation, l'entrée suit */
         if (EVON && k === "bil") { k = "eval"; if (M.ev !== "bil") { M.ev = "bil"; M.evt = Date.now(); try { sessionStorage.setItem(EVK, "bil"); } catch (e) {} if (M.cur === "eval") mark("eval"); } }
         else if (EVON && M.cur === "eval" && M.ev === "bil" && Date.now() - (M.evt || 0) > 900 && evBilOn() === false && k === "eval") { M.ev = "fin"; try { sessionStorage.setItem(EVK, "fin"); } catch (e) {} mark("eval"); }

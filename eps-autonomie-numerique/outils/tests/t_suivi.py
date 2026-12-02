@@ -21,11 +21,10 @@ async def main():
             p = await c.new_page(); p.on("pageerror", lambda x, a=app: errs.append(a + " " + str(x)[:200])); p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
             await p.goto(B + app + "/"); await p.wait_for_timeout(5000); e = await p.evaluate(ETAT)
             vis = await p.evaluate("(function(){var b=document.querySelector('.epst-nav [data-t=suivi]');return !!b&&getComputedStyle(b).display!=='none'})()"); on0 = e["on"]
-            if not own:
-                out.append((app + " : pas d'onglet « Suivi » (pas d'écran de suivi propre), le pilotage reste une action de Séquence", not vis and "Pilotage de leçon" in await p.evaluate("EPSLC.actions().map(function(a){return a.label}).join('|')"), vis)); await p.close(); continue
-            out.append((app + " : onglet « Suivi » juste après Séquence", vis and e["tabs"][:2] == ["seq", "suivi"], e["tabs"]))
+            # 02/12/2026 : 📡 Suivi dans toutes les activités (Danse, Cross-training : pilotage commun posé sous les onglets) ; plus d'action « Pilotage de leçon »
+            out.append((app + " : onglet « Suivi » juste après Séquence", vis and [x for x in e["tabs"] if x][:2] == ["seq", "suivi"], e["tabs"]))
             await p.click(".epst-nav [data-t='suivi']"); await p.wait_for_timeout(2600); e = await p.evaluate(ETAT)
-            out.append((app + " : il ouvre " + ("l'écran de suivi de l'appli" if own else "le pilotage commun") + " et reste l'onglet actif", e["on"] == "suivi" and txt in e["txt"] and e["pil"] == (not own), (e["on"], e["pil"], e["txt"][:120])))
+            out.append((app + " : il ouvre " + ("l'écran de suivi de l'appli" if own else "le pilotage commun") + " et reste l'onglet actif", e["on"] == "suivi" and (txt in e["txt"] or not own) and e["pil"] == (not own), (e["on"], e["pil"], e["txt"][:120])))
             if SHOTS and app in ("volley", "basket", "danse"): await p.screenshot(path=os.path.join(SHOTS, "suivi-" + app + ".png"))
             await p.click(".epst-nav [data-t='seq']"); await p.wait_for_timeout(2600); e = await p.evaluate(ETAT)
             out.append((app + " : retour à Séquence (onglet actif, plus d'action de suivi en double)", e["on"] in ("seq", on0) and e["on"] != "suivi" and not any(k in e["acts"] for k in ("Pilotage de leçon", "Leçon en direct", "Groupes en direct", "Suivi des grimpes", "Tableau de bord")), (e["on"], e["acts"][:200])))

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md. -->
 <html lang="fr"><head><meta charset="utf-8">
-<script src="../eps-lists.js"></script>
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
 <script src="../eps-eval.js"></script>
 <script src="../eps-shell.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1877,7 +1877,7 @@ if(window.EPS_VUE_ELEVE&&/[?&]apercu=1\b/.test(location.search)){/* aperçu : au
 window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',isTeacher:()=>!!S.T,anchor:'header',main:'#m,#nav',home:'seq',
  tabs:{
   seq:{go:()=>{S.t=CL.length&&!S.tcl0?'tcl':'set';S.ce=null;render();scrollTo(0,0)},on:()=>['set','ped','tcl'].includes(S.t),
-   actions:[{main:1,ico:'🧗',label:'Leçon du jour (classe, critères, exercice)',ord:1,go:()=>{S.t='set';S.ce=null;render()}}]},
+   actions:[{main:1,ico:'📅',label:'Leçon du jour',sub:'Classe, critères, exercice ; appel et groupes dans 📡 Suivi',ord:1,go:()=>{S.t='set';S.ce=null;render()}}]},
   eval:{panel:el=>{if(window.EVESC)EVESC.mount(el,['eval','grille'],(epsCurrentClass()||{}).nom);else el.innerHTML='<p>Évaluation indisponible.</p>'}},
   cls:{go:()=>{S.t='cls';render();scrollTo(0,0)},on:()=>S.t==='cls'},
   bil:{panel:el=>{el.innerHTML='<h2>📄 Bilans</h2><p class="mut">Résultats des grimpes (Excel, Google Sheets, QR codes) et fiches d\'évaluation (PDF, .zip, auto-positionnement).</p><div class="epst-grid"><button type="button" class="epst-card" id="bil-res"><i>🧗</i><span><b>Résultats des grimpes et QR codes</b><small>Excel, Google Sheets, regroupement</small></span></button></div><div id="bil-ev"></div>';
