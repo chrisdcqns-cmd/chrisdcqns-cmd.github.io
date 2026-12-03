@@ -519,7 +519,7 @@ details.more{margin-top:6px}details.more>summary{cursor:pointer;font-weight:700;
 .board .pl:not(:has(.bt)) .nm{justify-content:center}.board .pl:not(:has(.bt)) .pltiles{display:none}
 @media (max-width:760px){.board .pl:not(:has(.bt)) .big2{font-size:4.4rem}}
 </style>
-<style>@media (max-width:1200px){.top .hn,#syncIc small{display:none}.top .voie button{padding:7px 10px}}</style>
+<style>@media (max-width:1200px){.top .hn,#syncIc small{display:none}.top .voie button{padding:7px 10px}}</style><style>/* 03/12/2026 : même bandeau que les autres applis en mode enseignant ; « Passer en tablette de terrain » est dans 📅 Séquence → ⋯ Plus */html.epst-on .top [data-bad-terr]{display:none!important}</style>
 <style id="eps-sep">/* séparation enseignant / élève : en mode élève, l'écran enseignant (barre à onglets et contenu) n'est même pas affiché sous l'écran élève */
 html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidden!important}</style>
 </head>
@@ -530,7 +530,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
     <div class="voie" id="voieSw" hidden style="display:none"><button data-v="gt" onclick="setVoie('gt')"><span class="hn">Lycée </span>général</button><button data-v="pro" onclick="setVoie('pro')"><span class="hn">Lycée </span>pro</button></div>
     <select id="classSel" aria-label="Classe" data-eps-ownclass></select>
     <button class="lockbtn" id="syncIc" onclick="showTab('eleves');syncSoon(100)" title="Sauvegarde en ligne" style="padding:7px 10px">☁️</button>
-    <button class="lockbtn" onclick="toTerrain()" title="Passer cette tablette en tablette de terrain (élèves)">🏸<span class="hn"> Terrain</span></button>
+    <button class="lockbtn" data-bad-terr onclick="toTerrain()" title="Passer cette tablette en tablette de terrain (élèves)">🏸<span class="hn"> Terrain</span></button>
     <button class="lockbtn" data-eps-ownquit onclick="lockApp()" title="Verrouiller">🔒</button>
     <span data-eps-bar></span>
   </div>
@@ -2496,7 +2496,7 @@ function lecSave(i,addT){const l=SEQ().lecons[i],v=id=>document.getElementById(i
 function tempsDel(i,k){lecSave(i,0);SEQEDIT=SEQ().lecons[i].id;SEQ().lecons[i].temps.splice(k,1);save();renderSeq()}
 function lecSet(i,k,v){const l=SEQ().lecons[i];l[k]=v;if(k==='faite'&&v&&!l.date)l.date=today();save();renderSeq()}
 function lecRenum(){SEQ().lecons.forEach((l,i)=>l.n=i+1)}
-function lecMove(i,d){const L=SEQ().lecons,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];lecRenum();save();renderSeq()}
+function lecMove(i,d){const L=SEQ().lecons,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];lecRenum();try{if(window.EPSLC&&EPSLC.ordre)EPSLC.ordre(SEQ().lecons.map(ficheId))}catch(e){}save();renderSeq()}
 function lecDel(i){if(!confirm('Supprimer la leçon « '+SEQ().lecons[i].titre+' » ?'))return;SEQ().lecons.splice(i,1);lecRenum();save();renderSeq()}
 function lecDup(i){const o=JSON.parse(JSON.stringify(SEQ().lecons[i]));o.id='l'+uid();o.titre+=' (copie)';o.faite=false;o.date='';SEQ().lecons.splice(i+1,0,o);lecRenum();save();renderSeq()}
 function addLecon(){const n=SEQ().lecons.length+1,l={id:'l'+uid(),n,titre:'Nouvelle leçon',obj:'',but:'',cont:[],mat:'',disp:'',consg:'',temps:[],crit:[],prop:false,faite:false,date:''};SEQ().lecons.push(l);SEQEDIT=l.id;save();renderSeq()}
@@ -3344,7 +3344,7 @@ window.epsListsHook={save:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}c
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 const tabNow=()=>{const b=document.querySelector('#nav button.on');return b?b.dataset.t:''};
 window.EPSTB=window.EPST?EPST.init({app:'bad',nom:'Badminton',color:'#0B7A75',isTeacher:()=>isUnlocked(),anchor:'header',main:'main',home:'seq',
- tabs:{seq:{go:()=>showTab('seq'),on:()=>['seq','match','terrain'].includes(tabNow()),actions:[/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */{seg:1,ord:-1,ico:'📋',label:'Leçons',get on(){return tabNow()==='seq'&&SEQT==='lec'},go:()=>{SEQT='lec';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'},go:()=>{SEQT='ech';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'📚',label:'Technique',get on(){return tabNow()==='seq'&&SEQT==='tech'},go:()=>{SEQT='tech';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'🎯',label:'AFL',get on(){return tabNow()==='seq'&&SEQT==='afl'},go:()=>{SEQT='afl';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'💡',label:'Idées',get on(){return tabNow()==='seq'&&SEQT==='idees'},go:()=>{SEQT='idees';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{ico:'📊',label:'Matchs & stats',go:()=>showTab('match')},{ico:'🏸',label:'Terrain & scoring',go:()=>showTab('terrain')}]},
+ tabs:{seq:{go:()=>showTab('seq'),on:()=>['seq','match','terrain'].includes(tabNow()),actions:[/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */{seg:1,ord:-2.5,ico:'📋',label:'Leçons',get on(){return tabNow()==='seq'&&SEQT==='lec'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='lec';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1.5,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='ech';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-1,ico:'📘',label:'Technique',get on(){return tabNow()==='seq'&&SEQT==='tech'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='tech';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-0.8,ico:'🎯',label:'AFL',get on(){return tabNow()==='seq'&&SEQT==='afl'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='afl';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{seg:1,ord:-0.7,ico:'💡',label:'Idées',get on(){return tabNow()==='seq'&&SEQT==='idees'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='idees';SEQEDIT=null;TECHED=null;showTab('seq');renderSeq();try{EPSTB.mark('seq')}catch(e){}}},{ico:'📊',label:'Matchs & stats',go:()=>showTab('match')},{ico:'🏸',label:'Terrain & scoring',go:()=>showTab('terrain')},{ico:'📱',label:'Passer en tablette de terrain',sub:'Cette tablette devient une tablette de terrain pour les élèves de la classe',ord:3.5,go:()=>toTerrain()}]},
   eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'⚡',label:'Leçon question par question',sub:'Une question à la fois, un degré par réponse, puis l\'élève suivant',go:()=>{const L=SEQ().lecons;if(!L.length){alert('Aucune leçon dans la séquence.');return}showTab('eval');lqStart(lessonNow()||L[0].n)}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
   cls:{go:()=>showTab('eleves'),on:()=>tabNow()==='eleves'},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
@@ -3365,7 +3365,14 @@ window.EPSTB=window.EPST?EPST.init({app:'bad',nom:'Badminton',color:'#0B7A75',is
 /* 📚 La fiche de leçon commune est la version de référence : la page Séquence de l'appli en reprend le contenu
    (titre, objectif, situations…) et garde ce qui lui est propre (lien « ▶ Lancer » vers le terrain / l'exercice). « ✎ Modifier » ouvre la fiche. */
 function ficheId(l){return 'app-badminton-'+S.voie+'-'+l.id}
-function pullFiches(){if(!window.EPSLC||!EPSLC.fiche)return;let ch=false;const sp=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+/* 🗂 Séquence commune (eps-lecons.js) : 📋 Leçons = cette page, 📘 Technique = ses fiches (modifiables) ; « 📋 Leçon » de la fiche de séquence ouvre ici la leçon (03/12/2026) */
+window.epsOwnLecons=true;window.epsOwnTechSeg=true;
+window.epsSeqLecon=function(fid){const m=String(fid||'').match(/^app-badminton-(gt|pro)-(.+)$/);if(!m||m[1]!==S.voie)return null;const l=SEQ().lecons.find(x=>String(x.id)===m[2]);if(!l)return null;
+  return function(){SEQT='lec';SEQEDIT=null;TECHED=null;SEQOPEN={};SEQOPEN[l.id]=1;showTab('seq');renderSeq();setTimeout(()=>{const e=[...document.querySelectorAll('#t-seq .lecwrap')].find(w=>w.querySelector('.lec'));if(e)e.scrollIntoView({block:'start',behavior:'smooth'})},80)}};
+/* 🔗 l'ordre de la fiche de séquence (🗂 Séquence : ↑ ↓, ⠿) est repris ici (03/12/2026) */
+function pullOrdre(){const L=SEQ().lecons,K=L.map(l=>{const f=EPSLC.fiche(ficheId(l));return f&&/^\d+(\.\d+)?$/.test(String(f.num||'').trim())?parseFloat(f.num):null}),P=K.map((k,i)=>k==null?-1:i).filter(i=>i>=0);if(P.length<2)return false;
+  const W=P.map(i=>[L[i],K[i],i]).sort((x,y)=>x[1]-y[1]||x[2]-y[2]).map(x=>x[0]);if(W.every((l,k)=>l===L[P[k]]))return false;P.forEach((i,k)=>{L[i]=W[k]});lecRenum();return true}
+function pullFiches(){if(!window.EPSLC||!EPSLC.fiche)return;let ch=false;if(pullOrdre())ch=true;const sp=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
   SEQ().lecons.forEach(l=>{const f=EPSLC.fiche(ficheId(l));if(!f||!f.u||f.u<=(l.fu||0))return;l.fu=f.u;ch=true;l.titre=f.titre||l.titre;l.obj=f.objM||'';if(f.mat!=null)l.mat=f.mat;if(f.disp!=null)l.disp=f.disp;(f.sits||[]).forEach((x,i)=>{const t=l.temps[i]||(l.temps[i]={t:'',cons:'',crq:[],crl:[],crr:[],vp:'',vm:'',pre:''});t.t=x.t||'';t.cons=x.cons||'';t.crq=sp(x.crQ);t.crl=sp(x.crQl);t.crr=sp(x.crR);t.vm=x.simp||'';t.vp=x.comp||''});if((f.sits||[]).length<l.temps.length)l.temps.length=(f.sits||[]).length;});
   if(ch)save()}
 function editLec(id){const l=SEQ().lecons.find(x=>x.id===id);if(l&&window.EPSLC&&EPSLC.fiche&&EPSLC.fiche(ficheId(l))){EPSLC.open('edit',ficheId(l));return}SEQEDIT=id;renderSeq()}

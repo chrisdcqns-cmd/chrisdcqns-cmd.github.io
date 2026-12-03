@@ -380,13 +380,13 @@
     var b0 = OV.querySelector(".lc-body"), k0 = TAB + "|" + (EDIT || ""), y0 = b0 && SH_K === k0 ? b0.scrollTop : 0; SH_K = k0;
     setTimeout(function () { var b1 = OV.querySelector(".lc-body"); if (b1 && y0 && Math.abs(b1.scrollTop - y0) > 2) b1.scrollTop = y0; }, 0);
     OV.innerHTML = '<div class="lc-top"><b>📝 Fiches de leçon · ' + esc(NOM) + '</b>' +
-      [["lec", "📝 Fiches de leçon"], ["docs", "📂 Mes documents"], ["live", "📅 Leçon du jour"], ["eval", "📊 Évaluer la leçon"], ["bil", "🏁 Bilan de séquence"]].map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (TAB === t[0] ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") +
+      [["plan", "🗂 Séquence"], ["lec", "📝 Fiches de leçon"], ["docs", "📂 Mes documents"], ["live", "📅 Leçon du jour"], ["eval", "📊 Évaluer la leçon"], ["bil", "🏁 Bilan de séquence"]].map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (TAB === t[0] ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") +
       (ATEL ? "" : '<button type="button" class="x" data-x>✕ Fermer</button>') + '</div><div class="lc-body"><div class="lc-in' + (TAB === "eval" ? " lc-wide" : "") + '">' + body + "</div></div>";
     var bx = OV.querySelector("[data-x]"); if (bx) bx.onclick = close;
     OV.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { saveEdit(); TAB = b.dataset.tab; EDIT = null; draw(); }; });
     return OV.querySelector(".lc-in");
   }
-  function draw() { if (!OV || OV.style.display === "none") return; if (TAB === "docs") return drawDocs(); if (TAB === "live") return drawLive(); if (TAB === "eval") return drawLEval(); if (TAB === "bil") return drawBilan(); if (EDIT) { drawEdit(); studio(); return; } drawList(); }
+  function draw() { if (!OV || OV.style.display === "none") return; if (TAB === "docs") return drawDocs(); if (TAB === "live") return drawLive(); if (TAB === "eval") return drawLEval(); if (TAB === "bil") return drawBilan(); if (TAB === "tech") return drawTech(); if (EDIT) { drawEdit(); studio(); return; } if (TAB === "plan") return drawPlan(); drawList(); }
 
   /* 🖥 atelier sur grand écran (≥ 1200 px : ordinateur, console) : liste des fiches à gauche (on passe d'une leçon à l'autre sans
      revenir en arrière), fiche au centre, sommaire à droite (aller directement à une partie, valider) — au lieu d'une longue page seule */
@@ -427,6 +427,16 @@
     var R = renum(T); if (!R && old === seq) { put(KL, l); return; }
     T.forEach(function (x) { put(KL, x); });
     if (old !== seq) { var O = lecons().filter(function (x) { return (x.seq || "") === old && x.id !== id; }); if (renum(O)) O.forEach(function (x) { put(KL, x); }); } }
+  /* 🔗 ordre des leçons d'une appli (page 📋 Leçons de Volley, Badminton : ↑ ↓) reporté sur les fiches : les fiches de ces leçons reprennent cet ordre
+     dans leur séquence, aux places qu'elles occupent, les autres fiches ne bougent pas ; numéros refaits s'ils sont de simples nombres (03/12/2026) */
+  function ficheOrdre(ids) { var F = (ids || []).map(function (id) { return get(KL, id); }).filter(Boolean), n = 0; if (F.length < 2) return 0;
+    var bySeq = {}; F.forEach(function (f) { (bySeq[f.seq || ""] = bySeq[f.seq || ""] || []).push(f); });
+    Object.keys(bySeq).forEach(function (sq) { var W = bySeq[sq], T = lecons().filter(function (x) { return (x.seq || "") === sq; }), k = 0, ch = false;
+      var R = T.map(function (x) { return W.some(function (w) { return w.id === x.id; }) ? W[k++] : x; });
+      R.forEach(function (x, i) { if (x.id !== T[i].id) ch = true; }); if (!ch) return;
+      var simple = R.every(function (x) { return !x.num || /^\d+$/.test(String(x.num).trim()); });
+      R.forEach(function (x, i) { var nv = simple ? String(i + 1) : x.num; if (nv !== x.num || !simple) { x.num = nv; put(KL, x); n++; } }); });
+    return n; }
   var DND = null;
   function dndCss() { if (document.getElementById("lc-dnd-css")) return; var st = document.createElement("style"); st.id = "lc-dnd-css";
     st.textContent = ".lc-grip{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;width:30px;margin:-12px 0 -12px -8px;font-size:20px;color:#8A8478;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}" +
@@ -1043,6 +1053,134 @@
       md.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { var q = S[+b.dataset.q]; md.remove(); printOpen(L.filter(function (l) { return (l.seq || "Sans séquence") === q; }), NOM + " · " + q); }; }); };
     var rfa = el.querySelector("[data-refall]"); if (rfa) rfa.onclick = refmtAll;
   }
+
+  /* 🗂 Séquence (03/12/2026, demande de l'enseignant : « quand j'importe une fiche de séquence, un projet de séquence, j'aimerais un onglet qui me
+     montre cette séquence et non pas juste l'enchaînement des leçons ; je clique et je vois ce que j'ai prévu leçon par leçon, je rajoute des leçons
+     ou je modifie l'ordre ; ces leçons reliées aux fiches de leçon et aux leçons ; elles se déroulent, la leçon principale ouverte »).
+     Segment commun « 🗂 Séquence » de l'onglet 📅 Séquence de toutes les applis d'activité (EPSLC.segs, ouvert d'office à l'arrivée sur l'onglet).
+     En tête, la fiche de séquence (magasin eps.lcseq.<appli>.v1, « lq.<appli>| ») : objectifs, AFL, évaluation, notes, document source ; puis les
+     leçons de la séquence dans l'ordre, repliées, la leçon principale (prochaine leçon de la classe) dépliée ; ✎ Fiche de leçon (la fiche commune),
+     📋 Leçon (page détaillée de l'appli : window.epsSeqLecon(id fiche) → fonction), ↑ ↓ ou ⠿ pour l'ordre, ＋ pour insérer une leçon. */
+  function ovTab() { return OV && OV.style.display !== "none" && OV.isConnected ? (EDIT && TAB !== "tech" ? "edit" : TAB) : ""; }
+  function segMark() { try { if (window.EPST && EPST.cur && EPST.cur.mark && EPST.cur.cur === "seq") EPST.cur.mark("seq"); } catch (e) {} }
+  /* segments communs de l'onglet 📅 Séquence, les mêmes dans toutes les applis d'activité : 🗂 Séquence · 📋 Leçons · (🔥 Échauffement) · 📘 Technique · (🎯 AFL · 💡 Idées)
+     — les entrées entre parenthèses viennent de l'appli (Volley, Badminton) ; ord : -3 Séquence, -2.5 Leçons, -1.5 Échauffement, -1 Technique, -0.8 AFL, -0.7 Idées */
+  function segs() { if (VUE) return []; var A = [{ seg: 1, ord: -3, ico: "🗂", label: "Séquence", get on() { var t = ovTab(); return t === "plan" || (t === "edit" && TAB === "plan"); }, go: function () { open("plan"); segMark(); } }];
+    if (!window.epsOwnLecons) A.push({ seg: 1, ord: -2.5, ico: "📋", label: "Leçons", get on() { var t = ovTab(); return t === "lec" || (t === "edit" && TAB === "lec"); }, go: function () { open("lec"); segMark(); } });
+    if (!window.epsOwnTechSeg) A.push({ seg: 1, ord: -1, ico: "📘", label: "Technique", get on() { return ovTab() === "tech"; }, go: function () { open("tech"); segMark(); } });
+    return A; }
+  var KSQ = "eps.lcseq." + APP + ".v1", PLANSEQ = null, PLANOPEN = {}, PLANED = false;
+  var SQF = [["obj", "🎯 Objectifs, problématique", "Ce que les élèves vont apprendre sur la séquence, le problème à résoudre"], ["afl", "📌 AFL / attendus visés", "ex. AFL1 · AFL2 (éléments prioritaires)"], ["eval", "🏁 Évaluation prévue", "Quand et comment : évaluation finale, CCF, critères"], ["notes", "📝 Notes", "Installations, matériel, particularités des classes…"]];
+  function sqId(s) { return "s|" + nn(s || "Sans séquence"); }
+  function sqGet(s) { return get(KSQ, sqId(s)) || { id: sqId(s), seq: s }; }
+  function sqLecs(s) { return lecons().filter(function (l) { return (l.seq || "Sans séquence") === s; }); }
+  function dayStart() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function progFor(l, c) { return (l.prog || []).filter(function (p) { return !c || same(p.c, c); }).map(function (p) { return { c: p.c, at: +new Date(p.at) || 0 }; }).filter(function (p) { return p.at; }).sort(function (a, b) { return a.at - b.at; }); }
+  function lDone(l, c) { var t0 = dayStart(); return progFor(l, c).some(function (p) { return p.at < t0; }); }
+  function lNext(l, c) { var t0 = dayStart(); return progFor(l, c).filter(function (p) { return p.at >= t0; })[0] || null; }
+  function planMain(L, c) { var A = c ? L.filter(function (l) { return forCls(l, c); }) : L; if (!A.length) A = L;
+    return A.filter(function (l) { return lNext(l, c); })[0] || A.filter(function (l) { return !lDone(l, c); })[0] || A[A.length - 1] || null; }
+  function planSeqDef() { var S = seqs(), c = cur(); if (!S.length) return null; if (PLANSEQ && S.indexOf(PLANSEQ) >= 0) return PLANSEQ;
+    if (c) { var m = planMain(lecons().filter(function (l) { return forCls(l, c.nom); }), c.nom); if (m) return m.seq || "Sans séquence"; }
+    return S.filter(function (s) { return s !== "Sans séquence"; })[0] || S[0]; }
+  function cut(t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+  function lines(t) { return String(t || "").split(/\n+/).map(function (x) { return x.replace(/^[-•*·]\s*/, "").trim(); }).filter(Boolean); }
+  function planCss() { if (document.getElementById("lc-plan-css")) return; var st = document.createElement("style"); st.id = "lc-plan-css";
+    st.textContent = ".lc-sqh{background:#fff;border:1px solid #E6E1D6;border-left:5px solid " + COL + ";border-radius:4px;padding:14px 16px;margin:0 0 12px}" +
+      ".lc-sqh h2{margin:0 0 2px;font-size:22px}.lc-sqg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px;margin:10px 0 4px}" +
+      ".lc-sqg>div b{display:block;font-size:12.5px;color:#5A5F68;letter-spacing:.02em}.lc-sqg>div p{margin:2px 0 0;white-space:pre-line}" +
+      ".lc-sqs{display:flex;flex-wrap:wrap;gap:0;margin:0 0 12px}.lc-sqs>button{border:1px solid #D9D3C7;background:#fff;font:700 14px system-ui;padding:9px 14px;margin:0 -1px 0 0;cursor:pointer;white-space:nowrap}" +
+      ".lc-sqs>button.on{background:" + COL + ";border-color:" + COL + ";color:#fff}.lc-sqs>button:first-child{border-radius:4px 0 0 4px}.lc-sqs>button:last-child{border-radius:0 4px 4px 0}" +
+      ".lc-pl{background:#fff;border:1px solid #E6E1D6;border-radius:4px;margin:0 0 8px}.lc-pl.main{border-color:" + COL + ";box-shadow:0 0 0 1px " + COL + "}" +
+      ".lc-plh{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}" +
+      ".lc-plh .n{flex:0 0 40px;height:40px;border-radius:4px;background:#14171C;color:#fff;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center}" +
+      ".lc-pl.done .lc-plh .n{background:#2E9E5B}.lc-pl.main .lc-plh .n{background:" + COL + "}.lc-pl.br .lc-plh .n{background:#B88A00}" +
+      ".lc-plh .tt{flex:1;min-width:0;display:flex;flex-direction:column}.lc-plh .tt b{font-size:16.5px}.lc-plh .tt small{color:#6A6F78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".lc-plh .bd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:12.5px;color:#6A6F78}.lc-plh .ch{font-size:22px;color:#8A8F98;width:24px;text-align:center}" +
+      ".lc-plb{padding:2px 16px 14px 64px;border-top:1px solid #EFEBE3}.lc-plb h4{margin:12px 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:" + COL + "}" +
+      ".lc-plb ul{margin:2px 0;padding-left:20px}.lc-plb li{margin:2px 0}.lc-plb .si{border-left:3px solid #E6E1D6;padding:4px 0 4px 10px;margin:6px 0}.lc-plb .si small{display:block;color:#6A6F78}" +
+      ".lc-pla{display:flex;flex-wrap:wrap;gap:0;margin-top:12px}.lc-pla .lc-b{border-radius:0;margin:0 -1px 0 0}.lc-pla .lc-b:first-child{border-radius:4px 0 0 4px}.lc-pla .lc-b:last-child{border-radius:0 4px 4px 0}" +
+      ".lc-plh .lc-grip{margin:-10px -4px -10px -6px}@media(max-width:700px){.lc-plb{padding-left:14px}.lc-plh .bd{display:none}}";
+    (document.head || document.documentElement).appendChild(st); }
+  function planBody(l) {
+    var h = "", o = [["objM", "moteur"], ["objMe", "méthodologique"], ["objS", "social"]].filter(function (x) { return l[x[0]]; });
+    if (o.length) h += "<h4>Objectifs</h4><ul>" + o.map(function (x) { return "<li><b>" + x[1] + " :</b> " + esc(l[x[0]]) + "</li>"; }).join("") + "</ul>";
+    if (l.but) h += "<h4>But</h4><p style=\"margin:2px 0;white-space:pre-line\">" + esc(l.but) + "</p>";
+    if (l.ech) h += "<h4>Échauffement</h4><p style=\"margin:2px 0\">" + esc(cut(l.ech, 260)) + "</p>";
+    var S = (l.sits || []).filter(function (s) { return s && (s.t || s.cons); });
+    if (S.length) h += "<h4>Situations (" + S.length + ")</h4>" + S.map(function (s, i) { var cr = lines(s.crQ).concat(lines(s.crQl)); return '<div class="si"><b>' + (i + 1) + ". " + esc(s.t || "Situation " + (i + 1)) + "</b>" + (s.cons ? "<small>" + esc(cut(s.cons, 220)) + "</small>" : "") + (cr.length ? "<small>✅ " + esc(cut(cr.join(" · "), 160)) + "</small>" : "") + "</div>"; }).join("");
+    if (l.rem) h += "<h4>Remise en action</h4><p style=\"margin:2px 0\">" + esc(cut(l.rem, 220)) + "</p>";
+    if (l.bilan) h += "<h4>Bilan</h4><p style=\"margin:2px 0\">" + esc(cut(l.bilan, 220)) + "</p>";
+    if (!h) h = '<p class="lc-mut" style="margin:10px 0 0">Rien d\'écrit pour l\'instant : « ✎ Fiche de leçon » pour la remplir.</p>';
+    return h; }
+  function drawPlan() {
+    planCss(); var S = seqs(), c = cur(), cn = c && c.nom, s0 = planSeqDef(); PLANSEQ = s0;
+    var h = '<h2>🗂 Séquence</h2>';
+    if (!S.length) {
+      h += '<div class="lc-sqh"><h2>Aucune séquence pour l\'instant</h2><p class="lc-mut">Importe ta fiche de séquence (projet de séquence, leçons rédigées : Word, PDF, photo…) : elle est mise en fiches de leçon, dans l\'ordre, et apparaît ici. Tu peux aussi partir d\'une séquence vide.</p><div class="lc-pla"><button type="button" class="lc-b p" data-pimp>📥 Importer ma fiche de séquence</button><button type="button" class="lc-b" data-pnew>＋ Nouvelle séquence</button>' + (trames().length ? '<button type="button" class="lc-b" data-ptr>📥 Trame proposée</button>' : "") + "</div></div>";
+      var e0 = shell(h); e0.querySelector("[data-pimp]").onclick = function () { TAB = "docs"; draw(); }; e0.querySelector("[data-pnew]").onclick = planNewSeq;
+      var t0 = e0.querySelector("[data-ptr]"); if (t0) t0.onclick = function () { addTrame(trames()[0]); TAB = "plan"; draw(); }; return; }
+    var L = sqLecs(s0), Q = sqGet(s0), sv = s0 === "Sans séquence" ? "" : s0, main = planMain(L, cn);
+    var CLS = []; L.forEach(function (l) { (l.cls || []).forEach(function (x) { if (!CLS.some(function (y) { return same(x, y); })) CLS.push(x); }); });
+    var DOCS = docList().filter(function (d) { return L.some(function (l) { return l.doc === d.id; }) || d.id === Q.doc; });
+    var nb = L.filter(function (l) { return l.statut === "brouillon"; }).length, nd = cn ? L.filter(function (l) { return lDone(l, cn); }).length : 0;
+    if (S.length > 1) h += '<div class="lc-sqs" role="tablist">' + S.map(function (s, i) { return '<button type="button" data-psq="' + i + '"' + (s === s0 ? ' class="on" aria-pressed="true"' : "") + ">" + esc(s) + " (" + sqLecs(s).length + ")</button>"; }).join("") + "</div>";
+    h += '<div class="lc-sqh"><div class="lc-row" style="align-items:flex-start"><div style="flex:1;min-width:220px"><h2>' + esc(s0) + '</h2><span class="lc-mut">' + L.length + " leçon" + (L.length > 1 ? "s" : "") + (cn ? " · " + nd + " faite" + (nd > 1 ? "s" : "") + " avec " + esc(cn) : "") + (nb ? ' · <span class="lc-tag br">✨ ' + nb + " brouillon" + (nb > 1 ? "s" : "") + "</span>" : "") + " · 👥 " + esc(CLS.length ? CLS.join(", ") : "toutes les classes") + "</span></div>" +
+      '<button type="button" class="lc-b s" data-ped>' + (PLANED ? "✕ Annuler" : "✎ Fiche de séquence") + "</button></div>";
+    if (PLANED) h += SQF.map(function (f) { return '<label class="lc-f"><span>' + f[1] + '</span><textarea data-sqf="' + f[0] + '" rows="3" placeholder="' + esc(f[2]) + '">' + esc(Q[f[0]] || "") + "</textarea></label>"; }).join("") +
+      '<label class="lc-f"><span>Nom de la séquence</span><input data-sqn value="' + esc(sv) + '" placeholder="Sans séquence"></label><div class="lc-pla"><button type="button" class="lc-b p" data-psv>✓ Enregistrer</button>' + (DOCS.length ? '<button type="button" class="lc-b" data-pfill>📄 Reprendre de mon document</button>' : "") + "</div>";
+    else { var G = SQF.filter(function (f) { return Q[f[0]]; }); h += G.length ? '<div class="lc-sqg">' + G.map(function (f) { return "<div><b>" + f[1] + "</b><p>" + esc(Q[f[0]]) + "</p></div>"; }).join("") + "</div>" : '<p class="lc-mut" style="margin:8px 0 0">Objectifs, AFL, évaluation : « ✎ Fiche de séquence »' + (DOCS.length ? ", ou « 📄 Reprendre de mon document »" : "") + ".</p>"; }
+    h += '<div class="lc-pla">' + DOCS.map(function (d) { return '<button type="button" class="lc-b s" data-pdoc="' + esc(d.id) + '">📄 ' + esc(cut(d.nom, 40)) + "</button>"; }).join("") +
+      '<button type="button" class="lc-b s" data-pimp>📥 Importer ma fiche de séquence</button><button type="button" class="lc-b s" data-pprint>🖨 Imprimer</button><button type="button" class="lc-b s" data-pnew>＋ Nouvelle séquence</button></div></div>';
+    h += '<div data-dnd-s="' + esc(sv) + '">' + (L.length ? L.map(function (l, i) {
+      var op = PLANOPEN[l.id] === 1 || (l === main && PLANOPEN[l.id] !== -1), nx = cn ? lNext(l, cn) : null, dn = cn && lDone(l, cn), br = l.statut === "brouillon", go = null;
+      try { go = typeof window.epsSeqLecon === "function" ? window.epsSeqLecon(l.id) : null; } catch (e) { go = null; }
+      var ns = (l.sits || []).filter(function (s) { return s && (s.t || s.cons); }).length;
+      return '<div class="lc-pl' + (l === main ? " main" : "") + (dn ? " done" : "") + (br ? " br" : "") + '" data-dnd-l="' + esc(l.id) + '" data-dnd-seq="' + esc(sv) + '">' +
+        '<button type="button" class="lc-plh" data-plt="' + esc(l.id) + '" aria-expanded="' + op + '"><span class="lc-grip" title="Glisser pour changer l\'ordre">⠿</span><span class="n">' + esc(l.num || i + 1) + '</span><span class="tt"><b>' + esc(l.titre || "Leçon sans titre") + "</b><small>" + esc(l.objM || l.but || "") + '</small></span><span class="bd">' +
+        (l === main ? '<span class="lc-tag pg">▶ leçon principale</span>' : "") + (br ? '<span class="lc-tag br">✨ brouillon</span>' : "") + (dn ? '<span class="lc-tag ok">✓ faite</span>' : "") + (nx ? '<span class="lc-tag pg">📅 ' + esc(hm(nx.at)) + "</span>" : "") + "<span>" + ns + " situation" + (ns > 1 ? "s" : "") + '</span></span><span class="ch">' + (op ? "▾" : "›") + "</span></button>" +
+        (op ? '<div class="lc-plb">' + planBody(l) + '<div class="lc-pla"><button type="button" class="lc-b p" data-pfi="' + esc(l.id) + '">✎ Fiche de leçon</button>' + (go ? '<button type="button" class="lc-b" data-pgo="' + esc(l.id) + '">📋 Leçon</button>' : "") +
+          '<button type="button" class="lc-b" data-pup="' + i + '"' + (i ? "" : " disabled") + ' aria-label="Monter">↑</button><button type="button" class="lc-b" data-pdn="' + i + '"' + (i < L.length - 1 ? "" : " disabled") + ' aria-label="Descendre">↓</button><button type="button" class="lc-b" data-pins="' + i + '">＋ Leçon après</button></div></div>' : "") + "</div>";
+    }).join("") : '<div class="lc-box">Aucune leçon dans cette séquence.</div>') + "</div>" +
+      '<div class="lc-pla" style="margin-top:4px"><button type="button" class="lc-b p" data-pins="' + (L.length - 1) + '">＋ Ajouter une leçon</button><button type="button" class="lc-b" data-plist>📝 Toutes les fiches de leçon</button></div>';
+    var el = shell(h);
+    el.querySelectorAll("[data-psq]").forEach(function (b) { b.onclick = function () { PLANSEQ = S[+b.dataset.psq]; PLANOPEN = {}; PLANED = false; draw(); }; });
+    el.querySelectorAll("[data-plt]").forEach(function (b) { b.onclick = function () { var id = b.dataset.plt, l = get(KL, id), op = PLANOPEN[id] === 1 || (l && l === main && PLANOPEN[id] !== -1) || (main && main.id === id && PLANOPEN[id] !== -1); PLANOPEN[id] = op ? -1 : 1; draw(); }; });
+    el.querySelectorAll("[data-pfi]").forEach(function (b) { b.onclick = function () { EDIT = b.dataset.pfi; draw(); }; });
+    el.querySelectorAll("[data-pgo]").forEach(function (b) { b.onclick = function () { var f = null; try { f = window.epsSeqLecon(b.dataset.pgo); } catch (e) {} if (typeof f !== "function") return; close(); try { f(); } catch (e) { console.warn(e); } try { if (window.EPST && EPST.cur && EPST.cur.mark) EPST.cur.mark("seq"); } catch (e) {} }; });
+    var mv = function (i, d) { var a = L[i], b = L[i + d]; if (!a || !b) return; var bef = d < 0 ? b.id : (L[i + 2] ? L[i + 2].id : ""); seqMove(a.id, sv, bef); draw(); };
+    el.querySelectorAll("[data-pup]").forEach(function (b) { b.onclick = function () { mv(+b.dataset.pup, -1); }; });
+    el.querySelectorAll("[data-pdn]").forEach(function (b) { b.onclick = function () { mv(+b.dataset.pdn, 1); }; });
+    el.querySelectorAll("[data-pins]").forEach(function (b) { b.onclick = function () { var i = +b.dataset.pins, l = fromModel(sv); l.cr = Date.now(); l.num = String(L.length + 1);
+      if (cn && L.some(function (x) { return (x.cls || []).length; })) l.cls = CLS.slice(); put(KL, l); seqMove(l.id, sv, L[i + 1] ? L[i + 1].id : ""); PLANOPEN = {}; PLANOPEN[l.id] = 1; EDIT = l.id; draw(); }; });
+    el.querySelectorAll("[data-pimp]").forEach(function (b) { b.onclick = function () { TAB = "docs"; draw(); }; });
+    el.querySelectorAll("[data-pnew]").forEach(function (b) { b.onclick = planNewSeq; });
+    var pl = el.querySelector("[data-plist]"); if (pl) pl.onclick = function () { TAB = "lec"; draw(); };
+    var pp = el.querySelector("[data-pprint]"); if (pp) pp.onclick = function () { printOpen(L, NOM + " · " + s0); };
+    var pe = el.querySelector("[data-ped]"); if (pe) pe.onclick = function () { PLANED = !PLANED; draw(); };
+    el.querySelectorAll("[data-pdoc]").forEach(function (b) { b.onclick = function () { planDoc(b.dataset.pdoc); }; });
+    var ps = el.querySelector("[data-psv]"); if (ps) ps.onclick = function () { var o = sqGet(s0); el.querySelectorAll("[data-sqf]").forEach(function (t) { var v = t.value.trim(); if (v) o[t.dataset.sqf] = v; else delete o[t.dataset.sqf]; });
+      var nm = (el.querySelector("[data-sqn]").value || "").trim(); if (nm !== sv) { if (seqs().indexOf(nm || "Sans séquence") >= 0 && !confirm("La séquence « " + (nm || "Sans séquence") + " » existe déjà : y regrouper ces leçons ?")) return;
+        L.forEach(function (l) { l.seq = nm; put(KL, l); }); var o2 = JSON.parse(JSON.stringify(o)); o2.id = sqId(nm || "Sans séquence"); o2.seq = nm || "Sans séquence"; put(KSQ, o2); del(KSQ, o.id); PLANSEQ = nm || "Sans séquence"; } else put(KSQ, o);
+      PLANED = false; draw(); toast("🗂 Fiche de séquence enregistrée"); };
+    var pf = el.querySelector("[data-pfill]"); if (pf) pf.onclick = function () { var X = planExtract(DOCS), n = 0; el.querySelectorAll("[data-sqf]").forEach(function (t) { if (!t.value.trim() && X[t.dataset.sqf]) { t.value = X[t.dataset.sqf]; n++; } }); toast(n ? "📄 " + n + " rubrique" + (n > 1 ? "s" : "") + " reprise" + (n > 1 ? "s" : "") + " de ton document : relis, puis ✓ Enregistrer" : "Rien de plus trouvé dans le document"); };
+    dndBind(el);
+  }
+  function planNewSeq() { var nm = prompt("Nom de la nouvelle séquence (ex. Volley-ball · 2GT) :", ""); if (nm == null || !String(nm).trim()) return; nm = String(nm).trim();
+    if (seqs().indexOf(nm) < 0) { var l = fromModel(nm); l.cr = Date.now(); l.num = "1"; var c = cur(); if (c && hasSeq(c.nom)) l.cls = [c.nom]; put(KL, l); }
+    PLANSEQ = nm; PLANOPEN = {}; PLANED = true; TAB = "plan"; draw(); }
+  function docTxt(id) { return docList().filter(function (d) { return d.id === id; }).map(function (d) { return d.parts.slice().sort(function (a, b) { return a.part - b.part; }).map(function (p) { return p.txt || ""; }).join(""); })[0] || ""; }
+  /* 📄 rubriques de la fiche de séquence retrouvées dans le document déposé (titres usuels d'un projet de séquence), sans Claude : à relire */
+  function planExtract(D) { var T = D.map(function (d) { return docTxt(d.id); }).join("\n").replace(/\[SCHÉMA:[^\]]*\]/g, ""), R = {}, Ls = T.split(/\n/);
+    var K = { obj: /^(objectifs?( de (la )?séquence)?|probl[ée]matique|intentions?|enjeux?)\b/i, afl: /^(afl|aflp|attendus?( de fin de lyc[ée]e)?|comp[ée]tences? vis[ée]es?)\b/i, eval: /^([ée]valuation|ccf|modalit[ée]s d'[ée]valuation)\b/i, notes: /^(installations?|mat[ée]riel|organisation|contraintes?)\b/i };
+    Ls.forEach(function (ln, i) { var t = ln.trim(); Object.keys(K).forEach(function (k) { if (R[k] || !K[k].test(t)) return; var after = t.replace(/^[^:]*:\s*/, t.indexOf(":") >= 0 ? "" : t), out = after && after !== t ? [after] : [];
+      for (var j = i + 1; j < Ls.length && out.length < 6; j++) { var u = Ls[j].trim(); if (!u) { if (out.length) break; continue; } if (Object.keys(K).some(function (q) { return K[q].test(u); }) || /^le[çc]on\s*\d/i.test(u)) break; out.push(u); }
+      if (out.length) R[k] = out.join("\n"); }); });
+    return R; }
+  function planDoc(id) { var d = docList().filter(function (x) { return x.id === id; })[0]; if (!d) return; css(); var md = document.createElement("div"); md.className = "lc-modal"; md.style.zIndex = "2147483300";
+    md.innerHTML = '<div style="max-width:860px;width:100%;max-height:88vh;overflow:auto"><div class="lc-row"><h2 style="flex:1;margin:0">📄 ' + esc(d.nom) + '</h2><button type="button" class="lc-b s" data-x>✕ Fermer</button></div><div style="white-space:pre-wrap;font-size:15px;line-height:1.45;margin-top:10px">' + esc(docTxt(id).replace(/\[SCHÉMA:[^\]]*\]/g, "🖼")) + "</div></div>";
+    document.body.appendChild(md); md.querySelector("[data-x]").onclick = function () { md.remove(); }; md.addEventListener("click", function (e) { if (e.target === md) md.remove(); }); }
+  function drawTech() { var el = shell('<h2>📘 Technique</h2><div data-thost><p class="lc-mut">Chargement…</p></div>'); techOpen(el.querySelector("[data-thost]")); }
 
   /* ---- éditeur ---- */
   var WORK = null, SAVE_T = null;
@@ -1936,9 +2074,11 @@
       '<div style="flex:2 1 260px"><b style="display:block;font-size:18px">' + esc(f.t) + "</b>" + (f.but ? '<div style="color:#4A4F58;margin:2px 0 4px">' + esc(f.but) + "</div>" : "") + (f.faire && f.faire.length ? '<div style="' + kk + '">💡 Comment faire</div>' + li(f.faire) : "") + (f.err && f.err.length ? '<div style="' + kk + ';color:#B3261E">⚠ À éviter</div>' + li(f.err) : "") + (f.secu ? '<div style="' + kk + ';color:#B45F06">🛡 Sécurité</div><div>' + esc(f.secu) + "</div>" : "") + (f.astuce ? '<div style="margin-top:4px;color:#4A4F58">💬 ' + esc(f.astuce) + "</div>" : "") + "</div></div>"; }
   function techLourd(g) { return g.L.length > 40 && g.L.some(function (f) { return f.img && f.img.length > 500; }); }
   function techHtml() { return techAll().filter(function (g) { return !techLourd(g); }).map(function (g, i) { var c = g.L.map(function (f) { return techCard(f); }).join(""); return i === 0 ? c : '<details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:800;font-size:17px;padding:10px 12px;background:#fff;border:1px solid #E6E1D6;border-radius:6px">' + esc(g.grp) + " (" + g.L.length + ')</summary><div style="margin-top:10px">' + c + "</div></details>"; }).join(""); }
-  function techOpen() { bqLoad().then(function () { var OPENG = {};
-      var md = bqModal('<div class="lc-row" style="margin:0 0 8px"><h2 style="flex:1;margin:0">📘 Fiches techniques · ' + esc(NOM) + '</h2><button type="button" class="lc-b s p" data-tp>🖨 Imprimer</button><button type="button" class="lc-b s" data-bqx>✕ Fermer</button></div><p class="lc-mut">« 🖼 Ma photo » remplace le schéma par ton image, « 🎬 Vidéo » ajoute un lien. Les élèves les trouvent sur « Choisis ta classe » et dans les situations (📘 Le geste). Masquer ou ajouter des fiches : ⚙ Réglages → 🎛 Paramètres → Fiches techniques.</p><div data-tb></div>');
-      var box = md.querySelector("[data-tb]"), sc = md.querySelector(".lc-bqm");
+  /* host : élément où dessiner (segment « 📘 Technique » de l'onglet Séquence, 03/12/2026) ; sans host : fenêtre (Bibliothèque, ancienne entrée) */
+  function techOpen(host) { bqLoad().then(function () { var OPENG = {};
+      var TH = '<div class="lc-row" style="margin:0 0 8px"><h2 style="flex:1;margin:0">📘 Fiches techniques · ' + esc(NOM) + '</h2><button type="button" class="lc-b s p" data-tp>🖨 Imprimer</button>' + (host ? "" : '<button type="button" class="lc-b s" data-bqx>✕ Fermer</button>') + '</div><p class="lc-mut">« 🖼 Ma photo » remplace le schéma par ton image, « 🎬 Vidéo » ajoute un lien. Les élèves les trouvent sur « Choisis ta classe » et dans les situations (📘 Le geste). Masquer ou ajouter des fiches : ⚙ Réglages → 🎛 Paramètres → Fiches techniques.</p><div data-tb></div>';
+      if (host && !host.isConnected) return; var md = host ? (host.innerHTML = TH, host) : bqModal(TH);
+      var box = md.querySelector("[data-tb]"), sc = host ? (OV && OV.querySelector(".lc-body")) : md.querySelector(".lc-bqm");
       function ov(t) { var f = techFind(t) || { t: t }, id = techOvId(f); return get(KMOD, id) || { id: id, k: "tk", app: APP, t: f.t }; }
       function bind(root) {
         [].forEach.call(root.querySelectorAll("[data-tki]"), function (inp) { inp.onchange = function () { var fl = inp.files && inp.files[0]; if (!fl) return; imgData(fl).then(function (d) { var o = ov(inp.dataset.tki), old = o.img, id = uid(); put(KI, { id: id, d: d }); o.img = id; put(KMOD, o); if (old) del(KI, old); fill(); }).catch(function (e) { alert("Image non reprise : " + (e && e.message || "réessaie avec une autre photo")); }); }; });
@@ -1949,7 +2089,7 @@
         bind(box); [].forEach.call(box.querySelectorAll("[data-tg]"), function (d) { d.addEventListener("toggle", function () { var g = G[+d.dataset.tg]; OPENG[g.grp] = d.open; if (d.open && !d.lastChild.innerHTML) { d.lastChild.innerHTML = g.L.map(function (f) { return techCard(f, true); }).join(""); bind(d.lastChild); } }); });
         if (sc) sc.scrollTop = y; }
       fill();
-      md.querySelector("[data-tp]").onclick = function () { var G = techAll().filter(function (g, i) { return i === 0 || OPENG[g.grp]; }); md.remove(); printDoc(printPage('<div class="tk"><h1>' + esc(NOM) + " · Fiches techniques</h1>" + G.map(function (g) { return g.L.map(function (f) { return techCard(f); }).join(""); }).join("") + "</div>"), "Fiches techniques · " + NOM); }; }); }
+      md.querySelector("[data-tp]").onclick = function () { var G = techAll().filter(function (g, i) { return i === 0 || OPENG[g.grp]; }); if (!host) md.remove(); printDoc(printPage('<div class="tk"><h1>' + esc(NOM) + " · Fiches techniques</h1>" + G.map(function (g) { return g.L.map(function (f) { return techCard(f); }).join(""); }).join("") + "</div>"), "Fiches techniques · " + NOM); }; }); }
   (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "📘", label: "Fiches techniques", sub: "Les gestes clés, en images", when: function () { return !!window.EPSBQ && !window.epsTechOwn && techAll().some(function (g) { return !techLourd(g); }); }, open: function () { window.EPSG.sheet({ titre: "📘 Fiches techniques", color: COL, html: techHtml() }); } });
   /* 🖨 fiches d'observation : celles de l'activité (eps-banque.js OBSF) + celles de l'enseignant (paramètre obs_fiches, « Titre : observable 1 ; observable 2 ») ;
      sur papier (obsSheets) ou sur tablette en multicompteur (onOpen) */
@@ -3054,6 +3194,7 @@
     EPSD.store({ pre: "li." + APP + "|", key: KI, onChange: redraw });
     EPSD.store({ pre: "ld." + APP + "|", key: KD, onChange: redraw });
     EPSD.store({ pre: "lj." + APP + "|", key: KJ, onChange: function () { if (TAB === "live") redraw(); } });
+    EPSD.store({ pre: "lq." + APP + "|", key: KSQ, onChange: function () { if (TAB === "plan") redraw(); } }); /* 🗂 fiches de séquence */
     EPSD.store({ pre: "lv." + APP + "|", key: KV, onChange: function () { if (TAB === "live") redraw(); try { window.dispatchEvent(new Event("eps-live-sync")); } catch (e) {} } }); /* « eps-live-sync » : leçon lancée reçue d'une autre tablette (tablette du coach en Volley) */
     EPSD.store({ pre: "iq|", key: KQ, onChange: function () {} });
     EPSD.store({ pre: "le." + APP + "|", key: KE, onChange: function () { if (TAB === "eval") redraw(); } });
@@ -3158,7 +3299,7 @@
     evalJour: function (el, o) { evalJour(el, o); },
     evalBilActions: function () { return [{ ico: "📝", label: "Bilans des élèves", sub: "Bilan des leçons (résultats, progrès) ou bilan d'évaluation (positionnement, auto-positionnement) : toute la classe ou élève par élève", main: 1, go: function () { clOpen({ tab: "bil", cls: (cur() && cur().nom) || undefined }); } }, { ico: "🏁", label: "Bilan de séquence", sub: "Résultats des situations, leçon par leçon", main: 1, go: function () { open("bil"); } }]; },
     seedApp: seedApp,
-    fiche: function (id) { return get(KL, id); }, perso: function () { return perso(); }, persoSet: function (on) { persoSet(on); },
+    fiche: function (id) { return get(KL, id); }, ordre: function (ids) { return ficheOrdre(ids); }, perso: function () { return perso(); }, persoSet: function (on) { persoSet(on); },
     /* résultat d'une situation de fiche noté par l'appli elle-même (Escalade, 29/11/2026 : saisie par groupe « qui grimpe, corde, couleur, dégaine ») */
     sitRes: function (cls, nom, sk, v, x) { if (!cls || !nom || !sk) return; resSet(cls, nom, sk, v == null ? null : +v); if (x) Object.keys(x).forEach(function (f) { xSet(cls, nom, sk, f, x[f]); }); try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} },
     /* leçon commune lancée pour cette classe (📡 Leçon en cours) : les écrans « pas encore de leçon » des applis renvoient vers elle au lieu de se contredire */
@@ -3212,17 +3353,21 @@
     modalites: function (o) { modOpen(o); },
     /* onglet Bilans des applis : les bilans et avis (séquence, trimestre, bulletin) se font au même endroit, 🏫 Ma classe ; l'onglet de l'appli garde ses chiffres propres */
     bilActions: function () { return [{ ico: "📝", label: "Bilans & avis de la classe", main: 1, ord: -1, go: function () { clOpen({ tab: "bil" }); } }, { ico: "🏁", label: "Bilan de séquence (situations)", main: 1, ord: -0.5, go: function () { open("bil"); } }]; },
-    actions: function () { return [].concat(/^(vol|bad|bk)$/.test(CODE) ? [{ ico: "🏆", label: "Tournoi", sub: "Moteur commun : Volant d'or, montée-descente, poules, ronde suisse, défis", ord: 2.3, go: function () { var c = cur(); location.href = "../tournoi/?act=" + APP + "&back=1&new=1" + (c && c.nom ? "&cls=" + encodeURIComponent(c.nom) : ""); } }] : [], [{ ico: "📝", label: "Fiches de leçon", ord: 0, go: function () { open("lec"); } }, { ico: "✅", label: "Tout est prêt ?", ord: 0.5, go: function () { if (window.EPSD && EPSD.check) EPSD.check(); } }, { ico: "📅", label: "Leçon du jour", sub: "Fiche du jour, appel, groupes, rôles, matériel, puis ▶ Lancer", ord: 2, go: function () { if (window.epsCtlOwn && window.epsCtlOwn.ctl) { var c = cur(); plusOpen(c && c.nom); return; } open("live"); } }, { ico: "🥋", label: "Validations", sub: "Apprentissages validés par élève (comme les ceintures d'Acrosport)", ord: 2.7, go: function () { clOpen({ tab: "val" }); } }, { ico: "🧭", label: "Pilotage de leçon", sub: "Appels, élèves en échec, classe en direct", main: 1, ord: 2.1, go: function () { ctlOpen({}); } }, { ico: "⚡", label: "Repères rapides", sub: "Tenue, entraide, initiative…", ord: 2.15, go: function () { EPSLC.reperes({}); } }, { ico: "📊", label: "Évaluer la leçon", ord: 2.2, go: function () { open("eval"); } }, { ico: "🏁", label: "Bilan de séquence", ord: 2.4, go: function () { open("bil"); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité", ord: 2.45, go: function () { open("docs"); } }, { ico: "🧩", label: "Niveaux & groupes", sub: "Classement par niveau, affinités, groupes", ord: 2.6, go: function () { grOpen(null, "rang"); } }, { ico: "🗺", label: "Plan de terrain", sub: "Groupes du jour posés sur tes installations, envoyés aux tablettes", ord: 2.65, go: function () { terrOpen(); } }, { ico: "🏫", label: "Ma classe : vue d'ensemble", sub: "Leçons, élèves, bilans et avis", ord: 2.5, go: function () { clOpen({}); } }, { ico: "🧪", label: "Leçon simulée", ord: 3, go: simulate }, { ico: "📒", label: "Carnets d'entraînement", sub: "Parcours, réussites et remédiations de chaque élève", ord: 2.55, go: function () { carnetOpen({}); } }]).filter(function (a) { return window.epsCtlOwn ? a.label !== "Pilotage de leçon" : a.label !== "Repères rapides"; })
+    actions: function () { return [].concat(segs(), /^(vol|bad|bk)$/.test(CODE) ? [{ ico: "🏆", label: "Tournoi", sub: "Moteur commun : Volant d'or, montée-descente, poules, ronde suisse, défis", ord: 2.3, go: function () { var c = cur(); location.href = "../tournoi/?act=" + APP + "&back=1&new=1" + (c && c.nom ? "&cls=" + encodeURIComponent(c.nom) : ""); } }] : [], [{ ico: "📝", label: "Fiches de leçon", ord: 0, go: function () { open("lec"); } }, { ico: "✅", label: "Tout est prêt ?", ord: 0.5, go: function () { if (window.EPSD && EPSD.check) EPSD.check(); } }, { ico: "📅", label: "Leçon du jour", sub: "Fiche du jour, appel, groupes, rôles, matériel, puis ▶ Lancer", ord: 2, go: function () { if (window.epsCtlOwn && window.epsCtlOwn.ctl) { var c = cur(); plusOpen(c && c.nom); return; } open("live"); } }, { ico: "🥋", label: "Validations", sub: "Apprentissages validés par élève (comme les ceintures d'Acrosport)", ord: 2.7, go: function () { clOpen({ tab: "val" }); } }, { ico: "🧭", label: "Pilotage de leçon", sub: "Appels, élèves en échec, classe en direct", main: 1, ord: 2.1, go: function () { ctlOpen({}); } }, { ico: "⚡", label: "Repères rapides", sub: "Tenue, entraide, initiative…", ord: 2.15, go: function () { EPSLC.reperes({}); } }, { ico: "📊", label: "Évaluer la leçon", ord: 2.2, go: function () { open("eval"); } }, { ico: "🏁", label: "Bilan de séquence", ord: 2.4, go: function () { open("bil"); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité", ord: 2.45, go: function () { open("docs"); } }, { ico: "🧩", label: "Niveaux & groupes", sub: "Classement par niveau, affinités, groupes", ord: 2.6, go: function () { grOpen(null, "rang"); } }, { ico: "🗺", label: "Plan de terrain", sub: "Groupes du jour posés sur tes installations, envoyés aux tablettes", ord: 2.65, go: function () { terrOpen(); } }, { ico: "🏫", label: "Ma classe : vue d'ensemble", sub: "Leçons, élèves, bilans et avis", ord: 2.5, go: function () { clOpen({}); } }, { ico: "🧪", label: "Leçon simulée", ord: 3, go: simulate }, { ico: "📒", label: "Carnets d'entraînement", sub: "Parcours, réussites et remédiations de chaque élève", ord: 2.55, go: function () { carnetOpen({}); } }]).filter(function (a) { return window.epsCtlOwn ? a.label !== "Pilotage de leçon" : a.label !== "Repères rapides"; })
         /* l'écran de suivi de l'appli porte déjà les commandes de la leçon en cours (epsCtlOwn.ctl, Relais) : pas de « Leçon en cours » en double dans Séquence */
         /* 02/12/2026 (demande de l'enseignant : « Séquence pour construire, Leçon du jour pour la paramétrer, Suivi pour suivre et faire l'appel ») :
            une seule « Leçon du jour » (celle de l'appli si elle en a une : window.epsOwnJour ; le bouton « 🙋 Appel · groupes · messages » du 📡 Suivi
            ouvre alors la fenêtre commune) ; plus de « 🧭 Pilotage de leçon » en action : c'est l'onglet 📡 Suivi */
-        .filter(function (a) { return !(a.label === "Leçon du jour" && window.epsOwnJour) && !(a.label === "Pilotage de leçon" && window.EPST); }); },
+        .filter(function (a) { return !(a.label === "Leçon du jour" && window.epsOwnJour) && !(a.label === "Pilotage de leçon" && window.EPST); })
+        /* 03/12/2026 : « 📋 Leçons » est un segment (les fiches, ou la page de l'appli qui les reprend : Volley, Badminton → window.epsOwnLecons) ;
+           « Fiches de leçon » ne reste en action, rangée dans ⋯ Plus, que dans ces deux applis */
+        .filter(function (a) { return a.label !== "Fiches de leçon" || window.epsOwnLecons; }).map(function (a) { return a.label === "Fiches de leçon" ? Object.assign({}, a, { label: "Fiches de leçon (toutes)" }) : a; }); },
+    segs: segs, ovTab: ovTab,
     /* « Plus » de l'écran de suivi d'une appli : ce que 📡 Leçon en cours a en plus (appel, matériel, groupes du jour, rôles, rangement), sans les commandes en double */
     plus: function (cls) { open("live", cls); LIVEMIN = true; drawLive(); },
     classe: function (o) { clOpen(o || {}); }, classData: function (c, P) { return classData(c, P); },
     banque: function (m) { bankOpen(m); }, autonomie: function () { autoOpen(); }, remCard: remCard, grids: grids, recAdd: recAdd, carte: carteHtml, sitNew: sitNew, sitManual: sitManual, refOpen: refOpen, print: function (id) { var l = get(KL, id); if (l) printOpen([l], titreL(l)); },
-    biblio: function () { return (window.EPSBQ && techAll().length ? [{ ico: "📘", label: "Fiches techniques", sub: "Les gestes clés de l'activité en images : pour les élèves, et à imprimer", go: function () { techOpen(); } }] : []).concat([{ ico: "📊", label: "Observations des élèves (compteurs)", sub: "Fiches d'observation sur tablette : ce que les élèves ont compté, par élève observé", go: function () { onView(); } }, { ico: "🖨", label: "Fiches d'observation papier", sub: "Pour les jours sans tablette : fiches individuelles de l'activité, fiche de classe", go: function () { obsSheets(); } }, { ico: "🎭", label: "Fiches rôles", sub: "Mission, ce que je regarde, ce que je dis ; QR code vers une vidéo", go: function () { rolesSheets(); } }]).concat([{ ico: "🏦", label: "Banque & apprentissages", sub: "Leçons gardées, situations par apprentissage (smash, service…), propositions aux élèves", go: function () { bankOpen(); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité pour tes leçons", go: function () { open("docs"); } }, { ico: "📝", label: "Mes fiches de leçon", sub: "Fiches de leçon, brouillons de Claude à valider, programmation", go: function () { open("lec"); } }]); },
+    biblio: function () { return [].concat( /* 📘 Fiches techniques : segment « 📘 Technique » de 📅 Séquence (03/12/2026), plus en double ici */[{ ico: "📊", label: "Observations des élèves (compteurs)", sub: "Fiches d'observation sur tablette : ce que les élèves ont compté, par élève observé", go: function () { onView(); } }, { ico: "🖨", label: "Fiches d'observation papier", sub: "Pour les jours sans tablette : fiches individuelles de l'activité, fiche de classe", go: function () { obsSheets(); } }, { ico: "🎭", label: "Fiches rôles", sub: "Mission, ce que je regarde, ce que je dis ; QR code vers une vidéo", go: function () { rolesSheets(); } }]).concat([{ ico: "🏦", label: "Banque & apprentissages", sub: "Leçons gardées, situations par apprentissage (smash, service…), propositions aux élèves", go: function () { bankOpen(); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité pour tes leçons", go: function () { open("docs"); } }, { ico: "📝", label: "Mes fiches de leçon", sub: "Fiches de leçon, brouillons de Claude à valider, programmation", go: function () { open("lec"); } }]); },
     techSvg: techSvg, techOpen: techOpen, obsSheets: obsSheets, techAll: techAll, techFor: techFor, observer: function (o) { onOpen(o || {}); }, observations: function (c) { onView(c); }, fichesObs: function () { onEdit(); }, _obs: function () { return onFiches(); }, dossier: function (id) { var l = get(KL, id); if (l) packOpen(l); },
     _test: { showStudent: showStudent, whoSet: whoSet, oFiches: function () { return onFiches(); }, oBest: oBest, oLink: oLink, oCount: oCount, KON: KON, KS: KS, bilanData: bilanData, lecons: lecons, put: put, all: all, KL: KL, KV: KV, KD: KD, KR: KR, fromAI: fromAI, startLive: startLive, sendMsg: sendMsg, extract: extract, docsFor: docsFor }
   };

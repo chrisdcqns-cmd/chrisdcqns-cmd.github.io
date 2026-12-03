@@ -27,7 +27,8 @@ async def main():
             await p.evaluate("(function(){try{var C=window.epsSelectClass;if(C)C('" + CL + "')}catch(e){}})()"); await p.wait_for_timeout(800)
             # 02/12/2026 : Séquence = Fiches de leçon + une seule « Leçon du jour » ; plus de « Leçon en cours » ni de « Pilotage de leçon » en action
             acts = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-acts button'),function(b){return b.offsetParent}).map(function(b){return b.innerText.replace(/\\s+/g,' ').trim()}).join('|')")
-            ok(app + " : Séquence = « Fiches de leçon » + une seule « Leçon du jour »", "Fiches de leçon" in acts and acts.count("Leçon du jour") == 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
+            # 03/12/2026 : segments communs « 🗂 Séquence · 📋 Leçons · 📘 Technique » en tête, dans le même ordre partout (les fiches = 📋 Leçons)
+            ok(app + " : Séquence = 🗂 Séquence · 📋 Leçons · 📘 Technique + une seule « Leçon du jour »", acts.startswith("🗂 Séquence|📋 Leçons|") and "📘 Technique" in acts and acts.count("Leçon du jour") == 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
             if app == "acrosport":
                 # Acrosport : son tableau de bord demande l'enregistrement en ligne ; 📡 Leçon en cours commune (même moteur)
                 await p.evaluate("EPSLC.open('live','" + CL + "')"); await p.wait_for_timeout(1200)

@@ -38,8 +38,10 @@
       ".epst-tb>button:last-child{border-right:0}.epst-tb>button i{font-style:normal;font-size:20px;line-height:1}",
       ".epst-tb>button:hover{background:#F7F5F0}.epst-tb>button:hover::after,.epst-tb>button.open::after{content:'';position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--epst,#666)}",
       /* 📋 Évaluer : les trois entrées de l'onglet (segments), l'entrée affichée à la couleur de l'appli, puis les actions de cette entrée */
-      ".epst-tb>button.seg{flex:0 0 auto;min-width:124px;max-width:none;background:#F7F5F0;color:#4A4F57;border-radius:0;margin:0;box-shadow:none}.epst-tb>button.seg.on{background:var(--epst,#666);color:#fff}.epst-tb>button.seg.on::after{display:none}.epst-tb>button.seg+button:not(.seg){border-left:3px solid #E6E1D6}",
+      ".epst-tb>button.seg{flex:0 0 auto;min-width:104px;max-width:none;background:#F7F5F0;color:#4A4F57;border-radius:0;margin:0;box-shadow:none}.epst-tb>button.seg.on{background:var(--epst,#666);color:#fff}.epst-tb>button.seg.on::after{display:none}.epst-tb>button.seg+button:not(.seg){border-left:3px solid #E6E1D6}",
       "@media(max-width:560px){.epst-tb>button.seg{min-width:96px;padding-left:4px;padding-right:4px}}",
+      /* 03/12/2026 (remarque de l'enseignant : bandeaux de tailles différentes entre Badminton et Volley) : libellés sur une ligne, même hauteur partout */
+      ".epst-tb>button{white-space:nowrap;min-height:56px;min-width:max-content!important;padding-left:12px;padding-right:12px}@media(max-width:900px){.epst-tb>button,.epst-tb>button.seg{padding-left:9px;padding-right:9px}.epst-tb>button.seg{min-width:84px!important}}",
       ".epst-tb>button.more{flex:0 0 auto;margin-left:auto;min-width:76px;color:#4A4F57;position:sticky;right:0;background:#fff;border-left:1px solid #EFEBE3;z-index:1}",
       ".epst-mn{position:absolute;z-index:70;background:#fff;border:1px solid #E6E1D6;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:6px;min-width:280px;max-height:70vh;overflow:auto;font-family:system-ui,sans-serif}",
       ".epst-mn .r{display:flex;align-items:center;gap:4px}.epst-mn .r>button:first-child{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:10px;border-radius:10px;font:700 14.5px system-ui;color:#14171C;cursor:pointer}",
@@ -190,6 +192,7 @@
       try { x.go(); } catch (e) { console.warn(e); }
       var look = function () { screens().forEach(function (el) { if (before.indexOf(el) < 0 && !el.classList.contains("epst-dock")) { dock(el); M.act = x.label; } }); dockSync(); };
       look(); [60, 250, 600, 1200, 2500].forEach(function (d) { setTimeout(look, d); });
+      [0, 250].forEach(function (d) { setTimeout(function () { try { if (M.cur === "seq") mark("seq"); } catch (e) {} }, d); }); /* segments de Séquence : celui ouvert s'allume */
     }
     var dq = 0; try { new MutationObserver(function () { if (dq) return; dq = 1; (window.requestAnimationFrame || setTimeout)(function () { dq = 0; if (H.classList.contains("epst-docked") || document.body.querySelector(AUTO)) dockSync(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] }); } catch (e) {}
     setInterval(dockSync, 400); addEventListener("resize", dockSync);
@@ -375,7 +378,12 @@
       /* 🧹 arrivée (29/11/2026) : si l'appli montre déjà l'écran de cet onglet, on ne le redemande pas (avant : le même écran dessiné deux fois de suite) */
       var deja = false; if (first && t && typeof t.on === "function") try { deja = !!t.on(); } catch (e) {}
       closePanel(); if (t && t.go && !deja) try { t.go(); } catch (e) { console.warn(e); }
+      if (id === "seq") seqHome();
     }
+    /* 🗂 arrivée sur 📅 Séquence = la fiche de séquence (segment commun « 🗂 Séquence » d'eps-lecons.js), dans toutes les applis d'activité
+       (03/12/2026, demande de l'enseignant). C.seqPlan === false pour l'éviter. Pas dans l'atelier de la console ni dans la vue élève. */
+    function seqHome() { if (NODOCK || C.seqPlan === false || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return; var P = EPSLC.segs().filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return;
+      M.sh = 1; setTimeout(function () { if (M.cur !== "seq" || document.documentElement.classList.contains("epst-vue-on") || docked().filter(shown).length) return; run(P); }, 0); }
     nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
     var was = null;
     function tick() {
@@ -386,7 +394,7 @@
       if (!on && was) { closePanel(); closeVue(); M.cur = null; }
       was = on;
       if (on && !barHidden) setHidden(false); else if (!on && barHidden) { barHidden = false; var sb = stickyBar(); if (sb) sb.style.top = ""; }
-      if (on && window.EPSLC && !M.lc) { M.lc = 1; if (M.cur && M.cur !== "vue") mark(M.cur); } /* leçons chargées après coup : raccourcis ajoutés */
+      if (on && window.EPSLC && !M.lc) { M.lc = 1; if (M.cur && M.cur !== "vue") mark(M.cur); if (M.cur === "seq" && !M.sh) seqHome(); } /* leçons chargées après coup : raccourcis ajoutés */
       if (on && !document.documentElement.classList.contains("epst-pan") && M.cur !== "vue") { /* onglet actif suivant l'écran affiché par l'appli */
         var T = C.tabs || {}, k = Object.keys(T).filter(function (id) { return T[id].on && (function () { try { return T[id].on(); } catch (e) { return false; } })(); })[0];
         /* 📡 Suivi : actif tant que l'écran de suivi est affiché (il l'emporte sur l'onglet qui portait cet écran) ; refermé, on revient à l'onglet d'avant */
@@ -457,7 +465,7 @@
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
     setInterval(tick, 700);
     /* 🎬 module des leçons arrivé (eps-lecons.js) : barre d'actions de l'onglet ouvert complétée aussitôt, pas 0,7 s plus tard (29/11/2026, superpositions au lancement) */
-    addEventListener("epslc-ready", function () { try { if (M.cur) mark(M.cur); } catch (e) {} });
+    addEventListener("epslc-ready", function () { try { if (M.cur) mark(M.cur); if (M.cur === "seq" && !M.sh) seqHome(); } catch (e) {} });
     window.EPST.cur = M; /* espace enseignant de la page (sélecteur de classe commun d'eps-home.js : « 👥 Classe » → onglet Classe) */
     return M;
   }
