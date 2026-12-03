@@ -96,7 +96,11 @@
     T.lecons.forEach(function (x, i) {
       var l = blank(T.seq || T.nom); l.num = String(x.num || i + 1); l.titre = x.titre || ""; l.duree = x.duree || ""; l.ai = {};
       /* situations fournies par la trame (facultatif) : champs SF + ap (apprentissage) */
-      l.sits = (x.sits || []).map(function (y) { var o = {}; SF.forEach(function (f) { if (y[f[0]]) o[f[0]] = String(y[f[0]]); }); if (y.ap) o.ap = String(y.ap); return o; });
+      l.sits = (x.sits || []).map(function (y) { var o = {}; SF.forEach(function (f) { if (y[f[0]]) o[f[0]] = String(y[f[0]]); }); if (y.ap) o.ap = String(y.ap);
+        /* 03/12/2026 : une trame peut aussi fournir organisation, sécurité, thème, compléments et le schéma (image en data:, rangée comme un schéma déposé) */
+        ["org", "secu", "th", "info", "ind"].forEach(function (k) { if (y[k]) o[k] = String(y[k]); });
+        if (typeof y.img === "string" && /^data:image\//.test(y.img)) { var iid = uid(); put(KI, { id: iid, d: y.img }); o.img = iid; }
+        return o; });
       F.concat(RF).forEach(function (f) { var v = x[f[0]]; if (v) { l[f[0]] = String(v); l.ai[f[0]] = 1; } });
       ["num", "titre"].forEach(function (k) { if (l[k]) l.ai[k] = 1; });
       l.statut = "brouillon"; l.trame = T.id; if (T.voie) l.voie = T.voie; l.cr = now + i; if (T.sources) l.sources = T.sources;
