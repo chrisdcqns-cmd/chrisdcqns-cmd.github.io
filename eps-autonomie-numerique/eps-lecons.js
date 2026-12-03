@@ -71,8 +71,9 @@
   var RF = [["rem", "Remise en action : consigne (match ou situation plus large)"], ["remCr", "Remise en action : critères de réussite"], ["bilan", "Bilan de la leçon"]];
   function blank(seq) { return { id: uid(), seq: seq || "", num: "", titre: "", duree: "", statut: "ok", ai: {}, sits: [{}, {}], prog: [] }; }
   /* trames de séquence fournies par l'appli (window.EPS_TRAMES, ex. acrosport/trame-1gt.js) : fiches créées en brouillon, sans situations */
-  function trames() { var L = lecons(), TB = []; try { TB = window.EPSBQ && EPSBQ.trames ? EPSBQ.trames(CODE) : []; } catch (e) {} /* + séquence type de la banque (eps-banque.js) pour les activités sans trame */
-    return (window.EPS_TRAMES || []).concat((window.EPS_TRAMES || []).length ? [] : TB).filter(function (t) { return t && t.id && (t.lecons || []).length && !L.some(function (l) { return l.trame === t.id; }); }); }
+  function trames(withAuto) { var L = lecons(), TB = []; try { TB = window.EPSBQ && EPSBQ.trames ? EPSBQ.trames(CODE) : []; } catch (e) {} /* + séquence type de la banque (eps-banque.js) pour les activités sans trame */
+    var ET = (window.EPS_TRAMES || []).filter(function (t) { return t && (withAuto || !t.auto); });
+    return ET.concat(ET.some(function (t) { return !t.auto; }) ? [] : TB).filter(function (t) { return t && t.id && (t.lecons || []).length && !L.some(function (l) { return l.trame === t.id; }); }); }
   /* 📥 leçons déjà écrites dans l'appli (séquence de Badminton, Volley, Relais, OrienRun…) reprises une fois pour toutes dans les fiches communes.
      L'appli fournit window.EPS_APP_LECONS() → [{key, seq, voie, num, titre, objM, objMe, objS, but, disp, mat, ech, rem, bilan, sits:[{t, cons, crQ, crQl, crR, simp, comp, ap}], prop}].
      Identifiant fixe « app-<appli>-<key> » : jamais en double d'une tablette à l'autre ; une fiche supprimée ne revient pas (trace gardée) ;
@@ -90,6 +91,18 @@
       if (x.prop) { l.statut = "brouillon"; F.concat(RF).forEach(function (f) { if (l[f[0]]) l.ai[f[0]] = 1; }); } else { l.statut = "ok"; l.val = 1; }
       if (x.voie) l.voie = x.voie; l.src = "appli"; l.cr = 1000 + i; l.u = 1000 + i; V.items[id] = l; V.pend[id] = l.u; n++; });
     if (n) jset(KL, V); return n; }
+  /* 📥 trames « auto » (04/12/2026, fiches de situation de l'enseignant déjà prêtes, ex. volley/trame-situations.js) : créées d'office en
+     brouillon, une seule fois, avec des identifiants fixes (aucun doublon entre tablettes) et une écriture datée ancienne (toute modification
+     ou suppression de l'enseignant l'emporte, une fiche supprimée ne revient pas) ; rien si une fiche de même titre existe déjà dans la séquence. */
+  function seedTrames() { if (!isT()) return 0; var n = 0; try { trames(true).forEach(function (T) { if (!T || !T.auto) return; var V = ld(KL), I = ld(KI), ch = false;
+      T.lecons.forEach(function (x, i) { var id = "tr-" + T.id + "-" + (x.num || i + 1); if (V.items[id]) return;
+        var seq = T.seq || T.nom, dup = Object.keys(V.items).some(function (k) { var o = V.items[k]; return o && !o.del && tnorm(o.seq || "") === tnorm(seq) && tnorm(o.titre || "") === tnorm(x.titre || ""); }); if (dup) return;
+        var l = blank(seq); l.id = id; l.num = String(x.num || i + 1); l.titre = x.titre || ""; l.ai = {}; l.statut = "brouillon"; l.trame = T.id; if (T.sources) l.sources = T.sources;
+        F.concat(RF).forEach(function (f) { if (x[f[0]]) l[f[0]] = String(x[f[0]]); });
+        l.sits = (x.sits || []).map(function (y, k) { var o = {}; SF.forEach(function (f) { if (y[f[0]]) o[f[0]] = String(y[f[0]]); }); ["ap", "org", "secu", "th", "info", "ind"].forEach(function (q) { if (y[q]) o[q] = String(y[q]); });
+          if (typeof y.img === "string" && /^data:image\//.test(y.img)) { var iid = id + "-s" + k; if (!I.items[iid]) { I.items[iid] = { id: iid, d: y.img, u: 1000 + i }; I.pend[iid] = 1000 + i; } o.img = iid; } return o; });
+        l.cr = 1000 + i; l.u = 1000 + i; V.items[id] = l; V.pend[id] = l.u; ch = true; n++; });
+      if (ch) { jset(KI, I); jset(KL, V); } }); } catch (e) {} return n; }
   function addTrame(T) {
     if (!T || !confirm("Créer les " + T.lecons.length + " fiches de « " + T.nom + " » en brouillon ?\nTu pourras tout modifier" + (T.lecons.some(function (x) { return (x.sits || []).length; }) ? "" : ", ajouter les situations") + ", puis « ✓ Valider » chaque fiche.")) return;
     var now = Date.now();
@@ -349,7 +362,7 @@
   var OV = null, TAB = "lec", EDIT = null, LIVECLS = null;
   var ATEL = /[?&]console=lecons/.test(location.search); /* atelier de la console : les fiches SONT la page, rien à fermer */
   function open(tab, arg) {
-    css(); seedApp(); TAB = tab || "lec"; EDIT = null;
+    css(); seedApp(); seedTrames(); TAB = tab || "lec"; EDIT = null;
     if (tab === "edit") { TAB = "lec"; EDIT = arg; }
     if (tab === "live" && arg) LIVECLS = arg;
     LIVEMIN = false; /* « Plus » d'un écran de suivi (EPSLC.plus) : remis à faux par toute autre ouverture */
@@ -1079,6 +1092,7 @@
     document.body.appendChild(md); draw(c0);
   }
   function bankOpen(m0) {
+    try { seedTrames(); } catch (e) {}
     css();
     var md = document.createElement("div"), Q = "", TG = "", THF = null, MODE = m0 || "banque", CSEQ = null, CCLS = (cur() && cur().nom) || edtClass() || classes()[0] || ""; md.className = "lc-modal";
     function modes() { return '<div class="lc-row" role="tablist" style="gap:6px">' + [["banque", "🏦 Banque"], ["sugg", "💡 Suggestions de remédiation"], ["carte", "🗺 Carte des apprentissages"]].map(function (m) { return '<button type="button" role="tab" class="lc-b s" data-mode="' + m[0] + '" aria-selected="' + (MODE === m[0]) + '"' + (MODE === m[0] ? ' style="background:' + COL + ';color:#fff;border-color:' + COL + '"' : "") + ">" + m[1] + "</button>"; }).join("") + '<span style="flex:1"></span><button type="button" class="lc-b s" data-ref>📚 Propositions vérifiées</button><button type="button" class="lc-b s" data-sman>＋ Nouvelle situation</button><button type="button" class="lc-b s" data-snew>✨ Préparer avec Claude</button></div>'; }
@@ -2931,7 +2945,7 @@
     setInterval(function () { if (OV && OV.style.display !== "none" && TAB === "live") { var tl = OV.querySelector("[data-tleft]"), v = live(LIVECLS); if (tl && v && v.tim) { var tn = v.tim.pz || Date.now(), rq2 = rotNow(v.tim, tn); tl.textContent = (v.tim.pz ? "⏸ En pause (Regardez-moi) · " : "") + (v.tim.end > tn ? (rq2 ? "🔁 Rotation " + rq2.k + "/" + v.tim.rot.n + " · reste " + mmss(rq2.left) : "Reste " + mmss(v.tim.end - tn)) + (v.tim.lab ? " · " + v.tim.lab : "") : "⏰ Temps écoulé"); } } }, 1000);
   }
   boot();
-  setTimeout(function () { try { seedApp(); } catch (e) {} }, 2500);
+  setTimeout(function () { try { seedApp(); } catch (e) {} try { seedTrames(); } catch (e) {} }, 2500);
   /* ================= 📅 Leçons du jour (onglet Évaluer de l'espace enseignant, demande du 27/11/2026) =================
      Les évaluations de leçon (📊 Évaluer la leçon : participation, sérieux, thème) et les résultats des situations notés par les élèves se
      retrouvent ICI, leçon par leçon, en CONSULTATION : rien ne se modifie d'un appui. Pour modifier toute l'évaluation d'un jour : double appui
