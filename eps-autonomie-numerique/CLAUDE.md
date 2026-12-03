@@ -546,3 +546,12 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - **📘 Technique** : `open("tech")` → `drawTech` → `techOpen(host)` dessiné dans l'écran (sans host : ancienne fenêtre).
 - **Bandeaux** : `.epst-tb>button` sur une ligne (`white-space:nowrap`, 56 px), segments 104 px au moins : même hauteur de barre partout (Badminton faisait 72 px, les autres 57). Badminton : « 🏸 Terrain » du bandeau masqué en mode enseignant (`data-bad-terr`), remplacé par « 📱 Passer en tablette de terrain » (⋯ Plus de Séquence) ; 🔄 · ⌂ · 🔓 au même endroit que partout.
 - Tests : `t_structure_lecons.py` (segments en tête, 92 contrôles).
+
+## 🔄 Même taille que ⌂ et 🔓 · mise à jour complète depuis une appli d'activité (04/12/2026, remarques de l'enseignant)
+- **Taille** : dans `#eps-navend`, 🔄 · ⌂ · 🔓 ont la même hauteur (40 px à côté du nom de l'activité, 36 px au bout de la barre des onglets) ; 🔄 faisait 40 px et les deux autres 36.
+- **« Souvent il ne met pas tout à jour »**, trois causes corrigées :
+  1. **Version de la page** : `mineV()` = `UPD.boot` (version publiée relue dès l'ouverture de la page, qui vient d'être lue sur le réseau) || `UPD.page` (service worker) || `UPD.loc` (caches). Avant, dans les applis à service worker propre (Escalade, Acrosport, OrienRun, CO Course, Pose des balises), le service worker ne répondait pas et `UPD.loc` donnait la version déjà téléchargée en arrière-plan par la racine : « ✓ Tout est à jour » sans rien recharger, l'ancienne page restait.
+  2. **Cache du navigateur** : `/sw.js` relit les fichiers du site en `cache: "no-cache"` (le navigateur demande au serveur s'ils ont changé, au lieu de reprendre sa copie gardée 10 min par GitHub Pages) ; la copie rapide (accueil, eps-home.js) est suspendue 1 min après le message `eps-fresh` ; `forceUpd` envoie `eps-fresh` et relit la page, `/sw.js` et les scripts du site en `cache: "reload"` avant de recharger. CO Course : fichiers communs en `no-cache`.
+  3. **Données de l'appli ouverte** : `syncMenu` attend sa synchro propre (`syCycle` : Volley, Badminton, Relais, Escalade ; `synchroniser(true)` : Danse, Cross-training ; `epsSyncNow` : Step, Quiz…), 25 s au plus, avant « ✓ Tout est à jour » (avant : `syncSoon(50)` seulement demandé, pas attendu).
+- Une tablette déjà sur la version publiée ne se recharge plus pour rien (⬇ à distance compris).
+- Tests : `t_maj_appli.py` (12 contrôles : Volley, Escalade, Danse), `t_maj_distance.py` (tablettes « ouvertes avant la publication » simulées).

@@ -27,6 +27,11 @@ async def main():
         E=[]
         for i,nom in enumerate(("Tablette 1","Tablette 2")):
             ce=await b.new_context(service_workers="block",viewport={"width":1024,"height":768}); await ce.add_init_script("try{"+SH+"localStorage.setItem('eps.dev.v1',JSON.stringify({id:'dt"+str(i)+"',nom:'"+nom+"'}))}catch(e){}")
+            # 04/12/2026 : la page relit la version publiée à son ouverture (UPD.boot) : ces tablettes « ouvertes avant la publication » lisent une ancienne version
+            async def vieux(route):
+                if "/sw.js" in route.request.url and not getattr(route.request.frame.page, "_vu", 0): route.request.frame.page._vu = 1; await route.fulfill(body='const CORE = "eps-core-v1";', content_type="text/javascript")
+                else: await route.continue_()
+            await ce.route("**/sw.js*", vieux)
             e=await ce.new_page(); await e.goto(B+"volley/"); E.append(e)
         await asyncio.sleep(12)
         await p.goto(B+"volley/"); await p.wait_for_timeout(5000)
@@ -62,7 +67,8 @@ async def main():
         await E[0].evaluate("()=>document.getElementById('zz').blur()")
         d=await until(E[0],"!window.__vieux",30)
         chk("Tablette 1 : saisie finie → mise à jour : %s s"%d,d is not None)
-        chk("Tablette 2 déjà traitée pour cette demande ? (nouvelle demande = nouvelle mise à jour)",await until(E[1],"!window.__vieux2",30) is not None)
+        # 04/12/2026 : Tablette 2 s'est rechargée sur la version publiée : déjà à jour, la nouvelle demande ne la recharge pas inutilement
+        chk("Tablette 2 déjà à jour : nouvelle demande sans rechargement inutile",await until(E[1],"!window.__vieux2",15) is None)
         chk("la tablette de l'enseignant (qui envoie) ne se recharge pas",await p.evaluate("!document.getElementById('eps-majr')"))
         await b.close()
 asyncio.run(main()); srv.terminate(); gs.terminate()

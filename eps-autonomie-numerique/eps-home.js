@@ -2101,11 +2101,15 @@
       /* 02/12/2026 (capture de l'enseignant : « ⚠ Données non échangées (connexion ?) » alors que l'appli était à jour) : l'attente était de 8 s, or le
          script Google met souvent 5 à 15 s à répondre au premier appel (démarrage) et l'échange en enchaîne plusieurs : un échange lent passait pour
          une panne. Plus de limite courte : après 8 s, « répond lentement, l'échange continue », résultat à la fin (3 min au plus), puis, en cas d'échec, une fenêtre qui dit la vraie raison (syncDiag). */
-      if (cfg) { try { if (typeof window.syncSoon === "function") window.syncSoon(50); } catch (e) {} var t0 = Date.now(), pS = Promise.resolve(sync()), r = await wait(pS, 8000);
+      if (cfg) { var t0 = Date.now(), pS = Promise.resolve(sync()), r = await wait(pS, 8000);
         if (r === "délai") { tip.textContent = "⏳ Le script commun répond lentement, l'échange continue…"; try { r = await wait(pS, 170000); } catch (e) { r = "erreur"; } }
         dOk = r !== "délai" && r !== "erreur"; if (dOk && lastErr && (!lastOk || lastOk < t0)) dOk = false; if (!dOk) { fin(); syncDiag(cfg, r === "délai"); return; } }
+      /* 04/12/2026 : la synchro propre de l'appli ouverte (Volley, Badminton, Relais, Escalade : syCycle ; Danse, Cross-training : synchroniser ;
+         Step, Quiz… : epsSyncNow) est attendue, plus seulement demandée : « ✓ Tout est à jour » ne s'affiche qu'une fois ses données échangées */
+      try { var AS = typeof window.syCycle === "function" ? function () { return window.syCycle(); } : typeof window.synchroniser === "function" ? function () { return window.synchroniser(true); } : typeof window.epsSyncNow === "function" ? function () { return window.epsSyncNow(); } : null;
+        if (AS && !window.EPS_SIM) { tip.textContent = "🔄 Mise à jour des données de l'appli…"; await wait(Promise.resolve(AS()), 25000); } } catch (e) {}
       try { await wait(verCheck(), 5000); } catch (e) {}
-      var mine = UPD.page || UPD.loc;
+      var mine = mineV();
       if (navigator.onLine !== false && UPD.net && (!mine || mine < UPD.net)) { tip.remove(); MAJ_BUSY = false; if (ub && ub.epsForce) return ub.epsForce(); }
       var app = navigator.onLine === false ? "hors ligne" : UPD.net ? "appli à jour" : "version non vérifiée";
       var msg = window.EPS_SIM ? "🧪 Simulation : partage coupé · " + app : !cfg ? "✓ " + app.charAt(0).toUpperCase() + app.slice(1) + " · partage entre tablettes non réglé" : dOk ? "✓ Tout est à jour (données des tablettes et appli)" : "⚠ Données non échangées (connexion ?) · " + app;
@@ -2118,7 +2122,14 @@
     var y = r.top + Math.max(4, r.height / 2), x = Math.max(r.left + 4, Math.min(r.right - 4, r.left + r.width / 2)); if (y < 0 || y > innerHeight) return false; var t = document.elementFromPoint(x, y); return !!t && (el.contains(t) || t.contains(el) || (el.parentElement && el.parentElement.contains(t) && !t.closest(".epse,.lc-ov,.epsd-win,.lc-modal,.epsd-ov,.epspn,.lc-st"))); }
   /* 🟢 / 🔴 la tablette est-elle à jour ? version installée (cache « eps-core-vN » du service worker) comparée à celle publiée (/sw.js relu sans cache) ;
      pastille sur le bouton 🔄 : verte = à jour, rouge = nouvelle version publiée → toucher 🔄. Vérifié au chargement puis toutes les 5 min. */
-  var UPD = { loc: 0, net: 0, at: 0 };
+  var UPD = { loc: 0, net: 0, at: 0, boot: 0 };
+  /* 04/12/2026 (remarque de l'enseignant : « depuis une appli d'activité, 🔄 ne met souvent pas tout à jour ») : la version qui a servi la page
+     était lue au service worker (UPD.page) ou, à défaut, dans les caches de la tablette (UPD.loc). Or Escalade, Acrosport, OrienRun… ont leur propre
+     service worker, qui ne répond pas : UPD.loc donnait la version que la racine avait déjà téléchargée en arrière-plan → « ✓ Tout est à jour » alors
+     que la page affichée était l'ancienne, et rien n'était rechargé. Désormais : version publiée relue dès l'ouverture de la page (UPD.boot, la page
+     venant d'être lue sur le réseau), puis service worker, puis caches. */
+  function mineV() { return UPD.boot || UPD.page || UPD.loc; }
+  if (navigator.onLine !== false && location.protocol !== "file:") try { fetch("/sw.js?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) { var m = /eps-core-v(\d+)/.exec(t); if (m && !UPD.boot) UPD.boot = +m[1]; }).catch(function () {}); } catch (e) {}
   async function verCheck() {
     /* version qui a servi CETTE page : demandée une fois au service worker qui la contrôle (une version téléchargée en arrière-plan ne compte qu'après rechargement) */
     if (!UPD.page && navigator.serviceWorker && navigator.serviceWorker.controller) { try { UPD.page = await new Promise(function (res) { var t = setTimeout(function () { res(0); }, 2500);
@@ -2130,7 +2141,7 @@
     UPD.at = Date.now(); updDot(); }
   /* 🔄 plus de pastille : c'est la couleur du bouton qui parle (demande du 28/11/2026) : vert un peu sombre = à jour, rouge = nouvelle version / problème, inchangé = non vérifié */
   function updDot() { var b = document.getElementById("eps-upd"); if (!b) return; var d = b.querySelector(".eps-dot"); if (d) d.remove();
-    var mine = UPD.page || UPD.loc, st = !UPD.net || !mine ? "?" : mine >= UPD.net ? "ok" : "old", sy = SYNC_ST || { lvl: "off" };
+    var mine = mineV(), st = !UPD.net || !mine ? "?" : mine >= UPD.net ? "ok" : "old", sy = SYNC_ST || { lvl: "off" };
     /* 🔄 = LE bouton de synchronisation et de mise à jour (29/11/2026) : rouge = nouvelle version ou problème de partage, orange = envois en attente,
        vert sombre = tout est à jour ; un appui ouvre le petit menu (synchroniser, mettre à jour, réglages du partage) */
     var lv = st === "old" || sy.lvl === "err" ? "old" : sy.lvl === "pend" ? "pend" : st === "ok" && (sy.lvl === "ok" || sy.lvl === "off") ? "ok" : "";
@@ -2144,7 +2155,12 @@
     wait = wait || function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
     try { await wait(sync(), 6000); } catch (e) {}
     try { if (navigator.serviceWorker) { var regs = await navigator.serviceWorker.getRegistrations(); await wait(Promise.all(regs.map(function (r) { return r.update().catch(function () {}); })), 4000); } } catch (e) {}
-    try { await wait(verCheck(), 4000); var mine = UPD.page || UPD.loc, cib = Math.max(UPD.net || 0, MAJ_CIBLE || 0); if (navigator.onLine !== false && cib && (!mine || mine < cib)) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (e) {}
+    try { await wait(verCheck(), 4000); var mine = mineV(), cib = Math.max(UPD.net || 0, MAJ_CIBLE || 0); if (navigator.onLine !== false && cib && (!mine || mine < cib)) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (e) {}
+    /* 04/12/2026 : la page et ses fichiers communs relus sur le serveur (et non dans le cache du navigateur, gardé 10 min par GitHub Pages),
+       service worker prévenu (« eps-fresh » : 1 min sans copie rapide) : après rechargement, tout est la version publiée */
+    if (navigator.onLine !== false) try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("eps-fresh");
+      var U = [location.pathname, "/sw.js"].concat(Array.prototype.map.call(document.querySelectorAll("script[src]"), function (x) { return x.src; }).filter(function (u) { return u.indexOf(location.origin) === 0; }));
+      await wait(Promise.all(U.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); })), 8000); } catch (e) {}
     location.reload();
   }
   window.epsForceUpdate = function () { return forceUpd(); };
@@ -2203,7 +2219,7 @@
      après 30 minutes en arrière-plan ; jamais pendant une saisie, une leçon lancée ou une fenêtre ouverte (busyNow). */
   function majMin() { var v = +pCommun({ id: "maj_auto_min", sec: "Tablettes", label: "Mise à jour automatique après … minutes sans appui (0 = jamais : toucher 🔄)", type: "number", def: 10 }); return isFinite(v) && v >= 0 ? v : 10; }
   function autoUpd(why) { if (autoBusy || location.protocol === "file:" || window.top !== window) return; var mn = majMin(); if (!mn && why !== "fin") return;
-    verCheck().then(function () { var mine = UPD.page || UPD.loc;
+    verCheck().then(function () { var mine = mineV();
     if (!(UPD.net && mine && mine < UPD.net) || busyNow()) return; if (why === "idle" && Date.now() - lastAct < mn * 60000) return;
     if (document.querySelector(".epsd-ov,.epsd-win:not([hidden]),.lc-ov,#eps-sig,#eps-look,#eps-plan")) return; autoBusy = true; forceUpd(); }); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 2 * 60000) { hidAt = 0; autoUpd("retour"); } /* 04/12/2026 : 2 min (avant 30) : en revenant sur l'appli, la nouvelle version est déjà là */ else hidAt = 0; });
@@ -2270,7 +2286,9 @@
       if (q && q.parentNode === e) { q.classList.remove("eps-navb"); var sl = epsSlot(); if (sl) sl.appendChild(q); }
       var u = document.getElementById("eps-upd"); if (u && u.parentNode === e) { var nv0 = e.parentNode; nv0.appendChild(u); }
       e.remove(); } }
-  try { var npc = document.createElement("style"); npc.textContent = "#eps-navend{margin-left:auto;position:sticky;right:0;z-index:4;flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 6px 0 10px;background:#14171C;align-self:stretch}#eps-navend.eps-nt{margin:0 12px 0 16px;position:static;background:transparent;padding:0;align-self:center;flex:1 1 auto;min-width:0;justify-content:flex-start;gap:0;display:inline-flex;vertical-align:middle;font-size:14px}#eps-navend.eps-nt>*{height:40px!important;min-height:40px!important;max-height:40px!important;border:1px solid #3A3F47!important;border-radius:0!important;margin:0 0 0 -1px!important;padding:0 12px!important;font:700 14px system-ui,sans-serif!important;box-shadow:none!important;display:inline-flex!important;align-items:center;gap:6px;width:auto!important;line-height:1!important;text-transform:none!important;letter-spacing:0!important}#eps-navend.eps-nt>*:not(.eps-upd-ok):not(.eps-upd-old):not(.eps-upd-pend){background:#1F232A!important;color:#fff!important}#eps-navend.eps-nt>*:first-child{border-radius:6px 0 0 6px!important;margin-left:0!important}#eps-navend.eps-nt>*:last-child{border-radius:0 6px 6px 0!important}#eps-navend.eps-nt svg{stroke:currentColor}.eps-subt{display:none!important}#eps-navend #eps-upd.eps-upd-n{margin-left:0!important;position:relative!important;right:auto!important}#eps-navend .eps-navb{height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap;flex:none;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;margin:0!important}#eps-navend #eps-home.eps-navb{display:inline-flex!important;align-items:center;gap:6px;width:auto!important}#eps-navend #eps-home svg{width:20px!important;height:20px!important;flex:none}#eps-navend #eps-home.eps-navb>*:not(svg){display:none!important}@media (min-width:1100px){#eps-navend #eps-home.eps-navb::after{content:'Accueil';font:700 14px system-ui,sans-serif}}"; (document.head || document.documentElement).appendChild(npc); } catch (e) {}
+  try { var npc = document.createElement("style"); npc.textContent = "#eps-navend{margin-left:auto;position:sticky;right:0;z-index:4;flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 6px 0 10px;background:#14171C;align-self:stretch}#eps-navend.eps-nt{margin:0 12px 0 16px;position:static;background:transparent;padding:0;align-self:center;flex:1 1 auto;min-width:0;justify-content:flex-start;gap:0;display:inline-flex;vertical-align:middle;font-size:14px}#eps-navend.eps-nt>*{height:40px!important;min-height:40px!important;max-height:40px!important;border:1px solid #3A3F47!important;border-radius:0!important;margin:0 0 0 -1px!important;padding:0 12px!important;font:700 14px system-ui,sans-serif!important;box-shadow:none!important;display:inline-flex!important;align-items:center;gap:6px;width:auto!important;line-height:1!important;text-transform:none!important;letter-spacing:0!important}#eps-navend.eps-nt>*:not(.eps-upd-ok):not(.eps-upd-old):not(.eps-upd-pend){background:#1F232A!important;color:#fff!important}#eps-navend.eps-nt>*:first-child{border-radius:6px 0 0 6px!important;margin-left:0!important}#eps-navend.eps-nt>*:last-child{border-radius:0 6px 6px 0!important}#eps-navend.eps-nt svg{stroke:currentColor}.eps-subt{display:none!important}#eps-navend #eps-upd.eps-upd-n{margin-left:0!important;position:relative!important;right:auto!important}#eps-navend .eps-navb{height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap;flex:none;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;margin:0!important}#eps-navend #eps-home.eps-navb{display:inline-flex!important;align-items:center;gap:6px;width:auto!important}#eps-navend #eps-home svg{width:20px!important;height:20px!important;flex:none}#eps-navend #eps-home.eps-navb>*:not(svg){display:none!important}@media (min-width:1100px){#eps-navend #eps-home.eps-navb::after{content:'Accueil';font:700 14px system-ui,sans-serif}}"+
+    /* 04/12/2026 (remarque de l'enseignant : « le bouton de mise à jour n'est pas à la même taille que les autres ») : 🔄 ⌂ 🔓 de la même hauteur, côte à côte */
+    "#eps-navend.eps-nt>.eps-navb,#eps-navend.eps-nt>#eps-upd{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important}#eps-navend:not(.eps-nt)>#eps-upd,#eps-navend:not(.eps-nt)>.eps-navb{height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box!important;align-self:center}#eps-navend>#eps-upd{min-width:44px!important;justify-content:center!important;padding:0 10px!important}#eps-navend>#eps-upd svg{width:20px!important;height:20px!important}"; (document.head || document.documentElement).appendChild(npc); } catch (e) {}
   function placeUpd() {
     var b = document.getElementById("eps-upd"); if (!b) return; if (window.EPS_VUE_ELEVE && window.top !== window) { b.style.display = "none"; return; }
     var NV = !(document.documentElement.classList.contains("eps-tool") && !isTeacher() && !hubTeach()) && navHost();
@@ -3490,7 +3508,7 @@
     var tape = function () { var a = document.activeElement; return !!(a && ((/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|range)$/.test(a.type)) || a.isContentEditable) || document.querySelector(".epp")); };
     if (tape() && (!majWait || Date.now() - majWait < 180000)) { if (!majWait) majWait = Date.now(); return; }
     try { localStorage.setItem("eps.majr.seen", String(c.at)); } catch (e) {} majWait = 0;
-    verCheck().then(function () { var mine = UPD.page || UPD.loc, cib = Math.max(+c.v || 0, UPD.net || 0); if (mine && cib && mine >= cib) { tbLast.s = ""; try { beat(); } catch (e) {} return; }
+    verCheck().then(function () { var mine = mineV(), cib = Math.max(+c.v || 0, UPD.net || 0); if (mine && cib && mine >= cib) { tbLast.s = ""; try { beat(); } catch (e) {} return; }
       MAJ_CIBLE = cib; var el = document.createElement("div"); el.id = "eps-majr"; el.setAttribute("role", "status");
       el.style.cssText = "position:fixed;inset:0;z-index:2147483640;background:rgba(20,23,28,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:800 clamp(1.4rem,4vw,2.4rem) system-ui,sans-serif";
       el.innerHTML = "<div>⬇ Mise à jour demandée par l'enseignant</div><div style=\"font-size:18px;font-weight:600;color:#A9AEB8\">L'appli se recharge dans quelques secondes. Tes données sont enregistrées.</div>"; document.body.appendChild(el);
