@@ -141,7 +141,7 @@
   /* ⚡ Leçon du jour sans fiche (29/11/2026, demande de l'enseignant, toutes les activités) : au lancement de 📡 Leçon en cours, « — sans fiche — »
      peut porter un titre, un but et des situations prises dans la banque ou écrites sur place ; rangés dans la leçon lancée (v.quick), jamais dans
      les fiches. Les élèves la voient comme une fiche (même écran, résultats notés sous l'id v.quick.id). lecOf(v) = fiche lancée, sinon cette leçon rapide. */
-  function quickLec(v) { var q = v && v.quick; if (!q) return null; return { id: q.id, titre: q.titre || "Leçon du jour", but: q.but || "", sits: Array.isArray(q.sits) ? q.sits : [], statut: "valide", seq: "", quick: 1 }; }
+  function quickLec(v) { var q = v && v.quick; if (!q) return null; return { id: q.id, titre: q.titre || "Leçon du jour", but: q.but || "", sits: Array.isArray(q.sits) ? q.sits : [], rem: q.rem || "", remCr: q.remCr || "", statut: "valide", seq: "", quick: 1 }; }
   function lecOf(v) { if (!v) return null; var l = v.lec ? get(KL, v.lec) : null; return l || quickLec(v); }
   var QK = {};
   function compact(l) { var o = {}; ["seq", "num", "titre", "duree"].concat(F.map(function (x) { return x[0]; })).concat(RF.map(function (x) { return x[0]; })).forEach(function (k) { if (l[k]) o[k] = l[k]; });
@@ -1610,7 +1610,7 @@
     var v = live(cls) || { id: nn(cls) || uid() };
     /* 📋 garder l'organisation de la leçon précédente (groupes, rôles) pour « Reprendre la dernière organisation » (29/11/2026) */
     if ((v.grp && v.grp.g) || (v.roles && v.roles.on && v.roles.on.length)) v.prev = { at: v.st || Date.now(), grp: v.grp || null, roles: v.roles || null };
-    v.cls = cls; v.on = 1; v.st = Date.now(); v.lec = lec || ""; v.part = ""; v.msgs = []; v.tim = null; v.rang = null; v.grp = null;
+    v.cls = cls; v.on = 1; v.st = Date.now(); v.lec = lec || ""; v.part = ""; v.quick = null; delete v.jid; delete v.mode; delete v.match; v.msgs = []; v.tim = null; v.rang = null; v.grp = null;
     /* 📵 leçon sans suivi (01/12/2026, demande de l'enseignant : « des fois je lance des leçons sans utiliser les tablettes et les téléphones ») :
        v.ns = 1 → rien ne s'ouvre sur les tablettes élèves, pas d'« inactif » au pilotage ; appel, évaluation de la leçon (participation) et bilan restent */
     if (opt && opt.ns) v.ns = 1; else delete v.ns; put(KV, v, true); }
@@ -1626,18 +1626,149 @@
      avec ou sans fiche, avec ou sans suivi ») : rien de lancé → le même bandeau « ▶ Lancer la leçon » dans tous les écrans de suivi et le pilotage
      commun ; petite fenêtre : fiche (ou sans fiche), 📱 avec les tablettes (suivi) ou 📵 sans tablettes. Une appli qui a son propre bouton de
      lancement dans le même écran (Relais : ▶ Démarrer) pose window.epsLiveNoLaunch = 1. */
-  function launchPop(cls) { if (!cls) return; css(); var old = document.getElementById("lc-launch"); if (old) old.remove();
-    var F = lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }), np = nextProg(cls), pre = np && np.l ? np.l.id : "";
-    var m = document.createElement("div"); m.id = "lc-launch"; m.style.cssText = "position:fixed;inset:0;z-index:2147483150;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px";
-    var opt = function (on, val, ico, t, sub) { return '<button type="button" data-su="' + val + '" aria-pressed="' + on + '" style="flex:1;min-width:150px;min-height:64px;text-align:left;padding:8px 12px;border-radius:4px;border:2px solid ' + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#F4F2EC" : "#fff") + ';font:800 15px system-ui;color:#14171C">' + ico + " " + t + '<br><span style="font:500 13px system-ui;color:#6A6F78">' + sub + "</span></button>"; };
-    var draw = function (ns) { m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Lancer la leçon" style="background:#fff;border-radius:6px;padding:16px 18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;font-family:system-ui,sans-serif;color:#14171C"><h2 style="margin:0 0 10px;font:800 20px system-ui">▶ Lancer la leçon · ' + esc(cls) + "</h2>" +
-      '<label style="font-weight:700;display:block;margin:0 0 4px">Fiche</label><select data-lf class="lc-sel" style="width:100%;min-height:46px;margin:0 0 12px"><option value="">— sans fiche de leçon —</option>' + F.map(function (l) { return '<option value="' + esc(l.id) + '"' + (l.id === pre ? " selected" : "") + ">" + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</option>"; }).join("") + "</select>" +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">' + opt(!ns, 0, "📱", "Avec les tablettes", "La fiche s'ouvre chez les élèves, suivi en direct") + opt(!!ns, 1, "📵", "Sans tablettes", "Rien chez les élèves : appel, participation, bilan") + "</div>" +
-      '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="lc-b" data-x>Annuler</button><button type="button" class="lc-b p" data-go>▶ Lancer</button></div></div>';
-      m.querySelectorAll("[data-su]").forEach(function (b) { b.onclick = function () { var f = m.querySelector("[data-lf]").value; pre = f; draw(b.dataset.su === "1"); }; });
-      m.querySelector("[data-x]").onclick = function () { m.remove(); };
-      m.querySelector("[data-go]").onclick = function () { var f = m.querySelector("[data-lf]").value; m.remove(); startLive(cls, f, { ns: !!ns }); try { drawLive(); } catch (e) {} liveEvt(cls); try { if (window.epsToast) epsToast("▶ Leçon lancée pour " + cls + (ns ? " · sans tablettes" : "")); } catch (e) {} }; };
-    draw(false); m.addEventListener("click", function (e) { if (e.target === m) m.remove(); }); document.body.appendChild(m); }
+  function launchPop(cls) { jEditor(cls, null, { launch: 1 }); } /* 04/12/2026 : même fenêtre que « Préparer une leçon » (fiche, objectif + situations, matchs) */
+  /* 📅 Leçons du jour préparées (04/12/2026, demande de l'enseignant : « en escalade je crée et programme une leçon du jour avec une fiche ou non ;
+     pas en volley ; je veux piocher dans ma séquence, ou lancer sans fiche avec juste un objectif et des situations, ou simplement des matchs »).
+     Toutes les activités (fenêtre commune). Une leçon préparée = une classe, un jour (heure facultative), avec / sans tablettes, et un contenu :
+       📄 fiche : une fiche de leçon piochée dans les séquences (programmée ce jour-là, comme en Escalade) ;
+       🎯 sans fiche : un objectif + des situations (piochées dans les fiches, la banque ou écrites sur place), matchs en fin de leçon en option ;
+       🏆 matchs : forme de jeu, durée, thème (« gagner ou perdre avec la manière »…), objectif facultatif.
+     Magasin KJ (lj.<appli>|, synchronisé) ; au lancement : fiche lancée telle quelle, sinon v.quick (titre, but, situations, matchs en
+     « Remise en action ») ; v.jid, v.mode, v.match. La même fenêtre sert à préparer et à ▶ Lancer (#lc-launch). Rien n'est rangé dans les fiches. */
+  var KJ = "eps.lecjour." + APP + ".v1";
+  var MFORMES = { volley: ["4 contre 4", "3 contre 3", "2 contre 2"], badminton: ["Simple", "Double"], basket: ["4 contre 4", "3 contre 3"] };
+  function mFormes() { var d = MFORMES[APP] || []; try { var v = window.EPSP ? EPSP.p({ id: "match_formes_" + CODE, sec: "Leçon du jour", label: "Matchs · " + NOM + " : formes de jeu proposées (liste vide = pas de bouton « Matchs »)", type: "list", def: d }) : d; return Array.isArray(v) ? v.filter(function (x) { return String(x).trim(); }) : d; } catch (e) { return d; } }
+  function mThemes() { var d = ["Match libre", "Gagner ou perdre avec la manière", "Match à thème"]; try { var v = window.EPSP ? EPSP.p({ id: "match_themes", sec: "Leçon du jour", label: "Matchs : thèmes proposés", type: "list", def: d }) : d; return Array.isArray(v) ? v : d; } catch (e) { return d; } }
+  function mDurees() { var d = ["5", "7", "10", "12", "15"]; try { var v = window.EPSP ? EPSP.p({ id: "match_durees", sec: "Leçon du jour", label: "Matchs : durées proposées (minutes)", type: "list", def: d }) : d; return (Array.isArray(v) ? v : d).map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; }); } catch (e) { return [5, 7, 10, 12, 15]; } }
+  function jFrDay(d) { if (!d) return ""; var t = today(), dm = new Date(Date.now() + 864e5), dem = dayOf(dm.getTime()); if (d === t) return "Aujourd'hui"; if (d === dem) return "Demain";
+    var x = new Date(d + "T12:00"); return x.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); }
+  function jHas(j) { return !!(String(j.titre || "").trim() || String(j.obj || "").trim() || (j.sits || []).some(function (s) { return s && (s.t || s.cons); })); }
+  function jMatch(j) { return j && (j.mode === "matchs" || (j.mode === "libre" && j.mf)) ? (j.m || {}) : null; }
+  function jMatchTxt(m) { return m ? "Matchs" + (m.forme ? " en " + m.forme : "") + (m.min ? " · " + m.min + " min" : "") : ""; }
+  function jLabel(j) { if (j.mode === "fiche") { var l = j.lec && get(KL, j.lec); return "📄 " + (l ? (l.seq ? l.seq + " · " : "") + titreL(l) : "Fiche introuvable"); }
+    var m = jMatch(j), t = String(j.titre || "").trim() || String(j.obj || "").trim().split("\n")[0];
+    if (j.mode === "matchs") return "🏆 " + jMatchTxt(m) + (m.theme ? " · " + m.theme : "") + (t ? " · " + t : "");
+    var n = (j.sits || []).filter(function (s) { return s && (s.t || s.cons); }).length; return "🎯 " + (t || "Sans fiche") + (n ? " · " + n + " situation" + (n > 1 ? "s" : "") : "") + (m ? " · 🏆 matchs" : ""); }
+  function jQuick(j) { var m = jMatch(j), q = { id: "q" + (j.id || uid()), titre: String(j.titre || "").trim() || (j.mode === "matchs" ? "Matchs" : "Leçon du jour"), but: String(j.obj || "").trim(),
+      sits: j.mode === "libre" ? (j.sits || []).filter(function (s) { return s && (s.t || s.cons); }).slice(0, 10).map(function (s) { return JSON.parse(JSON.stringify(s)); }) : [] };
+    if (m) { q.rem = jMatchTxt(m); q.remCr = String(m.theme || "").trim(); } return q; }
+  /* lignes affichées : leçons préparées à venir + fiches programmées ailleurs (fiches, Escalade…) sans leçon préparée ce jour-là */
+  function jRows(cls) { var t = today(), R = all(KJ).filter(function (j) { return same(j.cls, cls) && !j.lu && j.d >= t; });
+    lecons().forEach(function (l) { if (l.statut === "brouillon") return; (l.prog || []).forEach(function (p) { if (!same(p.c, cls)) return; var d = dayOf(p.at); if (d < t || R.some(function (j) { return j.d === d; })) return;
+      var dt = new Date(p.at); R.push({ id: "", virt: 1, cls: cls, d: d, h: String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0"), mode: "fiche", lec: l.id, sits: [], m: {} }); }); });
+    return R.sort(function (a, b) { return (a.d + (a.h || "")).localeCompare(b.d + (b.h || "")); }); }
+  function jDone(cls) { return all(KJ).filter(function (j) { return same(j.cls, cls) && j.lu; }).sort(function (a, b) { return b.lu - a.lu; }).slice(0, 8); }
+  function jDays(cls) { var D = [{ d: today(), h: "" }]; try { (window.EPSD && EPSD.edtSlots ? EPSD.edtSlots(cls, CODE, new Date(today() + "T00:00").getTime(), 30) || [] : []).forEach(function (s) { var d = dayOf(s.at), h = String(new Date(s.at).getHours()).padStart(2, "0") + ":" + String(new Date(s.at).getMinutes()).padStart(2, "0"), x = D.filter(function (y) { return y.d === d; })[0];
+      if (x) { if (!x.h) x.h = h; } else if (D.length < 7) D.push({ d: d, h: h }); }); } catch (e) {} return D; }
+  function jProg(j, off) { /* fiche programmée ce jour-là (même mécanisme qu'Escalade et les fiches) */ try { if (!j || !j.d || !window.EPSLC || !EPSLC.progSet) return; var at = new Date(j.d + "T" + (j.h || "08:00")).getTime(); EPSLC.progSet(j.cls, j.d, off ? "" : j.lec, at); } catch (e) {} }
+  function jSave(J) { var o = JSON.parse(JSON.stringify(J)); delete o.virt; if (!o.id) o.id = uid(); o.cr = o.cr || Date.now(); if (o.mode !== "fiche") o.lec = ""; if (o.mode !== "libre") { o.sits = []; o.mf = 0; }
+    var old = get(KJ, o.id); if (old && old.mode === "fiche" && old.lec && (o.mode !== "fiche" || old.d !== o.d)) jProg(old, true);
+    put(KJ, o); if (o.mode === "fiche" && o.lec && !o.lu) jProg(o); return o; }
+  function jLaunch(J, ns) { var cls = J.cls, v; if (J.mode === "fiche" && !(J.lec && get(KL, J.lec))) { alert("Choisis d'abord la fiche de leçon."); return false; }
+    var keep = J.mode === "fiche" || jHas(J) || !!jMatch(J), o = J; if (keep) { o = JSON.parse(JSON.stringify(J)); o.d = today(); o.lu = Date.now(); o.ns = ns ? 1 : 0; o = jSave(o); }
+    startLive(cls, J.mode === "fiche" ? J.lec : "", { ns: !!ns }); v = live(cls); if (!v) return false;
+    if (J.mode !== "fiche") { var q = jQuick(o); v.quick = jHas(J) || q.rem ? q : null; }
+    if (keep) { v.jid = o.id; v.mode = J.mode; } var m = jMatch(J); if (m) v.match = { forme: m.forme || "", min: +m.min || 0, theme: m.theme || "" }; if (J.mode === "matchs") v.part = "rem";
+    put(KV, v, true); try { drawLive(); } catch (e) {} liveEvt(cls); try { if (window.epsToast) epsToast("▶ Leçon lancée pour " + cls + (ns ? " · sans tablettes" : "")); } catch (e) {} return true; }
+  /* 📝 piocher une situation dans les fiches de leçon (séquences) */
+  function jPioche(cls, onPick) { var L = lecons().filter(function (l) { return (l.sits || []).some(function (s) { return s && (s.t || s.cons); }); }), C = L.filter(function (l) { return forCls(l, cls); });
+    L = C.concat(L.filter(function (l) { return C.indexOf(l) < 0; }));
+    bqModal('<div class="lc-row" style="margin:0 0 8px"><h2 style="flex:1;margin:0">📝 Piocher dans mes leçons</h2><button type="button" class="lc-b s" data-bqx>✕ Fermer</button></div>' +
+      (L.length > 3 ? '<input class="lc-sel" data-pq placeholder="Chercher : service, attaque, relance…" style="width:100%;margin:0 0 6px">' : "") +
+      (L.length ? L.map(function (l, i) { return '<div class="lc-box" data-pl="' + i + '" style="margin:8px 0"><b>' + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</b>" + (l.statut === "brouillon" ? ' <small class="lc-mut">brouillon</small>' : "") +
+        (l.sits || []).map(function (s, k) { return s && (s.t || s.cons) ? '<div class="lc-row" data-ps="' + esc(tnorm([s.t, s.cons, s.crQ, s.th].join(" "))) + '" style="margin:6px 0 0"><span style="flex:1"><b>' + esc(s.t || "Situation " + (k + 1)) + "</b>" + (s.cons ? '<br><small class="lc-mut">' + esc(String(s.cons).slice(0, 160)) + "</small>" : "") + '</span><button type="button" class="lc-b s p" data-pk="' + i + ":" + k + '">＋ Ajouter</button></div>' : ""; }).join("") + "</div>"; }).join("")
+        : '<p class="lc-mut">Aucune situation dans tes fiches de leçon pour l\'instant.</p>'),
+      function (md) { var q = md.querySelector("[data-pq]"); if (q) q.oninput = function () { var f = tnorm(q.value); md.querySelectorAll("[data-pl]").forEach(function (b) { var n = 0; b.querySelectorAll("[data-ps]").forEach(function (r) { var ok = !f || r.dataset.ps.indexOf(f) >= 0; r.style.display = ok ? "" : "none"; if (ok) n++; }); b.style.display = n ? "" : "none"; }); };
+        md.querySelectorAll("[data-pk]").forEach(function (b) { b.onclick = function () { var p = b.dataset.pk.split(":"), s = L[+p[0]].sits[+p[1]], o = {}; SF.forEach(function (f) { if (s[f[0]]) o[f[0]] = String(s[f[0]]); }); ["ap", "img", "th", "org", "secu"].forEach(function (k) { if (s[k]) o[k] = s[k]; }); md.remove(); onPick(o); }; }); }); }
+  function jEditor(cls, j0, op) { op = op || {}; if (!cls) return; css(); var wid = op.launch ? "lc-launch" : "lc-jed", old = document.getElementById(wid); if (old) old.remove();
+    var F = lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }), np = nextProg(cls), MF = mFormes(), MT = mThemes(), MD = mDurees(), DY = jDays(cls), T0 = today();
+    var J = j0 ? JSON.parse(JSON.stringify(j0)) : null, ns = !!(j0 && j0.ns);
+    if (!J) { J = { id: "", cls: cls, d: T0, h: "", mode: "libre", lec: "", titre: "", obj: "", sits: [], mf: 0, m: {} };
+      var pf = np && np.l ? np.l.id : ""; if (pf && (!op.launch || dayOf(np.at) === T0)) { J.mode = "fiche"; J.lec = pf; } else if (!op.launch && F.length) J.mode = "fiche"; }
+    J.sits = J.sits || []; J.m = J.m || {}; if (!J.m.forme && MF.length) J.m.forme = MF[0]; if (J.mode === "matchs" && !MF.length) J.mode = "libre";
+    if (!J.h) { var dx = DY.filter(function (y) { return y.d === J.d; })[0]; if (dx) J.h = dx.h; }
+    var PR = op.launch ? jRows(cls).filter(function (r) { return r.d === T0; }) : [];
+    var m = document.createElement("div"); m.id = wid; m.style.cssText = "position:fixed;inset:0;z-index:2147483150;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:12px";
+    var B = "min-height:44px;padding:6px 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;";
+    var seg = function (on, attr, val, txt, w) { return '<button type="button" ' + attr + '="' + esc(val) + '" aria-pressed="' + on + '" style="' + B + (w ? "flex:1;min-width:" + w + "px;" : "") + "border:2px solid " + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#14171C" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ';margin:0 -2px 0 0">' + txt + "</button>"; };
+    var opt = function (on, val, ico, t, sub) { return '<button type="button" data-su="' + val + '" aria-pressed="' + on + '" style="flex:1;min-width:150px;min-height:60px;text-align:left;padding:8px 12px;border-radius:4px;border:2px solid ' + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#F4F2EC" : "#fff") + ';font:800 15px system-ui;color:#14171C">' + ico + " " + t + '<br><span style="font:500 13px system-ui;color:#6A6F78">' + sub + "</span></button>"; };
+    var IN = "width:100%;box-sizing:border-box;border:2px solid #E6E1D6;border-radius:4px;padding:8px 10px;font:15px/1.4 system-ui,sans-serif;background:#FBFAF7;color:#14171C;";
+    var H3 = "margin:12px 0 6px;font:800 15px system-ui";
+    function matchBlock() { var M = J.m; return '<div style="border:2px solid #E6E1D6;border-left:6px solid ' + COL + ';border-radius:4px;padding:8px 10px;margin:8px 0">' +
+      '<div style="' + H3 + ';margin-top:0">🏆 Matchs</div>' + (MF.length ? '<div style="display:flex;flex-wrap:wrap;margin:0 0 8px">' + MF.map(function (f) { return seg(M.forme === f, "data-jmo", f, esc(f)); }).join("") + "</div>" : "") +
+      '<div style="display:flex;flex-wrap:wrap;margin:0 0 8px">' + seg(!+M.min, "data-jmd", "0", "Durée libre") + MD.map(function (x) { return seg(+M.min === x, "data-jmd", String(x), x + " min"); }).join("") + "</div>" +
+      '<div style="display:flex;flex-wrap:wrap;margin:0 0 6px">' + MT.map(function (x) { return seg(M.theme === x, "data-jtc", x, esc(x)); }).join("") + "</div>" +
+      '<input data-jth style="' + IN + '" placeholder="Thème ou consigne des matchs (ex. marquer en zone arrière)" value="' + esc(M.theme || "") + '"></div>'; }
+    function body() { var h = "";
+      if (J.mode === "fiche") { var S = []; F.forEach(function (l) { var q = l.seq || "Sans séquence"; if (S.indexOf(q) < 0) S.push(q); });
+        h += F.length ? '<div style="max-height:38vh;overflow:auto;border:1.5px solid #E6E1D6;border-radius:4px;padding:4px 8px">' + S.map(function (q) { return '<div style="font:800 13px system-ui;color:#6A6F78;margin:8px 0 4px">' + esc(q) + "</div>" + F.filter(function (l) { return (l.seq || "Sans séquence") === q; }).map(function (l) {
+            var on = J.lec === l.id, pg = (l.prog || []).filter(function (p) { return same(p.c, cls); }).map(function (p) { return dayOf(p.at); }).sort(), nx = pg.filter(function (d) { return d >= T0; })[0], last = pg.filter(function (d) { return d < T0; }).pop();
+            return '<button type="button" data-jf="' + esc(l.id) + '" aria-pressed="' + on + '" style="display:block;width:100%;text-align:left;margin:0 0 -2px;' + B + "border:2px solid " + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#F4F2EC" : "#fff") + ';color:#14171C">' + (on ? "✓ " : "") + esc(titreL(l)) +
+              (nx ? ' <small style="font-weight:600;color:' + COL + '">· prévue ' + esc(jFrDay(nx).toLowerCase()) + "</small>" : last ? ' <small style="font-weight:600;color:#6A6F78">· faite le ' + esc(fr(last)) + "</small>" : "") + "</button>"; }).join(""); }).join("") + "</div>"
+          : '<p class="lc-mut">Aucune fiche de leçon validée pour ' + esc(cls) + ' : crée-les dans 📝 Fiches de leçon, ou lance sans fiche.</p>';
+      } else {
+        h += '<input data-jt style="' + IN + 'margin:0 0 6px" placeholder="' + (J.mode === "matchs" ? "Titre (facultatif, ex. « Tournoi »)" : "Titre (facultatif, ex. « Réception et relance »)") + '" value="' + esc(J.titre || "") + '">' +
+          '<textarea data-jo rows="2" style="' + IN + '" placeholder="🎯 Objectif de la leçon' + (J.mode === "matchs" ? " (facultatif)" : "") + '">' + esc(J.obj || "") + "</textarea>";
+        if (J.mode === "libre") { h += '<div style="' + H3 + '">🏃 Situations</div>' + J.sits.map(function (s, i) { return '<div style="border:1.5px solid #E6E1D6;border-radius:4px;padding:6px 8px;margin:0 0 6px"><div style="display:flex;gap:6px;align-items:center"><b style="min-width:22px">' + (i + 1) + '.</b><input data-jst="' + i + '" style="' + IN + 'flex:1" placeholder="Intitulé" value="' + esc(s.t || "") + '"><button type="button" data-jsx="' + i + '" aria-label="Retirer" style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#C0392B">✕</button></div>' +
+            '<textarea data-jsc="' + i + '" rows="2" style="' + IN + 'margin:6px 0 0" placeholder="Consigne (ce que les élèves font)">' + esc(s.cons || "") + '</textarea><input data-jsr="' + i + '" style="' + IN + 'margin:6px 0 0" placeholder="Critère de réussite (ce qu\'il y a à faire pour être en réussite)" value="' + esc(s.crQ || "") + '"></div>'; }).join("") +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" data-jsp style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#14171C">📝 Piocher dans mes leçons</button><button type="button" data-jsb style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#14171C">📚 Banque</button><button type="button" data-jsn style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#14171C">✏ Nouvelle situation</button></div>' +
+          (MF.length ? '<div style="margin:10px 0 0">' + seg(!!J.mf, "data-jmf", "1", (J.mf ? "✓ " : "") + "🏆 Finir par des matchs") + "</div>" + (J.mf ? matchBlock() : "") : ""); }
+        else h += matchBlock(); }
+      return h; }
+    function draw() { var box = m.querySelector("[role=dialog]"), y = box ? box.scrollTop : 0, isT0 = J.d === T0;
+      m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + (op.launch ? "Lancer la leçon" : "Préparer une leçon") + '" style="background:#fff;border-radius:6px;padding:16px 18px;max-width:640px;width:100%;max-height:94vh;overflow:auto;font-family:system-ui,sans-serif;color:#14171C">' +
+        '<h2 style="margin:0 0 10px;font:800 20px system-ui">' + (op.launch ? "▶ Lancer la leçon · " : J.id ? "✎ Leçon préparée · " : "📅 Préparer une leçon · ") + esc(cls) + "</h2>" +
+        (PR.length ? '<div style="margin:0 0 10px"><div style="font:800 14px system-ui;margin:0 0 4px">Préparée pour aujourd\'hui</div>' + PR.map(function (r, i) { var on = (r.id && r.id === J.id) || (r.virt && J.mode === "fiche" && J.lec === r.lec && !J.id); return '<button type="button" data-jpick="' + i + '" aria-pressed="' + on + '" style="display:block;width:100%;text-align:left;margin:0 0 -2px;' + B + "border:2px solid " + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#F4F2EC" : "#fff") + ';color:#14171C">' + (on ? "✓ " : "") + (r.h ? r.h + " · " : "") + esc(jLabel(r)) + "</button>"; }).join("") + "</div>" : "") +
+        (!op.launch ? '<div style="font:800 14px system-ui;margin:0 0 4px">Jour</div><div style="display:flex;flex-wrap:wrap;gap:0;margin:0 0 6px">' + DY.map(function (y) { return seg(J.d === y.d, "data-jd", y.d, esc(jFrDay(y.d)) + (y.h ? " · " + y.h : "")); }).join("") + "</div>" +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><label style="display:flex;gap:6px;align-items:center;font-weight:700">Autre jour <input type="date" data-jdi value="' + esc(J.d) + '" style="' + IN + 'width:auto"></label><label style="display:flex;gap:6px;align-items:center;font-weight:700">Heure <input type="time" data-jh value="' + esc(J.h || "") + '" style="' + IN + 'width:auto"></label></div>' : "") +
+        '<div style="display:flex;flex-wrap:wrap;margin:0 0 8px">' + seg(J.mode === "fiche", "data-jm", "fiche", "📄 Avec une fiche", 120) + seg(J.mode === "libre", "data-jm", "libre", "🎯 Sans fiche : objectif et situations", 170) + (MF.length ? seg(J.mode === "matchs", "data-jm", "matchs", "🏆 Matchs", 100) : "") + "</div>" +
+        body() +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">' + opt(!ns, 0, "📱", "Avec les tablettes", "La leçon s'ouvre chez les élèves, suivi en direct") + opt(ns, 1, "📵", "Sans tablettes", "Rien chez les élèves : appel, participation, bilan") + "</div>" +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="lc-b" data-x>Annuler</button>' + (J.id && !J.lu ? '<button type="button" class="lc-b" data-jdel style="border-color:#C0392B;color:#C0392B">🗑 Supprimer</button>' : "") +
+        '<button type="button" class="lc-b' + (op.launch ? "" : " p") + '" data-jsave>💾 ' + (op.launch ? "Garder pour plus tard" : "Enregistrer") + '</button><button type="button" class="lc-b' + (op.launch ? " p" : "") + '" data-go>▶ ' + (op.launch || isT0 ? "Lancer" : "Lancer maintenant") + "</button></div></div>";
+      var nb = m.querySelector("[role=dialog]"); if (y) nb.scrollTop = y; bind(); }
+    function bind() { var q = function (s) { return m.querySelector(s); }, qa = function (s) { return m.querySelectorAll(s); };
+      qa("[data-jpick]").forEach(function (b) { b.onclick = function () { var r = PR[+b.dataset.jpick]; J = JSON.parse(JSON.stringify(r)); J.sits = J.sits || []; J.m = J.m || {}; if (!J.m.forme && MF.length) J.m.forme = MF[0]; ns = !!r.ns; draw(); }; });
+      qa("[data-jd]").forEach(function (b) { b.onclick = function () { J.d = b.dataset.jd; var y = DY.filter(function (x) { return x.d === J.d; })[0]; if (y && y.h) J.h = y.h; draw(); }; });
+      var di = q("[data-jdi]"); if (di) di.onchange = function () { if (di.value) { J.d = di.value; draw(); } };
+      var hi = q("[data-jh]"); if (hi) hi.onchange = function () { J.h = hi.value; };
+      qa("[data-jm]").forEach(function (b) { b.onclick = function () { J.mode = b.dataset.jm; draw(); }; });
+      qa("[data-jf]").forEach(function (b) { b.onclick = function () { J.lec = b.dataset.jf; draw(); }; });
+      var t = q("[data-jt]"); if (t) t.oninput = function () { J.titre = t.value; }; var o = q("[data-jo]"); if (o) o.oninput = function () { J.obj = o.value; };
+      qa("[data-jst]").forEach(function (x) { x.oninput = function () { J.sits[+x.dataset.jst].t = x.value; }; });
+      qa("[data-jsc]").forEach(function (x) { x.oninput = function () { J.sits[+x.dataset.jsc].cons = x.value; }; });
+      qa("[data-jsr]").forEach(function (x) { x.oninput = function () { J.sits[+x.dataset.jsr].crQ = x.value; }; });
+      qa("[data-jsx]").forEach(function (x) { x.onclick = function () { J.sits.splice(+x.dataset.jsx, 1); draw(); }; });
+      var add = function (s) { J.sits.push(s); draw(); setTimeout(function () { var r = m.querySelector("[role=dialog]"), z = m.querySelector('[data-jst="' + (J.sits.length - 1) + '"]'); if (r && z) r.scrollTop = Math.max(0, z.offsetTop - 80); }, 0); };
+      var sp = q("[data-jsp]"); if (sp) sp.onclick = function () { jPioche(cls, add); };
+      var sb = q("[data-jsb]"); if (sb) sb.onclick = function () { sitBank(function (x) { add(JSON.parse(JSON.stringify(x))); }); };
+      var sn = q("[data-jsn]"); if (sn) sn.onclick = function () { add({ t: "", cons: "", crQ: "" }); var z = m.querySelector('[data-jst="' + (J.sits.length - 1) + '"]'); if (z) z.focus(); };
+      var mf = q("[data-jmf]"); if (mf) mf.onclick = function () { J.mf = J.mf ? 0 : 1; draw(); };
+      qa("[data-jmo]").forEach(function (b) { b.onclick = function () { J.m.forme = b.dataset.jmo; draw(); }; });
+      qa("[data-jmd]").forEach(function (b) { b.onclick = function () { J.m.min = +b.dataset.jmd; draw(); }; });
+      qa("[data-jtc]").forEach(function (b) { b.onclick = function () { J.m.theme = J.m.theme === b.dataset.jtc ? "" : b.dataset.jtc; draw(); }; });
+      var th = q("[data-jth]"); if (th) th.oninput = function () { J.m.theme = th.value; };
+      qa("[data-su]").forEach(function (b) { b.onclick = function () { ns = b.dataset.su === "1"; draw(); }; });
+      q("[data-x]").onclick = function () { m.remove(); };
+      var dl = q("[data-jdel]"); if (dl) dl.onclick = function () { if (!confirm("Supprimer cette leçon préparée (" + jFrDay(J.d) + ") ?")) return; var ol = get(KJ, J.id); if (ol && ol.mode === "fiche") jProg(ol, true); del(KJ, J.id); m.remove(); try { drawLive(); } catch (e) {} };
+      q("[data-jsave]").onclick = function () { if (J.mode === "fiche" && !J.lec) { alert("Choisis la fiche de leçon."); return; } if (J.mode !== "fiche" && !jHas(J) && !jMatch(J)) { alert("Donne au moins un objectif ou une situation."); return; }
+        if (op.launch) J.d = J.d || T0; J.ns = ns ? 1 : 0; var s = jSave(J); m.remove(); toast("💾 Leçon " + (s.d === T0 ? "d'aujourd'hui" : "du " + jFrDay(s.d).toLowerCase()) + " enregistrée pour " + cls); try { drawLive(); } catch (e) {} };
+      q("[data-go]").onclick = function () { if (J.d !== T0 && !confirm("Cette leçon est prévue " + jFrDay(J.d).toLowerCase() + " : la lancer maintenant ?")) return; if (jLaunch(J, ns)) m.remove(); }; }
+    draw(); m.addEventListener("click", function (e) { if (e.target === m) m.remove(); }); document.body.appendChild(m); }
+  function jBox(cls) { var R = jRows(cls), Dn = jDone(cls), T0 = today();
+    var row = function (r, i, done) { return '<div class="lc-row" style="align-items:center;margin:0;padding:6px 0;border-top:1px solid #EEE9DE"><span style="min-width:118px"><b>' + esc(done ? fr(r.d) : jFrDay(r.d)) + "</b>" + (r.h && !done ? " · " + esc(r.h) : "") + '</span><span style="flex:1;min-width:160px">' + esc(jLabel(r)) + (r.ns ? " · 📵" : "") + (r.virt ? ' <small class="lc-mut">(fiche programmée)</small>' : "") + "</span>" +
+      (done ? '<button type="button" class="lc-b s" data-jre="' + i + '">↻ Refaire</button>' : '<button type="button" class="lc-b s' + (r.d === T0 ? " p" : "") + '" data-jgo="' + i + '">▶ Lancer</button><button type="button" class="lc-b s" data-jed="' + i + '" aria-label="Modifier">✎</button><button type="button" class="lc-b s" data-jdl="' + i + '" aria-label="Supprimer">🗑</button>') + "</div>"; };
+    return '<div class="lc-box" data-dup data-jbox><h3 style="margin-top:4px">📅 Leçons préparées · ' + esc(cls) + "</h3>" + (R.length ? R.map(function (r, i) { return row(r, i); }).join("") : '<p class="lc-mut" style="margin:0 0 6px">Aucune leçon préparée. Prépare-la à l\'avance (fiche de ta séquence, objectif et situations, ou matchs), ou lance-la directement.</p>') +
+      '<div class="lc-row" style="margin-top:8px"><button type="button" class="lc-b p" data-jnew>＋ Préparer une leçon</button><button type="button" class="lc-b" data-jlaunch>▶ Lancer la leçon…</button></div>' +
+      (Dn.length ? '<details style="margin-top:6px"><summary class="lc-mut">Leçons déjà lancées</summary>' + Dn.map(function (r, i) { return row(r, i, 1); }).join("") + "</details>" : "") + "</div>"; }
+  function jBind(el, cls) { var R = jRows(cls), Dn = jDone(cls);
+    var q = function (s, f) { el.querySelectorAll(s).forEach(function (b) { b.onclick = function () { f(b); }; }); };
+    q("[data-jnew]", function () { jEditor(cls, null, {}); });
+    q("[data-jlaunch]", function () { jEditor(cls, null, { launch: 1 }); });
+    q("[data-jed]", function (b) { jEditor(cls, R[+b.dataset.jed], {}); });
+    q("[data-jgo]", function (b) { var r = R[+b.dataset.jgo]; if (r.d !== today() && !confirm("Cette leçon est prévue " + jFrDay(r.d).toLowerCase() + " : la lancer maintenant ?")) return; jLaunch(r, !!r.ns); });
+    q("[data-jdl]", function (b) { var r = R[+b.dataset.jdl]; if (!confirm("Supprimer " + (r.virt ? "la programmation de cette fiche" : "cette leçon préparée") + " (" + jFrDay(r.d) + ") ?")) return; if (r.mode === "fiche") jProg(r, true); if (r.id) del(KJ, r.id); drawLive(); });
+    q("[data-jre]", function (b) { var r = JSON.parse(JSON.stringify(Dn[+b.dataset.jre])); r.id = ""; delete r.lu; r.d = today(); r.h = ""; jEditor(cls, r, {}); }); }
   function plusOpen(cls) { open("live", cls); LIVEMIN = true; drawLive(); }
   function liveBar(cls) { var v = live(cls); if (!cls) return "";
     var B = "min-height:36px;padding:0 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;";
@@ -2400,9 +2531,10 @@
     var h = (LIVEMIN ? '<div class="lc-row" style="margin-bottom:10px"><button type="button" class="lc-b p" data-minback>← Suivi</button><h2 style="margin:0">Appel, matériel, groupes, rôles, rangement · ' + esc(cls) + "</h2></div>" + (on ? "" : '<p class="lc-mut">Démarre la leçon dans Suivi pour le matériel, les groupes du jour, les rôles et le rangement.</p>')
       : '<h2>📅 Leçon du jour</h2><p class="lc-mut">Fiche du jour, appel, groupes, rôles, matériel, puis ▶ Démarrer ; pendant la leçon : messages en grand avec un son, minuteur, étape, rangement. On le retrouve dans 📡 Suivi.</p>') +
       '<div class="lc-row" data-dup><b>Classe</b>' + clsPick(C, cls, on) + (on ? '<span class="lc-tag ok">● en cours depuis ' + Math.max(1, Math.round((Date.now() - v.st) / 6e4)) + " min</span>" + (v.ns ? '<span class="lc-tag">📵 sans tablettes</span>' : "") : "") + "</div>";
+    if (!on) h += jBox(cls); /* 04/12/2026 : les leçons préparées d'abord */
     h += appelBox(cls, on);
     try { if (window.EPSD && EPSD.note) { var np = EPSD.note.get(cls); h += '<div class="lc-box"><h3 style="margin-top:4px">📝 Note pour la prochaine fois' + (np && np.t ? " · 1" : "") + '</h3><textarea data-np rows="2" maxlength="400" aria-label="Note pour la prochaine fois" placeholder="Ex. : reprendre le service, rappeler les tenues… Elle réapparaît sur l\'accueil au prochain cours de la classe." style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;border:2px solid #E6E1D6;border-radius:6px;background:' + (np && np.t ? "#FFF8D6" : "#fff") + '">' + esc(np ? np.t : "") + "</textarea>" + (np && np.t && np.d ? '<p class="lc-mut" style="margin:4px 0 0">Notée le ' + esc(fr(np.d)) + ".</p>" : "") + "</div>"; } } catch (e) {}
-    if (!on) h += '<div class="lc-box" data-dup><div class="lc-row"><b>Leçon</b><select class="lc-sel" data-lec><option value="">— sans fiche de leçon —</option>' + L.map(function (l) { return '<option value="' + l.id + '">' + esc((l.seq ? l.seq + " · " : "") + titreL(l)) + "</option>"; }).join("") + '</select><label class="lc-b s" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer" title="Leçon sans tablettes ni téléphones : rien chez les élèves ; appel, participation et bilan restent"><input type="checkbox" data-ns style="width:20px;height:20px"> 📵 Sans tablettes</label><button type="button" class="lc-b p" data-start>▶ Démarrer la leçon</button>' + (stoppedAt(v) ? '<button type="button" class="lc-b" data-eps-lres="' + esc(cls) + '">↩ Reprendre la leçon arrêtée à ' + hhmm(v.stopAt) + "</button>" : "") + '</div><div data-matpre></div><div data-qk></div><p class="lc-mut">La fiche choisie s\'ouvre sur les tablettes élèves de la classe (seulement les leçons validées). Sans fiche : tu peux donner un titre, un but et quelques situations, juste pour aujourd\'hui.</p></div>';
+    if (!on) h += (stoppedAt(v) ? '<div class="lc-row" data-dup><button type="button" class="lc-b" data-eps-lres="' + esc(cls) + '">↩ Reprendre la leçon arrêtée à ' + hhmm(v.stopAt) + "</button></div>" : "");
     else {
       var parts = [["", "—"], ["ech", "🔥 Échauffement"]].concat(((lec && lec.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]);
       h += '<div class="lc-box" data-dup><b>' + (lec ? esc(titreL(lec)) : "Sans fiche de leçon") + '</b><div class="lc-row">' + parts.map(function (p) { return '<button type="button" class="lc-b s' + (v.part === p[0] ? " p" : "") + '" data-part="' + p[0] + '">' + p[1] + "</button>"; }).join("") + '</div><p class="lc-mut">Étape mise en avant sur les tablettes élèves.</p></div>' +
@@ -2435,21 +2567,7 @@
     var lcs = el.querySelector("[data-cls]"); if (lcs) lcs.onchange = function () { LIVECLS = this.value; CLS_ALL = 0; drawLive(); };
     var lca = el.querySelector("[data-clsall]"); if (lca) lca.onclick = function () { CLS_ALL = 1; drawLive(); };
     bindAppel(el, cls, drawLive);
-    var ls = el.querySelector("[data-lec]"), mp = el.querySelector("[data-matpre]"); if (ls && mp) { var pg = lecons().filter(function (l) { return l.statut !== "brouillon" && (l.prog || []).some(function (p) { return same(p.c, cls) && Math.abs(p.at - Date.now()) < 3 * 3600e3; }); })[0]; if (pg) ls.value = pg.id;
-      var upm = function () { var l = ls.value && get(KL, ls.value); mp.innerHTML = matBox(cls, l, nGroupes(l)); }; ls.onchange = upm; upm(); }
-    var qkEl = el.querySelector("[data-qk]"), lsel = el.querySelector("[data-lec]");
-    function qkDraw() { if (!qkEl) return; var Q = QK[cls] = QK[cls] || { titre: "", but: "", sits: [] }; if (lsel && lsel.value) { qkEl.innerHTML = ""; return; }
-      qkEl.innerHTML = '<div class="lc-box" style="margin:8px 0;border-left:4px solid #F0A030"><h3 style="margin:0 0 6px">⚡ Leçon du jour sans fiche</h3><div class="lc-row"><input class="lc-sel" data-qt placeholder="Titre (ex. « Matchs à thème »)" style="flex:1" value="' + esc(Q.titre) + '"></div><textarea class="lc-sel" data-qb rows="2" placeholder="But de la leçon (facultatif)" style="width:100%;margin:6px 0">' + esc(Q.but) + "</textarea>" +
-        Q.sits.map(function (x, i) { return '<div class="lc-row" style="margin:4px 0"><b style="flex:1">' + (i + 1) + ". " + esc(x.t || "Situation") + '</b><button type="button" class="lc-b s" data-qdel="' + i + '" aria-label="Retirer">✕</button></div>'; }).join("") +
-        '<div class="lc-row" style="margin-top:6px"><button type="button" class="lc-b s" data-qbq>📚 Situation de la banque</button><button type="button" class="lc-b s" data-qnew>✏ Écrire une situation</button></div></div>';
-      var t = qkEl.querySelector("[data-qt]"), b = qkEl.querySelector("[data-qb]"); t.oninput = function () { Q.titre = t.value; }; b.oninput = function () { Q.but = b.value; };
-      qkEl.querySelectorAll("[data-qdel]").forEach(function (x) { x.onclick = function () { Q.sits.splice(+x.dataset.qdel, 1); qkDraw(); }; });
-      qkEl.querySelector("[data-qbq]").onclick = function () { sitBank(function (x) { Q.sits.push(JSON.parse(JSON.stringify(x))); qkDraw(); }); };
-      qkEl.querySelector("[data-qnew]").onclick = function () { var tt = (prompt("Intitulé de la situation :", "") || "").trim(); if (!tt) return; var cs = (prompt("Consigne (ce que les élèves font) :", "") || "").trim(), cr = (prompt("Critère de réussite (ce qu'il y a à faire pour être en réussite) :", "") || "").trim(); Q.sits.push({ t: tt, cons: cs, crQ: cr }); qkDraw(); }; }
-    if (lsel) lsel.addEventListener("change", qkDraw); qkDraw();
-    var st = el.querySelector("[data-start]"); if (st) st.onclick = function () { var lid = el.querySelector("[data-lec]").value, Q = QK[cls], nsb = el.querySelector("[data-ns]"); startLive(cls, lid, { ns: !!(nsb && nsb.checked) });
-      if (!lid && Q && (Q.titre.trim() || Q.but.trim() || Q.sits.length)) liveSet(cls, function (x) { x.quick = { id: "q" + uid(), titre: Q.titre.trim() || "Leçon du jour", but: Q.but.trim(), sits: Q.sits.slice(0, 8) }; }); else liveSet(cls, function (x) { x.quick = null; });
-      QK[cls] = null; drawLive(); };
+    if (!on) jBind(el, cls);
     if (!on) return;
     var gm = el.querySelector("[data-gmk]"); if (gm) gm.onclick = function () { if (!pratiquants(cls).length) { alert("Aucun élève présent dans la liste de cette classe."); return; } var W = makeWork(cls, +el.querySelector("[data-gn]").value, el.querySelector("[data-gm]").value); try { window.epsGroupesLog && epsGroupesLog(APP, cls, W.g, "jour"); } catch (e) {} liveSet(cls, function (x) { x.grp = W; }); };
     var gnv = el.querySelector("[data-gniv]"); if (gnv) gnv.onclick = function () { grOpen(cls, "grp"); };
@@ -2935,7 +3053,8 @@
     EPSD.store({ pre: "lc." + APP + "|", key: KL, onChange: redraw });
     EPSD.store({ pre: "li." + APP + "|", key: KI, onChange: redraw });
     EPSD.store({ pre: "ld." + APP + "|", key: KD, onChange: redraw });
-    EPSD.store({ pre: "lv." + APP + "|", key: KV, onChange: function () { if (TAB === "live") redraw(); } });
+    EPSD.store({ pre: "lj." + APP + "|", key: KJ, onChange: function () { if (TAB === "live") redraw(); } });
+    EPSD.store({ pre: "lv." + APP + "|", key: KV, onChange: function () { if (TAB === "live") redraw(); try { window.dispatchEvent(new Event("eps-live-sync")); } catch (e) {} } }); /* « eps-live-sync » : leçon lancée reçue d'une autre tablette (tablette du coach en Volley) */
     EPSD.store({ pre: "iq|", key: KQ, onChange: function () {} });
     EPSD.store({ pre: "le." + APP + "|", key: KE, onChange: function () { if (TAB === "eval") redraw(); } });
     EPSD.store({ pre: "lo." + APP + "|", key: KRO });
@@ -3023,6 +3142,12 @@
   function ejHint(b) { var old = document.getElementById("lc-ejh"); if (old) old.remove(); if (!b.isConnected) return; var t = document.createElement("div"); t.id = "lc-ejh"; t.setAttribute("role", "status"); t.textContent = "Double appui pour modifier";
     var r = b.getBoundingClientRect(); t.style.cssText = "position:fixed;z-index:2147483000;left:" + Math.max(8, Math.round(r.left)) + "px;top:" + Math.round(r.bottom + 6) + "px;background:#14171C;color:#fff;border-radius:10px;padding:8px 12px;font:700 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)"; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
   window.EPSLC = {
+    /* 📅 leçons du jour préparées (04/12/2026) : prepare(classe) ouvre la fenêtre, lancer(classe) celle du lancement, lecons(classe) les leçons à venir */
+    jour: { prepare: function (cls, j) { jEditor(cls, j || null, {}); }, lancer: function (cls) { jEditor(cls, null, { launch: 1 }); }, lecons: function (cls) { return jRows(cls).map(function (r) { return { id: r.id, d: r.d, h: r.h, mode: r.mode, label: jLabel(r), ns: !!r.ns }; }); } },
+    /* ce que la leçon lancée demande aux élèves (applis à écran propre : Volley, tablette du coach) ; null si rien de lancé (ou sans tablettes) */
+    liveLec: function (cls) { try { var v = cls && live(cls); if (!v || !v.on || v.ns || !(v.st > Date.now() - 4 * 3600e3)) return null; var l = lecOf(v); if (l && l.statut === "brouillon") l = null;
+      return { id: l ? l.id : "", fiche: v.lec && get(KL, v.lec) ? v.lec : "", mode: v.mode || (v.lec ? "fiche" : l ? "libre" : ""), titre: l ? (l.quick ? l.titre : titreL(l)) : "", but: l ? String(l.objM || l.but || "") : "",
+        sits: ((l && l.sits) || []).filter(function (s) { return s && (s.t || s.cons); }).map(function (s) { return { t: s.t || "", cons: s.cons || "", crQ: s.crQ || "", crR: s.crR || "" }; }), rem: (l && l.rem) || "", remCr: (l && l.remCr) || "", match: v.match || null, part: v.part || "" }; } catch (e) { return null; } },
     /* 📱 n° du groupe auquel cette tablette est attribuée pour la leçon en cours de la classe (-1 sinon) : sert au bouton ✅ « On a fini » */
     tabGroup: function (cls) { return myGi(cls); },
     /* 📄 fiche programmée pour une classe un jour donné (29/11/2026 : l'écran « Leçon du jour » d'Escalade montre et règle la fiche et l'heure) */

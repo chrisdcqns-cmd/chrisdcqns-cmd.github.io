@@ -31,8 +31,9 @@ async def main():
             if app == "acrosport":
                 # Acrosport : son tableau de bord demande l'enregistrement en ligne ; 📡 Leçon en cours commune (même moteur)
                 await p.evaluate("EPSLC.open('live','" + CL + "')"); await p.wait_for_timeout(1200)
-                ok(app + " : 📡 Leçon en cours : case « 📵 Sans tablettes »", await p.evaluate("!!document.querySelector('[data-ns]')"))
-                await p.evaluate("document.querySelector('[data-ns]').checked=true;document.querySelector('[data-start]').click()"); await p.wait_for_timeout(900)
+                # 04/12/2026 : « ▶ Lancer la leçon… » de 📅 Leçon du jour ouvre la fenêtre commune (fiche / sans fiche, 📵 sans tablettes)
+                ok(app + " : 📅 Leçon du jour : « ▶ Lancer la leçon… »", await p.evaluate("!!document.querySelector('[data-jlaunch]')"))
+                await p.click("[data-jlaunch]"); await p.wait_for_timeout(400); await p.click("#lc-launch [data-su='1']"); await p.click("#lc-launch [data-go]"); await p.wait_for_timeout(900)
             elif app == "relais":
                 # Relais garde son « ▶ Démarrer » dans son écran de suivi : même moteur, option sans tablettes
                 await p.evaluate("EPSLC.ctl.start('" + CL + "','',{ns:1})")
@@ -45,7 +46,7 @@ async def main():
                 if not n: await p.close(); continue
                 await p.evaluate("[].filter.call(document.querySelectorAll('[data-eps-llaunch]'),function(b){return b.offsetParent})[0].click()"); await p.wait_for_timeout(500)
                 t = await p.evaluate("(document.getElementById('lc-launch')||{}).innerText||''")
-                ok(app + " : fenêtre de lancement (fiche ou sans fiche, avec / sans tablettes)", "sans fiche" in t and "Sans tablettes" in t and "Avec les tablettes" in t, t[:160])
+                ok(app + " : fenêtre de lancement (fiche ou sans fiche, avec / sans tablettes)", "sans fiche" in t.lower() and "Sans tablettes" in t and "Avec les tablettes" in t, t[:160])
                 await p.click("#lc-launch [data-su='1']"); await p.click("#lc-launch [data-go]"); await p.wait_for_timeout(900)
             st = await p.evaluate("EPSLC.ctl.state('" + CL + "')")
             ok(app + " : leçon lancée sans tablettes", st["on"] and st["ns"], st)

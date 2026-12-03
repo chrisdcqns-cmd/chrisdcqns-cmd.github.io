@@ -1160,7 +1160,15 @@ function coC(){return S.classes.find(c=>c.id===CO.cid)}
 function coT(){const c=coC();return c&&(c.equipes||[]).find(t=>t.id===CO.tid)}
 function elOf(c,id){return c.eleves.find(e=>e.id===id)}
 function shortName(e){return e?((e.prenom||'')+' '+(e.nom||'').charAt(0)+'.').trim():'?'}
-function lessonNow(){return nextLesson()}
+/* 04/12/2026 (demande de l'enseignant) : la tablette du coach suit la leçon lancée par l'enseignant (📅 Leçon du jour commune) :
+   fiche de la séquence volley → cette leçon ; fiche d'une autre séquence, leçon sans fiche (objectif + situations) ou matchs → liveLecV() */
+function liveLecV(){try{const c=coC();return c&&window.EPSLC&&EPSLC.liveLec?EPSLC.liveLec(c.nom):null}catch(e){return null}}
+function liveSeqN(L){if(!L||!L.fiche)return 0;const m=String(L.fiche).match(/^app-volley-(.+)$/);if(!m)return 0;const l=S.seq.lecons.find(x=>String(x.id)===m[1]);return l?l.n:0}
+function liveOwn(){const L=liveLecV();return L&&!liveSeqN(L)?L:null}
+function lessonNow(){const n=liveSeqN(liveLecV());return n||nextLesson()}
+function liveCard(L){const m=L.match;return `<div class="card" style="border-left:6px solid var(--vol)"><h2>📋 ${esc(L.titre||'Leçon du jour')}</h2>${L.but?`<p class="lobj"><b>Objectif :</b> ${esc(L.but)}</p>`:''}
+  ${L.sits.length?`<ul class="lcont">${L.sits.map(x=>`<li><b>${esc(x.t||'Situation')}</b>${x.cons?' : '+esc(x.cons):''}${x.crQ?`<br><small>✅ Je réussis si : ${esc(x.crQ)}</small>`:''}</li>`).join('')}</ul>`:''}
+  ${m||L.rem?`<p class="big" style="margin:8px 0 0">🏆 ${esc(L.rem||'Matchs')}${L.remCr?` · <b>${esc(L.remCr)}</b>`:''}</p><button class="btn" onclick="CO.tab='match';renderCoach()">🏐 Aller aux matchs →</button>`:''}</div>`}
 function jour(t){const d=today();t.jours=t.jours||{};const J=t.jours[d]||(t.jours[d]={coach:null,pres:{},chas:'',mat:{},terrain:0,ok:0});
   /* 🙋 appel commun (📡 Leçon en cours) : les absents du jour sont pré-cochés absents */
   try{const c=(CO&&CO.cid&&coC())||S.classes.find(x=>(x.equipes||[]).includes(t))||C();(t.el||[]).forEach(id=>{const e=elOf(c,id);if(e&&J.pres[id]==null&&window.epsAbsJour&&epsAbsJour(e,c.nom))J.pres[id]=0})}catch(x){}
@@ -1278,15 +1286,15 @@ function coLecon(c,t,j){
   ${(()=>{const P=planOf(c);if(!P||!(P.msg||(P.sit||[]).length))return '';const Ls=(S.seq.situations||[]).filter(x=>(P.sit||[]).includes(x.id));
     return `<div class="card" style="border-left:6px solid var(--vol);background:#f8f4fb"><h2>📌 Aujourd'hui, ton enseignant vous demande</h2>${P.msg?`<p class="big">${esc(P.msg)}</p>`:''}${Ls.map(x=>`<div class="sit"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${esc(x.nom)}</b><br>${esc(x.but)}</div>${sitVoirBtn(x)}</div></div>`).join('')}</div>`})()}
   ${fd?`<details class="card"><summary><b>📜 Fil de la dernière leçon</b> <small class="muted">(${new Date(fd+'T12:00').toLocaleDateString('fr-FR')})</small> : ce que l'équipe a fait</summary>${filLecon(c,t,fd)}</details>`:''}
-  <div class="clead"><div class="card" style="border-left:6px solid var(--vol)"><h2>📋 Leçon ${n}${l?' · '+esc(l.titre):''}</h2>${l?`<p class="lobj"><b>Objectif :</b> ${esc(l.obj)}</p>${l.cont.length?`<ul class="lcont">${l.cont.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`:'<p>Pas d\'information pour cette leçon.</p>'}
-   <p class="muted" style="margin:8px 0 0">Présents : ${Object.values(j.pres).filter(v=>v===1).length}/${(t.el||[]).length}${abs.length?' · absents : '+esc(abs.join(', ')):''} · chasubles ${esc(j.chas)} · terrain ${j.terrain}</p></div>
+  <div class="clead">${liveOwn()?liveCard(liveOwn()):`<div class="card" style="border-left:6px solid var(--vol)"><h2>📋 Leçon ${n}${l?' · '+esc(l.titre):''}</h2>${l?`<p class="lobj"><b>Objectif :</b> ${esc(l.obj)}</p>${l.cont.length?`<ul class="lcont">${l.cont.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`:'<p>Pas d\'information pour cette leçon.</p>'}
+   <p class="muted" style="margin:8px 0 0">Présents : ${Object.values(j.pres).filter(v=>v===1).length}/${(t.el||[]).length}${abs.length?' · absents : '+esc(abs.join(', ')):''} · chasubles ${esc(j.chas)} · terrain ${j.terrain}</p></div>`}
    <div class="card crol"><h2>🎭 Rôles de la leçon</h2>${rolesMini(c,t,j)}</div></div>
   <div class="card"><h2>🔥 Échauffement du jour</h2>
    <div class="echg"><div class="echb"><h3>1 · Mobilisation articulaire</h3><ul class="mob">${(S.seq.mob||[]).map(x=>{const k=String(x).indexOf(':');return `<li>${k>0?`<b>${esc(x.slice(0,k).trim())}</b> : ${esc(x.slice(k+1).trim())}`:esc(x)}</li>`}).join('')}</ul></div>
     <div class="echb"><h3>2 · Courses · Temps I</h3><img class="thumb" src="echauffement-temps1.webp" alt="Courses du temps I" onclick="showFull('I')"><div class="zoom">Touche pour agrandir</div></div>
     <div class="echb"><h3>2 · Courses · Temps II</h3><img class="thumb" src="echauffement-temps2.webp" alt="Courses du temps II" onclick="showFull('II')"><div class="zoom">Touche pour agrandir</div></div></div>
    <div class="echb"><h3>3 · Routines avec ballon <small>· ${R.length} routine${R.length>1?'s':''}, dans l'ordre</small></h3>${R.length?`<div class="rtg" onclick="SEQR=${n};showFull('rout')">${R.map((r,k)=>`<div class="rtc" style="background:${r.c}"><b>${k+1}. ${esc(r.nom)}${+r.lec===n?'<span class="nv">NOUVEAU</span>':''}</b><ul>${(r.cons||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div><div class="zoom">Touche les routines pour les afficher en grand</div>`:'<p class="muted">Aucune routine pour cette leçon.</p>'}</div></div>
-  ${sits.length?`<div class="card"><h2>✅ Situations à valider aujourd'hui</h2>${sits.map(x=>`<div class="sit ${(t.valid||{})[x.id]?'ok':''}"><b>${esc(x.nom)}</b><br>${esc(x.but)}</div>`).join('')}<button class="btn" onclick="CO.tab='sit';renderCoach()">Aller valider →</button></div>`:''}
+  ${sits.length&&!liveOwn()?`<div class="card"><h2>✅ Situations à valider aujourd'hui</h2>${sits.map(x=>`<div class="sit ${(t.valid||{})[x.id]?'ok':''}"><b>${esc(x.nom)}</b><br>${esc(x.but)}</div>`).join('')}<button class="btn" onclick="CO.tab='sit';renderCoach()">Aller valider →</button></div>`:''}
   <div class="card"><button class="btn alt" onclick="coSet(t=>{jour(t).ok=0});CO.step=0">👥 Corriger l'installation (coach, rôles, présents, chasuble, terrain, matériel)</button></div>`;
 }
 function lastBilan(t){const d=Object.keys(t.jours||{}).filter(x=>x<today()&&t.jours[x].bilan&&(t.jours[x].bilan.objectif||t.jours[x].bilan.reussi||t.jours[x].bilan.retravailler)).sort().pop();return d?{date:d,b:t.jours[d].bilan,coach:t.jours[d].coach}:null}
@@ -1542,7 +1550,9 @@ function analyse(M){const a=agg(M),out=[],L=a.l||0,att=(a.win.a3||0)+(a.win.a12|
   if(zt>=4&&zm/zt>=.6)add('zone',zm/zt,`${Math.round(zm/zt*100)} % de nos points dans la même zone`);
   return out.sort((x,y)=>y.v-x.v)}
 /* ---- situations ---- */
-function coSit(c,t){const n=lessonNow(),All=(S.seq.situations||[]).filter(x=>x.type==='app'),v=t.valid||{};
+function coSit(c,t){const LO=liveOwn();if(LO){const v=t.valid||{},K=i=>'lj:'+LO.id+':'+i;
+  return `<div class="card"><h2>✅ Situations · ${esc(LO.titre||'Leçon du jour')}</h2><p class="muted">Une situation est validée quand <b>tous les joueurs présents</b> réussissent le but.</p></div>${LO.sits.map((x,i)=>`<div class="sit ${v[K(i)]?'ok':''}"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${esc(x.t||'Situation '+(i+1))}</b><br>${esc(x.crQ||x.cons)}</div>${v[K(i)]?`<span style="font-weight:800;color:var(--d4)">✓</span> <button class="btn alt sm" onclick="coValid('${K(i)}')">Annuler</button>`:`<button class="btn" style="background:var(--d4)" onclick="coValid('${K(i)}')">✓ Validée</button>`}</div></div>`).join('')||`<div class="card"><p>${LO.match?'Aujourd\'hui : matchs. Va dans 🏐 Match.':'Pas de situation à valider dans cette leçon.'}</p></div>`}`}
+  const n=lessonNow(),All=(S.seq.situations||[]).filter(x=>x.type==='app'),v=t.valid||{};
   /* 03/12/2026 : seulement les situations de la leçon du jour ; celles des leçons passées sur demande, jamais celles des leçons à venir */
   const A=All.filter(x=>+x.lec===n),P=All.filter(x=>+x.lec<n),pv=P.filter(x=>!v[x.id]).length,L=CO.sitAll?P.concat(A):A;
   const row=x=>`<div class="sit ${v[x.id]?'ok':''} ${+x.lec===n&&!v[x.id]?'sug':''}"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${esc(x.nom)}</b>${+x.lec!==n?` <small class="muted">leçon ${x.lec}</small>`:''} ${sitVoirBtn(x)}<br>${esc(x.but)}</div>
@@ -2697,6 +2707,8 @@ window.EPS_APP_LECONS=function(){const q=S&&S.seq;if(!q)return[];
 <script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{lockApp()}catch(e){}};</script>
 <script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const i=S.classes.findIndex(c=>c.nom===n);if(i<0)return;const s=document.getElementById('classSel');if(s){s.value=String(i);s.onchange({target:s})}};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
 window.addEventListener('eps-live',()=>{try{if(typeof DBV!=='undefined'&&DBV)renderEquipes()}catch(e){}});
+/* 04/12/2026 : la tablette du coach se met à jour quand l'enseignant lance une leçon (fiche, sans fiche ou matchs) */
+window.addEventListener('eps-live-sync',()=>{try{const el=document.getElementById('coach');if(el&&el.classList.contains('on')&&!document.activeElement.matches('input,textarea,select'))renderCoach()}catch(e){}});
 </script>
 <script src="../eps-home.js" defer></script>
 </body>
