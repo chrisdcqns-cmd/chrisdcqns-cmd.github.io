@@ -117,6 +117,23 @@ input[type=range].big{width:100%;height:40px;accent-color:var(--vol)}
 .t3 .cardx ul{margin:4px 0 0;padding-left:18px}
 .mx td,.mx th{font-size:.82rem;padding:5px}.mx td.y{background:#e9f6ee;font-weight:800;color:var(--d4)}
 @media (max-width:760px){.t3 .cards{grid-template-columns:1fr}}
+/* 📋 Leçon de la tablette du coach (03/12/2026) : leçon + rôles côte à côte, échauffement du jour visible sans appui */
+.cbody.wide{max-width:1400px}
+.clead{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:14px;align-items:stretch;margin-bottom:14px}.clead>.card{margin:0}
+.clead .lobj{font-size:1.15rem;margin:0 0 6px}.clead .lcont{margin:0;padding-left:18px;font-size:.9rem;color:#4A4F58}
+.crol{font-size:.88rem}.crol h2{font-size:.95rem!important;margin-bottom:6px!important}
+.crol .rl{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}.crol .rl:first-of-type{border-top:0}
+.crol .rl span{flex:1;min-width:0}.crol .rl small{color:#6A6F78;display:block}.crol .rl button{padding:4px 8px;font-size:.8rem;min-height:30px}
+.echg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.echb{border:1px solid var(--line);border-radius:6px;padding:10px;background:#fff;min-width:0}
+.echb h3{margin:0 0 6px;font-size:.95rem;color:var(--navy)}.echb h3 small{color:#6A6F78;font-weight:600}
+.echb ul.mob{margin:0;padding-left:16px;font-size:.9rem}.echb ul.mob li{margin:2px 0}
+.echb .thumb{display:block;width:100%;height:230px;object-fit:contain;background:#F5F3EE;border-radius:4px;cursor:zoom-in}
+.echb .zoom{font-size:.78rem;color:#6A6F78;text-align:center;margin-top:4px}
+.rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;cursor:zoom-in}
+.rtc{border-radius:6px;padding:8px 10px;color:#fff}.rtc b{display:block;font-size:.95rem}.rtc ul{margin:4px 0 0;padding-left:16px;font-size:.84rem}
+.rtc .nv{background:#fff;color:#1B1E24;border-radius:4px;padding:0 6px;font-size:.7rem;font-weight:800;margin-left:4px}
+@media (max-width:760px){.clead{grid-template-columns:1fr}.echg{grid-template-columns:1fr 1fr}.echg .echb:first-child{grid-column:1/-1}.echb .thumb{height:200px}}
 .opt{border:2px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
 .opt.on{border-style:solid;border-color:var(--vol)}
 .mres{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -1182,7 +1199,7 @@ function renderCoach(){
   const prim=['lecon','match','sit','fin'];if(tourn(c))prim.splice(2,0,'tournoi');if((t.rem||[]).some(r=>r.date===today()&&r.ok==null))prim.splice(prim.length-1,0,'rem');
   const pl=tabs.filter(x=>prim.includes(x[0])),more=tabs.filter(x=>!prim.includes(x[0])),inMore=more.some(x=>x[0]===CO.tab);
   const tb=([k,n])=>`<button class="${CO.tab===k?'on':''}" onclick="CO.tab='${k}';CO.pt=null;CO.more=0;renderCoach()">${n}</button>`;
-  box.innerHTML=head+`<div class="ctabs big">${pl.map(tb).join('')}<button class="${inMore||CO.more?'on more':'more'}" onclick="CO.more=!CO.more;renderCoach()">${inMore&&!CO.more?(more.find(x=>x[0]===CO.tab)||[])[1]+' ▾':'☰ Plus'}</button></div>${CO.more?`<div class="ctabs morel">${more.map(tb).join('')}</div>`:''}<div class="cbody">${coAff(c,t)}${
+  box.innerHTML=head+`<div class="ctabs big">${pl.map(tb).join('')}<button class="${inMore||CO.more?'on more':'more'}" onclick="CO.more=!CO.more;renderCoach()">${inMore&&!CO.more?(more.find(x=>x[0]===CO.tab)||[])[1]+' ▾':'☰ Plus'}</button></div>${CO.more?`<div class="ctabs morel">${more.map(tb).join('')}</div>`:''}<div class="cbody${CO.tab==='lecon'?' wide':''}">${coAff(c,t)}${
     CO.tab==='lecon'?coLecon(c,t,j):CO.tab==='timer'?coTimer():CO.tab==='match'?coMatch(c,t):CO.tab==='tournoi'?coTournoi(c,t):CO.tab==='sit'?coSit(c,t):CO.tab==='rem'?coRem(c,t):CO.tab==='video'?coVideo(c,t):CO.tab==='auto'?coAuto(c,t,j):CO.tab==='fin'?coFin(c,t,j):bilanEquipe(c,t)}</div>`;
   if(CO.tab==='video')vidBind();tmTick();
 }
@@ -1243,6 +1260,9 @@ function sitImg(k,inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new 
 
 function rolesHtml(c,t,j,edit){const pl=(t.el||[]).filter(id=>elOf(c,id));return ROLES.map(([k,n,d],ri)=>{const id=(j.roles||{})[k];return `<div class="sit"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${n}</b> : ${id?esc(fullName(elOf(c,id))):'—'}<br><small class="muted">${d}</small></div><button class="btn alt sm" onclick="roleVoir(${ri})">👀 Voir</button>
   ${edit?`<select class="f" style="width:auto" onchange="coSet(t=>{const J=jour(t);J.roles=J.roles||{};J.roles['${k}']=this.value})"><option value="">—</option>${pl.map(x=>`<option value="${x}" ${x===id?'selected':''}>${esc(shortName(elOf(c,x)))}</option>`).join('')}</select>`:''}</div></div>`}).join('')}
+/* rôles en petit (onglet 📋 Leçon de la tablette du coach) : un rôle par ligne, la mission dans « 👀 » */
+function rolesMini(c,t,j){return `<div class="rl"><span>🧢 <b>Coach</b><small>${esc(shortName(elOf(c,j.coach)))}</small></span></div>`+ROLES.map(([k,n],ri)=>{const id=(j.roles||{})[k];
+  return `<div class="rl"><span><b>${n}</b><small>${id?esc(shortName(elOf(c,id))):'—'}</small></span><button class="btn alt sm" onclick="roleVoir(${ri})">👀</button></div>`}).join('')}
 /* rôles tenus par un élève sur la séquence (pour l'AFL3) */
 function rolesOf(c,eid){const n={coach:0};ROLES.forEach(([k])=>n[k]=0);(c.equipes||[]).forEach(t=>{Object.values(t.jours||{}).forEach(j=>{if(j.coach===eid)n.coach++;Object.entries(j.roles||{}).forEach(([k,v])=>{if(v===eid)n[k]=(n[k]||0)+1})});
   (t.matchs||[]).forEach(m=>{if(!m.obs)return;if(m.obs.arbitre===eid)n.arbitre++;if(m.obs.marqueur===eid)n.marqueur++})});return n}
@@ -1257,12 +1277,14 @@ function coLecon(c,t,j){
   ${(()=>{const P=planOf(c);if(!P||!(P.msg||(P.sit||[]).length))return '';const Ls=(S.seq.situations||[]).filter(x=>(P.sit||[]).includes(x.id));
     return `<div class="card" style="border-left:6px solid var(--vol);background:#f8f4fb"><h2>📌 Aujourd'hui, ton enseignant vous demande</h2>${P.msg?`<p class="big">${esc(P.msg)}</p>`:''}${Ls.map(x=>`<div class="sit"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${esc(x.nom)}</b><br>${esc(x.but)}</div>${sitVoirBtn(x)}</div></div>`).join('')}</div>`})()}
   ${fd?`<details class="card"><summary><b>📜 Fil de la dernière leçon</b> <small class="muted">(${new Date(fd+'T12:00').toLocaleDateString('fr-FR')})</small> : ce que l'équipe a fait</summary>${filLecon(c,t,fd)}</details>`:''}
-  <div class="card" style="border-left:6px solid var(--vol)"><h2>📋 Leçon ${n}${l?' · '+esc(l.titre):''}</h2>${l?`<p class="big"><b>Objectif :</b> ${esc(l.obj)}</p><ul>${l.cont.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Pas d\'information pour cette leçon.</p>'}
-   <p class="muted">Présents : ${Object.values(j.pres).filter(v=>v===1).length}/${(t.el||[]).length}${abs.length?' · absents : '+esc(abs.join(', ')):''} · chasubles ${esc(j.chas)} · terrain ${j.terrain}</p></div>
-  <div class="card"><h2>🔥 Échauffement du jour</h2><ol><li><b>Mobilisation articulaire</b> <button class="btn alt sm" onclick="showFull('mob')">voir</button></li>
-   <li><b>Courses Temps ${l&&l.ech?l.ech:'I'}</b> <button class="btn alt sm" onclick="showFull('${l&&l.ech==='II'?'II':'I'}')">voir le schéma</button></li>
-   <li><b>Routines avec ballon</b> : ${R.map(r=>esc(r.nom)+(+r.lec===n?' <span class="ctag ptag">nouveau</span>':'')).join(' → ')} <button class="btn alt sm" onclick="SEQR=${n};showFull('rout')">voir</button></li></ol></div>
-  <div class="card"><h2>🎭 Rôles de la leçon</h2><p>🧢 <b>Coach</b> : ${esc(fullName(elOf(c,j.coach)||{}))}</p>${rolesHtml(c,t,j,0)}</div>
+  <div class="clead"><div class="card" style="border-left:6px solid var(--vol)"><h2>📋 Leçon ${n}${l?' · '+esc(l.titre):''}</h2>${l?`<p class="lobj"><b>Objectif :</b> ${esc(l.obj)}</p>${l.cont.length?`<ul class="lcont">${l.cont.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`:'<p>Pas d\'information pour cette leçon.</p>'}
+   <p class="muted" style="margin:8px 0 0">Présents : ${Object.values(j.pres).filter(v=>v===1).length}/${(t.el||[]).length}${abs.length?' · absents : '+esc(abs.join(', ')):''} · chasubles ${esc(j.chas)} · terrain ${j.terrain}</p></div>
+   <div class="card crol"><h2>🎭 Rôles de la leçon</h2>${rolesMini(c,t,j)}</div></div>
+  <div class="card"><h2>🔥 Échauffement du jour</h2>
+   <div class="echg"><div class="echb"><h3>1 · Mobilisation articulaire</h3><ul class="mob">${(S.seq.mob||[]).map(x=>{const k=String(x).indexOf(':');return `<li>${k>0?`<b>${esc(x.slice(0,k).trim())}</b> : ${esc(x.slice(k+1).trim())}`:esc(x)}</li>`}).join('')}</ul></div>
+    <div class="echb"><h3>2 · Courses · Temps I</h3><img class="thumb" src="echauffement-temps1.webp" alt="Courses du temps I" onclick="showFull('I')"><div class="zoom">Touche pour agrandir</div></div>
+    <div class="echb"><h3>2 · Courses · Temps II</h3><img class="thumb" src="echauffement-temps2.webp" alt="Courses du temps II" onclick="showFull('II')"><div class="zoom">Touche pour agrandir</div></div></div>
+   <div class="echb"><h3>3 · Routines avec ballon <small>· ${R.length} routine${R.length>1?'s':''}, dans l'ordre</small></h3>${R.length?`<div class="rtg" onclick="SEQR=${n};showFull('rout')">${R.map((r,k)=>`<div class="rtc" style="background:${r.c}"><b>${k+1}. ${esc(r.nom)}${+r.lec===n?'<span class="nv">NOUVEAU</span>':''}</b><ul>${(r.cons||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div><div class="zoom">Touche les routines pour les afficher en grand</div>`:'<p class="muted">Aucune routine pour cette leçon.</p>'}</div></div>
   ${sits.length?`<div class="card"><h2>✅ Situations à valider aujourd'hui</h2>${sits.map(x=>`<div class="sit ${(t.valid||{})[x.id]?'ok':''}"><b>${esc(x.nom)}</b><br>${esc(x.but)}</div>`).join('')}<button class="btn" onclick="CO.tab='sit';renderCoach()">Aller valider →</button></div>`:''}
   <div class="card"><button class="btn alt" onclick="coSet(t=>{jour(t).ok=0});CO.step=0">👥 Corriger l'installation (coach, rôles, présents, chasuble, terrain, matériel)</button></div>`;
 }
@@ -1519,10 +1541,14 @@ function analyse(M){const a=agg(M),out=[],L=a.l||0,att=(a.win.a3||0)+(a.win.a12|
   if(zt>=4&&zm/zt>=.6)add('zone',zm/zt,`${Math.round(zm/zt*100)} % de nos points dans la même zone`);
   return out.sort((x,y)=>y.v-x.v)}
 /* ---- situations ---- */
-function coSit(c,t){const n=lessonNow(),A=(S.seq.situations||[]).filter(x=>x.type==='app'),v=t.valid||{};
-  return `<div class="card"><h2>✅ Situations validées par toute l'équipe</h2><p class="muted">Une situation est validée quand <b>tous les joueurs présents</b> réussissent le but. ${Object.keys(v).filter(k=>A.some(x=>x.id===k)).length}/${A.length} validées.</p></div>
-  ${A.map(x=>`<div class="sit ${v[x.id]?'ok':''} ${+x.lec===n&&!v[x.id]?'sug':''}"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${esc(x.nom)}</b> <small class="muted">leçon ${x.lec}</small>${+x.lec===n?' <span class="ctag ptag">aujourd\'hui</span>':''} ${sitVoirBtn(x)}<br>${esc(x.but)}</div>
-   ${v[x.id]?`<span style="font-weight:800;color:var(--d4)">✓ ${new Date(v[x.id]+'T12:00').toLocaleDateString('fr-FR')}</span> <button class="btn alt sm" onclick="coValid('${x.id}')">Annuler</button>`:`<button class="btn" style="background:var(--d4)" onclick="coValid('${x.id}')">✓ Validée</button>`}</div></div>`).join('')}`}
+function coSit(c,t){const n=lessonNow(),All=(S.seq.situations||[]).filter(x=>x.type==='app'),v=t.valid||{};
+  /* 03/12/2026 : seulement les situations de la leçon du jour ; celles des leçons passées sur demande, jamais celles des leçons à venir */
+  const A=All.filter(x=>+x.lec===n),P=All.filter(x=>+x.lec<n),pv=P.filter(x=>!v[x.id]).length,L=CO.sitAll?P.concat(A):A;
+  const row=x=>`<div class="sit ${v[x.id]?'ok':''} ${+x.lec===n&&!v[x.id]?'sug':''}"><div class="row" style="justify-content:space-between"><div style="flex:1"><b>${esc(x.nom)}</b>${+x.lec!==n?` <small class="muted">leçon ${x.lec}</small>`:''} ${sitVoirBtn(x)}<br>${esc(x.but)}</div>
+   ${v[x.id]?`<span style="font-weight:800;color:var(--d4)">✓ ${new Date(v[x.id]+'T12:00').toLocaleDateString('fr-FR')}</span> <button class="btn alt sm" onclick="coValid('${x.id}')">Annuler</button>`:`<button class="btn" style="background:var(--d4)" onclick="coValid('${x.id}')">✓ Validée</button>`}</div></div>`;
+  return `<div class="card"><h2>✅ Situations de la leçon ${n}</h2><p class="muted">Une situation est validée quand <b>tous les joueurs présents</b> réussissent le but.${A.length?` ${A.filter(x=>v[x.id]).length}/${A.length} validée${A.length>1?'s':''}.`:''}</p>
+   ${P.length?`<button class="btn alt sm" onclick="CO.sitAll=!CO.sitAll;renderCoach()">${CO.sitAll?'Masquer les leçons précédentes':'Leçons précédentes'+(pv?' · '+pv+' à valider':'')}</button>`:''}</div>
+  ${L.map(row).join('')||'<div class="card"><p>Pas de situation à valider dans cette leçon.</p></div>'}`}
 function coValid(id){coSet(t=>{t.valid=t.valid||{};if(t.valid[id])delete t.valid[id];else t.valid[id]=today()})}
 /* ---- remédiation ---- */
 function coRem(c,t){const M=teamMatches(t,today()),M2=M.length?M:teamMatches(t).slice(-3),an=analyse(M2),Rm=(S.seq.situations||[]).filter(x=>x.type==='rem'),sug=an.map(x=>x.k),cur=(t.rem||[]).find(r=>r.ok==null);
