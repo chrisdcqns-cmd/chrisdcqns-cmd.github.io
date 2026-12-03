@@ -601,3 +601,18 @@ window.epsApChip = function (o) {
   /* page revenue de l'historique (bfcache) : rien à attendre */
   addEventListener("pageshow", function (e) { if (e.persisted) reveal(); });
 })();
+/* ⬇ Mise à jour sans manipulation (04/12/2026, demande de l'enseignant : « que les mises à jour se fassent sans avoir autant de manipulations ») :
+   quand une nouvelle version du service worker prend la main juste après l'ouverture de la page (moins de 40 s, la page vient d'être servie
+   par l'ancienne version), la page se recharge une fois d'elle-même ; jamais pendant une saisie, une fenêtre ouverte ou une leçon lancée
+   (window.epsBusyNow d'eps-home.js), jamais dans un cadre ni deux fois de suite (sessionStorage). Plus besoin de fermer et rouvrir l'appli. */
+(function () {
+  try { if (!("serviceWorker" in navigator) || window.top !== window || location.protocol === "file:") return; } catch (e) { return; }
+  var t0 = Date.now(), had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!had) return; /* première installation : la page est déjà à jour */
+    try { var k = "eps.swreload", last = +sessionStorage.getItem(k) || 0; if (Date.now() - last < 120000) return;
+      if (Date.now() - t0 > 40000) return; if (window.epsBusyNow && window.epsBusyNow()) return;
+      var a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+      sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch (e) {}
+  });
+})();

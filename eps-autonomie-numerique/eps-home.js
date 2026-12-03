@@ -2206,7 +2206,7 @@
     verCheck().then(function () { var mine = UPD.page || UPD.loc;
     if (!(UPD.net && mine && mine < UPD.net) || busyNow()) return; if (why === "idle" && Date.now() - lastAct < mn * 60000) return;
     if (document.querySelector(".epsd-ov,.epsd-win:not([hidden]),.lc-ov,#eps-sig,#eps-look,#eps-plan")) return; autoBusy = true; forceUpd(); }); }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 30 * 60000) { hidAt = 0; autoUpd("retour"); } else hidAt = 0; });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 2 * 60000) { hidAt = 0; autoUpd("retour"); } /* 04/12/2026 : 2 min (avant 30) : en revenant sur l'appli, la nouvelle version est déjà là */ else hidAt = 0; });
   setTimeout(verCheck, 2500); setInterval(function () { verCheck().then(function () { autoUpd("idle"); }); }, 5 * 60000); window.addEventListener("online", function () { setTimeout(verCheck, 2000); });
   /* 30/11/2026 : on garde la couleur d'état (eps-upd-ok / -old / -pend) en changeant la place du 🔄 : avant, la classe était remise à zéro
      toutes les 800 ms puis recolorée par updDot → le bouton clignotait */

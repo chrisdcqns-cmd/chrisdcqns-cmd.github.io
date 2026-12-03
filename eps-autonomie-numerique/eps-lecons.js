@@ -134,7 +134,10 @@
     l.cls = cur0.sort(function (a, b) { return a.localeCompare(b, "fr", { numeric: true }); }); }
   var SELC = null;
   function seqs() { var S = []; lecons().forEach(function (l) { var s = l.seq || "Sans séquence"; if (S.indexOf(s) < 0) S.push(s); }); return S; }
-  function titreL(l) { return (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "Leçon sans titre"); }
+  /* fiche de situation (séquence « Mes situations », 04/12/2026, remarque de l'enseignant : « ce sont des situations, pas des leçons ») */
+  function isSitF(l) { return !!l && String(l.seq || "").trim().toLowerCase() === "mes situations"; }
+  function motL(l) { return isSitF(l) ? "Situation" : "Leçon"; }
+  function titreL(l) { return (l.num ? motL(l) + " " + l.num + " · " : "") + (l.titre || motL(l) + " sans titre"); }
   /* ⚡ Leçon du jour sans fiche (29/11/2026, demande de l'enseignant, toutes les activités) : au lancement de 📡 Leçon en cours, « — sans fiche — »
      peut porter un titre, un but et des situations prises dans la banque ou écrites sur place ; rangés dans la leçon lancée (v.quick), jamais dans
      les fiches. Les élèves la voient comme une fiche (même écran, résultats notés sous l'id v.quick.id). lecOf(v) = fiche lancée, sinon cette leçon rapide. */
@@ -299,7 +302,7 @@
   }
   /* ✋ confirmation avant tout ajout rédigé par Claude (demande de l'enseignant) : aperçu, puis « ✓ Ajouter » ou « ✕ Ne rien ajouter » */
   function aiSum(l) { var t = []; if (l.objM) t.push("🎯 " + l.objM); if (l.but) t.push("🏁 " + String(l.but).split("\n")[0]); (l.sits || []).forEach(function (x, i) { t.push("🏃 Situation " + (i + 1) + (x.t ? " · " + x.t : "") + (x.cons ? " : " + String(x.cons).slice(0, 140) + (String(x.cons).length > 140 ? "…" : "") : "")); });
-    return { titre: (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || l.seq || "Fiche"), lignes: t }; }
+    return { titre: (l.num ? motL(l) + " " + l.num + " · " : "") + (l.titre || l.seq || "Fiche"), lignes: t }; }
   function aiConfirm(items, o) { o = o || {}; css(); return new Promise(function (res) {
     var md = document.createElement("div"); md.className = "lc-modal"; md.style.zIndex = "2147483500";
     md.innerHTML = '<div style="max-width:760px"><h2 style="margin:0 0 4px">✋ ' + esc(o.titre || "Ajouter ce que Claude propose ?") + '</h2><p class="lc-mut" style="margin:0 0 10px">Rien n\'est enregistré tant que tu n\'as pas confirmé. Ensuite, tout reste en brouillon à relire et valider.' + (window.epsIaMention && !window.epsIaMention() ? "" : " 🤖 Proposition IA, relue et validée par l\'enseignant.") + '</p>' +
@@ -394,7 +397,7 @@
     var L = lecons(), S = [], ls = document.createElement("div"), toc = document.createElement("div"); ls.className = "lc-st-l"; toc.className = "lc-st-r"; toc.setAttribute("role", "navigation"); toc.setAttribute("aria-label", "Sommaire de la fiche");
     L.forEach(function (l) { var q = l.seq || "Sans séquence"; if (S.indexOf(q) < 0) S.push(q); });
     ls.innerHTML = '<div class="lc-row" style="margin:0 0 8px"><button type="button" class="lc-b s p" data-stnew>＋ Nouvelle leçon</button></div>' + S.map(function (q) { var sv = q === "Sans séquence" ? "" : q; return '<div data-dnd-s="' + esc(sv) + '"><div class="lc-st-h">' + esc(q) + "</div>" + L.filter(function (l) { return (l.seq || "Sans séquence") === q; }).map(function (l) {
-      return '<button type="button" class="lc-st-i' + (l.id === EDIT ? " lc-cur" : "") + '" data-stl="' + esc(l.id) + '" data-dnd-l="' + esc(l.id) + '" data-dnd-seq="' + esc(sv) + '"><span class="lc-grip" title="Glisser dans une séquence">⠿</span><b>' + esc(l.num || "·") + "</b><span>" + esc(l.titre || "Leçon sans titre") + "</span>" + (l.statut === "brouillon" ? '<i title="brouillon">✨</i>' : "") + "</button>"; }).join("") + "</div>"; }).join("") + '<div data-dnd-new>＋ Nouvelle séquence</div>';
+      return '<button type="button" class="lc-st-i' + (l.id === EDIT ? " lc-cur" : "") + '" data-stl="' + esc(l.id) + '" data-dnd-l="' + esc(l.id) + '" data-dnd-seq="' + esc(sv) + '"><span class="lc-grip" title="Glisser dans une séquence">⠿</span><b>' + esc(l.num || "·") + "</b><span>" + esc(l.titre || motL(l) + " sans titre") + "</span>" + (l.statut === "brouillon" ? '<i title="brouillon">✨</i>' : "") + "</button>"; }).join("") + "</div>"; }).join("") + '<div data-dnd-new>＋ Nouvelle séquence</div>';
     var boxes = Array.prototype.filter.call(inn.querySelectorAll(".lc-box"), function (b) { return b.querySelector("h3") || b === inn.querySelector(".lc-box"); });
     toc.innerHTML = '<div class="lc-st-h">Sommaire</div>' + boxes.map(function (b, i) { var h = b.querySelector("h3"); return '<button type="button" class="lc-st-t" data-sto="' + i + '">' + esc(h ? h.textContent.replace(/✕ Retirer/, "").trim() : "📋 En-tête") + "</button>"; }).join("") +
       '<div class="lc-st-h" style="margin-top:14px">Actions</div><div data-stact></div>';
@@ -1290,7 +1293,7 @@
     WORK = JSON.parse(JSON.stringify(l)); var A = WORK.ai || {}, br = WORK.statut === "brouillon"; var GR = grids();
     var h = '<div class="lc-row"><button type="button" class="lc-b s" data-back>← Retour</button><span style="flex:1"></span>' + '<button type="button" class="lc-b s" data-bank aria-pressed="' + !!WORK.banque + '">' + (WORK.banque ? "⭐ Dans ma banque" : "☆ Ranger dans ma banque") + "</button>" + (br ? '<span class="lc-tag br">✨ brouillon : invisible pour les élèves</span>' : '<span class="lc-tag ok">✓ validée</span>') + "</div>" +
       (br ? '<div class="lc-warn">Relis et corrige les champs en jaune (proposés par Claude), puis « ✓ Valider ». Tant que la leçon n\'est pas validée, elle ne peut être ni programmée ni montrée aux élèves.' + (WORK.sources ? "<br><small>Sources indiquées par Claude : " + esc(WORK.sources) + "</small>" : "") + "</div>" : "") +
-      '<div class="lc-box"><div class="lc-g3">' + fld("seq", "Séquence", WORK.seq, A.seq, 'data-f="seq" list="lc-seqs"', true) + fld("num", "N° de leçon", WORK.num, A.num, 'data-f="num"', true) + fld("duree", "Durée", WORK.duree, A.duree, 'data-f="duree" placeholder="ex. 1 h 45"', true) + "</div>" +
+      '<div class="lc-box"><div class="lc-g3">' + fld("seq", "Séquence", WORK.seq, A.seq, 'data-f="seq" list="lc-seqs"', true) + fld("num", isSitF(WORK) ? "N° de situation" : "N° de leçon", WORK.num, A.num, 'data-f="num"', true) + fld("duree", "Durée", WORK.duree, A.duree, 'data-f="duree" placeholder="ex. 1 h 45"', true) + "</div>" +
       fld("titre", "Titre", WORK.titre, A.titre, 'data-f="titre"', true) + '<label class="lc-f"><span>Voie</span><select class="lc-sel" data-voie style="width:100%"><option value="gt"' + (voieDe(WORK) === "gt" ? " selected" : "") + '>🎓 Générale et technologique (AFL)</option><option value="pro"' + (voieDe(WORK) === "pro" ? " selected" : "") + '>🛠 Professionnelle (AFLP)</option></select></label>' + '<datalist id="lc-seqs">' + seqs().map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("") + "</datalist></div>" +
       '<div class="lc-box"><h3 style="margin-top:4px">🎯 Objectifs et but</h3><div class="lc-g3">' + F.slice(0, 3).map(function (x) { return fld(x[0], x[1], WORK[x[0]], A[x[0]], 'data-f="' + x[0] + '"'); }).join("") + "</div>" + fld("but", "But de la leçon", WORK.but, A.but, 'data-f="but"') + "</div>" +
       '<div class="lc-box"><h3 style="margin-top:4px">🧰 Dispositif et matériel</h3>' + fld("disp", "Dispositif", WORK.disp, A.disp, 'data-f="disp"') + fld("mat", "Matériel", WORK.mat, A.mat, 'data-f="mat"') + "</div>" +
