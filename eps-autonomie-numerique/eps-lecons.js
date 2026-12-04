@@ -121,6 +121,7 @@
     });
     draw();
   }
+  function imgSrcOf(v) { if (!v) return ""; v = String(v); if (/^(data:|https?:)/.test(v)) return v; var x = get(KI, v.replace(/^\[?SCH[ÉE]MA:/i, "").replace(/\]$/, "")); return x && x.d ? x.d : ""; }
   function lecons() { return all(KL).sort(function (a, b) { return String(a.seq).localeCompare(String(b.seq), "fr") || (parseFloat(a.num) || 0) - (parseFloat(b.num) || 0) || (a.cr || 0) - (b.cr || 0); }); }
   /* attribution aux classes : l.cls = [noms]. Une classe qui a au moins une leçon attribuée a sa propre séquence (seulement ses leçons) ;
      une classe sans aucune leçon attribuée garde toutes les leçons non attribuées. */
@@ -3285,13 +3286,16 @@
   window.EPSLC = {
     /* toutes les situations des fiches (🏦 banque et « Mes situations » d'abord, brouillons de la banque compris) : pour les écrans qui envoient
        une situation en direct (Volley 📡 Suivi, 04/12/2026 : l'enseignant ne retrouvait pas ses situations de la banque) */
-    sitsAll: function () { try { return allSits(false, true).map(function (o) { var l = o.l, b = sitDraftOk(l); return { t: String(o.s.t || "Situation " + (o.i + 1)), cons: String(o.s.cons || ""), crQ: String(o.s.crQ || ""), crR: String(o.s.crR || ""), org: String(o.s.org || ""), secu: String(o.s.secu || ""), simp: String(o.s.simp || ""), comp: String(o.s.comp || ""), bq: b ? 1 : 0, lec: b ? "" : titreL(l), seq: String(l.seq || ""), br: l.statut === "brouillon" ? 1 : 0, th: String(o.s.th || ""), k: o.k }; }).sort(function (x, y) { return y.bq - x.bq; }); } catch (e) { return []; } },
+    /* 🖼 schéma d'une situation : id d'image (eps.lcimg, synchronisé), adresse data: ou http ; sitImg(clé « fiche:sN » de sitsAll) */
+    imgSrc: function (v) { return imgSrcOf(v); },
+    sitImg: function (k) { try { var m = String(k || "").match(/^(.*):s(\d+)$/), l = m && get(KL, m[1]), x = l && l.sits && l.sits[+m[2]]; return x ? imgSrcOf(x.img) : ""; } catch (e) { return ""; } },
+    sitsAll: function () { try { return allSits(false, true).map(function (o) { var l = o.l, b = sitDraftOk(l); return { t: String(o.s.t || "Situation " + (o.i + 1)), cons: String(o.s.cons || ""), crQ: String(o.s.crQ || ""), crR: String(o.s.crR || ""), org: String(o.s.org || ""), secu: String(o.s.secu || ""), simp: String(o.s.simp || ""), comp: String(o.s.comp || ""), bq: b ? 1 : 0, img: o.s.img ? 1 : 0, lec: b ? "" : titreL(l), seq: String(l.seq || ""), br: l.statut === "brouillon" ? 1 : 0, th: String(o.s.th || ""), k: o.k }; }).sort(function (x, y) { return y.bq - x.bq; }); } catch (e) { return []; } },
     /* 📅 leçons du jour préparées (04/12/2026) : prepare(classe) ouvre la fenêtre, lancer(classe) celle du lancement, lecons(classe) les leçons à venir */
     jour: { prepare: function (cls, j) { jEditor(cls, j || null, {}); }, lancer: function (cls) { jEditor(cls, null, { launch: 1 }); }, lecons: function (cls) { return jRows(cls).map(function (r) { return { id: r.id, d: r.d, h: r.h, mode: r.mode, label: jLabel(r), ns: !!r.ns }; }); } },
     /* ce que la leçon lancée demande aux élèves (applis à écran propre : Volley, tablette du coach) ; null si rien de lancé (ou sans tablettes) */
     liveLec: function (cls) { try { var v = cls && live(cls); if (!v || !v.on || v.ns || !(v.st > Date.now() - 4 * 3600e3)) return null; var l = lecOf(v); if (l && l.statut === "brouillon") l = null;
       return { id: l ? l.id : "", fiche: v.lec && get(KL, v.lec) ? v.lec : "", mode: v.mode || (v.lec ? "fiche" : l ? "libre" : ""), titre: l ? (l.quick ? l.titre : titreL(l)) : "", but: l ? String(l.objM || l.but || "") : "",
-        sits: ((l && l.sits) || []).filter(function (s) { return s && (s.t || s.cons); }).map(function (s) { return { t: s.t || "", cons: s.cons || "", crQ: s.crQ || "", crR: s.crR || "" }; }), rem: (l && l.rem) || "", remCr: (l && l.remCr) || "", match: v.match || null, part: v.part || "" }; } catch (e) { return null; } },
+        sits: ((l && l.sits) || []).filter(function (s) { return s && (s.t || s.cons); }).map(function (s) { return { t: s.t || "", cons: s.cons || "", crQ: s.crQ || "", crR: s.crR || "", org: s.org || "", secu: s.secu || "", simp: s.simp || "", comp: s.comp || "", img: imgSrcOf(s.img) }; }), rem: (l && l.rem) || "", remCr: (l && l.remCr) || "", match: v.match || null, part: v.part || "" }; } catch (e) { return null; } },
     /* 📱 n° du groupe auquel cette tablette est attribuée pour la leçon en cours de la classe (-1 sinon) : sert au bouton ✅ « On a fini » */
     tabGroup: function (cls) { return myGi(cls); },
     /* 📄 fiche programmée pour une classe un jour donné (29/11/2026 : l'écran « Leçon du jour » d'Escalade montre et règle la fiche et l'heure) */

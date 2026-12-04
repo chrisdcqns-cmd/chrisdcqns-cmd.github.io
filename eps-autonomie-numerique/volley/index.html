@@ -363,7 +363,10 @@ html.epst-on header nav#nav{display:none!important}
 .vab{display:flex;align-items:center;gap:6px;margin-top:6px}.vab>span{font-weight:700;white-space:nowrap}.vab .vms{flex:1}.vmb{border-top:4px solid var(--vol)}
 .vtabs{margin-top:10px}.vtabs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px}.vtrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #f1ede5}.vtrow>b{min-width:110px}.vseg{display:flex;flex-wrap:wrap}
 @media(max-width:760px){.vters{grid-template-columns:1fr}}
-.prv{border-top:4px solid var(--d4)}.prvr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eee}.prvr.off>div:first-child{opacity:.5;text-decoration:line-through}.snb{border-top:4px solid #F0A030}.snsend{background:var(--d4);margin-top:8px}.snsent{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:8px 10px;background:#FFF4E0;border:1.5px solid #F0A030;border-radius:4px}.snsent span.vu{color:var(--d4);font-weight:700}.snsel{border:2px solid #14171C;border-radius:4px;padding:10px 12px;margin-top:8px;background:#fff}
+.prv{border-top:4px solid var(--d4)}.prvr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eee}.prvr.off>div:first-child{opacity:.5;text-decoration:line-through}.snb{border-top:4px solid #F0A030}.snimg{display:block;max-width:100%;max-height:46vh;margin:6px auto;border:1.5px solid #E6E1D6;border-radius:4px;background:#fff}
+.vchip.half .hh{background:#14171C;color:#fff;padding:0 6px;border-radius:2px}.vchip.half small{color:#6A6F78}.dmw{margin-top:8px}.dmed{border:2px dashed var(--vol);border-radius:4px;padding:8px;margin:6px 0}
+.dmcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.dmc{display:flex;flex-direction:column;gap:4px;background:#fff;border:1.5px solid #E6E1D6;padding:6px}.dmc button{min-height:44px;text-align:left;border:1.5px solid #C9C3B6;background:#fff;font:700 .95rem system-ui;padding:4px 10px;cursor:pointer;border-radius:0}.dmc button small{color:#6A6F78;float:right}
+.ctrc h2{margin-bottom:6px}.ctr{display:flex;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid #eee}.ctr>b{min-width:90px}.ctr.mine{background:#F3EEF9;border-left:5px solid var(--vol)}.ctr span.me{font-weight:900;color:var(--vol)}.ctr i{color:#6A6F78;font-style:normal}.snsend{background:var(--d4);margin-top:8px}.snsent{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:8px 10px;background:#FFF4E0;border:1.5px solid #F0A030;border-radius:4px}.snsent span.vu{color:var(--d4);font-weight:700}.snsel{border:2px solid #14171C;border-radius:4px;padding:10px 12px;margin-top:8px;background:#fff}
 .snf{display:flex;flex-direction:column;gap:4px;margin:6px 0}.snf>div{display:flex;gap:8px;flex-wrap:wrap}.snf b{min-width:150px;font-size:.95rem}.snf span{flex:1;min-width:200px;white-space:pre-line}.snf.big{font-size:1.15rem;gap:10px}.snf.big b{min-width:180px}
 #vsnp{position:fixed;inset:0;z-index:2147483645;background:rgba(20,23,28,.9);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .snrd{border:0;background:none;font:inherit;font-weight:700;color:#14171C;text-decoration:underline dotted;cursor:pointer;padding:0;text-align:left}.snco .snf b{font-size:.85rem;min-width:130px}.snl{display:flex;flex-wrap:wrap;margin-top:6px;max-height:42vh;overflow:auto}.snl button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 12px;border:1.5px solid #C9C3B6;background:#fff;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer;font:inherit;text-align:left}
@@ -1261,7 +1264,7 @@ function renderCoach0(){
   const prim=['lecon','match','sit','fin'];if(tourn(c))prim.splice(2,0,'tournoi');if((t.rem||[]).some(r=>r.date===today()&&r.ok==null))prim.splice(prim.length-1,0,'rem');
   const pl=tabs.filter(x=>prim.includes(x[0])),more=tabs.filter(x=>!prim.includes(x[0])),inMore=more.some(x=>x[0]===CO.tab);
   const tb=([k,n])=>`<button class="${CO.tab===k?'on':''}" onclick="CO.tab='${k}';CO.pt=null;CO.more=0;renderCoach()">${n}</button>`;
-  box.innerHTML=head+`<div class="ctabs big">${pl.map(tb).join('')}<button class="${inMore||CO.more?'on more':'more'}" onclick="CO.more=!CO.more;renderCoach()">${inMore&&!CO.more?(more.find(x=>x[0]===CO.tab)||[])[1]+' ▾':'☰ Plus'}</button></div>${CO.more?`<div class="ctabs morel">${more.map(tb).join('')}</div>`:''}<div class="cbody${CO.tab==='lecon'?' wide':''}">${coAff(c,t)}${coSn(c,t)}${CO.tab==='lecon'?coNew(c,t,j):''}${
+  box.innerHTML=head+`<div class="ctabs big">${pl.map(tb).join('')}<button class="${inMore||CO.more?'on more':'more'}" onclick="CO.more=!CO.more;renderCoach()">${inMore&&!CO.more?(more.find(x=>x[0]===CO.tab)||[])[1]+' ▾':'☰ Plus'}</button></div>${CO.more?`<div class="ctabs morel">${more.map(tb).join('')}</div>`:''}<div class="cbody${CO.tab==='lecon'?' wide':''}">${coAff(c,t)}${coSn(c,t)}${CO.tab==='lecon'?coNew(c,t,j):''}${CO.tab==='lecon'||CO.tab==='match'?coTerr(c,t):''}${
     CO.tab==='lecon'?coLecon(c,t,j):CO.tab==='timer'?coTimer():CO.tab==='match'?coMatch(c,t):CO.tab==='tournoi'?coTournoi(c,t):CO.tab==='sit'?coSit(c,t):CO.tab==='rem'?coRem(c,t):CO.tab==='video'?coVideo(c,t):CO.tab==='auto'?coAuto(c,t,j):CO.tab==='fin'?coFin(c,t,j):bilanEquipe(c,t)}</div>`;
   if(CO.tab==='video')vidBind();tmTick();mtCheck(c,t);
 }
@@ -1656,9 +1659,12 @@ let PLD='';/* date du plan en préparation ('' = aujourd'hui) */
 function pld(){return PLD&&PLD>=today()?PLD:today()}
 function planEdit(c,fn){PLO=true;c.plans=c.plans||{};const d=pld();if(!c.plans[d]){const D=Object.keys(c.plans).filter(x=>x<d).sort(),pr=D.length?c.plans[D[D.length-1]]:null;c.plans[d]={ter:{},arb:{},tab:pr&&pr.tab?{...pr.tab}:{}}}const p=c.plans[d];p.ter=p.ter||{};p.arb=p.arb||{};fn(p);p.u=Date.now();save()}
 function terOf(p,tid){if(!p)return 0;for(const k of Object.keys(p.ter||{}))if((p.ter[k]||[]).includes(tid))return +k;return 0}
-function affOf(c,t){const p=planOf(c);if(!p)return null;const k=terOf(p,t.id);
+function affOf(c,t){const p=planOf(c);if(!p)return null;
+  const D=(p.demi||{})[t.id];if(D){const H=['a','b'].map(h=>{const id=t.id+':'+h,k=terOf(p,id),el=D[h]||[];if(k){const adv=(p.ter[k]||[]).find(x=>x&&x!==id);return{h,k,adv:adv||'',ar:(p.ar||{})[k]||'',el}}
+      const ka=arOf(p,id);return ka?{h,k:ka,arb:1,el}:{h,k:0,el}});if(H.some(x=>x.k))return{mode:'demi',k:(H.find(x=>x.k&&!x.arb)||H.find(x=>x.k)).k,L:H}}
+  const k=terOf(p,t.id);
   if(k){const adv=(p.ter[k]||[]).find(x=>x&&x!==t.id),ar=(p.ar||{})[k];return{mode:'jeu',k,adv:adv||'',ar:ar&&ar!==t.id?ar:''}}
-  const ka=arOf(p,t.id);if(ka){const j=(t.jours||{})[today()],P=(t.el||[]).filter(id=>elOf(c,id)&&!(j&&j.pres&&j.pres[id]===0)),M=(p.ter[ka]||[]).filter(Boolean).map(x=>tnom(c,x));
+  const ka=arOf(p,t.id);if(ka){const j=(t.jours||{})[today()],P=(t.el||[]).filter(id=>elOf(c,id)&&!(j&&j.pres&&j.pres[id]===0)),M=(p.ter[ka]||[]).filter(Boolean).map(x=>hNom(c,x));
     return{mode:'arb',k:ka,vs:M.join(' – '),L:P.map((id,i)=>({eid:id,k:ka,r:i%2?'marqueur':'arbitre'}))}}
   const A=(p.arb||{})[t.id];if(A&&Object.keys(A).length){const L=(t.el||[]).filter(id=>A[id]&&A[id].k).map(id=>({eid:id,k:A[id].k,r:A[id].r||'arbitre'}));if(L.length)return{mode:'arb',L}}
   const ki=insOf(p,t.id);if(ki){const M=matIns(p,ki)||[];return{mode:'site',k:ki,avec:((p.ins[ki]||{}).eq||[]).filter(x=>x!==t.id),mat:M.map(x=>x[1]),matK:M.map(x=>x[0])}}
@@ -1668,14 +1674,16 @@ function affOk(c,t){const a=affOf(c,t),j=(t.jours||{})[today()];return !!(a&&j&&
 function rLbl(r){return r==='marqueur'?'📋 marqueur':'🟨 arbitre'}
 /* --- côté coach : bandeau d'affectation --- */
 function coAff(c,t){const a=affOf(c,t);if(!a)return '';const ok=affOk(c,t),j=(t.jours||{})[today()];
-  if(a.mode==='jeu'){const advN=a.adv?tnom(c,a.adv):'';
-    return `<div class="aff ${ok?'ok':''}"><div class="affk">${a.k}</div><div style="flex:1"><b>🏐 Match au terrain ${a.k}</b>${advN?`<br>Vous jouez contre <b>${esc(advN)}</b>`:''}<br><small>${a.ar?'🟨 Arbitrage : <b>'+esc(tnom(c,a.ar))+'</b>':'🟨 Auto-arbitrage : vous arbitrez ensemble'}</small>${!ok&&j&&j.terrain&&j.terrain!==a.k?`<br><small>Vous aviez choisi le terrain ${j.terrain} : allez au terrain ${a.k}.</small>`:''}</div>
+  if(a.mode==='demi'){const nm=L=>L.map(id=>shortName(elOf(c,id))).join(', ');return `<div class="aff ${ok?'ok':''}"><div class="affk">½</div><div style="flex:1"><b>🏐 Matchs en demi-groupes</b>${a.L.map(x=>`<div class="affl"><span><b>${esc(t.nom)} ${x.h.toUpperCase()}</b> (${esc(nm(x.el))}) → ${x.k?(x.arb?'🟨 arbitre le terrain '+x.k:'terrain '+x.k+(x.adv?' contre <b>'+esc(hNom(c,x.adv))+'</b>':'')+' · '+(x.ar?'arbitrage '+esc(hNom(c,x.ar)):'auto-arbitrage')):'pas de match pour l\'instant'}</span></div>`).join('')}</div>
+     ${ok?'<span class="affv">✓ Vous y êtes</span>':`<button class="pbtn" style="background:var(--d4)" onclick="coIci()">✓ Chacun est à son terrain</button>`}</div>`}
+  if(a.mode==='jeu'){const advN=a.adv?hNom(c,a.adv):'';
+    return `<div class="aff ${ok?'ok':''}"><div class="affk">${a.k}</div><div style="flex:1"><b>🏐 Match au terrain ${a.k}</b>${advN?`<br>Vous jouez contre <b>${esc(advN)}</b>`:''}<br><small>${a.ar?'🟨 Arbitrage : <b>'+esc(hNom(c,a.ar))+'</b>':'🟨 Auto-arbitrage : vous arbitrez ensemble'}</small>${!ok&&j&&j.terrain&&j.terrain!==a.k?`<br><small>Vous aviez choisi le terrain ${j.terrain} : allez au terrain ${a.k}.</small>`:''}</div>
      ${ok?'<span class="affv">✓ Vous y êtes</span>':`<button class="pbtn" style="background:var(--d4)" onclick="coIci()">✓ Nous sommes au terrain ${a.k}</button>`}</div>`}
   if(a.mode==='site'){const av=a.avec.map(x=>tnom(c,x));return `<div class="aff ${ok?'ok':''}"><div class="affk">${a.k}</div><div style="flex:1"><b>Ton enseignant vous envoie au terrain ${a.k}</b>${av.length?`<br>Vous le montez avec <b>${esc(av.join(', '))}</b>`:''}<br><small>${a.mat.length?'🧰 À installer : <b>'+esc(a.mat.join(', '))+'</b>':'🧰 Terrain déjà monté'} · puis les situations de la leçon</small></div>
      ${ok?'<span class="affv">✓ Vous y êtes</span>':`<button class="pbtn" style="background:var(--d4)" onclick="coIci()">✓ Nous sommes au terrain ${a.k}</button>`}</div>`}
   return `<div class="aff arb ${ok?'ok':''}"><div class="affk">🟨</div><div style="flex:1"><b>Votre équipe arbitre${a.k?' le match du terrain '+a.k+(a.vs?' ('+esc(a.vs)+')':''):''}</b><div class="affl">${a.L.map(x=>`<span><b>${esc(shortName(elOf(c,x.eid)))}</b> → terrain ${x.k} · ${rLbl(x.r)}</span>`).join('')}</div></div>
    ${ok?'<span class="affv">✓ Tout le monde est en place</span>':`<button class="pbtn" style="background:var(--d4)" onclick="coIci()">✓ Chacun est à son terrain</button>`}</div>`}
-function coIci(){const c=coC(),t=coT();if(!c||!t)return;const a=affOf(c,t);if(!a)return;coSet(t=>{const J=jour(t);if(a.mode==='jeu'||a.mode==='site')J.terrain=a.k;J.ici={sig:affSig(a),t:Date.now()}});toast('Confirmé : ton enseignant le voit sur sa tablette')}
+function coIci(){const c=coC(),t=coT();if(!c||!t)return;const a=affOf(c,t);if(!a)return;coSet(t=>{const J=jour(t);if(a.mode==='jeu'||a.mode==='site'||a.mode==='demi')J.terrain=a.k;J.ici={sig:affSig(a),t:Date.now()}});toast('Confirmé : ton enseignant le voit sur sa tablette')}
 /* --- côté enseignant (refait le 04/12/2026, demande de l'enseignant : « plus ergonomique ») ---
    1. 🧰 Installation : la consigne vient de la 📅 leçon du jour (plus de saisie ; un mot en plus reste possible), les équipes sont
       GLISSÉES sur les terrains (ex. équipes 1 et 2 montent le terrain 1, puis y font les situations), matériel à installer coché par
@@ -1720,16 +1728,53 @@ function insMat(k,mk){planEdit(C(),p=>{p.ins=p.ins||{};const x=p.ins[k]=p.ins[k]
 function insMonte(k){planEdit(C(),p=>{p.ins=p.ins||{};const x=p.ins[k]=p.ins[k]||{eq:[]};x.monte=x.monte?0:1});renderEquipes()}
 function planCopie(d){const c=C(),o=JSON.parse(JSON.stringify(planOf(c,d)||{}));planEdit(c,p=>{p.ins=o.ins||{};p.tab=o.tab||p.tab||{};p.msg=o.msg||'';p.ter={};p.ar={};p.arb={}});renderEquipes();toast('Installation reprise : modifie ce qui change')}
 /* 🏐 tableau des matchs (aujourd'hui) */
+/* ✂ Demi-groupes pour les matchs (04/12/2026, demande de l'enseignant : couper un groupe en deux, pour affronter un autre demi-groupe ou
+   jouer en 2 contre 2 dans le groupe, répartition faite par l'enseignant depuis le Suivi) : plan du jour p.demi = {équipe:{a:[élèves], b:[élèves]}} ;
+   dans 🏐 Matchs, une équipe coupée devient deux étiquettes « Les Aigles A » / « Les Aigles B » (identifiants équipe:a / équipe:b) à glisser
+   comme les autres. La tablette de l'équipe affiche le terrain et l'adversaire de chaque demi-groupe. */
+function hNom(c,id){const [tid,h]=String(id||'').split(':');const n=tnom(c,tid);return h?n+' '+h.toUpperCase():n}
+function hMem(c,id){const [tid,h]=String(id||'').split(':'),t=(c.equipes||[]).find(x=>x.id===tid);if(!t)return null;const p=planOf(c),D=h&&p&&p.demi&&p.demi[tid];
+  const L=D?(D[h]||[]):(t.el||[]);return L.map(eid=>{const e=elOf(c,eid);return e?((e.prenom||'')+' '+(e.nom||'')).trim():''}).filter(Boolean)}
+function hChip(c,id,src,x){const [tid,h]=String(id).split(':'),t=(c.equipes||[]).find(y=>y.id===tid);if(!t)return '';if(!h)return vChip(c,t,src,x);
+  const j=(t.jours||{})[today()],ch=j&&CHAS.find(k=>k[0]===j.chas),on=VSEL&&VSEL.tid===id&&VSEL.src===src,n=(hMem(c,id)||[]).length;
+  return `<span class="vchip half${on?' sel':''}" data-vdrag="${id}" data-vsrc="${src}" style="--ch:${ch?ch[1]:'#d9d4c9'}"><i></i>${esc(t.nom)} <b class="hh">${h.toUpperCase()}</b><small>${n}</small>${x?`<button aria-label="Retirer" data-vx="${src}">✕</button>`:''}</span>`}
+function mUnits(c){const p=planOf(c)||{},D=p.demi||{};return (c.equipes||[]).flatMap(t=>D[t.id]?[t.id+':a',t.id+':b']:[t.id])}
+function dmPres(c,t){const j=(t.jours||{})[today()];return (t.el||[]).filter(id=>{const e=elOf(c,id);return e&&!eAbs(c,e)&&!(j&&j.pres&&j.pres[id]===0)})}
+function dmClean(p,tid,keepWhole){const del=x=>x===tid+':a'||x===tid+':b'||(!keepWhole&&x===tid);p.ter=p.ter||{};p.ar=p.ar||{};
+  Object.keys(p.ter).forEach(k=>{p.ter[k]=(p.ter[k]||[]).map(x=>del(x)?'':x);if(!p.ter[k].some(Boolean))delete p.ter[k]});Object.keys(p.ar).forEach(k=>{if(del(p.ar[k]))delete p.ar[k]})}
+function dmSplit(tid){const c=C(),t=(c.equipes||[]).find(x=>x.id===tid);if(!t)return;vSnap(t.nom+' coupée en deux');setTimeout(vUndoBar,0);const P=dmPres(c,t);
+  planEditD(c,today(),p=>{p.demi=p.demi||{};p.demi[tid]={a:P.filter((x,i)=>i%2===0),b:P.filter((x,i)=>i%2===1)};dmClean(p,tid,false)});DMO=tid;renderEquipes()}
+function dmJoin(tid){const c=C();vSnap(tnom(c,tid)+' réunie');setTimeout(vUndoBar,0);planEditD(c,today(),p=>{if(p.demi)delete p.demi[tid];dmClean(p,tid,true)});if(DMO===tid)DMO='';renderEquipes()}
+function dmSwap(tid,eid){planEditD(C(),today(),p=>{const D=p.demi&&p.demi[tid];if(!D)return;if(D.a.includes(eid)){D.a=D.a.filter(x=>x!==eid);D.b.push(eid)}else{D.b=D.b.filter(x=>x!==eid);D.a.push(eid)}});renderEquipes()}
+function dmMix(tid){const c=C(),t=(c.equipes||[]).find(x=>x.id===tid);if(!t)return;const P=dmPres(c,t).sort(()=>Math.random()-.5);vSnap('Demi-groupes refaits');setTimeout(vUndoBar,0);
+  planEditD(c,today(),p=>{p.demi=p.demi||{};p.demi[tid]={a:P.slice(0,Math.ceil(P.length/2)),b:P.slice(Math.ceil(P.length/2))}});renderEquipes()}
+function dm22(tid){/* 2 contre 2 dans le groupe : les deux moitiés face à face sur un terrain libre (ou celui de l'installation) */const c=C(),p=planOf(c)||{};if(!(p.demi||{})[tid])dmSplit(tid);
+  const q=planOf(c)||{},K=terList(q),ki=insOf(q,tid),free=K.filter(k=>!((q.ter||{})[k]||[]).some(Boolean)),k=ki&&free.includes(ki)?ki:free[0];if(!k){toast('Aucun terrain libre : libère un terrain d\'abord');return}
+  vSnap(tnom(c,tid)+' : 2 contre 2 au terrain '+k);setTimeout(vUndoBar,0);planEditD(c,today(),r=>{dmClean(r,tid,false);r.ter=r.ter||{};r.ter[k]=[tid+':a',tid+':b']});renderEquipes();toast('Terrain '+k+' : '+tnom(c,tid)+' A contre B')}
+let DMO='';
+function demiHtml(c){const E=c.equipes||[],p=planOf(c)||{},D=p.demi||{};
+  return `<div class="dmw"><div class="snt" style="margin:8px 0 4px"><span>✂ Demi-groupes :</span><div class="vseg">${E.map(t=>`<button class="${D[t.id]?'on':''}" onclick="${D[t.id]?`DMO=DMO==='${t.id}'?'':'${t.id}';renderEquipes()`:`dmSplit('${t.id}')`}">${D[t.id]?'✂ ':''}${esc(t.nom)}</button>`).join('')}</div></div>
+   ${E.filter(t=>D[t.id]&&(DMO===t.id||!DMO)).map(t=>{const d=D[t.id],ch=(L,h)=>`<div class="dmc"><b>${esc(t.nom)} ${h.toUpperCase()}</b>${L.map(eid=>{const e=elOf(c,eid);return e?`<button onclick="dmSwap('${t.id}','${eid}')">${esc(shortName(e))} <small>${h==='a'?'→ B':'← A'}</small></button>`:''}).join('')||'<span class="muted">vide</span>'}</div>`;
+     return `<div class="dmed"><div class="dmcs">${ch(d.a||[],'a')}${ch(d.b||[],'b')}</div><div class="row"><button class="btn sm" style="background:var(--vol)" onclick="dm22('${t.id}')">⚔ 2 contre 2 dans le groupe</button><button class="btn alt sm" onclick="dmMix('${t.id}')">🎲 Refaire au hasard</button><button class="btn alt sm" onclick="dmJoin('${t.id}')">Réunir ${esc(t.nom)}</button></div></div>`}).join('')}
+   ${Object.keys(D).length?'<p class="muted" style="margin:4px 0 0">Touche un élève pour le changer de moitié. Glisse ensuite « A » ou « B » sur un terrain, face à un autre demi-groupe ou à l\'autre moitié.</p>':''}</div>`}
+/* 🗺 répartition sur les terrains vue par les élèves (tablette du coach, onglets Leçon et Match) */
+function coTerr(c,t){const p=planOf(c);if(!p)return '';const K=terList(p),mine=id=>String(id).split(':')[0]===t.id;
+  const rows=K.map(k=>{const P=((p.ter||{})[k]||[]).filter(Boolean),ar=(p.ar||{})[k],I=((p.ins||{})[k]||{}).eq||[];let x='';
+    if(P.length)x=P.map(id=>`<span class="${mine(id)?'me':''}">${esc(hNom(c,id))}</span>`).join(' <i>contre</i> ')+` <small>· ${ar?'🟨 '+esc(hNom(c,ar)):'auto-arbitrage'}</small>`;
+    else if(I.length)x=I.map(id=>`<span class="${mine(id)?'me':''}">${esc(tnom(c,id))}</span>`).join(' + ')+' <small>· situations</small>';
+    else x='<small class="muted">libre</small>';
+    return `<div class="ctr${P.concat(I).concat(ar?[ar]:[]).some(mine)?' mine':''}"><b>Terrain ${k}</b><div>${x}</div></div>`}).join('');
+  return rows?`<div class="card ctrc"><h2>🗺 Répartition sur les terrains</h2>${rows}</div>`:''}
 function matchBoard(c){const E=c.equipes||[],p=planOf(c)||{},K=terList(p),T=p.ter||{},A=p.ar||{},tr=tourn(c);
-  const used=new Set(Object.values(T).flat().concat(Object.values(A)).filter(Boolean)),slot=(k,i)=>{const id=i==='a'?A[k]:(T[k]||[])[i],t=id&&E.find(y=>y.id===id);
-    return `<div class="vms${i==='a'?' arb':''}" data-vdrop="m:${k}:${i}">${t?vChip(c,t,'m:'+k+':'+i,1):`<span class="muted">${i==='a'?'Auto-arbitrage':'Glisse une équipe'}</span>`}</div>`};
+  const used=new Set(Object.values(T).flat().concat(Object.values(A)).filter(Boolean)),slot=(k,i)=>{const id=i==='a'?A[k]:(T[k]||[])[i],t=id&&hChip(c,id,'m:'+k+':'+i,1);
+    return `<div class="vms${i==='a'?' arb':''}" data-vdrop="m:${k}:${i}">${t?t:`<span class="muted">${i==='a'?'Auto-arbitrage':'Glisse une équipe'}</span>`}</div>`};
   const any=Object.values(T).some(x=>(x||[]).some(Boolean));
   return `<div class="card vmb"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏐 Matchs</h3><div class="row">
     ${Object.keys(p.ins||{}).length?`<button class="btn alt sm" onclick="mbIns()">⇄ Comme l'installation</button>`:''}
     ${tr?[...new Set(tr.rc.map(r=>r.tour))].map(n=>`<button class="btn alt sm" onclick="planTour(${n})">Tour ${n}</button>`).join(''):''}
     ${any?`<button class="btn red sm" onclick="mbClear()">Fin des matchs</button>`:''}</div></div>
-   <div class="vtray" data-vdrop="m:0"><b>Équipes</b> ${E.filter(t=>!used.has(t.id)).map(t=>vChip(c,t,'m:0')).join('')||'<span class="muted">Toutes les équipes ont une place.</span>'}${VSEL?' <span class="vhint">Touche une place</span>':''}</div>
-   <div class="vters">${K.map(k=>`<div class="vter m"><div class="vth"><b>Terrain ${k}</b></div><div class="vvs">${slot(k,0)}<span>contre</span>${slot(k,1)}</div><div class="vab"><span>🟨 Arbitrage</span>${slot(k,'a')}</div></div>`).join('')}</div>
+   <div class="vtray" data-vdrop="m:0"><b>Équipes</b> ${mUnits(c).filter(id=>!used.has(id)).map(id=>hChip(c,id,'m:0')).join('')||'<span class="muted">Toutes les équipes ont une place.</span>'}${VSEL?' <span class="vhint">Touche une place</span>':''}</div>
+   <div class="vters">${K.map(k=>`<div class="vter m"><div class="vth"><b>Terrain ${k}</b></div><div class="vvs">${slot(k,0)}<span>contre</span>${slot(k,1)}</div><div class="vab"><span>🟨 Arbitrage</span>${slot(k,'a')}</div></div>`).join('')}</div>${demiHtml(c)}
    <p class="muted" style="margin:6px 0 0">Les tablettes affichent aussitôt le terrain, l'adversaire et qui arbitre (ou « auto-arbitrage »).</p></div>`}
 function mbIns(){const c=C(),p=planOf(c)||{};vSnap('Matchs comme l\'installation');setTimeout(vUndoBar,0);planEditD(c,today(),q=>{q.ter={};q.ar={};Object.keys(p.ins||{}).forEach(k=>{const L=(p.ins[k].eq||[]);if(L.length>=2)q.ter[k]=[L[0],L[1]];if(L[2])q.ar[k]=L[2]})});renderEquipes();toast('Matchs envoyés aux tablettes')}
 function mbClear(){vSnap('Fin des matchs');setTimeout(vUndoBar,0);planEditD(C(),today(),q=>{q.ter={};q.ar={};q.arb={}});renderEquipes()}
@@ -1770,17 +1815,23 @@ function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0]
    volley, ou écrite sur place) puis « Toutes les équipes » ou une équipe. Plan du jour p.sn = {all:{t,cons,cr,at}, eq:{tid:{…}}} ;
    la tablette du coach l'affiche en tête de tous ses onglets (coSn), avec un son, et l'équipe la valide (t.valid['sn:'+empreinte]). */
 let SNSEL=null,SNNEW=false;
-function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);x=x||{};L.push({t,cons:String(cons||''),cr:String(cr||''),rr:String(x.crR||''),org:String(x.org||''),secu:String(x.secu||''),simp:String(x.simp||''),comp:String(x.comp||''),src})};
-  try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach(s=>add(s.t,s.cons,s.crQ,'Leçon lancée',s))}catch(e){}
-  let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':''),x));
-  const n=nextLesson();(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>add(x.nom,x.but,'','Séquence'));
-  (S.seq.situations||[]).filter(x=>x.type==='rem').forEach(x=>add(x.nom,x.but,'','Remédiation'));
+function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x,ref)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);x=x||{};L.push({t,cons:String(cons||''),cr:String(cr||''),rr:String(x.crR||''),org:String(x.org||''),secu:String(x.secu||''),simp:String(x.simp||''),comp:String(x.comp||''),img:ref||'',src})};
+  try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach((s,i)=>add(s.t,s.cons,s.crQ,'Leçon lancée',s,s.img?'liv:'+i:''))}catch(e){}
+  let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':''),x,x.img?'fic:'+x.k:''));
+  const n=nextLesson();(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>add(x.nom,x.but,'','Séquence',null,x.img?'seq:'+x.id:''));
+  (S.seq.situations||[]).filter(x=>x.type==='rem').forEach(x=>add(x.nom,x.but,'','Remédiation',null,x.img?'seq:'+x.id:''));
   /* 🏦 situations de la banque et des fiches de leçon (04/12/2026, l'enseignant ne les retrouvait pas) */
-  FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec,x));
+  FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec,x,x.img?'fic:'+x.k:''));
   return L}
 let SNF='';/* filtre des situations : lec (leçon lancée), bq (banque), seq (séquence volley), fic (mes leçons), '' = toutes */
 function snGrp(x){return x.src==='Leçon lancée'?'lec':/^Banque/.test(x.src)?'bq':/^Leçon : /.test(x.src)?'fic':'seq'}
-function snFiche(x,big){const L=[[x.cons,'📋 Consigne'],[x.cr,'✅ Je réussis si'],[x.rr,'💡 Comment faire'],[x.org,'🧭 Organisation'],[x.secu,'⚠ Sécurité'],[x.simp,'➖ Plus facile'],[x.comp,'➕ Plus difficile']].filter(y=>String(y[0]||'').trim());
+/* 🖼 schéma d'une situation envoyée (04/12/2026) : seulement une référence part dans le plan (seq:<id>, fic:<fiche>:sN, liv:<n>) ; l'image
+   elle-même est déjà sur chaque tablette (séquence volley, schémas des fiches eps.lcimg synchronisés) */
+function snImg(r,c){r=String(r||'');try{if(r.startsWith('seq:')){const x=(S.seq.situations||[]).find(y=>y.id===r.slice(4));return x&&x.img||''}
+  if(r.startsWith('fic:'))return window.EPSLC&&EPSLC.sitImg?EPSLC.sitImg(r.slice(4)):'';
+  if(r.startsWith('liv:')&&c){const L=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom),x=L&&L.sits[+r.slice(4)];return x&&x.img||''}}catch(e){}return ''}
+function snFiche(x,big,c){const im=snImg(x.img,c||(typeof coC==='function'&&coC())||C());return (im?`<img class="snimg" src="${im}" alt="Schéma de la situation">`:'')+snFiche0(x,big)}
+function snFiche0(x,big){const L=[[x.cons,'📋 Consigne'],[x.cr,'✅ Je réussis si'],[x.rr,'💡 Comment faire'],[x.org,'🧭 Organisation'],[x.secu,'⚠ Sécurité'],[x.simp,'➖ Plus facile'],[x.comp,'➕ Plus difficile']].filter(y=>String(y[0]||'').trim());
   return `<div class="snf${big?' big':''}">${L.map(([v,n])=>`<div><b>${n}</b><span>${esc(v)}</span></div>`).join('')||'<p class="muted">Pas de consigne écrite pour cette situation.</p>'}</div>`}
 /* 📤 envoi explicite (04/12/2026, demande de l'enseignant : « un bouton Envoyer pour confirmer ») : on coche les destinataires (Toutes les
    équipes, ou une / plusieurs équipes), puis « 📤 Envoyer ». Suivi de la réception : la tablette de l'équipe répond « 👍 vue » (jour(t).snvu). */
@@ -1829,7 +1880,7 @@ function teamPill(c,t){const x=snOf(c,t),v=x&&(t.valid||{})[snKey(x)],j=(t.jours
   return `<div class="sncard${x&&x.moi?' own':''}${v?' ok':''}" data-vdrop="s:${t.id}"><b>${esc(t.nom)}</b><small>${ter?'Terrain '+ter+' · ':''}${pr}/${n} présent${pr>1?'s':''}</small>${x?`<span><button class="snrd" onclick="snSeeT('${t.id}')">${v?'✅':'▶'} ${esc(x.t)}</button>${x.moi?` <button aria-label="Retirer" onclick="snStop('${t.id}')">✕</button>`:''}</span>`:'<span class="muted">Pas de situation</span>'}</div>`}
 function snDrop(dst,i){const c=C(),E=c.equipes||[];let x=null;
   if(i==='new'){const t=((document.getElementById('snT')||{}).value||'').trim(),cn=((document.getElementById('snC')||{}).value||'').trim();if(!t){toast("Donne d'abord un intitulé à la situation");return}x={t,cons:cn,cr:''}}else x=snSources(c)[+i];
-  if(!x)return;const k=dst.slice(2),o={t:x.t,cons:x.cons||'',cr:x.cr||'',rr:x.rr||'',org:x.org||'',secu:x.secu||'',simp:x.simp||'',comp:x.comp||'',at:Date.now()};let L=[];
+  if(!x)return;const k=dst.slice(2),o={t:x.t,img:x.img||'',cons:x.cons||'',cr:x.cr||'',rr:x.rr||'',org:x.org||'',secu:x.secu||'',simp:x.simp||'',comp:x.comp||'',at:Date.now()};let L=[];
   if(k[0]==='#'){const n=+k.slice(1);L=E.filter(t=>{const a=affOf(c,t),j=(t.jours||{})[today()];return a?(a.mode!=='arb'&&a.k===n):(j&&j.terrain===n)}).map(t=>t.id);if(!L.length){toast('Aucune équipe sur le terrain '+n);return}}
   vSnap('Situation « '+x.t+' » envoyée');planEditD(c,today(),p=>{p.sn=p.sn||{};p.sn.eq=p.sn.eq||{};if(k==='all'){p.sn.all=o;p.sn.eq={}}else if(L.length)L.forEach(id=>p.sn.eq[id]=o);else p.sn.eq[k]=o});
   VSEL=null;renderEquipes();vUndoBar();toast(k==='all'?'▶ Envoyée à toutes les équipes':'▶ Envoyée');syncSoon(300)}
@@ -2036,7 +2087,7 @@ function dashHtml(c){
   const actifs=E.filter(t=>(t.jours||{})[d]).length,enMatch=E.filter(t=>curMatch(t)).length;
   return `<div class="card dbcard"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📡 Tableau de bord de la leçon</h2>
    <div class="row"><span class="muted">${actifs}/${E.length} équipe(s) installée(s) · ${enMatch} match(s) en cours</span><button class="btn sm" style="background:#F0A030;color:#14171C" onclick="EPSD.signal()">📣 Signal</button><button class="btn alt sm" onclick="EPSD.tablets()">📱 Tablettes</button>${syOk()?`<button class="btn alt sm" onclick="syCycle().then(()=>renderEquipes())">⟳ Actualiser</button>`:''}<button class="btn alt sm" onclick="DBV=!DBV;renderEquipes()">${DBV?'Masquer':'Afficher'}</button></div></div>
-   ${DBV?`${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(c.nom):'')}${typeof EPSD!='undefined'&&EPSD.appels?EPSD.appels.html('volley'):''}${typeof EPSD!='undefined'&&EPSD.courts?EPSD.courts({dispo:'vert',sport:'volley',app:'volley',color:'#6B3FA0',click:'volCt',obsIco:'',cfg:1,redraw:'renderEquipes',cts:[1,2,3].map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),s=m?(m.mode==='obs'?scOf(m):[(m.pts||[]).filter(p=>p.w).length,(m.pts||[]).filter(p=>!p.w).length]):null,per=L.some(t=>{const a=agg(teamMatches(t,d));return a.P>=2&&a.G===0});return{n,ma:L[0]?volMembres(c,L[0]):null,mb:L[1]?volMembres(c,L[1]):null,a:L[0]?L[0].nom:'',b:L[1]?L[1].nom:(m?m.adv:''),sc:s?s[0]+' – '+s[1]:'',etat:m||L.some(t=>curMatch(t))?'jeu':L.length?'attente':'libre',al:per,sub:L.length>2?L.slice(2).map(t=>t.nom).join(', ')+' en attente':per?'2 matchs perdus ou plus':'',obs:(AR[n]||[]).map(x=>(x.r==='marqueur'?'📋 ':'🟨 ')+shortName(elOf(c,x.eid)))}})}):''}${E.length?'':'<p class="muted">Crée d\'abord les équipes (plus bas).</p>'}
+   ${DBV?`${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(c.nom):'')}${typeof EPSD!='undefined'&&EPSD.appels?EPSD.appels.html('volley'):''}${typeof EPSD!='undefined'&&EPSD.courts?EPSD.courts({dispo:'vert',sport:'volley',app:'volley',color:'#6B3FA0',click:'volCt',obsIco:'',cfg:1,redraw:'renderEquipes',cts:[1,2,3].map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),s=m?(m.mode==='obs'?scOf(m):[(m.pts||[]).filter(p=>p.w).length,(m.pts||[]).filter(p=>!p.w).length]):null,per=L.some(t=>{const a=agg(teamMatches(t,d));return a.P>=2&&a.G===0});const PT=((P&&P.ter)||{})[n]||[];return{n,ma:PT[0]?hMem(c,PT[0]):L[0]?volMembres(c,L[0]):null,mb:PT[1]?hMem(c,PT[1]):L[1]?volMembres(c,L[1]):null,a:PT[0]?hNom(c,PT[0]):L[0]?L[0].nom:'',b:PT[1]?hNom(c,PT[1]):L[1]?L[1].nom:(m?m.adv:''),sc:s?s[0]+' – '+s[1]:'',etat:m||L.some(t=>curMatch(t))?'jeu':L.length?'attente':'libre',al:per,sub:L.length>2?L.slice(2).map(t=>t.nom).join(', ')+' en attente':per?'2 matchs perdus ou plus':'',obs:(AR[n]||[]).map(x=>(x.r==='marqueur'?'📋 ':'🟨 ')+shortName(elOf(c,x.eid)))}})}):''}${E.length?'':'<p class="muted">Crée d\'abord les équipes (plus bas).</p>'}
    ${E.length?stepsHtml(c):`<div class="card" style="background:#faf8f4">${planHtml(c)}</div>`}
    <div class="dbg">${ter.map(k=>{const L=T[k]||[],ok=L.length&&L.every(t=>!affOf(c,t)||affOk(c,t)),R=AR[k]||[];return `<div class="dbter" data-ter="${k}"><h3>Terrain ${k}${L.length===2?` <small>${esc(L[0].nom)} – ${esc(L[1].nom)}</small>`:''}${P&&L.length?(ok?' <span class="pok">✓ en place</span>':' <span class="pwait">⏳</span>'):''}${tr?` <small class="muted">${tr.rc.filter(r=>+r.terrain===k&&!rcScore(c,r)).length} match(s) de tournoi à jouer</small>`:''}</h3>${L.map(t=>dbEquipe(c,t)).join('')||'<p class="muted">Aucune équipe.</p>'}
      ${R.length?`<div class="dbarb">${R.map(x=>`<div>${rLbl(x.r)} <b>${esc(shortName(elOf(c,x.eid)))}</b> <small class="muted">(${esc(x.t.nom)})</small> ${affOk(c,x.t)?'<span class="pok">✓</span>':'<span class="pwait">⏳</span>'}</div>`).join('')}</div>`:''}</div>`}).join('')}</div>

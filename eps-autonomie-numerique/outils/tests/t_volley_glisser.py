@@ -124,6 +124,20 @@ async def main():
     R.append(("⏭ situation retirée des tablettes pour aujourd'hui", "Passe à dix" in pr and hid, (pr[:80],hid)))
     await p.click(".prv .prvr:has-text('Passe à dix') button:has-text('Aujourd')"); await p.wait_for_timeout(200)
     back=await p.evaluate("(function(){var c=C();return coSit(c,c.equipes[0]).indexOf('Passe à dix')>=0})()"); R.append(("✓ remise pour aujourd'hui", back, back))
+    # 🖼 schéma de la situation, ✂ demi-groupes, 🗺 répartition vue par les élèves
+    PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    sch=await p.evaluate("(function(png){S.seq.situations.unshift({id:'im1',nom:'Situation avec schéma',type:'app',lec:nextLesson(),but:'Passer',img:png});save();var c=C(),L=snSources(c),i=L.findIndex(function(x){return x.t==='Situation avec schéma'});snDrop('s:q1',String(i));var x=snOf(c,c.equipes[1]);return [x.img,snFiche(x,1,c).indexOf('<img')>=0]})(arguments[0])".replace("arguments[0]","'"+PNG+"'"))
+    R.append(("schéma envoyé avec la situation (référence) et affiché", sch[0]=="seq:im1" and sch[1], sch))
+    await p.evaluate("STP='mt';mbClear()"); await p.wait_for_timeout(200)
+    await p.evaluate("dmSplit('q0')"); await p.wait_for_timeout(200)
+    un=await p.evaluate("JSON.stringify(mUnits(C()))"); R.append(("✂ équipe coupée : étiquettes A et B", '"q0:a"' in un and '"q0:b"' in un and '"q0"' not in un, un))
+    await drag(p,".vmb [data-vdrag='q0:a']",".vmb [data-vdrop='m:1:0']"); await drag(p,".vmb [data-vdrag='q1']",".vmb [data-vdrop='m:1:1']")
+    af=await p.evaluate("(function(){var c=C();return JSON.stringify(affOf(c,c.equipes[0]))})()"); R.append(("demi-groupe A contre une autre équipe", '"mode":"demi"' in af and '"k":1' in af and '"adv":"q1"' in af, af[:200]))
+    await p.evaluate("dm22('q2')"); await p.wait_for_timeout(200)
+    t22=await p.evaluate("(function(){var p=planOf(C());return JSON.stringify(p.ter)})()"); R.append(("⚔ 2 contre 2 dans le groupe", '["q2:a","q2:b"]' in t22, t22))
+    ct=await p.evaluate("(function(){var c=C();return coTerr(c,c.equipes[0])})()"); R.append(("🗺 répartition des terrains sur la tablette", "Répartition sur les terrains" in ct and "Les Aigles A" in ct and "Les Requins A" in ct, ct[:200]))
+    sw=await p.evaluate("(function(){var c=C(),e=planOf(c).demi.q0.a[0];dmSwap('q0',e);return planOf(c).demi.q0.b.indexOf(e)>=0})()"); R.append(("élève changé de moitié d'un appui", sw, sw))
+    await p.evaluate("dmJoin('q0');dmJoin('q2');mbClear();planEditD(C(),today(),function(p){p.ter={3:['q4','q3']}});renderEquipes()")
     # 📋 résumé du jour, 🆕 nouveau joueur sur la tablette du coach, situation déposée sur un terrain dessiné
     rc=await p.evaluate("(function(){dayRecap();var o=document.getElementById('vmod'),t=o?o.innerText:'';if(o)o.remove();return t})()")
     R.append(("résumé du jour", "Résumé du jour" in rc and "Les Aigles" in rc and "Changements d'équipe" in rc, rc[:200]))
