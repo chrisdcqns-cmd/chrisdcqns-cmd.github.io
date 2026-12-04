@@ -1684,9 +1684,10 @@
     var A = APL(), R = roster(cls); if (!A || !R.length) return "";
     var ab = R.filter(function (n) { return isAbs(cls, n); }), fait = A.fait(cls); A._chg = 0;
     var head = '<span data-aphd>' + apHead(cls) + "</span>";
-    var body = '<p class="lc-mut" style="margin:4px 0 8px">Touche les absents. Groupes, matériel, rangement et évaluation de la leçon ne comptent que les présents (🩹 dispensé : présent, ne pratique pas). Commun à toutes les applis et tablettes.</p><div class="lc-row" style="gap:6px">' +
-      R.map(function (n, i) { var a = isAbs(cls, n), d = isDisp(cls, n); return '<button type="button" class="lc-b s" data-ab="' + i + '" aria-pressed="' + a + '" title="' + (a ? "Absent : toucher pour le remettre présent" : "Présent : toucher s'il est absent") + '" style="' + (a ? AB_ON : "") + '">' + esc(n) + (d ? " 🩹" : "") + "</button>"; }).join("") +
-      '</div><div class="lc-row"><button type="button" class="lc-b s p" data-abok>' + apOkLab(cls) + '</button><button type="button" class="lc-b s" data-ab0' + (ab.length ? "" : ' style="display:none"') + '>Personne d\'absent</button></div>';
+    /* 🙋 appel en un geste (04/12/2026) : tous présents par défaut ; grand bouton « Tout le monde est là » en premier, élèves en grandes cases jointives */
+    var body = '<div class="lc-row" style="margin:4px 0 8px"><button type="button" class="lc-b p" data-abok style="min-height:52px;font-size:17px;flex:1 1 260px">' + apOkLab(cls) + '</button><button type="button" class="lc-b s" data-ab0' + (ab.length ? "" : ' style="display:none"') + '>Personne d\'absent</button></div>' +
+      '<p class="lc-mut" style="margin:0 0 6px">Tous présents par défaut : touche seulement les absents (🩹 dispensé : présent, ne pratique pas). Commun à toutes les applis et tablettes.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0">' +
+      R.map(function (n, i) { var a = isAbs(cls, n), d = isDisp(cls, n); return '<button type="button" class="lc-b s" data-ab="' + i + '" aria-pressed="' + a + '" title="' + (a ? "Absent : toucher pour le remettre présent" : "Présent : toucher s'il est absent") + '" style="min-height:50px;margin:0 -1.5px -1.5px 0;border-radius:0;justify-content:flex-start;text-align:left;' + (a ? AB_ON : "") + '">' + esc(n) + (d ? " 🩹" : "") + "</button>"; }).join("") + "</div>";
     return compact && fait ? '<details class="lc-box" data-appel><summary style="cursor:pointer;font-size:16px">' + head + " <small class=\"lc-mut\">(modifier)</small></summary>" + body + "</details>" : '<div class="lc-box" data-appel><div style="font-size:16px">' + head + "</div>" + body + "</div>";
   }
   function bindAppel(el, cls, redraw) {
@@ -1918,7 +1919,7 @@
     var row = function (r, i, done) { return '<div class="lc-row" style="align-items:center;margin:0;padding:6px 0;border-top:1px solid #EEE9DE"><span style="min-width:118px"><b>' + esc(done ? fr(r.d) : jFrDay(r.d)) + "</b>" + (r.h && !done ? " · " + esc(r.h) : "") + '</span><span style="flex:1;min-width:160px">' + esc(jLabel(r)) + (r.ns ? " · 📵" : "") + (r.virt ? ' <small class="lc-mut">(fiche programmée)</small>' : "") + "</span>" +
       (done ? '<button type="button" class="lc-b s" data-jre="' + i + '">↻ Refaire</button>' : '<button type="button" class="lc-b s' + (r.d === T0 ? " p" : "") + '" data-jgo="' + i + '">▶ Lancer</button><button type="button" class="lc-b s" data-jed="' + i + '" aria-label="Modifier">✎</button><button type="button" class="lc-b s" data-jdl="' + i + '" aria-label="Supprimer">🗑</button>') + "</div>"; };
     return '<div class="lc-box" data-dup data-jbox><h3 style="margin-top:4px">📅 Leçons préparées · ' + esc(cls) + "</h3>" + (R.length ? R.map(function (r, i) { return row(r, i); }).join("") : '<p class="lc-mut" style="margin:0 0 6px">Aucune leçon préparée. Prépare-la à l\'avance (fiche de ta séquence, objectif et situations, ou matchs), ou lance-la directement.</p>') +
-      '<div class="lc-row" style="margin-top:8px"><button type="button" class="lc-b p" data-jnew>＋ Préparer une leçon</button><button type="button" class="lc-b" data-jlaunch>▶ Lancer la leçon…</button><button type="button" class="lc-b" data-jseq>📚 Préparer toute la séquence</button></div>' +
+      '<div class="lc-row" style="margin-top:8px"><button type="button" class="lc-b p" data-jnew>＋ Préparer une leçon</button><button type="button" class="lc-b" data-jlaunch>▶ Lancer la leçon…</button><button type="button" class="lc-b" data-jseq>📚 Préparer toute la séquence</button>' + (window.EPSD && EPSD.classe ? '<button type="button" class="lc-b" data-jbord>📊 Bilan de la séquence</button>' : "") + "</div>" +
       (Dn.length ? '<details style="margin-top:6px"><summary class="lc-mut">Leçons déjà lancées</summary>' + Dn.map(function (r, i) { return row(r, i, 1); }).join("") + "</details>" : "") + "</div>"; }
   /* 📚 Préparer toute la séquence d'un coup (04/12/2026, demande de l'enseignant) : les fiches validées de la séquence, dans l'ordre, sont posées
      sur les prochains cours de l'activité (emploi du temps ; sans EDT : une par semaine, même jour qu'aujourd'hui), avec les groupes
@@ -1954,6 +1955,7 @@
     q("[data-jnew]", function () { jEditor(cls, null, {}); });
     q("[data-jlaunch]", function () { jEditor(cls, null, { launch: 1 }); });
     q("[data-jseq]", function () { jSeq(cls); });
+    q("[data-jbord]", function () { EPSD.classe(cls); });
     q("[data-jed]", function (b) { jEditor(cls, R[+b.dataset.jed], {}); });
     q("[data-jgo]", function (b) { var r = R[+b.dataset.jgo]; if (r.d !== today() && !confirm("Cette leçon est prévue " + jFrDay(r.d).toLowerCase() + " : la lancer maintenant ?")) return; jLaunch(r, !!r.ns); });
     q("[data-jdl]", function (b) { var r = R[+b.dataset.jdl]; if (!confirm("Supprimer " + (r.virt ? "la programmation de cette fiche" : "cette leçon préparée") + " (" + jFrDay(r.d) + ") ?")) return; if (r.mode === "fiche") jProg(r, true); if (r.id) del(KJ, r.id); drawLive(); });
@@ -1982,7 +1984,10 @@
     else L = C;
     if (L.length === 1) return '<b class="lc-tag" style="font-size:15px">' + esc(L[0]) + "</b>" + (L !== C && C.length > 1 ? '<button type="button" class="lc-b s" data-clsall title="Changer de classe" style="min-height:36px">⇄</button>' : "");
     return '<select class="lc-sel" data-cls>' + L.map(function (c) { return "<option" + (same(c, cls) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" + (L !== C ? '<button type="button" class="lc-b s" data-clsall title="Voir toutes les classes" style="min-height:36px">⇄</button>' : ""); }
-  function sendMsg(cls, txt) { liveSet(cls, function (v) { v.msgs = (v.msgs || []).filter(function (x) { return x.at > Date.now() - 15 * 6e4; }).concat([{ id: uid(), at: Date.now(), t: txt }]); }); }
+  /* 📣 message à un seul groupe (04/12/2026) : mto()[classe] = n° du groupe visé (-1 = toutes les tablettes) ; m.gi lu par les tablettes de groupe */
+  var MSGTO; function mto() { return MSGTO || (MSGTO = {}); }
+  function sendMsg(cls, txt, gi) { if (gi == null) gi = mto()[cls] == null ? -1 : mto()[cls]; var v0 = live(cls); if (!(v0 && v0.grp && v0.grp.g && v0.grp.g[gi])) gi = -1;
+    liveSet(cls, function (v) { var m = { id: uid(), at: Date.now(), t: txt }; if (gi >= 0) { m.gi = gi; m.t = "👥 " + gNom(v, gi) + " · " + txt; } v.msgs = (v.msgs || []).filter(function (x) { return x.at > Date.now() - 15 * 6e4; }).concat([m]); }); }
   function rang(cls) { return all(KR).filter(function (r) { return same(r.cls, cls); })[0] || null; }
   function makeGroups(cls, n) { var R = roster(cls).slice(); for (var i = R.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = R[i]; R[i] = R[j]; R[j] = t; } var G = []; for (var k = 0; k < n; k++) G.push([]); R.forEach(function (x, i) { G[i % n].push(x); }); var r = rang(cls) || { id: nn(cls) || uid(), cls: cls, h: [] }; r.g = G; put(KR, r); }
   function proposal(r, cls) { if (!r || !r.g || !r.g.length) return -1; var last = r.g.map(function (_, i) { var t = 0; (r.h || []).forEach(function (x) { if (x.g === i) t = Math.max(t, x.at); }); return t; }); var ok = function (i) { return !cls || r.g[i].filter(function (n) { return !isAbs(cls, n); }).length >= 2; }, best = -1; last.forEach(function (t, i) { if (ok(i) && (best < 0 || t < last[best])) best = i; }); return best < 0 ? 0 : best; }
@@ -2718,7 +2723,7 @@
       var cp = o.querySelector("[data-cprt]"); if (cp) cp.onclick = function () { printDoc(printPage('<div class="lc-cnp"><h1>📒 Carnet d\'entraînement · ' + esc(NOM) + "</h1><h2>" + esc(n) + " · " + esc(cls) + "</h2>" + carnetHtml(cls, n) + "</div>"), "Carnet d'entraînement · " + n); }; }
     draw(); }
   (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "📒", label: "Mon carnet d'entraînement", sub: "Mes leçons, mes réussites, mes remédiations", when: function () { return true; }, open: function () { carnetOpen({}); } });
-  function drawLive() {
+  function drawLive() { try { phCss(); } catch (e) {}
     if (!OV || OV.style.display === "none" || TAB !== "live") return;
     var C = classes(); if (!LIVECLS) { var c0 = cur(); LIVECLS = all(KV).filter(function (v) { return v.on; }).map(function (v) { return v.cls; })[0] || edtClass() || recentCls() || (c0 && c0.nom) || C[0] || ""; }
     var cls = LIVECLS, v = live(cls), on = v && v.on, L = lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, cls); }), lec = on && lecOf(v);
@@ -2741,7 +2746,7 @@
         (on ? '<div class="lc-box"><h3 style="margin-top:4px">🎭 Rôles du jour</h3><div class="lc-mut" style="margin:0 0 6px">Touche les rôles à utiliser aujourd\'hui (catalogue modifiable dans 🎛 Paramètres → Rôles).</div><div class="lc-row">' + rolesCat().map(function (t, i) { var r = roleSplit(t), act = ((v.roles && v.roles.on) || []).indexOf(r.n) >= 0; return '<button type="button" class="lc-b s' + (act ? " p" : "") + '" data-role="' + i + '" title="' + esc(r.m) + '">' + (act ? "✓ " : "") + esc(r.n) + "</button>"; }).join("") + "</div>" +
           (v.roles && (v.roles.on || []).length ? '<div class="lc-row"><button type="button" class="lc-b" data-rot>↻ Faire tourner les rôles</button></div>' + (function () { var W = v.roles.who || {}; return Object.keys(W).map(function (n) { return '<div style="padding:2px 0">🎭 <b>' + esc(W[n]) + "</b> : " + esc(n) + "</div>"; }).join(""); })() : "") + "</div>" : "") +
         repBox(cls, v) + blBox(cls, v) +
-        '<div class="lc-box" data-dup><h3 style="margin-top:4px">📣 Message à toutes les tablettes</h3><div class="lc-row">' + qmsgs().map(function (t) { return '<button type="button" class="lc-b s" data-q="' + esc(t) + '">' + esc(t) + "</button>"; }).join("") +
+        '<div class="lc-box" data-dup><h3 style="margin-top:4px">📣 Message ' + (v.grp && v.grp.g && v.grp.g[mto()[cls]] ? "au groupe « " + esc(gNom(v, mto()[cls])) + " »" : "à toutes les tablettes") + "</h3>" + (v.grp && v.grp.g && v.grp.g.length ? '<div class="lc-seg" style="display:flex;flex-wrap:wrap;margin:0 0 6px">' + [-1].concat(v.grp.g.map(function (_, i) { return i; })).map(function (i) { var on = (mto()[cls] == null ? -1 : mto()[cls]) === i; return '<button type="button" data-mto="' + i + '" class="' + (on ? "on" : "") + '">' + (i < 0 ? "Tous" : esc(gNom(v, i))) + "</button>"; }).join("") + "</div>" : "") + '<div class="lc-row">' + qmsgs().map(function (t) { return '<button type="button" class="lc-b s" data-q="' + esc(t) + '">' + esc(t) + "</button>"; }).join("") +
         '</div><div class="lc-row"><input class="lc-sel" data-mt style="flex:1;min-width:220px" placeholder="Ton message…">' + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="lc-b s" data-dict>🎤</button>' : "") + '<button type="button" class="lc-b p" data-send>📣 Envoyer</button></div>' +
         (v.msgs || []).slice(-3).reverse().map(function (x) { return '<div class="lc-mut">' + new Date(x.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + " · " + esc(x.t) + "</div>"; }).join("") + "</div>" +
         '<div class="lc-box" data-dup><h3 style="margin-top:4px">⏱ Minuteur</h3><div class="lc-row"><input class="lc-sel" data-tl placeholder="Intitulé (facultatif)" value="' + esc((v.tim && v.tim.lab) || "") + '">' + [1, 2, 3, 5, 8, 10, 15, 20].map(function (n) { return '<button type="button" class="lc-b s" data-tm="' + n + '">' + n + " min</button>"; }).join("") + (v.tim ? '<button type="button" class="lc-b s" data-tstop>⏹ Arrêter</button>' : "") + "</div>" +
@@ -2776,6 +2781,7 @@
       md.querySelector("[data-ok]").onclick = function () { var G = v.grp.g.map(function (_, i) { return md.querySelector('[data-g="' + i + '"]').value.split(",").map(function (s) { return s.trim(); }).filter(Boolean); }); md.remove(); try { window.epsGroupesLog && epsGroupesLog(APP, cls, G, "jour"); } catch (e) {} liveSet(cls, function (x) { x.grp = Object.assign({}, x.grp, { g: G }); }); }; };
     el.querySelectorAll("[data-part]").forEach(function (b) { b.onclick = function () { liveSet(cls, function (x) { x.part = b.dataset.part; }); }; });
     el.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { sendMsg(cls, b.dataset.q); }; });
+    el.querySelectorAll("[data-mto]").forEach(function (b) { b.onclick = function () { mto()[cls] = +b.dataset.mto; drawLive(); }; });
     el.querySelectorAll("[data-role]").forEach(function (b) { b.onclick = function () { var r = roleSplit(rolesCat()[+b.dataset.role]).n; liveSet(cls, function (v) { v.roles = v.roles || { on: [], sh: 0 }; var i = v.roles.on.indexOf(r); if (i >= 0) v.roles.on.splice(i, 1); else v.roles.on.push(r); v.roles.who = rolesAssign(cls, v); rolesLog(cls, v.roles.who); }); }; });
     var blg = el.querySelector("[data-blgo]"); if (blg) blg.onclick = function () { var mn = +((el.querySelector("[data-blmin]") || {}).value || 0); liveSet(cls, function (v) { v.remt = { id: uid(), at: Date.now(), min: mn }; if (mn) v.tim = { end: Date.now() + mn * 6e4, lab: "🎯 Temps de remédiation" }; }); };
     var bls = el.querySelector("[data-bltstop]"); if (bls) bls.onclick = function () { liveSet(cls, function (v) { v.remt = null; }); };
@@ -2997,9 +3003,19 @@
     o.innerHTML = '<div style="font:900 clamp(2.6rem,9vw,5.5rem)/1.05 system-ui;color:' + COL + '">' + esc(gNom(v, gi)) + '</div><div style="font:800 clamp(1.6rem,6vw,3.4rem) system-ui;margin:14px 0">🧢 Coach : ' + esc(co || "à choisir") + '</div><p style="font-size:1.2rem;color:#6A6F78">' + esc(M.join(", ")) + "</p>" +
       '<button type="button" data-ok style="min-height:90px;width:min(620px,100%);margin:18px 0;border:0;border-radius:4px;background:#1E8449;color:#fff;font:900 clamp(1.4rem,4vw,2rem) system-ui">✋ C\'est bien moi</button>' +
       '<details style="max-width:760px;width:100%;text-align:left"><summary style="font-weight:800;padding:10px 0;cursor:pointer">Ce n\'est pas moi · le coach est absent</summary><div class="lc-seg" style="flex-wrap:wrap">' + M.map(function (n) { return '<button type="button" data-co="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") + "</div><p class=\"lc-mut\">Ton enseignant le voit et peut le changer.</p></details>";
-    o.querySelector("[data-ok]").onclick = function () { try { localStorage.setItem(gtabKey(v, gi), "1"); } catch (e) {} o.remove(); };
-    [].forEach.call(o.querySelectorAll("[data-co]"), function (b) { b.onclick = function () { try { localStorage.setItem(gtabKey(v, gi), "1"); localStorage.setItem("eps.lccoN." + APP + "." + v.st + "." + gi, b.dataset.co); } catch (e) {} o.remove(); gvPut({ cls: v.cls, gi: gi, k: "coach", n: b.dataset.co }); }; });
+    o.querySelector("[data-ok]").onclick = function () { try { localStorage.setItem(gtabKey(v, gi), "1"); } catch (e) {} o.remove(); tutoGrp(); };
+    [].forEach.call(o.querySelectorAll("[data-co]"), function (b) { b.onclick = function () { try { localStorage.setItem(gtabKey(v, gi), "1"); localStorage.setItem("eps.lccoN." + APP + "." + v.st + "." + gi, b.dataset.co); } catch (e) {} o.remove(); tutoGrp(); gvPut({ cls: v.cls, gi: gi, k: "coach", n: b.dataset.co }); }; });
     document.body.appendChild(o); bip(2); }
+  /* 👋 tutoriel de 30 s (04/12/2026, demande de l'enseignant) : à la première utilisation d'une tablette de groupe, juste après « C'est bien moi » ;
+     une seule fois par tablette (eps.tuto.grp.v1) ; désactivable dans 🎛 Paramètres (tuto_grp). EPSLC.tuto() le remontre. */
+  function tutoGrp(force) { try { if (!force && (localStorage.getItem("eps.tuto.grp.v1") || (window.EPSP && +EPSP.p({ id: "tuto_grp", sec: "Leçon en cours", label: "👋 Tutoriel de 30 s à la première ouverture d'une tablette de groupe (1 = oui, 0 = non)", type: "number", def: 1 }) === 0))) return; } catch (e) {}
+    var st = function (i, t, d) { return '<div style="display:flex;gap:14px;align-items:flex-start;text-align:left;margin:12px 0;font-size:1.15rem"><b style="flex:0 0 46px;height:46px;display:flex;align-items:center;justify-content:center;background:' + COL + ';color:#fff;font-size:1.5rem;border-radius:3px">' + i + "</b><div><b>" + t + "</b><br>" + d + "</div></div>"; };
+    popC("tuto", "#1F5F8B", "👋 Votre tablette de groupe en 30 secondes",
+      st("1", "Les onglets en haut", "📋 Leçon · ▶ Situations · 🏆 Matchs ou passages · 🧹 Rangement : la tablette change d'onglet toute seule quand le professeur passe à la phase suivante.") +
+      st("2", "Valider", "Quand votre groupe réussit une situation, touchez ✅ : la réussite est notée pour chaque élève présent du groupe.") +
+      st("3", "Les messages", "Une grande fenêtre = un message du professeur ou une nouvelle situation : lisez-la ensemble, puis touchez le bouton vert.") +
+      st("4", "L'envoi", "En bas à gauche : « ✓ Tout est envoyé ». Si « ⏳ en attente » s'affiche, ne fermez pas l'appli et restez sur le wifi."),
+      "👍 C'est compris", function () { try { localStorage.setItem("eps.tuto.grp.v1", String(Date.now())); } catch (e) {} }); }
   var POPQ = [];
   function popC(id, col, title, html, okTxt, onOk) { phCss(); var o = document.getElementById("lc-pop"); if (o) { POPQ.push([id, col, title, html, okTxt, onOk]); return; } /* une fenêtre à la fois : les suivantes attendent « OK » */ o = document.createElement("div"); o.id = "lc-pop"; o.style.cssText = "position:fixed;inset:0;z-index:2147483450;background:rgba(20,23,28,.9);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;font-family:system-ui,sans-serif";
     o.innerHTML = '<div style="background:#fff;color:#14171C;max-width:900px;width:100%;margin:auto 0;padding:18px;border-top:8px solid ' + col + ';border-radius:4px"><div style="text-align:center;font:900 clamp(1.6rem,5vw,2.6rem) system-ui;color:' + col + '">' + title + "</div>" + html + '<button type="button" data-ok style="display:block;width:100%;min-height:64px;margin-top:14px;border:0;border-radius:4px;background:' + col + ';color:#fff;font:900 20px system-ui">' + okTxt + "</button></div>";
@@ -3564,7 +3580,7 @@
       var lpk = (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || "") + JSON.stringify([V.sn || 0, V.rg || 0, V.pass || 0, V.stp || 0, V.wod || 0]);
       if (stOpen && LASTPART[V.id] !== lpk) showStudent(L, V);
       LASTPART[V.id] = lpk; try { phTick(V, L); } catch (e) { console.warn(e); }
-      (V.msgs || []).forEach(function (m) { if (!seen(m.id)) { markSeen(m.id); if (m.at > now - 10 * 6e4) showMsg(m.t); } });
+      (V.msgs || []).forEach(function (m) { if (!seen(m.id)) { markSeen(m.id); if (m.gi != null && m.gi >= 0 && myGi(V.cls) !== m.gi) return; if (m.at > now - 10 * 6e4) showMsg(m.t); } });
       if (V.rep && V.rep.id && !seen("rp" + V.rep.id)) { markSeen("rp" + V.rep.id); bip(2); repOpen(V); }
       if (V.remt && V.remt.id && !seen("bl" + V.remt.id)) { markSeen("bl" + V.remt.id); bip(2); blOpen(V); }
       CHIP.textContent = "📅 Leçon en cours"; CHIP.style.display = "block"; CHIP.onclick = function () { showStudent(L, V); };
@@ -3738,6 +3754,7 @@
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
       start: function (cls, lec, opt) { startLive(cls, lec || "", opt); liveEvt(cls); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); liveEvt(cls); },
       /* ↩ reprendre une leçon arrêtée par erreur (30/11/2026) : le jour même, tout est gardé (fiche, étape, groupes, rôles, messages) */
+      tuto: function () { tutoGrp(true); },
       mine: function () { var b = null; try { all(KV).forEach(function (v) { if (v && (v.on || (v.stopAt && Date.now() - v.stopAt < 3 * 36e5)) && (!b || (v.u || 0) > (b.u || 0))) b = v; }); } catch (e) {} return b; },
       resume: function (cls) { resumeLive(cls); }, stopped: function (cls) { var v = live(cls); return stoppedAt(v) ? v.stopAt : 0; },
       part: function (cls, p) { liveSet(cls, function (x) { x.part = x.part === p ? "" : p; }); },
