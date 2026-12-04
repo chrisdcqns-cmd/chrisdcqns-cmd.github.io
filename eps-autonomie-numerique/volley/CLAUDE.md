@@ -45,3 +45,6 @@
 - vDnd : défilement automatique près du bord pendant un glisser.
 - Tablette : `coStep` étape 0 = grand écran `.cbig` (équipe, « Coach : nom », « ✋ C'est bien moi », autre coach, rôles) ; tuiles de choix d'équipe avec le coach. Onglets principaux : Leçon, ▶ Situations, Match, 🧹 Rangement (`rang` = `coRg` + `coFin`, rangement d'abord). La situation reçue : fenêtre à l'arrivée (`snArrive`, seulement en mode coach), bandeau `coSnMini` hors de l'onglet Situations, fiche complète `coSn` dans `coSit`.
 - Test : `outils/tests/t_volley_phases.py`.
+
+## 🔎 Tour de l'appli (04/12/2026)
+- Corrigé : « ↩ Annuler » commun qui s'affichait en ouvrant 📡 Suivi (écriture de l'historique des groupes `eps.grphist.v1` et de `eps.lasttab.*`, maintenant exclus dans eps-home.js) ; bandeau de la tablette du coach en portrait (titre écrasé lettre par lettre, bandeau de 316 px → 110 px) ; pastille vide du minuteur ; fiche complète de la situation pendant les étapes d'installation (→ bandeau court `coSnMini`, « Voir » = fenêtre plein écran tant que l'équipe n'est pas installée, `coSnVoir`) ; libellé « Banque · brouillon » en double sur les vignettes.
