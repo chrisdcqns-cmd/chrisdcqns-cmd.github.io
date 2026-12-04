@@ -813,5 +813,8 @@ rendre();
 window.addEventListener("eps-live",()=>{try{if(S.suivi)rendre()}catch(e){}});
 </script>
 <script src="../eps-home.js" defer></script>
+<script>/* 🔗 carnet d'entraînement (04/12/2026, « tout relié ») : matchs de l'équipe de l'élève et ses points */
+window.epsCarnetApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),E=eqsBase(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k));if(!E.length)return "";const ids=E.map(e=>e.id),M=matchsDe(cls).filter(m=>m.st===1&&(ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0)||ids.some(i=>m.b===i||m.b.indexOf(i+"-")===0))).sort((a,b)=>String(b.day||"").localeCompare(String(a.day||"")));
+  return `<h3>🏀 Mes matchs</h3>${M.length?M.slice(0,15).map(m=>{const s=score(m),moiA=ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0),pts=(m.ev||[]).filter(e=>e.k!=="f"&&e.j===nom).reduce((t,e)=>t+e.v,0),nous=moiA?s.a:s.b,eux=moiA?s.b:s.a;return `<div>${h(m.day||"")} · ${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))} : <b>${s.a} – ${s.b}</b> ${nous>eux?"✅":nous<eux?"❌":"➖"}${pts?` · mes points : <b>${pts}</b>`:""}</div>`}).join(""):"<p>Pas encore de match.</p>"}`}catch(x){return ""}};</script>
 </body>
 </html>

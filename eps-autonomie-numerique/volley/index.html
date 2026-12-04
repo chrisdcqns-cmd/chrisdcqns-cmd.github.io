@@ -3254,5 +3254,10 @@ window.addEventListener('eps-live',()=>{try{if(typeof DBV!=='undefined'&&DBV)ren
 window.addEventListener('eps-live-sync',()=>{try{const el=document.getElementById('coach');if(el&&el.classList.contains('on')&&!document.activeElement.matches('input,textarea,select'))renderCoach()}catch(e){}});
 </script>
 <script src="../eps-home.js" defer></script>
+<script>/* 🔗 carnet d'entraînement (04/12/2026, « tout relié ») : matchs de l'équipe de l'élève et situations validées */
+window.epsCarnetApp=function(cls,nom){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return '';const e=window.epsMatchNom?epsMatchNom(c.eleves,nom,x=>((x.prenom||'')+' '+(x.nom||'')).trim()):null;if(!e)return '';
+  const T=(c.equipes||[]).filter(t=>(t.el||[]).includes(e.id));if(!T.length)return '';const M=T.flatMap(t=>(t.matchs||[]).filter(m=>m.fini).map(m=>({t,m}))).sort((a,b)=>String(b.m.date).localeCompare(String(a.m.date)));
+  const V=T.flatMap(t=>Object.keys(t.valid||{}).map(k=>{const x=(S.seq.situations||[]).find(y=>y.id===k);return x?x.nom:''}).filter(Boolean));
+  return `<h3>🏐 Mes matchs et situations validées</h3>${M.length?M.slice(0,15).map(({t,m})=>`<div>${esc(new Date(m.date+'T12:00').toLocaleDateString('fr-FR'))} · ${esc(t.nom)}${m.h?' '+m.h.toUpperCase():''} contre ${esc(m.adv)} : <b>${m.nous} – ${m.eux}</b> ${m.nous>m.eux?'✅':m.nous<m.eux?'❌':'➖'}</div>`).join(''):'<p>Pas encore de match.</p>'}${V.length?`<p style="margin-top:6px"><b>Situations validées avec mon équipe :</b> ${esc([...new Set(V)].join(', '))}</p>`:''}`}catch(x){return ''}};</script>
 </body>
 </html>
