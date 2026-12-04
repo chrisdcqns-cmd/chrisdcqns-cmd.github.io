@@ -35,7 +35,7 @@ async def main():
         if h: ok=True; break
     R.append(("reçu sur la tablette de l'équipe (en %d s)"%((i+1)*2), ok, h[:200] if ok else await q.evaluate("JSON.stringify(planOf(coC()))")))
     if ok:
-        await q.click("#vsnp button"); await p.wait_for_timeout(1000)
+        await q.click("#vsnp .pbtn"); await p.wait_for_timeout(1000)
         for i in range(8):
             await p.evaluate("syCycle()"); await p.wait_for_timeout(2500)
             v=await p.evaluate("(document.querySelector('.snsent')||{}).innerText||''")

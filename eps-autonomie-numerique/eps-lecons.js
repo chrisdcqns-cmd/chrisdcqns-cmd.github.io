@@ -1919,7 +1919,9 @@
   document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-eps-lstop],[data-eps-lres],[data-eps-llaunch],[data-eps-lpanel]"); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (b.hasAttribute("data-eps-lpanel")) { var pc = b.getAttribute("data-eps-lpanel"); try { var cx = document.getElementById("lc-ctl"); if (cx && cx.style.display !== "none" && cx._inlOff) cx._inlOff(); } catch (er) {} if (window.epsCtlOwn && window.epsCtlOwn.ctl) plusOpen(pc); else { LIVECLS = pc; open("live"); } return; }
     if (b.hasAttribute("data-eps-llaunch")) { launchPop(b.getAttribute("data-eps-llaunch")); return; }
-    var c = b.getAttribute("data-eps-lstop"); if (c != null) { if (!confirm("Arrêter la leçon pour " + c + " ?\nLes tablettes élèves quittent la leçon. Tu pourras la reprendre aujourd'hui si c'est une erreur.")) return; window.EPSLC.ctl.stop(c); return; }
+    var c = b.getAttribute("data-eps-lstop"); /* 🧹 une appli peut proposer sa propre fenêtre d'arrêt (ex. volley : rangement des terrains / ballons) ; elle appelle go() pour arrêter */
+    if (c != null && typeof window.epsStopAsk === "function") { var cc = c; try { if (window.epsStopAsk(cc, function () { window.EPSLC.ctl.stop(cc); }) !== false) return; } catch (er) {} }
+    if (c != null) { if (!confirm("Arrêter la leçon pour " + c + " ?\nLes tablettes élèves quittent la leçon. Tu pourras la reprendre aujourd'hui si c'est une erreur.")) return; window.EPSLC.ctl.stop(c); return; }
     c = b.getAttribute("data-eps-lres"); if (c != null && resumeLive(c)) { try { if (window.epsToast) epsToast("↩ Leçon reprise pour " + c); } catch (er) {} } }, true);
   /* classe d'une leçon lancée : seule cette classe est proposée (30/11/2026, demande de l'enseignant : ne pas voir les autres classes) ;
      « ⇄ » rouvre la liste complète pour changer de classe */
