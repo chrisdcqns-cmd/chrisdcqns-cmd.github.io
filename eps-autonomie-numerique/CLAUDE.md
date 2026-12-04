@@ -563,3 +563,6 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - Échecs déjà présents avant le 03/12/2026 (même résultat sur l'ancienne version, à reprendre à part) : t_affichage_stable (Volley · Classe), t_appreciations, t_carnet, t_culture (orientation), t_fiche_eleve, t_groupe_situation, t_relais_degres, t_ref.
 
 - ⏹ Arrêter la leçon (04/12/2026) : une appli peut définir `window.epsStopAsk(cls, go)` pour proposer sa propre fenêtre d'arrêt (volley : rangement des terrains / ballons) ; elle appelle `go()` pour arrêter réellement (EPSLC.ctl.stop) et renvoie `false` pour laisser la confirmation commune.
+
+- Listes déroulantes (04/12/2026) : eps-home.js remplace l'ouverture de tout `<select>` (simple, actif) par une fenêtre de boutons collés au-dessus de tout (`#eps-selp`, `EPSSELP.open(sel)`), puis envoie input / change : aucune appli à modifier. `data-eps-native` pour garder la liste du système.
+- Barre d'outils des onglets (eps-shell.js, 04/12/2026) : plus de 3 entrées d'onglet (segments) → seule l'entrée affichée reste, « ▾ » déplie les autres. Onglet 📜 CCF masqué quand la classe choisie n'est pas une terminale (nom commençant par T ou contenant « terminale »).

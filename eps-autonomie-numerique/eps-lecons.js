@@ -3352,7 +3352,7 @@
     liveBar: function (cls) { return liveBar(cls); }, lancer: function (cls) { launchPop(cls); },
     controle: function (o) { if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") { try { window.epsCtlOwn.open((o && o.cls) || ""); return; } catch (e) {} } ctlOpen(o); },
     /* onglet 📜 CCF de l'espace enseignant (eps-shell.js) : choix de la classe (terminales en premier), puis 🏫 Ma classe → 📜 CCF */
-    ccfPanel: function (el) { css(); var C = classes(), T = C.filter(isTerm), O = C.filter(function (c) { return !isTerm(c); });
+    ccfPanel: function (el) { css(); var C = classes().filter(function (c) { return !/fictive/i.test(c); }) /* classe DÉMO : seulement dans 👁 Vue élève */, T = C.filter(isTerm), O = C.filter(function (c) { return !isTerm(c); });
       var card = function (c) { return '<button type="button" class="lc-b' + (isTerm(c) ? " p" : "") + '" data-cc="' + esc(c) + '" style="min-height:56px;font-size:16px">' + (isTerm(c) ? "🎓 " : "") + esc(c) + "</button>"; };
       el.innerHTML = '<h2>📜 CCF et notes</h2><p class="mut">Note de leçon, note de séquence, protocole CCF et tes modalités d\'évaluation, avec le degré.</p>' +
         (T.length ? '<h3>Terminales</h3><div class="lc-row">' + T.map(card).join("") + "</div>" : '<p class="mut">Aucune classe de terminale (nom commençant par T) : choisis une autre classe ci-dessous.</p>') +

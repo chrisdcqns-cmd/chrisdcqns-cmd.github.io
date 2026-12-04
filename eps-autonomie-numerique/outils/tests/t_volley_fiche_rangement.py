@@ -40,7 +40,7 @@ async def main():
         await p.evaluate("document.getElementById('tfi').style.cssText=''")
     R.append(("tablette : « ✓ Situation validée » en bas de la fiche", last.startswith("BUTTON") and "validée" in last, last))
     # 🧹 arrêt de la leçon avec rangement
-    r=await p.evaluate("window.__go=0;epsStopAsk(C().nom,()=>{window.__go=1})")
+    r=await p.evaluate("window.__go=0;var r=epsStopAsk(C().nom,()=>{window.__go=1});RGS.ter={};RGS.bal=[];rgDraw();r")
     txt=await p.evaluate("document.querySelector('#vrg').innerText")
     R.append(("fenêtre d'arrêt : terrains et ballons", r is True and "Terrain 2" in txt and "ballons" in txt, txt[:200]))
     await p.locator("#vrg .rgr:has-text('Terrain 2') button:has-text('Les Aigles')").first.dispatch_event("click"); await p.locator("#vrg .rgr:has-text('Terrain 2') button:has-text('Les Lynx')").first.dispatch_event("click")

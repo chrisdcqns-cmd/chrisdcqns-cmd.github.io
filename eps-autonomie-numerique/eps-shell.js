@@ -99,6 +99,10 @@
        Cross-training il apparaissait à l'arrivée d'eps-lecons.js et décalait les onglets de 90 px) */
     var LCAPP = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname);
     nav.innerHTML = tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC && !LCAPP ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + t[2] + "</button>"; }).join("");
+    /* 📜 CCF (04/12/2026, demande de l'enseignant : « les secondes et les premières ne passent pas le CCF ») : l'onglet n'est montré que si la
+       classe choisie est une terminale (nom commençant par T ou contenant « terminale ») ; sans classe choisie, il reste visible */
+    (function ccfVis() { try { var b = nav.querySelector('[data-t="ccf"]'); if (b && C.app !== "ccf") { var c = null; try { c = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} var n = c && c.nom ? String(c.nom) : "";
+      var hide = !!n && !(/^\s*T(?!\d)/i.test(n) || /terminale/i.test(n)); if (b.style.display !== (hide ? "none" : "")) b.style.display = hide ? "none" : ""; } } catch (e) {} setTimeout(ccfVis, 1000); })();
     /* deux bandeaux (barre de l'appli + onglets enseignant) : en descendant, seuls les onglets restent en haut ;
        la barre de l'appli revient dès qu'on remonte */
     var barHidden = false, lastY = {};
@@ -246,7 +250,7 @@
       drawActs(A); }
     /* actions principales : les 4 communes les plus utilisées + celles que l'appli marque main:1 + celles épinglées ★ par l'enseignant (sur cette tablette) ;
        un onglet avec 5 actions ou moins les montre toutes. Le reste est dans « ⋯ Plus ». */
-    var MAIN = /^(Fiches de leçon|Leçon du jour|Évaluer la leçon|Ma classe : vue d'ensemble)$/, PKB = "eps.acts.pin." + (C.app || location.pathname);
+    var SEGO = false, MAIN = /^(Fiches de leçon|Leçon du jour|Ma classe : vue d'ensemble)$/, /* 04/12/2026 : « Évaluer la leçon » passe dans ⋯ Plus (onglet 📋 Évaluer) */ PKB = "eps.acts.pin." + (C.app || location.pathname);
     /* barre de chaque onglet réglable aussi dans ⚙ Réglages → 🎛 Paramètres → « Barres d'outils » (28/11/2026, demande de l'enseignant) :
        paramètre barre_<onglet> = intitulés des boutons de la barre (vide = barre par défaut), synchronisé ; ☆ / ★ du menu « Plus » l'écrivent aussi. */
     function pdecl() { if (!window.EPSP || !EPSP.p) return null; var o = ORDER.filter(function (x) { return x[0] === M.cur; })[0];
@@ -260,11 +264,16 @@
       var top = N <= 5 ? A : A.filter(isMain), rest = N <= 5 ? [] : A.filter(function (x) { return !isMain(x); });
       if (PN) { var pos = function (x) { if (x.seg) return -1; var i = PN.indexOf(nrm(x.label)); if (i < 0) i = PN.indexOf(nrm(short(x.label))); return i < 0 ? 999 : i; }; top = top.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return pos(a[0]) - pos(b[0]) || a[1] - b[1]; }).map(function (z) { return z[0]; }); }
       if (!top.length) { top = A.slice(0, 4); rest = A.slice(4); }
-      var H = '<div class="epst-tb">' + top.map(function (x) { return '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : "") + ' data-a="' + A.indexOf(x) + '" title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + "</button>"; }).join("") +
+      /* 🗂 plus de 3 entrées (ex. Volley : Séquence, Leçons, Échauffement, Technique, AFL, Idées) : seule l'entrée affichée reste, avec ▾ ;
+         un appui déplie les autres (04/12/2026, « barre plus simple ») */
+      var SG = top.filter(function (x) { return x.seg; }), fold = SG.length > 3, cur0 = SG.filter(function (x) { return x.on; })[0] || SG[0];
+      var H = '<div class="epst-tb">' + top.map(function (x) { if (x.seg && fold && !SEGO && x !== cur0) return ""; var tg = x.seg && fold && x === cur0;
+          return '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : "") + (tg ? " data-segt" : ' data-a="' + A.indexOf(x) + '"') + ' title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + (tg ? (SEGO ? " ▴" : " ▾") : "") + "</button>"; }).join("") +
         (rest.length || N > 5 ? '<button type="button" class="more" data-more aria-haspopup="true" title="Autres actions"><i>⋯</i>Plus' + (rest.length ? " (" + rest.length + ")" : "") + "</button>" : "") + "</div>";
       /* 🎬 barre inchangée : on ne la redessine pas (29/11/2026 : elle était refaite à l'identique toutes les 0,7 s ; un appui en cours pouvait se perdre) */
       if (acts._h !== H || !acts.firstChild) { acts.innerHTML = H; acts._h = H; }
-      acts.querySelectorAll("[data-a]").forEach(function (b) { b.onclick = function () { run(A[+b.dataset.a]); }; }); hilite();
+      acts.querySelectorAll("[data-a]").forEach(function (b) { b.onclick = function () { var wasSeg = b.classList.contains("seg"); if (wasSeg) SEGO = false; run(A[+b.dataset.a]); if (wasSeg) drawActs(A); }; }); hilite();
+      var sgt = acts.querySelector("[data-segt]"); if (sgt) sgt.onclick = function () { SEGO = !SEGO; drawActs(A); };
       var mb = acts.querySelector("[data-more]"); if (mb) mb.onclick = function (e) { e.stopPropagation(); menu(mb, A, isMain); }; }
     function menu(mb, A, isMain) {
       var old = document.querySelector(".epst-mn"); if (old) { old.remove(); mb.classList.remove("open"); return; }

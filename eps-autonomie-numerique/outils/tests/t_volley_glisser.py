@@ -102,8 +102,8 @@ async def main():
     await p.click("#vundo button"); await p.wait_for_timeout(300); after=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
     R.append(("équipes équilibrées en un appui puis ↩ Annuler", n3==3 and vis=='on' and before==after, (n3,vis,before==after)))
     await p.evaluate("STP='mt';mbClear()"); await p.wait_for_timeout(300)
-    await drag(p,".vmb [data-vdrag='q4']",".dbcard .epsct-w >> nth=2"); await drag(p,".vmb [data-vdrag='q3']",".dbcard .epsct-w >> nth=2")
-    t3=await p.evaluate("JSON.stringify(planOf(C()).ter[3])"); R.append(("équipes déposées sur le grand dessin du terrain 3", t3=='["q4","q3"]', t3))
+    await drag(p,".vmb [data-vdrag='q4']",".vmb .vth[data-vdrop='m:3:x']"); await drag(p,".vmb [data-vdrag='q3']",".vmb .vth[data-vdrop='m:3:x']")
+    t3=await p.evaluate("JSON.stringify(planOf(C()).ter[3])"); R.append(("équipes déposées sur le cadre du terrain 3", t3=='["q4","q3"]', t3))
     # 🏦 situations de la banque proposées dans ▶ Situations
     await p.evaluate("(function(){var K='eps.lecons.volley.v1',V=JSON.parse(localStorage.getItem(K)||'{\"items\":{},\"pend\":{}}');V.items=V.items||{};V.items.bq1={id:'bq1',titre:'Service flottant',seq:'Mes situations',banque:1,statut:'valide',u:Date.now(),sits:[{t:'Service flottant',cons:'Servir sans rotation',crQ:'4 services sur 5'}]};V.items.bq2={id:'bq2',titre:'Brouillon scanné',seq:'Mes situations',statut:'brouillon',u:Date.now(),sits:[{t:'Relance du passeur',cons:'Passe haute vers l\\'attaquant'}]};localStorage.setItem(K,JSON.stringify(V))})()")
     await p.evaluate("STP='sit';SNF='bq';renderEquipes()"); await p.wait_for_timeout(300)
@@ -147,7 +147,7 @@ async def main():
     await p.evaluate("(function(){var c=C();planEditD(c,today(),function(p){p.mt=(p.mt||[]).concat({id:'x1',eid:c.equipes[2].el[0],de:'q1',a:'q2',at:Date.now()})})})()")
     nw=await p.evaluate("(function(){var c=C(),t=c.equipes[2];return coNew(c,t,jour(t))})()"); R.append(("tablette du coach : 🆕 nouveau joueur + rôles", "Nouveau" in nw and "vient de Les Lynx" in nw, nw[:200]))
     await p.evaluate("STP='sit';renderEquipes()"); await p.wait_for_timeout(200)
-    await drag(p,".snb .snchip >> nth=2",".dbcard .epsct-w >> nth=2")
+    await drag(p,".snb .snchip >> nth=2",".sntg [data-vdrop='s:#3']")
     s3=await p.evaluate("(function(){var c=C(),p=planOf(c);return JSON.stringify(Object.keys(p.sn.eq||{}).sort())})()"); R.append(("situation déposée sur le terrain 3 → ses équipes", '"q3"' in s3 and '"q4"' in s3, s3))
     import os
     if os.environ.get("SHOT"):

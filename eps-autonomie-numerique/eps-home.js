@@ -2677,6 +2677,30 @@
   try { var nst = document.createElement("style"); nst.textContent = "html.eps-nuit{filter:invert(.9) hue-rotate(180deg);background:#fff}html.eps-nuit.eps-fort{filter:invert(.92) hue-rotate(180deg) contrast(1.12) saturate(1.2)}html.eps-nuit img,html.eps-nuit video,html.eps-nuit canvas,html.eps-nuit picture,html.eps-nuit iframe,html.eps-nuit [data-eps-noinv]{filter:invert(1) hue-rotate(180deg)}"; document.head.appendChild(nst); nuitApply(); } catch (e) {}
   /* 🔍 chercher partout (enseignant) : bouton 🔍 de la barre commune (#eps-find), et Ctrl+K / ⌘K sur ordinateur, depuis n'importe quelle appli */
   document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "k" || e.key === "K") && isTeacher()) { e.preventDefault(); searchStudents(); } });
+  /* ▤ Plus de liste déroulante Android (04/12/2026, demande de l'enseignant ; charte : pas de listes déroulantes) : un appui sur une liste
+     <select> ouvre une fenêtre de boutons collés, au-dessus de tout (groupes <optgroup> en intertitres, choix en cours coloré) ;
+     le choix est écrit dans la liste et les événements input / change partent comme avant : rien à changer dans les applis.
+     Exceptions : listes multiples, désactivées, ou marquées data-eps-native. */
+  (function () { var last = 0;
+    function lab(sel) { var t = sel.getAttribute("aria-label") || sel.title || ""; if (!t && sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) t = l.textContent; }
+      if (!t) { var p = sel.previousElementSibling; if (p && /^(LABEL|B|SPAN|H3|H4|SMALL)$/.test(p.tagName)) t = p.textContent; } if (!t && sel.options[0] && sel.options[0].value === "") t = sel.options[0].textContent; return String(t || "Choisir").replace(/[:…]+\s*$/, "").trim(); }
+    function open(sel) { var o = document.getElementById("eps-selp"); if (o) o.remove(); o = document.createElement("div"); o.id = "eps-selp";
+      o.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif";
+      var h = '<div role="dialog" aria-modal="true" style="background:#fff;color:#14171C;max-width:640px;width:100%;max-height:86vh;overflow:auto;border-radius:4px;padding:14px 16px;border-top:5px solid #14171C"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="flex:1;font-size:18px">' + esc(lab(sel)) + '</b><button type="button" data-x style="min-height:44px;padding:0 14px;border:1.5px solid #C9C3B6;background:#fff;border-radius:3px;font:700 15px system-ui">✕ Fermer</button></div>';
+      var grp = null, body = "";
+      [].forEach.call(sel.options, function (op, i) { if (op.hidden) return; var g = op.parentNode && op.parentNode.tagName === "OPTGROUP" ? op.parentNode.label : null;
+        if (g !== grp) { grp = g; if (g) body += '<div style="font:800 13px system-ui;color:#6A6F78;margin:10px 0 4px;text-transform:uppercase">' + esc(g) + "</div>"; }
+        var on = i === sel.selectedIndex; body += '<button type="button" data-i="' + i + '"' + (op.disabled ? " disabled" : "") + ' style="display:block;width:100%;text-align:left;min-height:50px;padding:8px 14px;margin:0 0 -1.5px;border:1.5px solid ' + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#14171C" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ';font:700 16px system-ui;border-radius:0;cursor:pointer;opacity:' + (op.disabled ? ".45" : "1") + '">' + (on ? "✓ " : "") + esc(op.textContent) + "</button>"; });
+      o.innerHTML = h + body + "</div>"; document.body.appendChild(o);
+      o.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (e.target === o || (b && b.hasAttribute("data-x"))) { o.remove(); return; } if (!b || !b.hasAttribute("data-i")) return;
+        var i = +b.getAttribute("data-i"); o.remove(); if (i === sel.selectedIndex) return; sel.selectedIndex = i;
+        try { sel.dispatchEvent(new Event("input", { bubbles: true })); } catch (er) {} try { sel.dispatchEvent(new Event("change", { bubbles: true })); } catch (er) {} };
+      var cur = o.querySelector('[data-i="' + sel.selectedIndex + '"]'); if (cur) try { cur.scrollIntoView({ block: "center" }); } catch (e) {} }
+    function ok(t) { var sel = t && t.closest && t.closest("select"); return sel && !sel.multiple && !sel.disabled && !sel.hasAttribute("data-eps-native") && sel.options.length ? sel : null; }
+    ["mousedown", "pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, function (e) { var sel = ok(e.target); if (!sel) return; if (ev !== "pointerdown" || e.pointerType === "mouse") e.preventDefault();
+      if (ev === "click" || ev === "touchend" || ev === "mousedown") { if (Date.now() - last < 500) return; last = Date.now(); try { sel.blur(); } catch (er) {} open(sel); } }, { capture: true, passive: false }); });
+    document.addEventListener("keydown", function (e) { var sel = ok(e.target); if (sel && (e.key === " " || e.key === "Enter" || e.key === "ArrowDown" && e.altKey)) { e.preventDefault(); open(sel); } }, true);
+    window.EPSSELP = { open: open }; })();
   /* ↩ Annuler la dernière action, partout (28/11/2026) : les écritures de l'enseignant (juste après un appui, un clic ou une frappe) sont regroupées ;
      pendant 10 s, « ↩ Annuler » (ou Ctrl+Z hors d'un champ) remet les valeurs d'avant, élément par élément pour les magasins synchronisés
      (date neuve + en attente d'envoi : l'annulation part aussi vers les autres tablettes), puis recharge la page. Les listes d'élèves en sont exclues

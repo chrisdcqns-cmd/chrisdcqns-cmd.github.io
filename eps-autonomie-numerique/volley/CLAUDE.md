@@ -48,3 +48,14 @@
 
 ## 🔎 Tour de l'appli (04/12/2026)
 - Corrigé : « ↩ Annuler » commun qui s'affichait en ouvrant 📡 Suivi (écriture de l'historique des groupes `eps.grphist.v1` et de `eps.lasttab.*`, maintenant exclus dans eps-home.js) ; bandeau de la tablette du coach en portrait (titre écrasé lettre par lettre, bandeau de 316 px → 110 px) ; pastille vide du minuteur ; fiche complète de la situation pendant les étapes d'installation (→ bandeau court `coSnMini`, « Voir » = fenêtre plein écran tant que l'équipe n'est pas installée, `coSnVoir`) ; libellé « Banque · brouillon » en double sur les vignettes.
+
+## Suite du tour (04/12/2026)
+- 📲 `phGo(k)` écrit `p.ph = {k, at}` ; `coPhase` (début de renderCoach0, équipe installée) bascule une fois l'onglet (sit / match / rang / lecon), pas pendant un match en cours.
+- Installation courte : `coSteps` = [0 coach, 1 présents] + [2 chasuble si `p.chas`] + [3 terrain et matériel si l'équipe n'est pas placée par l'enseignant] ; `coNext` / `coPrev`. Phase 1 : « 🎽 Chasubles aujourd'hui : Non / Oui » (`p.chas`, Non par défaut).
+- `coAff` : une fois « ✓ Vous y êtes », une ligne `.affmini` ; sinon `coAff0` (bandeau complet).
+- Onglet 📋 Leçon : échauffement en `<details class="cech">`, ouvert seulement en phases appel / ech (ou sans phase) ; les situations du jour = une ligne « Voir les situations → ».
+- Suivi : barre unique `.dbtop` (barre commune de leçon sans son bouton « Appel · groupes », Signal, Tablettes, ⟳) ; plus de terrains dessinés : dépôt sur `.vth[data-vdrop="m:k:x"]` (score 🔴 en direct) et cartes « 🏐 Terrain k » (`s:#k`) en phase 3.
+- 🧹 `rgPropose(c)` : équipes qui ont le moins rangé (plans passés), une par terrain utilisé, la suivante aux ballons ; proposée en phase 5 et dans la fenêtre d'arrêt ; « 🎲 Proposer ».
+- 📋 `mtList(c)` (phases 4 et 5) : tous les matchs des tablettes (aujourd'hui / toute la séquence, `MTA`) avec marqués / perdus, match observé (équipe qui observe, arbitre, table de marque, fautes sifflées, contestations, « Bilan » = `obsTexte`). Matchs : `st`, `end`, et `h` (demi-groupe) ; demi-groupes : « 📍 Matchs prévus » par moitié dans l'onglet Match, observation pré-remplie.
+- Commun : listes `<select>` → fenêtre de boutons (eps-home.js `EPSSELP`, sauf `data-eps-native`, multiples, désactivées) ; barre de 📅 Séquence : plus de 3 entrées → seule l'entrée affichée + ▾ (eps-shell.js `SEGO`), « Évaluer la leçon » dans ⋯ Plus ; onglet 📜 CCF caché si la classe choisie n'est pas une terminale ; classe DÉMO absente de la liste CCF.
+- Test : `outils/tests/t_volley_tour.py`.
