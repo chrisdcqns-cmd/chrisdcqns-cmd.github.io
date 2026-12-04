@@ -33,6 +33,8 @@
       /* barre d'outils : un seul bloc blanc, icône au-dessus du libellé, séparateurs fins ; le reste dans « ⋯ Plus » */
       "html.epst-on #t-seq>.subtabs{display:none!important}"+/* Volley, Badminton : sous-onglets de Séquence passés dans la barre (29/11/2026) */
       "html.epst-on.epst-acts-on .epst-acts{display:block}html.epst-pan .epst-acts{margin-bottom:-4px}",
+      /* ↔ jamais de défilement de côté (04/12/2026, demande de l'enseignant) : onglets et barre d'outils passent à la ligne au lieu de déborder */
+      ".epst-tb{flex-wrap:wrap!important;overflow:visible!important}.epst-tb>button{flex:1 1 auto!important}@media(max-width:1000px){.epst-nav{flex-wrap:wrap;overflow:visible!important;padding:0 8px}.epst-nav button{padding:9px 9px 11px;font-size:14px}.epst-nav button span{margin-right:4px}}",
       ".epst-tb{display:flex;align-items:stretch;background:#fff;border:1px solid #E6E1D6;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow-x:auto;scrollbar-width:none}.epst-tb::-webkit-scrollbar{display:none}",
       ".epst-tb>button{flex:1 1 0;min-width:92px;max-width:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-right:1px solid #EFEBE3;background:transparent;color:#14171C;font:700 12.5px/1.2 system-ui,sans-serif;padding:9px 8px 8px;cursor:pointer;text-align:center;position:relative}",
       ".epst-tb>button:last-child{border-right:0}.epst-tb>button i{font-style:normal;font-size:20px;line-height:1}",

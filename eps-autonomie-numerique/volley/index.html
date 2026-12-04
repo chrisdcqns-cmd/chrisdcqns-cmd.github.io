@@ -3264,5 +3264,8 @@ window.epsLecGroupes=function(cls){try{const c=(S.classes||[]).find(x=>x.nom===c
 window.epsLecGroupesEdit={rename(cls,i,nom){const c=(S.classes||[]).find(x=>x.nom===cls),t=c&&(c.equipes||[])[i];if(!t)return;t.nom=String(nom).slice(0,30);save();try{renderEquipes()}catch(e){}},
   move(cls,nom,i){const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return;const e=window.epsMatchNom?epsMatchNom(c.eleves,nom,x=>((x.prenom||'')+' '+(x.nom||'')).trim()):null;if(!e)return;const de=((c.equipes||[]).find(t=>(t.el||[]).includes(e.id))||{}).id||'';
     (c.equipes||[]).forEach(t=>{t.el=(t.el||[]).filter(x=>x!==e.id)});const t=(c.equipes||[])[i];if(t)t.el.push(e.id);try{mvLog(c,e.id,de,t?t.id:'','constituer')}catch(x){}save();try{renderEquipes()}catch(x){}}};</script>
+<script>/* 🏆 part de matchs gagnés par l'équipe de l'élève (proposition de degré, source « activite ») */
+window.epsActRateApp=function(cls,nom){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return null;const e=window.epsMatchNom?epsMatchNom(c.eleves,nom,x=>((x.prenom||'')+' '+(x.nom||'')).trim()):null;if(!e)return null;
+  const M=(c.equipes||[]).filter(t=>(t.el||[]).includes(e.id)).flatMap(t=>(t.matchs||[]).filter(m=>m.fini));if(!M.length)return null;return M.reduce((s,m)=>s+(m.nous>m.eux?1:m.nous===m.eux?.5:0),0)/M.length}catch(x){return null}};</script>
 </body>
 </html>

@@ -820,5 +820,8 @@ window.epsCarnetApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),
 window.epsLecGroupes=function(cls){try{return eqsBase(cls).map(e=>({nom:e.nom,membres:e.j.slice()}))}catch(x){return []}};
 window.epsLecGroupesEdit={rename(cls,i,nom){const E=eqsBase(cls);if(!E[i])return;E[i].nom=String(nom).slice(0,30);eqSave(cls,E);try{refaire()}catch(x){}},
   move(cls,nom,i){const E=eqsBase(cls),k=String(nom).toLowerCase().split(/\s+/).sort().join(" "),same=n=>String(n).toLowerCase().split(/\s+/).sort().join(" ")===k;let full=nom;E.forEach(e=>{const f=e.j.find(same);if(f)full=f;e.j=e.j.filter(n=>!same(n))});if(E[i])E[i].j.push(full);eqSave(cls,E);try{refaire()}catch(x){}}};</script>
+<script>/* 🏆 part de matchs gagnés par l'équipe de l'élève (proposition de degré, source « activite ») */
+window.epsActRateApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),ids=eqs(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k)).map(e=>e.id);if(!ids.length)return null;
+  const M=matchsDe(cls).filter(m=>m.st===1&&(ids.includes(m.a)||ids.includes(m.b)));if(!M.length)return null;return M.reduce((t,m)=>{const s=score(m),a=ids.includes(m.a),n=a?s.a:s.b,x=a?s.b:s.a;return t+(n>x?1:n===x?.5:0)},0)/M.length}catch(x){return null}};</script>
 </body>
 </html>

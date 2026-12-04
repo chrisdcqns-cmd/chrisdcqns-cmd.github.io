@@ -1881,7 +1881,7 @@
     sim: { on: function () { return !!window.EPS_SIM; }, enter: function (n) { return simEnter(n); }, exit: function () { return simExit(); } },
     testClaude: function () { return testClaude(); },
     search: function () { searchStudents(); },
-    evalsOf: function (n, c) { return evalsOf(n, c); }, qr: function () { return loadQR(); },
+    evalsOf: function (n, c) { return evalsOf(n, c); }, fiche: function (n, c) { return ficheEleve(n, c); }, qr: function () { return loadQR(); },
     overview: function () { return overview(); },
     edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); }, actRange: function (c, a) { return actRange(c, a); }, actEtat: function (c, a) { return actEtat(c, a || CK_APP[appDir()]); },
     edtInfo: function () { var D = (eget() || {}).data; return D && D.w ? { w: D.w.slice(), vac: (D.vac || []).slice() } : null; },
@@ -2386,6 +2386,26 @@
     });
     return out;
   }
+  /* 🗂 Fiche élève unique (04/12/2026, demande de l'enseignant : « un appui sur un nom ouvre tout sur lui ») : EPSD.fiche(nom complet, classe) ;
+     tout élément [data-eps-eleve="nom|classe"] l'ouvre en mode enseignant (🔍 recherche, 📊 Évaluer la leçon…). Lu en direct, rien n'est recopié :
+     assiduité (appel commun), dispense, évaluations et notes par activité (relevés eps-ref), compétences, parcours en leçon (eps.lecres.*),
+     matchs / séances / passages (eps.lcgv.*), observations dictées, lien vers son carnet complet. */
+  function ficheEleve(full, cls) { var k = nkey(full), ab = absOf(full, cls), d = find(cls, full), E = evalsOf(full, cls), h = "";
+    h += '<div style="display:flex;align-items:center;gap:10px;margin:0 0 8px"><h2 style="margin:0;flex:1">🗂 ' + esc(full) + ' <span style="color:#6A6F78;font-size:16px">· ' + esc(cls) + '</span></h2><button type="button" data-x style="min-height:44px;padding:0 14px;border:1.5px solid #C9C3B6;background:#fff;border-radius:3px;font:700 15px system-ui">✕ Fermer</button></div>';
+    var sec = function (t, x) { return x ? '<div style="border:1.5px solid #E6E1D6;border-radius:4px;padding:8px 12px;margin:0 0 8px;background:#fff"><b style="display:block;margin-bottom:4px">' + t + "</b>" + x + "</div>" : ""; };
+    h += sec("🙋 Assiduité", (ab.n ? ab.a + " absence" + (ab.a > 1 ? "s" : "") + " sur " + ab.n + " appel" + (ab.n > 1 ? "s" : "") : "Pas encore d'appel enregistré.") + (d ? '<div style="color:#9C2B10;font-weight:700;margin-top:4px">🩹 ' + esc(label(d)) + "</div>" : ""));
+    var R = window.EPSREF, notes = ""; try { if (R) R.snaps({ cls: cls, key: R.nk(full) }).forEach(function (x) { var e = x.el[R.nk(full)] || {}; notes += '<div style="margin:3px 0"><b>' + esc(x.nom || x.app) + "</b>" + (e.n != null && e.n !== "" ? " · note <b>" + esc(String(e.n).replace(".", ",")) + "</b>" : "") + (e.st ? " · " + esc(e.st) : "") + " " + (x.crit || []).map(function (c) { var v = R.val((e.p || {})[c.id]); return v == null ? "" : R.pill(v); }).join("") + "</div>"; }); } catch (x) {}
+    h += sec("📋 Évaluations et notes", notes + E.map(function (e) { return '<div style="font-size:14px;margin-top:3px;color:#4A4F57">' + esc(e.app) + " : " + (e.st === "ABS" ? "absent(e)" : e.st === "DISP" ? "dispensé(e)" : e.n + " critère(s) évalué(s)") + (e.auto ? " · auto-positionnement reçu" : "") + (e.comm ? " · « " + esc(e.comm.slice(0, 140)) + " »" : "") + "</div>"; }).join("") || '<span style="color:#6A6F78">Pas encore d\'évaluation.</span>');
+    try { if (R) { R.css && R.css(); var pf = R.htmlProfil(R.nk(full), {}); if (pf) h += sec("🧭 Compétences", pf); } } catch (x) {}
+    var par = ""; Object.keys(ACTDIR).forEach(function (a) { var I = stLd("eps.lecres." + ACTDIR[a] + ".v1").items || {}, n = 0, ok = 0, tot = 0; Object.keys(I).forEach(function (id) { var o = I[id]; if (!o || o.del || cmp(o.cls) !== cmp(cls) || nkey(String(o.ek || "").split(" ").join(" ")) !== k && nkey(o.ek || "") !== k) return; n++; Object.keys(o.r || {}).forEach(function (q) { tot++; if (o.r[q] === 2) ok++; }); });
+      var G = stLd("eps.lcgv." + ACTDIR[a] + ".v1").items || {}, W = Object.keys(G).map(function (x) { return G[x]; }).filter(function (x) { return x && x.k === "wod" && cmp(x.cls) === cmp(cls) && nkey(x.eleve) === k; }), P = Object.keys(G).map(function (x) { return G[x]; }).filter(function (x) { return x && x.k === "note" && cmp(x.cls) === cmp(cls) && (x.tgN || []).some(function (y) { return nkey(y) === k; }); });
+      if (n || W.length || P.length) par += '<div style="margin:3px 0"><b>' + esc(ACTN[a]) + "</b>" + (n ? " · " + n + " leçon" + (n > 1 ? "s" : "") + " · " + ok + " situation(s) réussie(s) sur " + tot : "") + (W.length ? " · " + W.length + " séance(s)" : "") + (P.length ? " · " + P.length + " note(s) de spectateurs" : "") + "</div>"; });
+    h += sec("🏃 Parcours en leçon", par || '<span style="color:#6A6F78">Rien encore.</span>');
+    try { var ap = typeof window.epsCarnetApp === "function" ? window.epsCarnetApp(cls, full) : ""; if (ap) h += sec("🏆 Dans cette activité", ap); } catch (x) {}
+    try { var O = window.EPSOB ? EPSOB.of(full, cls) : []; if (O.length) h += sec("🎙 Observations (" + O.length + ")", O.slice(-5).reverse().map(function (o) { return '<div style="font-size:14px">' + new Date(o.t).toLocaleDateString("fr-FR") + " · " + esc(String(o.txt || "").slice(0, 200)) + "</div>"; }).join("")); } catch (x) {}
+    h += '<a href="' + BASE + 'carnet/" style="font-weight:800">📒 Son carnet complet (toutes les activités) →</a>';
+    var o = overlay('<div class="eps-fiche">' + h + "</div>"); o.style.zIndex = "2147483300"; return o; }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-eps-eleve]"); if (!b || !isTeacher()) return; var p = String(b.getAttribute("data-eps-eleve")).split("|"); if (!p[0]) return; e.preventDefault(); e.stopPropagation(); ficheEleve(p[0], p[1] || ""); }, true);
   function searchStudents() {
     var o0 = document.getElementById("epss"); if (o0) { var q0 = o0.querySelector("#epss-q"); if (q0) q0.focus(); return; }
     var o = overlay('<div id="epss"><h3>🔍 Rechercher un élève, une leçon, un réglage</h3><input class="epsd-in" id="epss-q" placeholder="Nom d\'élève, titre de leçon, réglage…" autocomplete="off"><div id="epss-r" style="margin-top:10px"></div><div class="epsd-act"><button data-x>Fermer</button></div></div>');
@@ -2401,7 +2421,7 @@
       var W = t.split(" "), L = P.filter(function (p) { var n = norm(p.full); return W.every(function (w) { return n.indexOf(w) >= 0; }); }).slice(0, 12);
       res.innerHTML = L.length ? L.map(function (p) {
         var acts = Object.keys(ACTN).filter(function (a) { return p.off.indexOf(a) < 0; }).map(function (a) { return ACTN[a]; }), d = find(p.cls, p.full), E = evalsOf(p.full, p.cls);
-        return '<div style="border:1px solid #E6E1D6;border-radius:14px;padding:10px 14px;margin:0 0 8px"><b style="font-size:18px">' + esc(p.full) + '</b> <span style="color:#6A6F78">· ' + esc(p.cls) + "</span>" +
+        return '<div style="border:1px solid #E6E1D6;border-radius:14px;padding:10px 14px;margin:0 0 8px"><b style="font-size:18px">' + esc(p.full) + '</b> <span style="color:#6A6F78">· ' + esc(p.cls) + '</span> <button type="button" data-eps-eleve="' + esc(p.full + "|" + p.cls) + '" style="min-height:40px;padding:0 12px;border:1.5px solid #14171C;background:#fff;border-radius:3px;font:800 14px system-ui;cursor:pointer">🗂 Fiche complète</button>' +
           (d ? '<div style="color:#9C2B10;font-weight:700;margin-top:4px">🩹 ' + esc(label(d)) + "</div>" : "") +
           '<div style="color:#6A6F78;font-size:14px;margin-top:4px">Activités de la classe : ' + esc(acts.join(", ") || "aucune") + "</div>" +
           (function () { var O = window.EPSOB ? EPSOB.of(p.full, p.cls) : []; return O.length ? '<div style="font-size:14px;margin-top:4px">🎙 <b>' + O.length + " observation(s)</b>, dernière le " + new Date(O[O.length - 1].t).toLocaleDateString("fr-FR") + ' : <span style="color:#6A6F78">« ' + esc(O[O.length - 1].txt.slice(0, 140)) + " »</span></div>" : ""; })() +
