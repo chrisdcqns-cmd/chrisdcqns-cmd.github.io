@@ -370,7 +370,9 @@ html.epst-on header nav#nav{display:none!important}
 #vmt{position:fixed;inset:0;z-index:2147483640;background:rgba(20,23,28,.92);display:flex;align-items:center;justify-content:center;padding:20px}.vmtb{background:#fff;border-top:10px solid var(--vol);border-radius:4px;max-width:720px;width:100%;padding:24px;text-align:center}
 .vmtt{font-size:clamp(2.4rem,8vw,4.5rem);font-weight:900;color:var(--vol);letter-spacing:.02em;animation:vmtp 1s ease-in-out 3}.vmtb p{font-size:1.5rem;margin:14px 0}.vmtb small{font-size:1rem;color:#6A6F78}.vmtb .pbtn{background:var(--vol);margin-top:10px}
 @keyframes vmtp{50%{transform:scale(1.08)}}@media (prefers-reduced-motion:reduce){.vmtt{animation:none}}
-.eql{border-top:4px solid var(--d4)}
+.eql{border-top:4px solid var(--d4)}.vchip .ck{font-style:normal;font-size:1.2rem;color:#6A6F78}.vchip.chk{background:#EDE6F6;border-color:var(--vol)}.vchip.chk .ck{color:var(--vol)}
+.esel{position:sticky;top:56px;z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#14171C;color:#fff;padding:8px 10px;border-radius:4px;margin:0 0 8px}.esel>span{font-weight:900}.esel .vseg button{border-color:#3A3F47}.esel .btn.alt{background:#2A2F37;color:#fff;border-color:#3A3F47}
+.vter.etg{border-color:var(--vol);border-style:dashed;cursor:pointer}
 .stps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 0;position:sticky;top:0;z-index:5;background:#F5F3EE;padding:4px 0}.stpb{display:flex;flex:1;min-width:300px}
 .stpb button{flex:1;min-height:48px;border:2px solid #14171C;background:#fff;font:800 .95rem system-ui;margin-right:-2px;cursor:pointer;color:#14171C;border-radius:0}.stpb button.on{background:var(--vol);border-color:var(--vol);color:#fff}
 .snchip{display:inline-flex;flex-direction:column;min-height:52px;padding:6px 12px;border:1.5px solid #C9C3B6;background:#fff;margin:0 -1.5px -1.5px 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.snchip small{color:#6A6F78;font-weight:600}.snchip.sel{background:#14171C;color:#fff;border-color:#14171C}.snchip.sel small{color:#C9CDD4}
@@ -1729,7 +1731,7 @@ function mbClear(){vSnap('Fin des matchs');setTimeout(vUndoBar,0);planEditD(C(),
 function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0];if(g==='s'){snDrop(dst,tid);return}
   if(g==='m'&&/:x$/.test(dst)){const k=dst.split(':')[1],P=(((planOf(c)||{}).ter||{})[k])||[];dst='m:'+k+':'+(!P[0]||P[0]===tid?0:!P[1]||P[1]===tid?1:'a');if(dst===src)return}
   vSnap(g==='e'?(()=>{const e=elOf(c,tid),t=(c.equipes||[]).find(x=>x.id===dst.split(':')[1]);return (e?shortName(e):'Élève')+' → '+(t?t.nom:'sans équipe')})():g==='i'?tnom(c,tid)+' placée':tnom(c,tid)+' : match modifié');setTimeout(vUndoBar,0);
-  if(g==='e'){eMove(tid,dst);return}
+  if(g==='e'){ESEL.delete(tid);eMove(tid,dst);return}
   if(g==='i'){planEdit(c,p=>{p.ins=p.ins||{};Object.keys(p.ins).forEach(k=>{const x=p.ins[k];x.eq=(x.eq||[]).filter(y=>y!==tid)});const k=+dst.split(':')[1];
       if(k){const x=p.ins[k]=p.ins[k]||{eq:[]};if(!x.mat)x.mat=matDef();x.eq.push(tid)}Object.keys(p.ins).forEach(k=>{if(!(p.ins[k].eq||[]).length)delete p.ins[k]})})}
   else planEditD(c,today(),p=>{p.ter=p.ter||{};p.ar=p.ar||{};const get=s=>{const[,k,i]=s.split(':');return !+k?'':i==='a'?p.ar[k]||'':(p.ter[k]||[])[+i]||''},
@@ -1742,16 +1744,17 @@ function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0]
 (function vDnd(){let D=null;
   document.addEventListener('pointerdown',e=>{const ab=e.target.closest('[data-vab]');if(ab){e.preventDefault();eAbsTog(ab.dataset.vab);return}const x=e.target.closest('[data-vx]');if(x){e.preventDefault();const ch=x.closest('[data-vdrag]');vDrop(x.dataset.vx[0]==='i'?'i:0':'m:0',ch.dataset.vdrag,x.dataset.vx);return}
     const ch=e.target.closest('[data-vdrag]');if(ch){D={id:ch.dataset.vdrag,src:ch.dataset.vsrc,x:e.clientX,y:e.clientY,el:ch,g:null};return}
-    const z=e.target.closest('[data-vdrop]');if(z&&VSEL&&!e.target.closest('button:not(.epsct-t),input'))D={drop:z.dataset.vdrop}},true);
+    const z=e.target.closest('[data-vdrop]');if(z&&(VSEL||(ESEL.size&&z.dataset.vdrop[0]==='e'))&&!e.target.closest('button:not(.epsct-t),input'))D={drop:z.dataset.vdrop}},true);
   document.addEventListener('pointermove',e=>{if(!D||!D.id)return;if(!D.g&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<8)return;
     if(!D.g){D.g=D.el.cloneNode(true);D.g.className='vchip vghost';document.body.appendChild(D.g);document.documentElement.classList.add('vdragging')}
     D.g.style.left=e.clientX+'px';D.g.style.top=e.clientY+'px';e.preventDefault();
     document.querySelectorAll('.vover').forEach(z=>z.classList.remove('vover'));const u=document.elementFromPoint(e.clientX,e.clientY),z=u&&u.closest('[data-vdrop]');
     if(z&&z.dataset.vdrop[0]===D.src[0])z.classList.add('vover')},{passive:false});
   document.addEventListener('pointerup',e=>{const d=D;D=null;if(!d)return;
-    if(d.drop){const s=VSEL;if(s&&s.src[0]===d.drop[0])vDrop(d.drop,s.tid,s.src);return}
+    if(d.drop){if(d.drop[0]==='e'&&ESEL.size){eMoveSel(d.drop);return}const s=VSEL;if(s&&s.src[0]===d.drop[0])vDrop(d.drop,s.tid,s.src);return}
     if(d.g){d.g.remove();document.documentElement.classList.remove('vdragging');document.querySelectorAll('.vover').forEach(z=>z.classList.remove('vover'));
       const u=document.elementFromPoint(e.clientX,e.clientY),z=u&&u.closest('[data-vdrop]');if(z&&z.dataset.vdrop[0]===d.src[0])vDrop(z.dataset.vdrop,d.id,d.src);return}
+    if(d.src[0]==='e'){if(ESEL.has(d.id))ESEL.delete(d.id);else ESEL.add(d.id);VSEL=null;renderEquipes();return}
     const zz=d.el.closest('[data-vdrop]'),zk=zz&&zz.dataset.vdrop;/* une équipe déjà choisie, puis un appui sur une équipe posée ailleurs = déposer là (échange) */
     if(VSEL&&VSEL.tid!==d.id&&zk&&zk!==VSEL.src&&zk[0]===VSEL.src[0]&&!/:0$/.test(zk)){vDrop(zk,VSEL.tid,VSEL.src);return}
     VSEL=VSEL&&VSEL.tid===d.id&&VSEL.src===d.src?null:{tid:d.id,src:d.src};renderEquipes()});
@@ -1796,25 +1799,31 @@ function coSn(c,t){const x=snOf(c,t);if(!x)return '';const k=snKey(x),ok=(t.vali
 let EQL=false;
 function eKey(e){return ((e.prenom||'')+' '+(e.nom||'')).trim()}
 function eAbs(c,e){try{return !!(window.EPSD&&EPSD.appel&&EPSD.appel.absent(c.nom,eKey(e)))}catch(x){return false}}
-function eChip(c,e,src){const a=eAbs(c,e),on=VSEL&&VSEL.tid===e.id&&VSEL.src===src;
-  return `<span class="vchip el${on?' sel':''}${a?' abs':''}" data-vdrag="${e.id}" data-vsrc="${src}">${esc(shortName(e))}<button data-vab="${e.id}" aria-label="${a?'Absent : remettre présent':'Marquer absent'}">${a?'absent':'abs.'}</button></span>`}
+/* ☑ composition par cases à cocher (04/12/2026, demande de l'enseignant) : un appui coche l'élève (ESEL), puis un appui sur une
+   équipe (ou un bouton de la barre « → ») y envoie tous les élèves cochés ; glisser reste possible pour un seul élève. */
+let ESEL=new Set();
+function eChip(c,e,src){const a=eAbs(c,e),on=ESEL.has(e.id);
+  return `<span class="vchip el${on?' chk':''}${a?' abs':''}" data-vdrag="${e.id}" data-vsrc="${src}"><i class="ck">${on?'☑':'☐'}</i>${esc(shortName(e))}<button data-vab="${e.id}" aria-label="${a?'Absent : remettre présent':'Marquer absent'}">${a?'absent':'abs.'}</button></span>`}
 function eqLiveHtml(c){const E=c.equipes||[],libres=c.eleves.filter(e=>!E.some(t=>(t.el||[]).includes(e.id))),A=window.EPSD&&EPSD.appel,fait=A&&A.fait(c.nom),nab=A?A.get(c.nom).length:0;
   return `<div class="card eql"><div class="row" style="justify-content:space-between"><h3 style="margin:0">👥 Appel et équipes <small class="muted">${fait?'appel fait · '+nab+' absent(s)':'appel pas encore fait'}</small></h3>
     <div class="row"><button class="btn alt sm" onclick="mvHist()">📜 Historique</button><button class="btn alt sm" onclick="eqAdd()">＋ Équipe</button>${A?`<button class="btn sm" style="background:var(--d4)" onclick="EPSD.appel.set(C().nom,EPSD.appel.get(C().nom));toast('Appel enregistré');renderEquipes()">✓ Appel fait</button>`:''}</div></div>
    <div class="snt" style="margin:6px 0 2px"><span>⚖ Équipes équilibrées avec les présents :</span><div class="vseg">${[2,3,4,5,6].map(n=>`<button onclick="eqAutoN(${n})">${n} équipes</button>`).join('')}</div></div>
    <div class="snt" style="margin:6px 0 2px"><span>Changer d'équipe :</span><div class="vseg"><button class="${eqMode(c)==='constituer'?'on':''}" onclick="EQM='constituer';renderEquipes()">👥 Constituer les équipes</button><button class="${eqMode(c)==='mercato'?'on':''}" onclick="EQM='mercato';renderEquipes()">🔁 Mercato (annoncé aux tablettes)</button></div></div>
-   <p class="muted" style="margin:4px 0 8px">Touche « abs. » pour un absent. Glisse un élève vers une autre équipe (ou touche-le, puis l'équipe).${eqMode(c)==='mercato'?' <b>Mercato : les tablettes des deux équipes l\'annoncent en grand.</b>':''} ${VSEL&&VSEL.src[0]==='e'?'<b class="vhint">Touche maintenant une équipe</b>':''}</p>
-   <div class="eqg">${E.map(t=>`<div class="vter" data-vdrop="e:${t.id}"><div class="vth"><b>${esc(t.nom)}</b> <small class="muted">${(t.el||[]).filter(id=>{const e=elOf(c,id);return e&&!eAbs(c,e)}).length} présent(s)</small></div><div class="vslot">${(t.el||[]).map(id=>elOf(c,id)).filter(Boolean).map(e=>eChip(c,e,'e:'+t.id)).join('')||'<span class="muted">Glisse des élèves ici</span>'}</div></div>`).join('')}
-    <div class="vter" data-vdrop="e:0" style="border-style:dashed"><div class="vth"><b>Sans équipe</b></div><div class="vslot">${libres.map(e=>eChip(c,e,'e:0')).join('')||'<span class="muted">Tout le monde a une équipe.</span>'}</div></div></div></div>`}
+   <p class="muted" style="margin:4px 0 8px">Coche des élèves, puis touche leur nouvelle équipe (ou glisse un élève). « abs. » = absent.${eqMode(c)==='mercato'?' <b>Mercato : les tablettes des équipes l\'annoncent en grand.</b>':''}</p>
+   ${ESEL.size?`<div class="esel"><b>☑ ${ESEL.size} élève${ESEL.size>1?'s':''} coché${ESEL.size>1?'s':''}</b><span>→</span><div class="vseg">${E.map(t=>`<button onclick="eMoveSel('e:${t.id}')">${esc(t.nom)}</button>`).join('')}<button onclick="eMoveSel('e:0')">Sans équipe</button></div><button class="btn alt sm" onclick="eAbsSel()">Absent${ESEL.size>1?'s':''}</button><button class="btn alt sm" onclick="ESEL.clear();renderEquipes()">✕ Décocher</button></div>`:''}
+   <div class="eqg">${E.map(t=>`<div class="vter${ESEL.size?' etg':''}" data-vdrop="e:${t.id}"><div class="vth"><b>${esc(t.nom)}</b> <small class="muted">${(t.el||[]).filter(id=>{const e=elOf(c,id);return e&&!eAbs(c,e)}).length} présent(s)</small></div><div class="vslot">${(t.el||[]).map(id=>elOf(c,id)).filter(Boolean).map(e=>eChip(c,e,'e:'+t.id)).join('')||'<span class="muted">Glisse des élèves ici</span>'}</div></div>`).join('')}
+    <div class="vter${ESEL.size?' etg':''}" data-vdrop="e:0" style="border-style:dashed"><div class="vth"><b>Sans équipe</b></div><div class="vslot">${libres.map(e=>eChip(c,e,'e:0')).join('')||'<span class="muted">Tout le monde a une équipe.</span>'}</div></div></div></div>`}
 /* 🔁 Mercato (04/12/2026, demande de l'enseignant) : pendant la leçon, un élève glissé d'une équipe à une autre est annoncé sur les
    tablettes des deux équipes (plein écran « MERCATO », son) : p.mt = [{id, eid, de, a, at}] du plan du jour. Mode « Constituer » = sans annonce. */
 let EQM='';function eqMode(c){return EQM||((c.equipes||[]).some(t=>{const j=(t.jours||{})[today()];return j&&j.ok})?'mercato':'constituer')}
-function eMove(eid,dst){const c=C(),tid=dst.split(':')[1],de=((c.equipes||[]).find(t=>(t.el||[]).includes(eid))||{}).id||'';
+function eMoveSel(dst){const L=[...ESEL];if(!L.length)return;const c=C(),t=(c.equipes||[]).find(x=>x.id===dst.split(':')[1]);vSnap(L.length+' élève'+(L.length>1?'s':'')+' → '+(t?t.nom:'sans équipe'));L.forEach(id=>eMove(id,dst,1));ESEL.clear();save();renderEquipes();vUndoBar()}
+function eAbsSel(){const c=C(),A=window.EPSD&&EPSD.appel;if(!A)return;vSnap('Absences notées');const L=A.get(c.nom);ESEL.forEach(id=>{const e=elOf(c,id);if(e&&!eAbs(c,e))L.push(eKey(e));(c.equipes||[]).forEach(t=>{if((t.el||[]).includes(id)){const j=(t.jours||{})[today()];if(j&&j.pres)j.pres[id]=0}})});A.set(c.nom,L);ESEL.clear();save();renderEquipes();vUndoBar()}
+function eMove(eid,dst,quiet){const c=C(),tid=dst.split(':')[1],de=((c.equipes||[]).find(t=>(t.el||[]).includes(eid))||{}).id||'';
   (c.equipes||[]).forEach(t=>{t.el=(t.el||[]).filter(x=>x!==eid);const j=(t.jours||{})[today()];if(j&&j.pres)delete j.pres[eid]});
   const a=tid&&tid!=='0'?c.equipes.find(x=>x.id===tid):null;if(a){a.el.push(eid);const j=(a.jours||{})[today()];if(j&&j.pres)j.pres[eid]=1}
   if((a?a.id:'')!==de)mvLog(c,eid,de,a?a.id:'',eqMode(c));
-  if(a&&de&&de!==a.id&&eqMode(c)==='mercato'){planEditD(c,today(),p=>{p.mt=(p.mt||[]).concat({id:uid(),eid,de,a:a.id,at:Date.now()}).slice(-30)});toast('🔁 Mercato annoncé aux deux équipes')}
-  save();VSEL=null;renderEquipes()}
+  if(a&&de&&de!==a.id&&eqMode(c)==='mercato'){planEditD(c,today(),p=>{p.mt=(p.mt||[]).concat({id:uid(),eid,de,a:a.id,at:Date.now()}).slice(-30)});if(!quiet)toast('🔁 Mercato annoncé aux deux équipes')}
+  if(quiet)return;ESEL.delete(eid);save();VSEL=null;renderEquipes()}
 /* côté tablette du coach : annonce plein écran, une fois par mouvement (eps.vmt.seen), dans les 30 min */
 /* 📜 historique (04/12/2026, demande de l'enseignant : retrouver les changements) : chaque déplacement d'élève est rangé dans le plan du
    jour (p.mv = [{eid, de, a, at, m:'mercato'|'constituer'|'auto'}]) ; « 📜 Historique » de 👥 Appel et équipes : jour par jour, ↩ annuler. */

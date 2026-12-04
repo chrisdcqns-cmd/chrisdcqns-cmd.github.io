@@ -61,6 +61,14 @@ async def main():
     ab=await p.evaluate("(function(){var c=C(),e=elOf(c,'%s');return eAbs(c,e)})()"%e0); R.append(("appel : absent d'un appui (appel commun)", ab, ab))
     await drag(p,".eql [data-vdrag='%s']"%e0,".eql [data-vdrop='e:q2']")
     mv=await p.evaluate("C().equipes[2].el.indexOf('%s')>=0&&C().equipes[0].el.indexOf('%s')<0"%(e0,e0)); R.append(("élève glissé dans une autre équipe", mv, mv))
+    # ☑ cocher deux élèves puis toucher une équipe
+    await p.evaluate("EQM='constituer';renderEquipes()"); a1,a2=await p.evaluate("[C().equipes[3].el[0],C().equipes[3].el[1]]")
+    await p.click(".eql [data-vdrag='%s']"%a1); await p.click(".eql [data-vdrag='%s']"%a2); bar=await p.evaluate("(document.querySelector('.esel')||{}).innerText||''")
+    await p.click(".eql [data-vdrop='e:q4'] .vth"); await p.wait_for_timeout(300)
+    ok=await p.evaluate("(function(){var t=C().equipes[4].el;return t.indexOf('%s')>=0&&t.indexOf('%s')>=0&&ESEL.size===0})()"%(a1,a2))
+    R.append(("cocher 2 élèves puis toucher une équipe", ok and "2 élèves cochés" in bar, (ok,bar[:80])))
+    await p.click(".eql [data-vdrag='%s']"%a1); await p.click(".esel .vseg button:has-text('Les Tigres')"); await p.wait_for_timeout(300)
+    ok=await p.evaluate("C().equipes[3].el.indexOf('%s')>=0"%a1); R.append(("cocher puis bouton de la barre", ok, ok))
     # 🔁 mercato : mode mercato, élève de Les Lynx vers Les Requins -> annonce sur les deux tablettes
     await p.evaluate("EQM='mercato';renderEquipes()"); e1=await p.evaluate("C().equipes[1].el[0]")
     await drag(p,".eql [data-vdrag='%s']"%e1,".eql [data-vdrop='e:q2']")
