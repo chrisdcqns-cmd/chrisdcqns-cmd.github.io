@@ -35,6 +35,8 @@
       "html.epst-on.epst-acts-on .epst-acts{display:block}html.epst-pan .epst-acts{margin-bottom:-4px}",
       /* ↔ jamais de défilement de côté (04/12/2026, demande de l'enseignant) : onglets et barre d'outils passent à la ligne au lieu de déborder */
       ".epst-tb{flex-wrap:wrap!important;overflow:visible!important}.epst-tb>button{flex:1 1 auto!important}@media(max-width:1000px){.epst-nav{flex-wrap:wrap;overflow:visible!important;padding:0 8px}.epst-nav button{padding:9px 9px 11px;font-size:14px}.epst-nav button span{margin-right:4px}}",
+      /* 📱 téléphone (04/12/2026, proposition acceptée) : onglets en icônes, seul l'onglet ouvert garde son nom → une seule ligne d'onglets, sans défilement de côté */
+      "@media(max-width:600px){.epst-nav button[data-t]:not(.on){font-size:0!important;padding:9px 7px 11px!important;min-width:36px}.epst-nav button[data-t]:not(.on) span{font-size:18px!important;margin:0!important}.epst-nav button[data-t].on{font-size:14px}}",
       ".epst-tb{display:flex;align-items:stretch;background:#fff;border:1px solid #E6E1D6;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow-x:auto;scrollbar-width:none}.epst-tb::-webkit-scrollbar{display:none}",
       ".epst-tb>button{flex:1 1 0;min-width:92px;max-width:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-right:1px solid #EFEBE3;background:transparent;color:#14171C;font:700 12.5px/1.2 system-ui,sans-serif;padding:9px 8px 8px;cursor:pointer;text-align:center;position:relative}",
       ".epst-tb>button:last-child{border-right:0}.epst-tb>button i{font-style:normal;font-size:20px;line-height:1}",
@@ -72,7 +74,7 @@
       ".epst-tb>button.cur{background:#F7F5F0}.epst-tb>button.cur::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--epst,#666)}",
       ".epst-mn{z-index:2147483600!important}",
       ".epst-vue{position:fixed;left:0;right:0;bottom:0;z-index:2147481500;background:#F5F3EE;display:none;flex-direction:column}",
-      "html.epst-vue-on .epst-vue{display:flex}",
+      "html.epst-vue-on .epst-vue{display:flex}", "html.epst-vue-on,html.epst-vue-on body{overflow:hidden!important}",
       "/* 👁 vue élève : plus de bandeau de texte (demande de l'enseignant, 29/11/2026), un simple filet qui sépare l'espace enseignant de la simulation ; on la quitte en touchant n'importe quel onglet */ .epst-vue:not(#epst-vue1) .h{height:6px;padding:0;overflow:hidden;font-size:0;background:repeating-linear-gradient(135deg,#F0A030 0 10px,#14171C 10px 20px);border:0}",
       ".epst-vue:not(#epst-vue1) .h button{display:none}", "#epst-vue1 .h{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#FFF6E0;border-bottom:1px solid #F0D58A;font:600 14px system-ui,sans-serif;color:#6b4e00}", "#epst-vue1 .h button{margin-left:auto;height:44px;flex:none;border-radius:4px;border:1.5px solid #D8C27A;background:#fff;font:700 14px system-ui,sans-serif;padding:0 12px;cursor:pointer}",
       ".epst-vue iframe{flex:1;border:0;width:100%;background:#F5F3EE}",
@@ -316,7 +318,7 @@
             (d.aide || d.fixed ? '<div class="mut" style="font-size:13px">' + esc(d.aide || "") + (d.fixed ? " (" + d.fixed + " lignes, dans cet ordre : renommer seulement)" : "") + "</div>" : "") +
             (d.type === "list" ? '<textarea data-p="' + esc(d.id) + '" rows="' + Math.min(10, Math.max(3, (v || []).length + 1)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;border:2px solid #E6E1D6;border-radius:10px;padding:8px;font:15px/1.4 system-ui">' + esc(txt(v)) + "</textarea>"
               : '<input data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + ' value="' + esc(txt(v)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:2px solid #E6E1D6;border-radius:10px;padding:0 10px;font:15px system-ui">') + "</div>"; }).join("") + "</details>"; }).join("") +
-        '<div style="display:flex;gap:8px;margin:12px 0"><button type="button" data-save style="height:46px;border-radius:12px;border:0;background:' + C.color + ';color:#fff;font:800 15px system-ui;padding:0 18px">💾 Enregistrer et appliquer</button></div><p class="mut" data-msg></p>';
+        '<div style="display:flex;gap:8px;margin:12px 0"><button type="button" data-save style="height:46px;border-radius:12px;border:0;background:' + C.color + ';color:#fff;font:800 15px system-ui;padding:0 18px">💾 Enregistrer et appliquer</button><button type="button" data-undo style="height:46px;border-radius:4px;border:1.5px solid #C9C4B8;background:#fff;font:700 15px system-ui;padding:0 16px">↩ Annuler mes changements</button></div><p class="mut" data-msg></p>';
       var el = panel(h), msg = el.querySelector("[data-msg]");
       try { if (window.EPSLE) EPSLE.all(el, D); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */
       /* 🔎 recherche d'un réglage (28/11/2026) : intitulé, section, aide et valeurs ; sans accents ni majuscules */
@@ -328,6 +330,7 @@
       function store(id, val) { var V; try { V = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {} V = V && V.items ? V : { items: {}, pend: {}, since: 0 }; V.pend = V.pend || {};
         var k = EPSP.app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); }
       el.querySelectorAll("[data-def]").forEach(function (b) { b.onclick = function () { var d = D.filter(function (x) { return x.id === b.dataset.def; })[0], f = el.querySelector('[data-p="' + d.id + '"]'); f.value = txt(d.def); if (f._leSet) f._leSet(); }; });
+      el.querySelector("[data-undo]").onclick = function () { params(pq.value); }; /* ↩ tout reprendre comme enregistré (04/12/2026) */
       el.querySelector("[data-save]").onclick = function () { var n = 0;
         D.forEach(function (d) { var f = el.querySelector('[data-p="' + d.id + '"]'); if (!f) return; var v = d.type === "list" ? f.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean) : d.type === "number" ? Number(String(f.value).trim().replace(",", ".")) : f.value;
           if (n < 0) return;
@@ -348,11 +351,16 @@
       if (s.previousElementSibling !== vb) vb.parentNode.insertBefore(s, vb.nextSibling);
       Array.prototype.forEach.call(s.children, function (b) { b.classList.toggle("on", (b.dataset.vm === "1") === vueLibre()); }); }
     function openVue() {
-      var f = vue.querySelector("iframe"), top = nav.getBoundingClientRect().bottom;
-      vue.style.top = Math.max(0, top) + "px"; try { vueSeg(); } catch (e) {}
+      var f = vue.querySelector("iframe"); try { vueSeg(); } catch (e) {} vueTop();
+      /* 04/12/2026 (tablette en portrait : ⌂ et 🔓, passés dans la barre des onglets au défilement, étaient recouverts par la simulation) :
+         la page ne défile plus sous la vue élève, et le haut de la vue suit le bas réel de la barre (bloc 🔄 ⌂ 🔓 compris) */
+      try { window.scrollTo(0, 0); } catch (e) {} setTimeout(vueTop, 120); setTimeout(vueTop, 600);
       if (!f.getAttribute("src")) f.src = vueSrc(); /* C.vueUrl : vue élève d'une autre page (Course d'orientation → CO Course en simulation, 01/12/2026) */
       document.documentElement.classList.add("epst-vue-on");
     }
+    function vueTop() { var b = nav.getBoundingClientRect().bottom, ne = document.getElementById("eps-navend"); if (ne && nav.contains(ne)) b = Math.max(b, ne.getBoundingClientRect().bottom); vue.style.top = Math.max(0, Math.round(b)) + "px"; }
+    addEventListener("resize", function () { if (document.documentElement.classList.contains("epst-vue-on")) vueTop(); });
+    addEventListener("scroll", function () { if (document.documentElement.classList.contains("epst-vue-on")) vueTop(); }, { passive: true });
     function closeVue() { document.documentElement.classList.remove("epst-vue-on"); }
     vue.querySelector(".h button").onclick = function () { closeVue(); go(M.prev || C.home || "seq"); };
     function suiviOn() { var o = window.epsCtlOwn; try { if (o && typeof o.on === "function") return !!o.on(); } catch (e) {} var cx = document.getElementById("lc-ctl"); return !!(cx && cx.style.display !== "none"); }

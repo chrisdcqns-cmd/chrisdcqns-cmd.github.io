@@ -321,7 +321,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
       if (!(x && vis(x.parentElement) && x.parentElement.getBoundingClientRect().height > 0 && x.getBoundingClientRect().width > 0)) {
         var S = Array.prototype.filter.call(d.querySelectorAll("[data-eps-bar],[data-eps-upd-slot],#eps-upd"), vis)[0];
         /* 04/12/2026 (« boutons superposés ») : jamais à l'intérieur du bloc 🔄 ⌂ 🔓 (#eps-navend) ni d'un emplacement réservé : à côté */
-        var NV = S && S.closest && S.closest("#eps-navend,[data-eps-upd-slot]"); if (NV && NV !== S) S = NV;
+        var NV = S && S.closest && S.closest("#eps-navend,[data-eps-upd-slot]"); if (NV && NV !== S) S = NV; if (S && S.previousElementSibling && S.previousElementSibling.id === "eps-home") S = S.previousElementSibling; /* ⌂ et 🔄 restent côte à côte (bandeaux clairs) */
         /* 04/12/2026 (EDT, Appel AS : « en remontant, l'onglet apparaît en noir, en descendant il disparaît ») : la barre de l'appli est
            seulement sortie de l'écran en faisant défiler, sans autre emplacement visible : les boutons restent où ils sont, la barre noire
            de la console ne revient pas */
@@ -658,7 +658,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
       h += secs.map(function (x) { return "<h3>" + esc(x) + '</h3><div class="pgrid">' + D.filter(function (d) { return (d.sec || "Général") === x; }).map(function (d) { var v = pval(app, d), mod = JSON.stringify(v) !== JSON.stringify(d.def);
         return '<div class="pp" data-pc="' + esc(d.id) + '"><div class="row" style="margin:0"><b style="flex:1">' + esc(d.label) + (mod ? ' <span style="color:#9A7400;font-size:12px">· modifié</span>' : "") + '</b><button class="b" data-def="' + esc(d.id) + '" style="min-height:32px">↺ Défaut</button></div>' + (d.aide || d.fixed ? '<div class="mut">' + esc(d.aide || "") + (d.fixed ? " (" + d.fixed + " lignes, dans cet ordre : renommer seulement)" : "") + "</div>" : "") +
           (d.type === "list" ? '<textarea data-p="' + esc(d.id) + '" rows="' + Math.min(10, Math.max(3, (v || []).length + 1)) + '">' + esc(txt(v)) + "</textarea>" : '<input class="in" data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + ' value="' + esc(txt(v)) + '">') + "</div>"; }).join("") + "</div>"; }).join("") +
-        '<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0"><button class="b p" data-save>💾 Enregistrer</button><span class="msg" data-msg></span></div>'; }
+        '<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0"><button class="b p" data-save>💾 Enregistrer</button><button class="b" data-undo>↩ Annuler mes changements</button><span class="msg" data-msg></span></div>'; }
     else h += '<p class="mut">Aucun paramètre connu sur cet appareil : touche « 🔎 Recenser » (les applis s\'ouvrent en arrière-plan quelques secondes).</p>';
     pg.innerHTML = h;
     var sa = $("[data-app]", pg); if (sa) sa.onchange = function () { cur.pApp = sa.value; pParams(pg); };
@@ -676,6 +676,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     if (!app) return; var D2 = A[app].defs;
     try { if (window.EPSLE) EPSLE.all(pg, D2); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */
     $$("[data-def]", pg).forEach(function (b) { b.onclick = function () { var d = D2.filter(function (x) { return x.id === b.dataset.def; })[0]; var f = $('[data-p="' + CSS.escape(d.id) + '"]', pg); f.value = txt(d.def); if (f._leSet) f._leSet(); }; });
+    $("[data-undo]", pg).onclick = function () { pParams(pg); }; /* ↩ tout reprendre comme enregistré (04/12/2026) */
     $("[data-save]", pg).onclick = function () { var n = 0, err = "";
       D2.forEach(function (d) { var f = $('[data-p="' + CSS.escape(d.id) + '"]', pg); if (!f || err) return; var v = d.type === "list" ? f.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean) : d.type === "number" ? Number(String(f.value).trim().replace(",", ".")) : f.value;
         if (d.type === "number" && (String(f.value).trim() === "" || !isFinite(v))) { err = "⚠ « " + d.label + " » doit être un nombre."; return; }

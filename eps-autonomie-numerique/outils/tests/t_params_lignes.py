@@ -31,6 +31,9 @@ async def main():
     # Entrée = nouvelle ligne
     await p.click(box+" .eps-le-r input >> nth=0"); await p.keyboard.press("End"); await p.keyboard.press("Enter")
     ok("console : Entrée ajoute une ligne", await p.locator(box+" .eps-le-r").count()==n0+1)
+    # ↩ Annuler mes changements
+    await p.click(box+" [data-le-a]"); await p.click("[data-undo]"); await p.wait_for_timeout(300)
+    ok("console : ↩ Annuler reprend la liste enregistrée", await p.locator(box+" .eps-le-r").count()==n0)
     # liste fixe (escalade)
     await p.goto("http://localhost:8879/eps-autonomie-numerique/escalade/"); await p.wait_for_timeout(3500)
     await p.goto("http://localhost:8879/eps-autonomie-numerique/console/#params"); await p.wait_for_timeout(2500)
