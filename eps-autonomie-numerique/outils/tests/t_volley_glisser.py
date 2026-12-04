@@ -30,7 +30,7 @@ async def main():
     p=await c.new_page(); p.on("pageerror",lambda e:errs.append(str(e)[:200])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept())); await p.add_init_script(TEACH)
     await p.goto(B2); await p.wait_for_timeout(5000)
     await p.evaluate("(function(){try{epsSelectClass('%s')}catch(e){}})()"%CL); await p.wait_for_timeout(600)
-    await p.evaluate(MK); await p.evaluate("DBV=true;PLO=true;EQT=null;showTab('equipes');renderEquipes()"); await p.wait_for_timeout(800)
+    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;PLO=true;EQT=null;renderEquipes()"); await p.wait_for_timeout(800)
     # installation : glisser Aigles et Lynx sur le terrain 1, toucher Requins puis terrain 2
     await drag(p,".plan [data-vdrag='q0']",".plan [data-vdrop='i:1']"); await drag(p,".plan [data-vdrag='q1']",".plan [data-vdrop='i:1']")
     await p.click(".plan [data-vdrag='q2']"); await p.click(".plan [data-vdrop='i:2'] .vth")
