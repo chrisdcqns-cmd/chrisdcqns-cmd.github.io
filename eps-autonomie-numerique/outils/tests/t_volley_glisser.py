@@ -53,6 +53,24 @@ async def main():
     R.append(("coach : match + arbitrage affichés", "Match au terrain 1" in html and "Arbitrage : <b>Les Faucons" in html and "arbitre le match du terrain 1" in html and "Auto-arbitrage" in html, html[:300]))
     await p.click(".vmb button:has-text('Fin des matchs')"); await p.wait_for_timeout(300)
     m=await p.evaluate("affOf(C(),C().equipes[0]).mode"); R.append(("fin des matchs : retour au terrain d'installation", m=="site", m))
+    # 👥 appel et équipes : absent d'un appui, élève glissé vers une autre équipe
+    await p.evaluate("EQL=true;renderEquipes()"); await p.wait_for_timeout(300)
+    e0=await p.evaluate("C().equipes[0].el[0]")
+    await p.click(".eql [data-vab='%s']"%e0); await p.wait_for_timeout(300)
+    ab=await p.evaluate("(function(){var c=C(),e=elOf(c,'%s');return eAbs(c,e)})()"%e0); R.append(("appel : absent d'un appui (appel commun)", ab, ab))
+    await drag(p,".eql [data-vdrag='%s']"%e0,".eql [data-vdrop='e:q2']")
+    mv=await p.evaluate("C().equipes[2].el.indexOf('%s')>=0&&C().equipes[0].el.indexOf('%s')<0"%(e0,e0)); R.append(("élève glissé dans une autre équipe", mv, mv))
+    # ▶ situation en direct : à toutes, puis une autre à une équipe
+    await p.click(".snb .snl button >> nth=0"); await p.click(".snb .snt button:has-text('Toutes les équipes')"); await p.wait_for_timeout(300)
+    await p.click(".snb .snl button >> nth=1"); await p.click(".snb .snt button:has-text('Les Lynx')"); await p.wait_for_timeout(300)
+    sn=await p.evaluate("(function(){var c=C();return [snOf(c,c.equipes[0]),snOf(c,c.equipes[1])].map(function(x){return x&&x.t+'|'+(x.moi||0)}).join(' / ')})()")
+    one=await p.evaluate("(function(){var c=C();return coSn(c,c.equipes[1])})()")
+    R.append(("situation envoyée à toutes, autre à une équipe", sn.count("|")==2 and sn.split(" / ")[0].endswith("|0") and sn.split(" / ")[1].endswith("|1") and sn.split(" / ")[0]!=sn.split(" / ")[1] and "pour votre équipe" in one, sn))
+    import os
+    if os.environ.get("SHOT"):
+        await p.locator(".eql").screenshot(path=os.environ["SHOT"]+"_eql.png"); await p.locator(".snb").screenshot(path=os.environ["SHOT"]+"_snb.png")
+        await p.evaluate("(function(){var d=document.createElement('div');d.id='shotco';d.style.cssText='width:900px;background:#fff;padding:10px';d.innerHTML=coSn(C(),C().equipes[1]);document.body.prepend(d)})()")
+        await p.locator("#shotco").screenshot(path=os.environ["SHOT"]+"_co.png")
     await b.close()
   srv.terminate()
   for n,ok,d in R: print(("OK  " if ok else "ÉCHEC ")+n+("" if ok else " · "+str(d)[:300]))
