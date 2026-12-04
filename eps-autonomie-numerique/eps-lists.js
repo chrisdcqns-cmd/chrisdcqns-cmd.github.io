@@ -616,3 +616,39 @@ window.epsApChip = function (o) {
       sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch (e) {}
   });
 })();
+
+/* ＋ / ✕ Listes des paramètres en lignes (04/12/2026, demande de l'enseignant : « je dois remplir les critères ligne par ligne dans un gros
+   bloc texte ; j'aimerais un ＋ pour ajouter et une simple croix pour supprimer »). EPSLE.mount(textarea, {fixed}) : la zone de texte reste
+   la valeur (une ligne par élément, lue par l'enregistrement comme avant) mais elle est cachée ; à sa place, une ligne par élément avec ✕,
+   ↑ ↓ pour ranger, « ＋ Ajouter » en bas. Entrée = nouvelle ligne en dessous ; coller plusieurs lignes = autant d'éléments.
+   Liste à nombre fixe (fixed) : renommer seulement (ni ✕, ni ＋, ni ↑ ↓). Rien n'est enregistré avant « 💾 Enregistrer ».
+   ta._leSet() redessine les lignes après un changement de ta.value (bouton ↺ Défaut). Utilisé par 🎛 Paramètres (eps-shell.js, console). */
+(function () {
+  function css() { if (document.getElementById("eps-le-css")) return; var s = document.createElement("style"); s.id = "eps-le-css";
+    s.textContent = ".eps-le{margin-top:6px;display:flex;flex-direction:column;gap:4px}.eps-le-r{display:flex;align-items:stretch}.eps-le .eps-le-r input{flex:1;min-width:0;width:auto;margin:0;height:40px;box-sizing:border-box;border:1.5px solid #E6E1D6;border-radius:4px 0 0 4px;padding:0 10px;font:15px system-ui,sans-serif;background:#fff;color:#14171C}.eps-le-r input:focus{outline:2px solid var(--app,#4F46E5);outline-offset:-2px}.eps-le-r button{flex:none;width:40px;height:40px;box-sizing:border-box;border:1.5px solid #E6E1D6;border-left:0;background:#fff;color:#14171C;font:700 15px system-ui,sans-serif;cursor:pointer;border-radius:0;padding:0;display:inline-flex;align-items:center;justify-content:center}.eps-le-r button:last-child{border-radius:0 4px 4px 0}.eps-le-r button[data-le-x]{color:#C62828;font-size:17px}.eps-le-r button:disabled{opacity:.3;cursor:default}.eps-le-r.fx input{border-radius:4px}.eps-le-n{flex:none;width:30px;display:inline-flex;align-items:center;justify-content:center;font:700 13px system-ui;color:#8A8F99}.eps-le-add{align-self:flex-start;height:38px;border:1.5px dashed #C9C4B8;background:#fff;border-radius:4px;padding:0 14px;font:700 14px system-ui,sans-serif;color:#14171C;cursor:pointer}.eps-le-e{font:13px system-ui;color:#8A8F99;padding:4px 0}";
+    (document.head || document.documentElement).appendChild(s); }
+  function mount(ta, opt) { if (!ta || ta._leSet) return; opt = opt || {}; css(); var fixed = +opt.fixed || 0;
+    var box = document.createElement("div"); box.className = "eps-le"; ta.style.display = "none"; ta.parentNode.insertBefore(box, ta.nextSibling);
+    var vals = function () { return String(ta.value || "").split("\n").map(function (x) { return x.trim(); }).filter(function (x, i, a) { return x || fixed; }); };
+    var L = [];
+    var write = function () { ta.value = L.join("\n"); try { ta.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} };
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); };
+    function draw(focus) {
+      box.innerHTML = L.map(function (v, i) { return '<div class="eps-le-r' + (fixed ? " fx" : "") + '" data-i="' + i + '">' + (fixed ? '<span class="eps-le-n">' + (i + 1) + "</span>" : "") + '<input type="text" value="' + esc(v) + '" aria-label="Élément ' + (i + 1) + '" enterkeyhint="next">' +
+        (fixed ? "" : '<button type="button" data-le-u title="Monter" aria-label="Monter"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-le-d title="Descendre" aria-label="Descendre"' + (i < L.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-le-x title="Supprimer" aria-label="Supprimer">✕</button>') + "</div>"; }).join("") +
+        (L.length || fixed ? "" : '<div class="eps-le-e">Liste vide.</div>') + (fixed ? "" : '<button type="button" class="eps-le-add" data-le-a>＋ Ajouter</button>');
+      if (focus != null) { var f = box.querySelectorAll(".eps-le-r input")[focus]; if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } } }
+    box.addEventListener("input", function (e) { var r = e.target.closest(".eps-le-r"); if (!r) return; L[+r.dataset.i] = e.target.value; write(); });
+    box.addEventListener("paste", function (e) { var r = e.target.closest(".eps-le-r"); if (!r || fixed) return; var t = (e.clipboardData || window.clipboardData).getData("text") || ""; if (t.indexOf("\n") < 0) return;
+      e.preventDefault(); var i = +r.dataset.i, P = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); if (!P.length) return; var cur = L[i]; L.splice.apply(L, [i, 1].concat(cur.trim() ? [cur].concat(P) : P)); write(); draw(i + P.length - (cur.trim() ? 0 : 1)); });
+    box.addEventListener("keydown", function (e) { var r = e.target.closest(".eps-le-r"); if (!r || e.key !== "Enter") return; e.preventDefault(); var i = +r.dataset.i;
+      if (fixed) { var n = box.querySelectorAll(".eps-le-r input")[i + 1]; if (n) n.focus(); return; } L.splice(i + 1, 0, ""); write(); draw(i + 1); });
+    box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var r = b.closest(".eps-le-r"), i = r ? +r.dataset.i : -1;
+      if (b.hasAttribute("data-le-a")) { L.push(""); write(); draw(L.length - 1); return; }
+      if (b.hasAttribute("data-le-x")) { L.splice(i, 1); write(); draw(); return; }
+      if (b.hasAttribute("data-le-u") && i > 0) { L.splice(i - 1, 0, L.splice(i, 1)[0]); write(); draw(i - 1); return; }
+      if (b.hasAttribute("data-le-d") && i < L.length - 1) { L.splice(i + 1, 0, L.splice(i, 1)[0]); write(); draw(i + 1); } });
+    ta._leSet = function () { L = vals(); if (fixed) { while (L.length < fixed) L.push(""); } draw(); };
+    ta._leSet(); }
+  window.EPSLE = { mount: mount, all: function (root, defs, attr) { attr = attr || "data-p"; (defs || []).forEach(function (d) { if (d.type !== "list") return; var f = root.querySelector("textarea[" + attr + '="' + (window.CSS && CSS.escape ? CSS.escape(d.id) : d.id) + '"]'); if (f) mount(f, { fixed: d.fixed }); }); } };
+})();

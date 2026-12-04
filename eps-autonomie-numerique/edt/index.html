@@ -24,6 +24,8 @@ button{font:inherit;color:inherit}
 .btn{height:46px;padding:0 16px;border-radius:14px;border:2px solid var(--ink);background:#fff;font-weight:800;font-size:16px;cursor:pointer}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.sm{height:38px;padding:0 12px;font-size:14px;border-radius:12px}
+/* 04/12/2026 : boutons du bandeau de même forme que ⌂ et 🔄 (40 px, angles de 4 px, contour fin) */
+.top .btn.sm{height:40px;border:1.5px solid #C9C4B8;border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .chip{min-height:42px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:#FBFAF7;font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .chip.on{border-color:var(--ink);background:var(--ink);color:#fff}
@@ -209,14 +211,14 @@ function render(){
   var h=head(true);
   h+='<div class="chips noprint">'+D.T.map(function(t){return'<button class="chip'+(U.moi===t[0]?" on":"")+'" data-moi="'+esc(t[0])+'"><i class="dot" style="background:'+t[1]+'"></i>'+esc(t[0])+"</button>";}).join("")+"</div>";
   if(!U.moi){app.innerHTML=h+'<div class="empty"><h2>Qui es-tu ?</h2><p>Choisis ton prénom ci-dessus : il sera retenu sur cette tablette.</p></div>';bind();return;}
-  h+='<div class="tabs noprint">'+[["sem","Ma semaine"],["grille","Grille"],["inst","Installations"],["seq","Mes séquences"],["cfg","✏️ Configurer"]].concat(U.tab==="prop"?[["prop","🧪 Propositions"]]:[]).map(function(t){return'<button data-tab="'+t[0]+'" class="'+(U.tab===t[0]?"on":"")+'">'+t[1]+"</button>";}).join("")+"</div>";
+  h+='<div class="tabs noprint">'+[["sem","Ma semaine"],["grille","Grille"],["inst","Installations"],["seq","Mes séquences"],["cfg","✏️ Configurer"],["prop","🧪 Propositions"]]/* 04/12/2026 : onglet toujours visible (l'enseignant ne retrouvait plus les propositions à partir des contraintes) */.map(function(t){return'<button data-tab="'+t[0]+'" class="'+(U.tab===t[0]?"on":"")+'">'+t[1]+"</button>";}).join("")+"</div>";
   if(U.tab!=="seq"&&U.tab!=="cfg"&&U.tab!=="prop")h+=weekNav();
   h+=U.tab==="sem"?vSem():U.tab==="grille"?vGrille():U.tab==="inst"?vInst():U.tab==="cfg"?vCfg():U.tab==="prop"?vProp():vSeq();
   h+='<p style="color:var(--muted);font-size:13px;margin-top:18px" class="noprint">Planning de l\'équipe importé depuis Planif EPS le '+new Date(D.gen).toLocaleDateString("fr-FR")+' · année '+esc(D.annee)+'.</p>';
   app.innerHTML=h;bind();
 }
 function head(withImp){
-  return'<div class="top"><h1 class="grow">Emploi du temps <span>·</span> EPS</h1><span data-eps-upd-slot="light" class="noprint"></span>'+(withImp?'<button class="btn sm noprint" id="imp2">📥 Mettre à jour</button><button class="btn sm noprint" onclick="window.print()">🖨</button>':"")+'</div><div class="lanes"></div>';
+  return'<div class="top"><h1 class="grow">Emploi du temps <span>·</span> EPS</h1><span data-eps-upd-slot="light" class="noprint"></span>'+(withImp?'<button class="btn sm noprint" id="imp2" title="Importer le planning depuis Planif EPS">📥 Importer Planif</button><button class="btn sm noprint" onclick="window.print()" aria-label="Imprimer">🖨</button>':"")+'</div><div class="lanes"></div>';
 }
 function weekNav(){var w=U.w,cw=curW();return'<div class="wk noprint"><button class="nav" data-wk="-1">‹</button><div class="l">Semaine du '+wd(w,0).getDate()+" "+MOIS[wd(w,0).getMonth()]+"<small>Semaine "+par(w)+(vac(w)?" · vacances":"")+(w===cw?" · cette semaine":"")+'</small></div>'+(w!==cw?'<button class="btn sm" data-wk="0">Aujourd\'hui</button>':"")+'<button class="nav" data-wk="1">›</button></div>';}
 function todayIdx(){var n=new Date();return U.w===curW()?(n.getDay()+6)%7:-1;}

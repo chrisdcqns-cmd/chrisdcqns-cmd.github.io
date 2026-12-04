@@ -42,7 +42,9 @@ nav button.it:hover{background:#1F232A}
 nav button.it[aria-current=true]{background:#262B33;color:#fff;box-shadow:inset 4px 0 0 var(--c,var(--app))}
 nav .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,#555)}
 nav .foot{margin-top:auto;padding:12px 16px;font-size:12.5px;color:#8A8F99}
-main{overflow:auto;display:flex;flex-direction:column;min-width:0}
+main{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;min-width:0}
+/* 04/12/2026 (« en glissant vers la droite pour voir toutes les activités, fond blanc au lieu du noir ») : seul le tableau glisse, la barre noire reste */
+.tw{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.tw>table{margin:0}.tw .t th{top:0}
 .top{display:flex;align-items:center;gap:10px;background:#14171C;color:#fff;padding:8px 14px;min-height:56px;position:sticky;top:0;z-index:5}
 .top h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .tb{height:40px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font:700 14px system-ui;padding:0 12px;cursor:pointer;white-space:nowrap}
@@ -90,7 +92,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;background:#fff;bor
 .act.done{opacity:.6}.act b{display:block}
 #ai .ft{border-top:1.5px solid var(--ln);padding:10px 14px}
 #ai textarea{width:100%;min-height:80px;resize:vertical}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:10px}
 .pp{background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px}
 .pp textarea,.pp input{width:100%;margin-top:6px}
 .req{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1.5px solid var(--ln);border-radius:12px;padding:10px 12px;margin:6px 0}
@@ -129,8 +131,8 @@ nav button.it{min-height:44px}
 .pg.full iframe{min-height:calc(100dvh - 56px)}
 }
 body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.dense .cards{gap:8px}body.dense nav button.it{min-height:34px;padding:6px 16px}body.dense .b,body.dense .in,body.dense .sel{min-height:34px;height:auto}body.dense .row{margin:5px 0}body.dense h3{margin:12px 0 6px}
-.cu{background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:6px 12px;margin:0 0 10px}.cu .r{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #F0ECE3}.cu .r:first-child{border-top:0}.cu .r span{flex:1}.cu .r input[type=checkbox]{width:20px;height:20px;accent-color:var(--app)}
-.cu .mv{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--ln);background:#fff;cursor:pointer}.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ln);cursor:pointer}.sw.on{box-shadow:0 0 0 3px var(--tx)}
+.cu{background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:6px 12px;margin:0 0 10px}.cu .r{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #F0ECE3}.cu .r:first-child{border-top:0}.cu .r span{flex:1}.cu .r input[type=checkbox]{width:20px;height:20px;accent-color:var(--app)}
+.cu .mv{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--ln);background:#fff;cursor:pointer}.sw{width:34px;height:34px;border-radius:4px;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ln);cursor:pointer}.sw.on{box-shadow:0 0 0 3px var(--tx)}
 .fav{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:0 0 14px}.fav button{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--ln);border-left:5px solid var(--c,var(--app));border-radius:12px;padding:12px;font:800 15px system-ui;cursor:pointer;text-align:left;color:var(--tx)}.fav button:hover{background:#FBFAF7}
 @media (max-width:600px){.pg{padding:12px 12px 30px}.top h1{font-size:16px}.top .tb{padding:0 8px}.cards{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr}}
 #lock{position:fixed;inset:0;background:#14171C;display:grid;place-items:center;z-index:100;color:#fff;text-align:center}
@@ -298,6 +300,9 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     var S = SECTIONS.filter(function (x) { return x[0] === s; })[0] || SECTIONS[0]; $("#ttl").textContent = S[1] + " " + S[2];
     ({ accueil: pAccueil, journee: pJournee, annee: pAnnee, mesclasses: pMesClasses, lecons: pLecons, classes: pClasses, groupes: pGroupes, params: pParams, transfert: pTransfert, tablettes: pTablettes, demandes: pDemandes, perso: pPerso }[S[0]] || pAccueil)(pg);
   }
+  /* tableaux de la console : chacun dans son propre cadre qui glisse sur le côté (04/12/2026) */
+  function wrapTables(root) { Array.prototype.forEach.call(root.querySelectorAll("table"), function (t) { var p = t.parentElement; if (!p || p.classList.contains("tw") || t.closest(".tw,iframe")) return; var cs = getComputedStyle(p); if (/auto|scroll/.test(cs.overflowX) && p !== $("#pg")) return; var w = document.createElement("div"); w.className = "tw"; p.insertBefore(w, t); w.appendChild(t); }); }
+  try { new MutationObserver(function () { var pg = $("#pg"); if (pg && !pg.classList.contains("full")) wrapTables(pg); }).observe(document.getElementById("pg") || document.body, { childList: true, subtree: true }); } catch (e) {}
   /* ===== Une seule barre (demande de l'enseignant, 27/11/2026 : « l'onglet Badminton, et en dessous à nouveau l'onglet Badminton ») =====
      Quand une appli est ouverte, ses boutons de console (☰ menu, ↗ ouvrir dans un onglet, ↻ recharger, 🤖 Claude) sont posés dans la barre de
      l'appli (juste avant son emplacement commun [data-eps-bar], sinon [data-eps-upd-slot]) et la barre de la console est masquée : rien n'est
@@ -315,8 +320,14 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
       var x = d.getElementById("epsc-x");
       if (!(x && vis(x.parentElement) && x.parentElement.getBoundingClientRect().height > 0 && x.getBoundingClientRect().width > 0)) {
         var S = Array.prototype.filter.call(d.querySelectorAll("[data-eps-bar],[data-eps-upd-slot],#eps-upd"), vis)[0];
-        if (x) x.remove(); x = null;
-        if (S && S.parentNode) {
+        /* 04/12/2026 (« boutons superposés ») : jamais à l'intérieur du bloc 🔄 ⌂ 🔓 (#eps-navend) ni d'un emplacement réservé : à côté */
+        var NV = S && S.closest && S.closest("#eps-navend,[data-eps-upd-slot]"); if (NV && NV !== S) S = NV;
+        /* 04/12/2026 (EDT, Appel AS : « en remontant, l'onglet apparaît en noir, en descendant il disparaît ») : la barre de l'appli est
+           seulement sortie de l'écran en faisant défiler, sans autre emplacement visible : les boutons restent où ils sont, la barre noire
+           de la console ne revient pas */
+        var kept = !S && x && x.isConnected && x.parentElement && x.parentElement.getClientRects().length > 0 && w.getComputedStyle(x.parentElement).visibility !== "hidden";
+        if (!kept) { if (x) x.remove(); x = null; }
+        if (!kept && S && S.parentNode) {
           if (!d.getElementById("epsc-css")) { var st = d.createElement("style"); st.id = "epsc-css";
             st.textContent = "@media (max-width:600px){#epsc-x [data-c=tab],#epsc-x [data-c=rl]{display:none!important}}#epsc-x{display:inline-flex;gap:6px;align-items:center;flex:none}#epsc-x button{height:40px;min-width:38px;padding:0 8px;border-radius:10px;border:1.5px solid #3A3F47;background:transparent;color:#D5D8DE;font:700 15px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}#epsc-x button.on{background:#4F46E5;border-color:#4F46E5;color:#fff}#epsc-x.cl button{border-color:#D8D3C7;color:#14171C}#epsc-x i{font-style:normal}@media print{#epsc-x{display:none}}";
             d.head.appendChild(st); }
@@ -639,7 +650,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   function txt(v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); }
   function pParams(pg) {
     var A = defsAll(), apps = PDIRS.filter(function (a) { return A[a] && A[a].defs && A[a].defs.length; }), app = cur.pApp && apps.indexOf(cur.pApp) >= 0 ? cur.pApp : apps[0], miss = PDIRS.filter(function (a) { return !A[a]; });
-    var h = '<h2>🎛 Paramètres des applis</h2><p class="mut">Tout ce qui est modifiable dans chaque appli (messages, rôles, durées, seuils…). Listes : un élément par ligne. Les changements valent sur toutes les tablettes.</p>' +
+    var h = '<h2>🎛 Paramètres des applis</h2><p class="mut">Tout ce qui est modifiable dans chaque appli (messages, rôles, durées, seuils…). Listes : ＋ pour ajouter, ✕ pour retirer, ↑ ↓ pour ranger. Les changements valent sur toutes les tablettes.</p>' +
       '<div class="row">' + (apps.length ? '<select class="sel" data-app aria-label="Appli">' + apps.map(function (a) { return '<option value="' + a + '"' + (a === app ? " selected" : "") + ">" + esc(NAMES[a] || a) + " (" + A[a].defs.length + ")</option>"; }).join("") + "</select>" : "") +
       '<button class="b" data-scan>🔎 Recenser les paramètres des applis</button><span class="mut" data-sm>' + (miss.length ? "Pas encore vus ici : " + miss.map(function (a) { return NAMES[a] || a; }).join(", ") + "." : "") + "</span></div>" +
       (apps.length ? '<div class="row"><input class="in" type="search" data-pq value="' + esc(cur.pQ || "") + '" placeholder="🔎 Chercher un réglage dans toutes les applis (ex. coefficient, seuil, rôles)…" aria-label="Chercher un réglage" style="flex:1;min-width:260px"></div><div class="row" data-pqr style="gap:6px"></div>' : "");
@@ -663,7 +674,8 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     if (pq) { pq.oninput = function () { cur.pQ = pq.value; pfilt(); }; if (cur.pQ) pfilt(); }
     $("[data-scan]", pg).onclick = function () { var b = this; b.disabled = true; scan(function (t) { var sm = $("[data-sm]", pg); if (sm) sm.textContent = t; /* page quittée pendant le recensement : plus rien à écrire */ }).then(function () { if (cur.s === "params") pParams(pg); }); };
     if (!app) return; var D2 = A[app].defs;
-    $$("[data-def]", pg).forEach(function (b) { b.onclick = function () { var d = D2.filter(function (x) { return x.id === b.dataset.def; })[0]; $('[data-p="' + CSS.escape(d.id) + '"]', pg).value = txt(d.def); }; });
+    try { if (window.EPSLE) EPSLE.all(pg, D2); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */
+    $$("[data-def]", pg).forEach(function (b) { b.onclick = function () { var d = D2.filter(function (x) { return x.id === b.dataset.def; })[0]; var f = $('[data-p="' + CSS.escape(d.id) + '"]', pg); f.value = txt(d.def); if (f._leSet) f._leSet(); }; });
     $("[data-save]", pg).onclick = function () { var n = 0, err = "";
       D2.forEach(function (d) { var f = $('[data-p="' + CSS.escape(d.id) + '"]', pg); if (!f || err) return; var v = d.type === "list" ? f.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean) : d.type === "number" ? Number(String(f.value).trim().replace(",", ".")) : f.value;
         if (d.type === "number" && (String(f.value).trim() === "" || !isFinite(v))) { err = "⚠ « " + d.label + " » doit être un nombre."; return; }
