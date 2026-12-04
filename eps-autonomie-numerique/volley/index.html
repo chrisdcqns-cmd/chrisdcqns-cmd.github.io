@@ -1861,7 +1861,7 @@ function courtsDrop(){const c=C(),s=stp(c),W=[...document.querySelectorAll('#t-e
 /* ↩ annuler juste après un geste : photo des équipes, du plan du jour et de l'appel, gardée 8 s */
 let UNDO=null;
 function vSnap(label){const c=C(),A=window.EPSD&&EPSD.appel;UNDO={cid:c.id,eq:JSON.stringify(c.equipes||[]),pl:JSON.stringify((c.plans||{})[today()]||null),pd:pld(),pp:JSON.stringify((c.plans||{})[pld()]||null),ab:A?A.get(c.nom):null,label,t:Date.now()}}
-function vUndoBar(){if(!UNDO)return;let b=document.getElementById('vundo');if(!b){b=document.createElement('div');b.id='vundo';document.body.appendChild(b)}
+function vUndoBar(){if(!UNDO)return;let b=document.getElementById('vundo');if(!b){b=document.createElement('div');b.id='vundo';b.setAttribute('data-eps-ownundo','');document.body.appendChild(b)}const eu=document.getElementById('eps-undo');if(eu)eu.style.display='none';
   b.innerHTML=`<span>${esc(UNDO.label)}</span><button onclick="vUndo()">↩ Annuler</button>`;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>{b.className='';UNDO=null},8000)}
 function vUndo(){const u=UNDO;if(!u)return;const c=S.classes.find(x=>x.id===u.cid);if(!c)return;c.equipes=JSON.parse(u.eq);c.plans=c.plans||{};
   const pl=JSON.parse(u.pl);if(pl)c.plans[today()]=pl;else delete c.plans[today()];if(u.pd!==today()){const pp=JSON.parse(u.pp);if(pp)c.plans[u.pd]=pp;else delete c.plans[u.pd]}
