@@ -116,6 +116,14 @@ async def main():
     pop=await p.evaluate("(function(){var c=C(),t=c.equipes[2];localStorage.removeItem('eps.vsn.seen');var x=snOf(c,t);x.at=Date.now();coSn(c,t);return new Promise(function(r){setTimeout(function(){var o=document.getElementById('vsnp');r(o?o.innerText:'');if(o)o.remove()},120)})})()")
     R.append(("tablette du coach : fenêtre plein écran avec la consigne", "Nouvelle situation" in pop and "Servir sans rotation" in pop and "4 services sur 5" in pop, pop[:150]))
     await p.evaluate("SNF=''")
+    # ⏭ situation passée pour aujourd'hui depuis le Suivi
+    await p.evaluate("(function(){S.seq.situations.unshift({id:'zz1',nom:'Passe à dix',type:'app',lec:nextLesson(),but:'10 passes'});save();STP='sit';renderEquipes()})()"); await p.wait_for_timeout(200)
+    pr=await p.evaluate("(document.querySelector('.prv')||{}).innerText||''")
+    await p.click(".prv .prvr:has-text('Passe à dix') button:has-text('Pas aujourd')"); await p.wait_for_timeout(200)
+    hid=await p.evaluate("(function(){var c=C(),t=c.equipes[0];CO.cid=c.id;return coSit(c,t).indexOf('Passe à dix')<0&&planOf(c).skip.indexOf('zz1')>=0})()")
+    R.append(("⏭ situation retirée des tablettes pour aujourd'hui", "Passe à dix" in pr and hid, (pr[:80],hid)))
+    await p.click(".prv .prvr:has-text('Passe à dix') button:has-text('Aujourd')"); await p.wait_for_timeout(200)
+    back=await p.evaluate("(function(){var c=C();return coSit(c,c.equipes[0]).indexOf('Passe à dix')>=0})()"); R.append(("✓ remise pour aujourd'hui", back, back))
     # 📋 résumé du jour, 🆕 nouveau joueur sur la tablette du coach, situation déposée sur un terrain dessiné
     rc=await p.evaluate("(function(){dayRecap();var o=document.getElementById('vmod'),t=o?o.innerText:'';if(o)o.remove();return t})()")
     R.append(("résumé du jour", "Résumé du jour" in rc and "Les Aigles" in rc and "Changements d'équipe" in rc, rc[:200]))
