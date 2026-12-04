@@ -363,7 +363,10 @@ html.epst-on header nav#nav{display:none!important}
 .vab{display:flex;align-items:center;gap:6px;margin-top:6px}.vab>span{font-weight:700;white-space:nowrap}.vab .vms{flex:1}.vmb{border-top:4px solid var(--vol)}
 .vtabs{margin-top:10px}.vtabs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px}.vtrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #f1ede5}.vtrow>b{min-width:110px}.vseg{display:flex;flex-wrap:wrap}
 @media(max-width:760px){.vters{grid-template-columns:1fr}}
-.snb{border-top:4px solid #F0A030}.snl{display:flex;flex-wrap:wrap;margin-top:6px;max-height:42vh;overflow:auto}.snl button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 12px;border:1.5px solid #C9C3B6;background:#fff;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer;font:inherit;text-align:left}
+.snb{border-top:4px solid #F0A030}.snsel{border:2px solid #14171C;border-radius:4px;padding:10px 12px;margin-top:8px;background:#fff}
+.snf{display:flex;flex-direction:column;gap:4px;margin:6px 0}.snf>div{display:flex;gap:8px;flex-wrap:wrap}.snf b{min-width:150px;font-size:.95rem}.snf span{flex:1;min-width:200px;white-space:pre-line}.snf.big{font-size:1.15rem;gap:10px}.snf.big b{min-width:180px}
+#vsnp{position:fixed;inset:0;z-index:2147483645;background:rgba(20,23,28,.9);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.snrd{border:0;background:none;font:inherit;font-weight:700;color:#14171C;text-decoration:underline dotted;cursor:pointer;padding:0;text-align:left}.snco .snf b{font-size:.85rem;min-width:130px}.snl{display:flex;flex-wrap:wrap;margin-top:6px;max-height:42vh;overflow:auto}.snl button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 12px;border:1.5px solid #C9C3B6;background:#fff;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer;font:inherit;text-align:left}
 .snl button small{color:#6A6F78;font-weight:600}.snl button.on{background:#14171C;color:#fff;border-color:#14171C}.snl button.on small{color:#C9CDD4}.snt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.snt>span{font-weight:800}
 .snc{display:inline-flex;gap:6px;align-items:center;background:#FFF4E0;border:1.5px solid #F0A030;padding:3px 8px}.snco{display:flex;align-items:center;gap:14px;background:#FFF4E0;border:2px solid #F0A030;border-radius:4px;padding:12px 14px;margin-bottom:12px}.snco.ok{background:#e8f6ee;border-color:var(--d4)}
 .snco>div{display:flex;flex-direction:column;gap:2px}.snco b{font-size:1.25rem}.snco small{color:#6A6F78;font-weight:700}.snk{flex:none;width:58px;height:58px;background:#F0A030;color:#14171C;font-size:1.8rem;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:4px}
@@ -1767,40 +1770,50 @@ function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0]
    volley, ou écrite sur place) puis « Toutes les équipes » ou une équipe. Plan du jour p.sn = {all:{t,cons,cr,at}, eq:{tid:{…}}} ;
    la tablette du coach l'affiche en tête de tous ses onglets (coSn), avec un son, et l'équipe la valide (t.valid['sn:'+empreinte]). */
 let SNSEL=null,SNNEW=false;
-function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);L.push({t,cons:String(cons||''),cr:String(cr||''),src})};
-  try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach(s=>add(s.t,s.cons,s.crQ,'Leçon lancée'))}catch(e){}
-  let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':'')));
+function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);x=x||{};L.push({t,cons:String(cons||''),cr:String(cr||''),rr:String(x.crR||''),org:String(x.org||''),secu:String(x.secu||''),simp:String(x.simp||''),comp:String(x.comp||''),src})};
+  try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach(s=>add(s.t,s.cons,s.crQ,'Leçon lancée',s))}catch(e){}
+  let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':''),x));
   const n=nextLesson();(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>add(x.nom,x.but,'','Séquence'));
   (S.seq.situations||[]).filter(x=>x.type==='rem').forEach(x=>add(x.nom,x.but,'','Remédiation'));
   /* 🏦 situations de la banque et des fiches de leçon (04/12/2026, l'enseignant ne les retrouvait pas) */
-  FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec));
+  FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec,x));
   return L}
 let SNF='';/* filtre des situations : lec (leçon lancée), bq (banque), seq (séquence volley), fic (mes leçons), '' = toutes */
 function snGrp(x){return x.src==='Leçon lancée'?'lec':/^Banque/.test(x.src)?'bq':/^Leçon : /.test(x.src)?'fic':'seq'}
+function snFiche(x,big){const L=[[x.cons,'📋 Consigne'],[x.cr,'✅ Je réussis si'],[x.rr,'💡 Comment faire'],[x.org,'🧭 Organisation'],[x.secu,'⚠ Sécurité'],[x.simp,'➖ Plus facile'],[x.comp,'➕ Plus difficile']].filter(y=>String(y[0]||'').trim());
+  return `<div class="snf${big?' big':''}">${L.map(([v,n])=>`<div><b>${n}</b><span>${esc(v)}</span></div>`).join('')||'<p class="muted">Pas de consigne écrite pour cette situation.</p>'}</div>`}
+function snSee(i){const x=snSources(C())[+i];if(x)vModal('▶ '+esc(x.t),snFiche(x,1))}
+function snSeeT(tid){const c=C(),t=(c.equipes||[]).find(y=>y.id===tid),x=t&&snOf(c,t);if(x)vModal('▶ '+esc(x.t)+' · '+esc(t.nom),snFiche(x,1))}
 function snOf(c,t){const p=planOf(c),S_=p&&p.sn;if(!S_)return null;const x=(S_.eq||{})[t.id];return x?{...x,moi:1}:S_.all||null}
 function snKey(x){return 'sn:'+h32(x.t+'|'+x.cons)}
 function sitLiveHtml(c){const E=c.equipes||[],p=planOf(c)||{},sn=p.sn||{},SR=snSources(c),sel=VSEL&&VSEL.src==='s:src'?VSEL.tid:null;
   return `<div class="card snb"><div class="row" style="justify-content:space-between"><h3 style="margin:0">▶ Situation en direct</h3>${sn.all||Object.keys(sn.eq||{}).length?`<button class="btn alt sm" onclick="snStop('')">⏹ Tout retirer</button>`:''}</div>
-   <p class="muted" style="margin:4px 0 6px">Glisse une situation sur une équipe, sur « Toutes les équipes » ou sur un terrain dessiné (ou touche-la, puis la cible).${sel!=null?' <b class="vhint">Touche maintenant une équipe ou un terrain</b>':''}</p>
+   <p class="muted" style="margin:4px 0 6px">Touche une situation pour la lire et l'envoyer, ou glisse-la sur une équipe, sur « Toutes les équipes » ou sur un terrain dessiné.</p>
    ${(()=>{const G=[['','Toutes'],['lec','Leçon lancée'],['bq','🏦 Banque'],['seq','Séquence'],['fic','Mes leçons']].filter(([k])=>!k||SR.some(x=>snGrp(x)===k));const f=G.some(g=>g[0]===SNF)?SNF:'';
      return `<div class="snt" style="margin:0 0 6px"><span>Afficher :</span><div class="vseg">${G.map(([k,n])=>`<button class="${f===k?'on':''}" onclick="SNF='${k}';renderEquipes()">${n} <small>${k?SR.filter(x=>snGrp(x)===k).length:SR.length}</small></button>`).join('')}</div></div>`})()}
    <div class="snl">${SR.map((x,i)=>SNF&&snGrp(x)!==SNF?'':`<span class="snchip${sel===String(i)?' sel':''}" data-vdrag="${i}" data-vsrc="s:src"><b>${esc(x.t)}</b><small>${esc(x.src)}</small></span>`).join('')}<span class="snchip${sel==='new'?' sel':''}" data-vdrag="new" data-vsrc="s:src"><b>✏ Autre situation</b><small>écrite maintenant</small></span></div>
    ${sel==='new'?`<div class="g2" style="margin-top:6px"><input type="text" id="snT" placeholder="Intitulé (ex. Service cible)"><input type="text" id="snC" placeholder="Consigne et critère de réussite"></div>`:''}
+   ${sel!=null&&sel!=='new'&&SR[+sel]?`<div class="snsel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">▶ ${esc(SR[+sel].t)}</h3><button class="btn alt sm" onclick="VSEL=null;renderEquipes()">✕</button></div>${snFiche(SR[+sel])}
+     <div class="snt"><span>Envoyer à</span><div class="vseg"><button class="on" onclick="snDrop('s:all','${sel}')">📣 Toutes les équipes</button>${E.map(t=>`<button onclick="snDrop('s:${t.id}','${sel}')">${esc(t.nom)}</button>`).join('')}</div></div></div>`:''}
+   ${sel==='new'?`<div class="snt"><span>Envoyer à</span><div class="vseg"><button class="on" onclick="snDrop('s:all','new')">📣 Toutes les équipes</button>${E.map(t=>`<button onclick="snDrop('s:${t.id}','new')">${esc(t.nom)}</button>`).join('')}</div></div>`:''}
    <div class="sntg"><div class="sncard all" data-vdrop="s:all"><b>📣 Toutes les équipes</b>${sn.all?`<span>▶ ${esc(sn.all.t)}</span>`:'<span class="muted">—</span>'}</div>${E.map(t=>teamPill(c,t)).join('')}</div></div>`}
 /* pastille d'une équipe : terrain, présents, situation en cours et si elle est validée */
 function teamPill(c,t){const x=snOf(c,t),v=x&&(t.valid||{})[snKey(x)],j=(t.jours||{})[today()],af=affOf(c,t),n=(t.el||[]).length,ter=(af&&af.k)||(j&&j.terrain)||'',
     pr=(t.el||[]).filter(id=>{const e=elOf(c,id);return e&&!eAbs(c,e)&&!(j&&j.pres&&j.pres[id]===0)}).length;
-  return `<div class="sncard${x&&x.moi?' own':''}${v?' ok':''}" data-vdrop="s:${t.id}"><b>${esc(t.nom)}</b><small>${ter?'Terrain '+ter+' · ':''}${pr}/${n} présent${pr>1?'s':''}</small>${x?`<span>${v?'✅':'▶'} ${esc(x.t)}${x.moi?` <button aria-label="Retirer" onclick="snStop('${t.id}')">✕</button>`:''}</span>`:'<span class="muted">Pas de situation</span>'}</div>`}
+  return `<div class="sncard${x&&x.moi?' own':''}${v?' ok':''}" data-vdrop="s:${t.id}"><b>${esc(t.nom)}</b><small>${ter?'Terrain '+ter+' · ':''}${pr}/${n} présent${pr>1?'s':''}</small>${x?`<span><button class="snrd" onclick="snSeeT('${t.id}')">${v?'✅':'▶'} ${esc(x.t)}</button>${x.moi?` <button aria-label="Retirer" onclick="snStop('${t.id}')">✕</button>`:''}</span>`:'<span class="muted">Pas de situation</span>'}</div>`}
 function snDrop(dst,i){const c=C(),E=c.equipes||[];let x=null;
   if(i==='new'){const t=((document.getElementById('snT')||{}).value||'').trim(),cn=((document.getElementById('snC')||{}).value||'').trim();if(!t){toast("Donne d'abord un intitulé à la situation");return}x={t,cons:cn,cr:''}}else x=snSources(c)[+i];
-  if(!x)return;const k=dst.slice(2),o={t:x.t,cons:x.cons||'',cr:x.cr||'',at:Date.now()};let L=[];
+  if(!x)return;const k=dst.slice(2),o={t:x.t,cons:x.cons||'',cr:x.cr||'',rr:x.rr||'',org:x.org||'',secu:x.secu||'',simp:x.simp||'',comp:x.comp||'',at:Date.now()};let L=[];
   if(k[0]==='#'){const n=+k.slice(1);L=E.filter(t=>{const a=affOf(c,t),j=(t.jours||{})[today()];return a?(a.mode!=='arb'&&a.k===n):(j&&j.terrain===n)}).map(t=>t.id);if(!L.length){toast('Aucune équipe sur le terrain '+n);return}}
   vSnap('Situation « '+x.t+' » envoyée');planEditD(c,today(),p=>{p.sn=p.sn||{};p.sn.eq=p.sn.eq||{};if(k==='all'){p.sn.all=o;p.sn.eq={}}else if(L.length)L.forEach(id=>p.sn.eq[id]=o);else p.sn.eq[k]=o});
-  VSEL=null;renderEquipes();vUndoBar()}
+  VSEL=null;renderEquipes();vUndoBar();toast(k==='all'?'▶ Envoyée à toutes les équipes':'▶ Envoyée');syncSoon(300)}
 function snStop(tid){vSnap('Situation retirée');setTimeout(vUndoBar,0);planEditD(C(),today(),p=>{p.sn=p.sn||{};if(tid){if(p.sn.eq)delete p.sn.eq[tid]}else p.sn={}});renderEquipes()}
+/* arrivée d'une situation : fenêtre plein écran au-dessus de tout (même de la fiche de leçon commune), consigne complète */
+function snPop(x){let o=document.getElementById('vsnp');if(o)o.remove();o=document.createElement('div');o.id='vsnp';
+  o.innerHTML=`<div class="vmtb" style="border-top-color:#F0A030;text-align:left"><div class="vmtt" style="color:#B45309;text-align:center;font-size:clamp(1.6rem,5vw,2.6rem)">▶ Nouvelle situation</div><h2 style="font-size:1.6rem;margin:10px 0">${esc(x.t)}</h2>${snFiche(x,1)}<button class="pbtn" style="background:#F0A030;color:#14171C" onclick="document.getElementById('vsnp').remove()">👍 On y va</button></div>`;document.body.appendChild(o)}
 function coSn(c,t){const x=snOf(c,t);if(!x)return '';const k=snKey(x),ok=(t.valid||{})[k];
-  try{const s=localStorage.getItem('eps.vsn.seen');if(s!==String(x.at)){localStorage.setItem('eps.vsn.seen',String(x.at));if(s!==null||Date.now()-x.at<60000){if(window.EPSSON)EPSSON('message');vFlash('#F0A030');toast('▶ Nouvelle situation de ton enseignant')}}}catch(e){}
-  return `<div class="snco ${ok?'ok':''}"><div class="snk">▶</div><div style="flex:1"><small>${x.moi?'Situation pour votre équipe':'Situation en cours'} · envoyée par ton enseignant</small><b>${esc(x.t)}</b>${x.cons?`<span>${esc(x.cons)}</span>`:''}${x.cr?`<span>✅ Je réussis si : ${esc(x.cr)}</span>`:''}</div>
+  try{const s=localStorage.getItem('eps.vsn.seen');if(s!==String(x.at)){localStorage.setItem('eps.vsn.seen',String(x.at));if(s!==null||Date.now()-x.at<600000){if(window.EPSSON)EPSSON('message');vFlash('#F0A030');setTimeout(()=>snPop(x),50)}}}catch(e){}
+  return `<div class="snco ${ok?'ok':''}"><div class="snk">▶</div><div style="flex:1"><small>${x.moi?'Situation pour votre équipe':'Situation en cours'} · envoyée par ton enseignant</small><b>${esc(x.t)}</b>${snFiche(x)}</div>
    ${ok?`<button class="btn alt sm" onclick="coValid('${k}')">✓ Validée · annuler</button>`:`<button class="pbtn" style="background:var(--d4);width:auto;margin:0" onclick="coValid('${k}')">✓ Validée</button>`}</div>`}
 
 /* 👥 Appel et équipes (04/12/2026, demande de l'enseignant : « constituer les groupes en direct en faisant l'appel ») :
@@ -2529,7 +2542,7 @@ window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c||!(c
   return '<div class="lc-box"><h3>🏐 Équipes</h3><table><thead><tr><th>Équipe</th><th>Coach</th><th>Matchs</th><th>Gagnés</th></tr></thead><tbody>'+c.equipes.map(t=>{const j=(t.jours||{})[d]||{},M=teamMatches(t,d),a=agg(M);return '<tr><td>'+esc(t.nom)+'</td><td>'+(j.coach?esc(shortName(elOf(c,j.coach))):'—')+'</td><td>'+M.length+'</td><td>'+(a.G||0)+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
 window.epsAssign=(eq)=>{try{if(!coachOn())coachStart();const c=coC();if(!c)return false;const t=(c.equipes||[]).find(x=>x.nom===eq);if(!t)return false;CO.tid=t.id;CO.tab='lecon';coSave();renderCoach();return true}catch(e){return false}};
 window.epsSyncState=()=>{try{return{on:syOk(),pend:Object.keys(SY.pend||{}).length,err:!!SY.err}}catch(e){return{}}};
-function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState==='hidden'?60000:15000)}
+function sySched(){clearTimeout(syTimer);if(!syOk())return;/* tablette du coach : relevé toutes les 6 s (situations, mercato, terrains envoyés en direct) */let co=false;try{co=coachOn()&&!isUnlocked()}catch(e){}syTimer=setTimeout(syCycle,document.visibilityState==='hidden'?60000:co?6000:15000)}
 async function syCycle(){
   if(!syOk()){syUpd();return}if(syBusy){syncSoon(2000);return}
   if(navigator.onLine===false){SY.err='Hors connexion : les notes partiront au retour du réseau.';syUpd();sySched();return}

@@ -91,6 +91,7 @@ async def main():
     await drag(p,".snb .snchip >> nth=1",".snb [data-vdrop='s:q1']")
     sn=await p.evaluate("(function(){var c=C();return [snOf(c,c.equipes[0]),snOf(c,c.equipes[1])].map(function(x){return x&&x.t+'|'+(x.moi||0)}).join(' / ')})()")
     one=await p.evaluate("(function(){var c=C();return coSn(c,c.equipes[1])})()")
+    await p.wait_for_timeout(150); await p.evaluate("(function(){var o=document.getElementById('vsnp');if(o)o.remove()})()")
     R.append(("situation envoyée à toutes, autre à une équipe", sn.count("|")==2 and sn.split(" / ")[0].endswith("|0") and sn.split(" / ")[1].endswith("|1") and sn.split(" / ")[0]!=sn.split(" / ")[1] and "pour votre équipe" in one, sn))
     # ↩ annuler juste après un geste, ⚖ équipes équilibrées, dépôt sur le grand dessin d'un terrain
     await p.evaluate("STP='appel';renderEquipes()"); before=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
@@ -108,6 +109,12 @@ async def main():
     R.append(("situations de la banque (brouillons compris) dans ▶ Situations", "Service flottant" in txt and "Relance du passeur" in txt, txt[:200]))
     await drag(p,".snb .snchip:has-text('Service flottant')",".snb [data-vdrop='s:q0']")
     sv=await p.evaluate("(function(){var c=C(),x=snOf(c,c.equipes[0]);return x&&x.t})()"); R.append(("situation de la banque envoyée à une équipe", sv=="Service flottant", sv))
+    await p.click(".snb .snchip:has-text('Service flottant')"); await p.wait_for_timeout(200)
+    pv=await p.evaluate("(document.querySelector('.snsel')||{}).innerText||''")
+    R.append(("toucher une situation : consigne et critère affichés", "Servir sans rotation" in pv and "4 services sur 5" in pv, pv[:150]))
+    await p.click(".snsel .vseg button:has-text('Les Requins')"); await p.wait_for_timeout(200)
+    pop=await p.evaluate("(function(){var c=C(),t=c.equipes[2];localStorage.removeItem('eps.vsn.seen');var x=snOf(c,t);x.at=Date.now();coSn(c,t);return new Promise(function(r){setTimeout(function(){var o=document.getElementById('vsnp');r(o?o.innerText:'');if(o)o.remove()},120)})})()")
+    R.append(("tablette du coach : fenêtre plein écran avec la consigne", "Nouvelle situation" in pop and "Servir sans rotation" in pop and "4 services sur 5" in pop, pop[:150]))
     await p.evaluate("SNF=''")
     # 📋 résumé du jour, 🆕 nouveau joueur sur la tablette du coach, situation déposée sur un terrain dessiné
     rc=await p.evaluate("(function(){dayRecap();var o=document.getElementById('vmod'),t=o?o.innerText:'';if(o)o.remove();return t})()")
