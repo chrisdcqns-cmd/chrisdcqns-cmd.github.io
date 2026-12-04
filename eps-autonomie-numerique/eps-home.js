@@ -3699,7 +3699,10 @@
         if (!L.length) return; L.forEach(function (x) { tbSil[x.id] = x.at; }); bip("info"); toastHub("📴 " + L.map(function (x) { return tabName(x) + " (" + ago(x.at).replace("il y a ", "") + ")"; }).join(", ") + " : plus de nouvelles. Tablette éteinte, en veille ou sans Wi-Fi ?"); }, function () {}); } catch (e) {} }, 60000);
   /* où poser le bouton : la barre commune si elle est vraiment à l'écran ; si un écran plein écran de l'appli la recouvre
      (tablette du coach de Volley, groupes de Badminton, Acrosport, fiche de leçon), le bandeau du haut de cet écran. */
-  function callHost() { var sl = epsSlot();
+  function callHost() { /* 04/12/2026 : un écran peut réserver la place de « ✋ Enseignant » / « ✅ On a fini » ([data-eps-callhost]) : plus de devinette
+       sur la hauteur du bandeau (un bandeau sur plusieurs lignes, téléphone, faisait partir puis revenir le bouton : l'écran grandissait et rétrécissait) */
+    var HL = document.querySelectorAll("[data-eps-callhost]"); for (var h = 0; h < HL.length; h++) if (HL[h].getClientRects().length) return HL[h];
+    var sl = epsSlot();
     if (sl) { var r = sl.getBoundingClientRect(), t = r.width ? document.elementFromPoint(Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2))) : null; if (!r.width && sl.getClientRects().length) return sl; if (t && (sl.contains(t) || (sl.parentNode && sl.parentNode.contains(t)))) return sl; }
     var e = document.elementFromPoint(Math.max(1, innerWidth - 24), 26); if (e && e.id === "eps-callb") e = e.parentNode;
     while (e && e !== document.body && e.nodeType === 1) { if (e.closest && e.closest(".epsd-ov,#eps-sig,#eps-plan,#lc-ico,#lc-det")) return null; var q = e.getBoundingClientRect(); if (q.top <= 6 && q.top >= -2 && q.width >= innerWidth * .8 && q.height <= 130 && q.height >= 36 && /flex/.test(getComputedStyle(e).display)) return e; e = e.parentNode; }

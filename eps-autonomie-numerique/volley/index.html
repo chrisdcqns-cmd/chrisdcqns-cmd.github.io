@@ -66,7 +66,7 @@ header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;paddin
 .coach{position:fixed;inset:0;z-index:2147482040;background:var(--bg);overflow:auto;display:none;padding-bottom:40px}
 .coach.on{display:block}
 .chd{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.chd h1{margin:0;font-size:1.15rem;flex:1}.chd .dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:inline-block;vertical-align:-5px}
+.chd h1{margin:0;font-size:1.15rem;flex:1;min-width:0}.chd-eps{display:flex;align-items:center;gap:6px}.chd-eps>i{display:none}@media(max-width:760px){.chd h1{flex-basis:100%;font-size:1.05rem;line-height:1.25}}.chd .dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:inline-block;vertical-align:-5px}
 .ctabs{display:flex;gap:4px;overflow-x:auto;background:var(--navy);padding:0 10px}
 .ctabs button{background:transparent;border:0;color:#c8d6e8;padding:10px 14px;font-weight:700;border-radius:10px 10px 0 0;white-space:nowrap;font-size:1rem}
 .ctabs button.on{background:var(--bg);color:var(--navy)}
@@ -1231,7 +1231,10 @@ function coachNext(c,t){const pl=t.el||[];if(!pl.length)return '';const i=(coach
 function coSet(fn){const t=coT();if(!t)return;fn(t);save();renderCoach()}
 function teamMatches(t,d){return (t.matchs||[]).filter(m=>m.fini&&(!d||m.date===d))}
 
-function renderCoach(){
+/* le bandeau est réécrit à chaque synchro : « ✋ Enseignant » et « ✅ On a fini » sont remis aussitôt à leur place réservée (pas de saut) */
+function renderCoach(){const K=['eps-finib','eps-callb'].map(i=>document.getElementById(i)).filter(Boolean);renderCoach0();
+  const h=document.querySelector('#coach [data-eps-callhost]');if(h)K.forEach(b=>{if(!h.contains(b))h.insertBefore(b,h.lastElementChild)})}
+function renderCoach0(){
   const box=document.getElementById('coach');if(!box||!coachOn())return;
   const c=coC(),t=coT();
   if(!c&&window.EPSG&&EPSG.open){coachQuit();return}
@@ -1248,7 +1251,7 @@ function renderCoach(){
   const j=jour(t),need=!j.ok,steps=[['Coach'],['Présents'],['Chasuble'],['Matériel']];
   const ch=CHAS.find(k=>k[0]===j.chas);
   const head=`<div class="chd">${ch?`<span class="dot" style="background:${ch[1]}"></span>`:''}<h1>${esc(t.nom)} · ${esc(c.nom)}${j.coach?` · 🧢 ${esc(shortName(elOf(c,j.coach)))}`:''}${j.terrain?` · Terrain ${j.terrain}`:''}</h1>
-    <span class="tm" id="tmHead" onclick="CO.tab='timer';renderCoach()"></span><button class="lockbtn" onclick="if(confirm(&quot;Changer l'équipe de cette tablette ?&quot;)){CO.tid=null;coSave();renderCoach()}">Changer d'équipe</button><button class="lockbtn" onclick="epsAppHome()">⌂ Accueil</button><button class="lockbtn" onclick="unlock()">🔒</button></div>`;
+    <span class="tm" id="tmHead" onclick="CO.tab='timer';renderCoach()"></span><span class="chd-eps" data-eps-callhost><i></i></span><button class="lockbtn" onclick="if(confirm(&quot;Changer l'équipe de cette tablette ?&quot;)){CO.tid=null;coSave();renderCoach()}">Changer d'équipe</button><button class="lockbtn" onclick="epsAppHome()">⌂ Accueil</button><button class="lockbtn" onclick="unlock()">🔒</button></div>`;
   if(need){box.innerHTML=head+`<div class="cbody"><div class="steps">${steps.map((x,i)=>`<span class="${i===CO.step?'on':i<CO.step?'ok':''}">${i+1}. ${x[0]}</span>`).join('')}<span>5. Leçon du jour</span></div>${coStep(c,t,j)}</div>`;mtCheck(c,t);return}
   const tabs=[['lecon','📋 Leçon'],['timer','⏱ Déroulé'],['match','🏐 Match'],['tournoi','🏆 Tournoi'],['sit','✅ Situations'],['rem','🔁 Remédiation'],['video','🎥 Vidéo'],['auto','🪞 Je me positionne'],['fin','🏁 Fin de leçon'],['bilan','📊 Bilan']];
   /* onglets du moment en gros, les autres dans « Plus » (tournoi et remédiation remontent quand ils servent) */
