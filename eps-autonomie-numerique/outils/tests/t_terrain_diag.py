@@ -32,6 +32,7 @@ async def main():
     U=await p.evaluate("mUnits(C())"); ok("3 étiquettes à glisser (Ours A, B, C)", all(x in U for x in ['q2:a','q2:b','q2:c']), json.dumps(U))
     n=await p.locator("[data-dmz^='q2|']").count(); ok("3 colonnes de morceaux", n==3, str(n))
     eid=D['a'][0]
+    await p.evaluate("document.querySelector('[data-dmz]').scrollIntoView({block:'center'})"); await p.wait_for_timeout(200)
     a=await p.locator("[data-dme='q2|%s']"%eid).bounding_box(); z=await p.locator("[data-dmz='q2|c']").bounding_box()
     await p.mouse.move(a['x']+8,a['y']+8); await p.mouse.down(); await p.mouse.move(a['x']+30,a['y']+30,steps=4); await p.mouse.move(z['x']+20,z['y']+20,steps=6); await p.mouse.up(); await p.wait_for_timeout(400)
     D2=await p.evaluate("planOf(C()).demi.q2"); ok("glisser un élève du morceau A au C", eid in D2['c'] and eid not in D2['a'], json.dumps(D2))

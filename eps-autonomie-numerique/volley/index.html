@@ -356,7 +356,7 @@ html.epst-on header nav#nav{display:none!important}
 .vters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vter{background:#fff;border:2px solid var(--line);border-radius:4px;padding:8px;min-height:120px}.vter.off{opacity:.55}.vth{margin-bottom:6px;font-size:1.05rem}
 .vslot{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;align-items:center}.vover{border-color:var(--vol)!important;background:#F3EEF9!important}
 .vchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;border-radius:4px;font-weight:800;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.vchip i{width:12px;height:22px;background:var(--ch);border:1px solid #999}.vchip.sel{background:#14171C;color:#fff}.vchip button{border:0;background:none;font:inherit;color:#C0392B;padding:0 2px;cursor:pointer}
+.vchip i{width:12px;height:22px;background:var(--ch);border:1px solid #999}.vchip{border-left:9px solid var(--ch)!important}.vchip i{display:none}.vchip.sel{background:#14171C;color:#fff}.vchip button{border:0;background:none;font:inherit;color:#C0392B;padding:0 2px;cursor:pointer}
 .vghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}html.vdragging,html.vdragging *{cursor:grabbing!important}
 .vhint{font-weight:800;color:var(--vol)}.vmat{display:flex;flex-wrap:wrap;margin-top:8px}.vmat button,.vseg button{min-height:40px;padding:4px 10px;border:1.5px solid #C9C3B6;background:#fff;font:700 .9rem system-ui;margin:0 -1.5px -1.5px 0;border-radius:0;cursor:pointer}.vmat button.on,.vseg button.on{background:#14171C;color:#fff;border-color:#14171C}
 .vvs{display:flex;flex-direction:column;gap:4px}.vvs>span{text-align:center;color:#6A6F78;font-weight:700}.vms{min-height:52px;border:1.5px dashed #C9C3B6;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:3px}
@@ -1780,10 +1780,11 @@ function planHtml(c){
     <button class="btn alt sm" onclick="EPSLC.open('live',C().nom)">📅 Leçon du jour</button>
     ${p.msg||PLM?`<input type="text" class="vmsg" placeholder="Un mot en plus pour toutes les équipes (facultatif)" value="${esc(p.msg||'')}" onchange="planEdit(C(),q=>{q.msg=this.value.trim()});PLM=false;renderEquipes()">`:`<button class="btn alt sm" onclick="PLM=true;renderEquipes()">✎ Un mot en plus</button>`}</div>
    <div class="vtray" data-vdrop="i:0"><b>Équipes à placer</b> ${E.filter(t=>!pl.has(t.id)).map(t=>vChip(c,t,'i:0')).join('')||'<span class="muted">Toutes les équipes sont placées.</span>'} ${hint}</div>
-   ${window.epsBureau?epsBureau('haut'):''}<div class="vters">${K.map(k=>{const x=I[k]||{},m=x.mat||matDef(),off=terOffV().includes(k);return `<div class="vter${off?' off':''}" data-vdrop="i:${k}">
+   ${window.epsBureau?epsBureau('haut'):''}<div class="vters" data-plan>${K.map(k=>{const x=I[k]||{},m=x.mat||matDef(),off=terOffV().includes(k);return `<div class="vter${off?' off':''}" data-vdrop="i:${k}" data-ter="${k}">
      <div class="vth"><b>Terrain ${k}</b>${off?' <small>fermé</small>':''}</div>
      <div class="vslot eps-court" data-sp="vol">${(x.eq||[]).map(id=>{const t=E.find(y=>y.id===id);return t?vChip(c,t,'i:'+k,1):''}).join('')||'<span class="muted">Glisse une ou plusieurs équipes ici</span>'}</div>
      ${(x.eq||[]).length?`<div class="vmat"><button class="${x.monte?'on':''}" onclick="insMonte(${k})">${x.monte?'✓ ':''}Déjà monté</button>${x.monte?'':MAT.map(([mk,n])=>`<button class="${m[mk]?'on':''}" onclick="insMat(${k},'${mk}')">${m[mk]?'✓ ':''}${esc(n)}</button>`).join('')}</div>`:''}</div>`}).join('')}</div>${window.epsBureau?epsBureau('bas'):''}
+   ${Object.values(I).some(x=>(x.eq||[]).length)?`<div class="row" style="margin:6px 0"><button class="btn sm" onclick="rotIns()">🔁 Rotation des ateliers : chaque équipe passe au terrain suivant</button></div>`:''}
    ${planTabsHtml(c,p)}
    <p class="muted" style="margin-top:8px">Les équipes d'un même terrain le montent ensemble, puis y font les situations de la leçon. Les matchs se lancent ensuite dans l'onglet <b>🏐 Matchs</b>, en glissant les équipes.</p></div>`}
 function insMat(k,mk){planEdit(C(),p=>{p.ins=p.ins||{};const x=p.ins[k]=p.ins[k]||{eq:[]};x.mat=x.mat||matDef();x.mat[mk]=x.mat[mk]?0:1});renderEquipes()}
@@ -1837,10 +1838,10 @@ function matchBoard(c){const E=c.equipes||[],p=planOf(c)||{},K=terList(p),T=p.te
   return `<div class="card vmb"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏐 Matchs</h3><div class="row">
     ${Object.keys(p.ins||{}).length?`<button class="btn alt sm" onclick="mbIns()">⇄ Comme l'installation</button>`:''}
     ${tr?[...new Set(tr.rc.map(r=>r.tour))].map(n=>`<button class="btn alt sm" onclick="planTour(${n})">Tour ${n}</button>`).join(''):''}
-    ${any?`<button class="btn red sm" onclick="mbClear()">Fin des matchs</button>`:''}</div></div>
+    ${any?`<button class="btn sm" onclick="rotTer('tour')" title="Les équipes de gauche avancent d'un terrain : nouveaux adversaires">🔁 Tourner</button><button class="btn sm" onclick="rotTer('md')" title="Le gagnant monte d'un terrain, le perdant descend">⬆⬇ Montante-descendante</button><button class="btn red sm" onclick="mbClear()">Fin des matchs</button>`:''}</div></div>
    <div class="vtray" data-vdrop="m:0"><b>Équipes</b> ${mUnits(c).filter(id=>!used.has(id)).map(id=>hChip(c,id,'m:0')).join('')||'<span class="muted">Toutes les équipes ont une place.</span>'}${VSEL?' <span class="vhint">Touche une place</span>':''}</div>
-   ${window.epsBureau?epsBureau('haut'):''}<div class="vters">${K.map(k=>{const P0=(T[k]||[]).filter(Boolean),t0=P0[0]&&(c.equipes||[]).find(x=>x.id===String(P0[0]).split(':')[0]),m0=t0&&curMatch(t0),sc=m0?(m0.mode==='obs'?scOf(m0):[(m0.pts||[]).filter(q=>q.w).length,(m0.pts||[]).filter(q=>!q.w).length]):null;
-     return `<div class="vter m"><div class="vth" data-vdrop="m:${k}:x"><b>Terrain ${k}</b>${sc?` <span class="vlive">🔴 ${sc[0]} – ${sc[1]}</span>`:''}</div><div class="vvs eps-court" data-sp="vol">${slot(k,0)}<span class="eps-net">contre</span>${slot(k,1)}</div><div class="vab"><span>🟨 Arbitrage</span>${slot(k,'a')}</div></div>`}).join('')}</div>${window.epsBureau?epsBureau('bas'):''}${demiHtml(c)}
+   ${window.epsBureau?epsBureau('haut'):''}<div class="vters" data-plan>${K.map(k=>{const P0=(T[k]||[]).filter(Boolean),t0=P0[0]&&(c.equipes||[]).find(x=>x.id===String(P0[0]).split(':')[0]),m0=t0&&curMatch(t0),sc=m0?(m0.mode==='obs'?scOf(m0):[(m0.pts||[]).filter(q=>q.w).length,(m0.pts||[]).filter(q=>!q.w).length]):null;
+     return `<div class="vter m" data-ter="${k}"><div class="vth" data-vdrop="m:${k}:x"><b>Terrain ${k}</b>${sc?` <span class="vlive">🔴 ${sc[0]} – ${sc[1]}</span>`:''}</div><div class="vvs eps-court" data-sp="vol">${slot(k,0)}<span class="eps-net">contre</span>${slot(k,1)}</div><div class="vab"><span>🟨 Arbitrage</span>${slot(k,'a')}</div></div>`}).join('')}</div>${window.epsBureau?epsBureau('bas'):''}${demiHtml(c)}
    <p class="muted" style="margin:6px 0 0">Les tablettes affichent aussitôt le terrain, l'adversaire et qui arbitre (ou « auto-arbitrage »).</p></div>`}
 /* 📋 Résultats des matchs (04/12/2026, demande de l'enseignant : « voir les résultats des matchs sous forme de liste avec des éléments
    d'observation ») : tous les matchs comptés par les tablettes (aujourd'hui, ou toute la séquence), une ligne par match : équipe (et
@@ -3288,6 +3289,20 @@ window.epsActRateApp=function(cls,nom){try{const c=(S.classes||[]).find(x=>x.nom
 <script>
 /* 🏟 scores en direct pour la leçon commune (eps-lecons, 04/12/2026) */
 window.epsLiveScores=function(cls){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return [];const T=today(),R=[];(c.equipes||[]).forEach(t=>(t.matchs||[]).forEach(m=>{if(m.date!==T)return;const [n,e]=m.fini?[m.nous,m.eux]:scOf(m);R.push({ter:+m.ter||null,a:t.nom+(m.h?' '+m.h.toUpperCase():''),b:m.adv||'',sa:n,sb:e,live:!m.fini,t0:m.st||0,info:m.mode==='obs'?'observé':''})}));return R}catch(e){return []}};
+</script>
+<script>
+/* 🔁 Rotations en un appui (04/12/2026, demande de l'enseignant) : « Tourner » = les équipes de gauche avancent d'un terrain (nouveaux adversaires) ;
+   « Montante-descendante » = d'après le score du match en cours (ou du dernier de la leçon), le gagnant monte d'un terrain, le perdant descend
+   (terrain 1 = en haut ; égalité : l'équipe de gauche passe pour gagnante) ; ateliers : chaque équipe passe au terrain suivant. ↩ Annuler possible. */
+function rotRes(c,id){const [tid,h]=String(id).split(':'),t=(c.equipes||[]).find(x=>x.id===tid);if(!t)return null;const M=(t.matchs||[]).filter(m=>m.date===today()&&(!h||m.h===h));const m=M.find(x=>!x.fini)||M[M.length-1];if(!m)return null;const [n,e]=m.fini?[m.nous,m.eux]:scOf(m);return n-e}
+function rotTer(mode){const c=C(),p=planOf(c)||{},K=terList(p).filter(k=>((p.ter||{})[k]||[]).some(Boolean));if(K.length<2){toast('Il faut au moins 2 terrains occupés');return}
+  const T=K.map(k=>((p.ter||{})[k]||['','']).slice(0,2));let N;
+  if(mode==='tour'){N=K.map((k,i)=>[T[(i-1+K.length)%K.length][0]||'',T[i][1]||''])}
+  else{const W=[],L=[];for(let i=0;i<K.length;i++){const [a,b]=T[i];if(!a||!b){toast('Terrain '+K[i]+' : il manque une équipe');return}const d=rotRes(c,a);if(d==null){toast('Terrain '+K[i]+' : pas encore de score');return}W.push(d>=0?a:b);L.push(d>=0?b:a)}
+    N=K.map((k,i)=>i===0?[W[0],W[1]||L[0]]:i===K.length-1?[L[i-1],L[i]]:[L[i-1],W[i+1]])}
+  vSnap(mode==='tour'?'Rotation des terrains':'Montante-descendante');setTimeout(vUndoBar,0);planEditD(c,today(),q=>{q.ter=q.ter||{};K.forEach((k,i)=>{q.ter[k]=N[i]})});renderEquipes();syncSoon(300);toast(mode==='tour'?'🔁 Les équipes de gauche avancent d\'un terrain':'⬆⬇ Gagnants montent, perdants descendent')}
+function rotIns(){const c=C(),p=planOf(c)||{},I=p.ins||{},K=terList(p).filter(k=>!terOffV().includes(k));if(K.length<2)return;const E=K.map(k=>((I[k]||{}).eq||[]).slice());
+  vSnap('Rotation des ateliers');setTimeout(vUndoBar,0);planEditD(c,today(),q=>{q.ins=q.ins||{};K.forEach((k,i)=>{const x=q.ins[k]=q.ins[k]||{};x.eq=E[(i-1+K.length)%K.length]})});renderEquipes();syncSoon(300);toast('🔁 Chaque équipe passe au terrain suivant')}
 </script>
 </body>
 </html>
