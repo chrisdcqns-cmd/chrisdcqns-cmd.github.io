@@ -1265,7 +1265,8 @@
       '<div class="dbtns epsd-act" style="margin-top:8px"><button type="button" id="er-rest">📥 Tout récupérer sur cette tablette</button></div>' +
       '<div class="epsd-cls" style="margin-top:18px">Sauvegarde</div>' +
       '<p class="m">Fichier de sauvegarde de toutes les applications de cette tablette (classes, leçons, évaluations, réglages), à garder sur ton ordinateur ou ta clé USB. Les vidéos et les cartes d\'OrienRun n\'y sont pas.</p>' +
-      '<div class="dbtns epsd-act" style="margin-top:8px"><button type="button" id="er-save">💾 Enregistrer une sauvegarde</button><label style="height:50px;padding:0 20px;border-radius:14px;border:2px solid #1B1E24;display:inline-flex;align-items:center;font:800 17px system-ui,sans-serif;cursor:pointer">♻️ Restaurer<input type="file" accept=".json,.eps,application/json" id="er-load" style="display:none"></label></div>' +
+      '<p class="m">⚠ Ce fichier contient les données personnelles de tes élèves (noms, notes, dispenses) : garde-le sur un support à toi, ne l\'envoie pas.</p>' +
+      '<div class="dbtns epsd-act" style="margin-top:8px"><button type="button" id="er-save">💾 Enregistrer une sauvegarde</button><button type="button" id="er-fin">📦 Fin d\'année…</button><label style="height:50px;padding:0 20px;border-radius:14px;border:2px solid #1B1E24;display:inline-flex;align-items:center;font:800 17px system-ui,sans-serif;cursor:pointer">♻️ Restaurer<input type="file" accept=".json,.eps,application/json" id="er-load" style="display:none"></label></div>' +
       '<div class="epsd-act"><button data-x>Fermer</button><button class="p" id="er-ok">Enregistrer les réglages</button></div>');
     var rs = o.querySelector("#er-rest"); if (rs) rs.onclick = function () { o.remove(); restoreAll(); };
     var sm = o.querySelector("#er-sim"); if (sm) sm.onclick = function () { sm.disabled = true; simEnter(); };
@@ -1287,6 +1288,7 @@
     };
     o.querySelector("#er-share").onclick = function () { o.remove(); shareSettings(function () { reglages(); }); };
     o.querySelector("#er-save").onclick = backupSave;
+    var fy = o.querySelector("#er-fin"); if (fy) fy.onclick = function () { o.remove(); finAnnee(); };
     o.querySelector("#er-edit").onclick = function () { o.remove(); editLists(); };
     var etr = o.querySelector("#er-trash"); if (etr) etr.onclick = function () { o.remove(); trOpen(); };
     o.querySelector("#er-imp").onclick = function () { o.remove(); importList(); };
@@ -1308,6 +1310,21 @@
   window.epsToast = function (t) { try { toastHub(t); } catch (e) {} };
 
   /* sauvegarde complète de la tablette (toutes les clés localStorage des applications EPS) */
+  /* 📦 Fin d'année (04/12/2026, demande de l'enseignant) : 1) sauvegarde complète ; 2) garder le carnet de chaque élève (résumé de l'année,
+     lisible l'année suivante dans le carnet) ; 3) archiver les classes : elles disparaissent des choix de classe de toutes les applis (comme la classe
+     démo), sur toutes les tablettes, mais rien n'est effacé ; le carnet et le suivi les montrent toujours (📦), et on peut les réactiver. */
+  function archSet(id, on) { var L = lld(), it = L.items[id]; if (!it) return; it.arch = on ? (new Date().getFullYear() - (new Date().getMonth() < 7 ? 1 : 0)) + "" : ""; it.ts = Date.now(); L.pend = L.pend || {}; L.pend[id] = stamp(); L.app[id] = JSON.stringify(it); lsv(L); try { clearTimeout(timer); timer = setTimeout(sync, 1500); } catch (e) {} }
+  window.epsArch = function () { var L = lld(), o = []; Object.keys(L.items).forEach(function (k) { var x = L.items[k]; if (x && !x.del && x.arch) o.push(x.nom); }); return o; };
+  function finAnnee() { var L = lld(), C = Object.keys(L.items).map(function (k) { return L.items[k]; }).filter(function (x) { return x && !x.del && x.nom && !x.demo; }).sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom), "fr"); });
+    var o = overlay('<h3>📦 Fin d\'année</h3>' +
+      '<p class="m"><b>1. Sauvegarde complète</b> de cette tablette (toutes les applis), à garder sur ton ordinateur ou ta clé USB.</p><div class="epsd-act" style="justify-content:flex-start"><button type="button" id="fa-save">💾 Enregistrer la sauvegarde</button></div>' +
+      '<p class="m" style="margin-top:14px"><b>2. Garder les carnets</b> : un résumé de l\'année de chaque élève (activités, réussites, objectifs) reste lisible l\'année prochaine dans le carnet.</p><div class="epsd-act" style="justify-content:flex-start"><a href="' + BASE + 'carnet/?garder=tout" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid #1B1E24;border-radius:4px;font:800 16px system-ui,sans-serif;color:#1B1E24;text-decoration:none">📒 Garder le carnet de toutes les classes</a></div>' +
+      '<p class="m" style="margin-top:14px"><b>3. Archiver les classes</b> de l\'année : elles ne sont plus proposées dans les applis (rien n\'est effacé ; elles restent dans le carnet et le suivi, et se réactivent d\'un appui).</p>' +
+      '<div id="fa-cls" style="display:flex;flex-wrap:wrap;gap:0">' + C.map(function (x) { return '<button type="button" data-fa="' + esc(x.id) + '" style="min-height:44px;padding:0 14px;margin:0 -2px -2px 0;border:2px solid #1B1E24;border-radius:0;font:800 15px system-ui,sans-serif;background:' + (x.arch ? "#E6E1D6;color:#6A6F78" : "#fff;color:#1B1E24") + '">' + (x.arch ? "📦 " : "") + esc(x.nom) + "</button>"; }).join("") + "</div>" +
+      '<p class="m" style="font-size:13px">Touche une classe pour l\'archiver (📦) ou la réactiver.</p><div class="epsd-act"><button class="p" data-x>Fermer</button></div>');
+    try { o.style.zIndex = "2147483300"; } catch (e) {}
+    o.querySelector("#fa-save").onclick = backupSave;
+    [].forEach.call(o.querySelectorAll("[data-fa]"), function (b) { b.onclick = function () { var it = lld().items[b.dataset.fa]; if (!it) return; var on = !it.arch; if (on && !confirm("Archiver la classe « " + it.nom + " » ? Elle ne sera plus proposée dans les applis (rien n'est effacé).")) return; archSet(it.id, on); o.remove(); finAnnee(); }; }); }
   function backupSave() {
     var data = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === "eps.teach.until") continue; data[k] = localStorage.getItem(k); }
     var r = rget(), d = new Date(), dd = ("0" + d.getDate()).slice(-2) + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + d.getFullYear();
@@ -2343,6 +2360,23 @@
     stH(b, st + " <span>" + t + "</span>");
   }
   barReg(syncBadge); setInterval(function () { try { syncBadge(); } catch (e) {} }, 3000);
+  /* 📶 Envoi sûr hors ligne (04/12/2026, demande de l'enseignant) : sur CHAQUE tablette (élèves et groupes aussi), un bandeau carré
+     « ✓ Tout est envoyé » / « ⏳ 3 en attente » ; avant de fermer l'appli avec des données non envoyées, le navigateur prévient ;
+     leçon arrêtée alors que la tablette a encore des données → grand bandeau « Ne ferme pas l'appli ». Toucher le bandeau relance l'envoi. */
+  function pendAll() { var n = 0; try { if (shCfg()) n += nPend(); } catch (e) {} try { if (typeof window.epsSyncState === "function") { var A = window.epsSyncState() || {}; if (A.on) n += +A.pend || 0; } } catch (e) {} return n; }
+  window.epsPendTotal = pendAll;
+  function netOn() { try { return !!shCfg() || (typeof window.epsSyncState === "function" && (window.epsSyncState() || {}).on); } catch (e) { return false; } }
+  function netBadge() { if (window.EPS_SIM || !document.body) return; var b = document.getElementById("eps-net"); if (isTeacher() || !netOn()) { if (b) b.style.display = "none"; return; }
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-net"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483200;border:1px solid rgba(0,0,0,.15);border-radius:3px;padding:6px 10px;font:600 13px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;user-select:none;-webkit-user-select:none";
+      b.onclick = function () { try { sync(); } catch (e) {} try { if (typeof window.epsSyncNow === "function") window.epsSyncNow(); } catch (e) {} b.textContent = "⟳ Envoi…"; }; document.body.appendChild(b); }
+    var n = pendAll(), off = navigator.onLine === false || (lastErr && (!lastOk || Date.now() - lastOk > 120000)), stopped = false;
+    try { var lc = window.EPSLC && EPSLC.ctl && EPSLC.ctl.mine && EPSLC.ctl.mine(); stopped = !!(lc && lc.stopAt && !lc.on); } catch (e) {}
+    b.style.display = "block";
+    if (!n) { b.style.background = "#E7F5EC"; b.style.color = "#1E7B45"; b.style.fontSize = "13px"; b.textContent = "✓ Tout est envoyé"; }
+    else { var big = stopped || off; b.style.background = off ? "#FDECEA" : "#FFF4DB"; b.style.color = off ? "#B03A2E" : "#8A5A00"; b.style.fontSize = big && stopped ? "18px" : "13px";
+      b.textContent = (off ? "⚠ Hors ligne · " : "⏳ ") + n + " en attente d'envoi" + (stopped ? " — ne ferme pas l'appli, reste sur le wifi" : off ? " (garde la tablette allumée)" : ""); } }
+  setInterval(function () { try { netBadge(); } catch (e) {} }, 3000); setTimeout(function () { try { netBadge(); } catch (e) {} }, 1500);
+  window.addEventListener("beforeunload", function (ev) { try { if (pendAll() > 0) { ev.preventDefault(); ev.returnValue = "Des données ne sont pas encore envoyées."; return ev.returnValue; } } catch (e) {} });
   /* 🔍 recherche rapide d'un élève (mode enseignant) : classes, activités de la classe, dispense du jour, évaluations et commentaires dans chaque appli */
   var ACTDIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
   var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
@@ -2730,6 +2764,9 @@
   (function () { var RX = /^\s*(🎓\s*)?D[ÉE]MO \(fictive\)/i, busy = 0, did = 0;
     function run() { busy = 0; if (!window.epsHideDemo()) return;
       [].forEach.call(document.querySelectorAll("option"), function (o) { if (RX.test(o.textContent) && !o.selected) o.hidden = true; });
+      var AR = {}; try { if (!/\/(carnet|referentiel)\//.test(location.pathname)) window.epsArch().forEach(function (n) { AR[norm(n)] = 1; }); } catch (e) {}
+      if (Object.keys(AR).length) { [].forEach.call(document.querySelectorAll("option"), function (o) { if (AR[norm((o.textContent || "").replace(/^[^\wÀ-ÿ]+/, ""))] && !o.selected) o.hidden = true; });
+        [].forEach.call(document.querySelectorAll("button,.tile,.tuile,.chip"), function (b) { if (b.closest("#eps-selp,[data-fa],.epsd-ov")) return; if (AR[norm((b.textContent || "").replace(/^[^\wÀ-ÿ]+/, "").trim())] && b.style.display !== "none") b.style.display = "none"; }); }
       [].forEach.call(document.querySelectorAll("button,.tile,.tuile,.chip"), function (b) { if (b.closest("#eps-selp,.epsg-sim,[data-eps-demo]")) return; var t = (b.textContent || "").trim(); if (RX.test(t) && t.replace(RX, "").length < 40 && b.style.display !== "none") b.style.display = "none"; });
       /* titre de carte de classe (Relais) ou ligne d'une liste (« DÉMO (fictive) · 8 élèves » + bouton) : la carte ou la ligne entière */
       [].forEach.call(document.querySelectorAll("h3,h4,b,strong"), function (e) { if (!RX.test((e.textContent || "").trim()) || (e.textContent || "").trim().replace(RX, "").length > 3) return; var box = e.closest("button,li,tr,.tabcl,.tile,.tuile"); if (!box && e.parentElement && e.parentElement.parentElement && /flex/.test(getComputedStyle(e.parentElement.parentElement).display) && e.parentElement.parentElement.children.length <= 4) box = e.parentElement.parentElement; if (box && !box.closest("#eps-selp,[data-eps-demo]") && box.style.display !== "none") box.style.display = "none"; });
@@ -2741,12 +2778,38 @@
   window.epsLeW = function () { try { var I = (jget("eps.param.v1", {}) || {}).items || {}, best = null; Object.keys(I).forEach(function (k) { var o = I[k]; if (!o || o.del || !/\|leceval_coef$/.test(k) || !Array.isArray(o.v)) return; if (!best || (o.u || 0) > (best.u || 0)) best = o; });
       if (best && best.v.length === 3) { var w = best.v.map(function (x) { x = parseFloat(String(x).replace(",", ".")); return isFinite(x) && x >= 0 ? x : 1; }); if (w.some(function (x) { return x > 0; })) return w; } } catch (e) {} return [1, 1, 1]; };
   window.epsLeAvg = function (x, Q) { if (!x) return null; var W = window.epsLeW(), s = 0, w = 0; (Q || ["p", "s", "t"]).forEach(function (q) { if (x[q] == null || !isFinite(+x[q])) return; var c = W[["p", "s", "t"].indexOf(q)]; s += +x[q] * c; w += c; }); return w ? s / w : null; };
+  /* ✋ Un seul geste de glisser, partout (04/12/2026, demande de l'enseignant) : élèves, équipes, situations, ordre de passage.
+     Appui long ou glisser au doigt → une vignette suit le doigt, la zone visée s'encadre (même couleur dans toutes les applis), la page défile
+     près des bords, petite vibration au dépôt ; « ↩ Annuler » (commun, 10 s) défait le dépôt. Toucher puis toucher la zone marche toujours.
+     window.EPSDND.bind(racine, { item: "sélecteur", zone: "sélecteur", drop: function (élément, zone) {} }) */
+  (function () { var D = null, CSS = 0;
+    function css() { if (CSS) return; CSS = 1; var st = document.createElement("style"); st.id = "eps-dnd-css";
+      st.textContent = ".eps-dnd-g,.vghost,.bghost,.kghost,.lc-dnd-g{position:fixed;z-index:2147483640!important;pointer-events:none;opacity:.93;box-shadow:0 10px 28px rgba(0,0,0,.3)!important;transform:translate(-50%,-50%) rotate(1.5deg);border-radius:3px}" +
+        ".lc-dnd-g{transform:rotate(1.5deg)}.eps-dnd-on,.vover,.bover,.kover,.gr-col.over,.lc-dnd-on{outline:3px solid #1F5F8B!important;outline-offset:2px;background-color:rgba(31,95,139,.08)!important}.eps-dnd-src{opacity:.35}html.eps-dnd,html.eps-dnd *{user-select:none!important;-webkit-user-select:none!important}";
+      (document.head || document.documentElement).appendChild(st); }
+    function scroller(el) { for (var e = el; e && e !== document.body; e = e.parentElement) { var o = getComputedStyle(e).overflowY; if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e; } return null; }
+    function clear() { [].forEach.call(document.querySelectorAll(".eps-dnd-on"), function (x) { x.classList.remove("eps-dnd-on"); }); }
+    function target(x, y) { var d = D; d.g.style.display = "none"; var el = document.elementFromPoint(x, y); d.g.style.display = ""; if (!el) return null; var z = el.closest(d.o.zone); if (!z || z === d.it || !d.root.contains(z)) return null; return z; }
+    document.addEventListener("pointermove", function (e) { var d = D; if (!d || e.pointerId !== d.pid) return;
+      if (!d.g) { if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) return; css(); d.g = d.it.cloneNode(true); d.g.classList.add("eps-dnd-g"); d.g.style.width = d.it.getBoundingClientRect().width + "px"; document.body.appendChild(d.g); d.it.classList.add("eps-dnd-src"); document.documentElement.classList.add("eps-dnd"); d.sc = scroller(d.it); try { d.it.setPointerCapture(d.pid); } catch (x) {} }
+      e.preventDefault(); d.g.style.left = e.clientX + "px"; d.g.style.top = e.clientY + "px";
+      var sc = d.sc, b = sc ? sc.getBoundingClientRect() : { top: 0, bottom: innerHeight }, ed = 70; if (e.clientY < b.top + ed) { if (sc) sc.scrollTop -= 14; else scrollBy(0, -14); } else if (e.clientY > b.bottom - ed) { if (sc) sc.scrollTop += 14; else scrollBy(0, 14); }
+      clear(); d.t = target(e.clientX, e.clientY); if (d.t) d.t.classList.add("eps-dnd-on"); }, { passive: false });
+    function end(e, ok) { var d = D; if (!d || (e && e.pointerId !== d.pid)) return; D = null; if (!d.g) return; clear(); d.g.remove(); d.it.classList.remove("eps-dnd-src"); document.documentElement.classList.remove("eps-dnd");
+      var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", stop, true); setTimeout(function () { document.removeEventListener("click", stop, true); }, 60);
+      if (ok && d.t) { try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {} try { d.o.drop(d.it, d.t); } catch (x) {} } }
+    document.addEventListener("pointerup", function (e) { end(e, true); }); document.addEventListener("pointercancel", function (e) { end(e, false); });
+    window.EPSDND = { bind: function (root, o) { if (!root || !o || !o.item || !o.zone) return; css();
+      [].forEach.call(root.querySelectorAll(o.item), function (it) { if (it._epsdnd) return; it._epsdnd = 1; it.setAttribute("draggable", "false"); it.style.touchAction = "none";
+        it.addEventListener("pointerdown", function (e) { if (e.button > 0 || D) return; D = { it: it, o: o, root: root, x: e.clientX, y: e.clientY, pid: e.pointerId, g: null, t: null }; }); }); } };
+    (function w(n) { if (document.head) css(); else if (n < 50) setTimeout(function () { w(n + 1); }, 100); })(0); /* même allure des vignettes glissées dans les applis (Volley, Badminton, Basket, leçons) */
+  })();
   /* ↩ Annuler la dernière action, partout (28/11/2026) : les écritures de l'enseignant (juste après un appui, un clic ou une frappe) sont regroupées ;
      pendant 10 s, « ↩ Annuler » (ou Ctrl+Z hors d'un champ) remet les valeurs d'avant, élément par élément pour les magasins synchronisés
      (date neuve + en attente d'envoi : l'annulation part aussi vers les autres tablettes), puis recharge la page. Les listes d'élèves en sont exclues
      (elles ont la 🗑 corbeille), ainsi que les réglages d'affichage. */
   (function () { var lastU = 0, B = null, U = null, tm = null, ut = null, BUSY = false, SKIP = /^(eps\.teach\.until|eps\.nuit|eps\.fort|eps\.lists\.v1|eps\.cn\.(ui|xlsx|ech)|eps\.tbl(sort|w)|eps\.eval\.(pli|mode\..*|cls\..*|scope\..*|txel\..*)|eps\.evtab\..*|eps\.lcfold|eps\.lcseen|eps\.gate\.last\..*|eps\.dev\.v1|eps\.paramdefs\.v1|eps\.sim\.v1|eps\.grphist\.v1|eps\.lasttab\..*|eps\.undo.*|eps\.console\.(navmin|ask)|eps\.share\.v1|.*\.since|.*sync.*|relais-vitesse-code-v1)$/;
-    ["pointerdown", "keydown", "change", "input"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.isTrusted && !(e.target && e.target.closest && e.target.closest("#eps-undo"))) lastU = Date.now(); }, true); });
+    ["pointerdown", "pointerup", "keydown", "change", "input"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.isTrusted && !(e.target && e.target.closest && e.target.closest("#eps-undo"))) lastU = Date.now(); }, true); });
     var oset = Storage.prototype.setItem, orem = Storage.prototype.removeItem;
     function note(k) { if (BUSY || SKIP.test(k) || Date.now() - lastU > 1500) return; try { if (!isTeacher() && !(Date.now() < +(localStorage.getItem("eps.teach.until") || 0))) return; } catch (e) { return; } if (!B || Date.now() - B.t > 1500) B = { t: Date.now(), old: {} }; B.t = Date.now(); if (!(k in B.old)) B.old[k] = localStorage.getItem(k); clearTimeout(tm); tm = setTimeout(show, 600); }
     Storage.prototype.setItem = function (k, v) { try { if (this === window.localStorage) note(String(k)); } catch (e) {} return oset.apply(this, arguments); };
@@ -2801,10 +2864,11 @@
     var today = day.toDateString() === now.toDateString(), ymd = day.getFullYear() + "-" + ("0" + (day.getMonth() + 1)).slice(-2) + "-" + ("0" + day.getDate()).slice(-2);
     var hh = '<div class="lab" style="display:flex;align-items:center;gap:8px"><span>' + (today ? "📅 Aujourd'hui" : "📅 Prochains cours · " + day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + '</span>' + nxBtn("day", nxs, "Masquer mes cours jusqu'au prochain jour de cours") + '</div><div style="display:grid;gap:8px;margin:0 0 14px">' + L.map(function (c) { var dir = ACTDIR[c.code], lt = "";
         if (dir) { try { var I = stLd("eps.lecons." + dir + ".v1").items || {}; Object.keys(I).some(function (id) { var l = I[id]; if (!l || l.del) return false; return (l.prog || []).some(function (p) { var pd = new Date(p.at); if (cmp(p.c) === cmp(c.cls) && pd.toDateString() === day.toDateString()) { lt = (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || ""); return true; } return false; }); }); } catch (e) {} }
+        var pj = ""; if (dir) { try { var JJ = stLd("eps.lecjour." + dir + ".v1").items || {}, LL = stLd("eps.lecons." + dir + ".v1").items || {}; Object.keys(JJ).some(function (id) { var j = JJ[id]; if (!j || j.del || j.lu || j.d !== ymd || cmp(j.cls) !== cmp(c.cls)) return false; var l = j.mode === "fiche" && LL[j.lec]; pj = l ? (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "") : j.mode === "matchs" ? "Matchs" + (j.m && j.m.forme ? " en " + j.m.forme : "") : String(j.titre || j.obj || "Leçon du jour").split("\n")[0]; return true; }); } catch (e) {} }
         var u = dir ? BASE + dir + "/" : "", cl = encodeURIComponent(c.cls);
-        return '<div style="background:#fff;border:1.5px solid #E6E1D6;border-left:6px solid ' + (dir ? "#1F5F8B" : "#A9AEB8") + ';border-radius:6px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><div style="flex:1;min-width:220px"><b style="font-size:18px">' + hm(c.s) + "–" + hm(c.e) + " · " + esc(c.cls) + '</b><div style="color:#4A4F58">' + esc(c.act || "Cours") + (c.inf ? " · 📍 " + esc(c.inf) : "") + "</div>" + (lt ? '<div style="font-size:14px;margin-top:2px">📋 ' + esc(lt) + "</div>" : dir ? '<div style="font-size:14px;color:#B45F06;margin-top:2px">Aucune fiche de leçon programmée</div>' : "") + "</div>" +
+        return '<div style="background:#fff;border:1.5px solid #E6E1D6;border-left:6px solid ' + (dir ? "#1F5F8B" : "#A9AEB8") + ';border-radius:6px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><div style="flex:1;min-width:220px"><b style="font-size:18px">' + hm(c.s) + "–" + hm(c.e) + " · " + esc(c.cls) + '</b><div style="color:#4A4F58">' + esc(c.act || "Cours") + (c.inf ? " · 📍 " + esc(c.inf) : "") + "</div>" + (pj ? '<div style="font-size:14px;margin-top:2px">✅ Leçon préparée : ' + esc(pj) + "</div>" : lt ? '<div style="font-size:14px;margin-top:2px">📋 ' + esc(lt) + "</div>" : dir ? '<div style="font-size:14px;color:#B45F06;margin-top:2px">Aucune leçon préparée</div>' : "") + (today && dir ? '<div style="font-size:13px;color:#4A4F58;margin-top:2px">📱 ' + (function () { var n = 0; try { n = EPSD.tabList().filter(function (t) { return Date.now() - t.at < 15 * 6e4; }).length; } catch (e) {} return n ? n + " tablette(s) en ligne" : "aucune tablette en ligne pour l'instant"; })() + "</div>" : "") + "</div>" +
           (function () { var np = npGet(c.cls); return '<div style="flex:1 1 100%;order:3"><textarea data-np="' + esc(c.cls) + '" rows="1" maxlength="400" aria-label="Note pour la prochaine fois, ' + esc(c.cls) + '" placeholder="📝 Note pour la prochaine fois…" style="width:100%;box-sizing:border-box;font:600 15px system-ui,sans-serif;padding:8px 10px;border:1.5px solid ' + (np ? "#E0A23C" : "#E6E1D6") + ";border-radius:4px;background:" + (np ? "#FFF8D6" : "#FAF8F3") + ';resize:vertical">' + esc(np ? np.t : "") + "</textarea>" + (np && np.d ? '<div style="font-size:12px;color:#6A6F78">📝 notée le ' + np.d.slice(8) + "/" + np.d.slice(5, 7) + " · efface le texte quand c'est fait</div>" : "") + "</div>"; })() +
-          (dir ? '<div style="display:flex;gap:0"><a href="' + u + '?ouvrir=live&cls=' + cl + '" style="' + DBTN + ';background:#1F5F8B;color:#fff;border-color:#1F5F8B;border-radius:4px 0 0 4px">🙋 Appel et leçon</a><a href="' + u + '?ouvrir=lec" style="' + DBTN + ';margin-left:-1.5px;border-radius:0">📋 Fiche</a><a href="' + u + '" style="' + DBTN + ';margin-left:-1.5px;border-radius:0 4px 4px 0">▶ Ouvrir</a></div>' : "") + "</div>"; }).join("") + "</div>";
+          (dir ? '<div style="display:flex;gap:0">' + (today ? '<a href="' + u + '?ouvrir=go&cls=' + cl + '" style="' + DBTN + ';background:#1E8449;color:#fff;border-color:#1E8449;border-radius:4px 0 0 4px">▶ Lancer</a>' : "") + '<a href="' + u + '?ouvrir=live&cls=' + cl + '" style="' + DBTN + ';background:#1F5F8B;color:#fff;border-color:#1F5F8B;' + (today ? "margin-left:-1.5px;border-radius:0" : "border-radius:4px 0 0 4px") + '">🙋 Appel et leçon</a><a href="' + u + '?ouvrir=lec" style="' + DBTN + ';margin-left:-1.5px;border-radius:0">📋 Fiche</a><a href="' + u + '" style="' + DBTN + ';margin-left:-1.5px;border-radius:0 4px 4px 0">▶ Ouvrir</a></div>' : "") + "</div>"; }).join("") + "</div>";
     var ae = document.activeElement; if (ae && ae.getAttribute && ae.getAttribute("data-np") != null && host.contains(ae)) return; if (host._h === hh) return; host._h = hh; host.innerHTML = hh;
     nxBind(host, function () { host._h = ""; dayCard(); });
     [].forEach.call(host.querySelectorAll("[data-np]"), function (t) { var tm = 0, sv = function () { clearTimeout(tm); npSet(t.getAttribute("data-np"), t.value.trim()); }; t.oninput = function () { clearTimeout(tm); tm = setTimeout(sv, 900); }; t.onchange = sv; }); }

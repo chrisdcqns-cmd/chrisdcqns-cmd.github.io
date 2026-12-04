@@ -522,9 +522,10 @@ function mtListBK(cls,j,M,O){ const F=M.filter(m=>m.st===1||(m.ev||[]).length); 
   document.addEventListener("pointerdown",e=>{ const x=e.target.closest("[data-kx]"); if(x){ e.preventDefault(); const c=x.closest("[data-kdrag]"); kDrop("0",c.dataset.kdrag,x.dataset.kx); return; }
     const ch=e.target.closest("[data-kdrag]"); if(ch){ D={id:ch.dataset.kdrag,src:ch.dataset.ksrc,x:e.clientX,y:e.clientY,el:ch,g:null}; return; } const z=e.target.closest("[data-kdrop]"); if(z&&KSEL) D={drop:z.dataset.kdrop}; },true);
   document.addEventListener("pointermove",e=>{ if(!D||!D.id) return; if(!D.g&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<8) return; if(!D.g){ D.g=D.el.cloneNode(true); D.g.className="kchip kghost"; document.body.appendChild(D.g); }
-    D.g.style.left=e.clientX+"px"; D.g.style.top=e.clientY+"px"; e.preventDefault(); const ed=70, dy=e.clientY<ed?-(ed-e.clientY):e.clientY>innerHeight-ed?(e.clientY-innerHeight+ed):0; if(dy) scrollBy(0,Math.round(dy/3)); },{passive:false});
+    D.g.style.left=e.clientX+"px"; D.g.style.top=e.clientY+"px"; e.preventDefault(); const ed=70, dy=e.clientY<ed?-(ed-e.clientY):e.clientY>innerHeight-ed?(e.clientY-innerHeight+ed):0; if(dy) scrollBy(0,Math.round(dy/3));
+    document.querySelectorAll(".kover").forEach(z=>z.classList.remove("kover")); const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) z.classList.add("kover"); },{passive:false});
   document.addEventListener("pointerup",e=>{ const d=D; D=null; if(!d) return; if(d.drop){ if(KSEL) kDrop(d.drop,KSEL.id,KSEL.src); return; }
-    if(d.g){ d.g.remove(); const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) kDrop(z.dataset.kdrop,d.id,d.src); return; }
+    if(d.g){ d.g.remove(); document.querySelectorAll(".kover").forEach(z=>z.classList.remove("kover")); try{navigator.vibrate&&navigator.vibrate(15)}catch(x){} const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) kDrop(z.dataset.kdrop,d.id,d.src); return; }
     KSEL=KSEL&&KSEL.id===d.id&&KSEL.src===d.src?null:{id:d.id,src:d.src}; refaire(); });
   document.addEventListener("pointercancel",()=>{ if(D&&D.g) D.g.remove(); D=null; }); })();
 function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le basket-ball</h3><p class="doux">Attribue l'activité à une classe : onglet 👥 Classe → Listes d'élèves.</p></div>`;

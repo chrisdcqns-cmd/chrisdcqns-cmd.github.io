@@ -483,7 +483,10 @@
   document.addEventListener("pointerup", function (e) { dndEnd(e, true); }); document.addEventListener("pointercancel", function (e) { dndEnd(e, false); });
   /* console ordinateur, section « 📝 Leçons » : l'appli s'ouvre directement sur les fiches (…/?console=lecons) */
   /* lien direct depuis l'accueil (📅 mes cours du jour) : ?ouvrir=live&cls=<classe> (appel et leçon en cours) ou ?ouvrir=lec (fiches de leçon) */
-  if (/[?&]ouvrir=(live|lec)\b/.test(location.search) && !VUE) (function w(n) { if (window.EPSD && document.body && isT()) { var m = location.search.match(/[?&]ouvrir=(live|lec)/), c = location.search.match(/[?&]cls=([^&]+)/); if (c) LIVECLS = decodeURIComponent(c[1]); try { history.replaceState(null, "", location.pathname); } catch (e) {} open(m[1]); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 200); })(0);
+  if (/[?&]ouvrir=(live|lec|go)\b/.test(location.search) && !VUE) (function w(n) { if (window.EPSD && document.body && isT()) { var m = location.search.match(/[?&]ouvrir=(live|lec|go)/), c = location.search.match(/[?&]cls=([^&]+)/); if (c) LIVECLS = decodeURIComponent(c[1]); try { history.replaceState(null, "", location.pathname); } catch (e) {}
+      /* ▶ Lancer depuis l'accueil « Aujourd'hui » (04/12/2026) : la leçon préparée du jour est lancée directement ; sinon la fenêtre de lancement */
+      if (m[1] === "go" && LIVECLS) { open("live", LIVECLS); setTimeout(function () { try { var v = live(LIVECLS); if (v && v.on) return; var r = jRows(LIVECLS).filter(function (x) { return x.d === today(); })[0]; if (r) jLaunch(r, !!r.ns); else launchPop(LIVECLS); } catch (e) {} }, 400); return; }
+      open(m[1]); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 200); })(0);
   if (/[?&]console=lecons/.test(location.search) && !VUE) (function w(n) { if (window.EPSD && document.body) { var pm = location.search.match(/[?&]prog=([^&]+)/); if (pm) SELC = [decodeURIComponent(pm[1])]; open("lec"); if (pm) setTimeout(function () { var bx = OV && OV.querySelector("[data-apbox]"); if (bx) { autoProg(bx); bx.scrollIntoView({ block: "start" }); } }, 300); return; } if (n < 40) setTimeout(function () { w(n + 1); }, 150); })(0);
   /* ================= 🏫 Ma classe (vue d'ensemble d'une classe dans l'activité) =================
      EPSCL : vue générale (leçons faites, présence, réussite, évaluations), élèves (général et par leçon), bilans et avis
@@ -1915,12 +1918,42 @@
     var row = function (r, i, done) { return '<div class="lc-row" style="align-items:center;margin:0;padding:6px 0;border-top:1px solid #EEE9DE"><span style="min-width:118px"><b>' + esc(done ? fr(r.d) : jFrDay(r.d)) + "</b>" + (r.h && !done ? " · " + esc(r.h) : "") + '</span><span style="flex:1;min-width:160px">' + esc(jLabel(r)) + (r.ns ? " · 📵" : "") + (r.virt ? ' <small class="lc-mut">(fiche programmée)</small>' : "") + "</span>" +
       (done ? '<button type="button" class="lc-b s" data-jre="' + i + '">↻ Refaire</button>' : '<button type="button" class="lc-b s' + (r.d === T0 ? " p" : "") + '" data-jgo="' + i + '">▶ Lancer</button><button type="button" class="lc-b s" data-jed="' + i + '" aria-label="Modifier">✎</button><button type="button" class="lc-b s" data-jdl="' + i + '" aria-label="Supprimer">🗑</button>') + "</div>"; };
     return '<div class="lc-box" data-dup data-jbox><h3 style="margin-top:4px">📅 Leçons préparées · ' + esc(cls) + "</h3>" + (R.length ? R.map(function (r, i) { return row(r, i); }).join("") : '<p class="lc-mut" style="margin:0 0 6px">Aucune leçon préparée. Prépare-la à l\'avance (fiche de ta séquence, objectif et situations, ou matchs), ou lance-la directement.</p>') +
-      '<div class="lc-row" style="margin-top:8px"><button type="button" class="lc-b p" data-jnew>＋ Préparer une leçon</button><button type="button" class="lc-b" data-jlaunch>▶ Lancer la leçon…</button></div>' +
+      '<div class="lc-row" style="margin-top:8px"><button type="button" class="lc-b p" data-jnew>＋ Préparer une leçon</button><button type="button" class="lc-b" data-jlaunch>▶ Lancer la leçon…</button><button type="button" class="lc-b" data-jseq>📚 Préparer toute la séquence</button></div>' +
       (Dn.length ? '<details style="margin-top:6px"><summary class="lc-mut">Leçons déjà lancées</summary>' + Dn.map(function (r, i) { return row(r, i, 1); }).join("") + "</details>" : "") + "</div>"; }
+  /* 📚 Préparer toute la séquence d'un coup (04/12/2026, demande de l'enseignant) : les fiches validées de la séquence, dans l'ordre, sont posées
+     sur les prochains cours de l'activité (emploi du temps ; sans EDT : une par semaine, même jour qu'aujourd'hui), avec les groupes
+     (à l'appel / comme la dernière leçon) et la tablette du jour : chaque leçon préparée s'ouvre sur les tablettes le jour venu (fiche programmée)
+     et se lance d'un appui (▶ Lancer applique groupes et phases). Chaque leçon reste modifiable ensuite (✎). */
+  function jSeqPlan(cls, n) { var T0 = today(), have = {}; all(KJ).forEach(function (j) { if (same(j.cls, cls) && !j.lu && j.d >= T0) have[j.d] = 1; });
+    var S = edtSlots(cls, 60), edt = S !== null, D = [];
+    if (edt) S.forEach(function (x) { var d = dayOf(x.at); if (!have[d] && !D.some(function (y) { return y.d === d; })) D.push({ d: d, h: String(new Date(x.at).getHours()).padStart(2, "0") + ":" + String(new Date(x.at).getMinutes()).padStart(2, "0") }); });
+    else for (var w = 0; D.length < n && w < 60; w++) { var d0 = dayOf(Date.now() + w * 7 * 864e5); if (!have[d0]) D.push({ d: d0, h: "" }); }
+    var usedL = {}; all(KJ).forEach(function (j) { if (same(j.cls, cls) && j.lec && (j.lu || j.d >= T0)) usedL[j.lec] = 1; });
+    var L = lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, cls) && !usedL[l.id] && !lDone(l, cls); });
+    var out = []; for (var i = 0; i < L.length && i < D.length && out.length < n; i++) out.push({ d: D[i].d, h: D[i].h, l: L[i] });
+    return { plan: out, edt: edt, nl: L.length }; }
+  function jSeq(cls) { css(); var old = document.getElementById("lc-jseq"); if (old) old.remove(); var N = 8, G = "prev";
+    var md = document.createElement("div"); md.className = "lc-modal"; md.id = "lc-jseq"; md.style.zIndex = "2147483300"; document.body.appendChild(md);
+    var seg = function (on, a, v, t) { return '<button type="button" class="lc-b s' + (on ? " p" : "") + '" ' + a + '="' + v + '" style="border-radius:0;margin:0 -1px 0 0">' + t + "</button>"; };
+    function draw() { var P = jSeqPlan(cls, N);
+      md.innerHTML = '<div class="lc-mbox" style="max-width:720px;width:96vw;max-height:90vh;overflow:auto;background:#fff;padding:14px 16px;border-radius:4px"><h3 style="margin:0 0 6px">📚 Préparer toute la séquence · ' + esc(cls) + "</h3>" +
+        '<p class="lc-mut" style="margin:0 0 8px">' + (P.edt ? "Les fiches validées, dans l'ordre, sur les prochains cours de " + esc(NOM) + " (emploi du temps)." : "Pas d'emploi du temps : une leçon par semaine, même jour qu'aujourd'hui.") + " Le jour venu, la fiche s'ouvre sur les tablettes ; ▶ Lancer applique les groupes et les phases.</p>" +
+        '<div style="font:700 14px system-ui;margin:6px 0 4px">Nombre de leçons</div><div style="display:flex;flex-wrap:wrap">' + [4, 6, 8, 10, 12].map(function (k) { return seg(N === k, "data-sqn", k, k); }).join("") + "</div>" +
+        '<div style="font:700 14px system-ui;margin:8px 0 4px">👥 Groupes</div><div style="display:flex;flex-wrap:wrap">' + seg(G === "0", "data-sqg", "0", "À l'appel") + seg(G === "prev", "data-sqg", "prev", "Comme la dernière leçon") + "</div>" +
+        '<div style="margin:10px 0">' + (P.plan.length ? P.plan.map(function (p, i) { return '<div class="lc-row" style="margin:0;padding:6px 0;border-top:1px solid #EEE9DE"><span style="min-width:150px"><b>' + esc(jFrDay(p.d)) + "</b>" + (p.h ? " · " + esc(p.h) : "") + '</span><span style="flex:1">' + (i + 1) + ". " + esc((p.l.seq ? p.l.seq + " · " : "") + titreL(p.l)) + ((p.l.sits || []).length ? ' <small class="lc-mut">· ' + p.l.sits.length + " situation(s)</small>" : "") + "</span></div>"; }).join("")
+          : '<p class="lc-warn">' + (P.nl ? "Aucun cours libre à venir pour cette classe." : "Aucune fiche de leçon validée à placer : écris d'abord les leçons de ta séquence (onglet Leçons), puis reviens ici.") + "</p>") + "</div>" +
+        '<div class="lc-row">' + (P.plan.length ? '<button type="button" class="lc-b p" data-sqok>✓ Préparer ces ' + P.plan.length + " leçons</button>" : "") + '<button type="button" class="lc-b" data-sqx>Fermer</button></div></div>';
+      md.querySelectorAll("[data-sqn]").forEach(function (b) { b.onclick = function () { N = +b.dataset.sqn; draw(); }; });
+      md.querySelectorAll("[data-sqg]").forEach(function (b) { b.onclick = function () { G = b.dataset.sqg; draw(); }; });
+      md.querySelector("[data-sqx]").onclick = function () { md.remove(); };
+      var ok = md.querySelector("[data-sqok]"); if (ok) ok.onclick = function () { P.plan.forEach(function (p) { jSave({ id: "", cls: cls, d: p.d, h: p.h, mode: "fiche", lec: p.l.id, titre: "", obj: "", sits: [], mf: 0, m: {}, grpPrev: G === "prev" ? 1 : 0, seqp: 1 }); });
+        md.remove(); toast("✓ " + P.plan.length + " leçons préparées pour " + cls); try { drawLive(); } catch (e) {} }; }
+    draw(); }
   function jBind(el, cls) { var R = jRows(cls), Dn = jDone(cls);
     var q = function (s, f) { el.querySelectorAll(s).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     q("[data-jnew]", function () { jEditor(cls, null, {}); });
     q("[data-jlaunch]", function () { jEditor(cls, null, { launch: 1 }); });
+    q("[data-jseq]", function () { jSeq(cls); });
     q("[data-jed]", function (b) { jEditor(cls, R[+b.dataset.jed], {}); });
     q("[data-jgo]", function (b) { var r = R[+b.dataset.jgo]; if (r.d !== today() && !confirm("Cette leçon est prévue " + jFrDay(r.d).toLowerCase() + " : la lancer maintenant ?")) return; jLaunch(r, !!r.ns); });
     q("[data-jdl]", function (b) { var r = R[+b.dataset.jdl]; if (!confirm("Supprimer " + (r.virt ? "la programmation de cette fiche" : "cette leçon préparée") + " (" + jFrDay(r.d) + ") ?")) return; if (r.mode === "fiche") jProg(r, true); if (r.id) del(KJ, r.id); drawLive(); });
@@ -2767,7 +2800,7 @@
     el.querySelectorAll("[data-rg]").forEach(function (b) { b.onclick = function () { var R = rang(cls), i = +b.dataset.rg; R.h = (R.h || []).concat([{ at: Date.now(), g: i, app: NOM }]); put(KR, R);
       var NP = R.g[i].filter(function (n) { return !isAbs(cls, n); }); liveSet(cls, function (x) { x.rang = { g: i, noms: NP }; x.msgs = (x.msgs || []).concat([{ id: uid(), at: Date.now(), t: "🧹 Rangement : groupe " + (i + 1) + "\n" + NP.join(", ") }]); }); }; });
     var vu = el.querySelector("[data-vue]"); if (vu) vu.onclick = function () { close(); EPST.openVue(); };
-    el.querySelector("[data-stop]").onclick = function () { if (!confirm("Terminer la leçon pour " + cls + " ?")) return; var v0 = live(cls); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); recapOpen(cls, v0); };
+    el.querySelector("[data-stop]").onclick = function () { var np = 0; try { np = window.epsPendTotal ? window.epsPendTotal() : 0; } catch (e) {} if (!confirm("Terminer la leçon pour " + cls + " ?" + (np ? "\n\n⚠ " + np + " donnée(s) de cette tablette pas encore envoyée(s) : reste connecté quelques secondes après l'arrêt. Les tablettes des élèves affichent aussi « ⏳ en attente » : ne les fermez pas avant « ✓ Tout est envoyé »." : ""))) return; var v0 = live(cls); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); recapOpen(cls, v0); };
   }
 
   /* ================== 📡 PHASES COMMUNES (04/12/2026, demande de l'enseignant : généraliser le suivi du volley à toutes les activités) ==================
@@ -2931,6 +2964,7 @@
     var pr = el.querySelector("[data-prand]"); if (pr) pr.onclick = function () { liveSet(cls, function (x) { var o = ordOf(x); for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = o[i]; o[i] = o[j]; o[j] = t; } x.pass = { ord: o, cur: -1, at: Date.now() }; }); };
     /* glisser une ligne pour changer l'ordre */
     var box = el.querySelector(".lc-pord"); if (!box) return; var D = null;
+    if (window.EPSDND) { EPSDND.bind(box, { item: "[data-pr]", zone: "[data-pr]", drop: function (it, z) { var fr = +it.dataset.pr, to = +z.dataset.pr; if (fr === to) return; liveSet(cls, function (x) { var o = ordOf(x), g = o.splice(fr, 1)[0]; o.splice(to, 0, g); x.pass = x.pass || {}; x.pass.ord = o; }); } }); return; } /* ✋ même geste que partout (04/12/2026) */
     box.onpointerdown = function (e) { var r = e.target.closest("[data-pr]"); if (!r) return; D = { from: +r.dataset.pr, el: r }; r.classList.add("drag"); try { r.setPointerCapture(e.pointerId); } catch (er) {} };
     box.onpointermove = function (e) { if (!D) return; e.preventDefault(); [].forEach.call(box.querySelectorAll("[data-pr]"), function (x) { x.classList.remove("over"); }); var u = document.elementFromPoint(e.clientX, e.clientY), r = u && u.closest && u.closest("[data-pr]"); if (r) r.classList.add("over"); };
     box.onpointerup = function (e) { if (!D) return; var d = D; D = null; d.el.classList.remove("drag"); var u = document.elementFromPoint(e.clientX, e.clientY), r = u && u.closest && u.closest("[data-pr]"); if (!r) return; var to = +r.dataset.pr; if (to === d.from) return;
@@ -3111,13 +3145,16 @@
       if (src === "app") { try { window.epsLecGroupesEdit.rename(cls, i, v); } catch (e) {} } else liveSet(cls, function (x) { x.grp.nm = x.grp.nm || []; x.grp.nm[i] = v; }); redraw(); }; }
   function grpPlayers(cls, src, GL, R, redraw) { var md = document.createElement("div"); md.className = "lc-modal"; md.style.zIndex = "2147483300";
     var gOf = function (n) { var k = ekey(n), g = GL.filter(function (x) { return (x.m || []).some(function (y) { return ekey(typeof y === "string" ? y : y && (y.full || ((y.prenom || "") + " " + (y.nom || "")))) === k; }); })[0]; return g ? g.i : -1; };
-    var draw = function () { md.innerHTML = '<div style="max-width:900px"><div class="lc-row" style="justify-content:space-between"><h2 style="margin:0">👥 Joueurs des équipes</h2><button type="button" class="lc-b" data-c>✓ Terminé</button></div><p class="lc-mut">Touche l\'équipe de chaque élève.</p>' +
+    var draw = function () { md.innerHTML = '<div style="max-width:900px"><div class="lc-row" style="justify-content:space-between"><h2 style="margin:0">👥 Joueurs des équipes</h2><button type="button" class="lc-b" data-c>✓ Terminé</button></div><p class="lc-mut">Glisse un élève d\'une équipe à l\'autre, ou touche son équipe dans la liste.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px">' + GL.concat([{ i: -1, nom: "Sans équipe" }]).map(function (g) { var M = R.filter(function (n) { return gOf(n) === g.i; }); return '<div data-gpz="' + g.i + '" style="flex:1 1 160px;min-height:60px;border:2px solid #E6E1D6;border-radius:3px;padding:6px;background:#FAF8F3"><b style="display:block;margin:0 0 4px">' + esc(g.nom) + " · " + M.length + "</b>" + M.map(function (n) { return '<span data-gpc="' + esc(n) + '" style="display:inline-block;margin:2px;padding:6px 10px;border:2px solid #14171C;background:#fff;font-weight:700;cursor:grab;user-select:none">' + esc(n) + "</span>"; }).join("") + "</div>"; }).join("") + "</div>" +
       R.map(function (n) { var cur = gOf(n); return '<div class="lc-row" style="margin:4px 0;align-items:center"><b style="min-width:170px">' + esc(n) + '</b><div class="lc-seg">' + GL.map(function (g) { return '<button type="button" data-mv="' + esc(n) + "|" + g.i + '" class="' + (cur === g.i ? "on" : "") + '">' + esc(g.nom) + "</button>"; }).join("") + '<button type="button" data-mv="' + esc(n) + '|-1" class="' + (cur < 0 ? "on" : "") + '">Sans équipe</button></div></div>'; }).join("") + "</div>";
       md.querySelector("[data-c]").onclick = function () { md.remove(); redraw(); };
-      [].forEach.call(md.querySelectorAll("[data-mv]"), function (b) { b.onclick = function () { var p = b.dataset.mv.split("|"), to = +p.pop(), n = p.join("|"), k = ekey(n);
+      if (window.EPSDND) EPSDND.bind(md, { item: "[data-gpc]", zone: "[data-gpz]", drop: function (it, z) { mv(it.dataset.gpc, +z.dataset.gpz); } });
+      [].forEach.call(md.querySelectorAll("[data-mv]"), function (b) { b.onclick = function () { var p = b.dataset.mv.split("|"), to = +p.pop(); mv(p.join("|"), to); }; }); };
+    var mv = function (n, to) { var k = ekey(n);
         if (src === "app") { try { window.epsLecGroupesEdit.move(cls, n, to); } catch (e) {} }
         else liveSet(cls, function (x) { x.grp.g = x.grp.g.map(function (g) { return g.filter(function (y) { return ekey(y) !== k; }); }); if (to >= 0 && x.grp.g[to]) x.grp.g[to].push(n); });
-        GL.forEach(function (g) { g.m = (g.m || []).filter(function (y) { return ekey(typeof y === "string" ? y : y && (y.full || ((y.prenom || "") + " " + (y.nom || "")))) !== k; }); if (g.i === to) g.m.push(n); }); draw(); }; }); };
+        GL.forEach(function (g) { g.m = (g.m || []).filter(function (y) { return ekey(typeof y === "string" ? y : y && (y.full || ((y.prenom || "") + " " + (y.nom || "")))) !== k; }); if (g.i === to) g.m.push(n); }); draw(); };
     phCss(); draw(); document.body.appendChild(md); }
   /* ⚖ coefficients : 3 critères de la note de leçon (paramètre leceval_coef) et poids des sources dans la moyenne de période (Suivi et compétences, cn|cfg) */
   function leCoefBox() { var W = leW(), CR = lecCrit(), V = [0, 0.5, 1, 2, 3], cf = { fin: 2, lec: 1, mod: 1, man: 1 }; try { var o = window.EPSREF && EPSREF.one("cn|cfg"); if (o && o.coef) Object.keys(cf).forEach(function (k) { if (isFinite(+o.coef[k])) cf[k] = +o.coef[k]; }); } catch (e) {}
@@ -3701,6 +3738,7 @@
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
       start: function (cls, lec, opt) { startLive(cls, lec || "", opt); liveEvt(cls); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); liveEvt(cls); },
       /* ↩ reprendre une leçon arrêtée par erreur (30/11/2026) : le jour même, tout est gardé (fiche, étape, groupes, rôles, messages) */
+      mine: function () { var b = null; try { all(KV).forEach(function (v) { if (v && (v.on || (v.stopAt && Date.now() - v.stopAt < 3 * 36e5)) && (!b || (v.u || 0) > (b.u || 0))) b = v; }); } catch (e) {} return b; },
       resume: function (cls) { resumeLive(cls); }, stopped: function (cls) { var v = live(cls); return stoppedAt(v) ? v.stopAt : 0; },
       part: function (cls, p) { liveSet(cls, function (x) { x.part = x.part === p ? "" : p; }); },
       /* ⏸ « Regardez-moi » (eps-home.js lookSet) : arrête / relance tous les minuteurs de leçon lancés de cette appli ; à la reprise, le temps de pause est rendu */

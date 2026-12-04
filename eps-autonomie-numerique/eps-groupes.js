@@ -225,6 +225,8 @@
         col.ondrop = function (e) { e.preventDefault(); col.classList.remove("over"); var n = e.dataTransfer.getData("text/plain"); if (n) onDrop(col, n); };
         col.onclick = function () { if (sel) { var n = sel; sel = null; onDrop(col, n); } };
       });
+      /* ✋ glisser au doigt (tablette), même geste que partout (EPSDND, 04/12/2026) : sur un élève = échange, sur une colonne = déplacement */
+      if (window.EPSDND) EPSDND.bind(root, { item: ".gr-chip[data-n]", zone: colSel + (onSwap ? ",.gr-chip[data-n]" : ""), drop: function (it, z) { sel = null; if (z.matches(".gr-chip[data-n]")) { if (onSwap && z.dataset.n !== it.dataset.n) onSwap(it.dataset.n, z.dataset.n); } else onDrop(z, it.dataset.n); } });
     }
     draw();
     return { redraw: draw, set: function (p) { if (p.dir) dir = p.dir; if (p.cls) cls = p.cls; if (p.tab) tab = p.tab; RES = null; draw(); } };

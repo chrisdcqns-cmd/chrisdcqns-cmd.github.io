@@ -49,7 +49,7 @@ async def main():
         out.append(("rencontres : 6 matchs sur 2 terrains",sum(x[0] for x in r)==6,r))
         await p.screenshot(path=SHOT+"p3-sequence.png",full_page=True)
         out.append(("pas de débordement (séquence)",not await over(p),None))
-        for t in ["eval","ccf","bib","reg","vue"]:
+        for t in ["eval","bib","reg","vue"]:  # CCF : onglet masqué hors terminale (04/12/2026)
             await p.click(".epst-nav button[data-t=%s]"%t); await p.wait_for_timeout(900)
             out.append(("onglet "+t+" sans débordement",not await over(p),None))
             if t in("eval","bil","bib"): await p.screenshot(path=SHOT+"p-"+t+".png")

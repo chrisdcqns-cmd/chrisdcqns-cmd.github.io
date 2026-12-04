@@ -168,6 +168,8 @@ th{background:#FAF8F3;font-size:13px}
   function link(n) { if (!window.EPSD || !EPSD.store) { if ((n || 0) < 60) setTimeout(function () { link((n || 0) + 1); }, 250); return; } try { EPSD.store({ key: K, pre: "cn|", onChange: function () { if (!document.querySelector("textarea:focus")) render(); } }); } catch (e) {} if (!document.querySelector("textarea:focus, input:focus")) render(); }
   link(0);
   window.addEventListener("eps-lists", function () { if (!UI.el) render(); });
+  /* 📦 Fin d'année depuis les réglages (04/12/2026) : ?garder=tout → résumé de l'année gardé pour toutes les classes */
+  if (/[?&]garder=tout\b/.test(location.search)) setTimeout(function () { if (!teach()) { alert("Passe d'abord en mode enseignant."); return; } var C = classes(), n = 0; C.forEach(function (o) { try { n += garder(o) || 0; } catch (e) {} }); try { history.replaceState(null, "", location.pathname); } catch (e) {} alert("✓ Carnet gardé pour " + n + " élève(s) de " + C.length + " classe(s). Il reste lisible l'année prochaine."); render(); }, 2500);
   window.epsSyncNow = function () { try { return EPSD.syncOne(K); } catch (e) {} };
 })();
 </script>

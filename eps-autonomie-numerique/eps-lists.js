@@ -316,7 +316,7 @@ return epsPin; })();
 
   var APP = (function () { var p = location.pathname; return /\/escalade\//.test(p) ? "esc" : /\/relais\//.test(p) ? "rel" : /\/volley\//.test(p) ? "vol" : /\/badminton\//.test(p) ? "bad" : /\/danse\//.test(p) ? "dan" : ""; })();
   try { if (APP) apply(APP); } catch (e) {}
-  window.EPSL = { apply: apply, collect: collect, app: APP, items: function () { var L = items(ld()); return eleveSeul() ? L.filter(function (o) { return !o.demo && norm(o.nom) !== "demo fictive"; }) : L; }, people: people, norm: norm, nkey: nkey, KEY: KL };
+  window.EPSL = { apply: apply, collect: collect, app: APP, items: function () { var L = items(ld()); if (!window.EPS_SHOW_ARCH && !/\/(carnet|referentiel)\//.test(location.pathname)) L = L.filter(function (o) { return !o.arch; }); /* 📦 classes archivées (fin d'année) */ return eleveSeul() ? L.filter(function (o) { return !o.demo && norm(o.nom) !== "demo fictive"; }) : L; }, people: people, norm: norm, nkey: nkey, KEY: KL };
   /* 🎓 voie de la classe : « gt » (générale et technologique) ou « pro » (professionnelle).
      Règle de l'enseignant : TGT, 2GT et 1GT = générale, toutes les autres classes = pro. Une classe peut être corrigée à la main
      (⚙ Réglages → Listes de classes : champ « voie » de la liste commune, qui l'emporte). Sert aux textes officiels (AFL / AFLP),
