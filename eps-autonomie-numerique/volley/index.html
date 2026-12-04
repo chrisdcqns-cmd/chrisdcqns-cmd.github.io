@@ -367,6 +367,9 @@ html.epst-on header nav#nav{display:none!important}
 .snl button small{color:#6A6F78;font-weight:600}.snl button.on{background:#14171C;color:#fff;border-color:#14171C}.snl button.on small{color:#C9CDD4}.snt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.snt>span{font-weight:800}
 .snc{display:inline-flex;gap:6px;align-items:center;background:#FFF4E0;border:1.5px solid #F0A030;padding:3px 8px}.snco{display:flex;align-items:center;gap:14px;background:#FFF4E0;border:2px solid #F0A030;border-radius:4px;padding:12px 14px;margin-bottom:12px}.snco.ok{background:#e8f6ee;border-color:var(--d4)}
 .snco>div{display:flex;flex-direction:column;gap:2px}.snco b{font-size:1.25rem}.snco small{color:#6A6F78;font-weight:700}.snk{flex:none;width:58px;height:58px;background:#F0A030;color:#14171C;font-size:1.8rem;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:4px}
+#vmt{position:fixed;inset:0;z-index:2147483640;background:rgba(20,23,28,.92);display:flex;align-items:center;justify-content:center;padding:20px}.vmtb{background:#fff;border-top:10px solid var(--vol);border-radius:4px;max-width:720px;width:100%;padding:24px;text-align:center}
+.vmtt{font-size:clamp(2.4rem,8vw,4.5rem);font-weight:900;color:var(--vol);letter-spacing:.02em;animation:vmtp 1s ease-in-out 3}.vmtb p{font-size:1.5rem;margin:14px 0}.vmtb small{font-size:1rem;color:#6A6F78}.vmtb .pbtn{background:var(--vol);margin-top:10px}
+@keyframes vmtp{50%{transform:scale(1.08)}}@media (prefers-reduced-motion:reduce){.vmtt{animation:none}}
 .eql{border-top:4px solid var(--d4)}.eqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.vchip.el{font-weight:700}.vchip.el button{color:#6A6F78;font-size:.8rem;border:1px solid #C9C3B6;padding:2px 6px;min-height:30px}
 .vchip.abs{background:#FBE9E7;border-color:#C0392B;color:#8E2A20;text-decoration:line-through}.vchip.abs button{color:#C0392B;border-color:#C0392B;text-decoration:none}
 @media(max-width:760px){.snco{flex-wrap:wrap}}.aff>div:nth-child(2){min-width:220px}
@@ -1235,7 +1238,7 @@ function renderCoach(){
   const ch=CHAS.find(k=>k[0]===j.chas);
   const head=`<div class="chd">${ch?`<span class="dot" style="background:${ch[1]}"></span>`:''}<h1>${esc(t.nom)} · ${esc(c.nom)}${j.coach?` · 🧢 ${esc(shortName(elOf(c,j.coach)))}`:''}${j.terrain?` · Terrain ${j.terrain}`:''}</h1>
     <span class="tm" id="tmHead" onclick="CO.tab='timer';renderCoach()"></span><button class="lockbtn" onclick="if(confirm(&quot;Changer l'équipe de cette tablette ?&quot;)){CO.tid=null;coSave();renderCoach()}">Changer d'équipe</button><button class="lockbtn" onclick="epsAppHome()">⌂ Accueil</button><button class="lockbtn" onclick="unlock()">🔒</button></div>`;
-  if(need){box.innerHTML=head+`<div class="cbody"><div class="steps">${steps.map((x,i)=>`<span class="${i===CO.step?'on':i<CO.step?'ok':''}">${i+1}. ${x[0]}</span>`).join('')}<span>5. Leçon du jour</span></div>${coStep(c,t,j)}</div>`;return}
+  if(need){box.innerHTML=head+`<div class="cbody"><div class="steps">${steps.map((x,i)=>`<span class="${i===CO.step?'on':i<CO.step?'ok':''}">${i+1}. ${x[0]}</span>`).join('')}<span>5. Leçon du jour</span></div>${coStep(c,t,j)}</div>`;mtCheck(c,t);return}
   const tabs=[['lecon','📋 Leçon'],['timer','⏱ Déroulé'],['match','🏐 Match'],['tournoi','🏆 Tournoi'],['sit','✅ Situations'],['rem','🔁 Remédiation'],['video','🎥 Vidéo'],['auto','🪞 Je me positionne'],['fin','🏁 Fin de leçon'],['bilan','📊 Bilan']];
   /* onglets du moment en gros, les autres dans « Plus » (tournoi et remédiation remontent quand ils servent) */
   const prim=['lecon','match','sit','fin'];if(tourn(c))prim.splice(2,0,'tournoi');if((t.rem||[]).some(r=>r.date===today()&&r.ok==null))prim.splice(prim.length-1,0,'rem');
@@ -1243,7 +1246,7 @@ function renderCoach(){
   const tb=([k,n])=>`<button class="${CO.tab===k?'on':''}" onclick="CO.tab='${k}';CO.pt=null;CO.more=0;renderCoach()">${n}</button>`;
   box.innerHTML=head+`<div class="ctabs big">${pl.map(tb).join('')}<button class="${inMore||CO.more?'on more':'more'}" onclick="CO.more=!CO.more;renderCoach()">${inMore&&!CO.more?(more.find(x=>x[0]===CO.tab)||[])[1]+' ▾':'☰ Plus'}</button></div>${CO.more?`<div class="ctabs morel">${more.map(tb).join('')}</div>`:''}<div class="cbody${CO.tab==='lecon'?' wide':''}">${coAff(c,t)}${coSn(c,t)}${
     CO.tab==='lecon'?coLecon(c,t,j):CO.tab==='timer'?coTimer():CO.tab==='match'?coMatch(c,t):CO.tab==='tournoi'?coTournoi(c,t):CO.tab==='sit'?coSit(c,t):CO.tab==='rem'?coRem(c,t):CO.tab==='video'?coVideo(c,t):CO.tab==='auto'?coAuto(c,t,j):CO.tab==='fin'?coFin(c,t,j):bilanEquipe(c,t)}</div>`;
-  if(CO.tab==='video')vidBind();tmTick();
+  if(CO.tab==='video')vidBind();tmTick();mtCheck(c,t);
 }
 function coNewTeam(){const c=coC(),nom=(document.getElementById('coNew').value||'').trim(),el=[...document.querySelectorAll('#coNewEl button.p')].map(b=>b.dataset.id);
   if(!nom||!el.length){toast("Donne un nom et coche au moins un joueur");return}
@@ -1781,10 +1784,27 @@ function eChip(c,e,src){const a=eAbs(c,e),on=VSEL&&VSEL.tid===e.id&&VSEL.src===s
 function eqLiveHtml(c){const E=c.equipes||[],libres=c.eleves.filter(e=>!E.some(t=>(t.el||[]).includes(e.id))),A=window.EPSD&&EPSD.appel,fait=A&&A.fait(c.nom),nab=A?A.get(c.nom).length:0;
   return `<div class="card eql"><div class="row" style="justify-content:space-between"><h3 style="margin:0">👥 Appel et équipes <small class="muted">${fait?'appel fait · '+nab+' absent(s)':'appel pas encore fait'}</small></h3>
     <div class="row"><button class="btn alt sm" onclick="eqAdd()">＋ Équipe</button>${A?`<button class="btn sm" style="background:var(--d4)" onclick="EPSD.appel.set(C().nom,EPSD.appel.get(C().nom));toast('Appel enregistré');renderEquipes()">✓ Appel fait</button>`:''}<button class="btn alt sm" onclick="EQL=false;renderEquipes()">Fermer</button></div></div>
-   <p class="muted" style="margin:4px 0 8px">Touche « abs. » pour un absent. Glisse un élève vers une autre équipe (ou touche-le, puis l'équipe). ${VSEL&&VSEL.src[0]==='e'?'<b class="vhint">Touche maintenant une équipe</b>':''}</p>
+   <div class="snt" style="margin:6px 0 2px"><span>Changer d'équipe :</span><div class="vseg"><button class="${eqMode(c)==='constituer'?'on':''}" onclick="EQM='constituer';renderEquipes()">👥 Constituer les équipes</button><button class="${eqMode(c)==='mercato'?'on':''}" onclick="EQM='mercato';renderEquipes()">🔁 Mercato (annoncé aux tablettes)</button></div></div>
+   <p class="muted" style="margin:4px 0 8px">Touche « abs. » pour un absent. Glisse un élève vers une autre équipe (ou touche-le, puis l'équipe).${eqMode(c)==='mercato'?' <b>Mercato : les tablettes des deux équipes l\'annoncent en grand.</b>':''} ${VSEL&&VSEL.src[0]==='e'?'<b class="vhint">Touche maintenant une équipe</b>':''}</p>
    <div class="eqg">${E.map(t=>`<div class="vter" data-vdrop="e:${t.id}"><div class="vth"><b>${esc(t.nom)}</b> <small class="muted">${(t.el||[]).filter(id=>{const e=elOf(c,id);return e&&!eAbs(c,e)}).length} présent(s)</small></div><div class="vslot">${(t.el||[]).map(id=>elOf(c,id)).filter(Boolean).map(e=>eChip(c,e,'e:'+t.id)).join('')||'<span class="muted">Glisse des élèves ici</span>'}</div></div>`).join('')}
     <div class="vter" data-vdrop="e:0" style="border-style:dashed"><div class="vth"><b>Sans équipe</b></div><div class="vslot">${libres.map(e=>eChip(c,e,'e:0')).join('')||'<span class="muted">Tout le monde a une équipe.</span>'}</div></div></div></div>`}
-function eMove(eid,dst){const c=C(),tid=dst.split(':')[1];(c.equipes||[]).forEach(t=>{t.el=(t.el||[]).filter(x=>x!==eid)});if(tid&&tid!=='0'){const t=c.equipes.find(x=>x.id===tid);if(t)t.el.push(eid)}save();VSEL=null;renderEquipes()}
+/* 🔁 Mercato (04/12/2026, demande de l'enseignant) : pendant la leçon, un élève glissé d'une équipe à une autre est annoncé sur les
+   tablettes des deux équipes (plein écran « MERCATO », son) : p.mt = [{id, eid, de, a, at}] du plan du jour. Mode « Constituer » = sans annonce. */
+let EQM='';function eqMode(c){return EQM||((c.equipes||[]).some(t=>{const j=(t.jours||{})[today()];return j&&j.ok})?'mercato':'constituer')}
+function eMove(eid,dst){const c=C(),tid=dst.split(':')[1],de=((c.equipes||[]).find(t=>(t.el||[]).includes(eid))||{}).id||'';
+  (c.equipes||[]).forEach(t=>{t.el=(t.el||[]).filter(x=>x!==eid);const j=(t.jours||{})[today()];if(j&&j.pres)delete j.pres[eid]});
+  const a=tid&&tid!=='0'?c.equipes.find(x=>x.id===tid):null;if(a){a.el.push(eid);const j=(a.jours||{})[today()];if(j&&j.pres)j.pres[eid]=1}
+  if(a&&de&&de!==a.id&&eqMode(c)==='mercato'){planEditD(c,today(),p=>{p.mt=(p.mt||[]).concat({id:uid(),eid,de,a:a.id,at:Date.now()}).slice(-30)});toast('🔁 Mercato annoncé aux deux équipes')}
+  save();VSEL=null;renderEquipes()}
+/* côté tablette du coach : annonce plein écran, une fois par mouvement (eps.vmt.seen), dans les 30 min */
+function mtCheck(c,t){try{const p=planOf(c),L=((p&&p.mt)||[]).filter(m=>(m.a===t.id||m.de===t.id)&&Date.now()-m.at<1800e3);let seen=[];try{seen=JSON.parse(localStorage.getItem('eps.vmt.seen')||'[]')}catch(e){}
+  const N=L.filter(m=>!seen.includes(m.id));if(!N.length||document.getElementById('vmt'))return;
+  const nm=id=>{const e=elOf(c,id);return e?esc(((e.prenom||'')+' '+(e.nom||'')).trim()):'?'};
+  const o=document.createElement('div');o.id='vmt';o.innerHTML=`<div class="vmtb"><div class="vmtt">🔁 MERCATO</div>${N.map(m=>m.a===t.id?`<p><b>${nm(m.eid)}</b> rejoint ton équipe !<br><small>Il ou elle vient de ${esc(tnom(c,m.de))}. Accueillez-le / la.</small></p>`:`<p><b>${nm(m.eid)}</b>, tu rejoins l'équipe <b>${esc(tnom(c,m.a))}</b>.<br><small>Va la retrouver avec tes affaires.</small></p>`).join('')}
+    <button class="pbtn" onclick="mtOk()">👍 Compris</button></div>`;o.dataset.ids=JSON.stringify(N.map(m=>m.id));document.body.appendChild(o);
+  try{if(window.EPSSON)EPSSON('message');if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}catch(e){}}
+function mtOk(){const o=document.getElementById('vmt');if(!o)return;let seen=[];try{seen=JSON.parse(localStorage.getItem('eps.vmt.seen')||'[]')}catch(e){}
+  try{localStorage.setItem('eps.vmt.seen',JSON.stringify(seen.concat(JSON.parse(o.dataset.ids)).slice(-80)))}catch(e){}o.remove()}
 function eAbsTog(eid){const c=C(),e=elOf(c,eid),A=window.EPSD&&EPSD.appel;if(!e||!A)return;const k=eKey(e),L=A.get(c.nom),a=eAbs(c,e);const nk=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s+/).filter(Boolean).sort().join(' ');A.set(c.nom,a?L.filter(x=>nk(x)!==nk(k)):L.concat(k));
   (c.equipes||[]).forEach(t=>{if((t.el||[]).includes(eid)){const j=(t.jours||{})[today()];if(j&&j.pres)j.pres[eid]=a?1:0}});save();renderEquipes()}
 function planTour(n){const c=C(),tr=tourn(c);if(!tr)return;planEditD(c,today(),p=>{p.ter={};p.ar={};tr.rc.filter(r=>r.tour===n).forEach(r=>{p.ter[r.terrain]=[r.a,r.b]});

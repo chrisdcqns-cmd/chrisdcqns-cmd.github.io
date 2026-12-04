@@ -60,6 +60,15 @@ async def main():
     ab=await p.evaluate("(function(){var c=C(),e=elOf(c,'%s');return eAbs(c,e)})()"%e0); R.append(("appel : absent d'un appui (appel commun)", ab, ab))
     await drag(p,".eql [data-vdrag='%s']"%e0,".eql [data-vdrop='e:q2']")
     mv=await p.evaluate("C().equipes[2].el.indexOf('%s')>=0&&C().equipes[0].el.indexOf('%s')<0"%(e0,e0)); R.append(("élève glissé dans une autre équipe", mv, mv))
+    # 🔁 mercato : mode mercato, élève de Les Lynx vers Les Requins -> annonce sur les deux tablettes
+    await p.evaluate("EQM='mercato';renderEquipes()"); e1=await p.evaluate("C().equipes[1].el[0]")
+    await drag(p,".eql [data-vdrag='%s']"%e1,".eql [data-vdrop='e:q2']")
+    mt=await p.evaluate("JSON.stringify((planOf(C()).mt||[]).map(function(m){return [m.de,m.a]}))"); R.append(("mercato enregistré", mt=='[["q1","q2"]]', mt))
+    ov=await p.evaluate("(function(){var c=C(),r=[];[1,2].forEach(function(i){localStorage.removeItem('eps.vmt.seen');mtCheck(c,c.equipes[i]);var o=document.getElementById('vmt');r.push(o?o.innerText:'');if(o)mtOk()});return r.join(' || ')})()")
+    R.append(("mercato : annonce aux deux équipes", "MERCATO" in ov and "tu rejoins l'équipe Les Requins" in ov and "rejoint ton équipe" in ov, ov[:300]))
+    await p.evaluate("EQM='constituer';renderEquipes()"); e2=await p.evaluate("C().equipes[3].el[0]")
+    await drag(p,".eql [data-vdrag='%s']"%e2,".eql [data-vdrop='e:q4']")
+    mt=await p.evaluate("(planOf(C()).mt||[]).length"); R.append(("constituer : pas d'annonce", mt==1, mt))
     # ▶ situation en direct : à toutes, puis une autre à une équipe
     await p.click(".snb .snl button >> nth=0"); await p.click(".snb .snt button:has-text('Toutes les équipes')"); await p.wait_for_timeout(300)
     await p.click(".snb .snl button >> nth=1"); await p.click(".snb .snt button:has-text('Les Lynx')"); await p.wait_for_timeout(300)
