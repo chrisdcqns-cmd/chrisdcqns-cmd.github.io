@@ -19,6 +19,8 @@ B2=B.replace("8875","8876")
 MK="""(function(){var c=S.classes.find(function(x){return x.nom==='%s'});if(!(c.equipes||[]).length){var E=c.eleves,N=['Les Aigles','Les Lynx','Les Requins','Les Tigres','Les Faucons'];c.equipes=N.map(function(n,i){return {id:'q'+i,nom:n,el:E.slice(i*3,i*3+3).map(function(e){return e.id})}});save()}return c.id})()"""%CL
 async def drag(p,src,dst):
     a=await p.locator(src).first.bounding_box(); b=await p.locator(dst).first.bounding_box()
+    import os
+    if os.environ.get("DBG"): print("DRAG",src,dst,await p.evaluate("(function(x,y){var e=document.elementFromPoint(x,y);return e?e.outerHTML.slice(0,120):''})(%d,%d)"%(a["x"]+a["width"]/2,a["y"]+a["height"]/2)),await p.evaluate("(function(x,y){var e=document.elementFromPoint(x,y);return e?e.outerHTML.slice(0,120):''})(%d,%d)"%(b["x"]+b["width"]/2,b["y"]+b["height"]/2)))
     await p.mouse.move(a["x"]+a["width"]/2,a["y"]+a["height"]/2); await p.mouse.down()
     for i in range(1,9): await p.mouse.move(a["x"]+(b["x"]+b["width"]/2-a["x"])*i/8,a["y"]+(b["y"]+b["height"]/2-a["y"])*i/8)
     await p.mouse.up(); await p.wait_for_timeout(300)
@@ -30,7 +32,7 @@ async def main():
     p=await c.new_page(); p.on("pageerror",lambda e:errs.append(str(e)[:200])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept())); await p.add_init_script(TEACH)
     await p.goto(B2); await p.wait_for_timeout(5000)
     await p.evaluate("(function(){try{epsSelectClass('%s')}catch(e){}})()"%CL); await p.wait_for_timeout(600)
-    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;EQT=null;STP='ins';renderEquipes()"); await p.wait_for_timeout(800)
+    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;EQT=null;STP='ech';renderEquipes()"); await p.wait_for_timeout(800)
     # installation : glisser Aigles et Lynx sur le terrain 1, toucher Requins puis terrain 2
     await drag(p,".plan [data-vdrag='q0']",".plan [data-vdrop='i:1']"); await drag(p,".plan [data-vdrag='q1']",".plan [data-vdrop='i:1']")
     await p.click(".plan [data-vdrag='q2']"); await p.click(".plan [data-vdrop='i:2'] .vth")
@@ -87,7 +89,7 @@ async def main():
     R.append(("historique : ↩ annuler remet l'élève", u, u))
     # ▶ situation en direct : à toutes, puis une autre à une équipe
     await p.evaluate("STP='sit';renderEquipes()"); await p.wait_for_timeout(200)
-    await p.click(".snb .snchip >> nth=0"); await p.click(".snb [data-vdrop='s:all'] b"); await p.wait_for_timeout(300)
+    await p.click(".snb .snchip >> nth=0"); await p.click("#vsnm [data-snsend]"); await p.wait_for_timeout(300)
     await drag(p,".snb .snchip >> nth=1",".snb [data-vdrop='s:q1']")
     sn=await p.evaluate("(function(){var c=C();return [snOf(c,c.equipes[0]),snOf(c,c.equipes[1])].map(function(x){return x&&x.t+'|'+(x.moi||0)}).join(' / ')})()")
     one=await p.evaluate("(function(){var c=C();return coSn(c,c.equipes[1])})()")
@@ -105,7 +107,7 @@ async def main():
     # 🏦 situations de la banque proposées dans ▶ Situations
     await p.evaluate("(function(){var K='eps.lecons.volley.v1',V=JSON.parse(localStorage.getItem(K)||'{\"items\":{},\"pend\":{}}');V.items=V.items||{};V.items.bq1={id:'bq1',titre:'Service flottant',seq:'Mes situations',banque:1,statut:'valide',u:Date.now(),sits:[{t:'Service flottant',cons:'Servir sans rotation',crQ:'4 services sur 5'}]};V.items.bq2={id:'bq2',titre:'Brouillon scanné',seq:'Mes situations',statut:'brouillon',u:Date.now(),sits:[{t:'Relance du passeur',cons:'Passe haute vers l\\'attaquant'}]};localStorage.setItem(K,JSON.stringify(V))})()")
     await p.evaluate("STP='sit';SNF='bq';renderEquipes()"); await p.wait_for_timeout(300)
-    txt=await p.evaluate("document.querySelector('.snb .snl').innerText")
+    txt=await p.evaluate("document.querySelector('.snb .snv').innerText")
     R.append(("situations de la banque (brouillons compris) dans ▶ Situations", "Service flottant" in txt and "Relance du passeur" in txt, txt[:200]))
     await drag(p,".snb .snchip:has-text('Service flottant')",".snb [data-vdrop='s:q0']")
     sv=await p.evaluate("(function(){var c=C(),x=snOf(c,c.equipes[0]);return x&&x.t})()"); R.append(("situation de la banque envoyée à une équipe", sv=="Service flottant", sv))
@@ -113,16 +115,17 @@ async def main():
     pv=await p.evaluate("(document.querySelector('.snsel')||{}).innerText||''")
     R.append(("toucher une situation : consigne et critère affichés", "Servir sans rotation" in pv and "4 services sur 5" in pv, pv[:150]))
     await p.click(".snsel .vseg button:has-text('Les Requins')"); await p.wait_for_timeout(150); await p.click(".snsel [data-snsend]"); await p.wait_for_timeout(200)
-    pop=await p.evaluate("(function(){var c=C(),t=c.equipes[2];localStorage.removeItem('eps.vsn.seen');var x=snOf(c,t);x.at=Date.now();coSn(c,t);return new Promise(function(r){setTimeout(function(){var o=document.getElementById('vsnp');r(o?o.innerText:'');if(o)o.remove()},120)})})()")
+    pop=await p.evaluate("(function(){var c=C(),t=c.equipes[2];localStorage.removeItem('eps.vsn.seen');var x=snOf(c,t);x.at=Date.now();snPop(x);return new Promise(function(r){setTimeout(function(){var o=document.getElementById('vsnp');r(o?o.innerText:'');if(o)o.remove()},120)})})()")
     R.append(("tablette du coach : fenêtre plein écran avec la consigne", "Nouvelle situation" in pop and "Servir sans rotation" in pop and "4 services sur 5" in pop, pop[:150]))
     await p.evaluate("SNF=''")
     # ⏭ situation passée pour aujourd'hui depuis le Suivi
     await p.evaluate("(function(){S.seq.situations.unshift({id:'zz1',nom:'Passe à dix',type:'app',lec:nextLesson(),but:'10 passes'});save();STP='sit';renderEquipes()})()"); await p.wait_for_timeout(200)
-    pr=await p.evaluate("(document.querySelector('.prv')||{}).innerText||''")
-    await p.click(".prv .prvr:has-text('Passe à dix') button:has-text('Pas aujourd')"); await p.wait_for_timeout(200)
+    await p.click(".snb .snchip:has-text('Passe à dix')"); await p.wait_for_timeout(200)
+    pr=await p.evaluate("(document.querySelector('#vsnm')||{}).innerText||''")
+    await p.click("#vsnm .prvr button:has-text('Pas aujourd')"); await p.wait_for_timeout(200)
     hid=await p.evaluate("(function(){var c=C(),t=c.equipes[0];CO.cid=c.id;return coSit(c,t).indexOf('Passe à dix')<0&&planOf(c).skip.indexOf('zz1')>=0})()")
     R.append(("⏭ situation retirée des tablettes pour aujourd'hui", "Passe à dix" in pr and hid, (pr[:80],hid)))
-    await p.click(".prv .prvr:has-text('Passe à dix') button:has-text('Aujourd')"); await p.wait_for_timeout(200)
+    await p.click("#vsnm .prvr button:has-text('Aujourd')"); await p.wait_for_timeout(200); await p.evaluate("snClose()")
     back=await p.evaluate("(function(){var c=C();return coSit(c,c.equipes[0]).indexOf('Passe à dix')>=0})()"); R.append(("✓ remise pour aujourd'hui", back, back))
     # 🖼 schéma de la situation, ✂ demi-groupes, 🗺 répartition vue par les élèves
     PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="

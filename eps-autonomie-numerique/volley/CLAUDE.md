@@ -36,3 +36,12 @@
 - `snPlay` : « ▶ Lecture » sur un schéma SVG (data:) : SVG recopié (ids préfixés), éléments `[marker-end]` hors légende (`g[font-size]`) dessinés un à un (Web Animations).
 - Rangement : `window.epsStopAsk(cls, go)` (crochet commun dans eps-lecons.js, barre « ⏹ Arrêter la leçon ») ouvre `#vrg` : terrains du jour (`rgTers`) × équipes (2 max), « ⚽ Les ballons ». `p.rg = {at, ter:{n:[tid]}, bal:[tid]}` ; tablette : `coRg` (carte + plein écran `rgPop` une fois), « ✓ C'est rangé » → `jour(t).rgok = at` ; Suivi : `rgCard` (état, ✕ Effacer avec confirmation).
 - Test : `outils/tests/t_volley_fiche_rangement.py`.
+
+## 📡 Suivi en 5 phases, vignettes, grand écran du coach (04/12/2026, « beaucoup trop de scroll, plus simple »)
+- `PHASES` / `stepsHtml(c,CT)` : appel · ech (échauffement `echHtml` + installation `planHtml`) · sit · mt · fin (`finHtml` : rangement en ligne `rgBody` avec `RGS.inline`, bilan des équipes `dbEquipe`, résumé). `stp()` convertit l'ancien `ins` en `ech` ; `stpAuto` passe en `fin` dès qu'un rangement existe. « Phase suivante → » (`.phn`).
+- Terrains dessinés (`EPSD.courts`) seulement en phases sit et mt, sous le contenu (variable `CT`). La grille `.dbg` n'est plus qu'en phase 5.
+- Tout ce qui se prépare (équipes, tournoi, déroulé, situations proposées) est replié derrière « ⚙ Préparer la séquence » (`PREP`), ouvert d'office s'il n'y a pas d'équipe.
+- Situations : vignettes `.snvig` (thème `th` : thème de la banque, « Leçon n », problème de remédiation ; 📋 prévue = `prevuList`) ; appui (vDnd, src `s:src`) → `snOpen(i)` fenêtre `#vsnm` (`.snsel`), `snTg`/`skipTog` la redessinent, `snSendNow` la ferme. Glisser sur une équipe toujours possible.
+- vDnd : défilement automatique près du bord pendant un glisser.
+- Tablette : `coStep` étape 0 = grand écran `.cbig` (équipe, « Coach : nom », « ✋ C'est bien moi », autre coach, rôles) ; tuiles de choix d'équipe avec le coach. Onglets principaux : Leçon, ▶ Situations, Match, 🧹 Rangement (`rang` = `coRg` + `coFin`, rangement d'abord). La situation reçue : fenêtre à l'arrivée (`snArrive`, seulement en mode coach), bandeau `coSnMini` hors de l'onglet Situations, fiche complète `coSn` dans `coSit`.
+- Test : `outils/tests/t_volley_phases.py`.
