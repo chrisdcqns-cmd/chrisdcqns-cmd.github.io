@@ -18,3 +18,8 @@
 - 📡 onglet Suivi commun : `S.suivi` (1 = suivi : terrains, rotations, matchs, classement, observations ; 0 = Séquence : réglages du jour, équipes, rencontres, schémas), `epsCtlOwn.on()`.
 - Terrains dessinés : 3 contre 3 = 4 demi-terrains (`demi4`, `nt` = 4 par défaut), 4 contre 4 = 2 terrains entiers (`duo`, `nt` = 2 par défaut) ; un autre nombre = grille simple avec le tracé correspondant.
 - **28/11/2026 (bilan commun)** : évaluation : `evbkItems(e, classe)` alimente « 📊 Ses résultats » et la proposition (`tech` : efficacité observée ; `tact` : matchs gagnés par l'équipe).
+
+## 🏀 Placer les équipes, demi-groupes, résultats (04/12/2026)
+- 📡 Suivi : `bkPlace` (glisser les équipes sur les terrains, `kDnd`) → « 📤 Envoyer » ajoute une rotation `{m:[[a,b] | null par terrain], off, man:1}` (terrains vides = null, gérés par `prochain`, `rotHtml`).
+- ✂ Demi-groupes : enregistrement `d|classe|jour` ; `eqs()` ajoute « Équipe A / B » (id `équipe-a/-b`, `demi:1`) ; `eqsBase()` = équipes enregistrées ; `eqSave` ne garde jamais les demi-groupes.
+- `mtListBK` : résultats du jour (score, fautes, marqueurs, indicateurs des fiches d'observation).

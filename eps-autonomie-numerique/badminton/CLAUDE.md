@@ -67,3 +67,8 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 - 29/11/2026 : `instCard` (début de leçon du coach, `g.inst`, paramètre `mat_inst`), `coachPrev` (coachs de la dernière leçon), disposition 3 · 1 · 3 (`dispo:'bad7'` quand 7 terrains, réglage « Disposition » de 🟢 Leçon en direct).
 
 - 03/12/2026 : segments dans l'ordre commun (🗂 Séquence · 📋 Leçons · 🔥 · 📘 Technique · 🎯 · 💡) ; `epsOwnLecons`, `epsOwnTechSeg`, `epsSeqLecon`, `pullOrdre` / `EPSLC.ordre` ; « 🏸 Terrain » du bandeau masqué en mode enseignant → « 📱 Passer en tablette de terrain » dans ⋯ Plus de Séquence. Voir la charte, section du 03/12/2026.
+
+## 🏟 Terrains en direct, matchs prévus, montée-descente (04/12/2026)
+- Chaque match porte son terrain `m.ter` (« 📍 Sur quel terrain ? » à la préparation du match, proposé : terrain du groupe ou `TERR.ter`). « Leçon en direct » : `terLiveCard` (match en cours par terrain, « choisi par les élèves » ou « prévu », même hors répartition des groupes) ; le dessin des terrains utilise aussi `m.ter` (`terMatch`).
+- `c.tplan = {d, r, at, auto, t:{n:{a:[id], b:[id], arb}}}` : `tplanCard` (glisser les joueurs, 2 d'un côté = double, `bDnd`), `planCardT` sur la tablette de terrain (« 📍 Match prévu », `planGo` → `PL.ter`, `PL.plan`, `PL.a2/b2` → `m.a2/b2`, noms « X & Y »), `tplanNext` (gagnant monte, perdant descend), `tplanAuto` (tour suivant tout seul). `resDuJour` : résultats du jour.
+- `window.epsGroupTabOwn = true` : la tablette de terrain reste la tablette du groupe (pas d'onglets communes de groupe).

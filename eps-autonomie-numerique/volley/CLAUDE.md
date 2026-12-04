@@ -59,3 +59,5 @@
 - 📋 `mtList(c)` (phases 4 et 5) : tous les matchs des tablettes (aujourd'hui / toute la séquence, `MTA`) avec marqués / perdus, match observé (équipe qui observe, arbitre, table de marque, fautes sifflées, contestations, « Bilan » = `obsTexte`). Matchs : `st`, `end`, et `h` (demi-groupe) ; demi-groupes : « 📍 Matchs prévus » par moitié dans l'onglet Match, observation pré-remplie.
 - Commun : listes `<select>` → fenêtre de boutons (eps-home.js `EPSSELP`, sauf `data-eps-native`, multiples, désactivées) ; barre de 📅 Séquence : plus de 3 entrées → seule l'entrée affichée + ▾ (eps-shell.js `SEGO`), « Évaluer la leçon » dans ⋯ Plus ; onglet 📜 CCF caché si la classe choisie n'est pas une terminale ; classe DÉMO absente de la liste CCF.
 - Test : `outils/tests/t_volley_tour.py`.
+
+- 04/12/2026 : `window.epsPhasesOwn = true` (le volley garde ses propres phases ; les phases communes d'eps-lecons.js ne s'y affichent pas).
