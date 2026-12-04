@@ -527,7 +527,7 @@
     try { placeUpd(); } catch (e) {}
     document.querySelectorAll("[data-eps-teach]").forEach(function (el) { el.style.display = t ? "" : "none"; });
     try { document.documentElement.classList.toggle("eps-teach", !!t); } catch (e) {}
-    var b = document.getElementById("eps-teachbtn"); if (b) { b.textContent = innerWidth < 600 ? "🔓 Quitter" : "🔓 Quitter le mode enseignant"; b.title = "Quitter le mode enseignant"; b.style.display = t ? "" : "none"; }
+    var b = document.getElementById("eps-teachbtn"); if (b) { b.textContent = innerWidth < 1100 ? "🔓 Quitter" : "🔓 Quitter le mode enseignant"; /* 04/12/2026 : libellé court sur tablette, le titre de l'accueil garde sa place */ b.title = "Quitter le mode enseignant"; b.style.display = t ? "" : "none"; }
     try { applyReg(); } catch (e) {}
   }
   function askCode() {
