@@ -370,7 +370,7 @@ html.epst-on header nav#nav{display:none!important}
 #vmt{position:fixed;inset:0;z-index:2147483640;background:rgba(20,23,28,.92);display:flex;align-items:center;justify-content:center;padding:20px}.vmtb{background:#fff;border-top:10px solid var(--vol);border-radius:4px;max-width:720px;width:100%;padding:24px;text-align:center}
 .vmtt{font-size:clamp(2.4rem,8vw,4.5rem);font-weight:900;color:var(--vol);letter-spacing:.02em;animation:vmtp 1s ease-in-out 3}.vmtb p{font-size:1.5rem;margin:14px 0}.vmtb small{font-size:1rem;color:#6A6F78}.vmtb .pbtn{background:var(--vol);margin-top:10px}
 @keyframes vmtp{50%{transform:scale(1.08)}}@media (prefers-reduced-motion:reduce){.vmtt{animation:none}}
-.eql{border-top:4px solid var(--d4)}.eqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.vchip.el{font-weight:700}.vchip.el button{color:#6A6F78;font-size:.8rem;border:1px solid #C9C3B6;padding:2px 6px;min-height:30px}
+.eql{border-top:4px solid var(--d4)}.mvr{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #eee;flex-wrap:wrap}.mvm{font-weight:700;font-size:.85rem;padding:2px 8px;border:1.5px solid #C9C3B6}.mvm.mercato{border-color:var(--vol);color:var(--vol)}.eqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.vchip.el{font-weight:700}.vchip.el button{color:#6A6F78;font-size:.8rem;border:1px solid #C9C3B6;padding:2px 6px;min-height:30px}
 .vchip.abs{background:#FBE9E7;border-color:#C0392B;color:#8E2A20;text-decoration:line-through}.vchip.abs button{color:#C0392B;border-color:#C0392B;text-decoration:none}
 @media(max-width:760px){.snco{flex-wrap:wrap}}.aff>div:nth-child(2){min-width:220px}
 .affl{display:grid;gap:2px;margin-top:4px}.affv{font-weight:800;color:#1d6b44;white-space:nowrap}
@@ -708,7 +708,7 @@ function migrateBareme(){
 fixState();
 /* recharge si une autre page (accueil : import de liste) a modifié les données */
 addEventListener('storage',ev=>{if(ev.key===KEY){try{S=JSON.parse(ev.newValue)}catch(e){}fixState();refresh()}});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠ Enregistrement impossible sur cet appareil')}try{syncSoon()}catch(e){}}
+function save(){/* 🛡 composition des équipes (cp|) tenue à jour à chaque enregistrement de l'enseignant */try{if(typeof isUnlocked==='function'&&isUnlocked())S.classes.forEach(c=>{if((c.equipes||[]).length){const q={};c.equipes.forEach(t=>q[t.id]=(t.el||[]).slice());c.comp={eq:q}}})}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠ Enregistrement impossible sur cet appareil')}try{syncSoon()}catch(e){}}
 const B=()=>S.bareme;
 const C=()=>S.classes[S.cur]||S.classes[0];
 
@@ -1783,7 +1783,7 @@ function eChip(c,e,src){const a=eAbs(c,e),on=VSEL&&VSEL.tid===e.id&&VSEL.src===s
   return `<span class="vchip el${on?' sel':''}${a?' abs':''}" data-vdrag="${e.id}" data-vsrc="${src}">${esc(shortName(e))}<button data-vab="${e.id}" aria-label="${a?'Absent : remettre présent':'Marquer absent'}">${a?'absent':'abs.'}</button></span>`}
 function eqLiveHtml(c){const E=c.equipes||[],libres=c.eleves.filter(e=>!E.some(t=>(t.el||[]).includes(e.id))),A=window.EPSD&&EPSD.appel,fait=A&&A.fait(c.nom),nab=A?A.get(c.nom).length:0;
   return `<div class="card eql"><div class="row" style="justify-content:space-between"><h3 style="margin:0">👥 Appel et équipes <small class="muted">${fait?'appel fait · '+nab+' absent(s)':'appel pas encore fait'}</small></h3>
-    <div class="row"><button class="btn alt sm" onclick="eqAdd()">＋ Équipe</button>${A?`<button class="btn sm" style="background:var(--d4)" onclick="EPSD.appel.set(C().nom,EPSD.appel.get(C().nom));toast('Appel enregistré');renderEquipes()">✓ Appel fait</button>`:''}<button class="btn alt sm" onclick="EQL=false;renderEquipes()">Fermer</button></div></div>
+    <div class="row"><button class="btn alt sm" onclick="mvHist()">📜 Historique</button><button class="btn alt sm" onclick="eqAdd()">＋ Équipe</button>${A?`<button class="btn sm" style="background:var(--d4)" onclick="EPSD.appel.set(C().nom,EPSD.appel.get(C().nom));toast('Appel enregistré');renderEquipes()">✓ Appel fait</button>`:''}<button class="btn alt sm" onclick="EQL=false;renderEquipes()">Fermer</button></div></div>
    <div class="snt" style="margin:6px 0 2px"><span>Changer d'équipe :</span><div class="vseg"><button class="${eqMode(c)==='constituer'?'on':''}" onclick="EQM='constituer';renderEquipes()">👥 Constituer les équipes</button><button class="${eqMode(c)==='mercato'?'on':''}" onclick="EQM='mercato';renderEquipes()">🔁 Mercato (annoncé aux tablettes)</button></div></div>
    <p class="muted" style="margin:4px 0 8px">Touche « abs. » pour un absent. Glisse un élève vers une autre équipe (ou touche-le, puis l'équipe).${eqMode(c)==='mercato'?' <b>Mercato : les tablettes des deux équipes l\'annoncent en grand.</b>':''} ${VSEL&&VSEL.src[0]==='e'?'<b class="vhint">Touche maintenant une équipe</b>':''}</p>
    <div class="eqg">${E.map(t=>`<div class="vter" data-vdrop="e:${t.id}"><div class="vth"><b>${esc(t.nom)}</b> <small class="muted">${(t.el||[]).filter(id=>{const e=elOf(c,id);return e&&!eAbs(c,e)}).length} présent(s)</small></div><div class="vslot">${(t.el||[]).map(id=>elOf(c,id)).filter(Boolean).map(e=>eChip(c,e,'e:'+t.id)).join('')||'<span class="muted">Glisse des élèves ici</span>'}</div></div>`).join('')}
@@ -1794,9 +1794,18 @@ let EQM='';function eqMode(c){return EQM||((c.equipes||[]).some(t=>{const j=(t.j
 function eMove(eid,dst){const c=C(),tid=dst.split(':')[1],de=((c.equipes||[]).find(t=>(t.el||[]).includes(eid))||{}).id||'';
   (c.equipes||[]).forEach(t=>{t.el=(t.el||[]).filter(x=>x!==eid);const j=(t.jours||{})[today()];if(j&&j.pres)delete j.pres[eid]});
   const a=tid&&tid!=='0'?c.equipes.find(x=>x.id===tid):null;if(a){a.el.push(eid);const j=(a.jours||{})[today()];if(j&&j.pres)j.pres[eid]=1}
+  if((a?a.id:'')!==de)mvLog(c,eid,de,a?a.id:'',eqMode(c));
   if(a&&de&&de!==a.id&&eqMode(c)==='mercato'){planEditD(c,today(),p=>{p.mt=(p.mt||[]).concat({id:uid(),eid,de,a:a.id,at:Date.now()}).slice(-30)});toast('🔁 Mercato annoncé aux deux équipes')}
   save();VSEL=null;renderEquipes()}
 /* côté tablette du coach : annonce plein écran, une fois par mouvement (eps.vmt.seen), dans les 30 min */
+/* 📜 historique (04/12/2026, demande de l'enseignant : retrouver les changements) : chaque déplacement d'élève est rangé dans le plan du
+   jour (p.mv = [{eid, de, a, at, m:'mercato'|'constituer'|'auto'}]) ; « 📜 Historique » de 👥 Appel et équipes : jour par jour, ↩ annuler. */
+function mvLog(c,eid,de,a,m){planEditD(c,today(),p=>{p.mv=(p.mv||[]).concat({id:uid(),eid,de:de||'',a:a||'',at:Date.now(),m}).slice(-200)})}
+function mvHist(){const c=C(),D=Object.keys(c.plans||{}).filter(d=>((c.plans[d]||{}).mv||[]).length).sort().reverse(),nm=id=>{const e=elOf(c,id);return e?esc(shortName(e)):'(élève retiré)'},tn=id=>id?esc(tnom(c,id)):'Sans équipe';
+  vModal('📜 Historique des équipes · '+esc(c.nom),D.length?D.map(d=>`<h3 style="margin:12px 0 6px">${new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</h3>`+(c.plans[d].mv||[]).slice().reverse().map(x=>`<div class="mvr"><span>${new Date(x.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span><span class="mvm ${x.m}">${x.m==='mercato'?'🔁 Mercato':x.m==='auto'?'🎲 Répartition':'👥 Équipes'}</span><span style="flex:1"><b>${nm(x.eid)}</b> : ${tn(x.de)} → <b>${tn(x.a)}</b></span>${d===today()&&!x.ann?`<button class="btn alt sm" onclick="mvUndo('${x.id}')">↩ Annuler</button>`:x.ann?'<small class="muted">annulé</small>':''}</div>`).join('')).join(''):'<p class="muted">Aucun changement d\'équipe enregistré pour cette classe.</p>')}
+function mvUndo(id){const c=C(),p=planOf(c),x=p&&(p.mv||[]).find(y=>y.id===id);if(!x)return;const t=(c.equipes||[]).find(y=>(y.el||[]).includes(x.eid));if((t?t.id:'')!==x.a){toast("L'élève a changé d'équipe depuis : annule d'abord le dernier changement");return}
+  planEditD(c,today(),q=>{const y=(q.mv||[]).find(z=>z.id===id);if(y)y.ann=1});const m=EQM;EQM=x.m==='mercato'?'mercato':'constituer';eMove(x.eid,'e:'+(x.de||'0'));EQM=m;
+  const o=document.getElementById('vmod');if(o)o.remove();mvHist()}
 function mtCheck(c,t){try{const p=planOf(c),L=((p&&p.mt)||[]).filter(m=>(m.a===t.id||m.de===t.id)&&Date.now()-m.at<1800e3);let seen=[];try{seen=JSON.parse(localStorage.getItem('eps.vmt.seen')||'[]')}catch(e){}
   const N=L.filter(m=>!seen.includes(m.id));if(!N.length||document.getElementById('vmt'))return;
   const nm=id=>{const e=elOf(c,id);return e?esc(((e.prenom||'')+' '+(e.nom||'')).trim()):'?'};
@@ -1948,8 +1957,8 @@ function renderEquipes(){const c=C(),E=c.equipes=c.equipes||[],box=document.getE
 function eqSet(k,f,v){C().equipes[k][f]=v;save()}
 function eqAdd(){const c=C();c.equipes.push({id:'t'+uid(),nom:'Équipe '+(c.equipes.length+1),el:[],jours:{},matchs:[],valid:{},rem:[]});save();renderEquipes()}
 function eqDel(k){if(!confirm('Supprimer cette équipe et ses matchs ?'))return;C().equipes.splice(k,1);save();renderEquipes()}
-function eqAddEl(k,id){C().equipes[k].el.push(id);save();renderEquipes()}
-function eqRm(k,id){const t=C().equipes[k];t.el=t.el.filter(x=>x!==id);save();renderEquipes()}
+function eqAddEl(k,id){const c=C(),de=((c.equipes||[]).find(t=>(t.el||[]).includes(id))||{}).id||'';c.equipes[k].el.push(id);mvLog(c,id,de,c.equipes[k].id,'constituer');save();renderEquipes()}
+function eqRm(k,id){const c=C(),t=c.equipes[k];t.el=t.el.filter(x=>x!==id);mvLog(c,id,t.id,'','constituer');save();renderEquipes()}
 function eqMv(k,i,d){const a=C().equipes[k].el,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderEquipes()}
 /* 👥 équipes = groupes du jour formés dans 📡 Leçon en cours (présents qui pratiquent) ; matchs et bilans des équipes existantes gardés */
 function eqFromDay(){const c=C(),G=window.epsGroupesJour?epsGroupesJour(c.nom):null;if(!G){toast('Pas de groupes du jour : forme-les dans 📅 Séquence → 📡 Leçon en cours');return}
@@ -1971,7 +1980,9 @@ function eqAuto(){const c=C(),n=+prompt('Combien d\'équipes ?',c.equipes.length
   const T=c.equipes.slice(0,n);T.forEach(t=>t.el=[]);
   /* équipes équilibrées : élèves classés par leur note AFL1 (ou au hasard), distribués en serpentin */
   const L=c.eleves.filter(e=>!isAbs(e)&&!(window.epsAbsJour&&epsAbsJour(e,c.nom))).map(e=>({e,v:(aflPts(e,'AFL1')||{}).pts??Math.random()})).sort((a,b)=>b.v-a.v);
-  L.forEach((x,i)=>{const r=Math.floor(i/n),q=i%n;T[r%2?n-1-q:q].el.push(x.e.id)});save();renderEquipes();toast('Équipes équilibrées créées')}
+  L.forEach((x,i)=>{const r=Math.floor(i/n),q=i%n;T[r%2?n-1-q:q].el.push(x.e.id)});
+  try{const P0=JSON.parse(JSON.stringify(c.comp||{eq:{}})).eq||{};c.equipes.forEach(t=>(t.el||[]).forEach(id=>{const de=Object.keys(P0).find(k=>(P0[k]||[]).includes(id))||'';if(de!==t.id)mvLog(c,id,de,t.id,'auto')}))}catch(e){}
+  save();renderEquipes();toast('Équipes équilibrées créées')}
 function sitSet(k,f,v,re){S.seq.situations[k][f]=v;save();if(re)renderEquipes()}
 function sitDel(k){if(!confirm('Supprimer cette situation ?'))return;S.seq.situations.splice(k,1);save();renderEquipes()}
 function sitAdd(type){S.seq.situations.push({id:'x'+uid(),nom:'Nouvelle situation',but:'',type,lec:lessonNow(),pb:type==='rem'?'sv':''});save();renderEquipes()}
@@ -2349,6 +2360,9 @@ function syRecords(){const O={};
   S.classes.forEach(c=>{if(c.nom==='Ma classe'&&!c.eleves.length)return;
     O['cl|'+c.id]=JSON.stringify({id:c.id,nom:c.nom,ord:c.eleves.map(e=>e.id)});
     c.eleves.forEach(e=>{O['el|'+c.id+'|'+e.id]=JSON.stringify(e)});
+    /* 🛡 composition des équipes écrite par l'enseignant seulement (04/12/2026) : une tablette de coach qui renvoie son équipe avec
+       l'ancienne liste de joueurs (point marqué juste avant un mercato) ne peut plus défaire le changement : cp| l'emporte sur eq|. */
+    if(c.comp)O['cp|'+c.id]=JSON.stringify(c.comp);
     (c.equipes||[]).forEach(t=>{O['eq|'+c.id+'|'+t.id]=JSON.stringify(t)});
     Object.keys(c.tournois||{}).forEach(d=>{O['to|'+c.id+'|'+d]=JSON.stringify(c.tournois[d])});
     Object.keys(c.plans||{}).forEach(d=>{O['pl|'+c.id+'|'+d]=JSON.stringify(c.plans[d])})});
@@ -2384,7 +2398,8 @@ function syApply(k,o){const p=k.split('|'),t=p[0];
   if(t==='pl'){const c=S.classes.find(x=>x.id===p[1]);if(c){c.plans=c.plans||{};c.plans[p[2]]=o}return}
   if(t==='eq'){const cid=p[1];let c=S.classes.find(x=>x.id===cid);
     if(!c){S.classes=S.classes.filter(x=>!(x.nom==='Ma classe'&&!x.eleves.length));c={id:cid,nom:'…',eleves:[],equipes:[]};S.classes.push(c)}
-    c.equipes=c.equipes||[];const i=c.equipes.findIndex(x=>x.id===o.id);if(i>=0)c.equipes[i]=o;else c.equipes.push(o);return}
+    c.equipes=c.equipes||[];const q=c.comp&&c.comp.eq&&c.comp.eq[o.id];if(q)o.el=q.slice();const i=c.equipes.findIndex(x=>x.id===o.id);if(i>=0)c.equipes[i]=o;else c.equipes.push(o);return}
+  if(t==='cp'){const c=S.classes.find(x=>x.id===p[1]);if(c&&o&&o.eq){c.comp=o;(c.equipes||[]).forEach(t=>{if(o.eq[t.id])t.el=o.eq[t.id].slice()})}return}
   if(t==='el'){const cid=p[1];let c=S.classes.find(x=>x.id===cid);
     if(!c){S.classes=S.classes.filter(x=>!(x.nom==='Ma classe'&&!x.eleves.length));c={id:cid,nom:'…',eleves:[]};S.classes.push(c)}
     o.ev=o.ev||{};const i=c.eleves.findIndex(e=>e.id===o.id);

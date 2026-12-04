@@ -69,6 +69,13 @@ async def main():
     await p.evaluate("EQM='constituer';renderEquipes()"); e2=await p.evaluate("C().equipes[3].el[0]")
     await drag(p,".eql [data-vdrag='%s']"%e2,".eql [data-vdrop='e:q4']")
     mt=await p.evaluate("(planOf(C()).mt||[]).length"); R.append(("constituer : pas d'annonce", mt==1, mt))
+    # 📜 historique + 🛡 une équipe renvoyée par un coach avec l'ancienne liste ne défait pas le mercato
+    h=await p.evaluate("(function(){mvHist();var o=document.getElementById('vmod');var t=o?o.innerText:'';if(o)o.remove();return t})()")
+    R.append(("historique : mercato et constitution listés", "Mercato" in h and "Équipes" in h and "Les Requins" in h, h[:200]))
+    st=await p.evaluate("(function(){var c=C(),t=JSON.parse(JSON.stringify(c.equipes[1]));t.el.unshift('%s');syApply('eq|'+c.id+'|'+t.id,t);return c.equipes.find(function(x){return x.id==='q1'}).el.indexOf('%s')<0})()"%(e1,e1))
+    R.append(("équipe renvoyée avec l'ancienne liste : le mercato tient", st, st))
+    u=await p.evaluate("(function(){var x=planOf(C()).mv.filter(function(y){return y.m==='mercato'})[0];mvUndo(x.id);var o=document.getElementById('vmod');if(o)o.remove();return C().equipes[1].el.indexOf('%s')>=0})()"%e1)
+    R.append(("historique : ↩ annuler remet l'élève", u, u))
     # ▶ situation en direct : à toutes, puis une autre à une équipe
     await p.click(".snb .snl button >> nth=0"); await p.click(".snb .snt button:has-text('Toutes les équipes')"); await p.wait_for_timeout(300)
     await p.click(".snb .snl button >> nth=1"); await p.click(".snb .snt button:has-text('Les Lynx')"); await p.wait_for_timeout(300)
