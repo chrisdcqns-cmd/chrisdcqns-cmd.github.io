@@ -3467,5 +3467,9 @@ window.addEventListener('eps-live',()=>{try{if(document.getElementById('t-live')
 window.epsLecGroupes=function(cls){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return [];return Object.values(c.groupes||{}).map(g=>({nom:g.nom,membres:g.el.map(id=>{const e=elById(c,id);return e?((e.prenom||'')+' '+(e.nom||'')).trim():''}).filter(Boolean)}))}catch(x){return []}};
 window.epsLecGroupesEdit={rename(cls,i,nom){const c=(S.classes||[]).find(x=>x.nom===cls),g=c&&Object.values(c.groupes||{})[i];if(!g)return;g.nom=String(nom).slice(0,30);save()},
   move(cls,nom,i){const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return;const e=window.epsMatchNom?epsMatchNom(c.eleves,nom,x=>((x.prenom||'')+' '+(x.nom||'')).trim()):null;if(!e)return;const G=Object.values(c.groupes||{});G.forEach(g=>{g.el=g.el.filter(x=>x!==e.id)});if(G[i])G[i].el.push(e.id);save()}};</script>
+<script>
+/* 🏟 scores en direct de tous les terrains pour la leçon commune (eps-lecons, 04/12/2026) */
+window.epsLiveScores=function(cls){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return [];const T=today();return matchesOf(c,m=>m.date===T&&m.pre&&m.pre.type!=='exo').map(m=>{const R=replay(m);let ter=+m.ter||null;if(!ter){try{const g=grpOf(c,m.a)||grpOf(c,m.b);ter=g?terrOf(c,g)||null:null}catch(e){}}return {ter:ter,a:m.an,b:m.bn,sa:R.sc[0],sb:R.sc[1],live:!m.fin,t0:m.t0||0,info:(m.pre&&m.pre.nom)||''}})}catch(e){return []}};
+</script>
 </body>
 </html>

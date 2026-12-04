@@ -824,5 +824,9 @@ window.epsLecGroupesEdit={rename(cls,i,nom){const E=eqsBase(cls);if(!E[i])return
 <script>/* 🏆 part de matchs gagnés par l'équipe de l'élève (proposition de degré, source « activite ») */
 window.epsActRateApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),ids=eqs(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k)).map(e=>e.id);if(!ids.length)return null;
   const M=matchsDe(cls).filter(m=>m.st===1&&(ids.includes(m.a)||ids.includes(m.b)));if(!M.length)return null;return M.reduce((t,m)=>{const s=score(m),a=ids.includes(m.a),n=a?s.a:s.b,x=a?s.b:s.a;return t+(n>x?1:n===x?.5:0)},0)/M.length}catch(x){return null}};</script>
+<script>
+/* 🏟 scores en direct pour la leçon commune (eps-lecons, 04/12/2026) */
+window.epsLiveScores=function(cls){try{const E=eqs(cls),nm=id=>(E.find(e=>e.id===id)||{}).nom||id;return matchsDe(cls,auj()).map(m=>{const s=score(m);return {ter:+m.ter||null,a:nm(m.a),b:nm(m.b),sa:s.a,sb:s.b,live:m.st!==1,t0:m.t0||m.u||0,info:''}})}catch(e){return []}};
+</script>
 </body>
 </html>

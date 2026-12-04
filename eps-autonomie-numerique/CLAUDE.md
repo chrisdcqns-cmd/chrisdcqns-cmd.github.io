@@ -588,3 +588,10 @@ Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que
 - 🔍 Barre de recherche de l'accueil (`#eps-hsrch`, enseignant) → `searchStudents` : élèves, classes, situations (sits des fiches), leçons, réglages. ⚡ Préchargement de l'appli du prochain cours (`dayCard`).
 - 🙋 Appel : « ✓ Tout le monde est là » en premier, élèves en grandes cases jointives. 📣 Message à un groupe : `data-mto`, `m.gi` (tablettes de groupe filtrent). 👋 Tutoriel tablette de groupe (`tutoGrp`, après « C'est bien moi », une fois par tablette, paramètre `tuto_grp`, `EPSLC.ctl.tuto()`).
 - Test : `t_fiche_bilan_msg.py`.
+- ⧉ Séquence pour une autre classe (`seqDup`, `[data-sqdup]` délégué ; « @cls:A|B » = séquence d'une classe) : copie à part (nouvelles fiches, seq « nom · classe ») ou mêmes fiches (classe ajoutée à `l.cls`).
+- 🧰 Matériel : champ de situation `mat` (SF) ; `matTxt` = matériel de la fiche + des situations ; « 📤 Confier l'installation à » (`data-matg`) → message au seul groupe (`sendMsg(…, gi)`).
+- 👀 Regardez-moi dans la barre de la leçon (`data-eps-look`, `EPSD.look/lookOn`).
+- 🏟 Scores : `window.epsLiveScores(cls)` (Volley, Badminton, Basket) → `scoresBox` dans 📡 Leçon en cours, `scoresFull` plein écran (3 s).
+- 🚶 Évaluer en marchant (`data-walk`, dans `drawLEval`) : un élève à la fois, 4 gros boutons de degré par critère, passage auto au suivant.
+- 🖨 `conseilPrint(cls)` (EPSD.conseil) et `bilanPrint(cls[, élève])` (EPSD.bilanSeq) via `printDocH` ; boutons dans 📊 Bilan de la séquence et la fiche élève.
+- 📷 Sans réseau : `offShow` (tablette élève : QR qui défilent, « EPSX1|sid|i|n|… », deflate-raw + base64, 700 car.) ; `offRecv` (enseignant : caméra + BarcodeDetector) → `offImport` (u plus récent gagne, mis en attente d'envoi). Magasins communs seulement (pas les files Volley/Badminton/Relais). Test : `t_lot_1204b.py`.
