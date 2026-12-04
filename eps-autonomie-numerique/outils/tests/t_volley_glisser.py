@@ -101,6 +101,14 @@ async def main():
     await p.evaluate("STP='mt';mbClear()"); await p.wait_for_timeout(300)
     await drag(p,".vmb [data-vdrag='q4']",".dbcard .epsct-w >> nth=2"); await drag(p,".vmb [data-vdrag='q3']",".dbcard .epsct-w >> nth=2")
     t3=await p.evaluate("JSON.stringify(planOf(C()).ter[3])"); R.append(("équipes déposées sur le grand dessin du terrain 3", t3=='["q4","q3"]', t3))
+    # 🏦 situations de la banque proposées dans ▶ Situations
+    await p.evaluate("(function(){var K='eps.lecons.volley.v1',V=JSON.parse(localStorage.getItem(K)||'{\"items\":{},\"pend\":{}}');V.items=V.items||{};V.items.bq1={id:'bq1',titre:'Service flottant',seq:'Mes situations',banque:1,statut:'valide',u:Date.now(),sits:[{t:'Service flottant',cons:'Servir sans rotation',crQ:'4 services sur 5'}]};V.items.bq2={id:'bq2',titre:'Brouillon scanné',seq:'Mes situations',statut:'brouillon',u:Date.now(),sits:[{t:'Relance du passeur',cons:'Passe haute vers l\\'attaquant'}]};localStorage.setItem(K,JSON.stringify(V))})()")
+    await p.evaluate("STP='sit';SNF='bq';renderEquipes()"); await p.wait_for_timeout(300)
+    txt=await p.evaluate("document.querySelector('.snb .snl').innerText")
+    R.append(("situations de la banque (brouillons compris) dans ▶ Situations", "Service flottant" in txt and "Relance du passeur" in txt, txt[:200]))
+    await drag(p,".snb .snchip:has-text('Service flottant')",".snb [data-vdrop='s:q0']")
+    sv=await p.evaluate("(function(){var c=C(),x=snOf(c,c.equipes[0]);return x&&x.t})()"); R.append(("situation de la banque envoyée à une équipe", sv=="Service flottant", sv))
+    await p.evaluate("SNF=''")
     # 📋 résumé du jour, 🆕 nouveau joueur sur la tablette du coach, situation déposée sur un terrain dessiné
     rc=await p.evaluate("(function(){dayRecap();var o=document.getElementById('vmod'),t=o?o.innerText:'';if(o)o.remove();return t})()")
     R.append(("résumé du jour", "Résumé du jour" in rc and "Les Aigles" in rc and "Changements d'équipe" in rc, rc[:200]))

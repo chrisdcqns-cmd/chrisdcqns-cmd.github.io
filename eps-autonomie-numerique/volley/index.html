@@ -363,7 +363,7 @@ html.epst-on header nav#nav{display:none!important}
 .vab{display:flex;align-items:center;gap:6px;margin-top:6px}.vab>span{font-weight:700;white-space:nowrap}.vab .vms{flex:1}.vmb{border-top:4px solid var(--vol)}
 .vtabs{margin-top:10px}.vtabs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px}.vtrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #f1ede5}.vtrow>b{min-width:110px}.vseg{display:flex;flex-wrap:wrap}
 @media(max-width:760px){.vters{grid-template-columns:1fr}}
-.snb{border-top:4px solid #F0A030}.snl{display:flex;flex-wrap:wrap;margin-top:6px}.snl button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 12px;border:1.5px solid #C9C3B6;background:#fff;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer;font:inherit;text-align:left}
+.snb{border-top:4px solid #F0A030}.snl{display:flex;flex-wrap:wrap;margin-top:6px;max-height:42vh;overflow:auto}.snl button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 12px;border:1.5px solid #C9C3B6;background:#fff;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer;font:inherit;text-align:left}
 .snl button small{color:#6A6F78;font-weight:600}.snl button.on{background:#14171C;color:#fff;border-color:#14171C}.snl button.on small{color:#C9CDD4}.snt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.snt>span{font-weight:800}
 .snc{display:inline-flex;gap:6px;align-items:center;background:#FFF4E0;border:1.5px solid #F0A030;padding:3px 8px}.snco{display:flex;align-items:center;gap:14px;background:#FFF4E0;border:2px solid #F0A030;border-radius:4px;padding:12px 14px;margin-bottom:12px}.snco.ok{background:#e8f6ee;border-color:var(--d4)}
 .snco>div{display:flex;flex-direction:column;gap:2px}.snco b{font-size:1.25rem}.snco small{color:#6A6F78;font-weight:700}.snk{flex:none;width:58px;height:58px;background:#F0A030;color:#14171C;font-size:1.8rem;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:4px}
@@ -1769,15 +1769,22 @@ function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0]
 let SNSEL=null,SNNEW=false;
 function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);L.push({t,cons:String(cons||''),cr:String(cr||''),src})};
   try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach(s=>add(s.t,s.cons,s.crQ,'Leçon lancée'))}catch(e){}
+  let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':'')));
   const n=nextLesson();(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>add(x.nom,x.but,'','Séquence'));
   (S.seq.situations||[]).filter(x=>x.type==='rem').forEach(x=>add(x.nom,x.but,'','Remédiation'));
+  /* 🏦 situations de la banque et des fiches de leçon (04/12/2026, l'enseignant ne les retrouvait pas) */
+  FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec));
   return L}
+let SNF='';/* filtre des situations : lec (leçon lancée), bq (banque), seq (séquence volley), fic (mes leçons), '' = toutes */
+function snGrp(x){return x.src==='Leçon lancée'?'lec':/^Banque/.test(x.src)?'bq':/^Leçon : /.test(x.src)?'fic':'seq'}
 function snOf(c,t){const p=planOf(c),S_=p&&p.sn;if(!S_)return null;const x=(S_.eq||{})[t.id];return x?{...x,moi:1}:S_.all||null}
 function snKey(x){return 'sn:'+h32(x.t+'|'+x.cons)}
 function sitLiveHtml(c){const E=c.equipes||[],p=planOf(c)||{},sn=p.sn||{},SR=snSources(c),sel=VSEL&&VSEL.src==='s:src'?VSEL.tid:null;
   return `<div class="card snb"><div class="row" style="justify-content:space-between"><h3 style="margin:0">▶ Situation en direct</h3>${sn.all||Object.keys(sn.eq||{}).length?`<button class="btn alt sm" onclick="snStop('')">⏹ Tout retirer</button>`:''}</div>
    <p class="muted" style="margin:4px 0 6px">Glisse une situation sur une équipe, sur « Toutes les équipes » ou sur un terrain dessiné (ou touche-la, puis la cible).${sel!=null?' <b class="vhint">Touche maintenant une équipe ou un terrain</b>':''}</p>
-   <div class="snl">${SR.map((x,i)=>`<span class="snchip${sel===String(i)?' sel':''}" data-vdrag="${i}" data-vsrc="s:src"><b>${esc(x.t)}</b><small>${esc(x.src)}</small></span>`).join('')}<span class="snchip${sel==='new'?' sel':''}" data-vdrag="new" data-vsrc="s:src"><b>✏ Autre situation</b><small>écrite maintenant</small></span></div>
+   ${(()=>{const G=[['','Toutes'],['lec','Leçon lancée'],['bq','🏦 Banque'],['seq','Séquence'],['fic','Mes leçons']].filter(([k])=>!k||SR.some(x=>snGrp(x)===k));const f=G.some(g=>g[0]===SNF)?SNF:'';
+     return `<div class="snt" style="margin:0 0 6px"><span>Afficher :</span><div class="vseg">${G.map(([k,n])=>`<button class="${f===k?'on':''}" onclick="SNF='${k}';renderEquipes()">${n} <small>${k?SR.filter(x=>snGrp(x)===k).length:SR.length}</small></button>`).join('')}</div></div>`})()}
+   <div class="snl">${SR.map((x,i)=>SNF&&snGrp(x)!==SNF?'':`<span class="snchip${sel===String(i)?' sel':''}" data-vdrag="${i}" data-vsrc="s:src"><b>${esc(x.t)}</b><small>${esc(x.src)}</small></span>`).join('')}<span class="snchip${sel==='new'?' sel':''}" data-vdrag="new" data-vsrc="s:src"><b>✏ Autre situation</b><small>écrite maintenant</small></span></div>
    ${sel==='new'?`<div class="g2" style="margin-top:6px"><input type="text" id="snT" placeholder="Intitulé (ex. Service cible)"><input type="text" id="snC" placeholder="Consigne et critère de réussite"></div>`:''}
    <div class="sntg"><div class="sncard all" data-vdrop="s:all"><b>📣 Toutes les équipes</b>${sn.all?`<span>▶ ${esc(sn.all.t)}</span>`:'<span class="muted">—</span>'}</div>${E.map(t=>teamPill(c,t)).join('')}</div></div>`}
 /* pastille d'une équipe : terrain, présents, situation en cours et si elle est validée */
