@@ -3,6 +3,7 @@
 # python3 t_groupe_situation.py <racine du dépôt>      (vue élève, classe fictive : rien n'est envoyé en ligne)
 import asyncio, sys, subprocess, time, json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8881", "--bind", "127.0.0.1", "--directory", sys.argv[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B="http://localhost:8881/eps-autonomie-numerique/"
 CODE=[]

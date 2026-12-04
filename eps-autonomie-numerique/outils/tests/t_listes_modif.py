@@ -3,6 +3,8 @@
 # (Volley, Danse, Badminton, Escalade, Relais) et le partage entre tablettes ; la liste doit rester modifiée après les synchros et un rechargement.
 import asyncio,sys,subprocess,time,json,urllib.request,os
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
+pret.MARGE = 3000  # ce test compte sur des minuteries de démarrage (cartes, relevés) : attente plus longue après l'ouverture
 ROOT=sys.argv[1]; HERE=os.path.dirname(os.path.abspath(__file__))
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8836","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 gs=subprocess.Popen([sys.executable,"-I",os.path.join(HERE,"mockgs.py")]); time.sleep(1.5)

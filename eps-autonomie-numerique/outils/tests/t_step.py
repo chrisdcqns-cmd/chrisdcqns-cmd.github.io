@@ -2,6 +2,8 @@
 # python3 t_step.py <racine du dépôt> [dossier des captures]
 import asyncio,sys,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
+pret.MARGE = 3000  # ce test compte sur des minuteries de démarrage (cartes, relevés) : attente plus longue après l'ouverture
 ROOT=sys.argv[1]; SHOTS=sys.argv[2] if len(sys.argv)>2 else None
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8832","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 gs=subprocess.Popen([sys.executable,"-I","mockgs.py"]); time.sleep(1.5)

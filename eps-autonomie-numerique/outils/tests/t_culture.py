@@ -2,6 +2,7 @@
 # python3 t_culture.py <racine du dépôt>      (classe fictive, rien n'est envoyé en ligne)
 import asyncio, sys, subprocess, time, json, urllib.parse
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8891", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8891/eps-autonomie-numerique/"

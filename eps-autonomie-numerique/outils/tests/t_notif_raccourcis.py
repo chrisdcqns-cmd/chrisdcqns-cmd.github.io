@@ -2,6 +2,8 @@
 # python3 t_notif_raccourcis.py <racine du dépôt>
 import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
+pret.MARGE = 3000  # ce test compte sur des minuteries de démarrage (cartes, relevés) : attente plus longue après l'ouverture
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8851", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8851/eps-autonomie-numerique/"

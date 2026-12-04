@@ -2,6 +2,7 @@
 # python3 t_step_export.py <racine du dépôt> [dossier des fichiers produits]
 import asyncio,sys,subprocess,time,base64,urllib.parse
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; OUT=sys.argv[2] if len(sys.argv)>2 else None
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8834","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 gs=subprocess.Popen([sys.executable,"-I","mockgs.py"]); time.sleep(1.5)

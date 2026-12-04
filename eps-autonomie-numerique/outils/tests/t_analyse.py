@@ -1,6 +1,7 @@
 # Analyse vidéo de boite/ : trait, courbe, angle, trajectoire, annotation, chrono, annuler, capture. python3 t_analyse.py <racine du dépôt>
 import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8842", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8842/eps-autonomie-numerique/"

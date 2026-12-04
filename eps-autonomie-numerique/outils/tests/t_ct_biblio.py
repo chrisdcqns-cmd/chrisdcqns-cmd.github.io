@@ -3,6 +3,7 @@
 # PASER : S = Sécurité. python3 t_ct_biblio.py <racine du dépôt>
 import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8879", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 B = "http://localhost:8879/eps-autonomie-numerique/crosstraining/"

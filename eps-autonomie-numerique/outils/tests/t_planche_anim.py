@@ -2,6 +2,7 @@
 # python3 t_planche_anim.py <racine du dépôt>      (faux script, rien n'est envoyé en ligne)
 import asyncio, sys, subprocess, time, json, urllib.parse
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8905", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 U = "http://localhost:8905/eps-autonomie-numerique/"

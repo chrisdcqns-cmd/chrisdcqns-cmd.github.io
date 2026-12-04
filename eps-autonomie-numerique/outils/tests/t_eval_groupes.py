@@ -3,6 +3,7 @@
 # python3 t_eval_groupes.py <racine du dépôt>   (faux script)
 import asyncio, sys, subprocess, time, json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8877","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
 CL="2GT1 TEST"; CL2="1GT TEST"; NOMS=["Lina MARTIN","Noah PETIT","Emma DURAND","Hugo LEROY","Zoé BLANC"]

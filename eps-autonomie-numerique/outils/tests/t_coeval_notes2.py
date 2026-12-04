@@ -2,6 +2,7 @@
 # filtre enseignant, 🔍 évaluation complète en grand, 📍 noter sur 1 parcours, 📤 export PDF / Excel (tous ou un enseignant)
 import asyncio,sys,subprocess,time,tempfile,os
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 SH=tempfile.mkdtemp(prefix="eps-coe2-")
 ROOT=sys.argv[1]; PORT=8881
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)

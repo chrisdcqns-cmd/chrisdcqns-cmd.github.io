@@ -3,6 +3,7 @@
 # python3 t_autopos.py <racine du dépôt> [dossier des captures]
 import asyncio, sys, subprocess, time, json, os, urllib.parse
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]; SHOTS = sys.argv[2] if len(sys.argv) > 2 else ""
 # appli testée : APP=volley (écran propre, #eleve=) par défaut ; APP=escalade (instance commune, #auto=), APP=danse
 DIR = os.environ.get("APP", "volley"); CODE = {"volley": "vol", "escalade": "esc", "danse": "dan"}[DIR]; NOM = {"volley": "Volley-ball", "escalade": "Escalade", "danse": "Danse"}[DIR]; HASH = "#eleve=" if DIR in ("volley", "danse") else "#auto="

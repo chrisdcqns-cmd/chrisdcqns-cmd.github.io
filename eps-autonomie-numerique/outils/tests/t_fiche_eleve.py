@@ -2,6 +2,7 @@
 # python3 t_fiche_eleve.py <racine du dépôt>   (vue élève de Volley, classe fictive, faux script mockgs.py)
 import asyncio,sys,subprocess,time,json,urllib.request
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 R=sys.argv[1]; T=R+"/eps-autonomie-numerique/outils/tests"
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8849","--bind","127.0.0.1","--directory",R],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 gs=subprocess.Popen([sys.executable,"-I","mockgs.py"],cwd=T);time.sleep(1.5)

@@ -2,6 +2,7 @@
 # 🧾 fiche de chaque élève (PDF, zip par classe) et 📊 Excel aux degrés modifiables (formules recalculées par LibreOffice)
 import asyncio,sys,subprocess,time,tempfile,os,zipfile,shutil
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 SH=tempfile.mkdtemp(prefix="eps-coeg-")
 ROOT=sys.argv[1]; PORT=8883
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)

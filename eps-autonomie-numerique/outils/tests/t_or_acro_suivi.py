@@ -5,6 +5,7 @@
 # python3 t_or_acro_suivi.py <racine du dépôt>
 import asyncio, sys, subprocess, time, json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8876", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8876/eps-autonomie-numerique/"; CL = "2GT1 TEST"; NOMS = ["Lina MARTIN", "Noah PETIT", "Emma DURAND"]
@@ -32,7 +33,7 @@ async def main():
         nav = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-nav button'),function(b){return b.offsetParent&&b.dataset.t}).map(function(b){return b.dataset.t}).join(' ')")
         ok("orientation : espace enseignant, onglets communs", nav.startswith("seq suivi vue bib eval"), nav)
         a = await p.evaluate(ACTS)
-        ok("orientation : Séquence = Fiches de leçon, une seule Leçon du jour", "Fiches de leçon" in a and a.count("Leçon du jour") == 1 and "Leçon en cours" not in a and "Pilotage" not in a, a)
+        ok("orientation : Séquence = 📋 Leçons (les fiches), une seule Leçon du jour", "Leçons" in a and a.count("Leçon du jour") == 1 and "Leçon en cours" not in a and "Pilotage" not in a, a)
         for t, mot in (("suivi", "Carte de la course"), ("eval", "Évaluation"), ("cls", "Listes d'élèves")):
             await p.click(".epst-nav [data-t='" + t + "']"); await p.wait_for_timeout(3500)
             fr = [f for f in p.frames if "co-eval" in f.url]; tx = (await fr[-1].evaluate("document.body.innerText")) if fr else ""

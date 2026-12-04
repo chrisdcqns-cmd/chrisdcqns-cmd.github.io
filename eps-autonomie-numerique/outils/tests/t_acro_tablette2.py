@@ -3,6 +3,7 @@
 # python3 t_acro_tablette2.py <racine du dépôt>
 import asyncio, sys, subprocess, time, json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8878", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 CL="2GT1 TEST"; NOMS=["Lina MARTIN","Noah PETIT","Emma DURAND","Hugo LEROY"]

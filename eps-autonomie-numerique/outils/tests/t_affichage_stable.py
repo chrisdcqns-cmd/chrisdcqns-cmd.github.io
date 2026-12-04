@@ -4,6 +4,7 @@
 # python3 t_affichage_stable.py <racine du dépôt>
 import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]; PORT = 8861
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:%d/eps-autonomie-numerique/" % PORT
@@ -25,6 +26,8 @@ async def main():
         await c.add_init_script(PROBE + "addEventListener('DOMContentLoaded',function(){window.__load=__probe(4000)});")
         for app, tabs in CAS.items():
             await p.goto(B + app + "/"); r = await p.evaluate("window.__load")
+            # 04/12/2026 : la couleur d'état du 🔄 (à jour / nouvelle version / envois en attente) arrive quand la version est vérifiée : attendu
+            r = [x for x in r if not str(x.get("ex", [""])[0]).startswith("button#eps-upd")]
             ok(app + " : rien ne bouge à l'ouverture", not r, [x["ex"][:1] for x in r][:2])
             for lab in tabs:
                 r = await p.evaluate("""async(lab)=>{const e=[...document.querySelectorAll('.epst-nav button')].filter(x=>x.offsetParent).find(x=>x.textContent.indexOf(lab)>=0);if(!e)return null;

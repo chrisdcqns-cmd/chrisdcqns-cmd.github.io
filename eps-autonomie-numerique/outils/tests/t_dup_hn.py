@@ -1,6 +1,7 @@
 # ⧉ Dupliquer une évaluation · 📒 la compter ou non dans les notes (01/12/2026) : Escalade (EPSE.store), Volley (EPSE.create), carnet de notes
 import asyncio, sys, subprocess, time, json, urllib.parse
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8887", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8887/eps-autonomie-numerique/"

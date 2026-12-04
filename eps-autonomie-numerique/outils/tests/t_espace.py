@@ -1,6 +1,7 @@
 # Espace élève : l'enseignant publie, l'élève ouvre avec son code, fait le quiz, l'enseignant relève. python3 t_espace.py <racine du dépôt>
 import asyncio,sys,subprocess,time,json,urllib.parse
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8832","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 gs=subprocess.Popen([sys.executable,"-I","mockgs.py"]); time.sleep(1.5)

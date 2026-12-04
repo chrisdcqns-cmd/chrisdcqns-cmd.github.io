@@ -3,6 +3,7 @@ import asyncio,sys,subprocess,time,json
 KO=[]
 def ok(c,m): print(("OK  " if c else "KO  ")+m,flush=True); c or KO.append(m)
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 R=sys.argv[1]; PORT=8892
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",R],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
 B="http://localhost:%d/eps-autonomie-numerique/"%PORT

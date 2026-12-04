@@ -6,6 +6,7 @@
 # python3 t_bandeau.py <racine du dépôt> [appli …]     (une ligne par bouton ; « PB » = problème ; 6 à 8 minutes)
 import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]; PORT = 8876
 APPS = sys.argv[2:] or ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "step", "ccf"]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)

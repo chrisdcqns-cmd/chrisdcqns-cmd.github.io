@@ -2,6 +2,7 @@
 # 🔄 visible en mode enseignant (html.eps-teach). python3 t_ct_saisie.py <racine du dépôt>
 import asyncio, sys, subprocess, time, json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8872","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
 CL="TGT TEST"; NOMS=["Lina MARTIN","Noah PETIT"]

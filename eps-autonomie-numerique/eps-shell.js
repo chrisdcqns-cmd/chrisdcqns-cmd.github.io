@@ -382,7 +382,10 @@
     }
     /* 🗂 arrivée sur 📅 Séquence = la fiche de séquence (segment commun « 🗂 Séquence » d'eps-lecons.js), dans toutes les applis d'activité
        (03/12/2026, demande de l'enseignant). C.seqPlan === false pour l'éviter. Pas dans l'atelier de la console ni dans la vue élève. */
-    function seqHome() { if (NODOCK || C.seqPlan === false || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return; var P = EPSLC.segs().filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return;
+    function seqHome() { if (NODOCK || C.seqPlan === false || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return;
+      /* 04/12/2026 : seulement dans les applis dont la page Séquence est une page de leçons (Volley, Badminton : epsOwnLecons) ; ailleurs la page
+         de l'appli (Basket : réglages du jour, équipes ; Escalade : tablette de contrôle…) reste l'arrivée, 🗂 Séquence est à un appui */
+      if (!window.epsOwnLecons && C.seqPlan !== true) return; var P = EPSLC.segs().filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return;
       M.sh = 1; setTimeout(function () { if (M.cur !== "seq" || document.documentElement.classList.contains("epst-vue-on") || docked().filter(shown).length) return; run(P); }, 0); }
     nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
     var was = null;

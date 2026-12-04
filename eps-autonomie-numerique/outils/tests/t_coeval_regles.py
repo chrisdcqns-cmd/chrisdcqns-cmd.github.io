@@ -2,6 +2,7 @@
 # textes modifiés → avertissement, textes d'après les règles, proposition de Claude simulée) ; pleine largeur sur tablette
 import asyncio,sys,subprocess,time,tempfile,os,json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 SH=tempfile.mkdtemp(prefix="eps-coer-")
 ROOT=sys.argv[1]; PORT=8885
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)

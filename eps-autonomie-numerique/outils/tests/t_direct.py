@@ -2,6 +2,7 @@
 # python3 t_direct.py <racine du dépôt>   Les délais sont mesurés avec le faux script local : ajouter la latence de Google en vrai.
 import asyncio,sys,subprocess,time,json,urllib.request,urllib.parse,os
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; PORT=8863
 T=ROOT+"/eps-autonomie-numerique/outils/tests"
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

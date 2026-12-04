@@ -1,6 +1,7 @@
 # CO Course (01/12/2026) : ✂ retirer un parcours de l'évaluation d'un élève, noté alors sur 1 parcours ; ↩ remettre
 import asyncio,sys,subprocess,time,tempfile,os,json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 SH=tempfile.mkdtemp(prefix="eps-coec-")
 ROOT=sys.argv[1]; PORT=8886
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)

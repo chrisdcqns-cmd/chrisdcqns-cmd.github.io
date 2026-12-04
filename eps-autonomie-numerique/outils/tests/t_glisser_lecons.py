@@ -4,6 +4,7 @@ import sys, subprocess, time
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8848", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 from playwright.sync_api import sync_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 SEED="""(()=>{try{localStorage.setItem('eps.teach.until',String(Date.now()+3600e3));const it={};
 [['A1','Séquence 1','1','Voies faciles'],['A2','Séquence 1','2','Moulinette'],['A3','Séquence 1','3','Assurage'],['B1','Séquence 2','1','Tête'],['C1','','','Leçon seule']].forEach(([id,seq,num,t])=>it[id]={id,seq,num,titre:t,statut:'valide',sits:[],u:1,cr:1});
 if(!localStorage.getItem('eps.lecons.escalade.v1'))localStorage.setItem('eps.lecons.escalade.v1',JSON.stringify({items:it,pend:{},since:0}))}catch(e){}})()"""

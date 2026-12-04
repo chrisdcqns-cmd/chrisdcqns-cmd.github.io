@@ -1,6 +1,7 @@
 # Relais : un seul onglet 📡 Suivi pour tout piloter (appels, démarrer, étape, minuteur, message, terminer, suivi des courses).
 import asyncio,sys,subprocess,time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; PORT=8871; SHOT=sys.argv[2] if len(sys.argv)>2 else ""
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
 B="http://localhost:%d/eps-autonomie-numerique/"%PORT
@@ -47,7 +48,7 @@ async def main():
     if SHOT: await p.screenshot(path=SHOT+"plus.png")
     await p.evaluate("document.querySelector('.lc-ov [data-minback]').click()"); await p.wait_for_timeout(1200)
     chk(await p.evaluate(V)=="live" and await p.evaluate(cur)=="suivi" and not await p.evaluate("(()=>{const o=document.querySelector('.lc-ov');return !!o&&getComputedStyle(o).display!=='none'})()"),"← Suivi : retour au suivi")
-    la=await p.evaluate("EPSLC.actions().map(a=>a.label).join('|')"); chk("Leçon en cours" not in la and "Fiches de leçon" in la,"Séquence : plus de « Leçon en cours » en double")
+    la=await p.evaluate("EPSLC.actions().map(a=>a.label).join('|')"); chk("Leçon en cours" not in la and "Leçons" in la,"Séquence : plus de « Leçon en cours » en double (les fiches = segment 📋 Leçons, 03/12/2026)")
     await p.evaluate("EPSLC.open('live',CL().name)"); await p.wait_for_timeout(900); chk(await p.evaluate("document.querySelector('.lc-ov [data-mt]').offsetParent!==null"),"l'écran commun complet reste intact quand on l'ouvre autrement"); await p.evaluate("EPSLC.close()")
     # appel d'un élève en tête
     chk(await p.evaluate("typeof EPSD.appels.html('relais')==='string'&&!!document.querySelector('#lv-calls')"),"emplacement des appels en tête de l'écran")

@@ -1,6 +1,7 @@
 # Console : « Entrer avec mon code enseignant » (pavé perdu rouvert) et appareil neuf (iPhone) : lien de réglage collé → code habituel. python3 t_console_code.py
 import asyncio, sys, subprocess, time, json, base64
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8897", "--bind", "127.0.0.1", "--directory", "/home/claude/chrisdcqns-cmd.github.io"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8897/eps-autonomie-numerique/"
 async def main():

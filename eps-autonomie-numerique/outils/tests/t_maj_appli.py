@@ -3,6 +3,7 @@
 # 🔄 ⌂ 🔓 de la même hauteur. python3 t_maj_appli.py <racine du dépôt>   (faux script local)
 import asyncio,sys,subprocess,time,urllib.request
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; PORT=8866
 T=ROOT+"/eps-autonomie-numerique/outils/tests"
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

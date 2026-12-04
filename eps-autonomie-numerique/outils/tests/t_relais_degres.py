@@ -1,6 +1,7 @@
 # Relais, évaluation (27/11/2026) : Performance = part des courses réussies (écart ≥ 0), 3 sur 5 à 0 → degré 4 bas ; la case touchée ne bouge plus ; Présent / Absent / Dispensé.
 import asyncio,sys,subprocess,time,json
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; PORT=8878
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
 B="http://localhost:%d/eps-autonomie-numerique/"%PORT

@@ -3,6 +3,7 @@
 # python3 t_tour.py <racine du dépôt> [dossier]   (une ligne par écran ; rien après « :: » = rien à signaler ; 10 à 15 minutes)
 import asyncio,sys,subprocess,time,json,os
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; FIL=sys.argv[2] if len(sys.argv)>2 else ""
 import tempfile; SH=tempfile.mkdtemp(prefix="eps-tour-"); print("captures et résultats dans",SH,flush=True)
 PORT=8864

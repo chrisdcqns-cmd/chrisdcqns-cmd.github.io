@@ -1,6 +1,7 @@
 # Carnet de classe, repères rapides (tablette de contrôle), plan de terrain, corbeille (coévaluation et schéma partagé : t_coeval.py). python3 t_carnet.py <racine du dépôt> [dossier des captures]
 import asyncio, sys, subprocess, time, json, os
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]; SHOTS = sys.argv[2] if len(sys.argv) > 2 else ""
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8837", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8837/eps-autonomie-numerique/"

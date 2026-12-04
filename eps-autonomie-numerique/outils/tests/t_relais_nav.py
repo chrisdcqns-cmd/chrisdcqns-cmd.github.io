@@ -1,6 +1,7 @@
 # Relais : Séquence = fiches de leçon ; Classe = vue générale puis préparation ; Bilan et export = bilan de l'évaluation ; résultats sur toutes les leçons (par nom).
 import asyncio,sys,subprocess,time
 from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; PORT=8877; SHOT=sys.argv[2] if len(sys.argv)>2 else ""
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
 B="http://localhost:%d/eps-autonomie-numerique/"%PORT
