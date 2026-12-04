@@ -601,7 +601,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
       Object.keys(IE).sort(function (x, y) { return String((IE[x] || {}).day).localeCompare(String((IE[y] || {}).day)); }).forEach(function (id) { var r = IE[id]; if (!r || r.del || R.ck(r.cls) !== R.ck(cls) || !/^\d{4}-\d\d-\d\d$/.test(String(r.day)) || R.anOf(r.day) !== an) return;
         var lt = r.lec && LC[r.lec] && LC[r.lec].titre ? String(LC[r.lec].titre) : "";
         var mk = function (q) { var v = {}, any = false; Object.keys(r.el || {}).forEach(function (k) { var x = r.el[k] || {}, L = (q ? [q] : ["p", "s", "t"]).filter(function (z) { return isNum(x[z]); }); if (!L.length) return;
-            var m = L.reduce(function (s, z) { return s + Math.max(0, Math.min(3, +x[z])); }, 0) / L.length, n = m / 3 * sur;
+            var m = q || !window.epsLeAvg ? L.reduce(function (s, z) { return s + Math.max(0, Math.min(3, +x[z])); }, 0) / L.length : Math.max(0, Math.min(3, epsLeAvg(x))), n = m / 3 * sur; /* ⚖ moyenne pondérée par les coefficients des critères */
             v[R.nk(k)] = { n20: m / 3 * 20, t: fr(Math.round(n * 4) / 4), det: ["p", "s", "t"].filter(function (z) { return isNum(x[z]); }).map(function (z, i) { return N[["p", "s", "t"].indexOf(z)] + " : " + fr(Math.round(Math.max(0, Math.min(3, +x[z])) / 3 * sur * 4) / 4) + " / " + sur; }).join(" · ") }; any = true; }); return any ? v : null; };
         if (false) { var v = mk(""); if (!v) return; if (!byAct) { byAct = { src: "lec", app: a, nom: ANOM[a], sub: "moy. /" + sur, d: r.day, color: ACOL[a], days: [], id: "la|" + a }; out.push(byAct); }
           byAct.days.push({ d: r.day, v: v }); return; }

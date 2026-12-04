@@ -3463,5 +3463,9 @@ window.epsTech=function(){ try{ return (S.tech||[]).map(function(f){ return {t:f
 window.addEventListener('eps-live',()=>{try{if(document.getElementById('t-live'))renderLive()}catch(e){}});
 </script>
 <script src="../eps-home.js" defer></script>
+<script>/* 👥 groupes (poules) pour 📊 Évaluer la leçon ; renommer, changer un élève de groupe (04/12/2026) */
+window.epsLecGroupes=function(cls){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return [];return Object.values(c.groupes||{}).map(g=>({nom:g.nom,membres:g.el.map(id=>{const e=elById(c,id);return e?((e.prenom||'')+' '+(e.nom||'')).trim():''}).filter(Boolean)}))}catch(x){return []}};
+window.epsLecGroupesEdit={rename(cls,i,nom){const c=(S.classes||[]).find(x=>x.nom===cls),g=c&&Object.values(c.groupes||{})[i];if(!g)return;g.nom=String(nom).slice(0,30);save()},
+  move(cls,nom,i){const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return;const e=window.epsMatchNom?epsMatchNom(c.eleves,nom,x=>((x.prenom||'')+' '+(x.nom||'')).trim()):null;if(!e)return;const G=Object.values(c.groupes||{});G.forEach(g=>{g.el=g.el.filter(x=>x!==e.id)});if(G[i])G[i].el.push(e.id);save()}};</script>
 </body>
 </html>

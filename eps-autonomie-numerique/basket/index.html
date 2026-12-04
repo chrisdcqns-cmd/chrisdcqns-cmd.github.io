@@ -816,5 +816,9 @@ window.addEventListener("eps-live",()=>{try{if(S.suivi)rendre()}catch(e){}});
 <script>/* 🔗 carnet d'entraînement (04/12/2026, « tout relié ») : matchs de l'équipe de l'élève et ses points */
 window.epsCarnetApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),E=eqsBase(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k));if(!E.length)return "";const ids=E.map(e=>e.id),M=matchsDe(cls).filter(m=>m.st===1&&(ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0)||ids.some(i=>m.b===i||m.b.indexOf(i+"-")===0))).sort((a,b)=>String(b.day||"").localeCompare(String(a.day||"")));
   return `<h3>🏀 Mes matchs</h3>${M.length?M.slice(0,15).map(m=>{const s=score(m),moiA=ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0),pts=(m.ev||[]).filter(e=>e.k!=="f"&&e.j===nom).reduce((t,e)=>t+e.v,0),nous=moiA?s.a:s.b,eux=moiA?s.b:s.a;return `<div>${h(m.day||"")} · ${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))} : <b>${s.a} – ${s.b}</b> ${nous>eux?"✅":nous<eux?"❌":"➖"}${pts?` · mes points : <b>${pts}</b>`:""}</div>`}).join(""):"<p>Pas encore de match.</p>"}`}catch(x){return ""}};</script>
+<script>/* 👥 équipes pour 📊 Évaluer la leçon ; renommer, changer un joueur d'équipe (04/12/2026) */
+window.epsLecGroupes=function(cls){try{return eqsBase(cls).map(e=>({nom:e.nom,membres:e.j.slice()}))}catch(x){return []}};
+window.epsLecGroupesEdit={rename(cls,i,nom){const E=eqsBase(cls);if(!E[i])return;E[i].nom=String(nom).slice(0,30);eqSave(cls,E);try{refaire()}catch(x){}},
+  move(cls,nom,i){const E=eqsBase(cls),k=String(nom).toLowerCase().split(/\s+/).sort().join(" "),same=n=>String(n).toLowerCase().split(/\s+/).sort().join(" ")===k;let full=nom;E.forEach(e=>{const f=e.j.find(same);if(f)full=f;e.j=e.j.filter(n=>!same(n))});if(E[i])E[i].j.push(full);eqSave(cls,E);try{refaire()}catch(x){}}};</script>
 </body>
 </html>
