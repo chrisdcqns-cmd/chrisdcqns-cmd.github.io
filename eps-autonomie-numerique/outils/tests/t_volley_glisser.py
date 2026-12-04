@@ -112,7 +112,7 @@ async def main():
     await p.click(".snb .snchip:has-text('Service flottant')"); await p.wait_for_timeout(200)
     pv=await p.evaluate("(document.querySelector('.snsel')||{}).innerText||''")
     R.append(("toucher une situation : consigne et critère affichés", "Servir sans rotation" in pv and "4 services sur 5" in pv, pv[:150]))
-    await p.click(".snsel .vseg button:has-text('Les Requins')"); await p.wait_for_timeout(200)
+    await p.click(".snsel .vseg button:has-text('Les Requins')"); await p.wait_for_timeout(150); await p.click(".snsel [data-snsend]"); await p.wait_for_timeout(200)
     pop=await p.evaluate("(function(){var c=C(),t=c.equipes[2];localStorage.removeItem('eps.vsn.seen');var x=snOf(c,t);x.at=Date.now();coSn(c,t);return new Promise(function(r){setTimeout(function(){var o=document.getElementById('vsnp');r(o?o.innerText:'');if(o)o.remove()},120)})})()")
     R.append(("tablette du coach : fenêtre plein écran avec la consigne", "Nouvelle situation" in pop and "Servir sans rotation" in pop and "4 services sur 5" in pop, pop[:150]))
     await p.evaluate("SNF=''")
