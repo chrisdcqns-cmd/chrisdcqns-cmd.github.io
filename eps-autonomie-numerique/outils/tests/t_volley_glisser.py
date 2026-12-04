@@ -30,7 +30,7 @@ async def main():
     p=await c.new_page(); p.on("pageerror",lambda e:errs.append(str(e)[:200])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept())); await p.add_init_script(TEACH)
     await p.goto(B2); await p.wait_for_timeout(5000)
     await p.evaluate("(function(){try{epsSelectClass('%s')}catch(e){}})()"%CL); await p.wait_for_timeout(600)
-    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;PLO=true;EQT=null;renderEquipes()"); await p.wait_for_timeout(800)
+    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;EQT=null;STP='ins';renderEquipes()"); await p.wait_for_timeout(800)
     # installation : glisser Aigles et Lynx sur le terrain 1, toucher Requins puis terrain 2
     await drag(p,".plan [data-vdrag='q0']",".plan [data-vdrop='i:1']"); await drag(p,".plan [data-vdrag='q1']",".plan [data-vdrop='i:1']")
     await p.click(".plan [data-vdrag='q2']"); await p.click(".plan [data-vdrop='i:2'] .vth")
@@ -39,6 +39,7 @@ async def main():
     await p.click(".plan [data-vdrop='i:1'] .vmat button:has-text('Antennes')",timeout=4000)
     m=await p.evaluate("JSON.stringify(affOf(C(),C().equipes[0]))"); R.append(("tablette : terrain 1 avec Les Lynx, matériel sans antennes", '"mode":"site","k":1' in m and "Antennes" not in m and "Filet" in m, m))
     await p.evaluate("scrollTo(0,0)")
+    await p.evaluate("STP='mt';renderEquipes()"); await p.wait_for_timeout(200)
     # matchs : Aigles contre Lynx terrain 1, Faucons arbitrent ; Requins contre Tigres terrain 2, auto-arbitrage
     await drag(p,".vmb [data-vdrag='q0']",".vmb [data-vdrop='m:1:0']"); await drag(p,".vmb [data-vdrag='q1']",".vmb [data-vdrop='m:1:1']"); await drag(p,".vmb [data-vdrag='q4']",".vmb [data-vdrop='m:1:a']")
     await drag(p,".vmb [data-vdrag='q2']",".vmb [data-vdrop='m:2:0']"); await drag(p,".vmb [data-vdrag='q3']",".vmb [data-vdrop='m:2:1']")
@@ -54,7 +55,7 @@ async def main():
     await p.click(".vmb button:has-text('Fin des matchs')"); await p.wait_for_timeout(300)
     m=await p.evaluate("affOf(C(),C().equipes[0]).mode"); R.append(("fin des matchs : retour au terrain d'installation", m=="site", m))
     # 👥 appel et équipes : absent d'un appui, élève glissé vers une autre équipe
-    await p.evaluate("EQL=true;renderEquipes()"); await p.wait_for_timeout(300)
+    await p.evaluate("STP='appel';renderEquipes()"); await p.wait_for_timeout(300)
     e0=await p.evaluate("C().equipes[0].el[0]")
     await p.click(".eql [data-vab='%s']"%e0); await p.wait_for_timeout(300)
     ab=await p.evaluate("(function(){var c=C(),e=elOf(c,'%s');return eAbs(c,e)})()"%e0); R.append(("appel : absent d'un appui (appel commun)", ab, ab))
@@ -77,11 +78,29 @@ async def main():
     u=await p.evaluate("(function(){var x=planOf(C()).mv.filter(function(y){return y.m==='mercato'})[0];mvUndo(x.id);var o=document.getElementById('vmod');if(o)o.remove();return C().equipes[1].el.indexOf('%s')>=0})()"%e1)
     R.append(("historique : ↩ annuler remet l'élève", u, u))
     # ▶ situation en direct : à toutes, puis une autre à une équipe
-    await p.click(".snb .snl button >> nth=0"); await p.click(".snb .snt button:has-text('Toutes les équipes')"); await p.wait_for_timeout(300)
-    await p.click(".snb .snl button >> nth=1"); await p.click(".snb .snt button:has-text('Les Lynx')"); await p.wait_for_timeout(300)
+    await p.evaluate("STP='sit';renderEquipes()"); await p.wait_for_timeout(200)
+    await p.click(".snb .snchip >> nth=0"); await p.click(".snb [data-vdrop='s:all'] b"); await p.wait_for_timeout(300)
+    await drag(p,".snb .snchip >> nth=1",".snb [data-vdrop='s:q1']")
     sn=await p.evaluate("(function(){var c=C();return [snOf(c,c.equipes[0]),snOf(c,c.equipes[1])].map(function(x){return x&&x.t+'|'+(x.moi||0)}).join(' / ')})()")
     one=await p.evaluate("(function(){var c=C();return coSn(c,c.equipes[1])})()")
     R.append(("situation envoyée à toutes, autre à une équipe", sn.count("|")==2 and sn.split(" / ")[0].endswith("|0") and sn.split(" / ")[1].endswith("|1") and sn.split(" / ")[0]!=sn.split(" / ")[1] and "pour votre équipe" in one, sn))
+    # ↩ annuler juste après un geste, ⚖ équipes équilibrées, dépôt sur le grand dessin d'un terrain
+    await p.evaluate("STP='appel';renderEquipes()"); before=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
+    await p.click(".eql .vseg button:has-text('3 équipes')"); await p.wait_for_timeout(300)
+    n3=await p.evaluate("C().equipes.filter(function(t){return t.el.length}).length"); vis=await p.evaluate("document.getElementById('vundo').className")
+    await p.click("#vundo button"); await p.wait_for_timeout(300); after=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
+    R.append(("équipes équilibrées en un appui puis ↩ Annuler", n3==3 and vis=='on' and before==after, (n3,vis,before==after)))
+    await p.evaluate("STP='mt';mbClear()"); await p.wait_for_timeout(300)
+    await drag(p,".vmb [data-vdrag='q4']",".dbcard .epsct-w >> nth=2"); await drag(p,".vmb [data-vdrag='q3']",".dbcard .epsct-w >> nth=2")
+    t3=await p.evaluate("JSON.stringify(planOf(C()).ter[3])"); R.append(("équipes déposées sur le grand dessin du terrain 3", t3=='["q4","q3"]', t3))
+    # 📋 résumé du jour, 🆕 nouveau joueur sur la tablette du coach, situation déposée sur un terrain dessiné
+    rc=await p.evaluate("(function(){dayRecap();var o=document.getElementById('vmod'),t=o?o.innerText:'';if(o)o.remove();return t})()")
+    R.append(("résumé du jour", "Résumé du jour" in rc and "Les Aigles" in rc and "Changements d'équipe" in rc, rc[:200]))
+    await p.evaluate("(function(){var c=C();planEditD(c,today(),function(p){p.mt=(p.mt||[]).concat({id:'x1',eid:c.equipes[2].el[0],de:'q1',a:'q2',at:Date.now()})})})()")
+    nw=await p.evaluate("(function(){var c=C(),t=c.equipes[2];return coNew(c,t,jour(t))})()"); R.append(("tablette du coach : 🆕 nouveau joueur + rôles", "Nouveau" in nw and "vient de Les Lynx" in nw, nw[:200]))
+    await p.evaluate("STP='sit';renderEquipes()"); await p.wait_for_timeout(200)
+    await drag(p,".snb .snchip >> nth=2",".dbcard .epsct-w >> nth=2")
+    s3=await p.evaluate("(function(){var c=C(),p=planOf(c);return JSON.stringify(Object.keys(p.sn.eq||{}).sort())})()"); R.append(("situation déposée sur le terrain 3 → ses équipes", '"q3"' in s3 and '"q4"' in s3, s3))
     import os
     if os.environ.get("SHOT"):
         await p.locator(".eql").screenshot(path=os.environ["SHOT"]+"_eql.png"); await p.locator(".snb").screenshot(path=os.environ["SHOT"]+"_snb.png")
