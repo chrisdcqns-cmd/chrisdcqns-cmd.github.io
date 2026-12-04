@@ -308,7 +308,7 @@
       var D = EPSP.defs, secs = [], K = "eps.param.v1"; q0 = typeof q0 === "string" ? q0 : "";
       D.forEach(function (d) { var x = d.sec || "Général"; if (secs.indexOf(x) < 0) secs.push(x); });
       var cur = function (d) { return EPSP.get(d.id, d.def); }, txt = function (v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); };
-      var h = "<h2>🎛 Paramètres de " + esc(C.nom) + '</h2><p class="mut">Tout ce qui est modifiable dans l\'appli. Listes : un élément par ligne. Les changements valent sur toutes tes tablettes.</p>' +
+      var h = "<h2>🎛 Paramètres de " + esc(C.nom) + '</h2><p class="mut">Tout ce qui est modifiable dans l\'appli. Listes : ＋ pour ajouter, ✕ pour retirer. Les changements valent sur toutes tes tablettes.</p>' +
         '<input type="search" data-pq value="' + esc(q0) + '" placeholder="🔎 Chercher un réglage (ex. coefficient, seuil, rôles)…" aria-label="Chercher un réglage" style="width:100%;box-sizing:border-box;height:46px;border:2px solid #E6E1D6;border-radius:6px;padding:0 12px;font:16px system-ui;margin:0 0 4px"><p class="mut" data-pqm style="margin:0 0 6px"></p>' +
         secs.map(function (x) { return '<details class="epst-sec" open><summary style="font:800 17px system-ui;margin:12px 0 6px;cursor:pointer">' + esc(x) + "</summary>" + D.filter(function (d) { return (d.sec || "Général") === x; }).map(function (d) {
           var v = cur(d), mod = JSON.stringify(v) !== JSON.stringify(d.def);
@@ -318,6 +318,7 @@
               : '<input data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + ' value="' + esc(txt(v)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:2px solid #E6E1D6;border-radius:10px;padding:0 10px;font:15px system-ui">') + "</div>"; }).join("") + "</details>"; }).join("") +
         '<div style="display:flex;gap:8px;margin:12px 0"><button type="button" data-save style="height:46px;border-radius:12px;border:0;background:' + C.color + ';color:#fff;font:800 15px system-ui;padding:0 18px">💾 Enregistrer et appliquer</button></div><p class="mut" data-msg></p>';
       var el = panel(h), msg = el.querySelector("[data-msg]");
+      try { if (window.EPSLE) EPSLE.all(el, D); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */
       /* 🔎 recherche d'un réglage (28/11/2026) : intitulé, section, aide et valeurs ; sans accents ni majuscules */
       var pq = el.querySelector("[data-pq]"), nz = function (t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
       var filt = function () { var W = nz(pq.value).split(/\s+/).filter(Boolean), n = 0; D.forEach(function (d) { var c = el.querySelector('[data-pc="' + (window.CSS && CSS.escape ? CSS.escape(d.id) : d.id) + '"]'); if (!c) return; var k = nz(d.label + " " + (d.sec || "") + " " + (d.aide || "") + " " + txt(cur(d))), ok = W.every(function (w) { return k.indexOf(w) >= 0; }); c.style.display = ok ? "" : "none"; if (ok) n++; });
@@ -326,7 +327,7 @@
       pq.oninput = filt; if (q0) filt();
       function store(id, val) { var V; try { V = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {} V = V && V.items ? V : { items: {}, pend: {}, since: 0 }; V.pend = V.pend || {};
         var k = EPSP.app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); }
-      el.querySelectorAll("[data-def]").forEach(function (b) { b.onclick = function () { var d = D.filter(function (x) { return x.id === b.dataset.def; })[0], f = el.querySelector('[data-p="' + d.id + '"]'); f.value = txt(d.def); }; });
+      el.querySelectorAll("[data-def]").forEach(function (b) { b.onclick = function () { var d = D.filter(function (x) { return x.id === b.dataset.def; })[0], f = el.querySelector('[data-p="' + d.id + '"]'); f.value = txt(d.def); if (f._leSet) f._leSet(); }; });
       el.querySelector("[data-save]").onclick = function () { var n = 0;
         D.forEach(function (d) { var f = el.querySelector('[data-p="' + d.id + '"]'); if (!f) return; var v = d.type === "list" ? f.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean) : d.type === "number" ? Number(String(f.value).trim().replace(",", ".")) : f.value;
           if (n < 0) return;
