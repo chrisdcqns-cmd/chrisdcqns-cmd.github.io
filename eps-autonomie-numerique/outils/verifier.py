@@ -101,7 +101,7 @@ REPERES = {
     "guide/index.html": ["data-niv=\"a\"", "data-niv=\"b\"", "data-niv=\"c\"", "function rendre(", "function chercher(", "function imprimer(", "noindex", "EPSD.askCode()", "contenu.js"],
     "guide/contenu.js": ["G.a.gen = [", "G.b.gen = [", "G.c.gen = [", "act(\"ccf\"", "[\"aide\", \"commun\"]", "ce qu'il y a à faire pour être en réussite", "ce qu'il y a à faire pour faire"],
     "eps-guides.js": ["← Accueil · ← Retour · ✕ Fermer", "📖 Guides"],
-    "apps-script/Code.gs": ["res.aiv = 11", "q.op === 'coregles'", "p.ai === 'classe'", "le repère [Prénom] (une fois)", "function modele_(", "function sansCache_(", "function lisJson_(", "function syncChk_(", "res.chkv = 1"],
+    "apps-script/Code.gs": ["res.aiv = 12", "q.op === 'coregles'", "p.ai === 'classe'", "le repère [Prénom] (une fois)", "function modele_(", "function sansCache_(", "function lisJson_(", "function syncChk_(", "res.chkv = 1"],
 }
 for f, L in REPERES.items():
     t = (B / f).read_text(encoding="utf-8", errors="replace")

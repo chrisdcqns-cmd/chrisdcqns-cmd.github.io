@@ -1557,11 +1557,13 @@
   var BUL_TH = ["progrès", "attitude", "sérieux", "engagement", "consolidation des acquis", "régularité", "investissement", "autonomie", "coopération avec les autres", "persévérance", "écoute", "implication dans les rôles", "efforts fournis", "participation", "confiance en soi", "maîtrise"], THD = [];
   /* thèmes propres au champ d'apprentissage des activités de l'élève (demande du 27/11/2026 : « en danse ou en acrosport, on parle de s'exprimer,
      de collaborer avec le groupe ; en relais vitesse, CA1, de se dépasser, de répéter, comme en CA4 ») : un thème du (des) CA + un thème général. */
-  var BUL_CA = { CA1: ["se dépasser", "répéter ses efforts", "gérer son effort", "persévérance", "régularité dans les essais", "connaissance de ses ressources"],
-    CA2: ["lucidité dans ses choix", "prise en compte de la sécurité", "confiance en soi", "entraide et sécurité des autres", "adaptation à l'environnement", "maîtrise de ses émotions"],
-    CA3: ["s'exprimer", "collaborer avec le groupe", "créativité", "oser se montrer", "concentration", "regard attentif sur les autres"],
-    CA4: ["se dépasser", "répéter pour progresser", "choix tactiques", "coopération avec ses partenaires", "respect des règles et de l'adversaire", "combativité"],
-    CA5: ["régularité", "connaissance de soi", "autonomie dans l'entraînement", "se fixer des objectifs", "persévérance", "attention à sa santé"] };
+  /* registre scolaire (demande du 04/12/2026 : « le vocabulaire sportif n'est pas adapté à un conseil de classe ») : thèmes = compétences méthodologiques,
+     sociales et personnelles utiles à toute la scolarité, jamais de mot technique ou sportif. */
+  var BUL_CA = { CA1: ["dépassement de soi", "persévérance", "régularité de l'effort", "volonté de progresser", "connaissance de soi", "concentration"],
+    CA2: ["autonomie", "prise de décision réfléchie", "sens des responsabilités", "confiance en soi", "entraide", "maîtrise de ses émotions"],
+    CA3: ["s'exprimer devant les autres", "travail en groupe", "créativité", "oser", "concentration", "écoute des autres"],
+    CA4: ["coopération", "respect des autres", "esprit d'équipe", "prise d'initiative", "capacité d'adaptation", "engagement"],
+    CA5: ["régularité", "connaissance de soi", "autonomie dans le travail", "se fixer des objectifs", "persévérance", "attention à sa santé"] };
   var CA_APP = { esc: "CA2", ori: "CA2", orientation: "CA2", escalade: "CA2", rel: "CA1", relais: "CA1", vol: "CA4", volley: "CA4", bad: "CA4", badminton: "CA4", bk: "CA4", basket: "CA4", dan: "CA3", danse: "CA3", acro: "CA3", acrosport: "CA3", ct: "CA5", crosstraining: "CA5", step: "CA5" }, THC = {};
   function caDe(x) { x = String(x || ""); var m = /CA\s*([1-5])/i.exec(x); if (m) return "CA" + m[1]; var n = norm(x).replace(/\s+/g, ""); if (CA_APP[n]) return CA_APP[n];
     return /relais|course|vitesse|demi.?fond|saut|lancer|natation/.test(n) ? "CA1" : /escalade|orientation|orienrun|sauvetage/.test(n) ? "CA2" : /danse|acro|cirque|gymnast/.test(n) ? "CA3" : /volley|badminton|basket|hand|foot|rugby|tennis|ultimate|boxe|lutte|judo/.test(n) ? "CA4" : /cross|step|muscu|course en duree|yoga|pilates/.test(n) ? "CA5" : ""; }
@@ -1582,7 +1584,7 @@
   var MOTS_VIDES = " alors aussi autres avait avec avoir cette cours dans depuis encore entre leurs leçon leçons pendant pour pourra quand sans selon séquence toujours toute toutes tout trimestre très faire fait bien plus elle elles nous vous sont être était ainsi dont celle celui chez comme donc lors même moins notre votre peut prénom ";
   function motsUses(T) { var C = {}; (T || []).forEach(function (t) { var vu = {}; norm(String(t).replace(/\[pr[ée]nom\]/gi, " ")).split(" ").forEach(function (w) { if (w.length < 5 || MOTS_VIDES.indexOf(" " + w + " ") >= 0 || vu[w]) return; vu[w] = 1; C[w] = (C[w] || 0) + 1; }); });
     var lim = Math.max(2, Math.ceil((T || []).length / 5)); return Object.keys(C).filter(function (w) { return C[w] >= lim; }).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 12); }
-  function bulConsigne(pr, g, nv, th, ev, us) {   /* 1200 caractères au plus (limite du script ; le plus important en tête) */
+  function bulConsigne(pr, g, nv, th, ev, us) {   /* 1500 caractères au plus (limite du script depuis aiv 12 ; 1200 avant : le plus important en tête) */
     var LG = bulLong(), ex = nv ? BUL_EX[Math.min(BUL_EX.length - 1, Math.round(nv.i * (BUL_EX.length - 1) / Math.max(1, nv.n - 1)))] : BUL_EX[1];
     return "Consigne : appréciation de bulletin simple et naturelle, concise et valorisante, prête pour Pronote : entre " + LG[0] + " et " + LG[1] + " caractères (jamais plus). Une courte phrase de bilan, puis une ou deux phrases ; une nuance bienveillante est possible si les données la justifient (irrégularité, oublis, absences, remarque du professeur), suivie d'un conseil concret ou d'un encouragement." +
       (nv ? " Niveau fixé par la note (" + String(nv.note).replace(".", ",") + "/20" + (nv.moy != null ? ", moyenne de la classe " + String(nv.moy).replace(".", ",") + "/20 : " + nv.pos : "") + ") : " + (nv.libre ? "niveau « " + nv.t + " »" : "commence par « " + nv.t.replace(/[.!\s]*$/, ".") + " »") + (nv.top ? "" : " ; « remarquable », « excellent » réservés aux meilleures notes") + (nv.moy != null && !/au-dessus/.test(nv.pos) ? " ; pas de « résultats solides »" : "") + "." : "") +
@@ -1590,7 +1592,7 @@
       (th && th.length ? " Thèmes pour cet élève : " + th.join(", ") + " (si les données le permettent)." : "") +
       (pr ? " Écris [Prénom] à la place du prénom (une fois)." : " Ne nomme pas l'élève.") +
       (g === "f" ? " Élève : une fille, accorde au féminin." : g === "g" ? " Élève : un garçon, accorde au masculin." : " Évite les accords liés au genre.") +
-      " Ne cite ni l'activité, ni chiffre, note, critère, pourcentage." +
+      " Ne cite ni l'activité, ni chiffre, note, critère, pourcentage. Registre scolaire, lu en conseil de classe : compétences méthodologiques, sociales et personnelles (engagement, coopération, persévérance, autonomie, écoute…), aucun mot sportif ou technique (ballon, jeu, match, adversaire, tactique, performance…)." +
       (us && us.length ? " Mots déjà trop employés dans la classe, à ne pas utiliser : " + us.join(", ") + "." : "") +
       (ev && ev.length ? " Ne reprends pas ces formules déjà écrites : " + ev.map(function (t) { return "« " + String(t).replace(/\s+/g, " ").slice(0, 100) + " »"; }).join(" ").slice(0, 230) : "");
   }
