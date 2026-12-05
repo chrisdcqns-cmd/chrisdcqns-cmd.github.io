@@ -2716,9 +2716,13 @@ function openRepeat(i){
 }
 
 /* ---------- 3 · mot de passe oublié / nouveau mot de passe d'un groupe ---------- */
+/* 05/12/2026 : tablette déjà en mode enseignant (code enseignant commun) → essai de la clé du partage auprès du script Acrosport
+   (constante CLE_COMMUNE du script) : plus de mot de passe redemandé. Script pas encore modifié : refus, on demande comme avant. */
+async function tpwCommun(){try{if(!hubT())return "";const c=JSON.parse(localStorage.getItem("eps.share.v1")||"null");if(!c||!c.key)return "";const v="cle:"+c.key;await teacherCheck(v);return v}catch(e){return ""}}
 async function needTpw(){
   if(teacherPw)return teacherPw;
   try{const s=localStorage.getItem("acro.tpw");if(s){teacherPw=s;return s}}catch(e){}
+  {const k=await tpwCommun();if(k){teacherPw=k;return k}}
   const v=await epsPin({title:"🔒 Mot de passe enseignant",text:"Mot de passe Acrosport du script (touche ABC pour les lettres).",min:1,letters:true,
     check:async v=>{try{await teacherCheck(v);return true}catch(e){if(e.network)return "Pas de connexion.";return /Mot de passe/.test(e.message)?"Mot de passe incorrect.":true}}});
   if(v===null)return null;

@@ -14,6 +14,10 @@
  * Onglet « Eleves » : listes d'élèves importées depuis l'appli (Espace enseignant). Onglet « Classes » : code de classe facultatif.
  */
 const MOT_DE_PASSE_PROF = 'change-moi';
+/* 05/12/2026 : clé du partage entre tablettes (Réglages communs de l'appli EPS) ; laissée vide, rien ne change.
+   Remplie, une tablette déjà en mode enseignant (code enseignant) ouvre le Suivi d'Acrosport sans redemander le mot de passe. */
+const CLE_COMMUNE = '';
+function estProf_(t) { t = String(t || ''); return t === MOT_DE_PASSE_PROF || (CLE_COMMUNE !== '' && t === 'cle:' + CLE_COMMUNE); }
 const TAILLE_MORCEAU = 45000; // une cellule Google Sheets accepte 50 000 caractères maximum
 
 const T_GROUPES = { nom: 'Groupes', cols: ['cle', 'classe', 'nom', 'membres', 'empreinte', 'sel', 'mise_a_jour', 'nb_seances'] };
@@ -40,7 +44,7 @@ function traiter_(req) {
   const a = req.action;
   if (a === 'ping') return { ok: true };
 
-  const estProf = String(req.teacher || '') === MOT_DE_PASSE_PROF;
+  const estProf = estProf_(req.teacher);
 
   // ---- classes : noms seulement (public) ----
   if (a === 'listClasses') {
@@ -95,7 +99,7 @@ function traiter_(req) {
   }
 
   if (a === 'load' || a === 'save' || a === 'saveObservation' || a === 'myObservations' || a === 'changePassword') {
-    const prof = String(req.teacher || '') === MOT_DE_PASSE_PROF;
+    const prof = estProf_(req.teacher);
     const cle = cle_(req.classe, req.nom);
     const ligne = trouverGroupe_(cle);
     if (!ligne) throw new Error('Groupe introuvable');
@@ -124,7 +128,7 @@ function traiter_(req) {
   }
 
   // ---- actions enseignant ----
-  if (String(req.teacher || '') !== MOT_DE_PASSE_PROF) throw new Error('Mot de passe enseignant incorrect');
+  if (!estProf_(req.teacher)) throw new Error('Mot de passe enseignant incorrect');
 
   if (a === 'teacherCheck') {
     // codes des classes : enregistrés sur la tablette quand l'enseignant s'y connecte, pour que les élèves n'aient jamais à les taper
