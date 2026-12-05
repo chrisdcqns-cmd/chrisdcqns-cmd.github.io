@@ -148,7 +148,12 @@ return epsPin; })();
     if (/[?&]reel=1\b/.test(location.search)) return; /* ?vue=eleve&reel=1 : vue élève sur les vraies classes (tests automatiques) */
     var ISO = /^(ccf\.e|eps_bad_terrain|eps_volley_coach_v1|escalade\.cf|acro\.class|step_.*|bk_.*|ct_.*|eps\.lcwho\..*|eps\.gate\.last\..*)$/, RT = { "escalade.cf": 1 }, M = {}, rm = Storage.prototype.removeItem;
     Storage.prototype.getItem = function (k) { if (T[k]) return null; if (ISO.test(k)) return k in M ? M[k] : (RT[k] ? g.call(this, k) : null); return g.call(this, k); };
-    Storage.prototype.setItem = function (k, v) { if (T[k]) return; if (ISO.test(k)) { M[k] = String(v); return; } return st.call(this, k, v); };
+    /* 05/12/2026 (audit) : Badminton range sa classe affichée (cur, voie) dans ses données ; la 👁 vue élève y écrivait la classe fictive,
+       que l'espace enseignant reprenait ensuite. Ces champs gardent leur valeur réelle quand le cadre enregistre. */
+    var KEEP = { eps_badminton_v1: ["cur", "voie"] };
+    Storage.prototype.setItem = function (k, v) { if (T[k]) return; if (ISO.test(k)) { M[k] = String(v); return; }
+      if (KEEP[k]) { try { var o = JSON.parse(v), r = JSON.parse(g.call(this, k) || "null"); if (o && r && typeof o === "object") { KEEP[k].forEach(function (f) { if (f in r) o[f] = r[f]; }); v = JSON.stringify(o); } } catch (e) {} }
+      return st.call(this, k, v); };
     Storage.prototype.removeItem = function (k) { if (ISO.test(k)) { if (RT[k]) M[k] = null; else delete M[k]; return; } return rm.call(this, k); };
   } catch (e) {}
 })();

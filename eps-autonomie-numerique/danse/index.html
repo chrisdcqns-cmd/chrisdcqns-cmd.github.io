@@ -2085,7 +2085,8 @@ function route() {
   /* mode enseignant : on arrive sur la Séquence (espace enseignant commun, home:'seq' = observation), plus sur l'ancienne arrivée « évaluation »
      qui dessinait « Quelle classe ? » juste avant d'être remplacée (29/11/2026, nettoyage des écrans superposés) */
   if (!VUES[v]) v = T ? (window.EPST ? 'observation' : 'evaluation') : (autoOuvert() ? 'eleve' : 'procedes');
-  if (T && !UI.choisi && (v === 'evaluation' || v === 'bilan')) { UI.apres = v; v = 'classes'; }
+  /* 05/12/2026 (audit d'uniformité) : la classe se choisit dans le 👥 du bandeau, comme dans les autres applis ; « Quelle classe ? » seulement s'il n'y en a aucune */
+  if (T && !UI.choisi && !curClasse() && (v === 'evaluation' || v === 'bilan')) { UI.apres = v; v = 'classes'; }
   if (T) UI.mode = '';
   else if (UI.mode === 'res' && v !== 'procedes' && v !== 'jeux') v = 'procedes'; /* ressources sans classe : procédés, défis, jeux et battles seulement */
   if (v !== 'observation') UI.retour = '';

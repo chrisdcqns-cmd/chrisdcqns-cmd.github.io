@@ -688,7 +688,11 @@
         /* écran propre à l'appli pour cet élève (Cross-training : miroir de son timer) ; elle reçoit de quoi ouvrir la fiche commune */
         if (e.x && typeof e.x.open === "function" && e.x.t === e.li) { try { e.x.open(function () { ctlDet(cls, e, SL, draw); }); return; } catch (er) {} } ctlDet(cls, e, SL, draw); }; });
       var xb = ov.querySelector("[data-xa]"); if (xb) xb.onclick = function () { close(); try { window.epsCtlApp.open(cls); } catch (e) {} };  ctlTmTick(ov); }
-    draw(); T = ov._t = setInterval(function () { try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} draw(); }, 8000);
+    /* ⚡ 05/12/2026 : script à jour → résultats des élèves et retours des groupes relevés toutes les 3 s (relevé général toutes les 8 s) */
+    var ctlN = 0; draw(); T = ov._t = setInterval(function () { var fs = window.EPSD && EPSD.fast && EPSD.fast(); ctlN++; if (!fs && ctlN % 3) return;
+      try { if (window.EPSD && EPSD.syncSoon && (!fs || ctlN % 3 === 0)) EPSD.syncSoon(); } catch (e) {}
+      if (fs && window.EPSD && EPSD.syncOne) { try { Promise.all([EPSD.syncOne(KS), EPSD.syncOne(KGV)]).then(function () { try { draw(); } catch (e) {} }, function () {}); } catch (e) {} }
+      draw(); }, 2700);
     if (ov._tm) clearInterval(ov._tm); ov._tm = setInterval(function () { if (ov.style.display === "none") { clearInterval(ov._tm); return; } ctlTmTick(ov); }, 500);
     ov._h = function () { try { draw(); } catch (e) {} }; window.addEventListener("eps-appels", ov._h); window.addEventListener("eps-live", ov._h);
   }
@@ -3714,7 +3718,10 @@
       if (next && next.at - now < 15 * 6e4) FAST = now + 6e4;
     }
     /* pendant une leçon (ou juste avant) : relevé rapide de la leçon en cours */
-    if (FAST > now && window.EPSD && EPSD.syncOne && now - (tickStudent.last || 0) > 6000) { tickStudent.last = now; EPSD.syncOne(KV); }
+    /* ⚡ 05/12/2026 : avec un script à jour (EPSD.fast), relevé toutes les 2,5 s pendant la leçon, et toutes les 8 s sinon (une leçon lancée
+       sans être programmée arrive vite sur les tablettes) ; ancien script : 6 s, seulement pendant ou juste avant une leçon */
+    var fs = window.EPSD && EPSD.fast && EPSD.fast(), per = FAST > now ? (fs ? 2500 : 6000) : (fs ? 8000 : 0);
+    if (per && window.EPSD && EPSD.syncOne && now - (tickStudent.last || 0) > per) { tickStudent.last = now; EPSD.syncOne(KV); }
   }
 
   /* ---------- démarrage ---------- */

@@ -3334,7 +3334,7 @@ window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c)retu
   return '<div class="lc-box"><h3>🏸 Groupes</h3><table><thead><tr><th>Groupe</th><th>Coach</th><th>Installation</th><th>Matchs</th></tr></thead><tbody>'+G.map(g=>{const co=coachOf(c,g),I=instOf(g),n=matchesOf(c,m=>m.date===T&&m.fin&&m.pre.type!=='exo'&&(g.el.includes(m.a)||g.el.includes(m.b))).length;return '<tr><td>'+esc(g.nom)+'</td><td>'+(co?esc(shortName(co)):'—')+'</td><td>'+(I?(I.rg?'✅ rangé':I.ok?'⚠ installé, pas rangé':'⏳ pas fini'):'—')+'</td><td>'+n+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
 window.epsAssign=(eq)=>{try{if(!terrOn())terrStart();const c=classById(TERR.cls);if(!c)return false;const g=Object.values(c.groupes||{}).find(x=>x.nom===eq);if(!g)return false;TERR.grp=g.id;TERRT='jouer';terrSave();renderTerr();return true}catch(e){return false}};
 window.epsSyncState=()=>{try{return{on:syOk(),pend:Object.keys(SY.pend||{}).length,err:!!SY.err}}catch(e){return{}}};
-function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState==='hidden'?60000:15000)}
+function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState==='hidden'?60000:(window.EPSD&&EPSD.fast&&EPSD.fast()?4000:15000))}
 async function syCycle(){
   if(!syOk()){syUpd();return}if(syBusy){syncSoon(2000);return}
   if(navigator.onLine===false){SY.err='Hors connexion : les données partiront au retour du réseau.';syUpd();sySched();return}

@@ -1675,7 +1675,7 @@ async function syPull(){const chn=SYC();
  return true}
 let syBusy=false,syTimer=null,syT2=null;
 function syncSoon(ms){if(!syOk())return;clearTimeout(syT2);syT2=setTimeout(syCycle,ms||1500)}
-function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState=='hidden'?30000:8000)}
+function sySched(){clearTimeout(syTimer);if(!syOk())return;syTimer=setTimeout(syCycle,document.visibilityState=='hidden'?30000:(window.EPSD&&EPSD.fast&&EPSD.fast()?3000:8000))}
 async function syCycle(){
  if(!syOk()){syUpd();return}if(syBusy){syncSoon(2000);return}
  if(navigator.onLine===false){SY.err='Hors connexion : les données partiront au retour du réseau.';syUpd();sySched();return}

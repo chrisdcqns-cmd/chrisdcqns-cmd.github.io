@@ -45,6 +45,8 @@ function doGet(e) {
   if (p.dropchk !== undefined) res.drop = dropCheck_(String(p.dropchk)); /* l'élève vérifie que son dépôt est arrivé (début du texte chiffré seulement) */
   if (res.keyOk) res.chkv = 1; /* ce script sait confirmer la réception d'un envoi (chk) */
   if (res.keyOk && p.chk !== undefined) res.chk = syncChk_(p.chk);
+  if (res.keyOk) res.fastv = 1; /* ⚡ relevé rapide par préfixe (syncPull_, chg) : les tablettes peuvent relever le direct plus souvent */
+  if (res.keyOk && p.chg !== undefined) { const cg = syncChg_(p.chg); if (cg) res.chg = cg; }
   if (res.keyOk && p.pull !== undefined) Object.assign(res, syncPull_(p));
   if (res.keyOk && p.as) { try { Object.assign(res, appelAS_(p)); } catch (err) { res.asErr = String(err && err.message || err); } }
   if (p.bil) { try { res.bil = bilansGet_(String(p.bil)); res.bilv = 1; } catch (err) { res.bilErr = String(err && err.message || err); } }
@@ -88,6 +90,7 @@ function syncPush_(s) {
     cur.forEach((r, i) => { at[String(r[0])] = { row: i + 2, u: Number(r[1]) || 0 }; });
     const append = [];
     let n = 0;
+    const PS = {}; /* ⚡ dernier numéro par préfixe (relevé rapide, voir syncPull_) */
     recs.forEach(r => {
       const k = String(r.k || '');
       if (!k) return;
@@ -95,6 +98,7 @@ function syncPush_(s) {
       const ex = at[k];
       if (ex && u < ex.u) return; // une version plus récente est déjà là
       seq++;
+      pfx_(k).forEach(pf => { PS[pf] = seq; });
       const row = [seq, k, u, r.d ? 1 : 0, r.d ? '' : String(r.x || ''), String(s.dev || '')];
       if (ex && ex.row) { sh.getRange(ex.row, 1, 1, 6).setValues([row]); ex.u = u; }
       else if (ex) { append[ex.ai] = row; ex.u = u; }
@@ -103,6 +107,7 @@ function syncPush_(s) {
     });
     if (append.length) sh.getRange(sh.getLastRow() + 1, 1, append.length, 6).setValues(append);
     props.setProperty('syncSeq', String(seq));
+    try { const o = {}; Object.keys(PS).forEach(pf => { o['ps:' + pf] = String(PS[pf]); }); if (Object.keys(o).length) CacheService.getScriptCache().putAll(o, 21600); } catch (err) {}
     return { ok: true, sync: n, seq: seq };
   } finally {
     lock.releaseLock();
@@ -123,11 +128,34 @@ function syncChk_(txt) {
   return out;
 }
 
+/* ⚡ Direct plus rapide (05/12/2026, demande de l'enseignant : « l'élève doit voir ce que j'envoie le plus rapidement possible ») :
+   chaque envoi note en cache le dernier numéro reçu pour son préfixe (« sg| », « lv.vol| »…). Un relevé qui n'a rien de nouveau pour
+   son préfixe répond tout de suite, sans lire la feuille (quelques millisecondes au lieu d'une à deux secondes) ; les tablettes peuvent
+   alors relever messages, signaux et leçon en cours toutes les 2 à 3 s. Cache absent ou effacé : lecture normale de la feuille.
+   Le numéro rendu reste celui de la tablette (since) : un envoi en cours d'écriture ne peut pas être sauté. */
+function pfx_(k) { k = String(k); const out = [], i = k.indexOf('|'), j = k.indexOf(':');
+  if (i > 0 && i <= 40) out.push(k.slice(0, i + 1)); /* « sg| », « lv.vol| »… */
+  if (j > 0 && j <= 3 && (i < 0 || j < i)) out.push(k.slice(0, j + 1)); /* « v: », « b: », « e: » (Volley, Badminton, Escalade) */
+  return out; }
+function pfxOk_(p) { p = String(p || ''); return /^[^|:]{1,40}\|$/.test(p) || /^[^|:]{1,3}:$/.test(p); }
+/** Quels préfixes ont du nouveau ? [[préfixe, since], …] → liste des préfixes à relever (un seul appel au lieu d'un par magasin). */
+function syncChg_(txt) {
+  let L = [];
+  try { L = JSON.parse(String(txt || '[]')); } catch (err) { return null; }
+  if (!Array.isArray(L)) return null;
+  L = L.slice(0, 150);
+  const seq = Number(PropertiesService.getScriptProperties().getProperty('syncSeq') || 0);
+  const ks = L.map(x => String((x && x[0]) || '')).filter(pfxOk_).map(p => 'ps:' + p);
+  let V = {}; try { V = ks.length ? CacheService.getScriptCache().getAll(ks) : {}; } catch (err) { V = {}; }
+  return L.filter(x => { const p = String((x && x[0]) || ''), s = Number((x && x[1]) || 0); if (s >= seq) return false; if (!pfxOk_(p)) return true; const v = V['ps:' + p]; return v == null || Number(v) > s; })
+    .map(x => String(x[0]));
+}
 /** Éléments modifiés depuis « since » (par paquets de 300) ; « pre » limite à un préfixe de clé (ex. disp|). */
 function syncPull_(p) {
   const seq = Number(PropertiesService.getScriptProperties().getProperty('syncSeq') || 0);
   const since = Number(p.since || 0);
   if (since >= seq) return { seq: seq, recs: [], more: false };
+  if (pfxOk_(p.pre)) { try { const v = CacheService.getScriptCache().get('ps:' + p.pre); if (v != null && Number(v) <= since) return { seq: since, recs: [], more: false, fast: 1 }; } catch (err) {} }
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SYNC_SHEET);
   if (!sh || sh.getLastRow() < 2) return { seq: seq, recs: [], more: false };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()

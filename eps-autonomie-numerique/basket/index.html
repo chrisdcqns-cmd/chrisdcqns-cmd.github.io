@@ -208,7 +208,7 @@ const stItems=pre=>Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre
 (function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"bk|", key:KST, onChange:()=>{ const f=document.activeElement, saisie=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if(!$("#calque").innerHTML && !saisie && ["prof","home","prog","eq"].includes(S.vue)) rendre(); else if(S.vue==="match"){ const m=matchCur(); if(m&&m.by!==devId()) rendre(); } }}); } else if(n<60) setTimeout(()=>brancher(n+1),250); })(0);
 
 /* relevé rapide (toutes les 6 s, comme la leçon en cours) : scores, équipes et rencontres arrivent sans attendre le relevé général */
-setInterval(()=>{ try{ if(document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne) EPSD.syncOne(KST); }catch(e){} },6000);
+let bkLastSync=0; setInterval(()=>{ try{ const n=Date.now(); if(n-bkLastSync<((window.EPSD&&EPSD.fast&&EPSD.fast())?2500:6000)) return; if(document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne){ bkLastSync=n; EPSD.syncOne(KST); } }catch(e){} },1000); /* ⚡ 2,5 s avec un script commun à jour (05/12/2026) */
 /* ======================= CLASSES, ÉLÈVES, ÉQUIPES ======================= */
 /* classe fictive : lue directement (eps-home.js arrive après le premier affichage, sinon « Aucune classe » en mode enseignant) */
 function demoActif(){ try{ return !!JSON.parse(localStorage.getItem("eps.demo.v1")||"null"); }catch(e){ return false; } }

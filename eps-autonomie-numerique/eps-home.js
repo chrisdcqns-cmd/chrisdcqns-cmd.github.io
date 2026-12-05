@@ -195,13 +195,20 @@
   function jsonp(cfg, params, ms) {
     return new Promise(function (res) {
       var cb = "epsdCb" + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement("script"), t;
-      function end(d) { clearTimeout(t); try { delete window[cb]; } catch (e) {} s.remove(); res(d); }
+      function end(d) { clearTimeout(t); try { delete window[cb]; } catch (e) {} s.remove(); try { if (d && d.keyOk) fastSet(!!d.fastv); } catch (e) {} res(d); }
       window[cb] = end; s.charset = "utf-8"; s.onerror = function () { end(null); }; t = setTimeout(function () { end(null); }, ms || 15000);
       params.key = cfg.key; params.callback = cb;
       s.src = cfg.url + (cfg.url.indexOf("?") >= 0 ? "&" : "?") + Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
       document.head.appendChild(s);
     });
   }
+  /* ⚡ Direct plus rapide (05/12/2026, demande de l'enseignant : « l'élève doit voir ce que j'envoie le plus rapidement possible ») :
+     un script commun à jour (fastv) répond tout de suite quand un magasin n'a rien de nouveau ; on relève alors le direct (signaux,
+     messages, planche, leçon en cours) toutes les 2,5 s au lieu de 6 à 8 s, et le relevé général demande d'abord, en un seul appel,
+     quels magasins ont changé (chg). Ancien script : rythme d'avant, rien ne change. */
+  var FASTV = (function () { try { return localStorage.getItem("eps.fastv") === "1"; } catch (e) { return false; } })();
+  function fastSet(v) { if (v === FASTV) return; FASTV = v; try { localStorage.setItem("eps.fastv", v ? "1" : "0"); } catch (e) {} }
+  function fastMs(rapide, lent) { return FASTV ? rapide : lent; }
   var busy = false, timer = null, lastErr = "", lastOk = 0, lastBackup = null;
   function stamp() { return Math.max(Date.now(), (D.maxU || 0) + 1); }
   async function sync() {
@@ -289,7 +296,9 @@
       try { await syncReg(cfg); } catch (e) {}
       try { await syncEdt(cfg); } catch (e) {}
       try { edtApply(); } catch (e) {}
-      for (var si = 0; si < STORES.length; si++) { try { await syncStore(cfg, STORES[si]); } catch (e) {} }
+      /* ⚡ un seul appel « qu'est-ce qui a changé ? » : seuls ces magasins (et ceux qui ont des envois en attente) sont relevés */
+      var CHG = null; if (FASTV && !FULLPULL) { try { var rc = await jsonp(cfg, { chg: JSON.stringify(STORES.map(function (x) { return [x.pre, stLd(x.key).since || 0]; })) }, 15000); if (rc && rc.keyOk && Array.isArray(rc.chg)) CHG = rc.chg; } catch (e) { CHG = null; } }
+      for (var si = 0; si < STORES.length; si++) { var st0 = STORES[si]; if (CHG && CHG.indexOf(st0.pre) < 0 && !Object.keys(stLd(st0.key).pend || {}).length) continue; try { await syncStore(cfg, st0); } catch (e) {} }
       /* magasins des autres applis présents sur la tablette : leurs données en attente partent d'ici aussi (sinon elles ne partaient
          qu'appli ouverte, et une saisie suivie d'une sortie rapide restait sur la tablette). Envoi seulement, sauf « Tout récupérer ». */
       var AU = autoStores(FULLPULL); for (var ai = 0; ai < AU.length; ai++) { if (!FULLPULL && !Object.keys(stLd(AU[ai].key).pend || {}).length) continue; try { await syncStore(cfg, Object.assign({ pushOnly: !FULLPULL }, AU[ai])); } catch (e) {} }
@@ -1936,6 +1945,7 @@
     copier: function (t) { return copyTxt(String(t || "")); }, copyBtn: function () { return cpBtn(); }, bulMax: BUL_MAX, bulSport: function (t) { return bulSport(t); },
     note: { get: function (c) { return npGet(c); }, set: function (c, t) { npSet(c, t); } },
     genre: { get: function (n) { return gnGet(n); }, set: function (n, g) { gnSet(n, g); }, btn: function (n) { return gnBtn(n); }, prenom: function (n) { return prenomDe(n); } },
+    fast: function () { return FASTV; }, fastMs: function (r, l) { return fastMs(r, l); },
     syncSoon: function () { clearTimeout(timer); timer = setTimeout(sync, 4000); },
     /* synchro immédiate d'un seul magasin (ex. leçon en cours : relevé toutes les quelques secondes) */
     syncOne: function (k) { var cfg = shCfg(), st = STORES.filter(function (x) { return x.key === k; })[0]; if (!cfg || !st || st._busy || navigator.onLine === false) return Promise.resolve(false);
@@ -3900,7 +3910,8 @@
     document.body.appendChild(el); bip("message");
     setTimeout(function () { var x = document.getElementById("eps-sig"); if (x && +x.dataset.at === c.at) x.remove(); }, Math.max(5000, c.until - Date.now()));
   }
-  setInterval(function () { if (shCfg() && document.visibilityState !== "hidden" && !window.EPS_SIM && (!HUB || !isTeacher())) EPSD.syncOne(KSG).then(sigCheck, sigCheck); }, 8000);
+  /* ⚡ signaux (📣 messages, planche, appels, sondage…) : toutes les 2,5 s avec un script à jour, sinon toutes les 8 s */
+  var sgLast = 0; setInterval(function () { var now = Date.now(); if (now - sgLast < fastMs(2500, 8000)) return; if (shCfg() && document.visibilityState !== "hidden" && !window.EPS_SIM && (!HUB || !isTeacher())) { sgLast = now; EPSD.syncOne(KSG).then(sigCheck, sigCheck); } }, 1000);
   /* 🔇 Couper le son des tablettes à distance (29/11/2026, demande de l'enseignant) : élément « mute » du magasin des signaux {on, at, from}
      (relevé du signal) ; window.EPSMUTED() → vrai sur les tablettes élèves tant qu'il est posé : EPSSON (eps-lists.js) ne joue plus rien, vibre seulement. */
   function muteCur() { var c = stLd(KSG).items.mute; return !!(c && !c.del && c.on); }
