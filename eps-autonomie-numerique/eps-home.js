@@ -1407,6 +1407,7 @@
     gateCss(); var OLD = document.querySelector(".epsg"); /* 🎬 29/11/2026 : écran redessiné seulement si son contenu change, et en place (avant : retiré puis remis 2 à 3 fois au chargement) */
     var col = G.color || "#1B1E24", L = [];
     try { L = (G.classes && G.classes()) || []; } catch (e) {}
+    if (window.EPS_VUE_LIBRE) L = L.filter(function (c) { return cmp(c.nom) === cmp(DEMO_NOM); }); /* 🔓 vue élève, mode libre (05/12/2026) : l'écran « Choisis ta classe » de la tablette hors leçon, avec la seule classe fictive */
     if (!window.EPS_VUE_ELEVE && !window.EPS_SIM) L = L.filter(function (c) { return cmp(c.nom) !== cmp(DEMO_NOM); }); /* les élèves ne voient jamais la classe fictive (demande de l'enseignant, 27/11/2026) : elle n'est proposée que dans la 👁 Vue élève et en 🧪 simulation */
     var cur = ""; try { cur = G.current ? G.current() : ""; } catch (e) {}
     /* 🗓 période de l'activité (01/12/2026) : classes en cours d'abord ; à venir et terminées repliées sous « Autres classes », avec leur remarque */
@@ -1475,6 +1476,13 @@
   }
   function gateRegister(cfg) {
     GATE = cfg;
+    /* 🔓 vue élève en mode libre (05/12/2026, « le mode libre n'est pas accessible » : il ouvrait directement la classe fictive, comme « Avec la leçon ») :
+       la tablette telle que les élèves la trouvent hors leçon → écran « Choisis ta classe » (classe fictive seule) et ressources sans classe */
+    if (window.EPS_VUE_LIBRE && !VUE_DEMO && !/[?&](sim|reel)=1\b/.test(location.search)) { VUE_DEMO = 2; var go = function (n) { n = +n || 0; var G = GATE, has = false; try { if (G && G.demo) G.demo(DEMO_NOM); } catch (e) {}
+        try { has = ((G.classes && G.classes()) || []).some(function (c) { return cmp(c.nom) === cmp(DEMO_NOM); }); } catch (e) {}
+        if (!has && n < 20) { setTimeout(function () { go(n + 1); }, 400); return; } /* la classe fictive arrive dans la liste de l'appli (comme vueDemo) */
+        if (document.body) gateOpen(); else document.addEventListener("DOMContentLoaded", gateOpen); };
+      setTimeout(function () { if (!demoOn()) demoCreate().then(go, function (e) { console.warn(e); go(); }); else go(); }, 0); return; } /* après le chargement complet du script (classe fictive définie plus bas) */
     if (window.EPS_VUE_ELEVE && !VUE_DEMO && !/[?&](sim|reel)=1\b/.test(location.search)) { VUE_DEMO = 1; setTimeout(function () { vueDemo(0); }, 0); return; }
     var show = true; try { show = !(cfg.isTeacher ? cfg.isTeacher() : isTeacher()) && (!cfg.when || cfg.when()); } catch (e) { show = false; }
     if (show) { if (document.body) gateOpen(); else document.addEventListener("DOMContentLoaded", gateOpen); }
