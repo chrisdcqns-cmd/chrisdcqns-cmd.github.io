@@ -3130,6 +3130,22 @@
     setInterval(barReg(function () { try { if (HUB) return; var sl = epsSlot(); if (sl && !sl.querySelector(".eps-dispb")) { sl.appendChild(dispBtn()); fortApply(); nuitApply(); }
       var gh = document.querySelector(".epsg .epsg-hd"); if (gh && !gh.querySelector(".eps-fortb")) { var hm = gh.querySelector(".epsg-home"), fb = fortBtn("height:40px;min-width:44px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font-size:18px;cursor:pointer;margin-right:8px"); if (hm) gh.insertBefore(fb, hm); else gh.appendChild(fb); fortApply(); } } catch (e) {} }), 1500); } catch (e) {}
 
+  /* ⋯ Téléphone (05/12/2026, proposition acceptée) : sous 600 px, les outils peu utilisés de la barre (📣 📊 🔍 🔆 📖) passent dans un seul
+     bouton « ⋯ » ; la fenêtre qu'il ouvre (au-dessus de tout) touche le vrai bouton. Au-delà de 600 px, rien ne change. */
+  (function () {
+    var SEL = "#eps-sigb,#eps-ovw,#eps-find,.eps-dispb,.eps-cultb", st = document.createElement("style");
+    st.textContent = "#eps-more{display:none}@media(max-width:600px){[data-eps-bar] .eps-mh{display:none!important}#eps-more{display:inline-flex!important;align-items:center;justify-content:center;font-size:20px;font-weight:900;min-width:44px}}" +
+      ".eps-more-ov{position:fixed;inset:0;z-index:2147483600;background:rgba(10,12,16,.45);display:flex;align-items:flex-start;justify-content:flex-end;padding:64px 10px 10px}.eps-more-ov>div{background:#fff;border-radius:6px;min-width:250px;max-width:92vw;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}" +
+      ".eps-more-ov button{display:flex;align-items:center;gap:12px;width:100%;height:52px;padding:0 16px;border:0;border-bottom:1px solid #EEE9DF;background:#fff;font:600 16px system-ui,sans-serif;color:#14171C;text-align:left;cursor:pointer}.eps-more-ov button:last-child{border-bottom:0}.eps-more-ov button span{width:26px;font-size:20px;text-align:center}";
+    (document.head || document.documentElement).appendChild(st);
+    function open() { var bar = document.querySelector("#eps-more") && document.querySelector("#eps-more").closest("[data-eps-bar]") || document; var L = [].slice.call(bar.querySelectorAll(SEL)).filter(function (b) { return b.style.display !== "none"; });
+      if (!L.length) return; var o = document.createElement("div"); o.className = "eps-more-ov"; o.innerHTML = '<div role="menu" aria-label="Autres outils">' + L.map(function (b, i) { var ic = (b.textContent || "").trim().split(/\s+/)[0] || "•", lab = (b.getAttribute("aria-label") || b.title || ic).split(" (")[0].split(" : ")[0]; return '<button type="button" role="menuitem" data-k="' + i + '"><span>' + ic + "</span>" + lab.replace(/</g, "&lt;") + "</button>"; }).join("") + "</div>";
+      o.addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); o.remove(); if (b) { var t = L[+b.dataset.k]; setTimeout(function () { try { t.click(); } catch (x) {} }, 30); } }); document.body.appendChild(o); }
+    setInterval(barReg(function () { try { if (HUB) return; var sl = epsSlot(); if (!sl) return; [].forEach.call(sl.querySelectorAll(SEL), function (b) { if (!b.classList.contains("eps-mh")) b.classList.add("eps-mh"); });
+      var m = sl.querySelector("#eps-more"); if (!m) { m = document.createElement("button"); m.type = "button"; m.id = "eps-more"; m.className = "epsb"; m.textContent = "⋯"; m.title = "Autres outils"; m.setAttribute("aria-label", "Autres outils"); m.onclick = open; }
+      if (sl.lastElementChild !== m) sl.appendChild(m); } catch (e) {} }), 1500);
+  })();
+
   /* ================= ▦ Style « emboîté et lissé » à l'intérieur des applis (28/11/2026, demande de l'enseignant : « je n'aime pas les éléments ronds »,
      modèle iDoceo ; pas sur l'accueil) =================
      1) feuille commune : onglets enseignant en blocs jointifs, segments collés (.epse-seg), onglet / segment actif en couleur pleine ;

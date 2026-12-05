@@ -44,7 +44,7 @@ nav .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,#
 nav .foot{margin-top:auto;padding:12px 16px;font-size:12.5px;color:#8A8F99}
 main{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;min-width:0}
 /* 04/12/2026 (« en glissant vers la droite pour voir toutes les activités, fond blanc au lieu du noir ») : seul le tableau glisse, la barre noire reste */
-.tw{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.tw>table{margin:0}.tw .t th{top:0}
+.tw{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.tw>table{margin:0}.seg{display:inline-flex;flex-wrap:wrap}.seg button{height:38px;padding:0 14px;border:1.5px solid #C9C4B8;margin-left:-1.5px;background:#fff;font:600 14px system-ui;color:#14171C;cursor:pointer;border-radius:0}.seg button:first-child{margin-left:0;border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}.seg button.on{background:#14171C;border-color:#14171C;color:#fff;position:relative}.t tr.late td{background:#FDECEC}.t tr.late td:first-child{box-shadow:inset 4px 0 #C62828}.t tr.allr td{background:#F4F1EA;border-bottom:2px solid #C9C4B8}.tw .t th{top:0}
 .top{display:flex;align-items:center;gap:10px;background:#14171C;color:#fff;padding:8px 14px;min-height:56px;position:sticky;top:0;z-index:5}
 .top h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .tb{height:40px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;font:700 14px system-ui;padding:0 12px;cursor:pointer;white-space:nowrap}
@@ -486,19 +486,31 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     var L = lists();
     pg.innerHTML = '<h2>👥 Classes et élèves</h2><p class="mut">Coche les activités de chaque classe (une classe non cochée n\'apparaît pas dans l\'appli). Les changements faits ici sont choisis « à la main » : l\'emploi du temps ne les modifie plus. Voie : TGT, 2GT, 1GT = générale, les autres = professionnelle, sauf choix contraire.</p>' +
       '<div class="row"><button class="b p" data-new>＋ Nouvelle classe</button><input class="in" data-q placeholder="Filtrer…" aria-label="Filtrer les classes" style="width:180px"><span class="msg mut" data-msg></span></div>' +
-      '<table class="t"><thead><tr><th>Classe</th><th>Voie</th><th class="c">Élèves</th>' + ACTS.map(function (a) { return '<th class="c" title="' + esc(a[2]) + '"><span style="color:' + a[3] + '">●</span> ' + esc(a[2].split(" ")[0]) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+      '<table class="t"><thead><tr><th>Classe</th><th>Voie</th><th class="c">Élèves</th><th class="c" title="Toutes les activités de la classe">Toutes</th>' + ACTS.map(function (a) { return '<th class="c" title="' + esc(a[2]) + '"><span style="color:' + a[3] + '">■</span> ' + esc(a[2].split(" ")[0]) + "</th>"; }).join("") + "<th></th></tr>" +
+        /* 05/12/2026 : ligne « Toutes les classes » (classes affichées par le filtre) et colonne « Toutes » (toutes les activités d'une classe) */
+        (L.length > 1 ? '<tr class="allr"><td colspan="3"><b>☑ Toutes les classes</b> <span class="mut">(affichées)</span></td><td></td>' + ACTS.map(function (a) { return '<td class="c"><input type="checkbox" data-all="' + a[0] + '" aria-label="' + esc(a[2]) + ' pour toutes les classes affichées"></td>'; }).join("") + "<td></td></tr>" : "") + "</thead><tbody>" +
       L.map(function (o, i) { var v = window.epsVoie ? epsVoie(o.nom) : "pro", forced = !!o.voie;
         return '<tr data-i="' + i + '"><td><b>' + esc(o.nom) + "</b>" + (o.demo ? ' <span class="tag">démo</span>' : "") + (o.man ? ' <span class="mut" title="Activités choisies à la main (l\'emploi du temps ne les change plus)">✋</span>' : "") + '</td><td><select class="sel" data-voie aria-label="Voie de ' + esc(o.nom) + '"><option value="">Auto (' + (v === "gt" ? "générale" : "pro") + ')</option><option value="gt"' + (forced && o.voie === "gt" ? " selected" : "") + '>Générale</option><option value="pro"' + (forced && o.voie === "pro" ? " selected" : "") + ">Pro</option></select></td>" +
-          '<td class="c">' + (o.el || []).length + "</td>" + ACTS.map(function (a) { return '<td class="c"><input type="checkbox" data-act="' + a[0] + '" aria-label="' + esc(o.nom + " : " + a[2]) + '"' + ((o.off || []).indexOf(a[0]) < 0 ? " checked" : "") + "></td>"; }).join("") +
+          '<td class="c">' + (o.el || []).length + '</td><td class="c"><input type="checkbox" data-row aria-label="' + esc(o.nom + " : toutes les activités") + '"></td>' + ACTS.map(function (a) { return '<td class="c"><input type="checkbox" data-act="' + a[0] + '" aria-label="' + esc(o.nom + " : " + a[2]) + '"' + ((o.off || []).indexOf(a[0]) < 0 ? " checked" : "") + "></td>"; }).join("") +
           '<td style="white-space:nowrap"><button class="b" data-ed>✏ Élèves</button></td></tr>'; }).join("") + "</tbody></table>" +
       (L.length ? "" : '<p class="mut">Aucune classe : crée-en une, ou règle d\'abord le partage (🏠 Accueil) pour récupérer celles des tablettes.</p>');
     var msg = $("[data-msg]", pg), flash = function (t) { msg.textContent = t; clearTimeout(flash.t); flash.t = setTimeout(function () { msg.textContent = ""; }, 3000); };
-    $("[data-q]", pg).oninput = function () { var q = norm(this.value); $$("tbody tr", pg).forEach(function (tr) { tr.style.display = !q || norm(L[+tr.dataset.i].nom).indexOf(q) >= 0 ? "" : "none"; }); };
+    var codes = ACTS.map(function (a) { return a[0]; }), vis = function () { return $$("tbody tr", pg).filter(function (tr) { return tr.style.display !== "none"; }); };
+    var saveRow = function (tr) { var o = L[+tr.dataset.i], off = codes.filter(function (c) { var x = $('[data-act="' + c + '"]', tr); return x && !x.checked; }); o.off = off; return EPSD.listSave(o.nom, (o.el || []).slice(), off); };
+    var sync = function () { $$("tbody tr", pg).forEach(function (tr) { var b = $$("[data-act]", tr), n = b.filter(function (x) { return x.checked; }).length, r = $("[data-row]", tr); r.checked = n === b.length; r.indeterminate = n > 0 && n < b.length; });
+      var V = vis(); $$("[data-all]", pg).forEach(function (cb) { var xs = V.map(function (tr) { return $('[data-act="' + cb.dataset.all + '"]', tr); }).filter(Boolean), n = xs.filter(function (x) { return x.checked; }).length; cb.checked = !!xs.length && n === xs.length; cb.indeterminate = n > 0 && n < xs.length; }); };
+    $("[data-q]", pg).oninput = function () { var q = norm(this.value); $$("tbody tr", pg).forEach(function (tr) { tr.style.display = !q || norm(L[+tr.dataset.i].nom).indexOf(q) >= 0 ? "" : "none"; }); sync(); };
+    $$("[data-all]", pg).forEach(function (cb) { cb.onchange = function () { var on = cb.checked, a = ACTS.filter(function (x) { return x[0] === cb.dataset.all; })[0], V = vis();
+      if (!on && !confirm("Retirer « " + a[2] + " » à " + V.length + " classe" + (V.length > 1 ? "s" : "") + " ? (leurs données restent dans l'appli)")) { sync(); return; }
+      var P = V.map(function (tr) { var x = $('[data-act="' + cb.dataset.all + '"]', tr); if (x.checked === on) return null; x.checked = on; return saveRow(tr); }).filter(Boolean);
+      Promise.all(P).then(function () { flash("✓ " + a[2] + (on ? " ajouté à " : " retiré de ") + P.length + " classe" + (P.length > 1 ? "s" : "") + "."); }); sync(); }; });
     $$("tbody tr", pg).forEach(function (tr) { var o = L[+tr.dataset.i];
-      $$("[data-act]", tr).forEach(function (cb) { cb.onchange = function () { var off = ACTS.map(function (a) { return a[0]; }).filter(function (c) { var x = $('[data-act="' + c + '"]', tr); return x && !x.checked; }); EPSD.listSave(o.nom, (o.el || []).slice(), off).then(function () { flash("✓ Activités de " + o.nom + " enregistrées."); }); }; });
+      $("[data-row]", tr).onchange = function () { var on = this.checked; if (!on && !confirm("Retirer toutes les activités de " + o.nom + " ? (la classe n'apparaîtra plus dans les applis ; ses données restent)")) { sync(); return; }
+        $$("[data-act]", tr).forEach(function (x) { x.checked = on; }); saveRow(tr).then(function () { flash("✓ Activités de " + o.nom + " enregistrées."); }); sync(); };
+      $$("[data-act]", tr).forEach(function (cb) { cb.onchange = function () { saveRow(tr).then(function () { flash("✓ Activités de " + o.nom + " enregistrées."); }); sync(); }; });
       $("[data-voie]", tr).onchange = function () { EPSD.listVoie(o.nom, this.value); flash("✓ Voie de " + o.nom + " enregistrée."); };
       $("[data-ed]", tr).onclick = function () { editClass(o); }; });
-    $("[data-new]", pg).onclick = function () { editClass(null); };
+    $("[data-new]", pg).onclick = function () { editClass(null); }; sync();
   }
   function editClass(o) {
     var d = document.createElement("div"); d.className = "drawer";
@@ -691,11 +703,22 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
 
   /* ---------- 📱 tablettes ---------- */
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 1440 ? "il y a " + Math.round(m / 60) + " h" : "il y a " + Math.round(m / 1440) + " j"; }
-  function pTablettes(pg) { var T = []; try { T = EPSD.tabList() || []; } catch (e) {}
-    pg.innerHTML = '<h2>📱 Tablettes</h2><p class="mut">Dernier signe de vie de chaque tablette élève (appli, classe, envois en attente). Une tablette avec des envois en attente depuis longtemps : vérifie sa connexion.</p><div class="row"><button class="b" data-sig>📣 Signal général</button><button class="b" data-majt>⬇ Mettre à jour les tablettes</button><button class="b" data-full>Détail complet</button><button class="b" data-rf>↻ Actualiser</button></div>' +
-      (T.length ? '<table class="t"><thead><tr><th>Tablette</th><th>Appli</th><th>Mode</th><th>Classe</th><th>Vu</th><th>En attente</th><th>Version</th></tr></thead><tbody>' + T.map(function (t) { var on = Date.now() - t.at < 15 * 60000;
-        return "<tr><td><b>" + esc(t.nom || t.id) + "</b></td><td>" + esc(NAMES[t.app] || t.app || "") + "</td><td>" + esc(t.mode || "") + "</td><td>" + esc(t.cls || "") + (t.eq ? " · " + esc(t.eq) : "") + '</td><td class="' + (on ? "ok" : "mut") + '">' + (on ? "🟢 " : "") + ago(t.at) + '</td><td class="' + (t.pend ? "ko" : "") + '">' + (t.pend ? "⏳ " + t.pend : "—") + "</td><td>" + esc(t.ver || "") + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="mut">Aucune tablette connue pour l\'instant (il faut que le partage soit réglé ici et sur les tablettes).</p>');
+  /* 📱 Tablettes (05/12/2026) : tri (appli, classe, dernier signe, version), tablettes en retard de version en rouge, un bouton pour toutes les mettre à jour.
+     Version publiée = numéro du cache commun dans /sw.js (« eps-core-vNNN ») ; t.ver = numéro du cache de la tablette (eps-home.js, VER). */
+  var LASTV = 0; function lastVer() { return fetch("../../sw.js", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) { var m = /eps-core-v(\d+)/.exec(t); LASTV = m ? +m[1] : 0; return LASTV; }, function () { return LASTV; }); }
+  function pTablettes(pg, again) { var T = []; try { T = EPSD.tabList() || []; } catch (e) {}
+    if (!again) lastVer().then(function (v) { if (v && cur.s === "tablettes") pTablettes(pg, 1); });
+    var so = cur.tabSort || "vu", vn = function (t) { return +String(t.ver || "").replace(/\D/g, "") || 0; }, late = function (t) { return LASTV && vn(t) && vn(t) < LASTV; };
+    var key = { app: function (t) { return (NAMES[t.app] || t.app || "~") + " " + (t.cls || ""); }, cls: function (t) { return (t.cls || "~") + " " + (NAMES[t.app] || t.app || ""); } };
+    T = T.slice().sort(function (a, b) { if (so === "ver") return (late(b) - late(a)) || vn(a) - vn(b) || b.at - a.at; if (key[so]) return key[so](a).localeCompare(key[so](b), "fr", { numeric: true }); return b.at - a.at; });
+    var nl = T.filter(late).length;
+    pg.innerHTML = '<h2>📱 Tablettes</h2><p class="mut">Dernier signe de vie de chaque tablette (appli, classe, envois en attente, version). En rouge : une version plus ancienne que celle publiée' + (LASTV ? " (v" + LASTV + ")" : "") + '.</p>' +
+      '<div class="row"><button class="b' + (nl ? " d" : "") + '" data-majt>⬇ Mettre à jour toutes les tablettes' + (nl ? " (" + nl + " en retard)" : "") + '</button><button class="b" data-sig>📣 Signal général</button><button class="b" data-full>Détail complet</button><button class="b" data-rf>↻ Actualiser</button></div>' +
+      (T.length ? '<div class="seg" role="group" aria-label="Trier les tablettes" style="margin:8px 0">' + [["vu", "Dernier signe"], ["app", "Appli"], ["cls", "Classe"], ["ver", "Version"]].map(function (x) { return '<button type="button" data-so="' + x[0] + '"' + (so === x[0] ? ' class="on" aria-pressed="true"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>" +
+        '<table class="t tabs"><thead><tr><th>Tablette</th><th>Appli</th><th>Mode</th><th>Classe</th><th>Vu</th><th>En attente</th><th>Version</th></tr></thead><tbody>' + T.map(function (t) { var on = Date.now() - t.at < 15 * 60000, lt = late(t);
+        return '<tr' + (lt ? ' class="late"' : "") + "><td><b>" + esc(t.nom || t.id) + "</b></td><td>" + esc(NAMES[t.app] || t.app || "") + "</td><td>" + esc(t.mode || "") + "</td><td>" + esc(t.cls || "") + (t.eq ? " · " + esc(t.eq) : "") + '</td><td class="' + (on ? "ok" : "mut") + '">' + (on ? "🟢 " : "") + ago(t.at) + '</td><td class="' + (t.pend ? "ko" : "") + '">' + (t.pend ? "⏳ " + t.pend : "—") + '</td><td class="' + (lt ? "ko" : "") + '">' + esc(t.ver ? "v" + vn(t) : "") + (lt ? " ⚠ pas à jour" : "") + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="mut">Aucune tablette connue pour l\'instant (il faut que le partage soit réglé ici et sur les tablettes).</p>');
     bindCommon(pg); $("[data-full]", pg).onclick = function () { EPSD.tablets(); }; $("[data-majt]", pg).onclick = function () { EPSD.majTablettes(); }; $("[data-rf]", pg).onclick = function () { EPSD.syncNow().then(function () { if (cur.s === "tablettes") pTablettes(pg); }); };
+    $$("[data-so]", pg).forEach(function (b) { b.onclick = function () { cur.tabSort = b.dataset.so; pTablettes(pg, 1); }; });
   }
 
   /* ---------- 📝 demandes de modification (évolutions du code, à confier à Claude Code) ---------- */

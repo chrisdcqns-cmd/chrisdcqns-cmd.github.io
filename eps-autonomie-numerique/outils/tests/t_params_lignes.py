@@ -6,7 +6,7 @@ import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8879", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 R=[]
-def ok(n,c): R.append(("✅ " if c else "❌ ")+n)
+def ok(n,c,d=''): (print('  ->',d) if not c and d else None); R.append(("✅ " if c else "❌ ")+n)
 async def main():
   async with async_playwright() as pw:
     b=await pw.chromium.launch(args=["--no-sandbox"]); c=await b.new_context(service_workers="block",viewport={"width":1440,"height":900})
@@ -31,6 +31,13 @@ async def main():
     # Entrée = nouvelle ligne
     await p.click(box+" .eps-le-r input >> nth=0"); await p.keyboard.press("End"); await p.keyboard.press("Enter")
     ok("console : Entrée ajoute une ligne", await p.locator(box+" .eps-le-r").count()==n0+1)
+    # ⠿ glisser la 1re ligne sous la 3e
+    v0=[await p.locator(box+" .eps-le-r input >> nth=%d"%k).input_value() for k in range(3)]
+    h=await p.locator(box+" .eps-le-r >> nth=0 >> [data-le-h]").bounding_box(); r3=await p.locator(box+" .eps-le-r >> nth=2").bounding_box()
+    await p.mouse.move(h["x"]+h["width"]/2,h["y"]+h["height"]/2); await p.mouse.down(); await p.mouse.move(h["x"]+h["width"]/2,r3["y"]+r3["height"]*0.8,steps=8); await p.mouse.up(); await p.wait_for_timeout(200)
+    v1=[await p.locator(box+" .eps-le-r input >> nth=%d"%k).input_value() for k in range(3)]
+    ok("⠿ glisser pour ranger", v1==[v0[1],v0[2],v0[0]], (v0,v1))
+    ok("compteur d'éléments", (await p.locator(box+" .eps-le-c").inner_text()).startswith(str(await p.locator(box+" .eps-le-r").count()-1)) or (await p.locator(box+" .eps-le-c").inner_text()).startswith(str(await p.locator(box+" .eps-le-r").count())))
     # ↩ Annuler mes changements
     await p.click(box+" [data-le-a]"); await p.click("[data-undo]"); await p.wait_for_timeout(300)
     ok("console : ↩ Annuler reprend la liste enregistrée", await p.locator(box+" .eps-le-r").count()==n0)

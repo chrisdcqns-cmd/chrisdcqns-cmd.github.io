@@ -23,6 +23,18 @@ async def main():
         ok("EDT : onglet 🧪 Propositions visible", await p.locator(".tabs [data-tab=prop]").is_visible())
         await p.click(".tabs [data-tab=prop]"); await p.wait_for_timeout(600)
         ok("EDT : Propositions s'ouvre (＋ Nouvelle proposition)", await p.locator("[data-bp=new]").is_visible())
+        # ⚖ comparer deux propositions (05/12/2026)
+        await p.click("[data-bp=new]"); await p.wait_for_timeout(300); await p.click(".ov #n-ok"); await p.wait_for_timeout(400)
+        await p.click("[data-bp=dup]"); await p.wait_for_timeout(400)
+        await p.evaluate("(function(){var A=JSON.parse(localStorage.getItem('eps.edt.props.v1'));var B2=A.list[A.list.length-1];var x=B2.C.filter(function(y){return y.d!=null})[0];x.d=(x.d+1)%5;localStorage.setItem('eps.edt.props.v1',JSON.stringify(A))})()")
+        await p.reload(); await p.wait_for_timeout(2500); await p.click(".tabs [data-tab=prop]"); await p.wait_for_timeout(500)
+        ok("EDT : ⚖ Comparer proposé", await p.locator("[data-bp=cmp]").is_visible())
+        await p.click("[data-bp=cmp]"); await p.wait_for_timeout(400)
+        t = await p.locator(".ov .box").inner_text()
+        ok("EDT : comparaison côte à côte (conflits, heures, cours déplacés)", "Conflits" in t and "heures" in t and "Cours placés différemment · 1" in t, t[:300])
+        await p.click(".ov [data-a='1']"); await p.wait_for_timeout(400)
+        ok("EDT : « Appliquer celle-ci » ouvre l'application habituelle", "Appliquer" in await p.locator(".ov .box h3").inner_text())
+        await p.keyboard.press("Escape"); await p.evaluate("document.querySelectorAll('.ov').forEach(function(o){o.remove()})")
         for a in ("edt", "appel-as", "escalade"):
             await p.goto(B + "console/#app:" + a); await p.wait_for_timeout(4500)
             f = [x for x in p.frames if x != p.main_frame][0]
