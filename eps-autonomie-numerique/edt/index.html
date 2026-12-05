@@ -785,8 +785,16 @@ function importer(){
    direct, puis on passe par le script commun (ical_ de apps-script/Code.gs, icalv). Relu à l'ouverture si la copie a plus de 30 min, et par ↻.
    Ma semaine : sous chaque jour, ce qui diffère dans Pronote (cours annulé, classe absente, exceptionnel, remplacement, changement de salle,
    cours absent de l'emploi du temps). Copie : eps.edt.ical.v1 = {at, ev:[[début ms, fin ms, intitulé, catégories]]}. */
-var KIU="eps.edt.ical.url",KIC="eps.edt.ical.v1";
-function icU(){try{return localStorage.getItem(KIU)||"";}catch(e){return"";}}
+var KIU="eps.edt.ical.url",KIC="eps.edt.ical.v1",KIS="eps.icalcfg.v1";
+/* 05/12/2026 (« pourquoi l'enregistrer sur chaque appareil ? ») : le lien est aussi rangé dans un magasin du partage (eps.icalcfg.v1, préfixe ic|,
+   chiffré comme toutes les données partagées) → enregistré une fois, il arrive sur tes autres appareils. Le magasin n'est suivi qu'en mode
+   enseignant dans l'Emploi du temps (les tablettes des élèves ne le reçoivent pas). */
+function icS(){try{var V=JSON.parse(localStorage.getItem(KIS)||"null");var o=V&&V.items&&V.items.u;return o&&!o.del&&o.v?String(o.v):"";}catch(e){return"";}}
+function icPut(v){try{var V=JSON.parse(localStorage.getItem(KIS)||"null")||{items:{},pend:{},since:0};V.pend=V.pend||{};var o=V.items.u,u=Math.max(Date.now(),((o&&o.u)||0)+1);V.items.u=v?{id:"u",v:v,u:u}:{id:"u",del:1,u:u};V.pend.u=u;localStorage.setItem(KIS,JSON.stringify(V));}catch(e){}try{EPSD.syncSoon();}catch(e){}}
+function icU(){var s=icS();if(s)return s;try{return localStorage.getItem(KIU)||"";}catch(e){return"";}}
+(function icReg(n){if(!isT()){setTimeout(function(){icReg(0);},5000);return;}if(!window.EPSD||!EPSD.store){if(n<60)setTimeout(function(){icReg(n+1);},500);return;}
+  var last=icU();EPSD.store({key:KIS,pre:"ic|",onChange:function(){var u=icU();if(u!==last){last=u;try{localStorage.removeItem(KIC);}catch(e){}icRefresh(true);}}});
+  if(!icS()&&localStorage.getItem(KIU))icPut(localStorage.getItem(KIU));})(0); /* lien déjà collé sur cet appareil : partagé une fois */
 function icC(){try{return JSON.parse(localStorage.getItem(KIC)||"null")||{at:0,ev:[]};}catch(e){return{at:0,ev:[]};}}
 function icDate(v){var m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v||"");if(!m)return NaN;if(m[7])return Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)).getTime();}
 function icParse(t){var L=String(t).replace(/\r?\n[ \t]/g,"").split(/\r?\n/),E=[],c=null;
@@ -810,13 +818,13 @@ function icDay(w,d){if(!icU())return"";var a=wd(w,d);a.setHours(0,0,0,0);var b=a
 function icBar(){var u=icU();if(!u)return"";var C=icC(),m=C.at?Math.round((Date.now()-C.at)/60000):-1;
   return'<div class="icbar noprint">📅 Pronote '+(U.icErr?'<span style="color:#C0392B">· '+esc(U.icErr)+"</span>":m<0?"· pas encore lu":"· lu "+(m<1?"à l'instant":m<60?"il y a "+m+" min":"il y a "+Math.round(m/60)+" h"))+' <button class="btn sm" data-icr>'+(icRefresh.busy?"…":"↻ Actualiser")+"</button></div>";}
 function icSetup(){var o=document.createElement("div");o.className="ov";var u=icU();
-  o.innerHTML='<div class="box"><h3>📅 Agenda Pronote en direct</h3><p>Colle le lien d\'abonnement de ton agenda Pronote (Pronote › Mes données › Agenda : « Exporter / s\'abonner », le même que pour le calendrier de l\'iPhone). Il reste sur cet appareil.</p>'+
+  o.innerHTML='<div class="box"><h3>📅 Agenda Pronote en direct</h3><p>Colle le lien d\'abonnement de ton agenda Pronote (Pronote › Mes données › Agenda : « Exporter / s\'abonner », le même que pour le calendrier de l\'iPhone). Enregistré une fois, il arrive sur tes autres appareils par le partage (chiffré), en mode enseignant seulement.</p>'+
     '<div class="fm"><label class="full">Lien .ics<input id="ic-u" value="'+esc(u)+'" placeholder="https://….index-education.net/pronote/ical/…"></label></div>'+
     '<p style="font-size:14px;color:var(--muted)">Pronote empêche souvent une page de lire ce lien directement : la lecture passe alors par ton script commun. S\'il dit « doit être mis à jour » : ouvre ton script commun (Google Apps Script), remplace son code par celui de <b>apps-script/Code.gs</b> du dépôt, puis <b>Déployer › Gérer les déploiements › ✏️ › Nouvelle version › Déployer</b>.</p>'+
     (U.icErr?'<div class="pb">'+esc(U.icErr)+"</div>":"")+'<div class="acts">'+(u?'<button class="btn" id="ic-del" style="border-color:#C0392B;color:#C0392B">Retirer</button>':"")+'<span style="flex:1"></span><button class="btn" data-x>Fermer</button><button class="btn p" id="ic-ok">💾 Enregistrer et lire</button></div></div>';
   document.body.appendChild(o);o.addEventListener("click",function(e){if(e.target===o||e.target.closest("[data-x]"))o.remove();});
-  o.querySelector("#ic-ok").onclick=function(){var v=o.querySelector("#ic-u").value.trim();if(!/^https:\/\/\S+\/ical\/\S+/i.test(v)){toast("Lien Pronote attendu (…/ical/…)");return;}try{localStorage.setItem(KIU,v);}catch(e){}o.remove();toast("Lecture de l'agenda…");icRefresh(true).then(function(ok){toast(ok?"📅 Agenda Pronote lu ✓":"📅 "+(U.icErr||"lecture impossible"));});};
-  var dl=o.querySelector("#ic-del");if(dl)dl.onclick=function(){if(!confirm("Retirer le lien de l'agenda Pronote de cet appareil ?"))return;try{localStorage.removeItem(KIU);localStorage.removeItem(KIC);}catch(e){}o.remove();render();};}
+  o.querySelector("#ic-ok").onclick=function(){var v=o.querySelector("#ic-u").value.trim();if(!/^https:\/\/\S+\/ical\/\S+/i.test(v)){toast("Lien Pronote attendu (…/ical/…)");return;}try{localStorage.setItem(KIU,v);}catch(e){}icPut(v);o.remove();toast("Lecture de l'agenda…");icRefresh(true).then(function(ok){toast(ok?"📅 Agenda Pronote lu ✓":"📅 "+(U.icErr||"lecture impossible"));});};
+  var dl=o.querySelector("#ic-del");if(dl)dl.onclick=function(){if(!confirm("Retirer le lien de l'agenda Pronote (sur tous tes appareils) ?"))return;try{localStorage.removeItem(KIU);localStorage.removeItem(KIC);}catch(e){}icPut("");o.remove();render();};}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-icr],[data-cfg='ical']");if(!b)return;e.preventDefault();e.stopPropagation();if(b.hasAttribute("data-icr"))icRefresh(true);else icSetup();},true);
 setTimeout(function(){icRefresh(false);},1500);setInterval(function(){if(!document.hidden)icRefresh(false);},10*60000);
 window.epsAppHome=function(){U.tab="sem";U.w=null;render();window.scrollTo(0,0);};
