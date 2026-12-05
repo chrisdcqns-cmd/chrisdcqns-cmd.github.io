@@ -35,6 +35,14 @@ async def main():
         await p.click(".ov [data-a='1']"); await p.wait_for_timeout(400)
         ok("EDT : « Appliquer celle-ci » ouvre l'application habituelle", "Appliquer" in await p.locator(".ov .box h3").inner_text())
         await p.keyboard.press("Escape"); await p.evaluate("document.querySelectorAll('.ov').forEach(function(o){o.remove()})")
+        # 🖨 PDF par enseignant : une page par enseignant (rendu impression)
+        await p.evaluate("window.print=function(){window.__pr=1}")
+        await p.click("[data-bp=pdf]"); await p.wait_for_timeout(400)
+        await p.emulate_media(media="print")
+        n = await p.evaluate("[...document.querySelectorAll('#b-print .bp-page')].filter(function(e){return e.offsetParent!==null||getComputedStyle(e).display!=='none'}).length")
+        hid = await p.evaluate("getComputedStyle(document.querySelector('.tabs')).display")
+        ok("EDT : PDF d'une proposition, une page par enseignant, le reste caché", await p.evaluate("window.__pr===1") and n == 2 and hid == "none", (n, hid))
+        await p.emulate_media(media="screen"); await p.evaluate("dispatchEvent(new Event('afterprint'))")
         for a in ("edt", "appel-as", "escalade"):
             await p.goto(B + "console/#app:" + a); await p.wait_for_timeout(4500)
             f = [x for x in p.frames if x != p.main_frame][0]

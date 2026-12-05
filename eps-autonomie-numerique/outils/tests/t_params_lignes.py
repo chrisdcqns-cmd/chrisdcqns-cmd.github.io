@@ -38,6 +38,15 @@ async def main():
     v1=[await p.locator(box+" .eps-le-r input >> nth=%d"%k).input_value() for k in range(3)]
     ok("⠿ glisser pour ranger", v1==[v0[1],v0[2],v0[0]], (v0,v1))
     ok("compteur d'éléments", (await p.locator(box+" .eps-le-c").inner_text()).startswith(str(await p.locator(box+" .eps-le-r").count()-1)) or (await p.locator(box+" .eps-le-c").inner_text()).startswith(str(await p.locator(box+" .eps-le-r").count())))
+    # ↩ bandeau « Annuler » après ✕
+    await p.evaluate("document.getElementById('eps-undo')&&document.getElementById('eps-undo').remove()")
+    vals=[await p.locator(box+" .eps-le-r input >> nth=%d"%k).input_value() for k in range(await p.locator(box+" .eps-le-r").count())]; ix=[k for k,v in enumerate(vals) if v.strip()][0]
+    nb=len(vals); first=vals[ix]
+    await p.click(box+" .eps-le-r >> nth=%d >> [data-le-x]"%ix); await p.wait_for_timeout(200)
+    ok("bandeau « ↩ Annuler » après ✕", await p.locator("#eps-undo").is_visible())
+    await p.click("#eps-undo button"); await p.wait_for_timeout(200)
+    n2=await p.locator(box+" .eps-le-r").count(); f2=await p.locator(box+" .eps-le-r input >> nth=%d"%ix).input_value()
+    ok("↩ Annuler remet la ligne à sa place", n2==nb and f2==first, (nb,n2,first,f2))
     # ↩ Annuler mes changements
     await p.click(box+" [data-le-a]"); await p.click("[data-undo]"); await p.wait_for_timeout(300)
     ok("console : ↩ Annuler reprend la liste enregistrée", await p.locator(box+" .eps-le-r").count()==n0)
@@ -57,6 +66,8 @@ async def main():
         await p.click(".epst-card:has-text('Paramètres')"); await p.wait_for_timeout(800)
       except Exception as e: print("nav", e)
     ok("appli : lignes ＋ / ✕", await p.locator(box+" .eps-le-r").count()>=3 and await p.locator(box+" [data-le-a]").count()==1)
+    await p.fill("[data-pq]", "critères"); await p.wait_for_timeout(300)
+    ok("appli : la recherche propose les autres applis (lien direct vers le réglage)", await p.locator("[data-pqm] a[href*='escalade/?ouvrir=param&q=']").count()==1)
     await p.screenshot(path="/tmp/cap/le_app.png")
     ok("aucune erreur", not errs); print(errs[:3])
     await b.close()

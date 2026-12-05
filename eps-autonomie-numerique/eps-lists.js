@@ -645,7 +645,7 @@ window.epsApChip = function (o) {
       if (fixed) { var n = box.querySelectorAll(".eps-le-r input")[i + 1]; if (n) n.focus(); return; } L.splice(i + 1, 0, ""); write(); draw(i + 1); });
     box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var r = b.closest(".eps-le-r"), i = r ? +r.dataset.i : -1;
       if (b.hasAttribute("data-le-a")) { L.push(""); write(); draw(L.length - 1); return; }
-      if (b.hasAttribute("data-le-x")) { L.splice(i, 1); write(); draw(); return; }
+      if (b.hasAttribute("data-le-x")) { var gone = L.splice(i, 1)[0]; write(); draw(); if (String(gone || "").trim() && window.EPSD && EPSD.undo) EPSD.undo("« " + String(gone).trim() + " » retiré de la liste", function () { L.splice(Math.min(i, L.length), 0, gone); write(); draw(i); }); return; }
       if (b.hasAttribute("data-le-u") && i > 0) { L.splice(i - 1, 0, L.splice(i, 1)[0]); write(); draw(i - 1); return; }
       if (b.hasAttribute("data-le-d") && i < L.length - 1) { L.splice(i + 1, 0, L.splice(i, 1)[0]); write(); draw(i + 1); } });
     /* ⠿ glisser pour ranger (05/12/2026) : doigt ou souris sur la poignée, la ligne suit ; lâcher = nouvel ordre */

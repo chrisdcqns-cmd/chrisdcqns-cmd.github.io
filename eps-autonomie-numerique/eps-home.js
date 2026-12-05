@@ -1963,13 +1963,16 @@
      (elle l'emporte sur l'effacement, sur toutes les tablettes). Toute nouvelle suppression définitive côté enseignant doit passer par keep(). */
   var KTR = "eps.trash.v1", TR_J = 30;
   function trKeep(o) { try { o = o || {}; var its = []; (o.items || []).forEach(function (x) { var d = stLd(x.key).items[x.id]; if (d && !d.del) its.push({ key: x.key, data: JSON.parse(JSON.stringify(d)) }); });
-      if (!its.length && !o.lst && !o.el) return false; stPutRaw(KTR, { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), k: "t", type: String(o.type || "Élément"), label: String(o.label || "").slice(0, 120), sub: String(o.sub || "").slice(0, 120), at: Date.now(), its: its, lst: o.lst || null, el: o.el || null }); try { timer && clearTimeout(timer); timer = setTimeout(sync, 2000); } catch (e) {} return true; } catch (e) { return false; } }
+      if (!its.length && !o.lst && !o.el) return false; var tid = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); setTimeout(function () { undoBar("🗑 " + (o.label || o.type || "Élément") + " supprimé", function () { return trRestore(tid); }); }, 60); stPutRaw(KTR, { id: tid, k: "t", type: String(o.type || "Élément"), label: String(o.label || "").slice(0, 120), sub: String(o.sub || "").slice(0, 120), at: Date.now(), its: its, lst: o.lst || null, el: o.el || null }); try { timer && clearTimeout(timer); timer = setTimeout(sync, 2000); } catch (e) {} return true; } catch (e) { return false; } }
   function trList() { var V = stLd(KTR), L = [], lim = Date.now() - TR_J * 864e5; Object.keys(V.items).forEach(function (k) { var o = V.items[k]; if (!o || o.del || o.k !== "t") return; if ((o.at || 0) < lim) { stPutRaw(KTR, { id: k, del: 1 }); return; } L.push(o); }); return L.sort(function (a, b) { return b.at - a.at; }); }
   async function trRestore(id) { var o = stLd(KTR).items[id]; if (!o || o.del) return false;
     (o.its || []).forEach(function (x) { if (x && x.key && x.data && x.data.id != null) { var d = JSON.parse(JSON.stringify(x.data)); delete d.del; stPutRaw(x.key, d); } });
     if (o.lst && o.lst.id) { var L = lld(), it = JSON.parse(JSON.stringify(o.lst)); it.del = false; it.ts = Date.now(); L.items[it.id] = it; L.pend[it.id] = stamp(); L.app[it.id] = JSON.stringify(it); lsv(L); await applyLocal(); }
     if (o.el && o.el.lid && o.el.nom) { var L2 = lld(), it2 = L2.items[o.el.lid]; if (it2 && !it2.del) { var k = nkey(o.el.nom); it2.rm = (it2.rm || []).filter(function (x) { return x !== k; }); if (!(it2.el || []).some(function (n) { return nkey(n) === k; })) (it2.el = it2.el || []).push(o.el.nom); it2.ts = Date.now(); L2.pend[it2.id] = stamp(); L2.app[it2.id] = JSON.stringify(it2); lsv(L2); await applyLocal(); } else return false; }
-    stPutRaw(KTR, { id: id, del: 1 }); try { document.dispatchEvent(new CustomEvent("eps-ref")); document.dispatchEvent(new CustomEvent("eps-trash")); } catch (e) {} setTimeout(sync, 300); return true; }
+    stPutRaw(KTR, { id: id, del: 1 }); try { document.dispatchEvent(new CustomEvent("eps-ref")); document.dispatchEvent(new CustomEvent("eps-trash")); } catch (e) {}
+    /* l'écran ouvert se redessine tout de suite (05/12/2026, « ↩ Annuler ») */
+    (o.its || []).forEach(function (x) { STORES.forEach(function (st) { if (st.key === x.key && st.onChange) try { st.onChange(); } catch (e) {} }); }); if (o.lst || o.el) try { EPSD.refresh(); } catch (e) {}
+    setTimeout(sync, 300); return true; }
   function trOpen() { var o = overlay('<div id="epstr"></div>'), box = o.querySelector("#epstr");
     function draw() { var L = trList();
       box.innerHTML = "<h3>🗑 Corbeille</h3><p class=\"m\">Ce que tu as effacé depuis " + TR_J + " jours. Restaurer le remet en place sur toutes les tablettes.</p>" +
@@ -1977,6 +1980,14 @@
         '<div class="epsd-act"><button data-x>✕ Fermer</button></div>';
       box.querySelectorAll("[data-tr]").forEach(function (b) { b.onclick = function () { var x = L[+b.dataset.tr]; b.disabled = true; trRestore(x.id).then(function (ok) { if (!ok) alert("Impossible de restaurer : la classe de cet élève n'existe plus. Restaure d'abord la classe."); draw(); }); }; }); }
     draw(); try { EPSD.store({ key: KTR, pre: "tk|", onChange: function () { if (document.body.contains(box)) draw(); } }); } catch (e) {} return o; }
+  /* ↩ Bandeau « Annuler » après une suppression (05/12/2026, proposition acceptée) : 8 s en bas de l'écran, au-dessus de tout.
+     Toute suppression qui passe par EPSD.trash.keep() l'affiche d'office ; EPSD.undo(texte, fonction) pour les autres (listes des paramètres…). */
+  function undoBar(t, fn) { try { var old = document.getElementById("eps-undo"); if (old) old.remove(); var d = document.createElement("div"); d.id = "eps-undo"; d.setAttribute("role", "status");
+      d.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:14px;background:#14171C;color:#fff;border-radius:6px;padding:8px 8px 8px 16px;font:600 15px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:92vw";
+      d.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(String(t).slice(0, 90)) + '</span><button type="button" style="height:40px;padding:0 16px;border:0;border-radius:4px;background:#F5C04A;color:#14171C;font:800 15px system-ui;cursor:pointer;flex:none">↩ Annuler</button>';
+      d.querySelector("button").onclick = function () { d.remove(); Promise.resolve().then(fn).then(function (ok) { if (ok === false) alert("Impossible d'annuler : voir 🗑 Corbeille."); }); };
+      document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 8000); } catch (e) {} }
+  EPSD.undo = undoBar;
   EPSD.trash = { keep: trKeep, list: trList, restore: trRestore, open: trOpen };
 
   /* ================= Bouton « Accueil » (sauf sur la page d'accueil) =================
@@ -2954,12 +2965,20 @@
   function fortOn() { try { return localStorage.getItem("eps.fort") === "1"; } catch (e) { return false; } }
   function fortApply() { var on = fortOn(); document.documentElement.classList.toggle("eps-fort", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-fortb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? "#FFD54A" : ""; b.style.color = on ? "#14171C" : ""; }); }
   /* 🌙 thème sombre (28/11/2026 : la console le soir) : inversion douce des couleurs posée sur <html>, photos, vidéos et dessins remis à l'endroit ; gardé sur l'appareil (eps.nuit) */
-  function nuitOn() { try { return localStorage.getItem("eps.nuit") === "1"; } catch (e) { return false; } }
+  /* 05/12/2026 (proposition acceptée) : eps.nuit = "1" sombre · "0" clair · "auto" selon l'heure (eps.nuit.h, « 19-7 » par défaut) · "sys" comme l'appareil.
+     Revu chaque minute ; un appui sur 🌙 / 🌞 repasse en choix fixe. */
+  function nuitMode() { try { return localStorage.getItem("eps.nuit") || "0"; } catch (e) { return "0"; } }
+  function nuitH() { var m = /^(\d{1,2})-(\d{1,2})$/.exec((function () { try { return localStorage.getItem("eps.nuit.h") || ""; } catch (e) { return ""; } })()); return m ? [+m[1], +m[2]] : [19, 7]; }
+  function nuitOn() { var m = nuitMode(); if (m === "1") return true; if (m === "auto") { var h = new Date().getHours(), H = nuitH(); return H[0] > H[1] ? (h >= H[0] || h < H[1]) : (h >= H[0] && h < H[1]); }
+    if (m === "sys") { try { return !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { return false; } } return false; }
+  setInterval(function () { try { if (/^(auto|sys)$/.test(nuitMode()) && document.documentElement.classList.contains("eps-nuit") !== nuitOn()) nuitApply(); } catch (e) {} }, 60000);
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (nuitMode() === "sys") nuitApply(); }); } catch (e) {}
+  window.addEventListener("storage", function (e) { if (e.key === "eps.nuit" || e.key === "eps.nuit.h") nuitApply(); if (e.key === "eps.fort") try { fortApply(); } catch (x) {} });
   function nuitApply() { var on = nuitOn(); document.documentElement.classList.toggle("eps-nuit", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-nuitb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "🌞" : "🌙"; b.title = on ? "Revenir au thème clair" : "Thème sombre (le soir)"; }); }
   function dispBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-dispb"; b.textContent = "🔆"; b.title = "Affichage : contraste fort (soleil), thème sombre"; b.setAttribute("aria-label", b.title);
-    b.onclick = function (e) { e.stopPropagation(); var o = overlay('<h2 style="margin:0 0 10px">🔆 Affichage</h2><div style="display:grid;gap:10px"><button class="epsd-b2" data-f style="min-height:56px;font-size:18px"></button><button class="epsd-b2" data-n style="min-height:56px;font-size:18px"></button></div><div class="epsd-act"><button data-x>Fermer</button></div>');
-      var bf = o.querySelector("[data-f]"), bn = o.querySelector("[data-n]"), lab = function () { bf.textContent = "☀ Contraste fort (soleil) : " + (fortOn() ? "activé" : "désactivé"); bn.textContent = "🌙 Thème sombre : " + (nuitOn() ? "activé" : "désactivé"); };
-      lab(); bf.onclick = function () { try { localStorage.setItem("eps.fort", fortOn() ? "0" : "1"); } catch (er) {} fortApply(); lab(); }; bn.onclick = function () { try { localStorage.setItem("eps.nuit", nuitOn() ? "0" : "1"); } catch (er) {} nuitApply(); lab(); }; };
+    b.onclick = function (e) { e.stopPropagation(); var o = overlay('<h2 style="margin:0 0 10px">🔆 Affichage</h2><div style="display:grid;gap:10px"><button class="epsd-b2" data-f style="min-height:56px;font-size:18px"></button><div data-n style="display:grid;grid-template-columns:repeat(4,1fr);gap:0"></div></div><div class="epsd-act"><button data-x>Fermer</button></div>');
+      var bf = o.querySelector("[data-f]"), bn = o.querySelector("[data-n]"), lab = function () { bf.textContent = "☀ Contraste fort (soleil) : " + (fortOn() ? "activé" : "désactivé"); var M = nuitMode(); bn.innerHTML = [["0", "☀ Clair"], ["1", "🌙 Sombre"], ["auto", "🕖 Selon l'heure"], ["sys", "📱 Comme l'appareil"]].map(function (x, i) { var on = M === x[0]; return '<button type="button" data-nm="' + x[0] + '" aria-pressed="' + on + '" style="min-height:52px;font:700 14px system-ui;border:1.5px solid ' + (on ? "#14171C" : "#C9C4B8") + ";background:" + (on ? "#14171C" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ";border-radius:" + (i === 0 ? "4px 0 0 4px" : i === 3 ? "0 4px 4px 0" : "0") + ";margin-left:" + (i ? "-1.5px" : "0") + ';cursor:pointer">' + x[1] + "</button>"; }).join(""); };
+      lab(); bf.onclick = function () { try { localStorage.setItem("eps.fort", fortOn() ? "0" : "1"); } catch (er) {} fortApply(); lab(); }; bn.onclick = function (ev) { var t = ev.target.closest("[data-nm]"); if (!t) return; try { localStorage.setItem("eps.nuit", t.dataset.nm); } catch (er) {} nuitApply(); lab(); }; };
     return b; }
   function nuitBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "epsb eps-nuitb"; b.setAttribute("aria-label", "Thème sombre ou clair"); b.textContent = "🌙";
     b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem("eps.nuit", nuitOn() ? "0" : "1"); } catch (er) {} nuitApply(); }; return b; }

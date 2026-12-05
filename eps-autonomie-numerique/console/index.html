@@ -247,6 +247,12 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
         '<div class="r"><span>Affichage compact (plus de choses à l\'écran)</span><input type="checkbox" data-dense' + (U.dense ? " checked" : "") + '></div>' +
         '<div class="r"><span>Menu replié par défaut</span><input type="checkbox" data-min' + (localStorage.getItem("eps.console.navmin") ? " checked" : "") + '></div>' +
         '<div class="r"><span>Couleur</span>' + ["#4F46E5", "#0B7A75", "#2E7D4F", "#C2185B", "#D9481F", "#14171C"].map(function (c) { return '<button type="button" class="sw' + (U.accent === c ? " on" : "") + '" data-acc="' + c + '" style="background:' + c + '" aria-label="Couleur ' + c + '"></button>'; }).join("") + "</div></div>" +
+        /* 🌗 thème (05/12/2026) : même réglage que 🔆 des applis (eps.nuit, eps.nuit.h, eps.fort), gardé sur cet appareil */
+        (function () { var M = localStorage.getItem("eps.nuit") || "0", H = (/^(\d{1,2})-(\d{1,2})$/.exec(localStorage.getItem("eps.nuit.h") || "") || [0, 19, 7]), hs = function (k, v) { var o = ""; for (var i = 0; i < 24; i++) o += '<option value="' + i + '"' + (+v === i ? " selected" : "") + ">" + i + " h</option>"; return '<select class="sel" data-nh="' + k + '">' + o + "</select>"; };
+          return '<h3>🌗 Thème</h3><div class="cu"><div class="r"><div class="seg" role="group" aria-label="Thème">' + [["0", "☀ Clair"], ["1", "🌙 Sombre"], ["auto", "🕖 Selon l\'heure"], ["sys", "📱 Comme l\'appareil"]].map(function (x) { return '<button type="button" data-nm="' + x[0] + '"' + (M === x[0] ? ' class="on" aria-pressed="true"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div></div>" +
+            '<div class="r" data-nhr' + (M === "auto" ? "" : ' style="display:none"') + '><span>Sombre de</span>' + hs(0, H[1]) + "<span>à</span>" + hs(1, H[2]) + "</div>" +
+            '<label class="r"><span>☀ Contraste fort (en plein soleil, vidéoprojecteur)</span><input type="checkbox" data-fort' + (localStorage.getItem("eps.fort") === "1" ? " checked" : "") + "></label>" +
+            '<p class="mut" style="margin:4px 0 0">Vaut aussi pour les applis ouvertes sur cet appareil.</p></div>'; })() +
         '<h3>🔐 Accès et mode de préparation</h3><div class="cu"><label class="r"><span>Demander mon code enseignant à chaque ouverture de la console<br><small class="mut">Décoché : cet ordinateur est reconnu, la console s\'ouvre sans code. Dans les deux cas, le mode enseignant est ouvert dans toutes les applis.</small></span><input type="checkbox" data-ask' + (localStorage.getItem("eps.console.ask") === "0" ? "" : " checked") + '></label>' +
         '<label class="r"><span>Outils de leçon en direct (📣 message à tous / signal, 📋 planche tactique à envoyer)<br><small class="mut">Décoché : masqués dans la console et dans les applis qu\'elle ouvre. Rien ne change sur les tablettes.</small></span><input type="checkbox" data-live' + (localStorage.getItem("eps.console.live") === "1" ? " checked" : "") + '></label></div>' +
         '<h3>⭐ Raccourcis en haut de l\'accueil</h3><div class="cu">' + E.filter(function (x) { return x[0] !== "accueil"; }).map(function (x) { return '<label class="r"><span>' + esc((x[1] ? x[1] + " " : "• ") + x[2]) + '</span><input type="checkbox" data-fav="' + x[0] + '"' + (U.favs.indexOf(x[0]) >= 0 ? " checked" : "") + "></label>"; }).join("") + "</div>" +
@@ -256,6 +262,10 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     var redraw = function () { pPerso(pg); menu(); };
     $("[data-home]", pg).onchange = function () { uiSet({ home: this.value }); };
     $("[data-zoom]", pg).onchange = function () { uiSet({ zoom: +this.value }); };
+    var nApply = function () { try { window.dispatchEvent(new StorageEvent("storage", { key: "eps.nuit" })); } catch (e) {} try { document.querySelectorAll("iframe").forEach(function (f) { try { f.contentWindow.dispatchEvent(new StorageEvent("storage", { key: "eps.nuit" })); } catch (e) {} }); } catch (e) {} };
+    $$("[data-nm]", pg).forEach(function (b) { b.onclick = function () { localStorage.setItem("eps.nuit", b.dataset.nm); nApply(); $$("[data-nm]", pg).forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); $("[data-nhr]", pg).style.display = b.dataset.nm === "auto" ? "" : "none"; }; });
+    $$("[data-nh]", pg).forEach(function (sl) { sl.onchange = function () { localStorage.setItem("eps.nuit.h", $('[data-nh="0"]', pg).value + "-" + $('[data-nh="1"]', pg).value); nApply(); }; });
+    $("[data-fort]", pg).onchange = function () { localStorage.setItem("eps.fort", this.checked ? "1" : "0"); try { window.dispatchEvent(new StorageEvent("storage", { key: "eps.fort" })); } catch (e) {} try { if (window.EPSD && EPSD.fortApply) EPSD.fortApply(); } catch (e) {} };
     $("[data-dense]", pg).onchange = function () { uiSet({ dense: this.checked }); };
     $("[data-min]", pg).onchange = function () { navMin(this.checked); };
     /* choix gardés sur l'ordinateur (pas synchronisés : un autre ordinateur garde les siens) */
@@ -485,7 +495,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   function pClasses(pg) {
     var L = lists();
     pg.innerHTML = '<h2>👥 Classes et élèves</h2><p class="mut">Coche les activités de chaque classe (une classe non cochée n\'apparaît pas dans l\'appli). Les changements faits ici sont choisis « à la main » : l\'emploi du temps ne les modifie plus. Voie : TGT, 2GT, 1GT = générale, les autres = professionnelle, sauf choix contraire.</p>' +
-      '<div class="row"><button class="b p" data-new>＋ Nouvelle classe</button><input class="in" data-q placeholder="Filtrer…" aria-label="Filtrer les classes" style="width:180px"><span class="msg mut" data-msg></span></div>' +
+      '<div class="row"><button class="b p" data-new>＋ Nouvelle classe</button><button class="b" data-impf title="Fichier exporté de Pronote, Excel (.xlsx, .xls, .ods) ou CSV">📥 Importer un fichier (Pronote, Excel)</button><input class="in" data-q placeholder="Filtrer…" aria-label="Filtrer les classes" style="width:180px"><span class="msg mut" data-msg></span></div>' +
       '<table class="t"><thead><tr><th>Classe</th><th>Voie</th><th class="c">Élèves</th><th class="c" title="Toutes les activités de la classe">Toutes</th>' + ACTS.map(function (a) { return '<th class="c" title="' + esc(a[2]) + '"><span style="color:' + a[3] + '">■</span> ' + esc(a[2].split(" ")[0]) + "</th>"; }).join("") + "<th></th></tr>" +
         /* 05/12/2026 : ligne « Toutes les classes » (classes affichées par le filtre) et colonne « Toutes » (toutes les activités d'une classe) */
         (L.length > 1 ? '<tr class="allr"><td colspan="3"><b>☑ Toutes les classes</b> <span class="mut">(affichées)</span></td><td></td>' + ACTS.map(function (a) { return '<td class="c"><input type="checkbox" data-all="' + a[0] + '" aria-label="' + esc(a[2]) + ' pour toutes les classes affichées"></td>'; }).join("") + "<td></td></tr>" : "") + "</thead><tbody>" +
@@ -511,6 +521,8 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
       $("[data-voie]", tr).onchange = function () { EPSD.listVoie(o.nom, this.value); flash("✓ Voie de " + o.nom + " enregistrée."); };
       $("[data-ed]", tr).onclick = function () { editClass(o); }; });
     $("[data-new]", pg).onclick = function () { editClass(null); }; sync();
+    /* 📥 même import que l'accueil (EPSD.importList, 05/12/2026) ; la page se redessine quand la fenêtre se ferme */
+    $("[data-impf]", pg).onclick = function () { if (!window.EPSD || !EPSD.importList) return; Promise.resolve(EPSD.importList()).then(function () { var t = setInterval(function () { if (!document.getElementById("epsi")) { clearInterval(t); if (cur.s === "classes") go("classes"); } }, 700); }); };
   }
   function editClass(o) {
     var d = document.createElement("div"); d.className = "drawer";

@@ -27,6 +27,16 @@ async def main():
     # ordre : descendre Escalade
     await p.click("[data-dn='act|app:escalade']"); await p.wait_for_timeout(300)
     ok("menu : ordre", await p.evaluate("[...document.querySelectorAll('#menu [data-go^=\"app:\"]')].map(b=>b.dataset.go).slice(0,2).join()")=="app:relais,app:escalade")
+    # 🌗 thème (05/12/2026)
+    await p.click("[data-nm='1']"); await p.wait_for_timeout(300); ok("thème sombre", await p.evaluate("document.documentElement.classList.contains('eps-nuit')"))
+    await p.click("[data-nm='auto']"); await p.wait_for_timeout(200)
+    h=await p.evaluate("new Date().getHours()")
+    await S('[data-nh="0"]', str(h)); await S('[data-nh="1"]', str((h+1)%24)); await p.wait_for_timeout(300)
+    ok("thème selon l'heure (sombre maintenant)", await p.evaluate("document.documentElement.classList.contains('eps-nuit')"))
+    await S('[data-nh="0"]', str((h+1)%24)); await S('[data-nh="1"]', str((h+2)%24)); await p.wait_for_timeout(300)
+    ok("thème selon l'heure (clair maintenant)", not await p.evaluate("document.documentElement.classList.contains('eps-nuit')"))
+    await C("[data-fort]"); await p.wait_for_timeout(300); ok("contraste fort", await p.evaluate("document.documentElement.classList.contains('eps-fort')"))
+    await C("[data-fort]"); await p.click("[data-nm='0']"); await p.wait_for_timeout(300); ok("retour au clair", not await p.evaluate("document.documentElement.classList.contains('eps-nuit')"))
     await S("[data-home]","classes"); await p.wait_for_timeout(300)
     # rechargement : tout gardé ?
     await p.goto(U); await p.wait_for_timeout(4000)
