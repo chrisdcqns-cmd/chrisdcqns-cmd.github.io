@@ -244,9 +244,16 @@
       var ctx = ev === "fin" ? (t.actions || []).concat(L.evalActions ? L.evalActions() : []).filter(function (a) { return !drop.test(a.label); }) : ev === "bil" ? ((t.bilan && t.bilan.actions) || []).concat(L.evalBilActions ? L.evalBilActions() : []) : [];
       ctx = ctx.map(function (a, i) { return [a.ord != null ? a.ord : 1, i, a]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
       return EVS.map(function (x) { return { seg: 1, on: x[0] === ev, ico: x[1], label: x[2], go: function () { evGo(x[0]); } }; }).concat(ctx); }
+    /* 👥 Classe : deux entrées, les mêmes partout (05/12/2026, demande de l'enseignant : « d'un clic voir les élèves et la façon dont ils ont
+       constitué les groupes ») : 👥 Élèves (l'écran de classe de l'appli) · 🧩 Groupes (EPSLC.groupesPanel : groupes actuels, sans groupe,
+       historique de constitution ; « ✎ Modifier les groupes » = window.epsGroupesOpen(classe) de l'appli). Les anciennes actions « Élèves »,
+       « Équipes », « Groupes » de l'onglet sont retirées (doublons). Pas dans la CCF. */
+    var CLSON = C.app !== "ccf" && !!(C.tabs && C.tabs.cls) && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)\//.test(location.pathname);
+    function clsSegs() { return [{ seg: 1, ord: -3, ico: "👥", label: "Élèves", get on() { return !M.grp; }, go: function () { go("cls"); } },
+      { seg: 1, ord: -2.9, ico: "🧩", label: "Groupes", get on() { return !!M.grp; }, go: function () { var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} closeVue(); var el = panel(window.EPSLC && EPSLC.groupesPanel ? "" : '<p class="mut">Chargement…</p>'); M.grp = 1; try { if (window.EPSLC && EPSLC.groupesPanel) EPSLC.groupesPanel(el, (cc && cc.nom) || ""); } catch (e) { console.warn(e); } mark("cls"); } }]; }
     function mark(id) { M.cur = id; nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === id); });
       /* raccourcis propres à l'onglet (ex. Séquence : leçon en cours, tablette de contrôle) */
-      var A = id === "eval" && EVON ? evActs() : (((C.tabs || {})[id] || {}).actions || []).concat(id === "seq" && window.EPSLC ? EPSLC.actions() : []).concat(id === "eval" && window.EPSLC && EPSLC.evalActions ? EPSLC.evalActions() : []).concat(id === "bil" && window.EPSLC && EPSLC.bilActions ? EPSLC.bilActions() : []) /* + leçons communes (eps-lecons.js) */
+      var A = id === "eval" && EVON ? evActs() : (id === "cls" && CLSON ? clsSegs() : []).concat((((C.tabs || {})[id] || {}).actions || []).filter(function (a) { return !(id === "cls" && CLSON && /^(Élèves|Équipes|Groupes)$/.test(a.label)); })).concat(id === "seq" && window.EPSLC ? EPSLC.actions() : []).concat(id === "eval" && window.EPSLC && EPSLC.evalActions ? EPSLC.evalActions() : []).concat(id === "bil" && window.EPSLC && EPSLC.bilActions ? EPSLC.bilActions() : []) /* + leçons communes (eps-lecons.js) */
         .map(function (a, i) { return [a.ord != null ? a.ord : 1, i, a]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
       /* console (mode de préparation) : pas d'action de leçon en direct tournée vers les élèves (planche à envoyer, signal) ; a.live = 1 pour en déclarer une */
       if (window.EPS_NOLIVE) A = A.filter(function (a) { return !a.live && !/^(Planche tactique|Signal|Message)/.test(a.label || ""); });
@@ -270,7 +277,7 @@
       if (!top.length) { top = A.slice(0, 4); rest = A.slice(4); }
       /* 🗂 plus de 3 entrées (ex. Volley : Séquence, Leçons, Échauffement, Technique, AFL, Idées) : seule l'entrée affichée reste, avec ▾ ;
          un appui déplie les autres (04/12/2026, « barre plus simple ») */
-      var SG = top.filter(function (x) { return x.seg; }), fold = SG.length > 3, cur0 = SG.filter(function (x) { return x.on; })[0] || SG[0];
+      var SG = top.filter(function (x) { return x.seg; }), fold = SG.length > 4, /* 05/12/2026 : Séquence · Leçons · Échauffement · Technique tiennent sans repli */ cur0 = SG.filter(function (x) { return x.on; })[0] || SG[0];
       var H = '<div class="epst-tb">' + top.map(function (x) { if (x.seg && fold && !SEGO && x !== cur0) return ""; var tg = x.seg && fold && x === cur0;
           return '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : "") + (tg ? " data-segt" : ' data-a="' + A.indexOf(x) + '"') + ' title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + (tg ? (SEGO ? " ▴" : " ▾") : "") + "</button>"; }).join("") +
         (rest.length || N > 5 ? '<button type="button" class="more" data-more aria-haspopup="true" title="Autres actions"><i>⋯</i>Plus' + (rest.length ? " (" + rest.length + ")" : "") + "</button>" : "") + "</div>";
@@ -386,7 +393,7 @@
       if (id === "eval" && EVON) { evGo(evCur()); return; }
       if (id === "bil" && EVON) { evGo("bil"); return; }
       if (id !== "vue") { closeVue(); M.prev = id; }
-      mark(id);
+      M.grp = 0; mark(id);
       var t = (C.tabs || {})[id];
       if (id === "vue") { openVue(); return; }
       if (id === "bib") { var BL = (window.EPSLC ? EPSLC.biblio() : []).concat(C.biblio || []); var p = panel("<h2>📚 Bibliothèque</h2><p class=\"mut\">Tes documents et tes leçons, puis les ressources et les écrans de l'appli, à consulter ou à montrer aux élèves.</p>" + cards(BL) + adaptHtml()); bindCards(p, BL, "bib"); bindAdapt(p); return; }

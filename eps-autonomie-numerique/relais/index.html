@@ -4807,7 +4807,7 @@ window.EPSTR=window.EPST?EPST.init({app:'rel',nom:'Relais Vitesse',color:'#D9481
  /* Onglets (demande de l'enseignant, 27/11/2026) : 📅 Séquence = fiches de leçon communes (plus une classe) ; 👥 Classe = vue générale de toutes
     les classes, puis la préparation de la classe choisie (leçons, vitesses, groupes), jamais directement le tableau des vitesses. */
  tabs:{seq:{go:()=>go('seq'),on:()=>['seq','home','course'].includes(viewNow()),/* « 📱 Écran des élèves » retiré (demande du 28/11/2026 : il renvoyait vers Suivi ; l'écran des élèves se voit dans 👁 Vue élève) */actions:[{ico:'⏱',label:'Courses',go:()=>goJour('course')}]},
-  eval:{go:()=>{RL_BIL=0;go('eval')},on:()=>['eval','auto'].includes(viewNow())||(viewNow()==='eleve'&&FE_BACK==='eval'),actions:[{ico:'📋',label:'Évaluer',go:()=>{RL_BIL=0;go('eval')}},{ico:'🙋',label:'Auto-évaluations',go:()=>go('auto')}],
+  eval:{go:()=>{RL_BIL=0;go('eval')},on:()=>['eval','auto'].includes(viewNow())||(viewNow()==='eleve'&&FE_BACK==='eval'),actions:[{ico:'📋',label:'Évaluer',go:()=>{RL_BIL=0;go('eval')}}],/* 05/12/2026 : « 🙋 Auto-évaluations » retiré (doublon de 📲 Auto-positionnement, même grille que l'évaluation finale ; demande de l'enseignant) */
   /* 📤 Bilan et export (onglet Évaluer) : le bilan de l'évaluation (chiffres, PDF, .zip, Pronote) ; le bilan des leçons (courses) en action à côté */
   bilan:{go:()=>{RL_BIL=1;if(!CL()&&DATA.classes.length===1){DATA.cur=DATA.classes[0].id;persist()}go('eval')},on:()=>(viewNow()==='bilan'&&!!RL_LB)||(viewNow()==='eval'&&RL_BIL),actions:[{ico:'🏃',label:'Bilan des leçons (courses)',main:1,go:()=>{RL_BIL=0;RL_LB=1;goBilans()}}]}},
   cls:{go:()=>go('classes'),on:()=>['classes','import','lecons','perf','liste','groupes'].includes(viewNow())||(viewNow()==='bilan'&&!RL_LB)||(viewNow()==='eleve'&&FE_BACK!=='eval'),actions:[{ico:'🏫',label:'Toutes les classes',go:()=>go('classes')},{ico:'📅',label:'Préparation',go:()=>go('lecons')},{ico:'👤',label:'Fiche élève',go:()=>go('eleve')},{ico:'⏱',label:'Vitesses',go:()=>go('liste')},{ico:'🔀',label:'Groupes',go:()=>go('groupes')}]},
@@ -5252,6 +5252,7 @@ try{(window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:'rel-type',seq:'Relais-vi
 <script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que la liste des classes */window.epsSelectClass=function(n){const c=DATA.classes.find(x=>x.name===n||x.nom===n);if(!c)return;DATA.cur=c.id;DATA.lecon=null;persist();const v=document.querySelector('.view.on');go(v&&v.id&&v.id!=='v-classes'?v.id.replace(/^v-/,''):'lecons')};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
 window.addEventListener("eps-live",()=>{try{if(viewNow()==="live")renderLvCtl(true)}catch(e){}});
 </script>
+<script>/* 🧩 « ✎ Modifier les groupes » de 👥 Classe → 🧩 Groupes (05/12/2026) */window.epsGroupesOpen=()=>{try{EPST.cur.go('cls')}catch(e){}setTimeout(()=>{try{go('groupes')}catch(e){}},60)};</script>
 <script src="../eps-home.js" defer></script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});</script>
 </body>

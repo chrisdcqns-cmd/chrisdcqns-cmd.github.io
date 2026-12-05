@@ -823,6 +823,7 @@ rendre();
 <script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=classesBK().find(x=>x.nom===n);if(!c)return;S.classe=c.id;SS.set('classe',S.classe);S.pick='';try{localStorage.setItem('eps.eval.cls.bk',n)}catch(e){}refaire()};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
 window.addEventListener("eps-live",()=>{try{if(S.suivi)rendre()}catch(e){}});
 </script>
+<script>/* 🧩 « ✎ Modifier les groupes » de 👥 Classe → 🧩 Groupes (05/12/2026) */window.epsGroupesOpen=()=>{try{EPST.cur.go('cls')}catch(e){}};</script>
 <script src="../eps-home.js" defer></script>
 <script>/* 🔗 carnet d'entraînement (04/12/2026, « tout relié ») : matchs de l'équipe de l'élève et ses points */
 window.epsCarnetApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),E=eqsBase(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k));if(!E.length)return "";const ids=E.map(e=>e.id),M=matchsDe(cls).filter(m=>m.st===1&&(ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0)||ids.some(i=>m.b===i||m.b.indexOf(i+"-")===0))).sort((a,b)=>String(b.day||"").localeCompare(String(a.day||"")));

@@ -126,7 +126,7 @@ async def main():
             st = "[EPSTCT.cur, document.documentElement.classList.contains('epst-pan'), S.onglet, !!(BIB.BB.wp)]"
             seq = [await p.evaluate(st)]
             for i in range(7):
-                await p.click(".epst-nav .ct-ret"); await p.wait_for_timeout(400); seq.append(await p.evaluate(st))
+                await p.evaluate("()=>{var b=document.getElementById('eps-backb');if(b&&b.style.display!=='none')b.click()}"); await p.wait_for_timeout(400); seq.append(await p.evaluate(st))
             ok("← Retour : Minuteurs → Bibliothèque → fiche du WOD → WOD types → Créer un WOD → Séquence (accueil), puis y reste", seq[0][2] == "chrono" and seq[1][:2] == ["bib", True] and seq[2][2] == "wods" and seq[2][3] and seq[3][2] == "wods" and not seq[3][3] and seq[4][2] == "lecon" and seq[5][0] == "seq" and seq[5][2] == "jour" and seq[-1][0] == "seq" and seq[-1][2] == "jour", seq)
             # ---- 2/12/2026 (suite) : voix, vibration, grand écran, chrono diffusé, options, silhouette ----
             v = await p.evaluate("""(function(){var T=[],V=[];Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{cancel:function(){},speak:function(u){T.push(u.text)},getVoices:function(){return []}}});window.SpeechSynthesisUtterance=function(t){this.text=t};navigator.vibrate=function(x){V.push(x);return true};

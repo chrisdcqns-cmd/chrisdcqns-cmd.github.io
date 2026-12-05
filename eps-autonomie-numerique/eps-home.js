@@ -1430,7 +1430,12 @@
         var c = last && last.day === today() ? L.filter(function (x) { return String(x.id) === String(last.id); })[0] : null;
         /* 🏠 Accueil de l'élève, le même dans toutes les activités (28/11/2026) : trois tuiles dès que la classe du jour est connue : ma leçon, mon activité, mon bilan.
            Aucun appui de plus : au premier passage l'élève choisit sa classe comme avant ; les tuiles l'attendent quand il revient par « Accueil ». */
-        if (!c) return "";
+        /* 📅 classe déjà sélectionnée d'après l'emploi du temps (05/12/2026, demande de l'enseignant : « en fonction de mon emploi du temps, tu mets
+           déjà la sélection de la classe avec la possibilité de changer ») : cours de cette activité en ce moment (ou dans 15 min) → grande tuile
+           « ▶ C'est ma classe » ; la liste reste dessous pour changer. Les ressources sans classe restent accessibles avant tout choix. */
+        if (!c) { var nowC = null; try { var t0 = Date.now(); L.forEach(function (x) { if (nowC) return; var S0 = edtSlots(x.nom, ACO || null, t0 - 5 * 6e4, 1) || []; if (S0[0] && S0[0].at - 15 * 6e4 <= t0 && t0 <= S0[0].end) nowC = x; }); } catch (e) { nowC = null; }
+          if (!nowC || window.EPS_VUE_ELEVE) return "";
+          return '<div class="epsg-g" data-eps-edtc style="grid-template-columns:1fr;margin:0 0 18px"><button class="epsg-c on" data-c="' + esc(nowC.id) + '" style="border-color:' + col + ';margin:0;display:block;text-align:left"><b>▶ ' + esc(nowC.nom) + '</b><span>📅 Cours en ce moment d\'après l\'emploi du temps · touche pour commencer, ou choisis une autre classe ci-dessous</span></button></div>'; }
         var lvT = ""; try { var LV = window.EPSLC && EPSLC.liveFor ? EPSLC.liveFor(c.nom) : null; lvT = LV ? String(LV.titre || "Leçon du jour") : ""; } catch (e) {}
         var carOn = false; try { var CV = JSON.parse(localStorage.getItem("eps.carnet.v1") || "null"); carOn = !!(CV && CV.items && CV.items.cfg && CV.items.cfg.on); } catch (e) {}
         var T3 = "border-color:" + col + ";margin:0;display:block;text-align:left";
@@ -3760,6 +3765,30 @@
     b.style.display = isTeacher() ? "" : "none";
   }
   barReg(searchBtn); setInterval(function () { try { searchBtn(); } catch (e) {} }, 3000);
+  /* ← Retour dans le bandeau (05/12/2026, demande de l'enseignant : « les élèves n'ont pas forcément le réflexe de cliquer sur Accueil, et pour
+     revenir en arrière on est obligé de passer par l'accueil ») : bouton #eps-backb posé juste avant ⌂ Accueil, dans toutes les applis d'activité,
+     élève comme enseignant ; il n'apparaît que s'il y a vraiment un écran d'avant (pas de doublon avec ⌂) :
+       1. window.epsBack() de l'appli, quand window.epsCanBack() est vrai (Cross-training : écrans de la bibliothèque, minuteurs…) ;
+       2. sinon le bouton « ← Retour » visible de l'écran affiché (règle des mots des boutons : « ← Retour » = écran précédent dans la même appli) ;
+       3. sinon, en mode enseignant, l'onglet de l'espace enseignant ouvert juste avant (pile des onglets). */
+  var BK_TABS = [], BK_LAST = "";
+  function bkTabTrack() { try { var c = window.EPST && EPST.cur && document.documentElement.classList.contains("epst-on") ? EPST.cur.cur : ""; if (!c || c === BK_LAST) return; if (BK_LAST && c !== "vue") { BK_TABS.push(BK_LAST); if (BK_TABS.length > 20) BK_TABS.shift(); } if (c !== "vue") BK_LAST = c; } catch (e) {} }
+  function bkVisible(x) { if (!x || !x.getClientRects().length) return false; var r = x.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; var st = getComputedStyle(x); if (st.visibility === "hidden" || st.display === "none") return false;
+    for (var p = x; p && p !== document.body; p = p.parentElement) { var s2 = getComputedStyle(p); if (s2.display === "none" || s2.visibility === "hidden" || +s2.opacity === 0) return false; } return true; }
+  function bkInPage() { var me = document.getElementById("eps-backb"), L = [].filter.call(document.querySelectorAll("button,a[role=button],a.btn"), function (x) { return x !== me && !x.closest("[data-eps-bar],.epst-nav,#eps-backb") && /^\s*←\s*Retour\b/.test(x.textContent || "") && bkVisible(x); }); return L.length ? L[L.length - 1] : null; }
+  function bkTarget() { var own = typeof window.epsBack === "function"; try { if (own && (typeof window.epsCanBack !== "function" || window.epsCanBack())) return { f: function () { window.epsBack(); } }; } catch (e) {} /* l'appli gère son retour (Cross-training) : pas de pile d'onglets en plus */
+    var x = bkInPage(); if (x) return { f: function () { x.click(); } };
+    try { if (!own && BK_TABS.length && document.documentElement.classList.contains("epst-on") && window.EPST && EPST.cur) return { f: function () { var t = BK_TABS.pop(); BK_LAST = t; EPST.cur.go(t); } }; } catch (e) {}
+    return null; }
+  function backBtn() { if (HUB) return; if (!/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step|co-eval)\//.test(location.pathname)) return; bkTabTrack();
+    var h = document.getElementById("eps-home"), b = document.getElementById("eps-backb");
+    if (!h || !h.parentNode || h.parentNode === document.body) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-backb"; b.setAttribute("aria-label", "Écran d'avant"); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>Retour</span>';
+      b.addEventListener("click", function (e) { e.stopPropagation(); var t = bkTarget(); if (t) try { t.f(); } catch (er) {} setTimeout(backBtn, 120); setTimeout(backBtn, 500); }); }
+    if (b.className !== h.className) b.className = h.className;
+    if (b.parentNode !== h.parentNode || b.nextSibling !== h) h.parentNode.insertBefore(b, h);
+    var on = !!bkTarget(); if (b.style.display !== (on ? "" : "none")) b.style.display = on ? "" : "none"; }
+  barReg(backBtn); setInterval(function () { try { backBtn(); } catch (e) {} }, 900); document.addEventListener("click", function () { setTimeout(function () { try { backBtn(); } catch (e) {} }, 150); }, true);
   /* ================= 📊 Vue d'ensemble (mode enseignant, bouton 📊 de l'en-tête) =================
      Une carte par classe : appel du jour, dispensés, et pour chaque activité de la classe : leçon en cours ou prochaine leçon programmée,
      élèves évalués, auto-positionnements reçus, leçons évaluées, réussite des situations notées par les élèves, observations dictées.

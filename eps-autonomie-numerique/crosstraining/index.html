@@ -2476,7 +2476,9 @@ function navRetour(){
   }catch(e){ console.warn(e); }
   setTimeout(()=>{ navRest=false; const t=NAVH[NAVH.length-1]; if(t) NAVH[NAVH.length-1]=navSnap(); },120);
 }
-function navBouton(){ const n=document.querySelector(".epst-nav"); if(!n||n.querySelector(".ct-ret")) return;
+/* 05/12/2026 : « ← Retour » passe dans le bandeau commun (eps-home.js #eps-backb, toutes les applis) : plus de bouton dans les onglets */
+window.epsBack=()=>navRetour(); window.epsCanBack=()=>estProf()&&NAVH.length>1;
+function navBouton(){ return; const n=document.querySelector(".epst-nav"); if(!n||n.querySelector(".ct-ret")) return;
   const b=document.createElement("button"); b.type="button"; b.className="ct-ret"; b.textContent="← Retour"; b.title="Écran d'avant (appuis répétés : jusqu'à l'accueil, Séquence)";
   b.addEventListener("click",ev=>{ ev.stopPropagation(); navRetour(); }); n.insertBefore(b,n.firstChild); }
 addEventListener("click",()=>setTimeout(()=>{ navBouton(); navTrace(); },80),true);
