@@ -373,7 +373,8 @@
     addEventListener("scroll", function () { if (document.documentElement.classList.contains("epst-vue-on")) vueTop(); }, { passive: true });
     function closeVue() { document.documentElement.classList.remove("epst-vue-on"); }
     vue.querySelector(".h button").onclick = function () { closeVue(); go(M.prev || C.home || "seq"); };
-    function suiviOn() { var o = window.epsCtlOwn; try { if (o && typeof o.on === "function") return !!o.on(); } catch (e) {} var cx = document.getElementById("lc-ctl"); return !!(cx && cx.style.display !== "none"); }
+    function suiviOn() { try { if (window.EPSLC && EPSLC.suivPanel && EPSLC.suivPanel()) return true; } catch (e) {} /* 05/12/2026 : un onglet du Suivi (Appel, Situations…) ouvert = toujours 📡 Suivi */
+      var o = window.epsCtlOwn; try { if (o && typeof o.on === "function") return !!o.on(); } catch (e) {} var cx = document.getElementById("lc-ctl"); return !!(cx && cx.style.display !== "none"); }
     /* ↩ reprise (29/11/2026, demande de l'enseignant) : après une mise en veille ou une fermeture, l'espace enseignant
        rouvre sur le dernier onglet s'il a servi il y a moins de « reprise_min » minutes (45), sinon sur Séquence */
     var RK = "eps.lasttab." + (C.app || location.pathname);

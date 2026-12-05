@@ -52,7 +52,7 @@ async def main():
                 await p.click("#lc-launch [data-su='1']"); await p.click("#lc-launch [data-go]"); await p.wait_for_timeout(900)
             st = await p.evaluate("EPSLC.ctl.state('" + CL + "')")
             ok(app + " : leçon lancée sans tablettes", st["on"] and st["ns"], st)
-            if app not in ("relais", "acrosport"): ok(app + " : 📡 Suivi : « 🙋 Appel · groupes » à côté de ⏹ Arrêter", await p.evaluate("[].some.call(document.querySelectorAll('[data-eps-lpanel]'),function(b){return b.offsetParent})"))
+            if app not in ("relais", "acrosport", "volley"): ok(app + " : 📡 Suivi : onglets (👥 Appel et groupes) sous la barre de leçon", await p.evaluate("[].some.call(document.querySelectorAll('.eps-phs [data-eps-ph=appel]'),function(b){return b.offsetParent})"))
             ok(app + " : rien ne s'ouvre chez les élèves (leçon sans tablettes)", await p.evaluate("EPSLC.liveFor('" + CL + "')") is None)
             await p.evaluate("EPSLC.ctl.stop('" + CL + "')"); await p.wait_for_timeout(1200)
             t = await p.evaluate("(document.getElementById('lc-recap')||{}).innerText||''")

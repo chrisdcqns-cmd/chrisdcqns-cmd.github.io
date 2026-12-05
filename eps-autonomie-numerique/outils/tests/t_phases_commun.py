@@ -17,7 +17,7 @@ async def app(b,name,kind):
     await p.evaluate("""(function(K){var V=JSON.parse(localStorage.getItem(K)),v=Object.values(V.items).filter(function(x){return x.cls==='2GT6'})[0];v.grp={g:[['Lina MARTIN','Noah PETIT','Emma DURAND'],['Hugo LEROY','Jade MOREAU','Louis SIMON']],co:{}};v.gtab={tabA:0};v.u=Date.now()+5;localStorage.setItem(K,JSON.stringify(V))})('%s')"""%K)
     await p.evaluate("EPSLC.phases.open('2GT6','appel')"); await p.wait_for_timeout(500)
     st=await p.evaluate("[].map.call(document.querySelectorAll('.eps-phs [data-eps-ph]'),function(b){return b.innerText.replace(/\\s+/g,' ')}).join(' | ')")
-    ok(name+" : 5 phases dans le panneau de leçon", st.count('|')==4, st)
+    ok(name+" : onglets du Suivi (En direct, phases, Messages, Fin de leçon)", st.count('|')>=5 and "En direct" in st and "Messages" in st, st)
     ok(name+" : phase 1, coachs des groupes", await p.evaluate("!!document.querySelector('[data-gco]')"))
     await p.locator("[data-gco='0|Noah PETIT']").first.dispatch_event("click"); await p.wait_for_timeout(200)
     # situation en direct
@@ -36,10 +36,10 @@ async def app(b,name,kind):
     else:
         await p.fill("[data-wn]","Mobile volley"); await p.fill("[data-wt]","10 squats\n10 pompes"); await p.locator("[data-wsend]").dispatch_event("click"); await p.wait_for_timeout(200); await p.locator("[data-wgo]").dispatch_event("click"); await p.wait_for_timeout(200)
         ok(name+" : séance envoyée", await p.evaluate("(function(K){var V=JSON.parse(localStorage.getItem(K));var w=Object.values(V.items)[0].wod;return !!(w&&w.at&&w.go)})('%s')"%K))
-    await p.evaluate("EPSLC.phases.open('2GT6','fin')"); await p.wait_for_timeout(400)
+    await p.evaluate("EPSLC.phases.open('2GT6','ech')"); await p.wait_for_timeout(400) # 05/12/2026 : le rangement est dans 🧰 Installation
     import os
     if os.environ.get("SHOT"): await p.screenshot(path="/tmp/ph_%s_fin.png"%name)
-    ok(name+" : phase 5, rangement proposé", await p.evaluate("document.querySelectorAll('[data-rgt].on').length>=1"))
+    ok(name+" : 🧰 Installation, rangement proposé", await p.evaluate("document.querySelectorAll('[data-rgt].on').length>=1"))
     await p.locator("[data-rgsend]").dispatch_event("click"); await p.wait_for_timeout(300)
     live=await p.evaluate("localStorage.getItem('%s')"%K)
     # tablette du groupe 1
