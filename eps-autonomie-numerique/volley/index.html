@@ -3304,5 +3304,11 @@ function rotTer(mode){const c=C(),p=planOf(c)||{},K=terList(p).filter(k=>((p.ter
 function rotIns(){const c=C(),p=planOf(c)||{},I=p.ins||{},K=terList(p).filter(k=>!terOffV().includes(k));if(K.length<2)return;const E=K.map(k=>((I[k]||{}).eq||[]).slice());
   vSnap('Rotation des ateliers');setTimeout(vUndoBar,0);planEditD(c,today(),q=>{q.ins=q.ins||{};K.forEach((k,i)=>{const x=q.ins[k]=q.ins[k]||{};x.eq=E[(i-1+K.length)%K.length]})});renderEquipes();syncSoon(300);toast('🔁 Chaque équipe passe au terrain suivant')}
 </script>
+<script>
+/* 🚦⏱📍🏁 (05/12/2026) : équipe de cette tablette de coach, équipes de la classe, terrain de chacune (eps-home) */
+function vTerOf(c,tid){const p=planOf(c)||{};for(const k of Object.keys(p.ter||{}))if((p.ter[k]||[]).some(x=>x&&String(x).split(':')[0]===tid))return +k;for(const k of Object.keys(p.ins||{}))if(((p.ins[k]||{}).eq||[]).includes(tid))return +k;return null}
+window.epsGrpMeApp=function(){try{if(!CO.cid||!CO.tid||(window.EPSD&&EPSD.isTeacher&&EPSD.isTeacher()))return null;const c=coC(),t=coT();return c&&t?{cls:c.nom,g:t.id,nom:t.nom,ter:vTerOf(c,t.id),app:'volley'}:null}catch(e){return null}};
+window.epsGrpAllApp=function(cls){try{const c=S.classes.find(x=>x.nom===cls);return c?(c.equipes||[]).map(t=>({g:t.id,nom:t.nom,ter:vTerOf(c,t.id)})):[]}catch(e){return []}};
+</script>
 </body>
 </html>

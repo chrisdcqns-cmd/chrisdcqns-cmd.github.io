@@ -84,12 +84,16 @@
   function frequent(cls, min) { var X = pairs(cls), L = []; Object.keys(X.P).forEach(function (p) { var o = X.P[p]; if (o.t >= (min || 3) && o.t / o.n >= 0.6) L.push(o); }); return L.sort(function (a, b) { return b.t / b.n - a.t / a.n || b.t - a.t; }); }
 
   /* ---------- formation des groupes ---------- */
-  function make(o) {
+  function mixOn() { try { return localStorage.getItem("eps.grmix") === "1"; } catch (e) { return false; } }
+  function gCount(g) { var f = 0, m = 0; g.forEach(function (x) { var v = ""; try { v = EPSD.genre.get(x); if (v && typeof v === "object") v = v.g; } catch (e) {} if (v === "f") f++; else if (v === "g") m++; }); return "♀ " + f + " · ♂ " + m; }
+  function make(o) { if (o.mix == null) o.mix = mixOn();
     var names = (o.names || pratiquants(o.cls)).slice(), n = Math.max(1, Math.min(o.n || 4, names.length || 1)), mode = o.mode || "melange";
     var LV = levels(o.dir, o.cls, names), A = o.contraintes === false ? { ens: [], sep: [] } : affItem(o.cls), X = pairs(o.cls).P;
     var val = function (nm) { var x = LV[ek(nm)]; return x && x.v ? x.v : 2.5; }, known = names.some(function (nm) { var x = LV[ek(nm)]; return x && x.v; });
     var ENS = {}, SEP = {}; (A.ens || []).forEach(function (p) { ENS[p[0] < p[1] ? p[0] + "|" + p[1] : p[1] + "|" + p[0]] = 1; }); (A.sep || []).forEach(function (p) { SEP[p[0] < p[1] ? p[0] + "|" + p[1] : p[1] + "|" + p[0]] = 1; });
     var FR = {}; Object.keys(X).forEach(function (p) { if (X[p].n >= 2) FR[p] = X[p].t / X[p].n; });
+    /* ⚥ option « mélanger filles et garçons » (05/12/2026) : genre noté dans les listes (EPSD.genre) ; chaque groupe vise la même part de filles */
+    var GN = {}, fT = 0, gK = 0; if (o.mix) names.forEach(function (nm) { var g = ""; try { g = window.EPSD && EPSD.genre ? EPSD.genre.get(nm) : ""; if (g && typeof g === "object") g = g.g; } catch (e) {} if (g === "f" || g === "g") { GN[nm] = g; gK++; if (g === "f") fT++; } }); var fR = gK ? fT / gK : 0;
     /* placement de départ */
     var G = [], i; for (i = 0; i < n; i++) G.push([]);
     var P = shuffle(names.slice());
@@ -104,6 +108,7 @@
         if (mode === "niveau" && known) g.forEach(function (x) { c += Math.pow(val(x) - M[gi], 2); }); });
       Object.keys(ENS).forEach(function (p) { var k = p.split("|"), ga = -1, gb = -1; G.forEach(function (g, gi) { g.forEach(function (x) { var e = ek(x); if (e === k[0]) ga = gi; if (e === k[1]) gb = gi; }); }); if (ga >= 0 && gb >= 0 && ga !== gb) c += 100; });
       if (mode !== "niveau" && mode !== "hasard" && known) M.forEach(function (m) { c += 6 * Math.pow(m - gm, 2); });
+      if (gK) G.forEach(function (g) { var k = 0, f = 0; g.forEach(function (x) { if (GN[x]) { k++; if (GN[x] === "f") f++; } }); if (k) c += 12 * Math.pow(f - fR * k, 2); });
       return c; }
     var best = cost(G), it = Math.min(6000, 200 * names.length);
     for (i = 0; i < it && n > 1; i++) { var a = Math.floor(Math.random() * n), b = Math.floor(Math.random() * n); if (a === b || !G[a].length || !G[b].length) continue;
@@ -171,10 +176,11 @@
       var h = '<p class="gr-mut">' + P.length + " élèves qui pratiquent aujourd'hui (absents et dispensés exclus : fais l'appel dans 📡 Leçon en cours). Tes contraintes « ensemble » / « à séparer » sont respectées.</p>" +
         '<div class="gr-row"><select class="gr-sel" data-gn aria-label="Nombre de groupes">' + [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16].map(function (n) { return "<option" + (n === (o.n || 4) ? " selected" : "") + ' value="' + n + '">' + n + " groupes" + (P.length ? " (≈ " + Math.round(P.length / n * 10) / 10 + ")" : "") + "</option>"; }).join("") + "</select>" +
         '<select class="gr-sel" data-gm aria-label="Façon de former les groupes">' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === mode ? " selected" : "") + ">" + m[1] + "</option>"; }).join("") + '</select><button type="button" class="gr-b p" data-mk>' + (RES ? "↻ Refaire" : "Former les groupes") + "</button></div>" +
+        '<div class="gr-row" style="margin:4px 0"><button type="button" class="gr-b' + (mixOn() ? " p" : "") + '" data-mix title="Option : chaque groupe a la même part de filles et de garçons (genre noté dans les listes)">⚥ ' + (mixOn() ? "✓ Filles et garçons mélangés" : "Mélanger filles et garçons (option)") + "</button></div>" +
         '<p class="gr-mut" data-gmd>' + (MODES.filter(function (m) { return m[0] === mode; })[0] || [])[2] + "</p>";
       if (RES) { var mean = function (g) { var V = g.map(function (x) { return (L[ek(x)] || {}).v || 0; }).filter(Boolean); return V.length ? (V.reduce(function (a, b) { return a + b; }, 0) / V.length).toFixed(1) : "–"; };
         h += (RES.sans ? '<div class="gr-al">Aucun niveau connu pour cette classe : classe tes élèves dans 📶 Classement (ou évalue des leçons) pour des groupes de niveau ou équilibrés.</div>' : "") + check(cls, RES.g).map(function (t) { return '<div class="gr-al">' + esc(t) + "</div>"; }).join("") +
-          '<p class="gr-mut">Pour changer : glisse un élève sur un autre groupe, ou touche deux élèves pour les échanger.</p><div class="gr-grp">' + RES.g.map(function (g, gi) { return '<div class="gr-col" data-g="' + gi + '"><h4><span style="white-space:nowrap">Groupe ' + (gi + 1) + '</span> <small class="gr-mut" style="white-space:nowrap">' + g.length + " élèves · niveau " + mean(g) + "</small></h4>" + g.map(function (n) { return chip(n, L); }).join("") + "</div>"; }).join("") + "</div>" +
+          '<p class="gr-mut">Pour changer : glisse un élève sur un autre groupe, ou touche deux élèves pour les échanger.</p><div class="gr-grp">' + RES.g.map(function (g, gi) { return '<div class="gr-col" data-g="' + gi + '"><h4><span style="white-space:nowrap">Groupe ' + (gi + 1) + '</span> <small class="gr-mut" style="white-space:nowrap">' + g.length + " élèves · niveau " + mean(g) + (mixOn() ? " · " + gCount(g) : "") + "</small></h4>" + g.map(function (n) { return chip(n, L); }).join("") + "</div>"; }).join("") + "</div>" +
           '<div class="gr-row">' + (o.noDay ? "" : '<button type="button" class="gr-b p" data-day>📡 En faire les groupes du jour</button>') + '<button type="button" class="gr-b" data-copy>📋 Copier</button>' + (o.onUse ? '<button type="button" class="gr-b" data-use>' + esc(o.useLabel || "Utiliser ces groupes") + "</button>" : "") + '<span class="gr-mut" data-msg></span></div>'; }
       return h; }
     function draw() { root.innerHTML = head() + '<div data-body>' + (!cls ? '<p class="gr-mut">Aucune classe attribuée à cette activité.</p>' : tab === "rang" ? drawRang() : tab === "aff" ? drawAff() : drawGrp()) + "</div>"; bind(); }
@@ -203,7 +209,8 @@
       if (tab === "grp") {
         q("[data-gm]").onchange = function () { o.mode = this.value; q("[data-gmd]").textContent = (MODES.filter(function (m) { return m[0] === o.mode; })[0] || [])[2]; };
         q("[data-gn]").onchange = function () { o.n = +this.value; };
-        q("[data-mk]").onclick = function () { o.n = +q("[data-gn]").value; o.mode = q("[data-gm]").value; if (!pratiquants(cls).length) { alert("Aucun élève qui pratique dans cette classe aujourd'hui."); return; } RES = make({ dir: dir, cls: cls, n: o.n, mode: o.mode }); draw(); };
+        q("[data-mk]").onclick = function () { o.n = +q("[data-gn]").value; o.mode = q("[data-gm]").value; if (!pratiquants(cls).length) { alert("Aucun élève qui pratique dans cette classe aujourd'hui."); return; } RES = make({ dir: dir, cls: cls, n: o.n, mode: o.mode, mix: mixOn() }); draw(); };
+        var mx = q("[data-mix]"); if (mx) mx.onclick = function () { try { localStorage.setItem("eps.grmix", mixOn() ? "0" : "1"); } catch (e) {} if (RES) RES = make({ dir: dir, cls: cls, n: o.n, mode: o.mode || "melange", mix: mixOn() }); draw(); };
         if (RES) {
           var where = function (n) { for (var i = 0; i < RES.g.length; i++) if (RES.g[i].indexOf(n) >= 0) return i; return -1; };
           dnd(".gr-col[data-g]", function (col, n) { var a = where(n), b = +col.dataset.g; if (a < 0 || a === b) return; RES.g[a].splice(RES.g[a].indexOf(n), 1); RES.g[b].push(n); draw(); }, function (n1, n2) { var a = where(n1), b = where(n2); if (a < 0 || b < 0) return; RES.g[a][RES.g[a].indexOf(n1)] = n2; RES.g[b][RES.g[b].indexOf(n2)] = n1; draw(); });
