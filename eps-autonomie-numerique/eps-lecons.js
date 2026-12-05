@@ -1944,14 +1944,16 @@
     function dw() { md.innerHTML = '<div style="max-width:720px;width:96vw;background:#fff;padding:14px 16px;border-radius:4px"><h3 style="margin:0 0 6px">⧉ « ' + esc(seq) + " » pour une autre classe</h3><p class=\"lc-mut\">" + L.length + " leçon(s).</p>" +
         '<div style="font:700 14px system-ui;margin:6px 0 4px">Pour quelle classe ?</div><div style="display:flex;flex-wrap:wrap">' + C.map(function (c) { return seg(same(c, cl), "data-sdc", c, esc(c)); }).join("") + "</div>" +
         '<div style="font:700 14px system-ui;margin:10px 0 4px">Comment ?</div><div style="display:flex;flex-wrap:wrap">' + seg(mode === "copie", "data-sdm", "copie", "📄 Copie à part (modifiable seule)") + seg(mode === "meme", "data-sdm", "meme", "🔗 Mêmes fiches (une modification vaut pour les deux)") + "</div>" +
-        '<div class="lc-row" style="margin-top:12px">' + (cl ? '<button type="button" class="lc-b p" data-sdok>✓ Dupliquer pour ' + esc(cl) + "</button>" : "") + '<button type="button" class="lc-b" data-sdx>Annuler</button></div></div>';
+        '<div class="lc-row" style="margin-top:12px">' + (cl ? '<button type="button" class="lc-b p" data-sdok>✓ Dupliquer pour ' + esc(cl) + " et placer sur ses cours…</button>" : "") + '<button type="button" class="lc-b" data-sdx>Annuler</button></div></div>';
       md.querySelectorAll("[data-sdc]").forEach(function (b) { b.onclick = function () { cl = b.dataset.sdc; dw(); }; });
       md.querySelectorAll("[data-sdm]").forEach(function (b) { b.onclick = function () { mode = b.dataset.sdm; dw(); }; });
       md.querySelector("[data-sdx]").onclick = function () { md.remove(); };
       var ok = md.querySelector("[data-sdok]"); if (ok) ok.onclick = function () { var n = 0;
         L.forEach(function (l) { if (mode === "meme") { if (!expl(l, cl)) { var base = (l.cls || []).length ? l.cls : C.filter(function (c) { return !same(c, cl) && !hasSeq(c); }); /* fiche sans classe : elle gardait les classes sans séquence */ l.cls = base.concat([cl]); put(KL, l); n++; } return; }
           var c2 = JSON.parse(JSON.stringify(l)); c2.id = uid(); c2.seq = seq + " · " + cl; c2.cls = [cl]; c2.prog = []; c2.cr = Date.now(); delete c2.demo; put(KL, c2); n++; });
-        md.remove(); toast("✓ " + n + " leçon(s) pour " + cl); draw(); }; }
+        md.remove(); toast("✓ " + n + " leçon(s) pour " + cl); draw();
+        /* 05/12/2026 : enchaîne sur 📚 Préparer toute la séquence pour la nouvelle classe (dates prises sur SON emploi du temps), à valider */
+        setTimeout(function () { try { jSeq(cl); } catch (e) {} }, 250); }; }
     dw(); }
   function jSeqPlan(cls, n) { var T0 = today(), have = {}; all(KJ).forEach(function (j) { if (same(j.cls, cls) && !j.lu && j.d >= T0) have[j.d] = 1; });
     var S = edtSlots(cls, 60), edt = S !== null, D = [];
