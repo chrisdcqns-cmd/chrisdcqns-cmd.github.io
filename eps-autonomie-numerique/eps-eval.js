@@ -1497,5 +1497,5 @@
     L.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.textContent = String(x).trim() + "…"; b.style.cssText = "min-height:44px;padding:0 12px;border-radius:999px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;color:#14171C;width:auto";
       b.onclick = function (ev) { ev.preventDefault(); var s = String(x).replace(/\s*$/, " "); t.value = (t.value && !/\s$/.test(t.value) ? t.value + " " : t.value) + s; if (apres) apres(t.value); t.focus(); }; d.appendChild(b); });
     t.parentNode.insertBefore(d, t); } catch (e) { console.warn(e); } }
-  window.EPSE = { apAide: apAide, create: create, store: store, libs: libs, DCOL: DCOL, DTINT: DTINT, pronote: pnOpen, autopos: apOpen, apAdapt: apAdapt, coeval: { edit: coEdit, eleve: coEleve, grid: coGrid, crits: coCrits, moy: coMoy, DIR: CODIR } };
+  window.EPSE = { apAide: apAide, create: create, store: store, libs: libs, DCOL: DCOL, DTINT: DTINT, pronote: pnOpen, autopos: apOpen, apAdapt: apAdapt, coeval: { edit: coEdit, eleve: coEleve, grid: coGrid, crits: coCrits, moy: coMoy, add: coAdd, DIR: CODIR } };
 })();
