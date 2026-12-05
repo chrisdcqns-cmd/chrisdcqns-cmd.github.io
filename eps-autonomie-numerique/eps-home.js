@@ -1988,6 +1988,8 @@
       d.querySelector("button").onclick = function () { d.remove(); Promise.resolve().then(fn).then(function (ok) { if (ok === false) alert("Impossible d'annuler : voir 🗑 Corbeille."); }); };
       document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 8000); } catch (e) {} }
   EPSD.undo = undoBar;
+  /* question au script commun (JSONP, clé du partage) : null si le partage n'est pas réglé ou sans réponse (05/12/2026, 📅 agenda Pronote) */
+  EPSD.ask = function (params, ms) { var c = shCfg(); return c ? jsonp(c, params || {}, ms) : Promise.resolve(null); };
   EPSD.trash = { keep: trKeep, list: trList, restore: trRestore, open: trOpen };
 
   /* ================= Bouton « Accueil » (sauf sur la page d'accueil) =================

@@ -48,6 +48,8 @@ function doGet(e) {
   if (res.keyOk && p.pull !== undefined) Object.assign(res, syncPull_(p));
   if (res.keyOk && p.as) { try { Object.assign(res, appelAS_(p)); } catch (err) { res.asErr = String(err && err.message || err); } }
   if (p.bil) { try { res.bil = bilansGet_(String(p.bil)); res.bilv = 1; } catch (err) { res.bilErr = String(err && err.message || err); } }
+  res.icalv = 1; /* 📅 sait lire l'agenda Pronote (.ics) pour l'Emploi du temps (05/12/2026) */
+  if (res.keyOk && p.ical) { try { res.ical = ical_(String(p.ical)); } catch (err) { res.icalErr = String(err && err.message || err); } }
   if (res.keyOk) { const lb = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP'); res.sauv = lb ? Number(lb) : 0; }
   res.aiv = 12; /* 12 : appréciation de bulletin en registre scolaire (conseil de classe) : compétences méthodologiques, sociales et personnelles, aucun vocabulaire sportif ; 11 : appréciation de bulletin : 160 caractères en général (255 au plus), lexique EPS du lycée, ton responsabilisant, mots du professeur prioritaires, 3 styles (✨ 3 propositions), profil de l'élève, structure bilan + constat + levier, filtre Parcoursup (méthode reprise de Gemini) ; 10 : règles de calcul de CO Course d'après la grille rédigée (lc.op = coregles) ; 2 : bilan de leçon (ai=lecon) ; 3 : indicateur de performance pour une leçon (ai=indic) ; 4 : appréciation de bulletin générale, sans l'activité ; 5 : bulletin avec [Prénom], accords fille / garçon, aucun chiffre ni critère ; 6 : thèmes variés, moyenne de la classe ; 7 : conseil final, thèmes du champ d'apprentissage ; 8 : la consigne de la tablette fixe longueur, thèmes et formules à éviter ; 9 : appréciation de la classe (ai=classe), nuance permise, modèles de l'enseignant */
   if (res.keyOk && p.aiget) { const c = CacheService.getScriptCache().get('ai_' + String(p.aiget).slice(0, 40)); res.aiRes = c ? JSON.parse(c) : null; }
@@ -136,6 +138,16 @@ function syncPull_(p) {
 }
 
 /* accents envoyés en \uXXXX : lisibles sur toutes les tablettes, quel que soit le jeu de caractères du navigateur (sinon « Ã© » au lieu de « é ») */
+/** 📅 Agenda Pronote (lien d'abonnement .ics de l'enseignant) relu pour l'Emploi du temps : Pronote ne laisse pas une page web le lire
+ *  directement, le script le lit à sa place. Seuls les liens Pronote (*.index-education.net/…/ical/…) sont acceptés. Renvoie le texte brut. */
+function ical_(u) {
+  if (!/^https:\/\/[a-z0-9.-]+\.index-education\.net\/[^\s]*\/ical\/[^\s]+$/i.test(u)) throw new Error('lien Pronote attendu (…index-education.net/…/ical/…)');
+  const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true });
+  if (r.getResponseCode() !== 200) throw new Error('Pronote a répondu ' + r.getResponseCode());
+  const t = r.getContentText('UTF-8');
+  if (t.indexOf('BEGIN:VCALENDAR') < 0) throw new Error('ce lien ne renvoie pas un agenda');
+  return t;
+}
 function asc_(s) { return String(s).replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); }
 /* texte de Claude débarrassé de la mise en forme Markdown et des phrases d'introduction */
 function propre_(t) {

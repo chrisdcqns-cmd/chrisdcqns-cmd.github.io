@@ -23,6 +23,7 @@ h1 span{color:#1F5F8B}
 button{font:inherit;color:inherit}
 .btn{height:46px;padding:0 16px;border-radius:14px;border:2px solid var(--ink);background:#fff;font-weight:800;font-size:16px;cursor:pointer}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.icbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 14px system-ui;margin:0 0 8px}.icb{margin-top:6px;border-left:4px solid #1F5F8B;background:#EEF4F9;padding:4px 8px;border-radius:0 4px 4px 0}.ich{font:800 12px system-ui;color:#1F5F8B;text-transform:uppercase;letter-spacing:.04em}.icl{font-size:13.5px;padding:2px 0}
 .cmp{border-collapse:collapse;width:100%;font-size:14px}.cmp th,.cmp td{border-bottom:1px solid #E6E1D6;padding:6px 8px;text-align:left}.cmp td.c,.cmp th+th{text-align:center}
 .btn.sm{height:38px;padding:0 12px;font-size:14px;border-radius:12px}
 /* 04/12/2026 : boutons du bandeau de même forme que ⌂ et 🔄 (40 px, angles de 4 px, contour fin) */
@@ -227,13 +228,13 @@ function todayIdx(){var n=new Date();return U.w===curW()?(n.getDay()+6)%7:-1;}
 function asOf(d){return((D.AS||{})[U.moi]||[]).filter(function(x){return x[0]===d;});}
 function vSem(){
   var w=U.w;if(vac(w))return'<div class="banner">🌴 Vacances scolaires</div>';
-  var h='<div class="days">',td=todayIdx(),R=mine(),tot=0;
+  var h=icBar()+'<div class="days">',td=todayIdx(),R=mine(),tot=0;
   for(var d=0;d<5;d++){
     var rs=R.filter(function(r){return r.d===d;}),items=[];
     rs.forEach(function(r){var s=st(r,w);if(s.k==="none"&&r.f==="H")return;if(s.k==="none"||s.k==="off"){if(r.f!=="H")items.push({s:r.s,html:lsHTML(r,s,w)});return;}items.push({s:r.s,html:lsHTML(r,s,w)});if(s.k==="cours"||s.k==="ccf")tot+=r.e-r.s;});
     asOf(d).forEach(function(x){items.push({s:x[1],html:'<div class="ls as"><span class="bar" style="background:#B48CE0"></span><div class="tm">'+fh(x[1])+"<small>"+fh(x[2])+'</small></div><div><div class="cl">AS</div><div class="mt">Association sportive</div></div></div>'});});
     items.sort(function(a,b){return a.s-b.s;});
-    h+='<div class="day'+(d===td?" today":"")+'"><h3>'+DAYS[d]+" <small>"+fdate(wd(w,d))+(fer(d,w)?" · férié":"")+(d===td?" · aujourd'hui":"")+"</small></h3>"+(items.length?items.map(function(x){return x.html;}).join(""):'<p style="color:var(--muted);margin:6px 0 0">Pas de cours</p>')+"</div>";
+    h+='<div class="day'+(d===td?" today":"")+'"><h3>'+DAYS[d]+" <small>"+fdate(wd(w,d))+(fer(d,w)?" · férié":"")+(d===td?" · aujourd'hui":"")+"</small></h3>"+(items.length?items.map(function(x){return x.html;}).join(""):'<p style="color:var(--muted);margin:6px 0 0">Pas de cours</p>')+icDay(w,d)+"</div>";
   }
   return h+'</div><p style="color:var(--muted);text-align:center;margin-top:14px">≈ '+tot+' h de cours cette semaine</p><button class="btn addb noprint" data-add>➕ Ajouter un cours</button>';
 }
@@ -436,7 +437,7 @@ function editCourse(id){
 function vCfg(){
   if(U.cft==null)U.cft=U.moi||"*";
   var R=ROWS.filter(function(r){return U.cft==="*"||r.t===U.cft;}).sort(function(a,b){return a.d-b.d||a.s-b.s||String(a.c).localeCompare(b.c);}),cw=curW();
-  var h='<div class="ibar noprint"><button class="btn p sm" data-add>➕ Nouveau cours</button><button class="btn sm" data-cfg="inf">🏟 Installations</button><button class="btn sm" data-cfg="ens">👤 Enseignants</button><button class="btn sm" data-cfg="undo">↩ Annuler la dernière modification</button><button class="btn sm" data-cfg="exp">📤 Exporter</button></div>';
+  var h='<div class="ibar noprint"><button class="btn p sm" data-add>➕ Nouveau cours</button><button class="btn sm" data-cfg="inf">🏟 Installations</button><button class="btn sm" data-cfg="ens">👤 Enseignants</button><button class="btn sm" data-cfg="undo">↩ Annuler la dernière modification</button><button class="btn sm" data-cfg="exp">📤 Exporter</button><button class="btn sm" data-cfg="ical">📅 Pronote en direct</button></div>';
   h+='<div class="chips noprint"><button class="chip sm'+(U.cft==="*"?" on":"")+'" data-cft="*">Toute l\'équipe</button>'+D.T.map(function(t){return'<button class="chip sm'+(U.cft===t[0]?" on":"")+'" data-cft="'+esc(t[0])+'"><i class="dot" style="background:'+t[1]+'"></i>'+esc(t[0])+"</button>";}).join("")+"</div>";
   h+='<div class="cards">';
   for(var d=0;d<5;d++){var rs=R.filter(function(r){return r.d===d;});if(!rs.length)continue;
@@ -778,6 +779,46 @@ function importer(){
   o.querySelector("#f").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){if(accept(r.result))o.remove();};r.readAsText(f);};
   o.querySelector("#ok").onclick=function(){if(accept(o.querySelector("#t").value.trim()))o.remove();};
 }
+/* ======== 📅 Agenda Pronote en direct (05/12/2026, demande de l'enseignant) ========
+   Le lien d'abonnement .ics de Pronote (celui qu'on ajoute au calendrier de l'iPhone) est gardé SUR CET APPAREIL seulement (eps.edt.ical.url :
+   il donne accès à l'agenda, jamais dans le dépôt ni dans le partage). Pronote ne laisse pas une page web le lire : on essaie quand même en
+   direct, puis on passe par le script commun (ical_ de apps-script/Code.gs, icalv). Relu à l'ouverture si la copie a plus de 30 min, et par ↻.
+   Ma semaine : sous chaque jour, ce qui diffère dans Pronote (cours annulé, classe absente, exceptionnel, remplacement, changement de salle,
+   cours absent de l'emploi du temps). Copie : eps.edt.ical.v1 = {at, ev:[[début ms, fin ms, intitulé, catégories]]}. */
+var KIU="eps.edt.ical.url",KIC="eps.edt.ical.v1";
+function icU(){try{return localStorage.getItem(KIU)||"";}catch(e){return"";}}
+function icC(){try{return JSON.parse(localStorage.getItem(KIC)||"null")||{at:0,ev:[]};}catch(e){return{at:0,ev:[]};}}
+function icDate(v){var m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v||"");if(!m)return NaN;if(m[7])return Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)).getTime();}
+function icParse(t){var L=String(t).replace(/\r?\n[ \t]/g,"").split(/\r?\n/),E=[],c=null;
+  L.forEach(function(l){if(l==="BEGIN:VEVENT")c={};else if(l==="END:VEVENT"){if(c&&c.s)E.push([c.s,c.e||c.s,c.t||"",c.c||""]);c=null;}else if(c){var i=l.indexOf(":");if(i<0)return;var k=l.slice(0,i).split(";")[0],v=l.slice(i+1).replace(/\\n/gi," ").replace(/\\([,;\\])/g,"$1");
+    if(k==="DTSTART")c.s=icDate(v);else if(k==="DTEND")c.e=icDate(v);else if(k==="SUMMARY")c.t=v;else if(k==="CATEGORIES")c.c=v;}});
+  return E.filter(function(e){return !isNaN(e[0]);});}
+function icRefresh(force){var u=icU();if(!u)return Promise.resolve(false);var C=icC();if(!force&&Date.now()-C.at<30*60000)return Promise.resolve(false);if(icRefresh.busy)return icRefresh.busy;
+  var save=function(t){var E=icParse(t);if(!E.length)throw new Error("agenda vide ou illisible");try{localStorage.setItem(KIC,JSON.stringify({at:Date.now(),ev:E}));}catch(e){}U.icErr="";return true;};
+  icRefresh.busy=fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(save).catch(function(){
+    if(!window.EPSD||!EPSD.ask)throw new Error("partage entre tablettes non chargé");
+    return EPSD.ask({ical:u},45000).then(function(r){if(!r)throw new Error("le script commun ne répond pas (partage réglé ?)");if(!r.icalv)throw new Error("le script commun doit être mis à jour (voir 📅 Pronote)");if(r.icalErr)throw new Error(r.icalErr);return save(r.ical||"");});})
+    .catch(function(e){U.icErr=String(e&&e.message||e);return false;}).then(function(ok){icRefresh.busy=null;render();return ok;});
+  return icRefresh.busy;}
+function icClean(t){return String(t).replace(/^ED\.?\s*PHYSIQUE\s*&\s*SPORT\.?\s*(-\s*)?/i,"").replace(/\s+/g," ").trim();}
+function icKind(e){var t=e[2]+" "+e[3];return/Cours annul/i.test(t)?(/Cours maintenu/i.test(t)?"":"❌ Cours annulé"):/Classe absente/i.test(t)?"🚫 Classe absente":/Abs (administrative|personnelle)/i.test(t)?"🙋 Absence":/Remplacement/i.test(t)?"🔁 Remplacement":/Exceptionnel/i.test(t)?"⭐ Cours exceptionnel":/Changement de salle/i.test(t)?"🚪 Changement de salle":"";}
+function icDay(w,d){if(!icU())return"";var a=wd(w,d);a.setHours(0,0,0,0);var b=a.getTime()+864e5,E=icC().ev.filter(function(e){return e[0]>=a.getTime()&&e[0]<b;});if(!E.length)return"";
+  var R=mine().filter(function(r){return r.d===d&&st(r,w).k==="cours";}),out=[];
+  E.forEach(function(e){var s=new Date(e[0]),hs=s.getHours()+s.getMinutes()/60,he=new Date(e[1]).getHours()+new Date(e[1]).getMinutes()/60,k=icKind(e),hit=R.some(function(r){return r.s<he&&r.e>hs;});
+    var lab=k||(hit?"":"➕ Dans Pronote, pas ici");if(!lab)return;out.push('<div class="icl"><b>'+lab+"</b> · "+fh(hs)+"–"+fh(he)+" · "+esc(icClean(e[2].replace(/^(Cours annulé|Classe absente|Abs \w+)\s*:\s*/i,"")))+"</div>");});
+  return out.length?'<div class="icb"><div class="ich">📅 Pronote</div>'+out.join("")+"</div>":"";}
+function icBar(){var u=icU();if(!u)return"";var C=icC(),m=C.at?Math.round((Date.now()-C.at)/60000):-1;
+  return'<div class="icbar noprint">📅 Pronote '+(U.icErr?'<span style="color:#C0392B">· '+esc(U.icErr)+"</span>":m<0?"· pas encore lu":"· lu "+(m<1?"à l'instant":m<60?"il y a "+m+" min":"il y a "+Math.round(m/60)+" h"))+' <button class="btn sm" data-icr>'+(icRefresh.busy?"…":"↻ Actualiser")+"</button></div>";}
+function icSetup(){var o=document.createElement("div");o.className="ov";var u=icU();
+  o.innerHTML='<div class="box"><h3>📅 Agenda Pronote en direct</h3><p>Colle le lien d\'abonnement de ton agenda Pronote (Pronote › Mes données › Agenda : « Exporter / s\'abonner », le même que pour le calendrier de l\'iPhone). Il reste sur cet appareil.</p>'+
+    '<div class="fm"><label class="full">Lien .ics<input id="ic-u" value="'+esc(u)+'" placeholder="https://….index-education.net/pronote/ical/…"></label></div>'+
+    '<p style="font-size:14px;color:var(--muted)">Pronote empêche souvent une page de lire ce lien directement : la lecture passe alors par ton script commun. S\'il dit « doit être mis à jour » : ouvre ton script commun (Google Apps Script), remplace son code par celui de <b>apps-script/Code.gs</b> du dépôt, puis <b>Déployer › Gérer les déploiements › ✏️ › Nouvelle version › Déployer</b>.</p>'+
+    (U.icErr?'<div class="pb">'+esc(U.icErr)+"</div>":"")+'<div class="acts">'+(u?'<button class="btn" id="ic-del" style="border-color:#C0392B;color:#C0392B">Retirer</button>':"")+'<span style="flex:1"></span><button class="btn" data-x>Fermer</button><button class="btn p" id="ic-ok">💾 Enregistrer et lire</button></div></div>';
+  document.body.appendChild(o);o.addEventListener("click",function(e){if(e.target===o||e.target.closest("[data-x]"))o.remove();});
+  o.querySelector("#ic-ok").onclick=function(){var v=o.querySelector("#ic-u").value.trim();if(!/^https:\/\/\S+\/ical\/\S+/i.test(v)){toast("Lien Pronote attendu (…/ical/…)");return;}try{localStorage.setItem(KIU,v);}catch(e){}o.remove();toast("Lecture de l'agenda…");icRefresh(true).then(function(ok){toast(ok?"📅 Agenda Pronote lu ✓":"📅 "+(U.icErr||"lecture impossible"));});};
+  var dl=o.querySelector("#ic-del");if(dl)dl.onclick=function(){if(!confirm("Retirer le lien de l'agenda Pronote de cet appareil ?"))return;try{localStorage.removeItem(KIU);localStorage.removeItem(KIC);}catch(e){}o.remove();render();};}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-icr],[data-cfg='ical']");if(!b)return;e.preventDefault();e.stopPropagation();if(b.hasAttribute("data-icr"))icRefresh(true);else icSetup();},true);
+setTimeout(function(){icRefresh(false);},1500);setInterval(function(){if(!document.hidden)icRefresh(false);},10*60000);
 window.epsAppHome=function(){U.tab="sem";U.w=null;render();window.scrollTo(0,0);};
 addEventListener("eps-edt",function(){render();});
 addEventListener("storage",function(e){if(e.key===KL||e.key==="eps.teach.until")render();});
