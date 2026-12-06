@@ -3,9 +3,9 @@
 // leur propre service worker (toute nouvelle appli est donc prise en charge sans rien ajouter à mine()).
 // Acrosport, Escalade, OrienRun, CO Course et Pose des balises (OWN) gardent le leur : leurs requêtes ne sont pas touchées ici ;
 // ces service workers gardent eux-mêmes une copie des fichiers communs (voir SHARED dans chacun).
-const CORE = "eps-core-v435";
+const CORE = "eps-core-v436";
 const B = "/eps-autonomie-numerique/"; // adresse des applications
-const CORE_FILES = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", B, B + "index.html", B + "course-orientation/", B + "course-orientation/index.html", B + "eps-home.js", B + "eps-lists.js", B + "eps-eval.js", B + "eps-shell.js", B + "eps-guides.js", B + "eps-lecons.js", B + "eps-banque.js", B + "eps-obs.js", B + "eps-or.js", B + "eps-club.js", B + "eps-maniere.js", B + "eps-qr.js", B + "eps-groupes.js", B + "eps-remed-ref.js", B + "eps-tactique.js", B + "eps-ref.js", B + "eps-culture.js", B + "referentiel/", B + "referentiel/index.html", B + "tactique/", B + "tactique/index.html", B + "tournoi/", B + "tournoi/index.html", B + "boite/", B + "boite/index.html", B + "quiz/", B + "quiz/index.html", B + "carnet/", B + "carnet/index.html", B + "espace/", B + "espace/index.html", B + "attestation/", B + "attestation/index.html", B + "guide/", B + "guide/index.html", B + "guide/contenu.js", B + "guide/img/accueil-eleve.jpg", B + "guide/img/accueil-prof.jpg", B + "guide/img/acro-eleve.jpg", B + "guide/img/acro-prof.jpg", B + "guide/img/attestation.jpg", B + "guide/img/bad-eleve.jpg", B + "guide/img/bad-prof.jpg", B + "guide/img/bilans.jpg", B + "guide/img/bk-eleve.jpg", B + "guide/img/bk-prof.jpg", B + "guide/img/carnet.jpg", B + "guide/img/ccf-eleve.jpg", B + "guide/img/ccf-prof.jpg", B + "guide/img/classe.jpg", B + "guide/img/console.jpg", B + "guide/img/controle.jpg", B + "guide/img/ct-eleve.jpg", B + "guide/img/ct-prof.jpg", B + "guide/img/dan-eleve.jpg", B + "guide/img/dan-prof.jpg", B + "guide/img/esc-eleve.jpg", B + "guide/img/esc-prof.jpg", B + "guide/img/espace-prof.jpg", B + "guide/img/espace.jpg", B + "guide/img/evaluation.jpg", B + "guide/img/lecon-cours.jpg", B + "guide/img/lecon-eleve.jpg", B + "guide/img/lecon-fiche.jpg", B + "guide/img/ma-classe.jpg", B + "guide/img/mon-espace.jpg", B + "guide/img/ori-eleve.jpg", B + "guide/img/ori-prof.jpg", B + "guide/img/outils.jpg", B + "guide/img/partage.jpg", B + "guide/img/planche-prof.jpg", B + "guide/img/planche-recue.jpg", B + "guide/img/quiz.jpg", B + "guide/img/rel-eleve.jpg", B + "guide/img/rel-prof.jpg", B + "guide/img/step-eleve.jpg", B + "guide/img/step-prof.jpg", B + "guide/img/vol-eleve.jpg", B + "guide/img/vol-prof.jpg", B + "vendor/qrlib.js", B + "vendor/jszip.min.js", B + "vendor/pdf-lib.min.js", B + "console/", B + "console/index.html", B + "console/manifest.webmanifest", B + "console/console-180.png", B + "console/console-192.png", B + "console/console-512.png", B + "relais/", B + "relais/index.html", B + "volley/", B + "volley/index.html", B + "volley/echauffement-temps1.webp", B + "volley/echauffement-temps2.webp", B + "volley/trame-situations.js", B + "badminton/", B + "badminton/index.html", B + "badminton/echauffement-deplacements.webp", B + "danse/", B + "danse/index.html", B + "edt/", B + "edt/index.html", B + "appel-as/", B + "appel-as/index.html", B + "ccf/", B + "ccf/index.html", B + "crosstraining/", B + "crosstraining/index.html", B + "crosstraining/scinde.html", B + "crosstraining/ct-plus.js", B + "crosstraining/ct-saisie.js", B + "crosstraining/ct-biblio.js", B + "step/", B + "step/index.html", B + "step/export.js", B + "basket/", B + "basket/index.html", B + "mon-bilan/", B + "mon-bilan/index.html", B + "installer/", B + "installer/index.html", B + "eleves/", B + "eleves/index.html", B + "eleves/manifest.webmanifest"];
+const CORE_FILES = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", B, B + "index.html", B + "course-orientation/", B + "course-orientation/index.html", B + "acrosport/", B + "escalade/", B + "orientation/", B + "co-eval/", B + "terrain/", B + "eps-home.js", B + "eps-lists.js", B + "eps-eval.js", B + "eps-shell.js", B + "eps-guides.js", B + "eps-lecons.js", B + "eps-banque.js", B + "eps-obs.js", B + "eps-or.js", B + "eps-club.js", B + "eps-maniere.js", B + "eps-qr.js", B + "eps-groupes.js", B + "eps-remed-ref.js", B + "eps-tactique.js", B + "eps-ref.js", B + "eps-culture.js", B + "referentiel/", B + "referentiel/index.html", B + "tactique/", B + "tactique/index.html", B + "tournoi/", B + "tournoi/index.html", B + "boite/", B + "boite/index.html", B + "quiz/", B + "quiz/index.html", B + "carnet/", B + "carnet/index.html", B + "espace/", B + "espace/index.html", B + "attestation/", B + "attestation/index.html", B + "guide/", B + "guide/index.html", B + "guide/contenu.js", B + "guide/img/accueil-eleve.jpg", B + "guide/img/accueil-prof.jpg", B + "guide/img/acro-eleve.jpg", B + "guide/img/acro-prof.jpg", B + "guide/img/attestation.jpg", B + "guide/img/bad-eleve.jpg", B + "guide/img/bad-prof.jpg", B + "guide/img/bilans.jpg", B + "guide/img/bk-eleve.jpg", B + "guide/img/bk-prof.jpg", B + "guide/img/carnet.jpg", B + "guide/img/ccf-eleve.jpg", B + "guide/img/ccf-prof.jpg", B + "guide/img/classe.jpg", B + "guide/img/console.jpg", B + "guide/img/controle.jpg", B + "guide/img/ct-eleve.jpg", B + "guide/img/ct-prof.jpg", B + "guide/img/dan-eleve.jpg", B + "guide/img/dan-prof.jpg", B + "guide/img/esc-eleve.jpg", B + "guide/img/esc-prof.jpg", B + "guide/img/espace-prof.jpg", B + "guide/img/espace.jpg", B + "guide/img/evaluation.jpg", B + "guide/img/lecon-cours.jpg", B + "guide/img/lecon-eleve.jpg", B + "guide/img/lecon-fiche.jpg", B + "guide/img/ma-classe.jpg", B + "guide/img/mon-espace.jpg", B + "guide/img/ori-eleve.jpg", B + "guide/img/ori-prof.jpg", B + "guide/img/outils.jpg", B + "guide/img/partage.jpg", B + "guide/img/planche-prof.jpg", B + "guide/img/planche-recue.jpg", B + "guide/img/quiz.jpg", B + "guide/img/rel-eleve.jpg", B + "guide/img/rel-prof.jpg", B + "guide/img/step-eleve.jpg", B + "guide/img/step-prof.jpg", B + "guide/img/vol-eleve.jpg", B + "guide/img/vol-prof.jpg", B + "vendor/qrlib.js", B + "vendor/jszip.min.js", B + "vendor/pdf-lib.min.js", B + "console/", B + "console/index.html", B + "console/manifest.webmanifest", B + "console/console-180.png", B + "console/console-192.png", B + "console/console-512.png", B + "relais/", B + "relais/index.html", B + "volley/", B + "volley/index.html", B + "volley/echauffement-temps1.webp", B + "volley/echauffement-temps2.webp", B + "volley/trame-situations.js", B + "badminton/", B + "badminton/index.html", B + "badminton/echauffement-deplacements.webp", B + "danse/", B + "danse/index.html", B + "edt/", B + "edt/index.html", B + "appel-as/", B + "appel-as/index.html", B + "ccf/", B + "ccf/index.html", B + "crosstraining/", B + "crosstraining/index.html", B + "crosstraining/scinde.html", B + "crosstraining/ct-plus.js", B + "crosstraining/ct-saisie.js", B + "crosstraining/ct-biblio.js", B + "step/", B + "step/index.html", B + "step/export.js", B + "basket/", B + "basket/index.html", B + "mon-bilan/", B + "mon-bilan/index.html", B + "installer/", B + "installer/index.html", B + "eleves/", B + "eleves/index.html", B + "eleves/manifest.webmanifest"];
 // Bibliothèques externes utilisées par Relais Vitesse (lecture Excel, polices)
 const EXT = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
@@ -14,7 +14,7 @@ self.addEventListener("install", e => {
   const m = String(Math.floor(Date.now() / 60000));
   e.waitUntil(caches.open(CORE).then(c => Promise.all(CORE_FILES.map(f => {
     const u = new URL(f, location.origin); u.searchParams.set("_m", m);
-    return fetch(u.href, { cache: "no-cache" }).then(r => { if (!r.ok || r.redirected) throw 0; return c.put(f, r); }).catch(() => c.add(f));
+    return fetch(u.href, { cache: "no-cache" }).then(r => { if (!r.ok || r.redirected) throw 0; return c.put(f, r); }).catch(() => c.add(f)).catch(() => {}); /* un fichier qui manque n'empêche plus l'installation (06/12/2026) : il sera gardé à sa première ouverture */
   }))).then(() => self.skipWaiting()));
 });
 /* version de cette tablette, demandée par les pages (pastille 🟢 / 🔴 du bouton 🔄, eps-home.js) */
@@ -32,8 +32,8 @@ function mine(url) {
     if (p === "/" || p === "/index.html" || p === "/manifest.webmanifest" || p === "/eps-home.js" || /^\/icon-\d+\.png$/.test(p)) return true;
     if (!p.startsWith(B)) return false; // anciennes adresses (redirections) : réseau direct
     if (/\.apk$/i.test(p)) return false; // fichier d'installation de l'appli : téléchargé directement, jamais gardé en cache
-    const r = p.slice(B.length);
-    return !OWN.some(d => r.startsWith(d));
+    return true; /* 06/12/2026 : les applis à service worker propre (OWN) passent aussi par ici tant que le leur n'est pas installé sur la tablette
+                    (une appli jamais ouverte en ligne affichait « site inaccessible » sans réseau) ; une fois le leur installé, il prend la main */
   }
   return EXT.test(url.href);
 }
@@ -50,7 +50,7 @@ async function netFetch(req, url, cache) {
       if (!res || !res.ok || res.redirected) res = await fetch(req); // dossier sans « / », erreur : demande d'origine
     } catch (e1) { res = await fetch(req); }
   } else res = await fetch(req);
-  if (res && (res.ok || res.type === "opaque")) cache.put(req, res.clone());
+  if (res && (res.type === "opaque" || (url.origin !== location.origin ? res.ok : okSame(res)))) cache.put(req, res.clone());
   return res;
 }
 self.addEventListener("fetch", e => {
@@ -59,24 +59,25 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (!mine(url)) return; // les autres applications gèrent leurs propres fichiers
 
-  // Page d'accueil commune et eps-home.js : réseau d'abord comme le reste (04/12/2026 : avant, la copie de la tablette passait d'abord
-  // et une publication ne se voyait qu'à la 2e ouverture) ; si le réseau tarde plus de 2,5 s, la copie de la tablette sert tout de suite.
+  // Page d'accueil commune et eps-home.js : 2,5 s au réseau, puis la copie (04/12/2026) ; pages 3,5 s ; fichiers 8 s ; 🔄 de l'enseignant (FRESH) : 15 s
   const fast = Date.now() > FRESH && url.origin === location.origin && (url.pathname === B || url.pathname === B + "index.html" || url.pathname === B + "eps-home.js");
-  // Réseau d'abord (toujours à jour), le cache si pas de connexion
   e.respondWith((async () => {
     const cache = await caches.open(CORE);
-    if (fast) { const hit = await cache.match(req, { ignoreSearch: true }); if (hit) { const net = netFetch(req, url, cache); e.waitUntil(net.catch(() => {}));
-      return Promise.race([net.catch(() => hit), new Promise(r => setTimeout(() => r(hit), 2500))]); } }
-    try {
-      const res = await netFetch(req, url, cache);
-      return res;
-    } catch (err) {
-      // page demandée sans réseau : la copie du dossier de l'appli (…/volley/, …/crosstraining/…), sinon la page d'accueil
-      const dir = url.pathname.startsWith(B) ? url.pathname.slice(B.length).split("/")[0] : "";
-      const hit = await cache.match(req, { ignoreSearch: true }) ||
-        (req.mode === "navigate" ? (dir && await cache.match(B + dir + "/")) || await cache.match(B) : null);
-      if (hit) return hit;
-      throw err;
-    }
+    // copie de la tablette : l'adresse elle-même, sinon (page) celle du dossier de l'appli (…/volley/, …/volley/index.html)
+    const dir = url.pathname.startsWith(B) ? url.pathname.slice(B.length).split("/")[0] : "";
+    const hit = (await cache.match(req, { ignoreSearch: true })) || (req.mode === "navigate" && dir ? (await cache.match(B + dir + "/")) || (await cache.match(B + dir + "/index.html")) : null);
+    const net = netFetch(req, url, cache); e.waitUntil(net.catch(() => {}));
+    if (hit) return netOr(net, hit, Date.now() < FRESH ? 15000 : fast ? 2500 : req.mode === "navigate" ? 3500 : 8000);
+    try { return await net; }
+    catch (err) { if (req.mode === "navigate") return offlinePage(); throw err; }
   })());
 });
+/* 📶 Réseau faible ou perdu (06/12/2026, l'enseignant a vu « site inaccessible » sur des tablettes qui avaient perdu la connexion) : quand la tablette
+   a une copie, le réseau a quelques secondes pour répondre ; au-delà, ou s'il répond mal (erreur, portail Wi-Fi qui redirige ailleurs), la copie sert
+   tout de suite ; la réponse du réseau, si elle arrive, met la copie à jour pour la prochaine ouverture. Page jamais gardée et pas de réseau : page
+   « Pas de réseau » de l'appli (plus l'écran d'erreur du navigateur). */
+function okSame(r) { try { return !!r && r.ok && (!r.url || new URL(r.url).origin === self.location.origin); } catch (e) { return false; } } /* jamais garder la page d'un portail Wi-Fi */
+function netOr(net, hit, ms) { if (!hit) return net; return new Promise(res => { let done = 0; const fin = x => { if (!done) { done = 1; res(x); } }, t = setTimeout(() => fin(hit), ms);
+  net.then(r => { clearTimeout(t); let bad = !r || !(r.ok || r.type === "opaque"); try { if (r && r.url && new URL(r.url).origin !== self.location.origin && r.type !== "opaque") bad = true; } catch (x) {} fin(bad ? hit : r); }, () => { clearTimeout(t); fin(hit); }); }); }
+function offlinePage() { return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pas de réseau</title><body style="margin:0;font:18px/1.45 system-ui,sans-serif;background:#F5F3EE;color:#14171C;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center"><div style="padding:24px;max-width:520px"><h1 style="font-size:26px;margin:0 0 10px">Pas de réseau</h1><p style="margin:0 0 18px">Cette page n\'est pas encore gardée sur la tablette. Ouvre-la une fois avec du réseau : elle marchera ensuite sans connexion. Les autres activités déjà ouvertes restent utilisables.</p><button onclick="location.reload()" style="min-height:52px;padding:0 22px;font:800 17px system-ui;border:0;border-radius:4px;background:#14171C;color:#fff">Réessayer</button> <a href="/eps-autonomie-numerique/" style="display:inline-flex;align-items:center;min-height:52px;padding:0 22px;font:800 17px system-ui;border:1.5px solid #14171C;border-radius:4px;color:#14171C;text-decoration:none;margin-left:6px">Accueil</a></div></body></html>', { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }); }
+

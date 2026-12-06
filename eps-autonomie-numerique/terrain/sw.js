@@ -1,10 +1,10 @@
 // Terrain (OrienRun) — service worker : appli utilisable sans réseau ; fonds de carte IGN gardés en cache quand on les a vus.
-const CORE = "terrain-core-v90", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
+const CORE = "terrain-core-v91", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
 const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../eps-lists.js"];
 const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+)$/.test(p);
 const LIB_FILES = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"];
 self.addEventListener("install", e => e.waitUntil((async () => {
-  const c = await caches.open(CORE); await c.addAll(CORE_FILES);
+  const c = await caches.open(CORE); await Promise.all(CORE_FILES.map(f => c.add(f).catch(() => {}))); /* tolérant (06/12/2026) */
   const l = await caches.open(LIBS); await Promise.all(LIB_FILES.map(u => l.add(u).catch(() => {})));
   await self.skipWaiting();
 })()));
@@ -19,5 +19,17 @@ self.addEventListener("fetch", e => {
   }
   if (url.hostname === "unpkg.com") { e.respondWith(caches.open(LIBS).then(async c => (await c.match(req)) || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))); return; }
   if (url.origin !== location.origin || !(url.pathname.startsWith(new URL("./", self.registration.scope).pathname) || isShared(url.pathname))) return;
-  e.respondWith((async () => { const c = await caches.open(CORE); try { const r = await fetch(req, { cache: "no-cache" }); if (r.ok) c.put(req, r.clone()); return r; } catch (err) { return (await c.match(req, { ignoreSearch: true })) || (await c.match("index.html")); } })());
+  e.respondWith((async () => { const c = await caches.open(CORE); const hit = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    const net = fetch(req, { cache: "no-cache" }).then(r => { if (okSame(r)) c.put(req, r.clone()); return r; }); e.waitUntil(net.catch(() => {}));
+    if (hit) return netOr(net, hit, req.mode === "navigate" ? 3500 : 8000);
+    try { return await net; } catch (err) { if (req.mode === "navigate") return offlinePage(); throw err; } })());
 });
+
+/* 📶 Réseau faible ou perdu (06/12/2026, l'enseignant a vu « site inaccessible » sur des tablettes qui avaient perdu la connexion) : quand la tablette
+   a une copie, le réseau a quelques secondes pour répondre ; au-delà, ou s'il répond mal (erreur, portail Wi-Fi qui redirige ailleurs), la copie sert
+   tout de suite ; la réponse du réseau, si elle arrive, met la copie à jour pour la prochaine ouverture. Page jamais gardée et pas de réseau : page
+   « Pas de réseau » de l'appli (plus l'écran d'erreur du navigateur). */
+function okSame(r) { try { return !!r && r.ok && (!r.url || new URL(r.url).origin === self.location.origin); } catch (e) { return false; } } /* jamais garder la page d'un portail Wi-Fi */
+function netOr(net, hit, ms) { if (!hit) return net; return new Promise(res => { let done = 0; const fin = x => { if (!done) { done = 1; res(x); } }, t = setTimeout(() => fin(hit), ms);
+  net.then(r => { clearTimeout(t); let bad = !r || !(r.ok || r.type === "opaque"); try { if (r && r.url && new URL(r.url).origin !== self.location.origin && r.type !== "opaque") bad = true; } catch (x) {} fin(bad ? hit : r); }, () => { clearTimeout(t); fin(hit); }); }); }
+function offlinePage() { return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pas de réseau</title><body style="margin:0;font:18px/1.45 system-ui,sans-serif;background:#F5F3EE;color:#14171C;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center"><div style="padding:24px;max-width:520px"><h1 style="font-size:26px;margin:0 0 10px">Pas de réseau</h1><p style="margin:0 0 18px">Cette page n\'est pas encore gardée sur la tablette. Ouvre-la une fois avec du réseau : elle marchera ensuite sans connexion. Les autres activités déjà ouvertes restent utilisables.</p><button onclick="location.reload()" style="min-height:52px;padding:0 22px;font:800 17px system-ui;border:0;border-radius:4px;background:#14171C;color:#fff">Réessayer</button> <a href="/eps-autonomie-numerique/" style="display:inline-flex;align-items:center;min-height:52px;padding:0 22px;font:800 17px system-ui;border:1.5px solid #14171C;border-radius:4px;color:#14171C;text-decoration:none;margin-left:6px">Accueil</a></div></body></html>', { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }); }

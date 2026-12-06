@@ -1,5 +1,5 @@
 // Acrosport EPS — service worker : appli toujours à jour quand il y a du réseau, utilisable hors connexion sinon.
-const CORE = "acro-core-v144";
+const CORE = "acro-core-v145";
 const VIDEOS = "acro-videos-v1";
 const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "trame-1gt.js"];
 // images des figures, prises et échauffements (sorties de la page le 29/11/2026) : gardées sur la tablette pour le hors ligne
@@ -18,7 +18,7 @@ async function keepImages(c) {
   await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) await one(todo.shift()); }));
 }
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CORE).then(async c => { await c.addAll(CORE_FILES.concat(SHARED)); await keepImages(c); }).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CORE).then(async c => { await Promise.all(CORE_FILES.concat(SHARED).map(f => c.add(f).catch(() => {}))); await keepImages(c); }).then(() => self.skipWaiting())); /* tolérant (06/12/2026) */
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("acro-core") && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -69,12 +69,18 @@ self.addEventListener("fetch", e => {
   // page et fichiers de l'appli : réseau d'abord (mises à jour), copie locale si pas de réseau
   e.respondWith((async () => {
     const cache = await caches.open(CORE);
-    try {
-      const res = await fetch(req, { cache: "no-cache" });
-      if (res.ok) cache.put(req, res.clone());
-      return res;
-    } catch (err) {
-      return (await cache.match(req)) || (await cache.match("index.html"));
-    }
+    const hit = (await cache.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await cache.match("index.html") : null);
+    const net = fetch(req, { cache: "no-cache" }).then(res => { if (okSame(res)) cache.put(req, res.clone()); return res; }); e.waitUntil(net.catch(() => {}));
+    if (hit) return netOr(net, hit, req.mode === "navigate" ? 3500 : 8000);
+    try { return await net; } catch (err) { if (req.mode === "navigate") return offlinePage(); throw err; }
   })());
 });
+
+/* 📶 Réseau faible ou perdu (06/12/2026, l'enseignant a vu « site inaccessible » sur des tablettes qui avaient perdu la connexion) : quand la tablette
+   a une copie, le réseau a quelques secondes pour répondre ; au-delà, ou s'il répond mal (erreur, portail Wi-Fi qui redirige ailleurs), la copie sert
+   tout de suite ; la réponse du réseau, si elle arrive, met la copie à jour pour la prochaine ouverture. Page jamais gardée et pas de réseau : page
+   « Pas de réseau » de l'appli (plus l'écran d'erreur du navigateur). */
+function okSame(r) { try { return !!r && r.ok && (!r.url || new URL(r.url).origin === self.location.origin); } catch (e) { return false; } } /* jamais garder la page d'un portail Wi-Fi */
+function netOr(net, hit, ms) { if (!hit) return net; return new Promise(res => { let done = 0; const fin = x => { if (!done) { done = 1; res(x); } }, t = setTimeout(() => fin(hit), ms);
+  net.then(r => { clearTimeout(t); let bad = !r || !(r.ok || r.type === "opaque"); try { if (r && r.url && new URL(r.url).origin !== self.location.origin && r.type !== "opaque") bad = true; } catch (x) {} fin(bad ? hit : r); }, () => { clearTimeout(t); fin(hit); }); }); }
+function offlinePage() { return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pas de réseau</title><body style="margin:0;font:18px/1.45 system-ui,sans-serif;background:#F5F3EE;color:#14171C;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center"><div style="padding:24px;max-width:520px"><h1 style="font-size:26px;margin:0 0 10px">Pas de réseau</h1><p style="margin:0 0 18px">Cette page n\'est pas encore gardée sur la tablette. Ouvre-la une fois avec du réseau : elle marchera ensuite sans connexion. Les autres activités déjà ouvertes restent utilisables.</p><button onclick="location.reload()" style="min-height:52px;padding:0 22px;font:800 17px system-ui;border:0;border-radius:4px;background:#14171C;color:#fff">Réessayer</button> <a href="/eps-autonomie-numerique/" style="display:inline-flex;align-items:center;min-height:52px;padding:0 22px;font:800 17px system-ui;border:1.5px solid #14171C;border-radius:4px;color:#14171C;text-decoration:none;margin-left:6px">Accueil</a></div></body></html>', { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }); }

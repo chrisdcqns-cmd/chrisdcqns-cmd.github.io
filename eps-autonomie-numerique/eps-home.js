@@ -4493,6 +4493,17 @@
     if (!teachMods()) { var tmI = setInterval(function () { if (teachMods()) clearInterval(tmI); }, 3000); }
     if (window.EPSL) goL(); else { var ls = document.createElement("script"); ls.src = BASE + "eps-lists.js"; ls.onload = goL; document.head.appendChild(ls); }
   }
+  /* 📶 Vrai hors ligne (06/12/2026, l'enseignant a vu « site inaccessible » sur des tablettes qui avaient perdu la connexion) :
+     1. le navigateur peut effacer les copies d'une tablette quand la place manque : on demande qu'elles soient gardées (navigator.storage.persist) ;
+     2. une appli à service worker propre (Acrosport, Escalade, Course d'orientation, CO Course, Terrain) n'était prête hors ligne qu'après une
+        ouverture en ligne : depuis l'accueil, avec du réseau, on installe leur service worker (une fois par jour), qui garde leurs fichiers.
+     Le reste est dans les service workers (/sw.js et ceux des applis : réseau limité à quelques secondes, puis la copie ; page « Pas de réseau »). */
+  (function () { try { if (location.protocol !== "https:" && location.hostname !== "localhost") return; var go = function () {
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist().catch(function () {}); }).catch(function () {}); } catch (e) {}
+      if (!HUB || !navigator.serviceWorker || !navigator.onLine || window.EPS_VUE_ELEVE) return; var k = "eps.swwarm", d = new Date().toDateString(); try { if (localStorage.getItem(k) === d) return; } catch (e) {}
+      ["acrosport", "escalade", "orientation", "co-eval", "terrain"].forEach(function (a, i) { setTimeout(function () { try { navigator.serviceWorker.register(BASE + a + "/sw.js", { scope: BASE + a + "/" }).catch(function () {}); } catch (e) {} }, 4000 + i * 2500); });
+      try { localStorage.setItem(k, d); } catch (e) {} };
+    if (document.readyState === "complete") setTimeout(go, 1500); else addEventListener("load", function () { setTimeout(go, 1500); }); } catch (e) {} })();
   if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
   (function () { function barGo() { barNow(); setTimeout(barNow, 150); setTimeout(barNow, 600); }   /* 🔘 icônes de la barre tout de suite (voir barReg) */
     if (document.readyState !== "loading") barGo(); else document.addEventListener("DOMContentLoaded", barGo); addEventListener("load", barNow);
