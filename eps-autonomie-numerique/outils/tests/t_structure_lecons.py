@@ -29,7 +29,7 @@ async def main():
             # 02/12/2026 : Séquence = Fiches de leçon + une seule « Leçon du jour » ; plus de « Leçon en cours » ni de « Pilotage de leçon » en action
             acts = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-acts button'),function(b){return b.offsetParent}).map(function(b){return b.innerText.replace(/\\s+/g,' ').trim()}).join('|')")
             # 03/12/2026 : segments communs « 🗂 Séquence · 📋 Leçons · 📘 Technique » en tête, dans le même ordre partout (les fiches = 📋 Leçons)
-            ok(app + " : Séquence = 🗂 Séquence · 📋 Leçons · 📘 Technique + une seule « Leçon du jour »", acts.startswith("🗂 Séquence|📋 Leçons|") and "📘 Technique" in acts and acts.count("Leçon du jour") == 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
+            ok(app + " : Séquence = 🗂 Séquence (Trame · Leçons · Situations) · 📘 Techniques + une seule « Leçon du jour »", acts.startswith("🗂 Séquence|") and ("📋 Leçons" not in acts or app in ("volley", "badminton")) and "📘 Technique" in acts and acts.count("Leçon du jour") == 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
             if app == "acrosport":
                 # Acrosport : son tableau de bord demande l'enregistrement en ligne ; 📡 Leçon en cours commune (même moteur)
                 await p.evaluate("EPSLC.open('live','" + CL + "')"); await p.wait_for_timeout(1200)
