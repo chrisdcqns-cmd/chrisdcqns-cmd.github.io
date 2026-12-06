@@ -200,6 +200,17 @@
       ".omc-t.l .omc-ok{position:static;height:auto;font-size:clamp(13px,20cqh,20px)}",
       /* ligne étroite (deux élèves côte à côte, téléphone) : touches et nom un peu moins grands pour que le nom tienne sur deux lignes */
       "@container (max-width:560px){.omc-t.l{gap:6px;padding:0 8px}.omc-t.l .omc-c{gap:10px}.omc-t.l .omc-n{font-size:clamp(14px,19cqh,24px)}.omc-t.l .omc-v{font-size:clamp(30px,56cqh,92px)}.omc-t.l .omc-b,.omc-t.l span.omc-b{width:clamp(48px,62cqh,80px);height:clamp(48px,62cqh,80px);font-size:clamp(32px,40cqh,52px)}}",
+      /* 07/12/2026 : multicompteur au style commun (angles droits, case blanche, nom grand et centré, + coloré carré, − gris) */
+      ".omc-t,.omc-t.l{border-radius:3px;box-shadow:none;background:#fff;color:#14171C;border:1px solid #C4C8CF;border-top:6px solid var(--oc,#6B3FA0)}",
+      ".omc-t .omc-n{font-weight:700;font-size:20px;font-size:clamp(16px,min(15cqh,10cqw),50px);text-align:center}",
+      ".omc-t .omc-v{font-weight:800;font-variant-numeric:tabular-nums}",
+      ".omc-t .omc-b{border-radius:0;border:0;border-right:1px solid #C4C8CF;border-top:1px solid #C4C8CF;background:#F3F4F6;color:#4A505A;left:0;bottom:0}",
+      ".omc-t span.omc-b{left:auto;right:0;border:0;background:var(--oc,#6B3FA0);color:var(--oi,#fff);font-weight:400}",
+      ".omc-t.l .omc-b,.omc-t.l span.omc-b{border-radius:0;align-self:stretch;height:auto!important;border-top:0}",
+      ".omc-t.l{padding:0;gap:0}.omc-t.l .omc-p{padding:0 0 0 10px}",
+      "#lc-on button:not(.omc-b):not(.omc-s){border-radius:3px!important}",
+      ".omc-t .omc-s{border-radius:0;border:1px solid #C4C8CF;background:#fff;color:#14171C}.omc-t .omc-s.m{background:#F3F4F6}.omc-t .omc-s:not(.m){background:var(--oc,#6B3FA0);color:var(--oi,#fff);border-color:var(--oc,#6B3FA0)}",
+      ".omc-t .omc-ok{color:#2F8442}",
       ".lc-ov{position:fixed;inset:0;z-index:2147481200;background:#F5F3EE;color:#14171C;display:flex;flex-direction:column;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
       ".lc-top{display:flex;align-items:center;gap:8px;background:#14171C;color:#fff;padding:10px 14px;box-shadow:inset 0 -4px 0 " + COL + ";flex-wrap:wrap}",
       ".lc-suiv>.lc-top{display:none!important}", /* 📡 onglets du Suivi : la barre de leçon et les onglets suffisent */
@@ -2580,15 +2591,15 @@
      magasin eps.obsnum.<appli>.v1 (« on.<appli>| », synchronisé) : {id: classe|jour|observé|session, k:"on", cls, day, n, by, f, l[], col[], c[], cs: conseil, t} */
   var KON = "eps.obsnum." + APP + ".v1";
   var ODISP = [["grille", "▦ Grille"], ["liste", "☰ Liste"], ["duo", "◫ Duo"]];
-  /* un compteur à l'écran : toute la case = + (pas du compteur), bouton − rond. Touches arrondies, texte centré qui grandit avec la case (unités cq, repli en px) :
+  /* un compteur à l'écran : toute la case = + (pas du compteur). 07/12/2026 (demande de l'enseignant : « pas beau, aligne-le sur la ligne directrice ») : case blanche à angles droits, liseré et grand + à la couleur du compteur (--oc), − gris carré, nom centré en grand ; avant : Touches arrondies, texte centré qui grandit avec la case (unités cq, repli en px) :
      demande de l'enseignant, 29/11/2026 ; data-eps-round les garde rondes malgré le style « emboîté ». Les tailles sont dans css() (.omc-t…), la mise en page dans oFit */
   function oTile(o, i, v, disp, bt) { var ink = oInk(o.c), ok = o.cible && v >= o.cible, L = disp === "liste";
     if (bt && bt.length) { var bg = o.cible ? '<span class="omc-ok" data-ok="' + i + '" style="' + (ok ? "" : "visibility:hidden") + '"><span class="omc-oki">✓ <span class="omc-okw">objectif </span>' + o.cible + "</span></span>" : "";
-      return '<div class="omc-t omc-x' + (L ? " l" : "") + '" data-otile data-eps-round style="background:' + o.c + ";color:" + ink + ";--n:" + bt.length + ";--h:" + Math.ceil(bt.length / 2) + '"><div class="omc-p"><span class="omc-c"><span class="omc-n">' + esc(o.n) + '</span><span class="omc-v" data-cnt="' + i + '">' + v + "</span>" + bg + '</span></div><div class="omc-bb">' +
+      return '<div class="omc-t omc-x' + (L ? " l" : "") + '" data-otile data-eps-round style="--oc:' + o.c + ";--oi:" + ink + ";--n:" + bt.length + ";--h:" + Math.ceil(bt.length / 2) + '"><div class="omc-p"><span class="omc-c"><span class="omc-n">' + esc(o.n) + '</span><span class="omc-v" data-cnt="' + i + '">' + v + "</span>" + bg + '</span></div><div class="omc-bb">' +
         bt.map(function (d) { return '<button type="button" class="omc-s' + (d < 0 ? " m" : "") + '" data-st="' + i + '" data-d="' + d + '" data-eps-round aria-label="' + esc(o.n) + " : " + oStepTxt(d) + '">' + oStepTxt(d) + "</button>"; }).join("") + "</div></div>"; }
     var badge = o.cible ? '<span class="omc-ok" data-ok="' + i + '" style="' + (ok ? "" : "visibility:hidden") + '"><span class="omc-oki">✓ <span class="omc-okw">objectif </span>' + o.cible + "</span></span>" : "";
     var minus = '<button type="button" class="omc-b" data-minus="' + i + '" aria-label="Retirer : ' + esc(o.n) + '">−</button>', plus = '<span class="omc-b" aria-hidden="true">+</span>';
-    return '<div class="omc-t' + (L ? " l" : "") + '" data-otile data-eps-round style="background:' + o.c + ";color:" + ink + '">' + (L ? minus : "") + '<button type="button" class="omc-p" data-plus="' + i + '"><span class="omc-c"><span class="omc-n">' + esc(o.n) + '</span><span class="omc-v" data-cnt="' + i + '">' + v + "</span>" + (L ? badge : "") + "</span>" + (L ? plus : "") + "</button>" + (L ? "" : minus + plus + badge) + "</div>"; }
+    return '<div class="omc-t' + (L ? " l" : "") + '" data-otile data-eps-round style="--oc:' + o.c + ";--oi:" + ink + '">' + (L ? minus : "") + '<button type="button" class="omc-p" data-plus="' + i + '"><span class="omc-c"><span class="omc-n">' + esc(o.n) + '</span><span class="omc-v" data-cnt="' + i + '">' + v + "</span>" + (L ? badge : "") + "</span>" + (L ? plus : "") + "</button>" + (L ? "" : minus + plus + badge) + "</div>"; }
   /* tout tient sur une page (tablette) : les cases se partagent la hauteur libre, la dernière ligne s'élargit ; si elles deviendraient trop petites, on garde une taille confortable et la page défile.
      Deux élèves observés : deux moitiés côte à côte (l'une sous l'autre sur un écran étroit), chacune remplie de la même façon */
   function oFit(o) { var sp = o.querySelector("[data-osplit]"); if (!sp) return; var HV = [].slice.call(sp.querySelectorAll("[data-half]")), bar = o.querySelector("[data-obar]"), gap = 10, bh = bar ? bar.offsetHeight : 72; if (!HV.length) return;

@@ -1945,7 +1945,7 @@
     reformuler: function (t, o) { return reformuler(t, o); },
     shareSettings: function () { return shareSettings(); }, devId: function () { return devInfo().id; }, devName: function () { return devInfo().nom || ""; },
     tabList: function (app) { var V = stLd(KTB), L = Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.at && (!app || x.app === app) && x.mode !== "enseignant" && Date.now() - x.at < 60 * 864e5; }); return L.sort(function (a, b) { return String(a.nom || "zz").localeCompare(String(b.nom || "zz"), "fr", { numeric: true }) || b.at - a.at; }); }, sigCheck: function () { sigCheck(); },
-    tablets: function () { return tablets(); }, majTablettes: function (ids) { return majOpen(ids); }, telEleves: function () { telOpen(); }, signal: function (t, min, tout) { return t ? sigSend(t, min, tout) : signal(); },
+    tablets: function () { return tablets(); }, majTablettes: function (ids) { return majOpen(ids); }, telEleves: function () { telOpen(); }, sigCheck: function () { try { sigCheck(); } catch (e) {} }, signal: function (t, min, tout, ter) { return t ? sigSend(t, min, tout, ter) : signal(); },
     store: function (o) { if (!STORES.some(function (x) { return x.key === o.key; })) STORES.push(o); clearTimeout(timer); timer = setTimeout(sync, 2000); },
     /* ✨ version élève d'un critère (éditeurs de grille propres à Volley, Badminton, Danse) : Claude propose les 4 descripteurs « Je… »
        dans les champs élève (en jaune, non enregistrés) ; enregistrement seulement au 2e appui « ✓ Valider » après relecture. */
@@ -3935,8 +3935,11 @@
     return o;
   }
   function sigPresets() { try { if (window.EPSP) return EPSP.p({ id: "signaux", sec: "Signal général", label: "Messages prêts à envoyer à toutes les tablettes", type: "list", def: ["📣 Rassemblement auprès de l'enseignant", "⏱ Rotation dans 1 minute", "🔄 Rotation : changez de terrain", "🤫 Silence : écoutez la consigne", "💧 Pause eau", "🧰 Rangement du matériel", "🏁 Fin de la leçon"] }); } catch (e) {} return ["📣 Rassemblement auprès de l'enseignant", "⏱ Rotation dans 1 minute", "🧰 Rangement du matériel"]; }
-  function sigSend(txt, min, tout) {
-    var d = devInfo(), it = { id: "cur", txt: String(txt || "").trim(), at: Date.now(), until: Date.now() + (min || 2) * 60000, from: d.id, app: tout ? "*" : appDir() };
+  /* 07/12/2026 (demande de l'enseignant : « envoyer des messages par terrain ou à tout le monde ») : ter = numéro du terrain visé (0 = toutes les tablettes) ;
+     la tablette compare avec epsTabInfo().lieu (« Terrain n »). Les terrains proposés viennent du dernier plan dessiné (EPSD.courts → window.EPS_CT_N). */
+  function sigTer() { try { var o = typeof window.epsTabInfo === "function" ? window.epsTabInfo() || {} : {}, m = /terrain\s*(\d+)/i.exec(String(o.lieu || "")); return m ? +m[1] : 0; } catch (e) { return 0; } }
+  function sigSend(txt, min, tout, ter) {
+    var d = devInfo(), it = { id: "cur", txt: String(txt || "").trim(), at: Date.now(), until: Date.now() + (min || 2) * 60000, from: d.id, app: tout ? "*" : appDir(), ter: +ter || 0 };
     if (!it.txt) return; stPutRaw(KSG, it); EPSD.syncOne(KSG);
   }
   /* 📲 demande d'auto-positionnement sur les tablettes de la leçon (eps-eval.js apOpen) : même signal « cur » (relevé toutes les 8 s),
@@ -3954,14 +3957,16 @@
     var n = 0, essai = function () { if (!X.sync || !X.ouvert || X.ouvert() || n >= 5) return go(); if (!n) toastHub("Un instant…"); n++; X.sync().then(function () { setTimeout(essai, n > 1 ? 2500 : 0); }, function () { setTimeout(essai, 2500); }); };
     essai(); }
   function signal() {
+    try { if (!(+window.EPS_CT_N > 1)) { var TS = {}; document.querySelectorAll("[data-plan] [data-ter],[data-vdrop^='t:']").forEach(function (x) { var n = +(x.getAttribute("data-ter") || String(x.getAttribute("data-vdrop")).split(":")[1]); if (n > 0) TS[n] = 1; }); var K = Object.keys(TS).map(Number); if (K.length > 1) window.EPS_CT_N = Math.max.apply(null, K); } } catch (e) {}
     var P = sigPresets(), cur = stLd(KSG).items.cur, on = cur && cur.until > Date.now();
     var o = overlay('<h2 style="margin:0 0 4px">📣 Signal à toutes les tablettes</h2><p class="m">Le message s\'affiche en plein écran, avec un son, sur les tablettes ' + (NAPP[appDir()] ? "de " + esc(NAPP[appDir()]) : "") + " (8 à 20 s selon la connexion).</p>" +
-      (on ? '<p style="background:#fff4dc;border-radius:10px;padding:8px">En cours : <b>' + esc(cur.txt) + '</b> <button class="epsd-b2" data-stop>■ Arrêter</button></p>' : "") +
+      (+window.EPS_CT_N > 1 ? '<div class="m" style="font-weight:800;margin:6px 0 4px">À qui</div><div data-ter style="display:flex;flex-wrap:wrap;border-left:1px solid #C4C8CF;margin:0 0 8px">' + ["Tous"].concat(Array.apply(null, { length: Math.min(20, +window.EPS_CT_N) }).map(function (x, i) { return "Terrain " + (i + 1); })).map(function (t, i) { return '<button type="button" data-tv="' + i + '" aria-pressed="' + (!i) + '" style="min-height:44px;padding:0 14px;border:1px solid #C4C8CF;border-left-width:0;border-radius:0;font:700 14px system-ui,sans-serif;' + (i ? "background:#fff;color:#14171C" : "background:#14171C;color:#fff") + '">' + t + "</button>"; }).join("") + "</div>" : "") + (on ? '<p style="background:#fff4dc;border-radius:10px;padding:8px">En cours : <b>' + esc(cur.txt) + '</b> <button class="epsd-b2" data-stop>■ Arrêter</button></p>' : "") +
       '<div style="display:grid;gap:8px;margin:10px 0">' + P.map(function (t, i) { return '<button class="epsd-b2" style="min-height:52px;font-size:17px;text-align:left;padding:0 14px" data-p="' + i + '">' + esc(t) + "</button>"; }).join("") + "</div>" +
       '<div style="display:flex;gap:8px"><input data-t placeholder="Autre message…" style="flex:1;min-height:44px;border:1.5px solid #E6E1D6;border-radius:10px;padding:0 10px;font:inherit"><button class="epsd-b2" data-s>Envoyer</button></div>' +
       '<label class="m" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-all> sur toutes les applis (pas seulement celle-ci)</label>' +
       '<p class="m">Les messages prêts se modifient dans ⚙ Réglages › Paramètres (Signal général).</p><div class="epsd-act"><button data-x>Fermer</button></div>');
-    var go = function (t) { sigSend(t, 2, o.querySelector("[data-all]").checked); o.remove(); try { (window.toast || function (m) { alert(m); })("Signal envoyé : " + t); } catch (e) {} };
+    var TER = 0; o.querySelectorAll("[data-tv]").forEach(function (b) { b.onclick = function () { TER = +b.dataset.tv; o.querySelectorAll("[data-tv]").forEach(function (x) { var on = x === b; x.setAttribute("aria-pressed", on); x.style.background = on ? "#14171C" : "#fff"; x.style.color = on ? "#fff" : "#14171C"; }); }; });
+    var go = function (t) { sigSend(t, 2, o.querySelector("[data-all]").checked, TER); o.remove(); try { (window.toast || function (m) { alert(m); })("Signal envoyé" + (TER ? " au terrain " + TER : "") + " : " + t); } catch (e) {} };
     o.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { go(P[+b.dataset.p]); }; });
     o.querySelector("[data-s]").onclick = function () { var t = o.querySelector("[data-t]").value.trim(); if (t) go(t); };
     var st = o.querySelector("[data-stop]"); if (st) st.onclick = function () { var c = stLd(KSG).items.cur; if (c) { c.until = Date.now(); stPutRaw(KSG, c); EPSD.syncOne(KSG); } o.remove(); };
@@ -3971,6 +3976,7 @@
   function sigCheck() {
     var c = stLd(KSG).items.cur, seen = +(localStorage.getItem("eps.sig.seen") || 0), el = document.getElementById("eps-sig");
     var show = c && c.at > seen && c.until > Date.now() && c.from !== devInfo().id && (c.app === "*" || c.app === appDir()), W = null, txt = c && c.txt;
+    if (show && c.ter && !document.documentElement.classList.contains("eps-teach") && sigTer() !== +c.ter) show = false;
     /* demande d'auto-positionnement : tablettes élèves seulement, de la classe visée (classe inconnue de la tablette → affiché) */
     if (show && c.ap) { if (document.documentElement.classList.contains("eps-teach")) show = false;
       else { try { W = callWho(); } catch (e) { W = { cls: "", who: [] }; } if (c.cls && W.cls && cmp(W.cls) !== cmp(c.cls)) show = false; var AM = apMsgs(); txt = (W.who || []).length === 1 ? AM.tu : AM.vous; } }
@@ -4424,7 +4430,7 @@
   function courtSvg(sport, v, cls, flip) { var S = COURT_SVG[sport]; if (!S) return "";
     if (flip && !v) return '<svg class="epsct-bg' + (cls ? " " + cls : "") + '" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 ' + S[0] + " " + S[1] + '" fill="none"><g transform="translate(' + S[0] + ' 0) scale(-1 1)">' + S[2] + "</g></svg>";
     return '<svg class="epsct-bg' + (cls ? " " + cls : "") + '" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 ' + (v ? S[1] + " " + S[0] : S[0] + " " + S[1]) + '" fill="none">' + (v ? '<g transform="matrix(0 1 1 0 0 0)">' + S[2] + "</g>" : S[2]) + "</svg>"; }
-  function courtsHtml(o) { courtsCss(); courtsCssLook(); o = o || {}; var LK = ctLook(); var C = Array.isArray(o.cts) ? o.cts : [], OFF = o.app ? courtsOff(o.app) : [], dispo = o.dispo === "bad5" && C.length === 5 ? "bad5" : o.dispo === "bad7" && C.length === 7 ? "bad7" : o.dispo === "duo" && C.length === 2 ? "duo" : o.dispo === "vert" ? "vert" : o.dispo === "demi4" && C.length === 4 ? "demi4" : "ligne", LB = { jeu: "en jeu", attente: "en attente", libre: "libre" };
+  function courtsHtml(o) { courtsCss(); courtsCssLook(); o = o || {}; var LK = ctLook(); try { window.EPS_CT_N = Array.isArray(o.cts) ? o.cts.length : 0; } catch (e) {} var C = Array.isArray(o.cts) ? o.cts : [], OFF = o.app ? courtsOff(o.app) : [], dispo = o.dispo === "bad5" && C.length === 5 ? "bad5" : o.dispo === "bad7" && C.length === 7 ? "bad7" : o.dispo === "duo" && C.length === 2 ? "duo" : o.dispo === "vert" ? "vert" : o.dispo === "demi4" && C.length === 4 ? "demi4" : "ligne", LB = { jeu: "en jeu", attente: "en attente", libre: "libre" };
     var appels = {}; try { callAll().forEach(function (c) { var m = /^terrain\s*(\d+)$/i.exec(String(c.lieu || "").trim()); if (m && (!o.app || c.app === o.app)) appels[+m[1]] = c; }); } catch (e) {}
     var fn = /^[A-Za-z_$][\w$]*$/.test(o.click || "") ? o.click : "";
     var rd = /^[A-Za-z_$][\w$]*$/.test(o.redraw || "") ? o.redraw : "";
