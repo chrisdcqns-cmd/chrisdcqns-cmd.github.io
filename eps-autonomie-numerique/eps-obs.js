@@ -174,5 +174,7 @@
     setInterval(btn, 1000); btn(); addEventListener("eps-bar", function () { try { btn(); } catch (e) {} });
   }
   boot();
-  window.EPSOB = { open: open, of: of, match: match, _all: all };
+  /* 06/12/2026 : observation rangée depuis l'appui long sur un élève (eps-lecons.js) */
+  function add(cls, el, txt) { var t = String(txt || "").trim(); if (!t || !el) return false; put({ id: uid(), app: APP, cls: cls, el: el, txt: t, raw: t, t: Date.now(), day: day() }); return true; }
+  window.EPSOB = { open: open, of: of, match: match, add: add, _all: all };
 })();

@@ -66,6 +66,175 @@ window.epsConfirm = function (msg, o) { o = o || {};
     var fin = function (v) { document.removeEventListener("keydown", kd, true); d.remove(); res(v); }, kd = function (e) { if (e.key === "Escape") { e.preventDefault(); fin(false); } };
     d.addEventListener("click", function (e) { if (e.target === d) fin(false); }); d.querySelector("[data-n]").onclick = function () { fin(false); }; d.querySelector("[data-y]").onclick = function () { fin(true); };
     document.addEventListener("keydown", kd, true); (document.body || document.documentElement).appendChild(d); try { d.querySelector("[data-n]").focus(); } catch (e) {} }); };
+/* 🪟 Plus aucune boîte du navigateur (06/12/2026, demande de l'enseignant : « remplacer les dernières alertes / confirmations Android par les
+   fenêtres de l'appli ») : alert, confirm et prompt ouvrent la fenêtre de l'appli, au-dessus de tout, dans TOUTES les pages qui chargent ce fichier.
+   - alert : message, « OK » (ne bloque plus la page).
+   - confirm / prompt appelés pendant un geste (appui, saisie) : la fonction répond « non » tout de suite et la fenêtre s'ouvre ; « Valider » rejoue
+     le même geste sur le même élément, et cette fois la question reçoit la réponse donnée (plusieurs questions de suite : chacune à son tour).
+     Hors d'un geste (après une attente réseau), la boîte du système reste le dernier recours.
+   - prompt « Copie… » : texte à copier avec 📋 ; prompt de code : pavé epsPin ; prompt d'un nombre : pavé numérique (jamais le clavier Android).
+   - ↩ « Annuler » plutôt que « Confirmer » (même demande) : les petits gestes (paramètre commun « petits_gestes », débuts de question) passent sans
+     question ; le petit bouton « ↩ Annuler » commun (eps-home.js) permet de revenir en arrière. Les suppressions gardent toujours leur confirmation.
+   Tests automatiques (navigator.webdriver) : boîtes du système gardées, sauf window.EPS_DLG_FORCE. EPSDLG.native() = anciennes fonctions. */
+(function () { try {
+  if (window.EPSDLG) return;
+  var W = window, NA = W.alert, NC = W.confirm, NP = W.prompt;
+  var off = function () { try { return !!navigator.webdriver && !W.EPS_DLG_FORCE; } catch (e) { return false; } };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var OKC = {}, PV = {}, asked = false, open = false, clr = 0, AQ = [];
+  var SMALL0 = ["Remettre le minuteur à zéro", "Remettre à zéro les compteurs", "Remettre tous les compteurs à zéro", "Refaire les groupes de rangement", "Reprendre les degrés proposés", "Revenir au choix de la fiche", "Changer de groupe sur cette tablette", "Passer «"];
+  function small(m) { var L = SMALL0; try { var S = JSON.parse(localStorage.getItem("eps.param.v1") || "null"), I = (S && S.items) || {}, best = null; Object.keys(I).forEach(function (k) { var x = I[k]; if (/\|petits_gestes$/.test(k) && x && !x.del && Array.isArray(x.v) && (!best || (x.u || 0) > (best.u || 0))) best = x; }); if (best) L = best.v; } catch (e) {}
+    m = String(m || "").trim(); if (/supprim|effac|retir|archiv|remplac|restaur|définitiv|toutes les tablettes/i.test(m)) return false;
+    return L.some(function (p) { p = String(p || "").trim(); return p && m.indexOf(p) === 0; }); }
+  function css() { if (document.getElementById("eps-dlg-css")) return; var st = document.createElement("style"); st.id = "eps-dlg-css";
+    st.textContent = "#eps-dlg{position:fixed;inset:0;z-index:2147483601;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.45 system-ui,-apple-system,sans-serif;color:#14171C}" +
+      "#eps-dlg .b{background:#fff;border-radius:6px;padding:18px 18px 14px;max-width:480px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);max-height:90vh;overflow:auto}#eps-dlg h2{margin:0 0 8px;font:800 18px system-ui,sans-serif}" +
+      "#eps-dlg p{margin:0 0 14px;white-space:pre-line}#eps-dlg input,#eps-dlg textarea{width:100%;box-sizing:border-box;border:2px solid #E6E1D6;border-radius:5px;padding:10px;font:16px system-ui;margin:0 0 14px;-webkit-user-select:text;user-select:text}" +
+      "#eps-dlg .a{display:flex;justify-content:flex-end}#eps-dlg .a button{min-height:46px;padding:0 18px;border:1.5px solid #C9C4B8;background:#fff;font:700 15px system-ui;cursor:pointer;color:#14171C;margin-left:-1.5px}" +
+      "#eps-dlg .a button:first-child{border-radius:5px 0 0 5px;margin-left:0}#eps-dlg .a button:last-child{border-radius:0 5px 5px 0}#eps-dlg .a button:only-child{border-radius:5px}#eps-dlg .a button.y{background:#14171C;border-color:#14171C;color:#fff;font-weight:800}#eps-dlg .a button.y.r{background:#B42318;border-color:#B42318}";
+    (document.head || document.documentElement).appendChild(st); }
+  /* fenêtre : o = {titre, msg, champ:{val, multi, ro}, oui, non, rouge} → cb(valeur | true | null) */
+  function dlg(o, cb) { css(); var old = document.getElementById("eps-dlg"); if (old) old.remove(); open = true;
+    var d = document.createElement("div"); d.id = "eps-dlg"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
+    var ch = o.champ ? (o.champ.multi ? '<textarea rows="6"' + (o.champ.ro ? " readonly" : "") + ">" + esc(o.champ.val) + "</textarea>" : '<input type="text" value="' + esc(o.champ.val) + '">') : "";
+    d.innerHTML = '<div class="b">' + (o.titre ? "<h2>" + esc(o.titre) + "</h2>" : "") + (o.msg ? "<p>" + esc(o.msg) + "</p>" : "") + ch + '<div class="a">' + (o.non ? '<button type="button" data-n>' + esc(o.non) + "</button>" : "") + '<button type="button" class="y' + (o.rouge ? " r" : "") + '" data-y>' + esc(o.oui || "OK") + "</button></div></div>";
+    var f = d.querySelector("input,textarea"), fin = function (v) { document.removeEventListener("keydown", kd, true); d.remove(); open = false; try { cb(v); } catch (e) { console.warn(e); } setTimeout(nextAlert, 0); },
+      kd = function (e) { if (!d.isConnected) return; if (e.key === "Escape") { e.preventDefault(); fin(null); } else if (e.key === "Enter" && !(f && f.tagName === "TEXTAREA")) { e.preventDefault(); d.querySelector("[data-y]").click(); } };
+    d.addEventListener("click", function (e) { if (e.target === d && o.non) fin(null); });
+    var n = d.querySelector("[data-n]"); if (n) n.onclick = function () { fin(null); };
+    d.querySelector("[data-y]").onclick = function () { if (o.copie && f) { try { navigator.clipboard.writeText(f.value).then(function () { fin(true); }, function () { f.select(); try { document.execCommand("copy"); } catch (e) {} fin(true); }); } catch (e) { fin(true); } return; } fin(o.champ && !o.champ.ro ? f.value : true); };
+    document.addEventListener("keydown", kd, true); (document.body || document.documentElement).appendChild(d);
+    try { if (f) { f.focus(); if (!o.champ.ro) f.select(); else f.setSelectionRange(0, f.value.length); } else d.querySelector("[data-y]").focus(); } catch (e) {} }
+  function nextAlert() { if (open || !AQ.length) return; var m = AQ.shift(); dlg({ msg: m, oui: "OK" }, function () {}); }
+  /* le geste en cours : événement de l'utilisateur sur un élément de la page */
+  function cur() { var e = W.event; if (!e || !e.type || !e.target || !e.target.nodeType || e.target === document) return null;
+    if (!/^(click|pointerup|pointerdown|mouseup|mousedown|touchend|change|input|keydown|keyup|submit|dblclick|contextmenu)$/.test(e.type)) return null; return e; }
+  function clone(e) { var C = e.constructor; try { return new C(e.type, e); } catch (x) {} try { return new Event(e.type, { bubbles: e.bubbles, cancelable: e.cancelable }); } catch (x) { return null; } }
+  function later(e, fn) { asked = true; var ev = clone(e), t = e.target; setTimeout(function () { fn(function () { /* rejoue le geste */
+      if (!t.isConnected) { OKC = {}; PV = {}; AQ.push("L'écran a changé entre-temps : refais ton geste."); nextAlert(); return; }
+      asked = false; try { if (ev && ev.type === "click" && typeof t.click === "function" && !(ev.clientX || ev.clientY)) t.click(); else if (ev) t.dispatchEvent(ev); } catch (x) { console.warn(x); }
+      clearTimeout(clr); clr = setTimeout(function () { if (!asked && !open) { OKC = {}; PV = {}; } }, 0); }); }, 0); }
+  function stop() { OKC = {}; PV = {}; }
+  W.alert = function (m) { if (off()) return NA.apply(W, arguments); AQ.push(String(m == null ? "" : m)); nextAlert(); };
+  W.confirm = function (m) { if (off()) return NC.apply(W, arguments); var k = String(m == null ? "" : m);
+    if (OKC[k]) return true; if (small(k)) return true; var e = cur(); if (!e) return NC.apply(W, arguments); if (open) return false;
+    var del = /^\s*(🗑\s*)?(supprim|effac|retir|vraiment)/i.test(k), titre = del ? "🗑 Confirmer" : "", oui = del ? (k.match(/^\s*(?:🗑\s*)?(Supprimer|Effacer|Retirer)/i) || [, "Supprimer"])[1] : "Valider";
+    later(e, function (go) { dlg({ titre: titre, msg: k, oui: oui.charAt(0).toUpperCase() + oui.slice(1), non: "Annuler", rouge: del }, function (v) { if (v) { OKC[k] = 1; go(); } else stop(); }); });
+    return false; };
+  W.prompt = function (m, def) { if (off()) return NP.apply(W, arguments); var k = String(m == null ? "" : m), dv = def == null ? "" : String(def);
+    if (/^\s*copie/i.test(k)) { dlg({ titre: "📋 " + k.replace(/\s*:\s*$/, ""), champ: { val: dv, multi: dv.length > 60 || /\n/.test(dv), ro: true }, oui: "📋 Copier", non: "Fermer", copie: true }, function () {}); return null; }
+    if (Object.prototype.hasOwnProperty.call(PV, k)) return PV[k]; var e = cur(); if (!e) return NP.apply(W, arguments); if (open) return null;
+    var code = /\bcode\b/i.test(k), num = !code && (/^\s*-?\d+([.,]\d+)?\s*$/.test(dv) || /combien|durée|minutes|nombre de|\(\d+ chiffres\)/i.test(k)), ln = +((k.match(/\((\d+) chiffres\)/) || [])[1] || 0);
+    later(e, function (go) { var done = function (v) { if (v == null) { stop(); return; } PV[k] = String(v); go(); };
+      if ((code || num) && W.epsPin) W.epsPin({ title: (code ? "🔑 " : "🔢 ") + k.replace(/\s*[:?]\s*$/, ""), letters: code && !/chiffres/i.test(k), len: ln || 0, min: 1, max: 40, noAuto: true, show: num || /nouveau/i.test(k) }).then(done);
+      else dlg({ msg: k, champ: { val: dv }, oui: "Valider", non: "Annuler" }, done); });
+    return null; };
+  W.EPSDLG = { native: function () { return { alert: NA, confirm: NC, prompt: NP }; }, open: dlg, small: small };
+  var reg = function () { try { if (W.EPSP && EPSP.app) EPSP.p({ id: "petits_gestes", sec: "Tablettes", label: "Petits gestes sans question (« ↩ Annuler » à la place) : débuts de question, un par ligne ; une suppression demande toujours confirmation", type: "list", def: SMALL0 }); } catch (e) {} };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reg); else setTimeout(reg, 0);
+} catch (e) {} })();
+/* 🔣 Icônes sobres et ✓ ~ ✗ en plus des couleurs (06/12/2026, demandes de l'enseignant : « moins d'émojis, des icônes simples d'une couleur »
+   et « des formes en plus des couleurs vert / orange / rouge », lisibles par un élève daltonien ou au soleil) — toutes les pages qui chargent ce fichier.
+   - Dans les boutons, onglets, segments, cartes et menus : chaque émoji connu de ICO est dessiné en pictogramme au trait, à la couleur du texte
+     (masque SVG sur un <span class="eps-e">) ; l'émoji reste dans le texte, invisible (textContent inchangé : aucune appli à modifier, impression : émoji).
+   - Partout dans la page : 🟢 → carré vert ✓, 🟠 → carré orange ~, 🔴 → carré rouge ✗, 🟡 → carré jaune ~ (<span class="eps-s">). ✅ et ❌ ont déjà leur forme.
+   - Paramètres communs (section « Affichage ») : icones_sobres (1 / 0), formes_etats (1 / 0). window.EPS_NO_ICO = page sans ce traitement.
+   - Un émoji absent de ICO reste tel quel : l'ajouter à ICO (tracé 24 × 24, trait de 2) plutôt que de le retirer des applis. */
+(function () { try {
+  if (window.EPS_NO_ICO || window.EPSICO) return;
+  var pget = function (id, def) { try { var S = JSON.parse(localStorage.getItem("eps.param.v1") || "null"), I = (S && S.items) || {}, best = null; Object.keys(I).forEach(function (k) { var x = I[k]; if (k.slice(-id.length - 1) === "|" + id && x && !x.del && x.v != null && (!best || (x.u || 0) > (best.u || 0))) best = x; }); return best && isFinite(+best.v) ? +best.v : def; } catch (e) { return def; } };
+  var ON_I = pget("icones_sobres", 1) !== 0, ON_S = pget("formes_etats", 1) !== 0;
+  window.EPSICO = { on: ON_I, formes: ON_S };
+  var reg = function () { try { if (window.EPSP && EPSP.app) { EPSP.p({ id: "icones_sobres", sec: "Affichage", label: "Icônes sobres d'une couleur à la place des émojis dans les boutons (1 = oui, 0 = émojis en couleur)", type: "number", def: 1 }); EPSP.p({ id: "formes_etats", sec: "Affichage", label: "Formes ✓ ~ ✗ sur les pastilles vert / orange / rouge (1 = oui, 0 = pastilles seules)", type: "number", def: 1 }); } } catch (e) {} };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reg); else setTimeout(reg, 0);
+  if (!ON_I && !ON_S) return;
+  var C = function (x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>'; }, R = function (x, y, w, h, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 1) + '"/>'; }, Pa = function (d) { return '<path d="' + d + '"/>'; };
+  var BOOK = Pa("M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h13v2H6a2 2 0 0 1-2-2"), CAL = R(4, 5, 16, 16) + Pa("M4 10h16M8 3v4M16 3v4"), USER = C(12, 8, 4) + Pa("M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"),
+    REP = Pa("M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"), EYE = Pa("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z") + C(12, 12, 3),
+    PIN = Pa("M12 21s-6-6.5-6-11a6 6 0 0 1 12 0c0 4.5-6 11-6 11z") + C(12, 10, 2), MAIL = R(3, 5, 18, 14) + Pa("M3 7l9 6 9-6"), MAG = C(10.5, 10.5, 6.5) + Pa("M15.5 15.5L21 21"),
+    PHONE = R(7, 2, 10, 20, 2) + Pa("M11 18h2"), FLAG = Pa("M5 21V4M5 4h12l-2.5 4L17 12H5"), CAM = Pa("M3 8h4l2-3h6l2 3h4v12H3z") + C(12, 13.5, 3.5), HAND = Pa("M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V6a1.5 1.5 0 0 1 3 0v7c0 4.5-3 8-7 8-3 0-5-2-6-4.5L2.6 13a1.5 1.5 0 0 1 2.6-1.4L8 15"),
+    MEGA = Pa("M3 10v4h3l9 5V5l-9 5zM18.5 9a4 4 0 0 1 0 6"), DOC = Pa("M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"), FOLD = Pa("M3 6h6l2 2h10v11H3z"), RULER = Pa("M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"),
+    GEAR = C(12, 12, 3) + C(12, 12, 7.5) + Pa("M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"),
+    SUN = C(12, 12, 4) + Pa("M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"), MIC = R(9, 3, 6, 11, 3) + Pa("M5 11a7 7 0 0 0 14 0M12 18v3"),
+    NO = C(12, 12, 9) + Pa("M5.6 5.6l12.8 12.8"), TROPHY = Pa("M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 21h8M9.5 17h5v4h-5z"),
+    SPARK = Pa("M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"), PEN = Pa("M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"),
+    CHAT = Pa("M4 4h16v12H9l-5 4z"), BAR = Pa("M4 20h16M7 20v-6M12 20V8M17 20v-10"), LOCK = R(5, 11, 14, 10) + Pa("M8 11V7a4 4 0 0 1 8 0v4");
+  var ICO = {
+    "🖨": Pa("M6 9V3h12v6M6 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-2M6 14h12v7H6z"), "📋": Pa("M9 3h6v4H9zM9 5H5v16h14V5h-4M8 12h8M8 16h6"), "🗑": Pa("M4 7h16M10 7V4h4v3M6 7l1 14h10l1-14M10 11v6M14 11v6"),
+    "📄": DOC, "📃": DOC, "🗒": DOC, "📥": Pa("M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"), "📤": Pa("M12 15V3M7 8l5-5 5 5M4 17v4h16v-4"),
+    "👥": C(9, 8, 3.5) + Pa("M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14c2.2.8 3.6 3.2 3.6 6"), "👤": USER, "🧑": USER,
+    "✨": SPARK, "✏": PEN, "✍": PEN, "📝": Pa("M13 3H5v18h14v-8M9 13h4M9 17h6M17 2l4 4-7 7h-4V9z"), "📅": CAL, "🗓": CAL, "📆": CAL,
+    "🗺": Pa("M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"), "📚": Pa("M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.9-1 3.1 15.5-3.9 1z"), "📊": BAR, "📈": Pa("M3 17l6-6 4 4 8-8M15 7h6v6"), "📉": Pa("M3 7l6 6 4-4 8 8M15 17h6v-6"),
+    "👁": EYE, "👀": EYE, "🎲": R(4, 4, 16, 16, 3) + C(8.5, 8.5, .6) + C(15.5, 15.5, .6) + C(12, 12, .6) + C(15.5, 8.5, .6) + C(8.5, 15.5, .6), "💾": Pa("M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"),
+    "🎯": C(12, 12, 9) + C(12, 12, 5) + C(12, 12, 1), "⏱": C(12, 13, 8) + Pa("M12 13V9M10 2h4M12 2v3M19 6l1.5-1.5"), "⏲": C(12, 13, 8) + Pa("M12 13V9M10 2h4"), "⏰": C(12, 13, 8) + Pa("M12 9v4l2 2M5 3L2 6M19 3l3 3"),
+    "⚙": GEAR, "🔧": Pa("M14.5 6.5a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8M3 21l6-6M9.5 9.5L4 4"), "🛠": Pa("M14.5 6.5a4 4 0 0 0 5 5L12 19l-3-3zM3 21l5-5M4 4l6 6"),
+    "🎛": Pa("M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"), "🔒": LOCK, "🔐": LOCK, "🔓": R(5, 11, 14, 10) + Pa("M8 11V7a4 4 0 0 1 7.6-1.7"),
+    "🏁": FLAG, "🚩": FLAG, "⏹": R(6, 6, 12, 12), "⏸": Pa("M8 5v14M16 5v14"), "📍": PIN, "📌": PIN, "📱": PHONE, "📲": PHONE + Pa("M2 9l3 3-3 3"), "➕": Pa("M12 5v14M5 12h14"),
+    "🧩": Pa("M10 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H18v4h-4v-1.5a2 2 0 0 0-4 0V18H6v-4H4.5a2 2 0 0 1 0-4H6V6h4z"), "🔁": REP, "🔄": REP, "🔃": REP, "♻": REP,
+    "🔥": Pa("M12 22c4 0 7-3 7-7 0-5-5-7-4.5-12C11 5 9 8 9 11c-1-.7-2-2-2-3.8C5 9.2 5 12 5 15c0 4 3 7 7 7z"), "📡": C(12, 12, 1.5) + Pa("M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"),
+    "🛰": C(12, 12, 1.5) + Pa("M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"), "📷": CAM, "📸": CAM, "🎥": R(2, 7, 14, 11, 2) + Pa("M16 11l6-3v9l-6-3"), "📹": R(2, 7, 14, 11, 2) + Pa("M16 11l6-3v9l-6-3"),
+    "📣": MEGA, "📢": MEGA, "🙋": HAND, "✋": HAND, "⭐": Pa("M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z"), "🧭": C(12, 12, 9) + Pa("M15.5 8.5l-2 5-5 2 2-5z"),
+    "📘": BOOK, "📗": BOOK, "📙": BOOK, "📕": BOOK, "📓": BOOK, "📒": BOOK, "📔": BOOK, "📖": Pa("M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"),
+    "📜": Pa("M7 3h11a2 2 0 0 1 2 2v2h-4M7 3a2 2 0 0 0-2 2v13a3 3 0 0 0 3 3h9a2 2 0 0 0 2-2V7M9 9h6M9 13h6M9 17h4"), "📐": RULER, "📏": RULER,
+    "🧪": Pa("M9 3h6M10 3v7l-5 9a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-9V3M7.5 15h9"), "🌐": C(12, 12, 9) + Pa("M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"), "🌍": C(12, 12, 9) + Pa("M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"),
+    "🗂": FOLD + Pa("M3 10h18"), "📂": FOLD, "📁": FOLD, "👍": Pa("M7 11v10H3V11zM7 11l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7a2 2 0 0 1-2 1.7H7"),
+    "⌨": R(2, 6, 20, 12, 2) + Pa("M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"), "📩": MAIL, "✉": MAIL, "📧": MAIL, "📨": MAIL,
+    "🏫": Pa("M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 5V2h3"), "🏠": Pa("M3 11l9-8 9 8M5 9v12h14V9M10 21v-6h4v6"), "🔑": C(7.5, 15.5, 4.5) + Pa("M10.7 12.3L20 3M17 6l3 3M14.5 8.5l2 2"),
+    "❤": Pa("M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"), "💬": CHAT, "🗨": CHAT, "💡": Pa("M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"),
+    "🗜": Pa("M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"), "🎬": R(3, 9, 18, 12) + Pa("M3 9l1.5-5 16 0L19 9M9 4l-1.5 5M15 4l-1.5 5"), "⚠": Pa("M12 3l10 18H2zM12 10v5M12 18v.01"),
+    "🔀": Pa("M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"), "🔳": R(3, 3, 7, 7) + R(14, 3, 7, 7) + R(3, 14, 7, 7) + Pa("M14 14h3v3M21 14v7h-4"), "🔗": Pa("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"),
+    "📎": Pa("M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"), "⚡": Pa("M13 2L4 14h7l-1 8 9-12h-7z"),
+    "🎭": Pa("M3 4h10v6a5 5 0 0 1-10 0zM6 8h.01M10 8h.01M6.5 12c1 .8 2 .8 3 0M14 8h7v5a5 5 0 0 1-6 4.9"), "🏷": Pa("M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01"),
+    "🥋": Pa("M3 10h18M3 14h18M9 10l-3 10M15 10l3 10"), "🤖": R(4, 8, 16, 12, 2) + Pa("M12 4v4M9 13v.01M15 13v.01M9 17h6"), "🏟": Pa("M3 9c0-2 4-4 9-4s9 2 9 4v6c0 2-4 4-9 4s-9-2-9-4zM3 9c0 2 4 4 9 4s9-2 9-4"),
+    "🔎": MAG, "🔍": MAG, "🔤": Pa("M3 18l4-12 4 12M4.5 14h5M14 12h4a2 2 0 0 1 0 4h-4V8h3a2 2 0 0 1 0 4"), "👣": Pa("M7 4c2 0 2 6 1 8H5C4 9 5 4 7 4zM5 14h3v2a1.5 1.5 0 0 1-3 0zM17 8c-2 0-2 6-1 8h3c1-3 0-8-2-8zM16 18h3v2a1.5 1.5 0 0 1-3 0z"),
+    "🧹": Pa("M15 3l-4 9M6 13h9l3 8H3zM8 17v4M12 17v4"), "🏆": TROPHY, "📦": Pa("M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"), "🤝": Pa("M2 12l4-4 4 2 3-2 4 1 5 5-5 5-3-3-3 3-5-5"),
+    "⚖": Pa("M12 3v18M7 21h10M4 7h16M7 7l-3 6a3 3 0 0 0 6 0zM17 7l-3 6a3 3 0 0 0 6 0z"), "🚀": Pa("M12 15l-3-3c1-5 5-9 11-9 0 6-4 10-9 11zM9 12H5l2-4h4M12 15v4l4-2v-4M6 16c-1.5 1-2 5-2 5s4-.5 5-2"),
+    "🎵": Pa("M9 18V5l11-2v13") + C(6, 18, 3) + C(17, 16, 3), "🎶": Pa("M9 18V5l11-2v13") + C(6, 18, 3) + C(17, 16, 3), "🚫": NO, "⛔": NO, "🏦": Pa("M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"),
+    "🎤": MIC, "🎙": MIC, "🔊": Pa("M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"), "🔇": Pa("M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"), "🔔": Pa("M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"),
+    "🩹": Pa("M4.5 14.5l10-10a3.5 3.5 0 0 1 5 5l-10 10a3.5 3.5 0 0 1-5-5zM10 10h.01M14 14h.01M12 12h.01"), "🎨": Pa("M12 3a9 9 0 0 0 0 18c1 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 11h.01M12 7.5h.01M16.5 11h.01"),
+    "⏳": Pa("M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"), "⌛": Pa("M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"),
+    "🏋": Pa("M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"), "🛡": Pa("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"), "🖥": R(3, 4, 18, 12) + Pa("M8 20h8M12 16v4"), "💻": R(4, 5, 16, 11) + Pa("M2 19h20"),
+    "🌙": Pa("M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"), "☀": SUN, "🔆": SUN, "🧰": Pa("M3 9h18v11H3zM8 9V5h8v4M3 14h18"), "🎓": Pa("M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"),
+    "🏃": C(14, 4, 2) + Pa("M6 21l3.5-6 3 2.5 1.5-6 3 3h3M8 10l4-3 2.5 3"), "🚶": C(13, 4, 2) + Pa("M10 21l2-7 3 3v4M12 14l1-6-3 2-1 3M13 8l3 3h2"), "🧮": R(3, 3, 18, 18) + Pa("M3 9h18M3 15h18M7 6h.01M10 6h.01M14 12h.01M17 12h.01M7 18h.01"),
+    "💯": Pa("M4 7l2-1v12M10 12a2.5 6 0 1 0 0 .01M17 12a2.5 6 0 1 0 0 .01"), "🆕": R(2, 6, 20, 12, 2) + Pa("M6 15V9l4 6V9M14 9h-1v6h1M13 12h1"), "🔣": Pa("M4 6h6M7 6v10M14 8a3 3 0 1 1 3 3l-2 3h5"),
+    "📶": Pa("M4 20v-3M9 20v-7M14 20V9M19 20V4"), "🧲": Pa("M5 3v9a7 7 0 0 0 14 0V3h-4v9a3 3 0 0 1-6 0V3zM5 7h4M15 7h4"), "🧺": Pa("M3 10h18l-2 10H5zM7 10l3-6M17 10l-3-6M9 14v3M15 14v3"),
+    "🪄": Pa("M4 20L16 8M14 4v2M18 8h2M17 5l1.5-1.5M19 3l-1 1"), "🗃": Pa("M3 4h18v5H3zM5 9v11h14V9M10 13h4"), "🧷": Pa("M7 18a3 3 0 0 1-3-3c0-1.7 1.3-3 3-3h10a3 3 0 0 1 0 6H9l9-12"),
+    "🔙": Pa("M9 14l-5-5 5-5M4 9h11a5 5 0 0 1 0 10h-3"), "↪": Pa("M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3")
+  };
+  var SH = { "🟢": ["#1D8A4A", "✓", "#fff"], "🟠": ["#D97706", "~", "#fff"], "🔴": ["#C62828", "✗", "#fff"], "🟡": ["#E2B100", "~", "#14171C"] };
+  var KI = Object.keys(ICO), KS = Object.keys(SH), ix = {}; KI.forEach(function (k, i) { ix[k] = i; });
+  var esR = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+  var RI = new RegExp("(" + KI.slice().sort(function (a, b) { return b.length - a.length; }).map(esR).join("|") + ")️?", "g"), RS = new RegExp("(" + KS.map(esR).join("|") + ")", "g");
+  var mk = function (inner) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg>") + '")'; };
+  var css = "@media screen{" + (ON_I ? ".eps-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:none;font-style:normal;text-decoration:none}.eps-e>.eps-et{display:inline-block;width:0;height:0;overflow:hidden;opacity:0;font-size:1px;line-height:0}" +
+      KI.map(function (k, i) { return '.eps-e[data-i="' + i + '"]{--m:' + mk(ICO[k]) + "}"; }).join("") : "") +
+    (ON_S ? ".eps-s{display:inline-block;position:relative;width:1.05em;height:1.05em;border-radius:3px;vertical-align:-.16em;background:var(--c);flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.eps-s>.eps-et{display:inline-block;width:0;height:0;overflow:hidden;opacity:0;font-size:1px;line-height:0}.eps-s::after{content:attr(data-g);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--t);font:900 .8em/1 system-ui,sans-serif}" : "") + "}";
+  var st = document.createElement("style"); st.id = "eps-ico-css"; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  var SEL = "button,[role=button],[role=tab],[role=menuitem],summary,.epst-card,.epst-nav span,a.btn,a.lc-b,label.btn";
+  var NOT = "textarea,input,select,option,script,style,svg,title,[contenteditable],.eps-e,.eps-s,[data-eps-emoji],.epp,#eps-dlg textarea";
+  var hasI = function (t) { RI.lastIndex = 0; return RI.test(t); }, hasS = function (t) { RS.lastIndex = 0; return RS.test(t); };
+  function wrap(tn, iconMode) { var v = tn.nodeValue, re = new RegExp(iconMode && ON_S ? "(" + RI.source + "|" + RS.source + ")" : iconMode ? RI.source : RS.source, "g"), m, last = 0, f = document.createDocumentFragment(), n = 0;
+    while ((m = re.exec(v))) { var e = m[0], base = e.replace(/️$/, ""), s; if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index)));
+      if (SH[base] && ON_S) { s = document.createElement("span"); s.className = "eps-s"; s.setAttribute("data-g", SH[base][1]); s.style.cssText = "--c:" + SH[base][0] + ";--t:" + SH[base][2]; }
+      else if (ix[base] != null && iconMode) { s = document.createElement("span"); s.className = "eps-e"; s.setAttribute("data-i", ix[base]); }
+      if (s) { var t = document.createElement("span"); t.className = "eps-et"; t.textContent = e; s.appendChild(t); f.appendChild(s); n++; } else f.appendChild(document.createTextNode(e));
+      last = m.index + e.length; }
+    if (!n) return; if (last < v.length) f.appendChild(document.createTextNode(v.slice(last))); tn.parentNode.replaceChild(f, tn); }
+  function walk(root, iconMode) { if (!root || !root.ownerDocument && root !== document) return; var L = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { var p = n.parentElement; if (!p || p.closest(NOT)) return NodeFilter.FILTER_REJECT; var v = n.nodeValue; return v && ((iconMode && ON_I && hasI(v)) || (ON_S && hasS(v))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+    while (w.nextNode()) L.push(w.currentNode); L.forEach(function (n) { if (n.parentNode) wrap(n, iconMode && ON_I && !!(n.parentElement.closest(SEL))); }); }
+  function proc(el) { if (!el || el.nodeType !== 1 || el.closest(NOT)) return;
+    if (ON_S) walk(el, false);
+    if (ON_I) { var c = el.closest(SEL); if (c) walk(c, true); else if (el.querySelectorAll) el.querySelectorAll(SEL).forEach(function (b) { if (!b.closest(NOT)) walk(b, true); }); } }
+  function unwrapStale(tn) { var p = tn.parentElement; if (!p || !p.classList.contains("eps-et")) return false; var w = p.parentElement; if (!w || !w.parentNode) return false;
+    var nt = document.createTextNode(p.textContent); w.parentNode.replaceChild(nt, w); return nt; }
+  var mo = new MutationObserver(function (M) { M.forEach(function (m) {
+      if (m.type === "characterData") { var t = m.target, nt = unwrapStale(t); var pe = (nt || t).parentElement; if (pe) proc(pe); return; }
+      m.addedNodes.forEach(function (n) { if (n.nodeType === 1) proc(n); else if (n.nodeType === 3 && n.parentElement) { if (n.parentElement.classList.contains("eps-et")) return; proc(n.parentElement); } }); }); });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); /* dès la tête de la page : les éléments posés pendant la lecture de la page sont traités avant l'affichage */
+  var go = function () { try { proc(document.body); } catch (e) {} };
+  if (document.body) go(); if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
+  window.EPSICO.scan = function (el) { proc(el || document.body); }; window.EPSICO.list = KI;
+} catch (e) { try { console.warn(e); } catch (x) {} } })();
 window.epsPin = window.epsPinCommon = (function () {
 function epsPin(o){o=o||{};return new Promise(function(res){
   if(!document.getElementById("epp-css")){var st=document.createElement("style");st.id="epp-css";st.textContent=

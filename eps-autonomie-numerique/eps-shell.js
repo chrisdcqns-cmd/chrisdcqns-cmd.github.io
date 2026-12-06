@@ -26,6 +26,7 @@
       ".epst-nav{position:sticky;top:0;z-index:60;display:none;gap:4px;overflow-x:auto;background:#14171C;padding:0 14px;box-shadow:inset 0 -4px 0 var(--epst,#666);scrollbar-width:none;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
       ".epst-nav::-webkit-scrollbar{display:none}",
       "html.epst-on .epst-nav{display:flex}",
+      "html.eps-ess .eps-cultb,html.eps-ess #eor-tb{display:none!important}",
       ".epst-nav button{flex:none;border:0;background:transparent;color:#B9BEC7;font:700 15px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:11px 14px 14px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}",
       ".epst-nav button.on{background:var(--epst,#666);color:#fff}",
       ".epst-nav button span{margin-right:6px}",
@@ -103,6 +104,26 @@
        Cross-training il apparaissait à l'arrivée d'eps-lecons.js et décalait les onglets de 90 px) */
     var LCAPP = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname);
     nav.innerHTML = tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC && !LCAPP ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + t[2] + "</button>"; }).join("");
+    /* ◐ Mode Essentiel / Complet (06/12/2026, demande de l'enseignant : « une appli complète sans qu'elle devienne trop compliquée ») : choix dans
+       🔆 Affichage du bandeau (« Mode complet · Mode essentiel ») ; en Essentiel, les onglets de `essentiel_onglets` et les actions dont l'intitulé commence
+       par une ligne de `essentiel_cache` disparaissent (rôles, validations, culture, repères rapides…), ainsi que 📖 et 🥇 du bandeau.
+       Réglage par activité `mode_essentiel` (0 / 1), synchronisé entre tablettes ; les deux listes sont modifiables (⚙ Réglages → 🎛 Paramètres). */
+    var ESS_T = ["Vue élève", "Bibliothèque", "CCF"], ESS_A = ["Rôles", "Validations", "Repères rapides", "Culture", "Quiz", "Carnet d'entraînement", "Tournoi", "Partenaire en or", "Gagner avec la manière", "Fiches rôles", "Leçon simulée", "Simulation", "Modalités", "Choix de répartition", "Temps de remédiation", "Sondage"];
+    function essNz(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^[^A-Za-z0-9]+/, "").trim().toLowerCase(); }
+    function essOn() { try { return !!window.EPSP && EPSP.p && +EPSP.p({ id: "mode_essentiel", sec: "Espace enseignant", label: "Mode Essentiel (1) ou Complet (0) : en Essentiel, seuls les onglets et boutons du quotidien restent", type: "number", def: 0 }) === 1; } catch (e) { return false; } }
+    function essList(id, def, lab) { try { var v = EPSP.p({ id: id, sec: "Espace enseignant", label: lab, type: "list", def: def }); return (Array.isArray(v) ? v : def).map(essNz).filter(Boolean); } catch (e) { return def.map(essNz); } }
+    function essTabs() { return essList("essentiel_onglets", ESS_T, "Mode Essentiel : onglets cachés (un par ligne)"); }
+    function essActs() { return essList("essentiel_cache", ESS_A, "Mode Essentiel : boutons et actions cachés (débuts d'intitulés, un par ligne)"); }
+    function essHide(lab) { if (!essOn()) return false; var n = essNz(lab); return essActs().some(function (x) { return n.indexOf(x) === 0; }); }
+    window.epsEssHide = essHide;
+    function essApply() { var on = essOn(), T = on ? essTabs() : [];
+      H.classList.toggle("eps-ess", on);
+      nav.querySelectorAll("button[data-t]").forEach(function (b) { var nm = essNz(b.textContent), hide = on && T.indexOf(nm) >= 0 && b.dataset.t !== "seq";
+        if (hide) { if (b.style.display !== "none") { b.dataset.essHid = "1"; b.style.display = "none"; } } else if (b.dataset.essHid) { delete b.dataset.essHid; b.style.display = ""; } });
+      try { if (window.EPSICO && EPSICO.scan) EPSICO.scan(nav); } catch (x) {} }
+    /* le choix se fait dans 🔆 Affichage du bandeau (eps-home.js) : un bouton de plus dans les onglets les faisait défiler sur tablette */
+    window.epsEss = { on: essOn, set: function (v) { try { EPSP.set("mode_essentiel", v ? 1 : 0); } catch (x) {} essApply(); try { mark(M.cur || "seq"); } catch (x) {} var hb = nav.querySelector('button[data-t="' + M.cur + '"]'); if (hb && hb.style.display === "none") go("seq"); } };
+    setTimeout(essApply, 0);
     /* 📜 CCF (04/12/2026, demande de l'enseignant : « les secondes et les premières ne passent pas le CCF ») : l'onglet n'est montré que si la
        classe choisie est une terminale (nom commençant par T ou contenant « terminale ») ; sans classe choisie, il reste visible */
     (function ccfVis() { try { var b = nav.querySelector('[data-t="ccf"]'); if (b && C.app !== "ccf") { var c = null; try { c = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} var n = c && c.nom ? String(c.nom) : "";
@@ -257,6 +278,7 @@
         .map(function (a, i) { return [a.ord != null ? a.ord : 1, i, a]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
       /* console (mode de préparation) : pas d'action de leçon en direct tournée vers les élèves (planche à envoyer, signal) ; a.live = 1 pour en déclarer une */
       if (window.EPS_NOLIVE) A = A.filter(function (a) { return !a.live && !/^(Planche tactique|Signal|Message)/.test(a.label || ""); });
+      if (essOn()) A = A.filter(function (a) { return a.seg || !essHide(a.label); }); /* ◐ mode Essentiel */
       document.documentElement.classList.toggle("epst-acts-on", A.length > 0);
       drawActs(A); }
     /* actions principales : les 4 communes les plus utilisées + celles que l'appli marque main:1 + celles épinglées ★ par l'enseignant (sur cette tablette) ;

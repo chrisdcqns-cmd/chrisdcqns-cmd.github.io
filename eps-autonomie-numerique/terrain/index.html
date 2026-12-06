@@ -515,7 +515,11 @@ function calClick(ll) {
     const e = ELT.find(x => near(x, 22)); if (e) { calState.src = { lat: e.lat, lon: e.lon }; calState.nom = eltName(e) + (e.note ? " · " + e.note : ""); calState.step = "dst"; return drawCal(); }
     const r = REP.find(x => near(x)); if (r) { calState.src = { lat: r.lat, lon: r.lon }; calState.nom = r.nom; calState.step = "dst"; return drawCal(); }
     let best = null, bd = 1e9; TRC.forEach(t => t.segments.forEach(seg => seg.forEach(p => { const d = calMap.latLngToContainerPoint([p.lat, p.lon]).distanceTo(P); if (d < bd) { bd = d; best = p; } })));
-    if (best && bd <= 28) { calState.src = { lat: best.lat, lon: best.lon }; calState.nom = prompt("Nom de ce point (ce que tu vois sur la photo) :", "Point " + (CAL.length + 1)) || "Point " + (CAL.length + 1); calState.step = "dst"; return drawCal(); }
+    if (best && bd <= 28) { calState.src = { lat: best.lat, lon: best.lon }; calState.nom = "Point " + (CAL.length + 1); calState.step = "dst";
+      /* 06/12/2026 : nom demandé dans la fenêtre de l'appli, sans bloquer (« Garder ce nom » = Point n) */
+      if (window.EPSDLG && !(navigator.webdriver && !window.EPS_DLG_FORCE)) EPSDLG.open({ msg: "Nom de ce point (ce que tu vois sur la photo) :", champ: { val: calState.nom }, oui: "Valider", non: "Garder ce nom" }, v => { if (v && String(v).trim() && calState.step === "dst") { calState.nom = String(v).trim(); drawCal(); } });
+      else calState.nom = prompt("Nom de ce point (ce que tu vois sur la photo) :", calState.nom) || calState.nom;
+      return drawCal(); }
     notify("Touche plus près d'un repère vert ou de la trace grise (zoome si besoin).", "warn"); return;
   }
   if (calState.step === "dst") { CAL.push({ id: uid(), nom: calState.nom, src: calState.src, dst: { lat: ll.lat, lon: ll.lng } }); saveCal(); recalcCorr(); calState.step = null; calState.src = null; notify(`🎯 Point de calage ajouté (correction de ${fmtD(hav(CAL.at(-1).src, CAL.at(-1).dst))}).`, "ok"); drawCal(); }

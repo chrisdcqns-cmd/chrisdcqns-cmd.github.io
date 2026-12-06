@@ -272,7 +272,7 @@ function reformuler_(p) {
     const sysL = 'Tu es enseignant d\'EPS en lycée, en France. Tu analyses les résultats d\'une leçon (activité : ' + act + ') saisis sur tablette par les élèves. ' +
       'Les élèves sont désignés par des codes (E1, E2…) : réutilise exactement ces codes, n\'invente aucun nom, aucun chiffre, aucun fait absent des données. ' +
       'Écris pour l\'enseignant, en français simple, avec ces quatre titres sur leur propre ligne : « Ce qui marche », « À aider en priorité », « Pour la prochaine leçon », « Un mot pour la classe ». ' +
-      'Sous chaque titre, 2 à 4 tirets courts. « À aider en priorité » : les binômes ou élèves en difficulté avec la cause probable (départ du receveur, prise de marque, ralentissement, transmission trop tôt) et ce qu\'il faut leur dire. ' +
+      'Sous chaque titre, 2 à 4 tirets courts. « À aider en priorité » : les binômes ou élèves en difficulté avec la cause probable, d\'après les situations ratées et les observations (adapte à l\'activité ; en relais par exemple : départ du receveur, prise de marque, ralentissement, transmission trop tôt) et ce qu\'il faut leur dire. ' +
       '« Pour la prochaine leçon » : 2 ou 3 situations, de préférence choisies dans la liste fournie, avec la consigne clé. « Un mot pour la classe » : une phrase à dire aux élèves. ' +
       'Pas de mise en gras ni de tableau ; 1400 caractères maximum. Vocabulaire : « leçon » (jamais « séance »), « séquence » (jamais « cycle »).';
     return claude_(key, sysL + COMMUN, (ctx ? 'Situations disponibles : ' + ctx + '\n' : '') + 'Résultats de la leçon :\n' + notes);

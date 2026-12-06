@@ -76,7 +76,12 @@ function printWin(title, body, css = "") {
 function printBalises() {
   const C = P.controls.slice().sort((a, b) => String(a.type).localeCompare(b.type) || (+a.n || 0) - (+b.n || 0));
   if (!C.length) return toast("Aucune balise", "ko");
-  const small = confirm("Format compact : 4 balises par page ?\n(OK = 4 par page, Annuler = 2 grandes par page)");
+  /* 06/12/2026 : deux choix nommés dans la fenêtre de l'appli (plus « OK / Annuler ») */
+  if (window.epsConfirm && !(navigator.webdriver && !window.EPS_DLG_FORCE)) return epsConfirm("Quel format pour les balises ?", { titre: "🖨 Imprimer les balises", oui: "Compact : 4 par page", non: "2 grandes par page" }).then(printBalises2);
+  printBalises2(confirm("Format compact : 4 balises par page ?\n(OK = 4 par page, Annuler = 2 grandes par page)"));
+}
+function printBalises2(small) {
+  const C = P.controls.slice().sort((a, b) => String(a.type).localeCompare(b.type) || (+a.n || 0) - (+b.n || 0));
   const card = c => `<div class="bal"><div class="hd">COURSE D'ORIENTATION · EPS</div><div class="in"><div class="fl"><svg viewBox="0 0 100 100"><path d="M0 0H100L0 100Z" fill="#fff"/><path d="M100 0V100H0Z" fill="#E8701A"/><rect x="1" y="1" width="98" height="98" fill="none" stroke="#000" stroke-width="2"/></svg><div class="nb">${esc(c.type === "C" ? c.n : c.type === "S" ? "DÉPART" : "ARRIVÉE")}</div></div>
     <div class="qr">${QR.svg(baliseUrl(c), { ecl: "Q" })}<div class="cd">Code : <b>${esc(c.code)}</b></div></div></div>
     <div class="ft">Scanne avec <b>CO Course</b> (📷) ou l'appareil photo · Ne pas déplacer, merci !${c.desc ? ` · ${esc(c.desc)}` : ""}</div></div>`;
