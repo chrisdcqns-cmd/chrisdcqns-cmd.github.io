@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
 <script src="../eps-eval.js"></script>
+<script src="../eps-club.js"></script>
 <script src="../eps-shell.js"></script>
 <script src="../eps-tactique.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -539,13 +540,13 @@ function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>A
      <label class="ligne"><input type="checkbox" data-ch="simple" ${j.simple?"checked":""} style="width:22px;height:22px"> Fiches d'observation simplifiées</label>
      <span style="margin-left:auto" class="ligne">Terrains <button class="btn clair" data-act="nt" data-d="-1" aria-label="Un terrain de moins">−</button><b style="min-width:24px;text-align:center">${j.nt}</b><button class="btn clair" data-act="nt" data-d="1" aria-label="Un terrain de plus">+</button></span></div>
     ${B.length?`<p class="doux petit" style="margin:12px 0 6px">⭐ Points bonus du jour</p><div class="ligne">${B.map((b,i)=>`<button class="puce ${j.bon.includes(i)?"on":""}" data-act="bon" data-i="${i}">${h(b.l)} · +${b.v}</button>`).join("")}</div>`:""}</div>
-   <div class="carte"><div class="ligne"><h3 style="margin:0">👥 Équipes</h3><span class="doux petit">${E.length} équipe${E.length>1?"s":""}${sans.length?` · ${sans.length} élève${sans.length>1?"s":""} sans équipe`:""}</span><button class="btn contour" style="margin-left:auto" data-act="equipes">✏️ Faire les équipes</button></div>
+   <div class="carte"><div class="ligne"><h3 style="margin:0">👥 Équipes</h3><span class="doux petit">${E.length} équipe${E.length>1?"s":""}${sans.length?` · ${sans.length} élève${sans.length>1?"s":""} sans équipe`:""}</span><button class="btn contour" style="margin-left:auto" data-act="equipes">👥 Modifier dans Classe</button></div>
     ${E.length?`<div class="ligne" style="margin-top:10px">${E.map(e=>`<span class="puce" style="border-left:8px solid ${h(e.col)}"><b>${h(e.nom)}</b> <span class="doux">${e.j.filter(n=>!absent(n,cls)).length}</span></span>`).join("")}</div>`:""}</div>
    <div class="carte"><div class="ligne"><h3 style="margin:0">🗓 Rencontres</h3><span class="doux petit">${j.r?j.r.length+" rotations":"pas encore créées"}</span>
     <span style="margin-left:auto" class="ligne">${j.r?`<button class="btn clair" data-act="rencSuppr">Effacer</button>`:""}<button class="btn ${j.r?"contour":"app"}" data-act="renc" ${E.length<2?"disabled":""}>${j.r?"↺ Refaire":"Créer les rencontres"}</button></span></div></div>`)}
    ${si(`${E.length>=2?bkPlace(cls,j):""}${E.length>=2&&j.r?"":`<p class="doux" style="margin:0 0 12px">${E.length<2?"Fais d'abord les équipes":"Crée les rencontres"} dans 📅 Séquence → Leçon du jour : les matchs s'affichent ensuite sur les terrains.</p>`}${j.r?rotHtml(cls,j,""):""}
    ${M.filter(m=>m.rot==null).length?`<div class="carte"><h3>Matchs libres</h3><table class="t">${M.filter(m=>m.rot==null).map(m=>{ const s=score(m); return `<tr><td>${m.ter?"Terrain "+m.ter:""}</td><td>${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))}</td><td class="c"><b>${s.a} – ${s.b}</b></td><td class="c">${m.st===1?"Terminé":"En cours"} <button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="matchVoir" data-id="${h(m.id)}">Ouvrir</button></td></tr>`; }).join("")}</table></div>`:""}
-   ${si(mtListBK(cls,j,M,O))}${classHtml(cls,j.day)}
+   ${si(window.EPSCLUB?EPSCLUB.mini(cls):'')}${si(mtListBK(cls,j,M,O))}${classHtml(cls,j.day)}
    ${O.length?`<div class="carte"><h3>👁 Observations du jour</h3><table class="t"><tr><th>Équipe</th><th>Fiche</th><th>Indicateurs</th></tr>${E.map(e=>["coll","tir"].map(ty=>{ const L=O.filter(o=>o.eq===e.id&&o.ty===ty); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td><td>${OBS[ty].ico} ${OBS[ty].nom} (${L.length})</td><td>${indic(obsSomme(L,ty)).slice(0,3).map(i=>`<span class="pastille" style="${i.c==="g"?"background:var(--ok-c);color:var(--ok)":i.c==="o"?"background:var(--or-c);color:var(--or)":i.c==="k"?"background:var(--ko-c);color:var(--ko)":"background:#EFECE6;color:#14171C"}">${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</span>`).join(" ")}</td></tr>`; }).join("")).join("")}</table>${O.filter(o=>o.ty==="ind").length?`<p class="doux petit" style="margin:8px 0 0">${O.filter(o=>o.ty==="ind").length} fiche(s) joueur : voir 📄 Bilans.</p>`:""}</div>`:""}`)}
    ${se(`${PL.length?`<div class="carte"><h3>📋 Schémas des équipes</h3><div class="vign">${PL.sort((a,b)=>b.u-a.u).slice(0,8).map(p=>`<button data-act="planOuvrir" data-id="${h(p.id)}">${EPSTAC.svg(p.d)}<b>${h(p.nom||"Schéma")}</b><small>${h(eqNom(cls,p.eq))}</small></button>`).join("")}</div></div>`:""}`)}`; }
 
@@ -554,8 +555,9 @@ function panneauClasses(el){ const cls=clsProf(), L=classesBK();
   if(!cls){ el.innerHTML=`<h2>👥 Classe</h2><p class="mut">Aucune classe n'est attribuée au basket-ball pour l'instant.</p><div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`; }
   else { const E=eqs(cls), pr=presents(cls), places=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!places.has(n)), j=jour(cls), md=modeCfg(j.mode), conseil=Math.max(2,Math.round(pr.length/(md.n+1)));
    el.innerHTML=`<h2>👥 Classe · équipes</h2><div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${pr.length} présents · ${md.nom} : ${conseil} équipes de ${md.n} à ${md.n+1} conseillées</span></div>
-    <div class="ligne" style="margin-bottom:12px"><label class="ligne">Équipes <input type="number" id="eqN" min="2" max="12" value="${E.length||conseil}" style="width:84px"></label>
-     <button class="btn app" data-act="eqHasard">🎲 Au hasard</button><button class="btn contour" data-act="eqJour">👥 Groupes du jour</button><button class="btn contour" data-act="eqNiv">🧩 Niveaux / affinités</button><button class="btn contour" data-act="eqPlus">＋ Équipe</button></div>
+    ${window.EPSCLUB?EPSCLUB.card(cls):''}
+    ${window.EPSCLUB&&EPSCLUB.on(cls)?'':`<div class="ligne" style="margin-bottom:12px"><label class="ligne">Équipes <input type="number" id="eqN" min="2" max="12" value="${E.length||conseil}" style="width:84px"></label>
+     <button class="btn app" data-act="eqHasard">🎲 Au hasard</button><button class="btn contour" data-act="eqJour">👥 Groupes du jour</button><button class="btn contour" data-act="eqNiv">🧩 Niveaux / affinités</button><button class="btn contour" data-act="eqPlus">＋ Équipe</button></div>`}
     ${S.pick?`<div class="carte" style="border-color:var(--app)"><b>${h(S.pick)}</b> : touche « Placer ici » dans une équipe. <button class="btn clair" data-act="pick" data-n="">Annuler</button></div>`:""}
     ${sans.length?`<div class="carte"><h3>Sans équipe</h3><div class="ligne">${sans.map(n=>`<button class="puce ${S.pick===n?"on":""}" data-act="pick" data-n="${h(n)}">${h(n)}</button>`).join("")}</div></div>`:""}
     ${E.map((e,i)=>`<div class="carte eq" style="border-left-color:${h(e.col)}"><div class="ligne"><input type="text" data-ch="eqNom" data-i="${i}" value="${h(e.nom)}" style="max-width:220px;font-weight:800" aria-label="Nom de l'équipe"><span class="doux">${e.j.length} joueur${e.j.length>1?"s":""}</span>
@@ -683,7 +685,7 @@ const A={
  kDemiN:b=>{ const cls=clsProf(), id=b.dataset.id, rec=stGet("d|"+nk(cls)+"|"+auj())||{demi:{}}, D=rec.demi||{}, e=eqsBase(cls).find(x=>x.id===id); if(!e) return; D[id]=dmParts(+b.dataset.nb||2,e.j.filter(n=>!absent(n,cls))); stPut("d|"+nk(cls)+"|"+auj(),{demi:D}); BKB=null; refaire(); },
  kSwap:b=>{ const cls=clsProf(), id=b.dataset.id, n=b.dataset.n, rec=stGet("d|"+nk(cls)+"|"+auj()), D=rec&&rec.demi&&rec.demi[id]; if(!D) return; const K=dmKeys(D), f=K.find(k=>D[k].includes(n)); if(!f) return; const to=b.dataset.to&&D[b.dataset.to]?b.dataset.to:K[(K.indexOf(f)+1)%K.length]; if(to===f) return; D[f]=D[f].filter(x=>x!==n); D[to].push(n); stPut("d|"+nk(cls)+"|"+auj(),{demi:rec.demi}); refaire(); },
  renc:()=>{ const cls=clsProf(), j=jour(cls), E=eqs(cls).filter(e=>e.j.some(n=>!absent(n,cls))); if(E.length<2) return toast("Il faut au moins deux équipes");
-   const go=()=>{ jourSet(cls,{r:rencontres(E.map(e=>e.id),terA(j).length)}); fermer(); rendre(); };
+   const go=()=>{ jourSet(cls,{r:(window.EPSCLUB&&EPSCLUB.on(cls))?EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id)):rencontres(E.map(e=>e.id),terA(j).length)}); /* 🏟 mode club : A contre A, B contre B */ fermer(); rendre(); };
    if(j.r&&matchsDe(cls,j.day).some(m=>m.rot!=null)){ feuille(`<h3>Refaire les rencontres ?</h3><p>Des matchs ont déjà commencé : leurs scores restent rattachés à l'ancien programme.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="rencOk">Refaire</button></div>`); $("#rencOk").onclick=go; } else go(); },
  rencSuppr:()=>{ jourSet(clsProf(),{r:null}); rendre(); },
  pick:b=>{ S.pick=S.pick===b.dataset.n?"":b.dataset.n; refaire(); },
@@ -726,6 +728,16 @@ document.addEventListener("change",ev=>{ const t=ev.target, k=t.dataset&&t.datas
 
 /* ======================= BRANCHEMENTS COMMUNS ======================= */
 window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
+/* 🏟 mode club (eps-club.js, 06/12/2026) : les équipes de la classe deviennent celles des clubs (A, B…), rencontres A contre A et B contre B */
+window.epsClubApp={sport:"basket", color:"#A4161A",
+ members:cls=>personnes(cls).map(n=>({k:n,n:n})), absent:(cls,k)=>absent(k,cls),
+ teams:cls=>eqsBase(cls).map(e=>({id:e.id, club:e.club||"", nom:e.nom})),
+ setTeams:(cls,L)=>{ const B=eqsBase(cls), used=new Set(), out=[];
+   L.forEach((t,i)=>{ const e=B.find(x=>x.club===t.club&&!used.has(x.id))||B.find(x=>!x.club&&!used.has(x.id)); const id=e?e.id:"q"+uid()+i; used.add(id); out.push(Object.assign({},e||{},{id:id, club:t.club, nom:t.nom, col:t.col, j:t.k.slice()})); });
+   eqSave(cls,out); },
+ results:cls=>matchsDe(cls).filter(m=>m.st===1).map(m=>{ const s=score(m); return {day:m.day, a:m.a, b:m.b, sa:s.a, sb:s.b}; }),
+ plan:cls=>{ const j=jour(cls), E=eqs(cls).filter(e=>!e.demi&&e.j.some(n=>!absent(n,cls))); if(E.length<2) return; jourSet(cls,{r:EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id))}); },
+ redraw:()=>{ try{ refaire(); }catch(e){} }};
 window.epsTabInfo=()=>{ try{ if(!estProf()&&aClasse()&&S.eq){ const m=matchCur(); const e0=eqDe(nomClasse(),S.eq); return {mode:"équipe", cls:nomClasse(), eq:eqNom(nomClasse(),S.eq), who:e0&&Array.isArray(e0.j)?e0.j.slice():[], lieu:m&&m.ter&&m.st!==1?"Terrain "+m.ter:""}; } }catch(e){} return {}; };
 /* un seul écran de suivi en basket : la leçon du jour de l'enseignant (terrains dessinés, ✋ appels en tête) ; le pilotage commun n'est pas proposé */
 window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesBK().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};

@@ -6,6 +6,7 @@
 <script src="../eps-lists.js"></script>
 <script src="trame-situations.js"></script>
 <script src="../eps-eval.js"></script>
+<script src="../eps-club.js"></script>
 <script src="../eps-shell.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#1B1E24">
@@ -1435,6 +1436,8 @@ function coTimer(){const P=tmPh(),ph=P[TM.i],l=tmLeft(),nx=P[TM.i+1];
 /* ---- tournoi du jour : calendrier écrit par l'enseignant, scores tirés des matchs de chaque équipe ---- */
 function tourn(c){return (c.tournois||{})[today()]}
 function genTournoi(c){const T=(c.equipes||[]).map(t=>t.id);if(T.length<2){toast('Il faut au moins 2 équipes');return}
+  /* 🏟 mode club (06/12/2026) : rencontres de clubs, A contre A et B contre B, sur les terrains ouverts */
+  if(window.EPSCLUB&&EPSCLUB.on(c.nom)){const nt=[1,2,3].filter(k=>!terOffV().includes(k)).length||3,RT=EPSCLUB.schedule(c.nom,nt,T),R=[];RT.forEach((r,i)=>r.m.forEach((p,q)=>R.push({id:'g'+uid(),tour:i+1,terrain:q+1,a:p[0],b:p[1]})));if(!R.length){toast('Il faut au moins 2 clubs avec des équipes');return}c.tournois=c.tournois||{};c.tournois[today()]={date:today(),pts:[3,2,1],rc:R,club:1};save();return}
   const L=T.slice();if(L.length%2)L.push(null);const n=L.length,R=[];let tour=0;
   for(let r=0;r<n-1;r++){const pairs=[];for(let i=0;i<n/2;i++){const a=L[i],b=L[n-1-i];if(a&&b)pairs.push([a,b])}
     for(let k=0;k<pairs.length;k+=3){tour++;pairs.slice(k,k+3).forEach((p,q)=>R.push({id:'g'+uid(),tour,terrain:q+1,a:p[0],b:p[1]}))}
@@ -2343,7 +2346,7 @@ function renderEquipes0(){const c=C(),E=c.equipes=c.equipes||[],box=document.get
   box.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Équipes · ${esc(c.nom)}</h2>
     <div class="row"><button class="btn alt sm" onclick="eqAuto()">🎲 Répartir automatiquement</button><button class="btn alt sm" onclick="eqNiv()">🧩 Équipes de niveau / affinités</button><button class="btn alt sm" onclick="eqFromDay()" title="Groupes formés dans 📡 Leçon en cours">👥 Groupes du jour</button><button class="btn sm" onclick="eqAdd()">+ Équipe</button><button class="btn sm" style="background:var(--vol)" onclick="lockApp();coachStart()">🧢 Passer en tablette du coach</button></div></div>
     <p class="muted">Les élèves coachs choisissent leur équipe sur la tablette, sans code et sans voir les notes. Une tablette par équipe : elle garde son équipe. Le coach change à chaque leçon, dans l'ordre des joueurs ci-dessous (🧢 = coach du jour ; ↑ pour changer l'ordre) ; s'il est absent, l'équipe en choisit un autre. ${free.length?`<b>${free.length} élève(s) sans équipe.</b>`:''}</p></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🏆 Tournoi du jour</h2><button class="btn sm" onclick="${tourn(c)?"if(confirm('Refaire le calendrier du tournoi du jour ?'))":''}{genTournoi(C());renderEquipes()}">${tourn(c)?'↻ Refaire':'Créer'} le tournoi (3 terrains)</button></div>
+  ${window.EPSCLUB?EPSCLUB.mini(c.nom):''}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🏆 Tournoi du jour</h2><button class="btn sm" onclick="${tourn(c)?"if(confirm('Refaire le calendrier du tournoi du jour ?'))":''}{genTournoi(C());renderEquipes()}">${tourn(c)?'↻ Refaire':'Créer'} le tournoi (3 terrains)</button></div>
    ${tourn(c)?tournoiHtml(c,tourn(c),null):'<p class="muted">Toutes les équipes se rencontrent, sur 3 terrains ; les équipes au repos arbitrent. Les coachs lancent leurs matchs depuis leur tablette et le classement se met à jour.</p>'}</div>
   <div class="card"><h2>⏱ Déroulé de la leçon (minuteur des coachs)</h2>${(S.seq.deroule||[]).map((x,k)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input type="text" value="${esc(x.nom)}" onchange="S.seq.deroule[${k}].nom=this.value;save()"><input type="number" min="1" value="${x.min}" style="width:90px" onchange="S.seq.deroule[${k}].min=+this.value;save();renderEquipes()"> min<button class="btn red sm" onclick="S.seq.deroule.splice(${k},1);save();renderEquipes()">✕</button></div>`).join('')}
    <div class="row"><button class="btn alt sm" onclick="S.seq.deroule.push({nom:'Nouvelle phase',min:5});save();renderEquipes()">+ Phase</button><span class="muted">Total : ${(S.seq.deroule||[]).reduce((s,x)=>s+(+x.min||0),0)} min</span></div></div>
@@ -2639,6 +2642,17 @@ setInterval(setLock,30000);
 window.epsAppHome=function(){if(coachOn()&&!isUnlocked()){if(window.EPSG&&EPSG.open)coachQuit();else{CO.tab='lecon';renderCoach()}}else if(window.EPSTV&&EPSTV.go){EPSTV.go('seq')}else{SEQT='lec';showTab('seq')}}; /* 30/11/2026 : depuis la vue élève, ⌂ ramène bien sur Séquence (le cadre élève se referme) */ /* 30/11/2026 : ⌂ en mode enseignant → Séquence (fiches de leçon), plus Évaluer */
 /* la pastille des dispensés ne compte que la classe affichée */
 window.epsCurrentClass=()=>{const c=C();return c?{nom:c.nom,eleves:c.eleves.map(e=>((e.prenom||'')+' '+e.nom).trim())}:null};
+/* 🏟 mode club (eps-club.js, 06/12/2026) : les équipes de la classe deviennent celles des clubs (A, B…) ; équipes reprises (matchs gardés) */
+window.epsClubApp={sport:'volley',color:'#6B3FA0',
+ members:n=>{const c=S.classes.find(x=>x.nom===n);return c?c.eleves.map(e=>({k:e.id,n:((e.prenom||'')+' '+(e.nom||'')).trim()})):[]},
+ absent:(n,k)=>{const c=S.classes.find(x=>x.nom===n),e=c&&c.eleves.find(x=>x.id===k);try{return !!(e&&window.epsAbsJour&&epsAbsJour(e,n))}catch(_){return false}},
+ teams:n=>{const c=S.classes.find(x=>x.nom===n);return c?(c.equipes||[]).map(t=>({id:t.id,club:t.club||'',nom:t.nom})):[]},
+ setTeams:(n,L)=>{const c=S.classes.find(x=>x.nom===n);if(!c)return;const E=c.equipes||[],used=new Set(),out=[];
+   L.forEach(x=>{let t=E.find(y=>y.club===x.club&&!used.has(y.id))||E.find(y=>!y.club&&!used.has(y.id));if(!t)t={id:'t'+uid(),jours:{},matchs:[],valid:{},rem:[]};used.add(t.id);Object.assign(t,{club:x.club,nom:x.nom,col:x.col,el:x.k.filter(k=>c.eleves.some(e=>e.id===k))});out.push(t)});
+   c.equipes=out;save()},
+ results:n=>{const c=S.classes.find(x=>x.nom===n);if(!c)return[];return Object.values(c.tournois||{}).flatMap(tr=>(tr.rc||[]).map(rc=>{const s=rcScore(c,rc);return s?{day:tr.date,a:rc.a,b:rc.b,sa:s[0],sb:s[1]}:null}).filter(Boolean))},
+ plan:n=>{const c=S.classes.find(x=>x.nom===n);if(c){genTournoi(c);try{renderEquipes()}catch(e){}}},
+ redraw:()=>{try{if(tabNow()==='equipes')renderEquipes();else if(tabNow())showTab(tabNow())}catch(e){}}};
 
 /* ================== BILAN ================== */
 function classStats(c){
@@ -3250,7 +3264,7 @@ window.epsOwnEchSeg=true;window.epsOwnAfl=()=>{try{EPSLC.close&&EPSLC.close()}ca
 window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',isTeacher:()=>isUnlocked()&&!(document.getElementById('coach')||{classList:{contains:()=>false}}).classList.contains('on') /* 30/11/2026 : la tablette du coach restée mémorisée (CO.on) masquait l'espace enseignant commun alors que l'appli était déverrouillée : seul l'écran du coach affiché compte */,anchor:'header',main:'main',home:'seq',
  tabs:{seq:{go:()=>{SEQT='lec';SEQEDIT=null;showTab('seq');setTimeout(()=>{try{if(window.EPSLC&&!EPSLC.ovTab())EPSLC.open('plan')}catch(e){}},0)},on:()=>tabNow()==='seq',/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */actions:[/* 06/12/2026 : plus de segment « 📋 Leçons » propre : les fiches sont dans 🗂 Séquence → 🧭 Trame · 📋 Leçons · ▶ Situations (commun) */{seg:1,ord:-1.5,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='ech';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}}]},
   eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'🏐',label:'Évaluer en direct',go:()=>{showTab('eval');openLive()}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
-  cls:{go:()=>showTab('eleves'),on:()=>['eleves','equipes'].includes(tabNow()),actions:[{ico:'👥',label:'Élèves',go:()=>showTab('eleves')},{ico:'🏐',label:'Équipes',go:()=>{DBV=false;showTab('equipes')}}]},
+  cls:{go:()=>showTab('eleves'),on:()=>['eleves','equipes'].includes(tabNow()),actions:[{ico:'👥',label:'Élèves',go:()=>showTab('eleves')},{ico:'🏐',label:'Équipes',go:()=>{DBV=false;showTab('equipes')}},{ico:'🏟',label:'Clubs',sub:'Clubs stables, équipes A et B, rencontres A contre A',go:()=>{try{EPSCLUB.open(C().nom)}catch(e){}}}]},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier, puis son équipe (tablette du coach) */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'Volley-ball',sub:'CA4 · Tablette du coach',color:'#6B3FA0',
