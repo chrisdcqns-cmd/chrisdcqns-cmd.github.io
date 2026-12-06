@@ -4271,7 +4271,7 @@
     var sl = epsSlot();
     if (sl) { var r = sl.getBoundingClientRect(), t = r.width ? document.elementFromPoint(Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2))) : null; if (!r.width && sl.getClientRects().length) return sl; if (t && (sl.contains(t) || (sl.parentNode && sl.parentNode.contains(t)))) return sl; }
     var e = document.elementFromPoint(Math.max(1, innerWidth - 24), 26); if (e && e.id === "eps-callb") e = e.parentNode;
-    while (e && e !== document.body && e.nodeType === 1) { if (e.closest && e.closest(".epsd-ov,#eps-sig,#eps-plan,#lc-ico,#lc-det")) return null; var q = e.getBoundingClientRect(); if (q.top <= 6 && q.top >= -2 && q.width >= innerWidth * .8 && q.height <= 130 && q.height >= 36 && /flex/.test(getComputedStyle(e).display)) return e; e = e.parentNode; }
+    while (e && e !== document.body && e.nodeType === 1) { if (e.closest && e.closest(".epsd-ov,#eps-sig,#eps-plan,#lc-ico,#lc-det,#ecb")) return null; var q = e.getBoundingClientRect(); if (q.top <= 6 && q.top >= -2 && q.width >= innerWidth * .8 && q.height <= 130 && q.height >= 36 && /flex/.test(getComputedStyle(e).display)) return e; e = e.parentNode; }
     return null; }
   function callSombre(e) { while (e && e.nodeType === 1) { var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(getComputedStyle(e).backgroundColor || ""); if (m && (m[4] == null || +m[4] > .5)) return (+m[1] * .299 + +m[2] * .587 + +m[3] * .114) < 120; e = e.parentNode; } return false; }
   function callNom(c) { return ((c.who && c.who.length ? c.who.join(", ") : c.eq || c.tab || (c.cls ? "Une tablette · " + c.cls : "Une tablette")) + (c.lieu ? " · " + c.lieu : "")); }
