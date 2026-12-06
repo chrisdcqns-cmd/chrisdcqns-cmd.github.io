@@ -1580,7 +1580,11 @@
     function go() { while (act < N && i < L.length) (function (x, k) { act++; Promise.resolve().then(function () { return fn(x, k); }).catch(function (e) { errs.push(e && e.message || String(e)); })
       .then(function () { act--; fin++; try { if (chaque) chaque(fin, L.length); } catch (e) {} if (fin >= L.length) res(errs); else go(); }); })(L[i], i++); }
     go(); }); }
-  var BUL_NIV = ["17 : Excellent trimestre.", "14 : Un très bon trimestre.", "12 : Un bon trimestre.", "10 : Trimestre satisfaisant.", "0 : Trimestre encourageant."];
+  var BUL_NIV = ["17 : Excellent trimestre.", "14 : Un très bon trimestre.", "12 : Un bon trimestre.", "10 : Trimestre satisfaisant.", "8 : Trimestre encourageant.", "0 : Trimestre trop juste."];
+  /* 06/12/2026 (débuts de l'enseignant) : « Trimestre trop juste. » sous 8 ; « en deçà de ses réelles capacités » quand ses mots parlent de capacités
+     ou de potentiel et que la note est sous `bul_deca_max` (12) ; réglables. */
+  function bulDeca() { try { return { t: String(pCommun({ id: "bul_deca", sec: "Appréciations de bulletin", label: "Début quand mes mots parlent de capacités ou de potentiel (note faible)", type: "text", def: "Trimestre en deçà de ses réelles capacités." }) || "").trim(),
+      max: +pCommun({ id: "bul_deca_max", sec: "Appréciations de bulletin", label: "Note sous laquelle ce début « en deçà de ses capacités » s'applique (0 = jamais)", type: "number", def: 12 }) }; } catch (e) { return { t: "", max: 0 }; } }
   /* modèles de l'enseignant (27/11/2026), un par niveau (du plus haut au plus bas), prénoms remplacés : la consigne reprend celui du niveau de l'élève */
   var BUL_EX = ["Excellent trimestre. [Prénom] s'est dépassée tout au long de la séquence et a démontré de grandes qualités physiques. Ses résultats et son implication sont remarquables. Continue ainsi !",
     "Un très bon trimestre dans l'ensemble. [Prénom] dispose toutefois d'une belle marge de progression : avec un travail plus régulier et davantage de rigueur, il a toutes les capacités pour atteindre l'excellence.",
@@ -1711,7 +1715,9 @@
     var nv = null, voie = "", pw = "trimestre";
     if (bul) { pr = o.prenom || (o.eleve ? prenomDe(o.eleve) : ""); texte = (o._re ? "MOTS INTERDITS (vocabulaire sportif, à ne surtout pas employer) : " + o._re.join(", ") + "\n" : "") + (ctx ? "Éléments d'évaluation : " + ctx + "\n" : "") + String(texte || "");
       try { voie = o.voie || (o.classe && window.epsVoie ? epsVoie(o.classe) : ""); } catch (e) {} pw = perMot(o.periode, voie);
-      nv = bulNiveau("note" in o ? o.note : noteDans(texte), o.moyClasse); if (nv && /ann[ée]e/i.test(String(o.periode || ""))) nv.libre = true; if (nv) nv.t = perSwap(nv.t, pw);
+      nv = bulNiveau("note" in o ? o.note : noteDans(texte), o.moyClasse); if (nv && /ann[ée]e/i.test(String(o.periode || ""))) nv.libre = true; 
+      if (nv && !nv.libre) { var DC = bulDeca(), mm = /MOTS DU PROFESSEUR[^«]*«\s*([^»]*)»/.exec(String(T0 || "")); if (DC.t && DC.max > 0 && +nv.note < DC.max && mm && /capacit|potentiel|peu[tx] (bien |beaucoup |faire )?mieux|en de[çc][àa]/i.test(mm[1])) { nv.t = DC.t; nv.deca = 1; } }
+      if (nv) nv.t = perSwap(nv.t, pw);
       ctx = bulConsigne(pr, o.genre || (o.eleve ? gnGet(o.eleve).g : ""), nv, bulThemes(o.ca || (o.act ? [o.act] : [])), (o.eviter || []).filter(function (x) { return x && (x.t || typeof x === "string"); }).slice(-2).map(function (x) {
         /* jamais de prénom envoyé : celui de l'autre élève redevient [Prénom] */
         var t = String(x.t || x), p0 = x.n ? prenomDe(x.n) : ""; return p0 ? t.split(p0).join("[Prénom]") : t; }), motsUses((o.textesClasse || []).map(function (x) { return String(x.t || x); })), voie, pw); }
