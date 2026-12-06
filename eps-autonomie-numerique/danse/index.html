@@ -2055,8 +2055,9 @@ function relevéAuto() {
 }
 
 /* ---------- Routage ---------- */
-const VUES = { classes: rChoix, evaluation: rEval, observation: rObs, carnet: rCarnet, procedes: rProc, jeux: rJeux, bilan: rBilan, classe: rClasse, reglages: rReglages, eleve: rEleveMode };
-const TEACH = ['classes', 'evaluation', 'bilan', 'classe', 'reglages'];
+/* 🧭 prep : fond vide sous 🗂 Séquence (onglet Préparation, 06/12/2026) — jamais la fiche d'observation des élèves */
+const VUES = { prep: () => { $('#view').innerHTML = ''; }, classes: rChoix, evaluation: rEval, observation: rObs, carnet: rCarnet, procedes: rProc, jeux: rJeux, bilan: rBilan, classe: rClasse, reglages: rReglages, eleve: rEleveMode };
+const TEACH = ['prep', 'classes', 'evaluation', 'bilan', 'classe', 'reglages'];
 let vue = 'evaluation';
 function parseHash() { const h = decodeURIComponent((location.hash || '').slice(1)); const i = h.indexOf('='); return i < 0 ? { v: h, arg: '' } : { v: h.slice(0, i), arg: h.slice(i + 1) }; }
 function majEntete() {
@@ -2082,9 +2083,9 @@ function route() {
   const T = isTeacher();
   document.body.classList.toggle('lien-mode', !!LIEN && !T);
   if (LIEN && !T) { v = 'eleve'; arg = decodeURIComponent(LIEN); if (location.hash !== '#eleve=' + LIEN) history.replaceState(null, '', location.pathname + location.search + '#eleve=' + LIEN); }
-  /* mode enseignant : on arrive sur la Séquence (espace enseignant commun, home:'seq' = observation), plus sur l'ancienne arrivée « évaluation »
+  /* mode enseignant : on arrive sur la Séquence (espace enseignant commun, home:'seq' = fond vide prep + 🗂 Séquence), plus sur l'ancienne arrivée « évaluation »
      qui dessinait « Quelle classe ? » juste avant d'être remplacée (29/11/2026, nettoyage des écrans superposés) */
-  if (!VUES[v]) v = T ? (window.EPST ? 'observation' : 'evaluation') : (autoOuvert() ? 'eleve' : 'procedes');
+  if (!VUES[v]) v = T ? (window.EPST ? 'prep' : 'evaluation') : (autoOuvert() ? 'eleve' : 'procedes');
   /* 05/12/2026 (audit d'uniformité) : la classe se choisit dans le 👥 du bandeau, comme dans les autres applis ; « Quelle classe ? » seulement s'il n'y en a aucune */
   if (T && !UI.choisi && !curClasse() && (v === 'evaluation' || v === 'bilan')) { UI.apres = v; v = 'classes'; }
   if (T) UI.mode = '';
@@ -3728,7 +3729,11 @@ synchroBientot(1200);
 window.epsListsHook = { save: () => saveNow(), reload: () => { S = load(); route(); } };
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 window.EPSTD = window.EPST ? EPST.init({ app: 'dan', nom: 'Danse', color: '#C2185B', isTeacher: () => isTeacher(), anchor: 'header.top', main: '#view', home: 'seq',
-  tabs: { seq: { go: () => aller('observation'), on: () => vue === 'observation' },
+  /* 🧭 Préparation (06/12/2026, remarque de l'enseignant) : arrivée sur 🗂 Séquence (commun), jamais sur la fiche d'observation des élèves
+     (« Crée d'abord les groupes » relève de la classe, pas de la préparation) ; l'écran de l'appli derrière = fond vide `prep` */
+  seqPlan: true,
+  tabs: { seq: { go: () => { aller('prep'); setTimeout(() => { try { if (window.EPSLC && !EPSLC.ovTab()) EPSLC.open('plan'); } catch (e) {} }, 0); },
+      on: () => { try { return !!(window.EPSLC && EPSLC.segs && EPSLC.segs().some(x => x.seg && x.on)); } catch (e) { return false; } } },
     /* « Bilan & export » aussi dans l'onglet Évaluation, à côté de Modalités et Coévaluation (demande du 27/11/2026) : UI.bilEv = ouvert depuis Évaluation */
     eval: { go: () => { UI.bilEv = 0; aller('evaluation'); }, on: () => vue === 'evaluation' || (vue === 'bilan' && !!UI.bilEv),
       /* 📤 Bilan et export : entrée commune de l'onglet Évaluer (eps-shell.js), qui ouvre le bilan de Danse */
