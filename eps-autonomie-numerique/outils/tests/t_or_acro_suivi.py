@@ -33,7 +33,7 @@ async def main():
         nav = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-nav button'),function(b){return b.offsetParent&&b.dataset.t}).map(function(b){return b.dataset.t}).join(' ')")
         ok("orientation : espace enseignant, onglets communs", nav.startswith("seq suivi vue bib eval"), nav)
         a = await p.evaluate(ACTS)
-        ok("orientation : Séquence = 📋 Leçons (les fiches), une seule Leçon du jour", "Leçons" in a and a.count("Leçon du jour") == 1 and "Leçon en cours" not in a and "Pilotage" not in a, a)
+        ok("orientation : Préparation = 🗂 Séquence (les fiches : Trame · Leçons · Situations), une seule Leçon du jour", "🗂 Séquence" in a and a.count("Leçon du jour") == 1 and "Leçon en cours" not in a and "Pilotage" not in a, a)
         for t, mot in (("suivi", "Carte de la course"), ("eval", "Évaluation"), ("cls", "Listes d'élèves")):
             await p.click(".epst-nav [data-t='" + t + "']"); await p.wait_for_timeout(3500)
             fr = [f for f in p.frames if "co-eval" in f.url]; tx = (await fr[-1].evaluate("document.body.innerText")) if fr else ""
@@ -53,7 +53,8 @@ async def main():
         st = await p.evaluate("EPSLC.ctl.state('" + CL + "')")
         bd = await p.evaluate("[].filter.call(document.querySelectorAll('[data-eps-lpanel],[data-eps-lstop]'),function(b){return b.offsetParent}).map(function(b){return b.innerText}).join('|')")
         ok("acrosport : leçon lancée depuis le Suivi, « ⏹ Arrêter » affiché", st["on"] and "Arrêter" in bd, (st.get("on"), bd))
-        await p.evaluate("[].filter.call(document.querySelectorAll('[data-eps-lpanel]'),function(b){return b.offsetParent})[0].click()"); await p.wait_for_timeout(1500)
+        # 05/12/2026 : pendant la leçon, l'appel est l'onglet « 👥 Appel et groupes » du 📡 Suivi (plus de bouton « 🙋 Appel » dans le bandeau)
+        await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('[data-ph],[data-phk],button'),function(b){return b.offsetParent&&/Appel et groupes/.test(b.innerText)})[0];if(b)b.click()})()"); await p.wait_for_timeout(1500)
         ap = await p.evaluate("(function(){var o=[].filter.call(document.querySelectorAll('.lc-ov'),function(o){return o.style.display!=='none'&&/Appel/.test(o.innerText)});return o.length?o[0].innerText:''})()")
         ok("acrosport : « 🙋 Appel » ouvre l'appel de la classe", "Appel" in ap and "Lina MARTIN" in ap, ap[:160])
         await p.evaluate("EPSLC.ctl.stop('" + CL + "')"); await p.wait_for_timeout(1200)

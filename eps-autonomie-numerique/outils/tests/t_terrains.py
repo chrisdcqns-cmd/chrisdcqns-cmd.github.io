@@ -10,7 +10,8 @@ B = "http://localhost:8848/eps-autonomie-numerique/"; CL = "2GT1 TEST"
 NOMS = ["Lina MARTIN", "Noah PETIT", "Emma DURAND", "Hugo LEROY", "Jade MOREAU", "Louis SIMON", "Tom ROUX", "Ines FAURE"]
 SEED = "try{localStorage.setItem('eps.share.v1',JSON.stringify({url:'http://127.0.0.1:1/exec',key:'CLE'}));if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'" + CL + "',el:" + json.dumps(NOMS) + ",u:1}},pend:{},since:0}));localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));}catch(e){}"
 FAKE = "(function(){var V=JSON.parse(localStorage.getItem('eps.sig.v1')||'{\"items\":{},\"pend\":{}}');V.items['call|x1']={id:'call|x1',k:'call',app:'%s',cls:'" + CL + "',who:[],eq:'Les Aigles',tab:'',lieu:'Terrain 2',motif:'🆘 Je suis bloqué',at:Date.now()-90000,st:0,from:'x1',u:Date.now()};localStorage.setItem('eps.sig.v1',JSON.stringify(V));})()"
-APPS = [("volley", 3, "vert"), ("badminton", 5, "bad5"), ("basket", 4, "demi4")]
+# 05/12/2026 : Volley dessine ses propres terrains verticaux (fond bleu) dans son tableau de bord ; EPSD.courts n'y sert plus
+APPS = [("badminton", 5, "bad5"), ("basket", 4, "demi4")]
 async def main():
     out = []; errs = []
     async with async_playwright() as pw:
