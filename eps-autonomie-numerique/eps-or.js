@@ -132,7 +132,7 @@
   var TSIG = "";
   function tabShow(force) {
     var s = active(); if (s) checkEnd(s); s = active();
-    var want = s && !VUE && (PREVIEW || !teach()) && (PREVIEW || !tabCls() || norm(tabCls()) === norm(s.cls) || !clsObj(tabCls()));
+    var want = s && !VUE && dispo() && (PREVIEW || !teach()) && (PREVIEW || !tabCls() || norm(tabCls()) === norm(s.cls) || !clsObj(tabCls()));
     if (!want) { if (TEL) { TEL.remove(); TEL = null; } PREVIEW = false; return; }
     if (TS.sid !== s.id) TS = { me: "", pa: "", ct: -1, step: 1, view: "", sid: s.id };
     css(); if (!TEL) { TEL = document.createElement("div"); TEL.className = "eor"; TEL.id = "eor-tab"; document.body.appendChild(TEL); TSIG = ""; }
@@ -324,22 +324,46 @@
     q("[data-libuse]", function () { var c0 = cfg(); dlg("<h3 style=\"margin:0 0 6px\">Remplacer les contrats ?</h3><p>Tes " + c0.contrats.length + " contrat(s) seront remplacés par ceux de la bibliothèque « " + esc(LIB[c0.lib][0]) + " ».</p>", [["Annuler", null, "alt"], ["Remplacer", function () { setCfg(function (c) { c.contrats = LIB[c.lib][1].map(function (x) { return { t: x[0], d: x[1], on: 1 }; }); }); tDraw(); }, ""]]); });
     q("[data-libadd]", function () { setCfg(function (c) { LIB[c.lib][1].forEach(function (x) { if (!c.contrats.some(function (y) { return norm(y.t) === norm(x[0]); })) c.contrats.push({ t: x[0], d: x[1], on: 0 }); }); }); tDraw(); toast("Ajoutés masqués : touche ✓ pour les garder."); });
   }
-  function launch(cls) {
+  function launch(cls, quiet) {
     if (!cls) return; var cf = cfg(); if (!(cf.contrats || []).some(function (c) { return c.on; })) { toast("Garde au moins un contrat."); return; }
     sessions().forEach(function (s) { if (s.on) { s.on = 0; if (!s.stop) s.stop = Date.now(); put(s); } });
     var s = { id: "se-" + uid(), app: APP, cls: cls, d: today(), on: 1, t0: Date.now(), stop: 0, cfg: JSON.parse(JSON.stringify(cf)) }; delete s.cfg.id; delete s.cfg.u; put(s);
-    TT = "suivi"; tDraw(); toast("▶ Partenaire en or lancé sur toutes les tablettes de " + NOMS[APP] + ".");
+    TT = "suivi"; if (!quiet || (TW && TW.style.display !== "none")) tDraw(); toast("▶ Partenaire en or lancé sur toutes les tablettes de " + NOMS[APP] + ".");
   }
   function pronote() {
     var s = HS ? get(HS) : (active() || sessions()[0]); if (!s || !window.EPSR || !EPSR.pronote) return; var S = stats(s), cf = s.cfg;
     EPSR.pronote({ app: NOMS[APP], classe: s.cls, titre: "Partenaire en or · " + frD(s.d), color: "#C99A06", cols: [{ t: "Échauffement /" + nf(cf.sur) }], rows: eleves(s.cls).map(function (e) { var R = S.M[e.k]; return { nom: e.nom || e.full, prenom: e.prenom || "", st: R && R.n ? "" : "N", v: [R && R.n ? noteOf(cf, R, S.rows) : null] }; }) });
   }
 
+  /* ---------- inclus ou non (paramètres de l'activité, ⚙ Réglages → 🎛 Paramètres → « Partenaire en or ») ---------- */
+  function prm(id, label, def) { try { if (window.EPSP && EPSP.p) { var v = EPSP.p({ id: id, sec: "Partenaire en or", label: label, type: "number", def: def }); return +v; } } catch (e) {} return def; }
+  function dispo() { return prm("or_actif", "Partenaire en or proposé dans cette activité (1 = oui, 0 = non)", 1) !== 0; }
+  function auto() { return prm("or_auto", "Lancer tout seul quand la leçon l'inclut et que tu passes à l'échauffement (1 = oui, 0 = non)", 0) === 1; }
+  /* cadre de la phase 🧰 Installation et échauffement (eps-lecons.js phDecor), quand la leçon l'inclut */
+  var AUTO_DONE = {};
+  function phaseHtml(cls) {
+    css(); var s = active(), mine = s && norm(s.cls) === norm(cls), today0 = sessions().some(function (x) { return norm(x.cls) === norm(cls) && x.d === today(); });
+    if (!mine && !today0 && auto() && !AUTO_DONE[cls]) { AUTO_DONE[cls] = 1; setTimeout(function () { launch(cls, true); }, 50); }
+    var B = "display:inline-block;border:1px solid #C99A06;padding:9px 13px;font:800 14px system-ui,sans-serif;cursor:pointer;border-radius:3px;margin:0 6px 6px 0;min-height:42px;";
+    var h = '<div data-eor-phase="' + esc(cls) + '" style="border:1px solid #E2DDD2;border-left:5px solid #C99A06;background:#fffaf0;padding:10px 12px;margin:0 0 10px;font-family:system-ui,sans-serif"><div style="font:800 16px system-ui;margin:0 0 6px">🥇 Partenaire en or · prévu à l\'échauffement</div>';
+    if (mine) { var S = stats(s); h += '<div style="margin:0 0 8px;color:#6A6F78">' + (s.stop ? "Terminé (podium sur les tablettes)" : "En cours sur toutes les tablettes") + " · " + S.E.length + ' contrat(s) saisi(s)</div><button type="button" data-eor-act="open" style="' + B + 'background:#fff;color:#8a6a00">Suivi et classement</button>' + (s.stop ? "" : '<button type="button" data-eor-act="stop" style="' + B + 'background:#b02a2a;border-color:#b02a2a;color:#fff">■ STOP · podium</button>') + '<button type="button" data-eor-act="off" style="' + B + 'background:#fff;color:#14171C;border-color:#B9B3A6">⇄ Repasser en tablettes de groupe</button>'; }
+    else h += '<div style="margin:0 0 8px;color:#6A6F78">' + (today0 ? "Déjà joué aujourd'hui. " : "") + 'Toutes les tablettes passent en saisie libre, puis tu les rends à leur groupe.</div><button type="button" data-eor-act="go" data-cls="' + esc(cls) + '" style="' + B + 'background:#C99A06;color:#fff">▶ Lancer le Partenaire en or</button><button type="button" data-eor-act="set" style="' + B + 'background:#fff;color:#8a6a00">Réglages</button>';
+    return h + "</div>";
+  }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-eor-act]"); if (!b) return; e.preventDefault(); e.stopPropagation(); var a = b.getAttribute("data-eor-act"), s = active();
+    if (a === "go") { launch(b.getAttribute("data-cls")); }
+    else if (a === "set") { tOpen(); TT = "set"; tDraw(); }
+    else if (a === "open") { tOpen(); TT = "suivi"; tDraw(); }
+    else if (a === "stop" && s) { s.stop = Date.now(); put(s); toast("■ STOP : le podium s'affiche sur les tablettes."); }
+    else if (a === "off" && s) { s.on = 0; if (!s.stop) s.stop = Date.now(); put(s); toast("⇄ Les tablettes reviennent à leur groupe."); }
+    phaseRedraw(); }, true);
+  function phaseRedraw() { document.querySelectorAll("[data-eor-phase]").forEach(function (w) { var t = document.createElement("div"); t.innerHTML = phaseHtml(w.getAttribute("data-eor-phase")); if (t.firstChild && t.firstChild.outerHTML !== w.outerHTML) w.replaceWith(t.firstChild); }); }
+
   /* ---------- bouton 🥇 de la barre (mode enseignant) ---------- */
   function btn() {
     var b = document.getElementById("eor-tb"), sl = null, L = document.querySelectorAll("[data-eps-bar]");
     for (var i = 0; i < L.length; i++) if (L[i].getClientRects().length) { sl = L[i]; break; }
-    var on = teach() && !VUE && !window.EPS_CONSOLE;
+    var on = teach() && !VUE && !window.EPS_CONSOLE && dispo();
     if (!b) { if (!sl || !on) return; b = document.createElement("button"); b.type = "button"; b.id = "eor-tb"; b.className = "epsb"; b.title = "Partenaire en or (échauffement)"; b.setAttribute("aria-label", "Partenaire en or"); b.textContent = "🥇"; b.onclick = tOpen; sl.insertBefore(b, sl.firstChild); }
     else if (sl && b.parentNode !== sl) sl.insertBefore(b, sl.firstChild);
     b.style.display = on ? "" : "none"; b.style.outline = active() ? "3px solid #C99A06" : "";
@@ -347,12 +371,12 @@
 
   function boot() {
     if (!window.EPSD || !EPSD.store) return setTimeout(boot, 500);
-    EPSD.store({ pre: "or|", key: K, onChange: function () { try { tabShow(true); } catch (e) {} try { if (TW && TW.style.display !== "none" && !(document.activeElement && TW.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) tDraw(); } catch (e) {} } });
+    EPSD.store({ pre: "or|", key: K, onChange: function () { try { tabShow(true); } catch (e) {} try { phaseRedraw(); } catch (e) {} try { if (TW && TW.style.display !== "none" && !(document.activeElement && TW.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) tDraw(); } catch (e) {} } });
     /* une seule minuterie légère (2 s) : rien quand la page est cachée ; relevé du magasin toutes les 4 s pendant une partie, 12 s sinon */
     var n = 0; setInterval(function () { if (document.visibilityState === "hidden") return; n++; try { btn(); } catch (e) {} try { tabShow(); } catch (e) {} if (n % 3 === 0) try { if (TW && TW.style.display !== "none" && !(document.activeElement && TW.contains(document.activeElement))) tDraw(); } catch (e) {}
       var live = !!active() || (TW && TW.style.display !== "none"); if (window.EPSD && EPSD.syncOne && navigator.onLine !== false && (live ? n % 2 === 0 : n % 6 === 0)) try { EPSD.syncOne(K); } catch (e) {} }, 2000);
     addEventListener("eps-bar", function () { try { btn(); } catch (e) {} });
   }
   boot();
-  window.EPSOR = { open: tOpen, active: active, stats: stats, sessions: sessions, launch: launch, _cfg: cfg, _put: put, _all: all, preview: function () { PREVIEW = true; tabShow(true); } };
+  window.EPSOR = { dispo: dispo, phaseHtml: phaseHtml, open: tOpen, active: active, stats: stats, sessions: sessions, launch: launch, _cfg: cfg, _put: put, _all: all, preview: function () { PREVIEW = true; tabShow(true); } };
 })();
