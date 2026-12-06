@@ -277,6 +277,9 @@
       if (!top.length) { top = A.slice(0, 4); rest = A.slice(4); }
       /* 🗂 plus de 3 entrées (ex. Volley : Séquence, Leçons, Échauffement, Technique, AFL, Idées) : seule l'entrée affichée reste, avec ▾ ;
          un appui déplie les autres (04/12/2026, « barre plus simple ») */
+      /* 06/12/2026 (remarque de l'enseignant) : quand une autre entrée est ouverte par-dessus (🏫 Ma classe, modalités…), aucun segment ne reste allumé */
+      var OVB = [].some.call(document.querySelectorAll(".lc-ov[id]"), function (o) { return o.style.display !== "none" && getComputedStyle(o).display !== "none" && (o.classList.contains("epst-dock") || o.classList.contains("lc-inl")); });
+      if (OVB) top = top.map(function (x) { return x.seg && x.on ? Object.assign({}, x, { on: false }) : x; });
       var SG = top.filter(function (x) { return x.seg; }), fold = SG.length > 4, /* 05/12/2026 : Séquence · Leçons · Échauffement · Technique tiennent sans repli */ cur0 = SG.filter(function (x) { return x.on; })[0] || SG[0];
       var H = '<div class="epst-tb">' + top.map(function (x) { if (x.seg && fold && !SEGO && x !== cur0) return ""; var tg = x.seg && fold && x === cur0;
           return '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : "") + (tg ? " data-segt" : ' data-a="' + A.indexOf(x) + '"') + ' title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + (tg ? (SEGO ? " ▴" : " ▾") : "") + "</button>"; }).join("") +

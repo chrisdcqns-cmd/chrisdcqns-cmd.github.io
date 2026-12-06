@@ -14,8 +14,14 @@
  * ⚠️ Après avoir modifié ce code : Déployer > Gérer les déploiements > ✏️ > Version : Nouvelle version > Déployer.
  */
 
-// ⚠️ Change cette clé, puis indique exactement la même sur chaque tablette (page d'accueil > ⚙ Partage entre tablettes).
-const SECRET = 'CHANGE-MOI';
+// 🔑 Clé du partage (06/12/2026) : rangée dans Paramètres du projet > Propriétés du script > SECRET (comme ANTHROPIC_KEY),
+// pour qu'un nouveau Code.gs collé en entier ne l'efface plus. La même clé sur chaque tablette (⚙ Partage entre tablettes,
+// « 📋 Copier la clé »). Ancienne façon encore acceptée : écrire la clé à la place de 'CHANGE-MOI' ci-dessous.
+const SECRET = cleSecrete_();
+function cleSecrete_() {
+  try { const v = PropertiesService.getScriptProperties().getProperty('SECRET'); if (v && String(v).trim()) return String(v).trim(); } catch (e) {}
+  return 'CHANGE-MOI';
+}
 
 const SYNC_SHEET = 'Sync';
 

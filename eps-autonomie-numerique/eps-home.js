@@ -165,9 +165,15 @@
       (s.url === RELAIS_URL ? '<p class="m" style="color:#B26B00;font-weight:700">⚠ Cette tablette utilise encore le script de Relais Vitesse : installe le script commun, puis colle ici sa nouvelle adresse et sa clé.</p>' : "") +
       '<span class="epsd-lab">Adresse du script commun (…/exec)</span><input class="epsd-in" id="epsd-surl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(s.url && s.url !== RELAIS_URL ? s.url : DEF_URL) + '">' +
       '<span class="epsd-lab">Clé secrète (la même que dans le script)</span><input class="epsd-in" id="epsd-skey" type="password" autocomplete="off" value="' + esc(s.key || "") + '">' +
+      /* 06/12/2026 : la clé se copie pour la coller dans les propriétés du script (SECRET), sans la publier dans Code.gs */
+      '<div class="epsd-act" style="justify-content:flex-start;margin-top:6px"><button id="epsd-kshow">👁 Afficher la clé</button><button id="epsd-kcp">📋 Copier la clé</button></div>' +
       '<p class="m" id="epsd-sst" style="margin-top:10px"></p>' +
       '<div class="epsd-act"><button data-x>Fermer</button>' + (shCfg() && s.url !== RELAIS_URL ? '<button id="epsd-sqr">📲 Régler une autre tablette</button>' : "") + '<button id="epsd-ctest">🤖 Tester Claude</button><button id="epsd-stest">Tester</button><button class="p" id="epsd-ssave">Enregistrer</button></div>');
     var bq = o.querySelector("#epsd-sqr"); if (bq) bq.onclick = function () { o.remove(); shareQR(); };
+    o.querySelector("#epsd-kshow").onclick = function () { var f = o.querySelector("#epsd-skey"), on = f.type === "password"; f.type = on ? "text" : "password"; this.textContent = on ? "🙈 Masquer la clé" : "👁 Afficher la clé"; };
+    o.querySelector("#epsd-kcp").onclick = function () { var k = o.querySelector("#epsd-skey").value.trim(), b = this, ok = function () { b.textContent = "✓ Clé copiée"; setTimeout(function () { b.textContent = "📋 Copier la clé"; }, 2500); };
+      if (!k) { b.textContent = "Aucune clé sur cette tablette"; return; }
+      try { navigator.clipboard.writeText(k).then(ok, function () { var f = o.querySelector("#epsd-skey"); f.type = "text"; f.select(); try { document.execCommand("copy"); ok(); } catch (e) {} }); } catch (e) { var f = o.querySelector("#epsd-skey"); f.type = "text"; f.select(); try { document.execCommand("copy"); ok(); } catch (e2) {} } };
     function val() { return { url: o.querySelector("#epsd-surl").value.trim(), key: o.querySelector("#epsd-skey").value.trim() }; }
     async function test() {
       var v = val(), st = o.querySelector("#epsd-sst"); if (!v.url || !v.key) { st.textContent = "Indique l'adresse et la clé."; return false; }
@@ -1534,7 +1540,7 @@
     var cfg = shCfg(); if (!cfg) return Promise.resolve("○ Le partage entre tablettes n'est pas réglé : Claude passe par le script commun. Règle d'abord l'adresse et la clé.");
     return jsonp(cfg, { ai: "fiche", t: "Test : pieds précis, lit bien la voie, assurage encore hésitant.", act: "Escalade", ctx: "", lang: "" }, 90000).then(function (r) {
       if (!r) return "⚠ Pas de réponse du script.\n→ Vérifie la connexion, puis dans le script : Déployer > Gérer les déploiements : « Exécuter en tant que : moi » et « Qui a accès : Tout le monde ».";
-      if (!r.keyOk) return "⚠ Le script refuse la clé du partage.\n→ Dans Code.gs, la ligne « const SECRET = '…' » doit contenir TA clé (celle de cette tablette), pas « CHANGE-MOI ». Enregistre puis redéploie (nouvelle version).";
+      if (!r.keyOk) return "⚠ Le script refuse la clé du partage.\n→ Dans Apps Script : Paramètres du projet → Propriétés du script → propriété SECRET = TA clé (⚙ Partage entre tablettes → « 📋 Copier la clé »). Enregistre, puis redéploie (nouvelle version).";
       var e = String(r.aiErr || "");
       if (!e && r.ai == null) return "⚠ Le script en ligne est une ancienne version : il ne connaît pas encore Claude.\n→ Colle le dernier Code.gs, puis Déployer > Gérer les déploiements > ✏️ > Version : Nouvelle version > Déployer (enregistrer ne suffit pas).";
       if (e) { var how = /ANTHROPIC_KEY/.test(e) ? "La clé Claude n'est pas dans le script.\n→ Paramètres du projet (⚙ à gauche) > Propriétés du script > ajouter ANTHROPIC_KEY = ta clé sk-ant-…"
@@ -4457,3 +4463,10 @@
         if (n.nodeType === 1 && !(n.id && /^eps-/.test(n.id)) && (n.hasAttribute("data-eps-bar") || (n.querySelector && n.querySelector("[data-eps-bar],header")) || n.tagName === "HEADER")) { barNow(); return; } } } }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} })();
   if (HUB) { var goP = function () { setTimeout(partageDepuisLien, 300); }; if (document.readyState === "complete") goP(); else addEventListener("load", goP); addEventListener("hashchange", partageDepuisLien); }
 })();
+/* 🔓 Mode enseignant prolongé tant qu'on s'en sert (06/12/2026, remarque de l'enseignant : « j'ai été basculé sur le mode élève » en pleine
+   préparation) : le code donne 1 h (Volley, Badminton, Danse, CCF…) ; chaque appui ou frappe repousse la fin à 1 h après ce moment
+   (au plus une écriture par 30 s). Jamais dans la 👁 vue élève ; rien si le mode enseignant est déjà fermé. */
+(function () { if (/[?&]vue=eleve/.test(location.search)) return; var last = 0;
+  function ext() { var n = Date.now(); if (n - last < 30000) return; last = n;
+    try { var u = +(localStorage.getItem("eps.teach.until") || 0); if (u > n && u - n < 55 * 60000) localStorage.setItem("eps.teach.until", String(n + 60 * 60000)); } catch (e) {} }
+  document.addEventListener("pointerdown", ext, true); document.addEventListener("keydown", ext, true); })();

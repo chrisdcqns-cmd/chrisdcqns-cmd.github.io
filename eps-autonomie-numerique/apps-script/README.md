@@ -13,7 +13,7 @@ Tout est **chiffré sur la tablette** avec la clé secrète : la feuille ne cont
 
 1. Sur Google Drive : **Nouveau → Google Sheets**, nommée par exemple « EPS – partage commun ».
 2. Dans la feuille : **Extensions → Apps Script**, efface le code proposé et colle tout le contenu de [`Code.gs`](Code.gs).
-3. Ligne `const SECRET = 'CHANGE-MOI';` : mets une clé secrète de ton choix (au moins 12 caractères au hasard, sans espace) et garde-la.
+3. Clé secrète : ⚙ Paramètres du projet → Propriétés du script → « Ajouter une propriété » `SECRET` = une clé de ton choix (au moins 12 caractères au hasard, sans espace), la même que sur les tablettes (⚙ Partage entre tablettes → « 📋 Copier la clé »). Ne l'écris plus dans Code.gs : un nouveau Code.gs collé en entier ne l'efface ainsi plus (ancienne façon, `const SECRET`, encore acceptée en secours).
 4. Enregistre, puis **Déployer → Nouveau déploiement** : type **Application Web**, exécuter en tant que **Moi**, accès **Tout le monde** → **Déployer** → autorise l'accès avec ton compte.
 5. Copie l'**URL de l'application Web** (elle se termine par `/exec`).
 6. Indique l'adresse dans `eps-home.js` (`DEF_URL`) : elle est alors **préremplie sur toutes les tablettes** (c'est fait pour le script actuel).

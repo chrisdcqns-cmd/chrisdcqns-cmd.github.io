@@ -1090,7 +1090,7 @@ function startSteps(c){
     {ok:syOk(),t:'Partage entre tablettes',d:syOk()?'Réglé : tes tablettes échangent les données.':'À régler une fois (adresse du script commun et clé) pour que les tablettes des équipes et la tienne se parlent.',b:[['⚙ Régler le partage','EPSD.shareSettings&&EPSD.shareSettings()']]},
     {ok:tb>0,t:'Tablettes des équipes',d:tb?`${tb} tablette(s) d'équipe vue(s) cette semaine.`:'Sur chaque tablette : ouvre Volley-ball, « Tablette du coach », choisis la classe et l\'équipe. Elle apparaît ici.',b:[['📱 Tablettes connectées','EPSD.tablets()']]},
     {ok:nx>0,t:'Première leçon préparée',d:nx?`${nx} plan(s) de terrains prêt(s).`:'Prépare les terrains, la consigne et la situation du jour (même la veille).',b:[['📍 Préparer la leçon',"PLO=true;DBV=true;showTab('equipes')"]]}]}
-function startHtml(){
+function startHtml(){return ''; /* 06/12/2026 : « 🚀 Démarrer la séquence » retiré (demande de l'enseignant : inutile) */
   const c=C();if(!c)return '';const L=startSteps(c),n=L.filter(x=>x.ok).length,H=(()=>{try{return JSON.parse(localStorage.getItem('eps_volley_start')||'{}')}catch(e){return {}}})();
   if(H[c.id]&&n===L.length)return '';
   const open=!H[c.id];
@@ -3248,7 +3248,7 @@ window.epsListsHook={save:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}c
 const tabNow=()=>{const b=document.querySelector('#nav button.on');return b?b.dataset.t:''};
 window.epsOwnEchSeg=true;window.epsOwnAfl=()=>{try{EPSLC.close&&EPSLC.close()}catch(e){}SEQT='afl';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}};window.epsOwnIdees=()=>{try{EPSLC.close&&EPSLC.close()}catch(e){}SEQT='idees';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}};/* 05/12/2026 : 🎯 AFL et 💡 Idées rangés dans ⋯ Plus (actions communes d'eps-lecons.js), 🔥 Échauffement reste un segment avec la partie commune en tête */
 window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',isTeacher:()=>isUnlocked()&&!(document.getElementById('coach')||{classList:{contains:()=>false}}).classList.contains('on') /* 30/11/2026 : la tablette du coach restée mémorisée (CO.on) masquait l'espace enseignant commun alors que l'appli était déverrouillée : seul l'écran du coach affiché compte */,anchor:'header',main:'main',home:'seq',
- tabs:{seq:{go:()=>{SEQT='lec';SEQEDIT=null;showTab('seq')},on:()=>tabNow()==='seq',/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */actions:[{seg:1,ord:-2.5,ico:'📋',label:'Leçons',get on(){return tabNow()==='seq'&&SEQT==='lec'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='lec';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}},{seg:1,ord:-1.5,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='ech';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}}]},
+ tabs:{seq:{go:()=>{SEQT='lec';SEQEDIT=null;showTab('seq');setTimeout(()=>{try{if(window.EPSLC&&!EPSLC.ovTab())EPSLC.open('plan')}catch(e){}},0)},on:()=>tabNow()==='seq',/* sous-onglets de Séquence en segments de la barre commune (29/11/2026 : un seul étage de navigation) */actions:[/* 06/12/2026 : plus de segment « 📋 Leçons » propre : les fiches sont dans 🗂 Séquence → 🧭 Trame · 📋 Leçons · ▶ Situations (commun) */{seg:1,ord:-1.5,ico:'🔥',label:'Échauffement',get on(){return tabNow()==='seq'&&SEQT==='ech'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab())},go:()=>{SEQT='ech';SEQEDIT=null;showTab('seq');renderSeq();try{EPSTV.mark('seq')}catch(e){}}}]},
   eval:{go:()=>showTab('eval'),on:()=>['eval','bareme'].includes(tabNow()),actions:[{ico:'📋',label:'Évaluer',go:()=>showTab('eval')},{ico:'🏐',label:'Évaluer en direct',go:()=>{showTab('eval');openLive()}},{ico:'🧮',label:'Éléments à évaluer et repères',go:()=>showTab('bareme')}]},
   cls:{go:()=>showTab('eleves'),on:()=>['eleves','equipes'].includes(tabNow()),actions:[{ico:'👥',label:'Élèves',go:()=>showTab('eleves')},{ico:'🏐',label:'Équipes',go:()=>{DBV=false;showTab('equipes')}}]},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
@@ -3280,7 +3280,9 @@ function pullOrdre(){const L=S.seq.lecons,K=L.map(l=>{const f=EPSLC.fiche(ficheI
   const W=P.map(i=>[L[i],K[i],i]).sort((x,y)=>x[1]-y[1]||x[2]-y[2]).map(x=>x[0]);if(W.every((l,k)=>l===L[P[k]]))return false;P.forEach((i,k)=>{L[i]=W[k]});lecRenum();return true}
 function pullFiches(){if(!window.EPSLC||!EPSLC.fiche)return;let ch=false;if(pullOrdre())ch=true;
   S.seq.lecons.forEach(l=>{const f=EPSLC.fiche(ficheId(l));if(!f||!f.u||f.u<=(l.fu||0))return;l.fu=f.u;ch=true;l.titre=f.titre||l.titre;l.obj=f.objM||'';
-    const c=String(f.but||'').split('\n').filter(x=>/^\s*-\s+/.test(x)).map(x=>x.replace(/^\s*-\s+/,'').trim());if(c.length)l.cont=c});
+    /* 06/12/2026 : contenus de la trame (f.cont, un par ligne) d'abord, sinon les lignes « - » du but */
+    const fc=String(f.cont||'').split('\n').map(x=>x.replace(/^\s*[-•*·]\s*/,'').trim()).filter(Boolean);
+    const c=fc.length?fc:String(f.but||'').split('\n').filter(x=>/^\s*-\s+/.test(x)).map(x=>x.replace(/^\s*-\s+/,'').trim());if(c.length)l.cont=c});
   if(ch)save()}
 function editLec(id){const l=S.seq.lecons.find(x=>x.id===id);if(l&&window.EPSLC&&EPSLC.fiche&&EPSLC.fiche(ficheId(l))){EPSLC.open('edit',ficheId(l));return}SEQEDIT=id;renderSeq()}
 addEventListener('eps-lecons',()=>{try{const t=document.getElementById('t-seq');if(t&&t.offsetParent&&SEQT==='lec'&&!SEQEDIT)renderSeq()}catch(e){}});
