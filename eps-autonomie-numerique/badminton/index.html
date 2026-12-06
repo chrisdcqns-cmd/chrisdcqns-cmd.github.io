@@ -1924,6 +1924,23 @@ function courtSvg(o){
 }
 function svgPt(svg,ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x/100,y:q.y/100}}
 
+/* 🟩 « Gagner avec la manière » (eps-maniere.js) : même terrain, mêmes découpages et mêmes curseurs que les situations de scoring (06/12/2026, demande de l'enseignant) */
+window.epsManCourt={
+ tpls:()=>[['masc',"Tiers avant + tiers arrière (Mascret)",{np:3,prof:[2.23,4.47],nl:1,z:{r0c0:'b',r2c0:'b'}}]].concat(TPL),
+ snaps:()=>[[SSL,'ligne de service court'],[2.23,'tiers'],[4.72,'mi-fond'],[CL/2-LSD,'service long double']],
+ pre:t=>{t=t||{};return P_('man','',"",{jeu:t.jeu==='double'?'double':'simple',np:t.np||1,nl:t.nl||1,prof:(t.prof||[]).slice(),lat:(t.lat||[]).slice(),zones:JSON.parse(JSON.stringify(t.zones||{}))})},
+ ids:t=>zoneIds(epsManCourt.pre(t)),
+ name:(t,z)=>zoneName(epsManCourt.pre(t),z),
+ rule:(t,z)=>zoneRule(epsManCourt.pre(t),z).m,
+ svg:(t,o)=>courtSvg({pre:epsManCourt.pre(t),mode:o.mode||'view',id:o.id,sel:o.sel,flip:!!o.flip,names:o.names,pts:o.pts,labels:false}),
+ /* appui sur le terrain du match : qui marque, dans quelle zone (repère : camp de gauche = joueur 0, sauf côtés changés) */
+ hit:(t,svg,ev,flip)=>{const pre=epsManCourt.pre(t),q=svgPt(svg,ev);if(q.x<-0.9||q.x>CL+0.9||q.y<-0.9||q.y>CW+0.9)return null;
+   const h=toHalf(q.x,q.y),owner=flip?1-h.side:h.side,z=zoneOf(pre,h.d,h.l);
+   if(!inCourt(pre,q.x,q.y))return{w:owner,m:0,k:'dehors',x:+q.x.toFixed(2),y:+q.y.toFixed(2),f:1};
+   const r=zoneRule(pre,z).m;if(r==='x')return{w:owner,m:0,k:'interdit',x:+q.x.toFixed(2),y:+q.y.toFixed(2),f:1};
+   return{w:1-owner,m:r==='b'?1:0,k:'z:'+z,x:+q.x.toFixed(2),y:+q.y.toFixed(2)}},
+ lim:()=>({min:0.4,max:6.5,lmin:0.3,lmax:5.8,cw:CW})};
+
 /* ================== ONGLET TERRAIN & SCORING (enseignant) ================== */
 let PRE=null,ZSEL=null,CIBADD=false;
 function preById(id){return S.presets.find(p=>p.id===id)}

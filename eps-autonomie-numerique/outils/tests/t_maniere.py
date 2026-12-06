@@ -4,6 +4,9 @@ srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8896","--bind","12
 N=["Lina MARTIN","Noah PETIT","Emma DURAND","Lucas BERNARD","Chloé ROBERT","Hugo RICHARD","Léa DUBOIS","Tom MOREAU","Inès LAURENT"]
 BAD=[];OK=[]
 def ck(c,m): (OK if c else BAD).append(m)
+HIT="(a)=>{const s=document.querySelector('#emn-pc'),r=s.getBoundingClientRect(),k=r.width/1520;return [r.left+(a[0]*100+90)*k,r.top+(a[1]*100+90)*k]}"
+async def tap(q,x,y):
+    xy=await q.evaluate(HIT,[x,y]);await q.mouse.click(xy[0],xy[1]);await q.wait_for_timeout(80)
 INIT="try{localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'2GT1 TEST',el:"+json.dumps(N)+",u:1}},pend:{},since:0}));%s}catch(e){}"
 U="http://127.0.0.1:8896/eps-autonomie-numerique/badminton/"
 async def main():
@@ -20,9 +23,13 @@ async def main():
     await p.click("#emn [data-a=verte][data-d='1']");await p.wait_for_timeout(200)
     cf=await p.evaluate("()=>EPSMAN.cfg()")
     ck(cf['verte']==7,"zone verte +1 = 7")
-    await p.click("#emn [data-a=coup][data-v=amo]");await p.click("#emn [data-a=coup][data-v=sma]");await p.click("#emn [data-a=rap]");await p.click("#emn [data-a=col][data-v=bo]");await p.click("#emn [data-a=zp][data-v=scq]");await p.wait_for_timeout(200)
+    await p.click("#emn [data-a=coup][data-v=amo]");await p.click("#emn [data-a=coup][data-v=sma]");await p.click("#emn [data-a=rap]");await p.click("#emn [data-a=col][data-v=bo]");await p.click("#emn [data-a=ttpl][data-v=avar]");await p.wait_for_timeout(200)
     cf=await p.evaluate("()=>EPSMAN.cfg()")
-    ck('amo' in cf['coups'] and cf['col']=='bo' and cf['zar']==1.68,"coup, couleurs, zones")
+    ck('amo' in cf['coups'] and cf['col']=='bo' and cf['ter']['prof']==[1.98,4.72],"coup, couleurs, découpage")
+    await p.click("#emn [data-a=tlim][data-v='prof:1'][data-d='1']");await p.wait_for_timeout(150)
+    ck(await p.evaluate("()=>EPSMAN.cfg().ter.prof[1]")==4.77,"curseur de limite +0,05")
+    await p.click("#emn [data-a=ttpl][data-v=masc]");await p.wait_for_timeout(150)
+    await p.screenshot(path="/tmp/man_reg2.png",full_page=False)
     await p.click("#emn [data-a=tab][data-v=pou]");await p.wait_for_timeout(300)
     await p.click("#emn [data-a=mkp]");await p.wait_for_timeout(400)
     s=await p.evaluate("()=>EPSMAN.sess('2GT1 TEST')")
@@ -48,9 +55,9 @@ async def main():
     ck(await q.is_visible("#emn-t"),"tablette élève : écran de terrain")
     await q.click("#emn-t [data-t=pou][data-v='0']");await q.wait_for_timeout(400)
     # avant droite du camp de droite → point au joueur de gauche, avec la manière
-    for i in range(7): await q.click("#emn-t [data-z='1:av']");await q.wait_for_timeout(60)
+    for i in range(7): await tap(q,7.3,3.0)
     if await q.is_visible("#emn-t [data-t=pok]"): await q.click("#emn-t [data-t=pok]")
-    await q.click("#emn-t [data-z='1:ce']");await q.wait_for_timeout(100)
+    await tap(q,10.0,3.0)
     ck(await q.is_visible("#emn-t [data-t=pok]"),"pause à 8 points")
     await q.click("#emn-t [data-t=pok]");await q.wait_for_timeout(100)
     await q.click("#emn-t [data-t=fsv][data-v='0']");await q.wait_for_timeout(100)
@@ -58,7 +65,7 @@ async def main():
     R=await q.evaluate("()=>{const s=EPSMAN.active(),m=EPSMAN._all('mt-'+s.id+'-0-')[0];return EPSMAN.res(s,0,m)}")
     ck(R['sc']==[8,1] and R['mn']==[7,1] and R['z'][0]=='v',"score, manière, zone verte "+json.dumps(R))
     for i in range(7): 
-      await q.click("#emn-t [data-z='1:ce']");await q.wait_for_timeout(60)
+      await tap(q,10.0,3.0)
     R=await q.evaluate("()=>{const s=EPSMAN.active(),m=EPSMAN._all('mt-'+s.id+'-0-')[0];return EPSMAN.res(s,0,m)}")
     ck(R['win']==0 and R['pm']==[4,1],"fin de match, barème 4-1 (perdant : plus de manière) "+json.dumps(R['pm']))
     await q.screenshot(path="/tmp/man_fin.png")
