@@ -4440,6 +4440,8 @@
     try { simBoot(); } catch (e) {} /* 🧪 simulation : bandeau, classe fictive au premier chargement */
     /* leçons communes (eps-lecons.js) : dans les applis d'activité seulement */
     if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSLC) { var lc = document.createElement("script"); lc.src = BASE + "eps-lecons.js"; document.head.appendChild(lc); }
+    /* 🥇 Partenaire en or (eps-or.js) : toutes les tablettes des applis d'activité (élèves et enseignant), 06/12/2026 */
+    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSOR && !document.getElementById("eps-or-js")) { var orj = document.createElement("script"); orj.id = "eps-or-js"; orj.src = BASE + "eps-or.js"; document.head.appendChild(orj); }
     /* ⚡ allègement (29/11/2026) : observations dictées (eps-obs.js) et relevé du référentiel (eps-ref.js) ne servent qu'à l'enseignant :
        chargés seulement en mode enseignant (tout de suite, ou dès qu'il le devient), jamais sur une tablette d'élèves */
     var teachMods = function () { if (HUB || window.EPS_VUE_ELEVE || !(isTeacher() || hubTeach())) return false;
