@@ -519,7 +519,7 @@ function roleScr(){return `<div class="role"><h2>Escalade EPS</h2>${cls()&&seaOK
  </div></div>`}
 function render(){
  if(S.t==='evl'){S.t='set';if(window.EPSTESC)EPSTESC.go('eval');}
- if(S.T&&S.t==='home')S.t=CL.length&&!S.tcl0?'tcl':'set'; /* mode enseignant : on arrive sur la Séquence (espace enseignant commun), même écran que son onglet (tablette de contrôle s'il y a des classes) : dessiné une seule fois */
+ if(S.T&&S.t==='home')S.t='set'; /* mode enseignant : on arrive sur la Séquence (espace enseignant commun), même écran que son onglet (tablette de contrôle s'il y a des classes) : dessiné une seule fois */
  if(!S.T&&['role','pickcl'].includes(S.t)&&window.EPSG&&EPSG.open&&!document.querySelector('.epsg'))setTimeout(()=>{if(!S.T&&['role','pickcl'].includes(S.t))EPSG.open()},0);
  if(!S.T&&!seaOK()&&['set','home','gr','mr','cot','the','sit'].includes(S.t))S.t='wait';
  if(S.t=='tcl'&&!S.T)S.t='role';
@@ -1813,7 +1813,7 @@ function qr(text){
  return M}
 function drawQR(cv,M){const s=5,b=4,N=M.length;cv.width=cv.height=(N+2*b)*s;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';M.forEach((r,j)=>r.forEach((d,i)=>{if(d)x.fillRect((i+b)*s,(j+b)*s,s,s)}));cv.style.width=Math.min(300,cv.width*1.4)+'px'}
 if(mergeDupCls())save();
-if(hubT()){S.T=true;S.t=CL.length?'tcl':seaOK()?'home':'set'}else S.t='role';
+if(hubT()){S.T=true;S.t='set'}else S.t='role';
 render();
 sync();
 syncSoon(800);
@@ -1876,7 +1876,7 @@ if(window.EPS_VUE_ELEVE&&/[?&]apercu=1\b/.test(location.search)){/* aperçu : au
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',isTeacher:()=>!!S.T,anchor:'header',main:'#m,#nav',home:'seq',
  tabs:{
-  seq:{go:()=>{S.t=CL.length&&!S.tcl0?'tcl':'set';S.ce=null;render();scrollTo(0,0)},on:()=>['set','ped','tcl'].includes(S.t),
+  seq:{go:()=>{S.t='set';/* 06/12/2026 : jamais « Choisis la classe » (tablette de contrôle, 📡 Suivi) sous 🧭 Préparation */S.ce=null;render();scrollTo(0,0)},on:()=>['set','ped','tcl'].includes(S.t),
    actions:[{main:1,ico:'📅',label:'Leçon du jour',sub:'Classe, critères, exercice ; appel et groupes dans 📡 Suivi',ord:1,go:()=>{S.t='set';S.ce=null;render()}}]},
   eval:{panel:el=>{if(window.EVESC)EVESC.mount(el,['eval','grille'],(epsCurrentClass()||{}).nom);else el.innerHTML='<p>Évaluation indisponible.</p>'}},
   cls:{go:()=>{S.t='cls';render();scrollTo(0,0)},on:()=>S.t==='cls'},
@@ -1899,7 +1899,7 @@ window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',i
   {ico:'🪢',label:"S'encorder",sub:'nœud de 8',open:()=>{S.t='prep';S.s='enc';render();scrollTo(0,0)}},
   {ico:'🤝',label:'Assurage',open:()=>{S.t='prep';S.s='ass';render();scrollTo(0,0)}},
   {ico:'🛡️',label:'Sécurité',open:()=>{S.t='sec';render();scrollTo(0,0)}}],
- teacher:()=>unlock(CL.length?'tcl':seaOK()?'home':'set')});
+ teacher:()=>unlock('set')});
 </script><script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) : sortie propre d'Escalade */window.epsTeacherExit=function(){try{quitT()}catch(e){}};</script>
 <script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que « Classe » de la leçon du jour */window.epsSelectClass=function(n){const k=CL.find(c=>c.nom===n);if(k)tPick(k.id)};</script>
 <script src="../eps-home.js" defer></script>

@@ -1732,7 +1732,7 @@ function goBilans(){
    et non plus une classe. Les fiches (EPSLC, chargées après la page) se rangent sous le bandeau (eps-shell.js). */
 let SEQ_T=null,SEQ_ON=false;
 function seqOpen(){clearTimeout(SEQ_T);if(viewNow()!=="seq")return;
-  if(window.EPSLC&&EPSLC.open){try{EPSLC.open("lec");SEQ_ON=true;$("#seq-msg").textContent="Fiches de leçon, programmation et leçon en cours."}catch(e){console.warn(e)}}
+  if(window.EPSLC&&EPSLC.open){try{EPSLC.open(EPSLC.ovTab&&EPSLC.ovTab()?EPSLC.ovTab():"plan");SEQ_ON=true;/* 06/12/2026 : 🗂 Séquence (Trame · Leçons · Situations), comme partout */$("#seq-msg").textContent="Fiches de leçon, programmation et leçon en cours."}catch(e){console.warn(e)}}
   else SEQ_T=setTimeout(seqOpen,50)} /* 30/11/2026 : 400 → 50 ms, les fiches s'ouvrent avant l'affichage de la page (et non 0,4 s après, sous les yeux) */
 function seqClose(){clearTimeout(SEQ_T);if(!SEQ_ON)return;SEQ_ON=false;try{if(window.EPSLC&&EPSLC.close)EPSLC.close()}catch(e){}}
 /* RL_LB : résultats d'une leçon ouverts depuis Évaluer → « Bilan des leçons (courses) » (l'onglet Évaluer reste allumé) ; sinon ils font partie de 👥 Classe */

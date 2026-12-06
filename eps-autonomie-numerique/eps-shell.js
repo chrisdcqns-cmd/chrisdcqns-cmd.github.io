@@ -408,7 +408,7 @@
         var q = panel("<h2>⚙ Réglages</h2><p class=\"mut\">Réglages de " + esc(C.nom) + " et réglages communs à toutes les applis.</p>" + cards(R)); bindCards(q, R, "reg"); return;
       }
       if (id === "ccf") { var cp = panel(window.EPSLC ? "" : '<p class="mut">Chargement…</p>'); if (!window.EPSLC) { setTimeout(function () { if (M.cur === "ccf") go("ccf"); }, 1200); return; } try { EPSLC.ccfPanel(cp); } catch (e) { console.warn(e); } return; }
-      if (t && t.panel) { var el = panel(""); try { t.panel(el); } catch (e) { console.warn(e); } return; }
+      if (t && t.panel) { var el = panel(""); try { t.panel(el); } catch (e) { console.warn(e); } if (id === "seq") seqHome(); return; }
       /* 🧹 arrivée (29/11/2026) : si l'appli montre déjà l'écran de cet onglet, on ne le redemande pas (avant : le même écran dessiné deux fois de suite) */
       var deja = false; if (first && t && typeof t.on === "function") try { deja = !!t.on(); } catch (e) {}
       closePanel(); if (t && t.go && !deja) try { t.go(); } catch (e) { console.warn(e); }
@@ -419,7 +419,9 @@
     function seqHome() { if (NODOCK || C.seqPlan === false || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return;
       /* 04/12/2026 : seulement dans les applis dont la page Séquence est une page de leçons (Volley, Badminton : epsOwnLecons) ; ailleurs la page
          de l'appli (Basket : réglages du jour, équipes ; Escalade : tablette de contrôle…) reste l'arrivée, 🗂 Séquence est à un appui */
-      if (!window.epsOwnLecons && C.seqPlan !== true) return; var P = EPSLC.segs().filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return;
+      /* 06/12/2026 (remarque de l'enseignant : « dans Préparation je veux voir la préparation », pas « crée d'abord les groupes » ni le choix de la classe) :
+         🧭 Préparation arrive sur 🗂 Séquence dans TOUTES les applis d'activité ; l'écran propre de l'appli reste derrière, à un appui (📅 Leçon du jour…) */
+      var P = EPSLC.segs().filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return;
       M.sh = 1; setTimeout(function () { if (M.cur !== "seq" || document.documentElement.classList.contains("epst-vue-on") || docked().filter(shown).length) return; run(P); }, 0); }
     nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
     var was = null;
