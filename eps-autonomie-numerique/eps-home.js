@@ -1587,6 +1587,14 @@
     "Un bon trimestre. [Prénom] possède de belles qualités et un niveau solide, mais ses résultats manquent encore de régularité. En gagnant en rigueur, il a tout le potentiel pour progresser davantage.",
     "Trimestre satisfaisant. [Prénom] a montré du sérieux dans son travail, mais son implication est restée trop irrégulière. En gagnant en constance dans sa pratique, il pourra réellement progresser.",
     "Trimestre encourageant. [Prénom] s'est montré volontaire à plusieurs reprises. En s'impliquant plus régulièrement, il pourra prendre confiance et progresser."];
+  /* 💬 appréciations que l'enseignant aime (recueil du 06/12/2026), de la meilleure à la plus faible, prénoms remplacés : modèle de TON (pas de début)
+     choisi d'après le niveau de l'élève ; réglable « bul_modeles ». */
+  var BUL_MOD = ["Excellent trimestre. [Prénom] s'implique avec sérieux et fait preuve d'une adaptation remarquable dans le travail en groupe. Continue ainsi !",
+    "Excellent trimestre. [Prénom] sait s'investir dans le groupe et contribue positivement à la dynamique de travail. Continue ainsi, avec la même rigueur.",
+    "Un bon trimestre dans l'ensemble, mais [Prénom] a le potentiel pour faire beaucoup mieux. En gagnant en concentration et en évitant les distractions, elle pourra exploiter toutes ses capacités.",
+    "Trimestre en deçà de ses réelles capacités. [Prénom] doit désormais gagner en maturité en écoutant davantage les conseils donnés et en adoptant une attitude plus studieuse. Il a les moyens de bien mieux faire.",
+    "Trimestre trop juste. [Prénom] doit se sentir davantage concerné par l'activité afin de se saisir des attentes."];
+  function bulModeles() { try { return pCommun({ id: "bul_modeles", sec: "Appréciations de bulletin", label: "Appréciations que j'aime (modèles de ton pour Claude, [Prénom] à la place du prénom ; de la meilleure à la plus faible)", type: "list", def: BUL_MOD }).map(function (x) { return String(x || "").trim(); }).filter(Boolean); } catch (e) { return BUL_MOD; } }
   function bulNiveaux() { var L = pCommun({ id: "bul_niveaux", sec: "Appréciations de bulletin", label: "Début de l'appréciation selon la note sur 20 (« note minimale : début », un par ligne ; vaut pour toutes les activités)", type: "list", def: BUL_NIV });
     return L.map(function (x) { var m = /^\s*(\d+(?:[.,]\d+)?)\s*[:=–-]\s*(.+)$/.exec(String(x)); return m ? { min: +m[1].replace(",", "."), t: m[2].trim() } : null; }).filter(Boolean).sort(function (a, b) { return b.min - a.min; }); }
   /* moyenne de la classe (demande du 27/11/2026 : « difficile de parler de résultats solides avec 14 alors que la moyenne de classe est beaucoup plus
@@ -1644,9 +1652,10 @@
     var lim = Math.max(2, Math.ceil((T || []).length / 5)); return Object.keys(C).filter(function (w) { return C[w] >= lim; }).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 12); }
   function bulConsigne(pr, g, nv, th, ev, us, voie, pw) {   /* 1500 caractères au plus (limite du script depuis aiv 12 ; 1200 avant : le plus important en tête) */
     var LG = bulLong(), ex = nv ? BUL_EX[Math.min(BUL_EX.length - 1, Math.round(nv.i * (BUL_EX.length - 1) / Math.max(1, nv.n - 1)))] : BUL_EX[1]; pw = pw || "trimestre"; ex = perSwap(ex, pw);
+    var MD = bulModeles(), md = MD.length ? perSwap(MD[nv ? Math.min(MD.length - 1, Math.round(nv.i * (MD.length - 1) / Math.max(1, nv.n - 1))) : Math.floor(MD.length / 2)], pw) : "";
     return "Consigne : appréciation de bulletin simple et naturelle, concise et valorisante, prête pour Pronote : entre " + LG[0] + " et " + LG[1] + " caractères (jamais plus). Une courte phrase de bilan, puis une ou deux phrases ; une nuance bienveillante est possible si les données la justifient (irrégularité, oublis, absences, remarque du professeur), suivie d'un conseil concret ou d'un encouragement." +
       (nv ? " Niveau fixé par la note (" + String(nv.note).replace(".", ",") + "/20" + (nv.moy != null ? ", moyenne de la classe " + String(nv.moy).replace(".", ",") + "/20 : " + nv.pos : "") + ") : " + (nv.libre ? "niveau « " + nv.t + " »" : "commence par « " + nv.t.replace(/[.!\s]*$/, ".") + " »") + (nv.top ? "" : " ; « remarquable », « excellent » réservés aux meilleures notes") + (nv.moy != null && !/au-dessus/.test(nv.pos) ? " ; pas de « résultats solides »" : "") + "." : "") +
-      " Exemple de ce niveau : « " + ex + " »" +
+      " Exemple de ce niveau : « " + ex + " »" + (md && md !== ex ? " Ton que l'enseignant aime (direct, naturel, sans recopier) : « " + md + " »" : "") +
       (th && th.length ? " Thèmes pour cet élève : " + th.join(", ") + " (si les données le permettent)." : "") +
       (pr ? " Écris [Prénom] à la place du prénom (une fois)." : " Ne nomme pas l'élève.") +
       (g === "f" ? " Élève : une fille, accorde au féminin." : g === "g" ? " Élève : un garçon, accorde au masculin." : " Évite les accords liés au genre.") +
@@ -1709,7 +1718,7 @@
     if (!cfg) return Promise.reject(new Error("Règle d'abord le partage entre tablettes (Réglages), qui donne accès au script commun."));
     var MK = masque([texte, bul ? "" : ctx], bul ? pr : ""); texte = MK.t[0]; if (!bul) ctx = MK.t[1];
     if (MK.M.n) texte = "(Les repères [Élève 1], [Élève 2]… désignent des camarades : garde-les tels quels.)\n" + texte;
-    return jsonp(cfg, { ai: o.mode || "fiche", t: String(texte || "").slice(0, o.mode === "lecon" ? 3200 : (bul || o.mode === "avis") ? 2200 : 1500), act: bul ? "EPS" : (o.act || actName()), ctx: ctx.slice(0, bul ? 1500 : 600), lang: o.lang || "" }, 90000).then(function (r) {
+    return jsonp(cfg, { ai: o.mode || "fiche", v3: bul && o.n3 ? 1 : "", t: String(texte || "").slice(0, o.mode === "lecon" ? 3200 : (bul || o.mode === "avis") ? 2200 : 1500), act: bul ? "EPS" : (o.act || actName()), ctx: ctx.slice(0, bul ? 1500 : 600), lang: o.lang || "" }, 90000).then(function (r) {
       if (!r) throw new Error("Pas de réponse du script en 90 s (connexion ? Claude surchargé ?) : réessaie.");
       if (!r.keyOk) throw new Error("Clé du partage refusée par le script");
       if (r.aiErr) throw new Error(/ANTHROPIC_KEY/.test(r.aiErr) ? "Clé Claude absente du script (Propriétés du script → ANTHROPIC_KEY)" : r.aiErr);
@@ -1718,12 +1727,20 @@
       if (o.mode === "indic" && !(r.aiv >= 3)) throw new Error("Le script Google doit être mis à jour pour proposer des indicateurs : colle le nouveau Code.gs (dossier apps-script) et redéploie (nouvelle version)");
       if (o.mode === "lecon" && !(r.aiv >= 2)) throw new Error("Le script Google doit être mis à jour pour le bilan de leçon : colle le nouveau Code.gs (dossier apps-script) et redéploie (nouvelle version)");
       r.ai = demasque(r.ai, MK.M);
-      if (bul) { var t = String(r.ai).replace(/\s*[\[{(]\s*pr[ée]nom( de l'élève)?\s*[\]})]/gi, function (m) { return (/^\s/.test(m) ? " " : "") + (pr || "l'élève"); }).replace(/^\s+/, "");
+      if (bul && o.n3 && !(r.aiv >= 13)) throw new Error("__V1__");
+      if (bul) { var fix = function (t) { t = String(t).replace(/\s*[\[{(]\s*pr[ée]nom( de l'élève)?\s*[\]})]/gi, function (m) { return (/^\s/.test(m) ? " " : "") + (pr || "l'élève"); }).replace(/^\s+/, "");
         /* début imposé par la note : remis à la place de celui de Claude s'il l'a changé */
         if (nv && !nv.libre) { var op = nv.t.replace(/[.!\s]*$/, ""), opP = op + ".";
           if (t.toLowerCase().indexOf(op.toLowerCase()) !== 0) { var m0 = /^[^,.!;]*\b(trimestre|semestre|ann[ée]e|s[ée]quence)\b[^,.!;]*[,.!;]\s*/i.exec(t); var rest = m0 ? t.slice(m0[0].length) : t; t = opP + " " + rest.charAt(0).toUpperCase() + rest.slice(1); } }
         t = t.replace(pw === "semestre" ? /trimestre/gi : /semestre/gi, function (m) { return perSwap(m, pw); });
-        var bad = bulSport(t); if (bad.length && !o._re) return reformuler(T0, Object.assign({}, o, { _re: bad }));
+        return t; };
+        if (o.n3) { /* ⚡ 3 propositions en une seule demande (06/12/2026) : lignes « 1| … », « 2| … », « 3| … » */
+          var P3 = []; String(r.ai).split(/\n+/).forEach(function (l) { var m = /^\s*\**\s*([1-3])\s*[|.):–-]\s*(.+)$/.exec(l); if (m && !P3[+m[1] - 1]) P3[+m[1] - 1] = fix(m[2].replace(/^[«"\s]+|[»"\s]+$/g, "")); });
+          if (!P3.filter(Boolean).length) P3 = [fix(r.ai)];
+          var B3 = P3.map(function (x) { return x ? bulSport(x) : []; }), U3 = []; B3.forEach(function (b) { b.forEach(function (w) { if (U3.indexOf(w) < 0) U3.push(w); }); });
+          if (U3.length && !o._re) return reformuler(T0, Object.assign({}, o, { _re: U3 })).then(function (Q) { return P3.map(function (x, k) { return B3[k].length && Q[k] && !bulSport(Q[k]).length ? Q[k] : x; }); }, function () { return P3; });
+          return P3; }
+        var t = fix(r.ai), bad = bulSport(t); if (bad.length && !o._re) return reformuler(T0, Object.assign({}, o, { _re: bad }));
         return t; }
       return r.ai; });
   }
@@ -3697,10 +3714,10 @@
     function motsDe(R, n, tout) { var r = R[n]; if (!r) return ""; var t = String(r.t || "").replace(/\s+/g, " ").trim();
       if (t && !r.ai && !r.ok && (tout || t.length < 90)) return t.slice(0, 400); return String(r.mots || ""); }
     function moyCl(c) { try { var vs = people(c).map(function (x) { var L = notesOf(x, c, PER[0], PER[1]); return L.length ? L.reduce(function (a, z) { return a + z.nt; }, 0) / L.length : null; }).filter(function (v) { return v != null; }); if (vs.length >= 3) return vs.reduce(function (a, v) { return a + v; }, 0) / vs.length; } catch (e) {} return null; }
-    function ask(c, n, R, MC, per, mots, style) { var dn = notes(c, n);
+    function ask(c, n, R, MC, per, mots, style, n3) { var dn = notes(c, n);
       var CAS = notesOf(n, c, PER[0], PER[1]).map(function (x) { return x.ca || x.nom; }).concat(evalsOf(n, c).map(function (x) { return x.app; }));
       var tete = (mots ? "MOTS DU PROFESSEUR, à prendre en compte en priorité (idées à intégrer fidèlement, avec tact et ses propres termes quand c'est possible, sans changer le début imposé) : « " + mots + " »\n" : "") + (style ? "STYLE DEMANDÉ : " + style + "\n" : "");
-      return reformuler(tete + "Période : " + per + "\n" + dn, { mode: "bulletin", classe: c, eleve: n, note: REF[n], moyClasse: MC, periode: per, ca: CAS, eviter: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t; }).map(function (x) { return { t: R[x].t, n: x }; }).slice(-3), textesClasse: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t && R[x].t.length > 20; }).map(function (x) { return R[x].t; }), ctx: "Classe de lycée. Données du professeur pour un élève, activité par activité." }); }
+      return reformuler(tete + "Période : " + per + "\n" + dn, { mode: "bulletin", n3: !!n3, classe: c, eleve: n, note: REF[n], moyClasse: MC, periode: per, ca: CAS, eviter: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t; }).map(function (x) { return { t: R[x].t, n: x }; }).slice(-3), textesClasse: Object.keys(R).filter(function (x) { return x !== n && R[x] && R[x].t && R[x].t.length > 20; }).map(function (x) { return R[x].t; }), ctx: "Classe de lycée. Données du professeur pour un élève, activité par activité." }); }
     /* ✨ 3 propositions pour un élève (demande du 01/12/2026, structure reprise de Gemini) : trois styles demandés en même temps,
        l'enseignant touche celle qu'il garde (elle remplace la case, en jaune, à relire et cocher ✓) ; « ↻ 3 autres » relance. */
     var VSTY = [["Équilibrée et institutionnelle", "formulation standard idéale pour un bulletin officiel."],
@@ -3719,8 +3736,13 @@
         var re = bx.querySelector("[data-vre]"); if (re) re.onclick = function () { vari(n, i, list.querySelector('[data-one="' + i + '"]')); };
         bx.querySelectorAll("[data-pick]").forEach(function (q) { q.onclick = function () { var r0 = R[n] || {}; R[n] = { t: V[+q.dataset.pick].t, ai: 1, ok: false, mots: r0.mots || "" }; save(); bx.innerHTML = ""; draw(); }; }); }
       paint();
+      var fin3 = function () { bx._go = false; if (b) b.disabled = false; if (bx.isConnected) paint(); };
+      ask(c, n, R, MC, per, mots, "TROIS VERSIONS DIFFÉRENTES, une par ligne, chacune précédée de « 1| », « 2| », « 3| » (rien d'autre) : " + VSTY.map(function (s, k) { return (k + 1) + " = " + s[0] + " (" + s[1] + ")"; }).join(" ; "), true).then(function (L) {
+        VSTY.forEach(function (s, k) { V[k] = L[k] ? { t: String(L[k]).trim() } : { e: "proposition manquante : ↻ 3 autres" }; }); fin3(); }, function (e) {
+        if (!/__V1__/.test(e && e.message || "")) { VSTY.forEach(function (s, k) { V[k] = { e: e && e.message || String(e) }; }); fin3(); return; }
+      /* script pas encore à jour (aiv < 13) : 3 demandes comme avant */
       Promise.all(VSTY.map(function (s, k) { return ask(c, n, R, MC, per, mots, s[0] + " : " + s[1]).then(function (t) { V[k] = { t: String(t || "").trim() }; }, function (e) { V[k] = { e: e && e.message || String(e) }; }).then(function () { if (bx.isConnected) paint(); }); }))
-        .then(function () { bx._go = false; if (b) b.disabled = false; if (bx.isConnected) paint(); }); }
+        .then(fin3); }); }
     function gen(P, b) {
       var c = sel.value, R = B[rk(c)], per = psel.options[psel.selectedIndex].text, bb = o.querySelector("#bu-go");
       if (!P.length) { msg.textContent = "Rien à proposer : appréciations déjà écrites ou validées, ou aucune donnée."; return; }

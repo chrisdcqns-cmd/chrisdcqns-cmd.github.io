@@ -11,6 +11,7 @@ B = "http://localhost:8875/eps-autonomie-numerique/"
 URL = "https://script.google.com/macros/s/TEST/exec"
 INIT = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');if(!localStorage.getItem('eps.share.v1'))localStorage.setItem('eps.share.v1',JSON.stringify({url:%s,key:'k'}));}catch(e){}" % json.dumps(URL)
 CAP = []
+V3 = []  # script ancien (aiv 11) : la demande « 3 en une » est refusée, puis 3 demandes comme avant
 async def main():
     out = []; errs = []
     def ok(t, c, d=""): out.append(bool(c)); print(("✅ " if c else "❌ ") + t + ("" if c else "  → " + str(d)[:500]), flush=True)
@@ -20,7 +21,9 @@ async def main():
         async def route(r):
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(r.request.url).query)); body = {"keyOk": True}
             if "ai" in q:
-                CAP.append(q); await asyncio.sleep(0.4); t = q.get("t", "")
+                if q.get("v3") == "1": V3.append(q)
+                else: CAP.append(q)
+                await asyncio.sleep(0.4); t = q.get("t", "")
                 st = "court" if "Courte" in t else "methode" if "Méthode" in t else "equil" if "Équilibrée" in t else "lot"
                 body = {"keyOk": True, "aiv": 11, "ai": "Un bon trimestre. [Prénom] progresse avec sérieux (" + st + ")."}
             await r.fulfill(status=200, content_type="application/javascript", body=q.get("callback", "x") + "(" + json.dumps(body) + ")")
@@ -40,6 +43,7 @@ async def main():
         sty = [q.get("t", "") for q in CAP]
         ok("3 demandes, une par style", len(CAP) == 3 and any("Équilibrée" in t for t in sty) and any("Méthode" in t for t in sty) and any("Courte" in t for t in sty), [t[:120] for t in sty])
         ok("mots de l'enseignant envoyés en tête", all(t.startswith("Éléments d'évaluation") and "MOTS DU PROFESSEUR" in t and "bavardages" in t for t in sty), sty[0][:300])
+        ok("script ancien : essai « 3 en une » puis repli", len(V3) >= 1, len(V3))
         ok("prénom jamais envoyé", pr and all(pr not in (q.get("t", "") + q.get("ctx", "")) for q in CAP), sty[0][:300])
         n = await p.evaluate("document.querySelectorAll('#epsbu-w [data-vr=\"%d\"] [data-pick]').length" % i)
         ok("3 propositions à choisir", n == 3, n)

@@ -21,6 +21,11 @@ async def main():
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(r.request.url).query)); body = {"keyOk": True}
             if "ai" in q:
                 CAP.append(q); t = q.get("t", "")
+                if q.get("v3") == "1":
+                    rep = "1| Un bon trimestre. [Prénom] coopère volontiers.\n2| Un bon trimestre. [Prénom] gagne des matchs.\n3| Un bon trimestre. [Prénom] persévère."
+                    if "MOTS INTERDITS" in t: rep = rep.replace("gagne des matchs", "s'organise avec méthode")
+                    body = {"keyOk": True, "aiv": 13, "ai": rep}
+                    await r.fulfill(status=200, content_type="application/javascript", body=q.get("callback", "x") + "(" + json.dumps(body) + ")"); return
                 rep = "Un bon trimestre. [Prénom] coopère bien avec ses camarades et s'implique." if "MOTS INTERDITS" in t else "Un bon trimestre. [Prénom] fait circuler le ballon pendant les matchs."
                 body = {"keyOk": True, "aiv": 12, "ai": rep}
             await r.fulfill(status=200, content_type="application/javascript", body=q.get("callback", "x") + "(" + json.dumps(body) + ")")
@@ -39,6 +44,11 @@ async def main():
         CAP.clear()
         t2 = await p.evaluate("EPSD.reformuler('Note : 13/20', {mode:'bulletin', classe:'2GT1', eleve:'Hugo DURAND', note:13, periode:'Trimestre 1'})")
         ok("voie générale : « trimestre » et poursuite d'études", "trimestre" in t2.lower() and "poursuite d'études" in CAP[0].get("ctx", ""), (t2, CAP[0].get("ctx", "")[:300]))
+        CAP.clear()
+        L3 = await p.evaluate("EPSD.reformuler('Note : 13/20', {mode:'bulletin', n3:true, classe:'2GT1', eleve:'Hugo DURAND', note:13, periode:'Trimestre 1'})")
+        ok("3 propositions en une demande (+1 si mot sportif)", isinstance(L3, list) and len(L3) == 3 and len(CAP) == 2 and CAP[0].get("v3") == "1", (L3, len(CAP)))
+        ok("3 propositions sans mot sportif, prénom remis", all("match" not in x and "Hugo" in x for x in L3), L3)
+        ok("ton de l'enseignant dans la consigne", "Ton que l'enseignant aime" in CAP[0].get("ctx", ""), CAP[0].get("ctx", "")[:200])
         await p.goto(B + "referentiel/"); await p.wait_for_timeout(2500)
         h = await p.evaluate("""(function(){var s=document.createElement('span');s.innerHTML='x';var bd=EPSD.bulSport('Bon match');return bd.join(',')})()""")
         ok("contrôle disponible dans Suivi et compétences", h == "match", h)
