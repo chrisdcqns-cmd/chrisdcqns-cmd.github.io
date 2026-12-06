@@ -4431,7 +4431,7 @@
     Array.prototype.forEach.call(o.querySelectorAll("[data-ci]"), function (b) { b.onclick = function () { var c = L[+b.dataset.ci]; o.remove(); try { window.epsSelectClass(c.nom); } catch (e) {} setTimeout(clsBtn, 50); }; });
     var g = o.querySelector("[data-cl]"); if (g) g.onclick = function () { o.remove(); try { EPST.cur.go("cls"); } catch (e) {} }; }
   function clsBtn() {
-    var b = document.getElementById("eps-clsb"), sl = epsSlot(), on = !HUB && !window.EPS_CONSOLE && !window.EPS_VUE_ELEVE && (isTeacher() || hubTeach()) && !!GATE && typeof window.epsCurrentClass === "function";
+    var b = document.getElementById("eps-clsb"), sl = epsSlot(), on = !HUB && !window.EPS_VUE_ELEVE /* 06/12/2026 : aussi dans la console (l'enseignant n'y avait plus aucun choix de classe) */ && (isTeacher() || hubTeach()) && !!GATE && typeof window.epsCurrentClass === "function";
     if (!on) { if (b) b.style.display = "none"; return; }
     if (!b) { if (!sl) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-clsb"; b.className = "epsb"; b.title = "Classe en cours : changer de classe"; b.onclick = clsPick; }
     var cur = null; try { cur = window.epsCurrentClass(); } catch (e) {}

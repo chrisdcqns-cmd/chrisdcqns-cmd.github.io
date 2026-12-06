@@ -872,6 +872,8 @@ const K_CLASS="acro.class";
 let homeClass=null, homeList=[];
 /* classe en cours : en mode enseignant, celle de la leçon choisie ; sinon celle choisie par l'élève */
 window.epsCurrentClass=()=>{let c=null;try{if(window.epsIsTeacher&&epsIsTeacher()&&typeof lessonClass!=='undefined'&&lessonClass)c=lessonClass}catch(e){}c=c||homeClass;if(!c)return null;let el=[];try{const it=EPSL.items().find(o=>EPSL.norm(o.nom)===EPSL.norm(c));if(it)el=EPSL.people(it).map(p=>p.full)}catch(e){}return{nom:c,eleves:el}};
+/* 👥 choix de la classe depuis le bouton commun du bandeau (06/12/2026) : classe de la leçon côté enseignant, écran redessiné */
+window.epsSelectClass=nom=>{homeClass=nom;try{sessionStorage.setItem(K_CLASS,nom)}catch(e){}try{if(window.EPST&&EPST.cur&&EPST.cur.cur)EPST.cur.go(EPST.cur.cur);else if(typeof profPanel==="function")profPanel()}catch(e){}};
 let draftMembers=["","",""];
 function classes(){
   /* « 1GT » (classe d'origine de l'appli) : gardée si des groupes y existent déjà ou s'il n'y a aucune autre classe */

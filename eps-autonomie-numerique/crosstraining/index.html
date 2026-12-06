@@ -2401,6 +2401,8 @@ function paserResume(){ const t={}; Object.entries(TM.paser||{}).forEach(([k,o])
 
 function changerRole(){ if(!S.groupe||S.groupe.noms.length<2) return; S.groupe.noms.push(S.groupe.noms.shift()); SS.set("groupe",JSON.stringify(S.groupe)); }
 window.epsCurrentClass=()=>{ const c=classesCT().find(x=>x.id===S.classe); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
+/* 👥 choix de la classe depuis le bouton commun du bandeau (06/12/2026) */
+window.epsSelectClass=nom=>{ const c=classesCT().find(x=>norm(x.nom)===norm(nom)); if(!c) return; S.classe=c.id; SS.set("classe",c.id); S.groupe=null; SS.del("groupe"); rendre(); };
 function aller(o){ S.onglet=o; fermer(); try{ window.EPSTCT&&EPSTCT.closePanel&&EPSTCT.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
 const ICONE_CT = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="7"/><path d="M12 10v4l2.5 2"/><path d="M9.5 2h5"/><path d="M12 2v5"/><path d="M19 6l1.5-1.5"/></svg>';
 /* évaluation commune (eps-eval.js) : grille CA5 proposée, modifiable ou importée (Additio) dans Évaluation → Grille */
