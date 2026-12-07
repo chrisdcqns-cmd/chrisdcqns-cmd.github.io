@@ -17,7 +17,9 @@ async def main():
             for a in APPS:
                 await p.goto("http://localhost:8893/eps-autonomie-numerique/%s/" % a); await p.wait_for_timeout(4000)
                 more = await p.locator("#eps-more").is_visible(); find = await p.locator("#eps-find").is_visible()
-                if not tel: ok("%s · %d px : outils visibles, pas de ⋯" % (a, W), find and not more, (find, more)); continue
+                if not tel:
+                    bar1 = await p.locator(".eps-1b [data-1more]").count() > 0  # 07/12/2026 : barre unique → les outils sont derrière son « ⋯ »
+                    ok("%s · %d px : outils visibles ou rangés dans la barre unique, pas de ⋯ de téléphone" % (a, W), (find or bar1) and not more, (find, bar1, more)); continue
                 ok("%s · téléphone : ⋯ visible, 🔍 rangé" % a, more and not find, (more, find))
                 await p.click("#eps-more"); await p.wait_for_timeout(300)
                 items = await p.locator(".eps-more-ov [role=menuitem]").all_inner_texts()

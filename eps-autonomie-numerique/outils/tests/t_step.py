@@ -28,7 +28,7 @@ async def main():
         await p.goto(B+"step/"); await p.wait_for_timeout(2500); await p.evaluate(LST,NOMS); await p.wait_for_timeout(500); await p.reload(); await p.wait_for_timeout(3000)
         tabs=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].map(b=>b.textContent.trim())")
         ok("1 espace enseignant : onglets communs",len(tabs)>=7,tabs)
-        await p.click("[data-onglet=pas]"); n0=await p.locator("#vue .pas").count(); ok("2 pas vérifiés présents",n0==11,n0)
+        await p.evaluate("EPST.cur&&document.querySelectorAll('.lc-ov').forEach(function(o){o.style.display='none'});aller('pas')"); await p.wait_for_timeout(300); n0=await p.locator("#vue .pas").count(); ok("2 pas vérifiés présents",n0==11,n0)
         await p.click("[data-act=edNouveau]"); await p.fill("#edNom","Pas de l'essai"); 
         async def pose(fx,fy):
             bb=await p.locator("#edSvg").bounding_box(); await p.mouse.click(bb["x"]+bb["width"]*fx,bb["y"]+bb["height"]*fy); await p.wait_for_timeout(120)
@@ -43,7 +43,7 @@ async def main():
         await p.click("[data-act=edEssai]"); await p.wait_for_timeout(3500); nom=await p.text_content("#plNom"); await p.click("[data-act=fermer]")
         ok("4 essai d'un pas non enregistré, retour à l'éditeur",nom in("Pas de l'essai","Prêt ?") and await p.locator("#edSvg").count()==1,nom)
         await p.click("[data-act=edOk]"); await p.wait_for_timeout(400); ok("5 pas enregistré",await p.locator("#vue .pas").count()==12)
-        await p.click("[data-onglet=jour]"); await p.fill("#jCons","Compose un bloc de 4 pas."); await p.fill("#jBpm","abc"); await p.click("[data-act=jOk]"); await p.wait_for_timeout(200)
+        await p.evaluate("aller('jour')"); await p.wait_for_timeout(300); await p.fill("#jCons","Compose un bloc de 4 pas."); await p.fill("#jBpm","abc"); await p.click("[data-act=jOk]"); await p.wait_for_timeout(200)
         ok("6 tempo non numérique refusé",await p.evaluate("!JSON.parse(localStorage['step.v1']).items['j|2GT1|'+auj()]"))
         await p.fill("#jBpm","132"); await p.select_option("#jFc","bloc"); await p.fill("#jFcMin","160"); await p.fill("#jFcMax","120"); await p.click("[data-act=jOk]"); await p.wait_for_timeout(200)
         ok("7a zone de fréquence cardiaque incohérente refusée",await p.evaluate("!JSON.parse(localStorage['step.v1']).items['j|2GT1|'+auj()]"))
@@ -52,7 +52,7 @@ async def main():
         # tous les onglets communs sans erreur ni débordement
         deb=[]
         for i in range(len(tabs)):
-            await p.locator(".epst-nav button[data-t]").nth(i).click(); await p.wait_for_timeout(700)
+            await p.evaluate("(i)=>{var b=document.querySelectorAll('.epst-nav button[data-t]')[i];if(b)EPST.cur.go(b.dataset.t)}",i); await p.wait_for_timeout(700)  # 07/12/2026 : onglets rangés dans ⋯ (barre unique) : ouverts par leur clé
             if "Vue" in tabs[i]:
                 await p.keyboard.press("Escape"); await p.wait_for_timeout(200)
                 fr=await p.evaluate("(()=>{var f=document.querySelector('iframe');return f?f.src:''})()"); 
