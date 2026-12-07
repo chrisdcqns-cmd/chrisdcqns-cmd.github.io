@@ -280,7 +280,7 @@
        historique de constitution ; « ✎ Modifier les groupes » = window.epsGroupesOpen(classe) de l'appli). Les anciennes actions « Élèves »,
        « Équipes », « Groupes » de l'onglet sont retirées (doublons). Pas dans la CCF. */
     var CLSON = C.app !== "ccf" && !!(C.tabs && C.tabs.cls) && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)\//.test(location.pathname);
-    function clsSegs() { return [{ seg: 1, ord: -3, ico: "👥", label: "Élèves", get on() { return !M.grp; }, go: function () { go("cls"); } },
+    function clsSegs() { return [{ seg: 1, ord: -2.8, ico: "👥", label: "Élèves", get on() { return !M.grp; }, go: function () { M.clsEl = 1; go("cls"); M.clsEl = 0; } },
       { seg: 1, ord: -2.9, ico: "🧩", label: "Groupes", get on() { return !!M.grp; }, go: function () { var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} closeVue(); var el = panel(window.EPSLC && EPSLC.groupesPanel ? "" : '<p class="mut">Chargement…</p>'); M.grp = 1; try { if (window.EPSLC && EPSLC.groupesPanel) EPSLC.groupesPanel(el, (cc && cc.nom) || ""); } catch (e) { console.warn(e); } mark("cls"); } }]; }
     function mark(id) { M.cur = id; nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === id); });
       /* raccourcis propres à l'onglet (ex. Séquence : leçon en cours, tablette de contrôle) */
@@ -418,7 +418,9 @@
       if (o && o.id && mn > 0 && Date.now() - o.at < mn * 6e4 && nav.querySelector('button[data-t="' + o.id + '"]')) return o.id; } catch (e) {} return ""; }
     setInterval(function () { if (M.cur && document.visibilityState === "visible") lastSave(M.cur); }, 60000);
     function go(id, first) {
+      /* 07/12/2026 (refonte) : l'onglet Équipes s'ouvre sur les groupes (les élèves de la classe : segment « Élèves ») */
       undock(true); lastSave(id);
+      if (id === "cls" && CLSON && RF && !M.clsEl && !first && document.documentElement.classList.contains("eps-refonte")) { try { if (window.EPSLC && EPSLC.close) EPSLC.close(); } catch (e) {} try { if (C.tabs.cls.go) C.tabs.cls.go(); } catch (e) {} try { clsSegs()[1].go(); return; } catch (e) {} }
       if (id === "suivi") { /* l'écran de suivi de l'appli, ou le pilotage commun posé par-dessus */
         closeVue(); closePanel(); if (M.cur && M.cur !== "suivi" && M.cur !== "vue") M.back = M.cur; var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
         mark("suivi"); M.sv = Date.now();
@@ -550,6 +552,9 @@
         ".eps-1b .epst-nav.in-bar>button{border-radius:0!important;padding:0 10px!important;height:auto!important;margin:0!important;font:600 14px Inter,system-ui,sans-serif!important;color:#B9BEC7!important;background:transparent!important;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;display:flex;align-items:center;white-space:nowrap;flex:none}" +
         ".eps-1b .epst-nav.in-bar>button span{display:none}.eps-1b .epst-nav.in-bar>button.on{background:#EDEEF0!important;color:#14171C!important}" +
         "@media(max-width:999px){.eps-1b{height:48px}.eps-1b .eps-1t{padding:0 10px!important;font-size:15px!important}.eps-1b .epst-nav.in-bar{overflow-x:auto!important;flex-wrap:nowrap!important;scrollbar-width:none}.eps-1b .epst-nav.in-bar::-webkit-scrollbar{display:none}.eps-1b .epst-nav.in-bar button[data-t]{padding:0 9px!important;font-size:13.5px!important;white-space:nowrap}.eps-1b .epst-nav.in-bar button[data-t] svg,.eps-1b .epst-nav.in-bar button[data-t] .ico{display:none!important}.eps-1b .eps-1m{font-size:0!important;min-width:48px!important;padding:0 10px!important}.eps-1b .eps-1m::before{content:\"📣\";font-size:16px}.eps-1b .eps-1p{min-width:0!important;max-width:120px}.eps-1b .eps-1h{font-size:13px!important;padding:0 8px!important}}" +
+        /* 07/12/2026 (refonte) : barre des sous-onglets (Élèves · Groupes, Préparer la leçon · Séquence…) en segments carrés compacts, icône à gauche, choisi en sombre */
+        "html.eps-1bar.eps-refonte .epst-tb{border-radius:0!important;border:1px solid #D3D6DB!important;box-shadow:none!important;background:#fff!important}html.eps-1bar.eps-refonte .epst-tb>button{flex:0 1 auto!important;flex-direction:row!important;gap:8px!important;min-height:46px!important;min-width:0!important;max-width:none!important;padding:0 16px!important;font:600 14px system-ui,sans-serif!important;border-right:1px solid #E3E5E8!important;border-radius:0!important}" +
+        "html.eps-1bar.eps-refonte .epst-tb>button i,html.eps-1bar.eps-refonte .epst-tb>button svg{font-size:16px!important;width:17px!important;height:17px!important}html.eps-1bar.eps-refonte .epst-tb>button.seg{background:#fff!important;color:#14171C!important;min-width:0!important;padding:0 16px!important}html.eps-1bar.eps-refonte .epst-tb>button.seg.on{background:#232830!important;color:#fff!important}html.eps-1bar.eps-refonte .epst-tb>button.seg+button:not(.seg){border-left:1px solid #D3D6DB!important;margin-left:auto}html.eps-1bar.eps-refonte .epst-tb>button:hover::after{display:none!important}" +
         "html.eps-1bar.eps-refonte .epst-nav button[data-1menu]{display:none!important}.eps-1b .epst-nav.in-bar>[data-1bil]{order:0!important}" +
         ".eps-1b .epst-nav.in-bar>:not([data-t]){order:99}.eps-1b .epst-nav.in-bar>#eps-upd{margin-left:auto!important}" +
         ".eps-1b .epst-nav.in-bar>#eps-upd,.eps-1b .epst-nav.in-bar>#eps-callb,.eps-1b .epst-nav.in-bar>#eob-btn,.eps-1b .epst-nav.in-bar>#eps-finib{align-self:center;height:36px!important;margin:0 4px!important;border-radius:3px!important}" +
