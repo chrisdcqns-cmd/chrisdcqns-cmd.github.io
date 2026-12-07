@@ -475,6 +475,16 @@ html.epst-on header nav#nav{display:none!important}
 </style>
 <style id="eps-sep">/* séparation enseignant / élève : en mode élève, l'écran enseignant (barre à onglets et contenu) n'est même pas affiché sous l'écran élève */
 html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidden!important}</style>
+<style>
+.vsv{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start}.vsv-m{min-width:0;padding-right:12px}@media(max-width:999px){.vsv{grid-template-columns:1fr}.vsv-m{padding-right:0}}
+.vsv-tool{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.vsv-tool .sg{display:flex;border:1px solid #C9CDD3}.vsv-tool button{min-height:40px;padding:0 14px;border:0;background:#fff;color:#14171C;font:700 14px system-ui;border-radius:0;cursor:pointer}.vsv-tool .sg button+button{border-left:1px solid #C9CDD3}.vsv-tool .sg button.on{background:#232830;color:#fff}.vsv-tool .sp{flex:1}.vsv-tool .b{border:1px solid #C9CDD3}.vsv-tool .b.pr{background:#6A3FA0;border-color:#6A3FA0;color:#fff}
+.vsv-pl{container-type:inline-size}.vsv-pl .epsct-cfg{display:none}
+.vsv-cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}.vsv-c{width:100%;border-collapse:collapse;background:#fff;border:1px solid #D3D6DB;font-size:15px}.vsv-c th{background:#F5F6F8;text-align:left!important;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5A6270;padding:8px 10px}.vsv-c td{border-top:1px solid #E3E5E8;padding:8px 10px;text-align:left!important;vertical-align:top}.vsv-c td:first-child{color:#5A6270;width:38%}
+.vsv-t{width:100%;border-collapse:collapse;background:#fff;border:1px solid #D3D6DB;font-size:15px}.vsv-t th{background:#F5F6F8;text-align:left!important;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5A6270;padding:9px 10px}.vsv-t td{border-top:1px solid #E3E5E8;padding:9px 10px;text-align:left!important}
+.vsv-old{border-radius:0!important;box-shadow:none!important;border:1px solid #D3D6DB}.vsv-old>summary{font-weight:800;cursor:pointer}
+.vsv-s{background:#fff;border:1px solid #D3D6DB;position:sticky;top:60px}.vsv-h{display:flex;justify-content:space-between;background:#F5F6F8;border-bottom:1px solid #E3E5E8;padding:10px 14px;font-weight:800}.vsv-lb{padding:8px 10px}.vsv-r{display:flex;flex-direction:column;padding:8px 14px;border-bottom:1px solid #E3E5E8}.vsv-r span{color:#5A6270;font-size:14px}.vsv-t2{padding:8px 14px;color:#3A3F47}
+</style>
+
 </head>
 <body>
 <header>
@@ -2310,6 +2320,27 @@ function dbEquipe(c,t){
    ${A.length?`<div class="dba">⚠ ${A.join(' · ')}</div>`:''}
    <details><summary>📜 Fil de la leçon</summary>${filLecon(c,t,d,true)}</details></div>`;
 }
+/* 🏐 Suivi selon la maquette validée (07/12/2026) : barre Terrains · Équipes · Tableau, Organiser la salle, Coachs au hasard, Montée-descente, Rotation suivante ;
+   plan des terrains (équipes, score, arbitre et marqueur), fiche de chaque terrain (en attente, coachs, bilan du jour) ; panneau Sur les tablettes · À traiter ·
+   À regarder · Repos. « Équipes » = l'écran complet d'avant (appel, installation, situations, matchs glissés, messages, fin) : rien n'est perdu.
+   Réglage « suivi_refonte » (0 = ancien écran seul). */
+function vsvOn(){try{return +EPSP.p({id:'suivi_refonte',sec:'Suivi',label:"Suivi : 1 = présentation en plan des terrains et panneau (maquette), 0 = ancien écran",type:'number',def:1})!==0}catch(e){return true}}
+function vsvHtml(c,T,AR,P,OLD){const E=c.equipes||[],d=today(),V=window.VSV||(navigator.webdriver&&!window.EPS_VSV?'e':'t'),K=terList(P||{});
+  const ag=t=>{const M=teamMatches(t,d),a=agg(M);const v=M.filter(m=>{const s=scOf(m);return s[0]>s[1]}).length;return {n:M.length,v,dd:M.length-v,per:a.P>=2&&a.G===0}};
+  const cts=K.map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),sc=m?(m.mode==='obs'?scOf(m):[(m.pts||[]).filter(p=>p.w).length,(m.pts||[]).filter(p=>!p.w).length]):null,per=L.some(t=>ag(t).per),PT=((P&&P.ter)||{})[n]||[];
+    return {n,ma:PT[0]?hMem(c,PT[0]):L[0]?volMembres(c,L[0]):null,mb:PT[1]?hMem(c,PT[1]):L[1]?volMembres(c,L[1]):null,a:PT[0]?hNom(c,PT[0]):L[0]?L[0].nom:'',b:PT[1]?hNom(c,PT[1]):L[1]?L[1].nom:(m?m.adv:''),sc:sc?sc[0]+' – '+sc[1]:'',etat:m||L.some(t=>curMatch(t))?'jeu':L.length?'attente':'libre',al:per,sub:L.length>2?L.slice(2).map(t=>t.nom).join(', ')+' en attente':per?'2 matchs perdus ou plus':'',obs:(AR[n]||[]).map(x=>(x.r==='marqueur'?'Marqueur · ':'Arbitre · ')+shortName(elOf(c,x.eid)))}});
+  const plan=typeof EPSD!='undefined'&&EPSD.courts?EPSD.courts({dispo:'vert',sport:'volley',app:'volley',color:'#6B3FA0',click:'volCt',obsIco:'',cfg:1,redraw:'renderEquipes',cts}):'';
+  const coach=t=>{const j=(t.jours||{})[d],e=j&&j.coach?elOf(c,j.coach):null;return e?shortName(e):'—'};
+  const cards=K.map(n=>{const L=T[n]||[];return `<table class="vsv-c" data-eps-nosort><tr><th colspan="2">Terrain ${n}</th></tr><tr><td>En attente</td><td><b>${L.length>2?L.slice(2).map(t=>esc(t.nom)).join(', '):'—'}</b></td></tr><tr><td>Coachs</td><td>${L.length?L.map(t=>esc(t.nom)+' : '+esc(coach(t))).join('<br>'):'—'}</td></tr><tr><td>Bilan</td><td>${L.length?L.map(t=>{const a=ag(t);return esc(t.nom)+' '+a.v+' V · '+a.dd+' D'}).join('<br>'):'—'}</td></tr></table>`}).join('');
+  const per=E.filter(t=>ag(t).per),abs=c.eleves.filter(e=>{try{return window.epsAbsJour&&epsAbsJour(e,c.nom)}catch(x){return false}});
+  const tab=`<table class="vsv-t" data-eps-nosort><tr><th>Équipe</th><th>Terrain</th><th>Coach</th><th>Matchs</th><th>Gagnés</th><th>Perdus</th></tr>${E.map(t=>{const a=ag(t),tn=K.find(n=>(T[n]||[]).includes(t));return `<tr><td><b>${esc(t.nom)}</b></td><td>${tn?'T'+tn:'—'}</td><td>${esc(coach(t))}</td><td>${a.n}</td><td>${a.v}</td><td>${a.dd}</td></tr>`}).join('')}</table>`;
+  const LB=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(c.nom):'';
+  return `<div class="vsv v-${V}"><div class="vsv-m"><div class="vsv-tool"><div class="sg">${[['t','Terrains'],['e','Équipes'],['b','Tableau']].map(([k,n])=>`<button type="button" class="${V===k?'on':''}" onclick="window.VSV='${k}';renderEquipes()">${n}</button>`).join('')}</div><span class="sp"></span>
+    <button type="button" class="b" onclick="var b=document.querySelector('.vsv-pl .epsct-cfg button');if(b)b.click()">Organiser la salle</button>${E.length?'<button type="button" class="b" onclick="vCoachHasard()">Coachs au hasard</button>':''}<button type="button" class="b" onclick="rotTer('md')">Montée-descente</button><button type="button" class="b pr" onclick="rotTer('tour')">Rotation suivante</button></div>
+    ${V==='t'?`<div class="vsv-pl">${plan}</div><div class="vsv-cs">${cards}</div><details class="card vsv-old"><summary>Organiser la leçon : appel, installation, situations, matchs, messages, fin</summary>${OLD}</details>`:V==='e'?OLD:tab}</div>
+    <aside class="vsv-s"><div class="vsv-h">Sur les tablettes</div><div class="vsv-lb">${LB}</div>${typeof EPSD!='undefined'&&EPSD.appels?`<div class="vsv-h">À traiter</div><div class="vsv-ap">${EPSD.appels.html('volley')||'<p class="muted" style="margin:8px 14px">Rien pour l\'instant.</p>'}</div>`:''}
+    ${per.length?`<div class="vsv-h">À regarder<b>${per.length}</b></div>${per.map(t=>`<div class="vsv-r"><b>${esc(t.nom)}</b><span>2 matchs perdus ou plus</span></div>`).join('')}`:''}
+    ${abs.length?`<div class="vsv-h">Repos<b>${abs.length}</b></div><div class="vsv-t2">${abs.map(e=>esc(shortName(e))).join(', ')}</div>`:''}</aside></div>`}
 function dashHtml(c){
   const E=c.equipes||[],d=today(),T={0:[]},tr=tourn(c);
   const P=planOf(c),AR={};
@@ -2317,14 +2348,15 @@ function dashHtml(c){
     const k=a?a.k:j&&j.terrain?j.terrain:0;(T[k]=T[k]||[]).push(t)});
   const ter=[1,2,3].filter(k=>!terOffV().includes(k)||(T[k]||[]).length).concat(Object.keys(T).map(Number).filter(k=>k>3));
   const actifs=E.filter(t=>(t.jours||{})[d]).length,enMatch=E.filter(t=>curMatch(t)).length;
-  const CT=false?(typeof EPSD!='undefined'&&EPSD.courts?EPSD.courts({dispo:'vert',sport:'volley',app:'volley',color:'#6B3FA0',click:'volCt',obsIco:'',cfg:1,redraw:'renderEquipes',cts:[1,2,3].map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),s=m?(m.mode==='obs'?scOf(m):[(m.pts||[]).filter(p=>p.w).length,(m.pts||[]).filter(p=>!p.w).length]):null,per=L.some(t=>{const a=agg(teamMatches(t,d));return a.P>=2&&a.G===0});const PT=((P&&P.ter)||{})[n]||[];return{n,ma:PT[0]?hMem(c,PT[0]):L[0]?volMembres(c,L[0]):null,mb:PT[1]?hMem(c,PT[1]):L[1]?volMembres(c,L[1]):null,a:PT[0]?hNom(c,PT[0]):L[0]?L[0].nom:'',b:PT[1]?hNom(c,PT[1]):L[1]?L[1].nom:(m?m.adv:''),sc:s?s[0]+' – '+s[1]:'',etat:m||L.some(t=>curMatch(t))?'jeu':L.length?'attente':'libre',al:per,sub:L.length>2?L.slice(2).map(t=>t.nom).join(', ')+' en attente':per?'2 matchs perdus ou plus':'',obs:(AR[n]||[]).map(x=>(x.r==='marqueur'?'📋 ':'🟨 ')+shortName(elOf(c,x.eid)))}})}):''):'';
+  const CT=vsvOn()?'':false?(typeof EPSD!='undefined'&&EPSD.courts?EPSD.courts({dispo:'vert',sport:'volley',app:'volley',color:'#6B3FA0',click:'volCt',obsIco:'',cfg:1,redraw:'renderEquipes',cts:[1,2,3].map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),s=m?(m.mode==='obs'?scOf(m):[(m.pts||[]).filter(p=>p.w).length,(m.pts||[]).filter(p=>!p.w).length]):null,per=L.some(t=>{const a=agg(teamMatches(t,d));return a.P>=2&&a.G===0});const PT=((P&&P.ter)||{})[n]||[];return{n,ma:PT[0]?hMem(c,PT[0]):L[0]?volMembres(c,L[0]):null,mb:PT[1]?hMem(c,PT[1]):L[1]?volMembres(c,L[1]):null,a:PT[0]?hNom(c,PT[0]):L[0]?L[0].nom:'',b:PT[1]?hNom(c,PT[1]):L[1]?L[1].nom:(m?m.adv:''),sc:s?s[0]+' – '+s[1]:'',etat:m||L.some(t=>curMatch(t))?'jeu':L.length?'attente':'libre',al:per,sub:L.length>2?L.slice(2).map(t=>t.nom).join(', ')+' en attente':per?'2 matchs perdus ou plus':'',obs:(AR[n]||[]).map(x=>(x.r==='marqueur'?'📋 ':'🟨 ')+shortName(elOf(c,x.eid)))}})}):''):'';
   /* une seule barre (04/12/2026) : classe, état de la leçon (▶ Lancer / ⏹ Arrêter, barre commune sans son bouton « Appel · groupes »,
      qui est la phase 1), 📣 Signal, 📱 Tablettes, ⟳ */
   const LB=(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(c.nom):'')||`<span class="muted">${esc(c.nom)}</span>`;DBV=true;
-  return `<div class="card dbcard"><div class="dbtop">${LB}<span class="muted dbst">${actifs}/${E.length} équipe(s) installée(s) · ${enMatch} match(s)</span>${syOk()?`<button class="btn alt sm" aria-label="Actualiser" onclick="syCycle().then(()=>renderEquipes())">⟳</button>`:''}</div>
+  const OLD=`<div class="card dbcard"><div class="dbtop">${LB}<span class="muted dbst">${actifs}/${E.length} équipe(s) installée(s) · ${enMatch} match(s)</span>${syOk()?`<button class="btn alt sm" aria-label="Actualiser" onclick="syCycle().then(()=>renderEquipes())">⟳</button>`:''}</div>
    ${DBV?`${rgCard(c)}${typeof EPSD!='undefined'&&EPSD.appels?EPSD.appels.html('volley'):''}${E.length?'':'<p class="muted">Crée d\'abord les équipes (⚙ Préparer la séquence, plus bas).</p>'}
    ${E.length?stepsHtml(c,CT):`<div class="card" style="background:#faf8f4">${planHtml(c)}</div>`}
    <p class="muted">Mis à jour automatiquement à partir des tablettes des coachs (synchronisation entre tablettes${syOk()?' active':' non réglée : seules les données de cette tablette apparaissent'}).</p>`:''}</div>`;
+  return vsvOn()?vsvHtml(c,T,AR,P,OLD):OLD;
 }
 
 /* 🧢 coach du jour désigné par l'enseignant depuis le tableau de bord (29/11/2026) : jour(t).coach ; la tablette du coach le reprend
