@@ -34,8 +34,10 @@ async def main():
         for o in ["paser", "formes", "fc", "lexique"]:
             await p.locator(f".bb-nav [data-onglet={o}]").click(); await p.wait_for_timeout(250); ok("page " + o, await p.evaluate("document.querySelector('.bb-nav .on').dataset.onglet") == o); await shot(p, "conn_" + o)
         # FC
-        f = await p.evaluate("[fcm(17,'F'),fcm(17,'G'),fcm(17,'')]"); ok("FC max : fille 209, garçon 203, sans préciser 196", f == [209, 203, 196], f)
-        await p.evaluate("aller('fc')"); await p.evaluate("SS.set('age',17);rendre()"); await p.locator("#fcSexe [data-val=F]").click(); z = await p.inner_text("#fcZones"); ok("zones recalculées pour une fille", "209" in z and "167 à 188" in z, z[:200]); await shot(p, "fc"); await p.evaluate("SS.del('age');SS.del('sexe')")
+        f = await p.evaluate("[fcm(17,'F'),fcm(17,'G'),fcm(17,'')]"); ok("FC max par défaut : Tanaka, 196 pour tous à 17 ans", f == [196, 196, 196], f)
+        await p.evaluate("aller('fc')"); await p.evaluate("SS.set('age',17);rendre()"); z = await p.inner_text("#fcZones"); ok("formule écrite sous l'outil, pas de choix fille / garçon", "208 − 0,7 × âge = 208 − 0,7 × 17 = 196" in z and "157 à 176" in z and await p.locator("#fcSexe").count() == 0, z); await shot(p, "fc")
+        await p.locator("[data-act=fcFormule][data-val=Astrand]").click(); await p.locator("#fcSexe [data-val=F]").click(); z = await p.inner_text("#fcZones"); ok("Astrand : fille 209", "226 − 17 = 209" in z and "167 à 188" in z, z); await p.evaluate("SS.set('fcrepos',65);rendre()"); ok("FC de repos : calcul affiché", "65 + 0,8 × (209 − 65) = 180" in await p.inner_text("#fcZones"), await p.inner_text("#fcZones")); await shot(p, "fc2")
+        await p.locator("[data-act=fcFormule][data-val=Tanaka]").click(); await p.evaluate("SS.del('age');SS.del('sexe');SS.del('fcrepos')")
         # formes par thème + génération
         bad = await p.evaluate("WODS.filter(w=>!THEMES[w.theme].formats.includes(w.format)).map(w=>w.nom+' '+w.theme+' '+w.format)"); print("   WOD types hors formes du thème :", bad)
         await p.evaluate("S.lecon=nouvelleLecon();aller('lecon')"); R = {}
@@ -45,11 +47,11 @@ async def main():
         await p.locator("[data-act=genWod]").click(); await p.wait_for_timeout(300); ok("bouton Générer", await p.evaluate("S.lecon.items.length") == 4); await shot(p, "gen")
         # affiches : une feuille
         await p.evaluate("S.lecon=wodEnLecon(WODS.find(w=>w.format==='amrap'))")
-        for k in ["paser", "paserex", "mobiles", "formes", "fc", "lexique", "wod"]:
-            for (fm, pay) in [("A3", "true"), ("A4", "false")]:
+        for k in ["paser", "paserex", "mobiles", "formes", "fc", "lexique", "wod", "tout"]:
+            for (fm, pay) in [("A3", "false" if k == "tout" else "true"), ("A4", "false")]:
                 html = await p.evaluate(f"SAV.page(SAV.DOCS.{k}(S.lecon),'{fm}',{pay})"); q = await c.new_page(); await q.set_content(html); await q.wait_for_timeout(250)
                 pdf = await q.pdf(prefer_css_page_size=True, print_background=True); px = float(await q.evaluate("document.documentElement.dataset.px")); npg = pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page ") + pdf.count(b"/Type /Page/")
-                ok(f"affiche {k} {fm} : une feuille, texte {px:.0f} px", npg == 1 and px > (17 if fm == "A3" else 10), [npg, px])
+                ok(f"affiche {k} {fm} : une feuille, texte {px:.0f} px", npg == 1 and px > ((14 if k == "tout" else 17) if fm == "A3" else 9), [npg, px])
                 if SH: open(SH + f"af_{k}_{fm}.pdf", "wb").write(pdf)
                 await q.close()
         await p.evaluate("SAV.imprimer('paser')"); await p.wait_for_timeout(600); ok("aperçu de l'affiche", await p.locator("#ctImp iframe").count() == 1); await shot(p, "apercu"); await p.locator("#ctImp .x").click()

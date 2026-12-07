@@ -198,6 +198,7 @@ label.champ{display:block;font-size:12px;font-weight:700;color:var(--doux);margi
 .qte{width:64px!important;padding:5px 6px!important;text-align:center;font-weight:700}
 .outils{display:flex;flex-direction:column;gap:4px}
 .outils button{border:0;background:var(--carte2);border-radius:8px;width:30px;height:26px;font-size:13px}
+.fc-cal{margin-top:12px;padding:10px 12px;border:1px solid var(--ligne);border-radius:4px;background:var(--carte2);font-size:15px;line-height:1.5}.fc-cal>b{display:block}.fc-cal small{color:var(--doux);font-size:13px}
 #eps-undo{bottom:76px!important} /* « Annuler » au-dessus de la barre du bas, plus sur « Exercices » */
 .mo-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:17px;margin:0 0 12px}
 .mo-h{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
@@ -1302,6 +1303,7 @@ document.addEventListener("click", ev=>{
   if(d.act==="gcStop"&&GC){ if(GC.diff==="recu") return; if(confirm(GC.diff==="maitre"?"Arrêter le chrono sur toutes les tablettes ?":"Arrêter le chrono ?")){ if(GC.diff==="maitre") diffMaj({on:0}); clearInterval(GC.iv); gcAnnule(); try{ speechSynthesis.cancel(); }catch(e){} try{ GC.lock&&GC.lock.release(); }catch(e){} GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); } return; }
   if(d.act==="gcRejouer"&&GC){ const c=GC.c; if(GC.diff) return diffuser(c); lancerGC(c); return; }
   if(d.act==="gcFermer"){ GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); return; }
+  if(d.act==="fcFormule"){ try{ EPSP.set("ct_fcm",d.val); }catch(e){} if($("#bulleFC")&&$("#bulleFC").innerHTML) ouvrirFC(CIBLE_FC); else rendre(); return; }
   if(d.act==="fcSexe"){ if(RESS) MEMFC.sexe=d.val; else SS.set("sexe",d.val); document.querySelectorAll("#fcSexe button").forEach(b=>b.classList.toggle("on",b===t)); $("#fcZones").innerHTML=zonesHtml(+$("#fcAge").value||0,+$("#fcRepos").value||0); return; }
   if(d.act==="fcBulle"){ PULS=null; ouvrirFC(null); return; }
   if(d.act==="fcMesure"){ PULS=null; ouvrirFC("#fc"); return; }
@@ -2039,7 +2041,7 @@ function vueMobiles(){
   const pc=k=>ZONES_FC[k].map(x=>Math.round(x*100)).join(" à ")+" % de la FC max";
   const fmt=f=>{ const F=FORMATS[f]; if(!F) return ""; return `<div class="mo-f"><b>${h(F.nom)}</b><span>${h(F.fr)}</span><small>${F.p.map(([,l,v])=>h(l.replace(/ \(.*\)/,""))+" "+v).join(" · ")}</small></div>`; };
   const K=Object.keys(THEMES);
-  $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><button class="btn clair petit" data-act="moPrint" data-af="mobiles">🖨 Affiche à imprimer</button></div>
+  $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="mobiles">🖨 Mobiles</button></span></div>
     <p class="petit doux" style="margin:4px 0 12px">Le mobile, c'est la raison pour laquelle on s'entraîne : il fixe la zone de fréquence cardiaque, les formes de travail et l'indicateur à relever.${FCT.age?` Zones calculées pour ${FCT.age} ans.`:""}</p>
     <section class="bloc mo-tab"><table data-eps-nosort data-eps-nofreeze><thead><tr><th></th>${K.map(k=>`<th class="mo-${k}">${h(THEMES[k].nom)}</th>`).join("")}</tr></thead><tbody>
       <tr><th>Je…</th>${K.map(k=>`<td>${h(THEMES[k].accroche)}</td>`).join("")}</tr>
@@ -2067,10 +2069,12 @@ function vueMobiles(){
 /* ======================= FRÉQUENCE CARDIAQUE : zones et mesure du pouls ======================= */
 const MEMFC={age:0,repos:0,sexe:""};
 const FCT = { get age(){ return RESS?MEMFC.age:+(SS.get("age")||0); }, get repos(){ return RESS?MEMFC.repos:+(SS.get("fcrepos")||0); }, get sexe(){ return RESS?MEMFC.sexe:(SS.get("sexe")||""); } };
-/* FC max selon le sexe (07/12/2026, demande de l'enseignant). Paramètre ct_fcm : « Astrand » (garçon 220 − âge, fille 226 − âge) ou « Shargal »
-   (J Sports Med Phys Fitness 2015, 28 137 personnes de 10 à 80 ans : 208,609 − 0,716 × âge ; 209,273 − 0,804 × âge). Sexe non précisé : 208 − 0,7 × âge (Tanaka). */
-const FCF = { astrand:{G:[220,1],F:[226,1]}, shargal:{G:[208.609,.716],F:[209.273,.804]} };
-const fcForm = () => { let v="Astrand"; try{ v=window.EPSP?EPSP.p({id:"ct_fcm", sec:"Fréquence cardiaque", label:"Formule de la FC max : Astrand ou Shargal", aide:"Astrand : garçon 220 − âge, fille 226 − âge. Shargal (2015, mesures sur 28 137 personnes) : 208,6 − 0,716 × âge, fille 209,3 − 0,804 × âge.", type:"text", def:"Astrand"}):v; }catch(e){} return /shargal/i.test(v)?FCF.shargal:FCF.astrand; };
+/* FC max : formule au choix (paramètre ct_fcm, segments sous l'outil en mode enseignant). Par défaut Tanaka, 208 − 0,7 × âge, la même pour filles et garçons :
+   la plus juste chez les adolescents d'après deux méta-analyses (Cicone 2019 ; Rev Paul Pediatr 2023, PMC9984157) ; 220 − âge surestime de 12 battements en moyenne.
+   Astrand (garçon 220 − âge, fille 226 − âge) et Shargal (2015, 28 137 personnes) tiennent compte du sexe : le choix fille / garçon ne s'affiche qu'avec elles. */
+const FCF = { tanaka:{nom:"Tanaka"}, astrand:{nom:"Astrand",G:[220,1],F:[226,1]}, shargal:{nom:"Shargal",G:[208.609,.716],F:[209.273,.804]} };
+const fcForm = () => { let v="Tanaka"; try{ v=window.EPSP?EPSP.p({id:"ct_fcm", sec:"Fréquence cardiaque", label:"Formule de la FC max : Tanaka, Astrand ou Shargal", aide:"Tanaka : 208 − 0,7 × âge, filles et garçons (conseillée chez les adolescents). Astrand : garçon 220 − âge, fille 226 − âge. Shargal : garçon 208,6 − 0,716 × âge, fille 209,3 − 0,804 × âge.", type:"text", def:"Tanaka"}):v; }catch(e){} return FCF[String(v||"").trim().toLowerCase()]||FCF.tanaka; };
+const fcSexe = () => !!fcForm().F; /* la formule choisie dépend-elle du sexe ? */
 const fcCoef = (s=FCT.sexe) => fcForm()[s] || [208,.7];
 const fcm = (a,s) => { const [c,k]=fcCoef(s); return Math.round(c-k*a); };
 const fcFormTxt = s => { const [c,k]=fcCoef(s), f=x=>String(Math.round(x*1000)/1000).replace(".",","); return f(c)+" − "+(k===1?"":f(k)+" × ")+"âge"; };
@@ -2093,19 +2097,26 @@ function brancherFC(){ const maj=()=>{ const A=+$("#fcAge").value||0, R=+$("#fcR
 function fcCorpsHtml(a,r){ return `      <section class="bloc"><div class="bloc-t"><span>1</span>Mes zones</div>
         <div class="ligne"><div style="flex:1"><label class="champ">Mon âge</label><input type="number" id="fcAge" min="10" max="80" value="${a||""}" placeholder="ex. 17"></div>
           <div style="flex:1"><label class="champ">FC de repos (facultatif)</label><input type="number" id="fcRepos" min="30" max="120" value="${r||""}" placeholder="ex. 65"></div></div>
-        <label class="champ">Je suis</label><div class="bb-seg" id="fcSexe">${[["F","Une fille"],["G","Un garçon"],["","Sans préciser"]].map(([k,t])=>`<button type="button" data-act="fcSexe" data-val="${k}" class="${FCT.sexe===k?"on":""}">${t}</button>`).join("")}</div>
-        <div id="fcZones" style="margin-top:12px">${zonesHtml(a,r)}</div></section>
+        ${fcSexe()?`<label class="champ">Je suis</label><div class="bb-seg" id="fcSexe">${[["F","Une fille"],["G","Un garçon"],["","Sans préciser"]].map(([k,t])=>`<button type="button" data-act="fcSexe" data-val="${k}" class="${FCT.sexe===k?"on":""}">${t}</button>`).join("")}</div>`:""}
+        <div id="fcZones" style="margin-top:12px">${zonesHtml(a,r)}</div>
+        ${S.prof?`<label class="champ">Formule utilisée <span style="text-transform:none">(enseignant)</span></label><div class="bb-seg">${Object.entries(FCF).map(([k,f])=>`<button type="button" data-act="fcFormule" data-val="${f.nom}" class="${fcForm()===f?"on":""}">${f.nom}${k==="tanaka"?" · conseillée":" · fille / garçon"}</button>`).join("")}</div>`:""}</section>
       <section class="bloc"><div class="bloc-t"><span>2</span>Mesurer mon pouls (30 s × 2)</div>
         <p class="petit doux" style="margin-top:0">Deux doigts sur le poignet ou sur le cou. Appuie sur Start, compte les battements, puis Stop.</p>
         <div id="pulsZone">${pulsHtml()}</div></section>`; }
 function vueFCtab(){ const a=FCT.age, r=FCT.repos;
   $("#vue").innerHTML=(S.prof?BIB.nav():"")+`<div class="mo-h"><h2 style="margin:0 0 8px">❤️ Zones et pouls</h2>${S.prof?`<button class="btn clair petit" data-act="moPrint" data-af="fc">🖨 Affiche à imprimer</button>`:""}</div>${RESS?`<p class="petit doux">Rien n'est enregistré sur cette tablette : tes données s'effacent en quittant l'écran.</p>`:""}${fcCorpsHtml(a,r)}${RESS?`<button class="btn clair plein" data-act="fcEffacer">Effacer mes données</button>`:""}`; brancherFC(); }
 function zonesHtml(a,r){
-  if(!a) return `<p class="petit doux">Entre ton âge pour voir tes zones.</p>`;
-  return `<div class="petit">FCM estimée : <b style="font-size:20px">${fcm(a)} bpm</b> <span class="doux">(${{F:"fille : ",G:"garçon : "}[FCT.sexe]||""}${fcFormTxt()})</span>${r?`<br><span class="doux">Calcul avec ta FC de repos (Karvonen).</span>`:""}</div>
+  if(!a) return `<p class="petit doux">Entre ton âge pour voir tes zones.</p>`+fcCalcul(0,0);
+  return `<div class="petit">FCM estimée : <b style="font-size:20px">${fcm(a)} bpm</b></div>
     <table class="rapport" style="margin-top:8px"><tr><th>Thème</th><th>% FCM</th><th>Ma zone</th></tr>
-    ${["R","M","C"].map(t=>`<tr><td><b style="color:var(--${t})">${THEMES[t].nom}</b></td><td>${ZONES_FC[t].map(x=>x*100).join(" à ")} %</td><td><b>${zoneTxt(t,a,r)}</b></td></tr>`).join("")}</table>`;
+    ${["R","M","C"].map(t=>`<tr><td><b style="color:var(--${t})">${THEMES[t].nom}</b></td><td>${ZONES_FC[t].map(x=>x*100).join(" à ")} %</td><td><b>${zoneTxt(t,a,r)}</b></td></tr>`).join("")}</table>${fcCalcul(a,r)}`;
 }
+/* le calcul écrit sous l'outil : formule, puis avec l'âge de l'élève, puis un exemple de zone */
+function fcCalcul(a,r){ const m=a?fcm(a):0, [c,k]=fcCoef(), n=x=>String(Math.round(x*1000)/1000).replace(".",","), qui=fcSexe()?({F:" (fille)",G:" (garçon)"}[FCT.sexe]||""):"";
+  return `<div class="fc-cal"><b>Comment c'est calculé</b>
+    <div>FC max${qui} = <b>${fcFormTxt()}</b>${a?` = ${n(c)} − ${k===1?"":n(k)+" × "}${a} = <b>${m}</b>`:""}</div>
+    <div>${r?`Ma zone = FC de repos + % × (FC max − FC de repos)${a?`<br>Exemple à 80 % : ${r} + 0,8 × (${m} − ${r}) = <b>${fcCible(.8,a,r)}</b>`:""}`:`Ma zone = % × FC max${a?`<br>Exemple à 80 % : 0,8 × ${m} = <b>${fcCible(.8,a,0)}</b>`:""}`}</div>
+    <small>C'est une estimation : ta vraie FC max peut être 10 battements au-dessus ou au-dessous.</small></div>`; }
 function pulsHtml(){
   const p=PULS;
   if(!p) return `<button class="btn ct plein" data-act="pulsStart" style="padding:18px;font-size:20px">▶ Start (30 s)</button>`;

@@ -481,7 +481,7 @@ function vuePaser() {
   const L = (S.fiches && S.fiches.exercices || []).filter(e => e.paser && Object.keys(e.paser).length);
   if (!BB.px || !L.some(e => e.id === BB.px)) BB.px = (L.find(e => e.id === "squat") || L[0] || {}).id;
   const e = L.find(x => x.id === BB.px), p = (e && e.paser) || {};
-  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><span class="bb-seg"><button data-act="moPrint" data-af="paser">🖨 Affiche PASER</button><button data-act="moPrint" data-af="paserex">🖨 PASER de l'exercice</button></span></div>
+  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="paser">🖨 Affiche PASER</button><button data-act="moPrint" data-af="paserex">🖨 PASER de l'exercice</button></span></div>
     <p class="bb-doux">Cinq repères pour observer un camarade qui s'entraîne et lui donner un conseil utile. Le coach regarde une lettre à la fois, puis valide ou corrige.</p>
     <div class="bb-px">${PASER_F.map(([l, m, c]) => `<div style="--c:${c}"><b>${l}</b><span>${m}</span></div>`).join("")}</div>
     ${PASER_F.map(([l, m, c, q, ok, ko, dit]) => `<div class="bb-c bb-pxc" style="--c:${c}"><div class="bb-go"><span class="bb-l1"><span class="bb-d">${l}</span><span class="bb-n">${m}</span></span><small>${esc(q)}</small>
