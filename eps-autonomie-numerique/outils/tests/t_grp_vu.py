@@ -31,7 +31,7 @@ async def main():
         await q.wait_for_timeout(4000)
         pop=await q.evaluate("(document.getElementById('lc-pop')||{}).innerText||''")
         if os_shot: await q.screenshot(path="/tmp/gw_pop.png")
-        ok("fenêtre « Changement de l'enseignant » sur la tablette du groupe", "Changement" in pop and "Hugo LEROY" in pop and "Arrive" in pop, pop[:200])
+        ok("fenêtre « Changement de l'enseignant » sur la tablette du groupe", "CHANGÉ TON GROUPE" in pop.upper() and "Hugo LEROY" in pop and "arrive dans le groupe" in pop, pop[:200])
         await q.evaluate("(function(){var b=document.querySelector('#lc-pop [data-gvu] [data-n=\"Lina MARTIN\"]');if(b)b.click()})()"); await q.wait_for_timeout(300)
         gv=await q.evaluate("localStorage.getItem('%s')"%KG)
         await p.evaluate("(function(K,v){localStorage.setItem(K,v)})('%s',%s)"%(KG,json.dumps(gv)))
