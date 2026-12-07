@@ -46,11 +46,12 @@ async def main():
         await p.evaluate("S.lecon=nouvelleLecon();aller('lecon')"); R = {}
         for t in "RMC": await p.locator(f"#vue [data-theme={t}]").click(); R[t] = await p.evaluate("[...document.querySelectorAll('#vue [data-format]')].map(b=>b.dataset.format)")
         ok("formes : seulement celles du thème", R == {"R": ["circuit", "emom"], "M": ["amrap", "fortime", "echelle", "montante", "deathby"], "C": ["intervalles", "emom", "e2mom"]}, R)
+        ok("durée conseillée affichée à la création", "Durée conseillée en Cardio : 12 à 15 min" in await p.inner_text("#vue")); ok("une durée pour chaque forme de chaque thème", await p.evaluate("Object.keys(THEMES).every(k=>formesDe(k).every(f=>SAV.duree(k,f)))"))
         g = await p.evaluate("(()=>{const o=[];Object.keys(THEMES).forEach(t=>formesDe(t).forEach(f=>{const l=SAV.generer({theme:t,format:f,params:{},items:[]});o.push([t,f,l.items.length,l.items.every(i=>exParId(i.exId).themes.includes(t)),CTD.contenu(l).P.length])}));return o})()"); ok("WOD généré pour chaque thème et forme", all(x[2] > 0 and x[3] and x[4] > 1 for x in g), g)
         await p.locator("[data-act=genWod]").click(); await p.wait_for_timeout(300); ok("bouton Générer", await p.evaluate("S.lecon.items.length") == 4); await shot(p, "gen")
         # affiches : une feuille
         await p.evaluate("S.lecon=wodEnLecon(WODS.find(w=>w.format==='amrap'))")
-        for k in ["paser", "paserex", "mobiles", "mobR", "mobM", "mobC", "formes", "fc", "lexique", "wod", "tout"]:
+        for k in ["paser", "paserex", "mobiles", "mobR", "mobM", "mobC", "ctrR", "ctrM", "ctrC", "lecR", "lecM", "lecC", "formes", "fc", "lexique", "wod", "tout"]:
             for (fm, pay) in [("A3", "false" if k == "tout" else "true"), ("A4", "false")]:
                 html = await p.evaluate(f"SAV.page(SAV.DOCS.{k}(S.lecon),'{fm}',{pay})"); q = await c.new_page(); await q.set_content(html); await q.wait_for_timeout(250)
                 pdf = await q.pdf(prefer_css_page_size=True, print_background=True); px = float(await q.evaluate("document.documentElement.dataset.px")); npg = pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page ") + pdf.count(b"/Type /Page/")
