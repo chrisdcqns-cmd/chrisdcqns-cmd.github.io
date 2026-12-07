@@ -1552,11 +1552,13 @@ function renderLive(){tplanAuto();const el=document.getElementById('t-live');if(
 /* tableau du Suivi : réussite de chaque élève aux situations du jour (x / essais, objectif), et ses matchs (V / D) */
 /* 👥 Groupes en tableau (Suivi · vue Terrains, maquette « Groupes en tableau ») : Terrain · Groupe · Étape (depuis combien de temps) · Élèves avec leurs matchs du jour
    (vert si au moins un, barré si absent) · Prochain match prévu · Coach · Saisie Complète / Simple en segments. */
+/* 🩹 07/12/2026 (comme en Escalade) : élèves dispensés pour la leçon retirés des tableaux si le réglage « disp_groupes » vaut 1 (sinon affichés) */
+function dzHid(e,c){try{return +EPSP.p({id:'disp_groupes',sec:'Groupes',label:'Élèves dispensés pendant la leçon : 1 = retirés des groupes et du suivi (liste à part), 0 = affichés, marqués « dispensé »',type:'number',def:1})!==0&&!!(window.EPSD&&EPSD.find&&EPSD.find(c.nom,fullName(e)))}catch(x){return false}}
 function bGrpTab(c,l){const G=Object.values(c.groupes||{});if(!G.length)return '';const T=today(),P=tplanOf(c),now=Date.now();
   const nm=id=>{const e=elById(c,id);return e?shortName(e):'?'},cls=c.saisie||'complet';
   const rows=G.slice().sort((a,b)=>(terrOf(c,a)||99)-(terrOf(c,b)||99)).map(g=>{const t=terrOf(c,g),st=grpStep(g),mn=st&&st.at?Math.max(0,Math.round((now-st.at)/6e4)):null,lab=st?stepLab(lessonObj(st.lec)||l,st.k):'',sa=saisieOf(c,g);
     const hot=false;
-    const chips=grpMembers(c,g).map(e=>{const ab=isAbs(e)||absJ(e,c),n=matchesOf(c,m=>m.date===T&&(m.a===e.id||m.b===e.id)).length;return `<span class="bgt-c${ab?' ab':n?' ok':''}">${esc(shortName(e))}${n&&!ab?' · '+n:''}</span>`}).join('');
+    const chips=grpMembers(c,g).filter(e=>!dzHid(e,c)).map(e=>{const ab=isAbs(e)||absJ(e,c),n=matchesOf(c,m=>m.date===T&&(m.a===e.id||m.b===e.id)).length;return `<span class="bgt-c${ab?' ab':n?' ok':''}">${esc(shortName(e))}${n&&!ab?' · '+n:''}</span>`}).join('');
     const pt=P&&t&&P.t&&P.t[t],nx=pt&&(pt.a||[]).length&&(pt.b||[]).length?(pt.a.map(nm).join(' & ')+' – '+pt.b.map(nm).join(' & ')+(pt.arb?' · arb. '+nm(pt.arb):'')):'—';
     const co=coachOf(c,g);
     return `<tr><td>${t?`<span class="bgt-t${hot?' hot':''}">T${t}</span>`:'—'}</td><td><b>${esc(g.nom)}</b></td><td>${lab?`<span class="bgt-s${/match/i.test(lab)?' m':''}">${esc(lab.split(' · ')[0])}</span>${mn!=null?' '+mn+' min':''}`:'<span class="muted">—</span>'}</td><td><div class="bgt-cs">${chips}</div></td><td>${esc(nx)}</td><td>${co?esc(shortName(co)):'—'}</td>
@@ -1573,7 +1575,7 @@ function bSitTab(c,l){const T=today(),G=Object.values(c.groupes||{}),ms=matchesO
   /* 🗂 historique du jour (07/12/2026) : contre qui, sur quel terrain, gagné ou perdu — pour varier les adversaires et les terrains */
   const adv=e=>{const L=ms.filter(m=>m.pre&&m.pre.type!=='exo'&&[m.a,m.a2,m.b,m.b2].includes(e.id)).sort((x,y)=>(x.t0||0)-(y.t0||0));if(!L.length)return '—';return '<div class="bst-adv">'+L.map(m=>{const s=[m.a,m.a2].includes(e.id)?0:1,R=replay(m),o=s?m.an:m.bn,r=m.fin?(R.win===s?'V':R.win===1-s?'D':'='):'…';return `<span class="${r==='V'?'v':r==='D'?'d':''}">${esc(o)}${m.ter?' · T'+m.ter:''} · ${r}</span>`}).join('')+'</div>'};
   const row=(e,g,i,n)=>`<tr class="${isAbs(e)||absJ(e,c)?'bst-ab':''}">${i===0?`<td rowspan="${n}" class="bst-g">${g&&terrOf(c,g)?`<span class="bst-tn">T${terrOf(c,g)}</span>`:''}</td><td rowspan="${n}" class="bst-g"><b>${g?esc(g.nom):'Sans groupe'}</b></td>`:''}<td>${esc(shortName(e))}${isAbs(e)||absJ(e,c)?' <small>absent</small>':''}</td>${P.map(p=>cell(e,p)).join('')}<td>${mt(e)}</td><td>${adv(e)}</td></tr>`;
-  const inG=new Set(G.flatMap(g=>g.el)),blocks=G.map(g=>[g,grpMembers(c,g)]).filter(x=>x[1].length).sort((a,b)=>(terrOf(c,a[0])||99)-(terrOf(c,b[0])||99)),rest=c.eleves.filter(e=>!inG.has(e.id));
+  const inG=new Set(G.flatMap(g=>g.el)),blocks=G.map(g=>[g,grpMembers(c,g).filter(e=>!dzHid(e,c))]).filter(x=>x[1].length).sort((a,b)=>(terrOf(c,a[0])||99)-(terrOf(c,b[0])||99)),rest=c.eleves.filter(e=>!inG.has(e.id)&&!dzHid(e,c)&&!absJ(e,c));
   if(rest.length)blocks.push([null,rest]);if(!blocks.length)return '';
   return `<div class="bst-w"><table class="bst-t"><tr><th>Terrain</th><th>Groupe</th><th>Élève</th>${P.map((p,k)=>`<th>S${k+1} ${esc(p.nom)}<small>objectif ${p.obj||Math.ceil((p.essais||10)*.7)} / ${p.essais||10}</small></th>`).join('')}<th>Matchs</th><th>Adversaires · terrains</th></tr>${blocks.map(([g,M])=>M.map((e,i)=>row(e,g,i,M.length)).join('')).join('')}</table></div>`}
 setInterval(()=>{try{if(curTab()==='live'&&document.visibilityState==='visible'){const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))renderLive()}}catch(e){}},10000);
