@@ -484,7 +484,7 @@ function vueObs(){ const cls=nomClasse(), tous=blocsDe(cls).filter(b=>b.gk!==S.g
 
 /* ---------- Enseignant : leçon du jour ---------- */
 function choixClasse(){ const C=classes(); if(!C.some(c=>c.nom===S.clsP)) S.clsP=(C[0]||{}).nom||null; return C.length?`<select class="s" id="clsP" aria-label="Classe" style="max-width:260px">${C.map(c=>`<option ${c.nom===S.clsP?"selected":""}>${h(c.nom)}</option>`).join("")}</select>`:""; }
-function vueJour(){ const sel=choixClasse(); if(!S.clsP){ $("#vue").innerHTML=`<h2>📌 Leçon du jour</h2><p class="doux">Aucune classe n'est attribuée au step pour l'instant (onglet 👥 Classe).</p>`; return; }
+function vueJour(){ const sel=choixClasse(); if(!S.clsP){ $("#vue").innerHTML=`<h2>📌 Leçon du jour</h2><p class="doux">Aucune classe n'est attribuée au step pour l'instant (onglet Équipes → Élèves).</p>`; return; }
   const J=jourDe(S.clsP)||{}, L=tousPas(), tous=!Array.isArray(J.pas)||!J.pas.length;
   $("#vue").innerHTML=`<h2>📌 Leçon du jour</h2><div class="rang" style="margin-bottom:12px">${sel}<span class="doux petit">${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}</span></div>
    <div class="carte"><label class="champ">Consigne affichée aux élèves<textarea id="jCons" rows="3" data-eps-comment maxlength="600">${h(J.cons||"")}</textarea></label>
@@ -688,7 +688,7 @@ function panneauBilans(el){ const C=classes(); if(!C.some(c=>c.nom===S.clsP)) S.
 /* ✅ « Tout est prêt ? » : vérifications propres au step */
 window.epsCheck=function(cls){ const R=[], n=tousPas().length;
   R.push(n?{ok:true,t:"Step : "+n+" pas dans la bibliothèque"}:{ok:false,t:"Aucun pas dans la bibliothèque",d:"Crée au moins un pas.",fix:{label:"👣 Les pas",go:()=>aller("pas")}});
-  if(cls){ const c=classes().find(x=>norm(x.nom)===norm(cls)); if(!c) R.push({ok:false,t:"Classe "+cls+" absente du step",d:"Vérifie ses activités (👥 Classe → Listes d'élèves)."});
+  if(cls){ const c=classes().find(x=>norm(x.nom)===norm(cls)); if(!c) R.push({ok:false,t:"Classe "+cls+" absente du step",d:"Vérifie ses activités (onglet Équipes → Élèves → Listes d'élèves)."});
     else { const J=jourDe(c.nom); R.push(J?{ok:true,t:"Leçon du jour prête pour "+c.nom+(J.bpm?" · "+J.bpm+" bpm":"")+(J.fc?" · fréquence cardiaque "+(J.fc==="bloc"?"après chaque bloc":"en fin de travail"):"")}:{ok:null,t:"Pas de leçon du jour pour "+c.nom,d:"Facultatif : consigne, tempo imposé, pas proposés.",fix:{label:"📌 Leçon du jour",go:()=>{ S.clsP=c.nom; aller("jour"); }}}); } }
   return R; };
 

@@ -1348,7 +1348,7 @@
     el.innerHTML = '<div class="lc-row" style="margin:0 0 8px"><h2 style="flex:1;margin:0">🧩 Groupes · ' + esc(cls || "choisis une classe") + "</h2>" +
       (typeof window.epsGroupesOpen === "function" ? '<button type="button" class="lc-b p" data-gmod>✎ Modifier les groupes</button>' : "") +
       '<button type="button" class="lc-b" data-gjour>📅 Groupes du jour</button><button type="button" class="lc-b" data-gniv>🧩 Niveaux & groupes</button></div>' +
-      (!cls ? '<p class="lc-mut">Choisis une classe dans 👥 du bandeau.</p>' :
+      (!cls ? '<p class="lc-mut">Choisis la classe dans la barre du haut.</p>' :
       '<div class="lc-box"><h3 style="margin:4px 0">Groupes actuels' + (G.length && G[0].jour ? " (groupes du jour)" : "") + ' <span class="lc-mut" style="font-weight:500">· ' + G.length + " groupe" + (G.length > 1 ? "s" : "") + "</span></h3>" +
         /* 07/12/2026 (refonte) : groupes en tableau Groupe · Élèves (absents barrés, dispensés marqués) · Nombre, sans groupe en dernière ligne */
         (G.length ? '<table class="lc-gtab" data-eps-nosort><tr><th>Groupe</th><th>Élèves</th><th>Nb</th></tr>' + G.map(function (g, i) { return "<tr><td><b>" + esc(g.nom || "Groupe " + (i + 1)) + "</b></td><td>" + (g.membres || []).map(gchip).join("") + "</td><td>" + (g.membres || []).length + "</td></tr>"; }).join("") +
@@ -1516,7 +1516,7 @@
       (sel && !ed ? '<div class="lc-box" data-trprev style="border:2px solid ' + COL + '"><div class="lc-row" style="margin:0"><h3 style="flex:1;margin:4px 0">👁 ' + esc(titreL(sel)) + '</h3><button type="button" class="lc-b p" data-pfi="' + esc(sel.id) + '">✎ Modifier la fiche</button><button type="button" class="lc-b" data-trai="' + esc(sel.id) + '" title="Claude rédige, en brouillon, les situations qui correspondent aux contenus">✨ Proposer les situations</button><button type="button" class="lc-b s" data-trx>✕</button></div><div class="lc-plb" style="padding-left:4px;border:0">' + (trSplit(sel).cont.length ? "<h4>Contenus</h4><ul>" + trSplit(sel).cont.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") + planBody(sel) + "</div></div>" : ""); }
   /* 📅 dater la trame (06/12/2026) : les leçons validées de la séquence, dans l'ordre, sur les prochains cours de la classe (emploi du temps) ;
      les dates à venir déjà posées pour cette classe sont remplacées, les leçons faites gardent la leur ; brouillons laissés de côté */
-  function trDate(L, cls, box) { if (!cls) { box.innerHTML = '<div class="lc-warn">Choisis d\'abord la classe (👥 du bandeau).</div>'; return; }
+  function trDate(L, cls, box) { if (!cls) { box.innerHTML = '<div class="lc-warn">Choisis d\'abord la classe dans la barre du haut.</div>'; return; }
     var S = edtSlots(cls, 60); if (S === null) { box.innerHTML = '<div class="lc-warn">Pas d\'emploi du temps sur cette tablette : ouvre l\'appli EDT (mode enseignant) et choisis ton prénom, puis reviens ici.</div>'; return; }
     var now = Date.now(), A = L.filter(function (l) { return l.statut !== "brouillon" && !(l.prog || []).some(function (p) { return same(p.c, cls) && p.at < now - 3 * 3600e3; }); }),
       busy = []; lecons().forEach(function (l) { if (L.indexOf(l) >= 0) return; (l.prog || []).forEach(function (p) { if (same(p.c, cls)) busy.push(p.at); }); });

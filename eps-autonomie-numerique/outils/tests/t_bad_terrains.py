@@ -54,7 +54,7 @@ async def bk(b):
     ct=await b.new_context(service_workers="block",viewport={"width":1280,"height":2400}); await ct.add_init_script(SEED)
     p=await ct.new_page(); p.on("pageerror",lambda e:E.append("basket "+str(e)[:160])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept()))
     await p.goto("http://localhost:8841/eps-autonomie-numerique/basket/"); await p.wait_for_timeout(4500)
-    await p.evaluate("(function(){var c=classesBK().find(function(x){return x.nom==='TG1'});S.classe=c.id;eqSave('TG1',[{id:'qa',nom:'Bleus',col:'#1F5F8B',j:%s},{id:'qb',nom:'Rouges',col:'#C0392B',j:%s},{id:'qc',nom:'Verts',col:'#1E8449',j:%s}]);S.vue='prof';S.suivi=true;rendre()})()"%(json.dumps(NOMS[:3]),json.dumps(NOMS[3:6]),json.dumps(NOMS[6:])))
+    await p.evaluate("(function(){var c=classesBK().find(function(x){return x.nom==='TG1'});S.classe=c.id;eqSave('TG1',[{id:'qa',nom:'Bleus',col:'#1F5F8B',j:%s},{id:'qb',nom:'Rouges',col:'#C0392B',j:%s},{id:'qc',nom:'Verts',col:'#1E8449',j:%s}]);S.vue='prof';S.suivi=true;rendre();try{EPST.cur.go('suivi')}catch(e){}})()"%(json.dumps(NOMS[:3]),json.dumps(NOMS[3:6]),json.dumps(NOMS[6:])))
     await p.wait_for_timeout(500)
     has=await p.evaluate("!!document.querySelector('.kplace')"); ok("🏀 Suivi : « Placer les équipes »",has)
     await drag(p,".ktray [data-kdrag='qa']",".kplace [data-kdrop='1:0']"); await drag(p,".ktray [data-kdrag='qb']",".kplace [data-kdrop='1:1']")

@@ -2977,7 +2977,7 @@ async function fixNames(){
       roster.sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom,"fr"));
       const known=new Set(roster.map(e=>nkA(displayName(e))));
       const todo=[];gl.forEach(g=>String(g.membres||"").split(",").map(s=>s.trim()).filter(Boolean).forEach(mm=>{if(!known.has(nkA(mm)))todo.push({g,m:mm,guess:nameGuess(mm,roster)})}));
-      if(!roster.length){box.innerHTML='<p class="note">Aucune liste d\'élèves pour cette classe : importez-la d\'abord (👥 Classe → Listes d\'élèves).</p>';return}
+      if(!roster.length){box.innerHTML='<p class="note">Aucune liste d\'élèves pour cette classe : importez-la d\'abord (onglet Équipes → Élèves → Listes d\'élèves).</p>';return}
       box.innerHTML=todo.length?`<div class="gList"><table class="tObs"><thead><tr><th>Groupe</th><th>Nom tapé</th><th>Élève de la liste</th><th></th></tr></thead><tbody>${todo.map((t,k)=>`<tr><td><b>${esc(t.g.nom)}</b></td><td>${esc(t.m)}</td>
         <td><select class="inp" data-to="${k}"><option value="">— choisir —</option>${roster.map(e=>{const dn=displayName(e);return `<option ${t.guess===e?"selected":""} value="${esc(dn)}">${esc(e.prenom)} ${esc(e.nom)}${e.classe?" ("+esc(e.classe)+")":""}</option>`}).join("")}</select></td>
         <td><button class="btn small sun" data-fix="${k}">Rattacher</button></td></tr>`).join("")}</tbody></table></div>`
