@@ -225,7 +225,7 @@ function eleve() {
     } catch (e) { st(e.message === "long" ? "Texte trop long : raccourcis tes notes." : "Pas encore envoyé : nouvel essai au retour du réseau."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     busy = false; if (pend && (encore || ME.at !== vu)) { encore = false; envoyer(); } }
 
-  document.body.innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small id="st">Tes réponses sont anonymes</small></div><span class="sp"></span><button class="hb on" id="bq">Question anonyme</button></div><main class="pm" id="pm"><div class="card"><p>Connexion…</p></div></main>';
+  document.body.innerHTML = '<div class="hd" style="flex-wrap:nowrap"><span class="ic">' + ICON + '</span><div style="flex:1;min-width:0"><b>EVARS</b><small id="st" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tes réponses sont anonymes</small></div><button class="hb on" id="bq" style="flex:none">Question anonyme</button></div><main class="pm" id="pm"><div class="card"><p>Connexion…</p></div></main>';
   $("bq").onclick = question;
 
   function quizHtml(id, tag) { var Q = C[id] || [], i = S.sub || 0, A = ME[tag];
