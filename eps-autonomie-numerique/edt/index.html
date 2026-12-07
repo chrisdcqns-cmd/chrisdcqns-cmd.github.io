@@ -315,7 +315,7 @@ function vSem(){
   var h=icBar()+'<div class="days">',td=todayIdx(),R=mine(),tot=0;
   for(var d=0;d<5;d++){
     var rs=R.filter(function(r){return r.d===d;}),items=[];
-    rs.forEach(function(r){var s=st(r,w);if(s.k==="none"&&r.f==="H")return;if(s.k==="none"||s.k==="off"){if(r.f!=="H")items.push({s:r.s,html:lsHTML(r,s,w)});return;}items.push({s:r.s,html:lsHTML(r,s,w)});if(s.k==="cours"||s.k==="ccf")tot+=r.e-r.s;});
+    rs.forEach(function(r){var s=st(r,w);if(s.k==="none"&&r.f==="H")return;if(s.k==="none"||s.k==="off"){if(r.f!=="H")items.push({s:r.s,html:lsHTML(r,s,w)});return;}items.push({s:r.s,html:lsHTML(r,s,w)});if((s.k==="cours"||s.k==="ccf")&&!(r.t===U.moi&&icOff(r,w)))tot+=r.e-r.s;});
     asOf(d).forEach(function(x){items.push({s:x[1],html:'<div class="ls as"><span class="bar" style="background:#B48CE0"></span><div class="tm">'+fh(x[1])+"<small>"+fh(x[2])+'</small></div><div><div class="cl">AS</div><div class="mt">Association sportive</div></div></div>'});});
     items.sort(function(a,b){return a.s-b.s;});
     h+='<div class="day'+(d===td?" today":"")+'"><h3>'+DAYS[d]+" <small>"+fdate(wd(w,d))+(fer(d,w)?" · férié":"")+(d===td?" · aujourd'hui":"")+"</small></h3>"+(items.length?items.map(function(x){return x.html;}).join(""):'<p style="color:var(--muted);margin:6px 0 0">Pas de cours</p>')+icDay(w,d)+"</div>";
@@ -324,7 +324,9 @@ function vSem(){
 }
 function lsHTML(r,s,w){
   var bar="#ccc",main="",sub="",cls="ls",li=null;if(s.k==="ccf")li=lesson(r,w);
-  if(s.k==="cours"){bar=s.i!=null?infC(s.i):"#bbb";li=lesson(r,w);main='<div class="ac">'+esc(s.t)+" "+ib(s.i)+"</div>";
+  var po=(s.k==="cours"||s.k==="ccf")&&r.t===U.moi?icOff(r,w):"";
+  if(po){cls+=" dim";main='<div class="ac" style="color:var(--muted)"><s>'+esc(s.k==="ccf"?"CCF":s.t)+'</s> <span class="pill r">'+esc(po)+' · Pronote</span></div>';}
+  else if(s.k==="cours"){bar=s.i!=null?infC(s.i):"#bbb";li=lesson(r,w);main='<div class="ac">'+esc(s.t)+" "+ib(s.i)+"</div>";
     var oth=ROWS.filter(function(o){if(o===r||o.d!==r.d||!o.t||o.s>=r.e||o.e<=r.s)return false;var x=st(o,w);return x.k==="cours"&&x.i!=null&&x.i===s.i;});
     if(oth.length)sub+='<div class="mt">Aussi '+esc(infS(s.i))+" : "+oth.map(function(o){return esc(o.t)+" ("+esc(o.c)+")";}).join(", ")+"</div>";
     if(s.n)sub+='<div class="mt">📝 '+esc(s.n)+"</div>";}
@@ -332,7 +334,7 @@ function lsHTML(r,s,w){
   else if(s.k==="ccf"){bar="#E5323B";main='<div class="ac">CCF <span class="pill r">évaluation</span></div>';}
   else if(s.k==="ferie"){cls+=" dim";main='<div class="ac">Férié</div>';}
   else{cls+=" dim";main='<div class="ac" style="color:var(--muted)">Pas de cours <span class="pill">quinzaine</span></div>';}
-  if(r.add)li=null;
+  if(r.add||po)li=null;
   var h='<div class="'+cls+'"><span class="bar" style="background:'+bar+'"></span><div class="tm">'+fh(r.s)+"<small>"+fh(r.e)+'</small></div><div style="flex:1"><div class="cl">'+esc(r.c)+(r.f!=="H"?' <span class="pill">Q'+r.f+"</span>":"")+(r.add?' <span class="pill me">ajouté</span>':"")+"</div>"+main;
   if(li){var cf=li.sq.it.filter(function(x){return x.c;});h+='<div class="mt">'+(li.ccf?"Après "+li.of+" leçons":"Leçon "+li.n+" / "+li.of)+(cf.length&&!li.ccf?" · CCF le "+cf.map(function(x){return fdate(wd(x.w,r.d));}).join(", "):"")+"</div>"+progHTML(li,w);}
   return h+sub+"</div>"+'<button class="ed noprint" data-ed="'+esc(String(r.id))+'" aria-label="Modifier le cours">✏️</button>'+"</div>";
@@ -343,7 +345,8 @@ function vGrille(){
   h+="<div>";for(var x=8;x<18;x++)h+='<div class="hl">'+x+"h</div>";h+="</div>";
   for(var d=0;d<5;d++){h+='<div class="col" style="height:'+(HH*10)+'px">';
     R.filter(function(r){return r.d===d;}).forEach(function(r){var s=st(r,w);if(s.k==="none"||s.k==="off"||s.k==="vac")return;
-      var c=s.k==="cours"?(s.i!=null?infC(s.i):"#ccc"):s.k==="ccf"?"#E5323B":"#E9E5DB",li=s.k==="cours"?lesson(r,w):null;
+      var c=s.k==="cours"?(s.i!=null?infC(s.i):"#ccc"):s.k==="ccf"?"#E5323B":"#E9E5DB",li=s.k==="cours"?lesson(r,w):null,po=(s.k==="cours"||s.k==="ccf")&&r.t===U.moi?icOff(r,w):"";
+      if(po){h+='<div class="b" style="top:'+((r.s-8)*HH+1)+"px;height:"+((r.e-r.s)*HH-3)+'px;background:repeating-linear-gradient(135deg,#ECE8DE 0 6px,#F7F4EC 6px 12px);color:#6A6F78"><s>'+esc(r.c)+"</s><small>"+esc(po)+"</small></div>";return;}
       h+='<div class="b '+(r.f!=="H"?r.f:"")+'" style="top:'+((r.s-8)*HH+1)+"px;height:"+((r.e-r.s)*HH-3)+"px;background:"+c+";color:"+txt(c)+'">'+esc(r.c)+"<small>"+(s.k==="cours"?esc(s.t)+(li?" · L"+li.n+"/"+li.of:""):s.k==="ccf"?"CCF":s.k==="stage"?"Stage":"Férié")+"</small></div>";});
     asOf(d).forEach(function(x){h+='<div class="b" style="top:'+((x[1]-8)*HH+1)+"px;height:"+((x[2]-x[1])*HH-3)+'px;background:repeating-linear-gradient(135deg,#C9A9EC 0 6px,#DCC6F3 6px 12px);color:#3B1F5E">AS</div>';});
     h+="</div>";}
@@ -897,7 +900,11 @@ function icRefresh(force){var u=icU();if(!u)return Promise.resolve(false);var C=
     .catch(function(e){U.icErr=String(e&&e.message||e);return false;}).then(function(ok){icRefresh.busy=null;render();return ok;});
   return icRefresh.busy;}
 function icClean(t){return String(t).replace(/^ED\.?\s*PHYSIQUE\s*&\s*SPORT\.?\s*(-\s*)?/i,"").replace(/\s+/g," ").trim();}
-function icKind(e){var t=e[2]+" "+e[3];return/Cours annul/i.test(t)?(/Cours maintenu/i.test(t)?"":"❌ Cours annulé"):/Classe absente/i.test(t)?"🚫 Classe absente":/Abs (administrative|personnelle)/i.test(t)?"🙋 Absence":/Remplacement/i.test(t)?"🔁 Remplacement":/Exceptionnel/i.test(t)?"⭐ Cours exceptionnel":/Changement de salle/i.test(t)?"🚪 Changement de salle":"";}
+function icKind(e){var t=e[2]+" "+e[3];return/Cours annul/i.test(t)?(/Cours maintenu/i.test(t)?"":"❌ Cours annulé"):/Classe absente/i.test(t)?"🚫 Classe absente":/Abs(ence)?\.? (administrative|personnelle)|Prof\.? ?(\/ ?pers\.?)? ?absent|Enseignant absent/i.test(t)?"🙋 Absence":/Remplacement/i.test(t)?"🔁 Remplacement":/Exceptionnel/i.test(t)?"⭐ Cours exceptionnel":/Changement de salle/i.test(t)?"🚪 Changement de salle":"";}
+/* 07/12/2026 (remarque de l'enseignant : ses classes encore affichées les jours où il est absent) : un cours que Pronote dit annulé, « classe absente » ou pendant
+   une absence n'est plus montré comme un cours (Ma semaine : grisé avec la raison, pas compté dans les heures ; Grille : hachuré). Mêmes mots qu'icalKind d'eps-home.js. */
+function icOff(r,w){if(!icU())return"";var a=wd(w,r.d);a.setHours(0,0,0,0);var s0=a.getTime()+r.s*3600e3,e0=a.getTime()+r.e*3600e3,E=icC().ev,k;
+  for(var i=0;i<E.length;i++)if(E[i][0]<e0&&Math.max(E[i][1],E[i][0]+60e3)>s0){k=icKind(E[i]);if(/annulé|absente|Absence/.test(k))return k.replace(/^\S+\s/,"");}return"";}
 function icDay(w,d){if(!icU())return"";var a=wd(w,d);a.setHours(0,0,0,0);var b=a.getTime()+864e5,E=icC().ev.filter(function(e){return e[0]>=a.getTime()&&e[0]<b;});if(!E.length)return"";
   var R=mine().filter(function(r){return r.d===d&&st(r,w).k==="cours";}),out=[];
   E.forEach(function(e){var s=new Date(e[0]),hs=s.getHours()+s.getMinutes()/60,he=new Date(e[1]).getHours()+new Date(e[1]).getMinutes()/60,k=icKind(e),hit=R.some(function(r){return r.s<he&&r.e>hs;});

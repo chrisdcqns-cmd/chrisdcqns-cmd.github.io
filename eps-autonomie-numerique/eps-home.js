@@ -782,6 +782,27 @@
     if (t < sh(r.a, -7)) return { k: "avenir", t: "commence le " + f(r.a), a: r.a, b: r.b };
     if (t > sh(r.b, 7)) return { k: "fini", t: "activité terminée le " + f(r.b), a: r.a, b: r.b };
     return { k: "encours", t: (t < r.a ? "commence le " + f(r.a) : "en cours") + " · jusqu'au " + f(r.b), a: r.a, b: r.b }; }
+  /* 📅 Agenda Pronote pris en compte partout (07/12/2026, remarque de l'enseignant : « je t'ai envoyé le lien Pronote et tu affiches encore mes classes jeudi et
+     vendredi alors que je suis absent ») : la copie de l'agenda (eps.edt.ical.v1 = {at, ev:[[début, fin, intitulé, catégories]]}, écrite par l'Emploi du temps et,
+     depuis ce jour, relue aussi ici en mode enseignant : icalRefresh) dit quels cours n'ont pas lieu. icalOff(début, fin) → "Cours annulé" | "Classe absente" |
+     "Absence" | "" pour un créneau ; edtSlots, l'accueil (Prochains cours, Cette semaine, ancienne carte du jour) n'affichent plus ces cours.
+     ⚠ Mêmes mots que icKind() d'edt/index.html : à modifier ensemble. */
+  var KIC = "eps.edt.ical.v1", KICS = "eps.icalcfg.v1", KICU = "eps.edt.ical.url", ICM = { raw: null, ev: [] };
+  function icalEv() { var raw = null; try { raw = localStorage.getItem(KIC); } catch (e) {} if (raw === ICM.raw) return ICM.ev; ICM.raw = raw; ICM.ev = [];
+    try { var C = JSON.parse(raw || "null"); if (C && Array.isArray(C.ev)) ICM.ev = C.ev.filter(function (e) { return Array.isArray(e) && icalKind(e); }); } catch (e) {} return ICM.ev; }
+  function icalKind(e) { var t = String(e[2] || "") + " " + String(e[3] || ""); if (/Cours maintenu/i.test(t)) return "";
+    return /Cours annul/i.test(t) ? "Cours annulé" : /Classe absente/i.test(t) ? "Classe absente" : /Abs(ence)?\.? (administrative|personnelle)|Prof\.? ?(\/ ?pers\.?)? ?absent|Enseignant absent/i.test(t) ? "Absence" : ""; }
+  function icalOff(at, end) { var E = icalEv(); for (var i = 0; i < E.length; i++) if (E[i][0] < end && Math.max(E[i][1], E[i][0] + 60e3) > at) return icalKind(E[i]); return ""; }
+  function icalUrl() { try { var V = JSON.parse(localStorage.getItem(KICS) || "null"), o = V && V.items && V.items.u; if (o && !o.del && o.v) return String(o.v); return localStorage.getItem(KICU) || ""; } catch (e) { return ""; } }
+  function icalDate(v) { var m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v || ""); if (!m) return NaN; if (m[7]) return Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)); return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime(); }
+  function icalParse(t) { var L = String(t).replace(/\r?\n[ \t]/g, "").split(/\r?\n/), E = [], c = null;
+    L.forEach(function (l) { if (l === "BEGIN:VEVENT") c = {}; else if (l === "END:VEVENT") { if (c && c.s) E.push([c.s, c.e || c.s, c.t || "", c.c || ""]); c = null; } else if (c) { var i = l.indexOf(":"); if (i < 0) return; var k = l.slice(0, i).split(";")[0], v = l.slice(i + 1).replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1");
+      if (k === "DTSTART") c.s = icalDate(v); else if (k === "DTEND") c.e = icalDate(v); else if (k === "SUMMARY") c.t = v; else if (k === "CATEGORIES") c.c = v; } });
+    return E.filter(function (e) { return !isNaN(e[0]); }); }
+  /* relue hors de l'Emploi du temps (qui a sa propre relecture) : mode enseignant, lien connu de l'appareil, copie de plus de 30 min ; jamais sur une tablette d'élèves */
+  function icalRefresh(force) { if (icalRefresh.busy || appDir() === "edt" || !isTeacher()) return; var u = icalUrl(); if (!u) return; var at = 0; try { at = +(JSON.parse(localStorage.getItem(KIC) || "{}").at) || 0; } catch (e) {} if (!force && Date.now() - at < 30 * 60000) return;
+    var save = function (t) { var E = icalParse(t); if (!E.length) throw 0; try { localStorage.setItem(KIC, JSON.stringify({ at: Date.now(), ev: E })); } catch (e) {} try { dispatchEvent(new Event("eps-edt")); } catch (e) {} };
+    icalRefresh.busy = fetch(u, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(save).catch(function () { return EPSD.ask({ ical: u }, 45000).then(function (r) { if (r && r.icalv && !r.icalErr) save(r.ical || ""); }); }).catch(function () {}).then(function () { icalRefresh.busy = null; }); }
   function edtSlots(nom, act, from, max) {
     var D = (eget() || {}).data; if (!D || !D.R || !D.T || !D.w) return null;
     var ti = edtMe(D), out = []; from = from || Date.now();
@@ -794,6 +815,7 @@
         var a = actCode((D.acts || [])[+t.split("~")[0].split(".")[0]]); if (act && a !== act) continue;
         var d = new Date(D.w[w] + "T00:00:00"); d.setDate(d.getDate() + (+r[0] || 0)); d.setHours(Math.floor(r[1]), Math.round((r[1] % 1) * 60), 0, 0);
         if (d.getTime() + (r[2] - r[1]) * 3600e3 < from) continue;
+        if (icalOff(d.getTime(), d.getTime() + (r[2] - r[1]) * 3600e3)) continue; /* annulé, classe absente ou absence dans Pronote */
         out.push({ at: d.getTime(), end: d.getTime() + (r[2] - r[1]) * 3600e3, cls: r[4], act: a });
       }
     });
@@ -3262,7 +3284,7 @@
       D.w.forEach(function (m, i) { var a = new Date(m + "T00:00:00"); if (d0 >= a && d0 - a < 7 * 864e5) w = i; }); if (w < 0 || (D.vac || []).indexOf(w) >= 0) continue;
       D.R.forEach(function (r) { if (r[3] !== ti || +r[0] !== dow || (D.fer || []).some(function (x) { return x[0] === dow && x[1] === w; })) return; var t = String(r[6] || "").split(",")[w]; if (!t || /^[scou]$/.test(t)) return;
         var p = t.split("~")[0].split("."), act = (D.acts || [])[+p[0]] || "", inf = p[1] != null && D.inf && D.inf[+p[1]] ? D.inf[+p[1]][1] || D.inf[+p[1]][2] : "";
-        if (k === 0 && new Date(d0.getTime() + r[2] * 3600e3) < now) return; L.push({ s: r[1], e: r[2], cls: r[4], act: act, code: actCode(act), inf: inf }); });
+        if (k === 0 && new Date(d0.getTime() + r[2] * 3600e3) < now) return; if (icalOff(d0.getTime() + r[1] * 3600e3, d0.getTime() + r[2] * 3600e3)) return; L.push({ s: r[1], e: r[2], cls: r[4], act: act, code: actCode(act), inf: inf }); });
       if (L.length) day = d0; }
     if (!L.length) { if (host) host.remove(); return; } L.sort(function (a, b) { return a.s - b.s; });
     var nxs = day.getFullYear() + "-" + (day.getMonth() + 1) + "-" + day.getDate(); if (nxOff("day", nxs)) { if (host) host.remove(); return; }
@@ -3295,11 +3317,14 @@
      + Appel · Fiche · Bilan · Note), « À faire » (échéances, leçons sans fiche, notes pour la prochaine fois, cases à cocher), « Mes activités » en cases jointes,
      panneau Dispenses · Cette semaine. Les cartes d'avant (raccourcis, outils, réglages, dispenses) restent dessous. Réglage « accueil_refonte » (0 = ancien accueil). */
   function h2On() { if (navigator.webdriver && !window.EPS_H2) return false; /* tests automatiques : ancien accueil, sauf t_accueil_h2 */ try { return isTeacher() && +callP("accueil_refonte", "🏠 Accueil enseignant : 1 = tableau « Aujourd'hui » (maquette), 0 = ancien accueil", "number", 1) !== 0; } catch (e) { return isTeacher(); } }
-  function h2Days(D, ti, from, n) { var out = [], now = new Date(); for (var k = 0; k < n; k++) { var d0 = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k), dow = (d0.getDay() + 6) % 7, w = -1, L = [];
-      D.w.forEach(function (m, i) { var a = new Date(m + "T00:00:00"); if (d0 >= a && d0 - a < 7 * 864e5) w = i; }); if (w < 0 || (D.vac || []).indexOf(w) >= 0) { out.push({ d: d0, L: L }); continue; }
+  function h2Days(D, ti, from, n) { var out = [], now = new Date(); for (var k = 0; k < n; k++) { var d0 = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k), dow = (d0.getDay() + 6) % 7, w = -1, L = [], X = [];
+      D.w.forEach(function (m, i) { var a = new Date(m + "T00:00:00"); if (d0 >= a && d0 - a < 7 * 864e5) w = i; }); if (w < 0 || (D.vac || []).indexOf(w) >= 0) { out.push({ d: d0, L: L, X: X }); continue; }
       D.R.forEach(function (r) { if (r[3] !== ti || +r[0] !== dow || (D.fer || []).some(function (x) { return x[0] === dow && x[1] === w; })) return; var t = String(r[6] || "").split(",")[w]; if (!t || /^[scou]$/.test(t)) return;
-        var p = t.split("~")[0].split("."), act = (D.acts || [])[+p[0]] || "", inf = p[1] != null && D.inf && D.inf[+p[1]] ? D.inf[+p[1]][1] || D.inf[+p[1]][2] : ""; L.push({ s: r[1], e: r[2], cls: r[4], act: act, code: actCode(act), inf: inf }); });
-      L.sort(function (a, b) { return a.s - b.s; }); out.push({ d: d0, L: L }); } return out; }
+        var p = t.split("~")[0].split("."), act = (D.acts || [])[+p[0]] || "", inf = p[1] != null && D.inf && D.inf[+p[1]] ? D.inf[+p[1]][1] || D.inf[+p[1]][2] : "";
+        var off = icalOff(d0.getTime() + r[1] * 3600e3, d0.getTime() + r[2] * 3600e3); if (off) { X.push({ cls: r[4], why: off }); return; } L.push({ s: r[1], e: r[2], cls: r[4], act: act, code: actCode(act), inf: inf }); });
+      L.sort(function (a, b) { return a.s - b.s; }); out.push({ d: d0, L: L, X: X }); } return out; }
+  /* cours écartés d'après Pronote, en clair : « absent » (toute la journée), « 2GT1 annulé »… */
+  function h2Why(X) { var k = {}; X.forEach(function (x) { (k[x.why] = k[x.why] || []).push(x.cls); }); return Object.keys(k).map(function (w) { return w === "Absence" ? "absent (Pronote)" : k[w].join(", ") + (w === "Classe absente" ? " : classe absente" : " : annulé"); }).join(" · "); }
   function h2Lec(dir, cls, day) { var t = "", ymd = day.getFullYear() + "-" + ("0" + (day.getMonth() + 1)).slice(-2) + "-" + ("0" + day.getDate()).slice(-2); if (!dir) return "";
     try { var JJ = stLd("eps.lecjour." + dir + ".v1").items || {}, LL = stLd("eps.lecons." + dir + ".v1").items || {};
       Object.keys(JJ).some(function (id) { var j = JJ[id]; if (!j || j.del || j.lu || j.d !== ymd || cmp(j.cls) !== cmp(cls)) return false; var l = j.mode === "fiche" && LL[j.lec]; t = l ? (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "") : String(j.t || j.titre || "Leçon du jour"); return true; });
@@ -3352,7 +3377,7 @@
       '<div class="bx"><div class="bh"><b>Mes activités</b><span>touche pour ouvrir</span></div><div class="acts">' + actH + "</div></div></div>" +
       '<aside><div class="sh">Dispensés aujourd\'hui<b>' + dsp.length + "</b></div>" + (dsp.length ? dsp.slice(0, 8).map(function (x) { return '<div class="sr"><span><b>' + esc(x.nom || x.eleve || "") + "</b>" + (x.cls || x.classe ? " (" + esc(x.cls || x.classe) + ")" : "") + "<br><small>jusqu'au " + esc(fmt(x.au)) + "</small></span></div>"; }).join("") : '<div class="sr"><small>Aucun élève dispensé aujourd\'hui</small></div>') +
       '<div class="sr"><span></span><button type="button" data-dsv>Voir</button><button type="button" data-dsm>Gérer</button></div>' +
-      (wk.length ? '<div class="sh">Cette semaine<b>' + wk.reduce(function (s, x) { return s + x.L.length; }, 0) + " leçon" + (wk.reduce(function (s, x) { return s + x.L.length; }, 0) > 1 ? "s" : "") + '</b></div><div class="wk">' + wk.map(function (x, i) { var t = x.d.toDateString() === now.toDateString(); return '<div class="' + (t ? "t" : "") + '">' + JOURL[i] + " · " + (x.L.length ? x.L.length + " leçon" + (x.L.length > 1 ? "s" : "") + " <small style=\"color:#5A6270\">(" + esc(x.L.map(function (c) { return c.cls; }).join(", ")) + ")</small>" : "—") + "</div>"; }).join("") + "</div>" : "") + "</aside>";
+      (wk.length ? '<div class="sh">Cette semaine<b>' + wk.reduce(function (s, x) { return s + x.L.length; }, 0) + " leçon" + (wk.reduce(function (s, x) { return s + x.L.length; }, 0) > 1 ? "s" : "") + '</b></div><div class="wk">' + wk.map(function (x, i) { var t = x.d.toDateString() === now.toDateString(); return '<div class="' + (t ? "t" : "") + '">' + JOURL[i] + " · " + (x.L.length ? x.L.length + " leçon" + (x.L.length > 1 ? "s" : "") + " <small style=\"color:#5A6270\">(" + esc(x.L.map(function (c) { return c.cls; }).join(", ")) + ")</small>" : (x.X && x.X.length ? "" : "—")) + (x.X && x.X.length ? (x.L.length ? " · " : "") + '<small style="color:#8A8F98">' + esc(h2Why(x.X)) + "</small>" : "") + "</div>"; }).join("") + "</div>" : "") + "</aside>";
     var ae = document.activeElement; if (host && ae && host.contains(ae) && ae.tagName === "TEXTAREA") return;
     if (!host) { host = document.createElement("div"); host.id = "eps-h2"; var w = document.querySelector(".wrap"), sr = document.getElementById("eps-hsrch"); if (!w) return; w.insertBefore(host, sr ? sr.nextSibling : w.firstChild); }
     if (host._h === html) return; host._h = html; host.innerHTML = html;
@@ -3391,6 +3416,10 @@
   if (HUB) { setTimeout(function () { try { hubSearch(); } catch (e) {} }, 900); setInterval(function () { try { hubSearch(); } catch (e) {} }, 3000); }
   if (HUB) { setTimeout(function () { try { dayCard(); } catch (e) {} }, 1200); setInterval(function () { try { dayCard(); } catch (e) {} }, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) try { dayCard(); } catch (e) {} }); }
   if (HUB) { setTimeout(function () { try { h2Card(); } catch (e) {} }, 1300); setInterval(function () { try { h2Card(); } catch (e) {} }, 30000); document.addEventListener("visibilitychange", function () { if (!document.hidden) try { h2Card(); } catch (e) {} }); window.addEventListener("eps-teach", function () { try { h2Card(); } catch (e) {} }); }
+  /* 📅 Agenda Pronote (07/12/2026) : relu en mode enseignant sur l'accueil, dans la console et dans les applis (lien reçu par le partage : magasin ic|, suivi ici
+     sur l'accueil et la console, pas seulement dans l'Emploi du temps) ; l'accueil se redessine quand l'agenda ou l'emploi du temps change. */
+  (function () { var reg = false; function go() { try { if (!isTeacher() || window.EPS_VUE_ELEVE) return; if (!reg && (HUB || window.EPS_CONSOLE) && appDir() !== "edt") { reg = true; var last = icalUrl(); EPSD.store({ key: KICS, pre: "ic|", onChange: function () { var u = icalUrl(); if (u !== last) { last = u; icalRefresh(true); } } }); } icalRefresh(false); } catch (e) {} }
+    setTimeout(go, 2500); setInterval(go, 60000); window.addEventListener("eps-edt", function () { try { if (HUB) { h2Card(); dayCard(); } } catch (e) {} }); })();
   /* 💾 accueil : date de la dernière sauvegarde, en clair sous « Réglages » (enseignant) */
   function bkLine() { if (!HUB) return; var rs = document.getElementById("eps-regsum"); if (!rs) return; var p = document.getElementById("eps-bk"); if (!isTeacher()) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.id = "eps-bk"; p.style.cssText = "margin:4px 0 0;font-size:14px;font-weight:700"; rs.parentNode.insertBefore(p, rs.nextSibling); }
