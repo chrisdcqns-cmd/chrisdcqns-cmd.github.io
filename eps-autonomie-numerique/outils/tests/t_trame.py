@@ -21,7 +21,7 @@ async def main():
         await p.goto(B + APP + "/"); await p.wait_for_timeout(5000)
         await p.evaluate("(function(){try{epsSelectClass&&epsSelectClass('" + CL + "')}catch(e){}})()"); await p.wait_for_timeout(600)
         nav = await p.evaluate("(document.querySelector(\".epst-nav [data-t='seq']\")||{}).innerText||''")
-        ok("onglet « 🧭 Préparation »", "Préparation" in nav, nav)
+        ok("onglet « Leçon » (refonte du 07/12/2026, avant « 🧭 Préparation »)", "Leçon" in nav or "Préparation" in nav, nav)
         await p.evaluate("EPSLC.open('plan')"); await p.wait_for_timeout(900)
         tx = await p.evaluate("[].map.call(document.querySelectorAll('[data-pv]'),function(b){return b.innerText}).join('|')")
         ok("onglets Trame · Leçons · Situations dans cet ordre", tx.startswith("🧭 Trame|📋 Leçons") and "▶ Situations" in tx.split("|")[2], tx)

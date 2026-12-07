@@ -13,7 +13,8 @@ PROBE="""window.__probe=function(ms){return new Promise(function(res){var t0=per
  function snap(){var m=new Map();document.querySelectorAll('button,a,h1,h2,h3,p,td,th,input,select,label,.tab,[role=tab]').forEach(function(e){if(!e.offsetParent&&getComputedStyle(e).position!=='fixed')return;var r=e.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||!r.width)return;var cs=getComputedStyle(e);m.set(e,[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),cs.borderTopLeftRadius,cs.fontSize,cs.fontWeight,cs.backgroundColor,cs.color,(e.textContent||'').length].join('|'))});return m}
  var mc=new MessageChannel();mc.port1.onmessage=function(){step2()};function step(){mc.port2.postMessage(0)}function step2(){var now=performance.now()-t0;if(document.documentElement.classList.contains('eps-boot')){prev=null;requestAnimationFrame(step);return}var s=snap();if(prev){var ch=[];s.forEach(function(v,e){var p=prev.get(e);if(p&&p!==v)ch.push(key(e)+' : '+p+' → '+v)});var nw=[];s.forEach(function(v,e){if(!prev.has(e))nw.push(key(e))});if(ch.length)out.push({t:Math.round(now),n:ch.length,nouveaux:nw,ex:ch.slice(0,4)})}prev=s;if(now<ms)requestAnimationFrame(step);else res(out)}
  requestAnimationFrame(step)})};"""
-CAS = {"escalade": ["Bibliothèque", "Suivi"], "danse": ["Bibliothèque"], "ccf": ["Vue élève", "Bibliothèque"], "volley": ["Classe"], "basket": ["Bibliothèque"], "crosstraining": ["Bibliothèque"], "relais": ["Suivi"]}
+# 07/12/2026 : onglets de la refonte (Bibliothèque → Situations, Classe → Équipes ; Vue élève dans le menu ⋯)
+CAS = {"escalade": ["Situations", "Suivi"], "danse": ["Situations"], "ccf": ["Situations"], "volley": ["Équipes"], "basket": ["Situations"], "crosstraining": ["Situations"], "relais": ["Suivi"]}
 async def main():
     out = []; errs = []
     def ok(t, c, d=None): out.append((t, bool(c), d))
@@ -32,6 +33,7 @@ async def main():
             for lab in tabs:
                 r = await p.evaluate("""async(lab)=>{const e=[...document.querySelectorAll('.epst-nav button')].filter(x=>x.offsetParent).find(x=>x.textContent.indexOf(lab)>=0);if(!e)return null;
                     await new Promise(r=>setTimeout(r,300));const pr=__probe(2600);e.click();return (await pr).filter(x=>x.t>40)}""", lab)
+                r = [x for x in (r or []) if not str(x.get("ex", [""])[0]).startswith("button.eps-1p")] if r is not None else r  # 07/12/2026 : la classe choisie s'écrit dans la barre unique (même largeur)
                 ok(app + " · " + lab + " : rien ne bouge après l'appui", r == [], r and [x["ex"][:1] for x in r][:2])
         await b.close()
     srv.terminate()

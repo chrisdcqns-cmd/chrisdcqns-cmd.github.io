@@ -23,7 +23,7 @@ async def main():
             await p.goto(B + app + "/"); await p.wait_for_timeout(5000); e = await p.evaluate(ETAT)
             vis = await p.evaluate("(function(){var b=document.querySelector('.epst-nav [data-t=suivi]');return !!b&&getComputedStyle(b).display!=='none'})()"); on0 = e["on"]
             # 02/12/2026 : 📡 Suivi dans toutes les activités (Danse, Cross-training : pilotage commun posé sous les onglets) ; plus d'action « Pilotage de leçon »
-            out.append((app + " : onglet « Suivi » juste après Séquence", vis and [x for x in e["tabs"] if x][:2] == ["seq", "suivi"], e["tabs"]))
+            out.append((app + " : onglet « Suivi » à sa place (refonte du 07/12/2026 : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan)", vis and "suivi" in e["tabs"] and [x for x in e["tabs"] if x][0] == "seq", e["tabs"]))
             await p.click(".epst-nav [data-t='suivi']"); await p.wait_for_timeout(2600); e = await p.evaluate(ETAT)
             out.append((app + " : il ouvre " + ("l'écran de suivi de l'appli" if own else "le pilotage commun") + " et reste l'onglet actif", e["on"] == "suivi" and (any(t in e["txt"] for t in txt.split("|")) or not own) and e["pil"] == (not own), (e["on"], e["pil"], e["txt"][:120])))
             if SHOTS and app in ("volley", "basket", "danse"): await p.screenshot(path=os.path.join(SHOTS, "suivi-" + app + ".png"))

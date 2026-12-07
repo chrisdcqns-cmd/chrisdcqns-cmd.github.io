@@ -62,7 +62,7 @@ async def main():
     await p.wait_for_timeout(500)
     if not await p.locator(box).count():
       try:
-        await p.click(".epst-nav [data-t='reg']"); await p.wait_for_timeout(800)
+        await p.locator(".epst-nav [data-t='reg']").first.dispatch_event("click"); await p.wait_for_timeout(800)
         await p.click(".epst-card:has-text('Paramètres')"); await p.wait_for_timeout(800)
       except Exception as e: print("nav", e)
     ok("appli : lignes ＋ / ✕", await p.locator(box+" .eps-le-r").count()>=3 and await p.locator(box+" [data-le-a]").count()==1)

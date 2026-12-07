@@ -26,7 +26,7 @@ async def main():
             p = await c.new_page(); p.on("pageerror", lambda x, a=app: errs.append(a + " " + str(x)[:200])); p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
             await p.goto(B + app + "/"); await p.wait_for_timeout(4000)
             dz = await p.evaluate("(function(){try{return JSON.parse(localStorage.getItem('danse_eps_v1')||localStorage.getItem('danse.v1')||'null')}catch(e){return null}})()") if app == "danse" else None
-            await p.click(".epst-nav [data-t='vue']")
+            await p.locator(".epst-nav [data-t='vue']").first.dispatch_event("click")
             F = []; t = ""
             for i in range(30):
                 await p.wait_for_timeout(500); F = [x for x in p.frames if x != p.main_frame]

@@ -857,6 +857,21 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 #chr .ch-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;font-size:19px}#chr .ch-pair b{color:var(--track)}
 #chr .ch-gr{display:flex;flex-wrap:wrap;gap:0;margin:6px 0}#chr .ch-gr button{height:44px;padding:0 14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:700;cursor:pointer}#chr .ch-gr button.on{background:var(--ink);color:#fff}
 #chr .ch-turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px;border-left:6px solid var(--track);background:var(--track-soft);border-radius:4px}#chr .ch-turn b{flex:1;font-size:19px}
+
+/* 07/12/2026 — Suivi relais selon la maquette validée */
+#lv-sum,#v-live .lvleg{display:none!important}
+.lvw{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}.lvw-s{position:sticky;top:60px;display:grid;gap:10px}.lvw-s>*{margin:0!important}
+@media(max-width:999px){.lvw{grid-template-columns:1fr}.lvw-s{position:static}}
+.lvh-f{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}.lvseg{display:flex;flex-wrap:wrap}.lvseg button,.lvh-p button{min-height:44px;padding:0 14px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:600 15px system-ui;border-radius:0;margin:0 -1px 0 0}.lvseg button.on,.lvh-p button.on{background:#232830;color:#fff;border-color:#232830}
+.lvh-p{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}.lvh-p button{margin:0;min-height:40px}
+.lvh-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));background:#fff;border:1px solid #D3D6DB;border-top:4px solid var(--accent,#E35D2F);margin:0 0 12px}.lvh-s>div{padding:10px 14px;border-right:1px solid #D3D6DB}.lvh-s>div:last-child{border-right:0}.lvh-s b{display:block;font-size:24px}.lvh-s span{color:#5B626C;font-size:13px}
+.lvh-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:start}@media(max-width:1100px){.lvh-g{grid-template-columns:1fr}}
+.lvh-t,.lvh-z{background:#fff;border:1px solid #D3D6DB}.lvh-g h3{margin:0;padding:12px 14px;font-size:16px;border-bottom:1px solid #D3D6DB}.lvh-g h3 small{font-weight:500;color:#6B727C;margin-left:6px}.lvh-z+.lvh-z{margin-top:12px}
+.lvtw{overflow-x:auto}.lvt{border-collapse:collapse;width:100%;font-size:15px}.lvt th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#4A505A;background:#F5F6F7;padding:9px 10px;text-align:left;border-bottom:1px solid #D3D6DB}.lvt td{padding:8px 10px;border-top:1px solid #E3E5E8;white-space:nowrap}
+.lvt td.lvz{text-align:center;font-weight:800;border-color:#fff}#lv-hist .d1{background:linear-gradient(160deg,#EE7A70,#D24A40);color:#fff}#lv-hist .d2{background:linear-gradient(160deg,#F8B567,#EC8C2A);color:#3A2406}#lv-hist .d3{background:linear-gradient(160deg,#B8DD80,#8FC653);color:#1F3A0C}#lv-hist .d4{background:linear-gradient(160deg,#5DAE6A,#2E8540);color:#fff}
+.lvzs{display:grid;grid-template-columns:1fr 1fr 1fr;margin:14px 14px 6px;border:10px solid #B5482E}.lvzs>div{padding:12px 6px;text-align:center}.lvzs span{display:block;font-weight:700}.lvzs b{font-size:26px}.lvh-z p{margin:0 14px 12px;color:#5B626C;font-size:13px}
+.lvsq{display:inline-flex;gap:3px}.lvsq i{width:18px;height:18px;display:inline-block;background:#E3E5E8}
+.lvdet{margin-top:12px;padding:0}.lvdet>summary{padding:12px 14px;font-weight:700;cursor:pointer}.lvdet .lvgrid{padding:0 10px 10px}
 </style>
 </head>
 <body>
@@ -1102,12 +1117,13 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
   <div id="lv-calls"></div>
   <div class="card lvctl" id="lv-ctl"></div>
   <div class="lvsum" id="lv-sum"></div>
-  <div id="lv-alert"></div>
+  <div class="lvw"><div class="lvw-m"><div id="lv-hist"></div>
   <div id="lv-aiout"></div>
-  <div class="lvgrid" id="lv-groups"></div>
+  <details class="card lvdet"><summary>Par groupe : les 5 dernières courses de chaque élève</summary><div class="lvgrid" id="lv-groups"></div></details></div>
+  <aside class="lvw-s"><div id="lv-alert"></div>
   <div id="lv-rem"></div>
   <div class="lvleg"><span><i style="background:#2E7D4F"></i>Zone 100</span><span><i style="background:#8BC34A"></i>Zone 10</span><span><i style="background:#EF9F27"></i>Zone 1</span><span><i style="background:#C0392B"></i>hors zone</span><span><i style="background:#C9C4B8"></i>zone non saisie</span><span>· 5 dernières courses de l'élève, la plus récente à droite · mis à jour en direct</span></div>
-  <div class="card mt"><div class="label">📡 Tablettes</div><div id="lv-devs"></div></div>
+  <div class="card mt"><div class="label">📡 Tablettes</div><div id="lv-devs"></div></div></aside></div>
 </section>
 
 <!-- VIDÉO DE LA TRANSMISSION (en mémoire seulement, rien n'est enregistré) -->
@@ -4509,7 +4525,35 @@ function renderLive(){
   try{$("#lv-devs").innerHTML=syOk()?syDevsHTML():`<p class="note" style="margin:4px 0">Synchronisation non réglée : seules les courses de cette tablette sont affichées.</p>`}catch(e){}
   lvAIRender();
   try{renderRem()}catch(e){console.warn(e)}
+  try{lvHist()}catch(e){console.warn(e)}
 }
+/* 07/12/2026 — maquette validée du Suivi relais : historique des courses (la plus récente en haut), tri par classe / groupe / élève,
+   aujourd'hui ou toute la séquence, chiffres de la sélection, schéma des zones de transmission, et pour un élève ses binômes. */
+let LVH={sc:"all",per:"day",pick:false};
+function lvZc(z){z=zK(z);return z==="Zone 100"?"d4":z==="Zone 10"?"d3":z==="Zone 1"?"d2":z===HZ?"d1":""}
+function lvEc(v){if(typeof v!=="number")return "";const a=Math.abs(v);return a<=.5?"d4":a<=1?"d3":a<=2?"d2":"d1"}
+function lvHist(){const box=$("#lv-hist");if(!box||!CL())return;
+  const ALL=LVH.per==="seq"?ALLCO():CO(),G=GR(),sc=LVH.sc,eid=sc.startsWith("e:")?sc.slice(2):"",gid=sc.startsWith("g:")?sc.slice(2):"",E=eid?byId(eid):null;
+  const L=ALL.filter(c=>eid?(c.i1===eid||c.i2===eid):gid?(c.gid===gid||((G.find(g=>g.id===gid)||{}).members||[]).includes(c.i1)):true).slice().reverse();
+  const zs=L.map(c=>zK(c.zone)).filter(z=>typeof z==="string"&&z!==NR),cnt=k=>zs.filter(z=>z===k).length,ec=L.map(c=>c.ecart).filter(v=>typeof v==="number"),
+    em=ec.length?ec.reduce((a,b)=>a+b,0)/ec.length:null,best=L.map(c=>c.realise).filter(v=>typeof v==="number"),pms=L.filter(c=>typeof c.pm==="number"),
+    lbl=E?pnm(E):gid?(G.find(g=>g.id===gid)||{}).name||"Groupe":"la classe";
+  const seg=(on,t,act)=>`<button class="${on?"on":""}" data-lvh="${act}">${t}</button>`;
+  let h=`<div class="lvh-f"><div class="lvseg">${seg(sc==="all","Toute la classe","sc:all")}${G.map(g=>seg(sc==="g:"+g.id,esc(g.name),"sc:g:"+g.id)).join("")}${seg(!!eid||LVH.pick,E?"Un élève : "+esc(pnm(E)):"Un élève ▾","pick")}</div>
+    <div class="lvseg">${seg(LVH.per==="day","Aujourd'hui","per:day")}${seg(LVH.per==="seq","Toute la séquence","per:seq")}</div></div>`;
+  if(LVH.pick)h+=`<div class="lvh-p">${EL().slice().sort((a,b)=>a.prenom.localeCompare(b.prenom,"fr")).map(e=>`<button class="${e.id===eid?"on":""}" data-lvh="sc:e:${e.id}">${esc(pnm(e))}</button>`).join("")}</div>`;
+  h+=`<div class="lvh-s"><div><b>${L.length}</b><span>course${L.length>1?"s":""}${E?` (${L.filter(c=>c.i1===eid).length} donneur, ${L.filter(c=>c.i2===eid).length} receveur)`:""}</span></div>
+    <div><b>${zs.length?cnt("Zone 100")+" / "+zs.length:"–"}</b><span>en Zone 100</span></div><div><b>${zs.length?Math.round((zs.length-cnt(HZ))/zs.length*100)+" %":"–"}</b><span>dans la zone</span></div>
+    <div><b>${em==null?"–":(em>0?"+":"")+fmt(em)+" km/h"}</b><span>écart moyen à la cible</span></div><div><b>${best.length?fmt(Math.max(...best))+" km/h":"–"}</b><span>meilleure vitesse</span></div>
+    ${E?`<div><b>${pms.length?pms[0].pm+" pieds":"–"}</b><span>marque actuelle</span></div>`:""}</div>`;
+  const rows=L.map(c=>`<tr><td>${esc(c.heure||"")}${LVH.per==="seq"?`<br><small>${esc(c.date||"")}</small>`:""}</td><td><b>${esc(c.p1)}</b> → ${esc(c.p2)}</td><td>${typeof c.pm==="number"?c.pm+" pieds":"–"}</td><td class="lvz ${lvZc(c.zone)}">${esc(typeof zK(c.zone)==="string"&&zK(c.zone)!==NR?zK(c.zone):"–")}</td><td>${typeof c.cible==="number"?fmt(c.cible)+" km/h":"–"}</td><td class="lvz ${lvEc(c.ecart)}">${typeof c.ecart==="number"?(c.ecart>0?"+":"")+fmt(c.ecart):"–"}</td><td>${esc(consShort(c.conseil)||"–")}</td></tr>`).join("");
+  const zone=`<div class="lvh-z"><h3>Zones de transmission · ${esc(lbl)}</h3><div class="lvzs"><div class="d2"><span>Zone 1</span><b>${cnt("Zone 1")}</b></div><div class="d3"><span>Zone 10</span><b>${cnt("Zone 10")}</b></div><div class="d4"><span>Zone 100</span><b>${cnt("Zone 100")}</b></div></div><p>Hors zone : <b>${cnt(HZ)}</b> · sens de course →</p></div>`;
+  let pt="";if(E){const P={};L.forEach(c=>{const k=c.p1+" → "+c.p2;(P[k]=P[k]||[]).push(c)});
+    pt=`<div class="lvh-z"><h3>${esc(pnm(E))} avec ses partenaires</h3><table class="lvt"><tr><th>Binôme</th><th>Zones (5 dernières)</th><th>Marque</th></tr>${Object.entries(P).map(([k,M])=>`<tr><td>${esc(k)}</td><td><span class="lvsq">${M.slice(0,5).map(c=>`<i class="${lvZc(c.zone)}"></i>`).join("")}</span></td><td>${typeof M[0].pm==="number"?M[0].pm+" p.":"–"}${M[0].conseil?" · "+esc(consShort(M[0].conseil)):""}</td></tr>`).join("")}</table></div>`}
+  h+=`<div class="lvh-g"><div class="lvh-t"><h3>Historique des courses · ${esc(lbl)} <small>la plus récente en haut</small></h3>${L.length?`<div class="lvtw"><table class="lvt"><tr><th>Heure</th><th>Donneur → receveur</th><th>Marque</th><th>Zone de transmission</th><th>Cible</th><th>Écart</th><th>Conseil</th></tr>${rows}</table></div>`:`<p class="note" style="padding:12px">Aucune course${LVH.per==="day"?" aujourd'hui":""} pour cette sélection.</p>`}</div><div>${zone}${pt}</div></div>`;
+  box.innerHTML=h}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lvh]");if(!b)return;const a=b.dataset.lvh;
+  if(a==="pick")LVH.pick=!LVH.pick;else if(a.startsWith("sc:")){LVH.sc=a.slice(3);LVH.pick=false}else if(a.startsWith("per:"))LVH.per=a.slice(4);lvHist()});
 setInterval(()=>{try{if(viewNow()==="live")renderLive()}catch(e){}},15000);
 setInterval(()=>{try{syStatus()}catch(e){}},15000);
 
