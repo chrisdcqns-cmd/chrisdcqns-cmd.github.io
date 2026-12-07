@@ -1,5 +1,6 @@
 # EVARS : tablette de l'enseignant + deux téléphones, faux script. python3 t_evars.py <racine du dépôt>
-import asyncio,sys,subprocess,time,urllib.parse,os
+# Trame : séance de l'axe 1 du livret d'accompagnement (1re) : cadre, 5 temps, quiz et débat en option, questions à lancer, vidéos.
+import asyncio,sys,subprocess,time,urllib.request,os
 from playwright.async_api import async_playwright
 ROOT=sys.argv[1]; SH=os.environ.get("SHOTS","/home/claude/work/shots/")
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8841","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -7,81 +8,89 @@ gs=subprocess.Popen([sys.executable,"-I","mockgs.py"]); time.sleep(1.5)
 B="http://localhost:8841/eps-autonomie-numerique/evars/"; G="http://127.0.0.1:8899/exec"
 async def main():
     out=[]; errs=[]
+    def ok(n,c,d=None): out.append((n,bool(c),d))
     async with async_playwright() as pw:
         b=await pw.chromium.launch(args=["--no-sandbox"])
         cp=await b.new_context(service_workers="block",viewport={"width":1024,"height":768})
-        await cp.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.share.v1',JSON.stringify({url:'"+G+"',key:'CLE'}))}catch(e){}")
+        # un ancien contenu enregistré (avant le livret) ne doit pas masquer la nouvelle trame
+        await cp.add_init_script("try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.share.v1',JSON.stringify({url:'"+G+"',key:'CLE'}));if(!localStorage.getItem('eps.evars.v1'))localStorage.setItem('eps.evars.v1',JSON.stringify({c:{cv:3,regles:['ANCIEN'],hist:[{n:'a',t:'b',q:[]}]}}))}catch(e){}")
         p=await cp.new_page(); p.on("pageerror",lambda x:errs.append("prof "+str(x)[:200]))
-        await p.goto(B); await p.wait_for_timeout(600)
-        out.append(("1 guide lisible avant la session","À faire, à dire" in await p.inner_text("#pan"),None))
-        await p.click("[data-a=start]"); await p.wait_for_timeout(1500)
-        out.append(("2 QR code affiché",await p.evaluate("!!document.querySelector('#qrz svg path')"),None))
-        await p.screenshot(path=SH+"evars_qr.png")
-        link=await p.evaluate("__evars.link()"); out.append(("2b lien sans la clé du partage","CLE" not in link and "#j=" in link,link[:60]))
-        await p.click("#qx")
+        await p.goto(B); await p.wait_for_timeout(600); t=await p.inner_text("#pan")
+        ok("1 guide lisible avant la session","À faire, à dire" in t); ok("1b ancien contenu écarté, trame du livret","ANCIEN" not in t and "on ne cite aucun prénom" in t)
+        ok("1c dix temps, dont cinq numérotés",await p.evaluate("document.querySelectorAll('#nav [data-s]').length")==10 and "5. Bilan" in await p.inner_text("#nav"))
+        await p.click("[data-a=start]"); await p.wait_for_timeout(1500); ok("2 QR code affiché",await p.evaluate("!!document.querySelector('#qrz svg path')"))
+        link=await p.evaluate("__evars.link()"); ok("2b lien sans la clé du partage","CLE" not in link and "#j=" in link); await p.click("#qx")
         E=[]
         for i in range(2):
             ce=await b.new_context(service_workers="block",viewport={"width":390,"height":844}); e=await ce.new_page(); e.on("pageerror",lambda x,i=i:errs.append("eleve%d "%i+str(x)[:200])); await e.goto(link); E.append(e)
-        await p.wait_for_timeout(9000)
-        out.append(("3 téléphones : règles affichées","Nos règles" in await E[0].inner_text("#pm"),None))
-        out.append(("3b deux téléphones comptés","2" in await p.inner_text("#hdr .n"),await p.inner_text("#hdr")))
-        # mots
-        await p.click("[data-s=mots]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-w='0']",timeout=15000); await E[1].wait_for_selector("[data-w='0']",timeout=15000)
-        await E[0].fill("[data-w='0']","Amis"); await E[0].fill("[data-w='1']","musique"); await E[1].fill("[data-w='0']","amis"); await E[1].fill("[data-w='2']","<b>rire</b>")
-        await p.wait_for_timeout(9000); t=await p.inner_text("#body")
-        out.append(("4 nuage de mots regroupé","amis" in t and "2" in t and "musique" in t,t[:120])); out.append(("4b texte d'élève jamais interprété",await p.evaluate("!document.querySelector('#body .words b b')") and "<b>rire</b>" in t,None))
-        # débat
-        await p.click("[data-s=debat]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-v='1']",timeout=15000); await E[1].wait_for_selector("[data-v='1']",timeout=15000)
-        await E[0].click("[data-v='1']"); await E[1].click("[data-v='0']"); await p.wait_for_timeout(8000)
-        v=await p.evaluate("[...document.querySelectorAll('#body .split>div:last-child .card')][0].innerText"); out.append(("5 votes du débat reçus","D'accord" in v and v.count("1")>=2,v[:100]))
-        await p.click("[data-sub='1']"); await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('Affirmation 2')",timeout=15000); out.append(("5b affirmation suivante envoyée",True,None))
-        # quiz
-        await p.click("[data-s=quiz1]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-ans='3']",timeout=15000); await E[1].wait_for_selector("[data-ans='0']",timeout=15000)
-        await E[0].click("[data-ans='3']"); await E[1].click("[data-ans='0']"); await p.wait_for_timeout(8000)
-        t=await p.inner_text("#body"); out.append(("6 quiz : 2 réponses sur 2","2 réponses sur 2" in t,t[:80]))
-        await p.screenshot(path=SH+"evars_quiz_prof.png"); await p.click("[data-qz=rev]")
-        await E[0].wait_for_selector(".ch.good",timeout=15000); await E[1].wait_for_selector(".ch.bad",timeout=15000)
-        out.append(("6b réponse révélée sur les téléphones","Bonne réponse" in await E[0].inner_text("#pm") and "pas ça" in await E[1].inner_text("#pm"),None))
-        await E[1].screenshot(path=SH+"evars_quiz_eleve.png")
-        for i in range(6): await p.click("[data-qz=next]"); await p.wait_for_timeout(150)
-        await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('Quiz terminé')",timeout=15000)
-        out.append(("6c score personnel en fin de quiz","1 bonne réponse sur 6" in await E[0].inner_text("#pm") and "Résultats du quiz" in await p.inner_text("#body"),None))
-        # histoires
-        await p.click("[data-s=hist]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-g='2']",timeout=15000); await E[0].click("[data-g='2']"); await E[0].fill("#nt","Note à retirer"); await E[0].click("[data-nadd]"); await E[0].fill("#nt","Jade ne peut pas décider."); await E[0].click("[data-nadd]"); await E[0].fill("#nt","Maël reste avec elle."); await E[0].click("[data-nadd]"); await E[0].click("[data-nask='0']"); await E[0].click("[data-ndel='0']")
-        await E[1].wait_for_selector("[data-g='0']",timeout=15000); await E[1].click("[data-g='0']"); await E[1].fill("#nt","Dire non sans se justifier"); await E[1].click("[data-nadd]")
-        await p.wait_for_timeout(9000); t=await p.inner_text("#body"); out.append(("7 notes des groupes reçues par histoire","Maël reste avec elle" in t and "Dire non" in t,None)); out.append(("7b note supprimée par les élèves retirée chez l'enseignant","Note à retirer" not in t and await p.evaluate("document.querySelectorAll('#body .note').length")==3,None)); out.append(("7c état : affiché sur les 2 téléphones, sauvegardé","sur 2 téléphones sur 2" in await p.inner_text("#stl") and "Sauvegardé à" in await p.inner_text("#stl"),await p.inner_text("#stl"))); bx=await E[0].evaluate("(()=>{var b=document.querySelector('#bq').getBoundingClientRect(),a=document.querySelector('[data-nadd]').getBoundingClientRect();return getComputedStyle(document.querySelector('#bq')).position!=='fixed'&&!document.querySelector('.foot')&&(b.bottom<=a.top||b.top>=a.bottom)})()"); out.append(("7d bouton de question hors de la zone des notes",bx,None)); await p.screenshot(path=SH+"evars_hist_prof.png",full_page=True); await E[0].evaluate("document.querySelector('[data-nadd]').scrollIntoView({block:'end'})"); await E[0].screenshot(path=SH+"evars_hist_eleve.png"); out.append(("7e bandeau du téléphone sur une ligne",await E[0].evaluate("document.querySelector('.hd').offsetHeight<70"),None))
-        # vidéo envoyée dans l'appli des élèves
-        await p.click("[data-vsend]"); await E[0].wait_for_selector("#vcard iframe",timeout=15000); src=await E[0].get_attribute("#vcard iframe","src"); sb=await E[0].get_attribute("#vcard iframe","sandbox")
-        out.append(("7f vidéo affichée dans l'appli de l'élève, sans ouverture possible d'une autre page","youtube-nocookie.com/embed/Wzkb5N_h0kY" in src and "popups" not in sb and "top-navigation" not in sb and await E[0].evaluate("document.querySelectorAll('.nl').length")==2,src))
-        await E[0].screenshot(path=SH+"evars_video_eleve.png"); await p.screenshot(path=SH+"evars_video_prof.png",full_page=True)
-        await p.click("[data-vstop]"); await E[0].wait_for_function("!document.querySelector('#vcard')",timeout=15000); out.append(("7g vidéo retirée des téléphones",True,None))
+        W=lambda e,txt: e.wait_for_function("document.querySelector('#pm').innerText.includes(%r)"%txt,timeout=20000)
+        await W(E[0],"Notre cadre"); await W(E[1],"Notre cadre"); ok("3 téléphones : cadre affiché",True)
+        await p.wait_for_function("document.querySelector('#hdr .n').innerText=='2'",timeout=20000); ok("3b deux téléphones comptés",True)
+        async def go(s): await p.click("[data-s=%s]"%s); await p.click("[data-a=go]")
+        # temps 1
+        await go("mots"); await E[0].wait_for_selector("[data-w='0']",timeout=20000); await E[1].wait_for_selector("[data-w='0']",timeout=20000)
+        await E[0].fill("[data-w='0']","Amis"); await E[1].fill("[data-w='0']","amis"); await E[1].fill("[data-w='2']","<b>rire</b>")
+        await p.wait_for_function("(()=>{var t=document.querySelector('#body .words').innerText;return t.includes('rire')&&/amis\\s*2/.test(t)})()",timeout=20000); t=await p.inner_text("#body .words")
+        ok("4 nuage de mots regroupé","amis" in t and "2" in t); ok("4b texte d'élève jamais interprété",await p.evaluate("!document.querySelector('#body .words b b')") and "<b>rire</b>" in t)
+        # temps 2 : conseils validés un à un, supprimables
+        await go("risque"); await W(E[0],"rapport sexuel non protégé"); await W(E[1],"Vos conseils")
+        ok("5 repères du livret côté enseignant","Repères pour la mise en commun" in await p.inner_text("#body") and "48 heures" in await p.inner_text("#body"))
+        await E[0].fill("#nt","Aller à la pharmacie"); await E[0].click("[data-nadd]"); await E[1].fill("#nt","À retirer"); await E[1].click("[data-nadd]"); await E[1].fill("#nt","En parler à l'infirmière"); await E[1].click("[data-nadd]"); await E[1].click("[data-nask='0']"); await E[1].click("[data-ndel='0']")
+        await p.wait_for_function("(()=>{var t=(document.querySelector('#body .split>div:last-child')||document.querySelector('#body')).innerText;return t.includes('Aller à la pharmacie')&&t.includes('En parler à')&&!t.includes('À retirer')})()",timeout=20000); ok("5b conseils reçus, note supprimée retirée","Conseils des binômes : 2" in await p.inner_text("#body"))
+        await p.wait_for_function("document.querySelector('#stl').innerText.includes('sur 2 téléphones sur 2')",timeout=20000)
+        ok("5c état : affiché sur les 2 téléphones, sauvegardé","sur 2 téléphones sur 2" in await p.inner_text("#stl") and "Sauvegardé à" in await p.inner_text("#stl"),await p.inner_text("#stl"))
+        # question lancée (avis)
+        await p.click("[data-asend]"); await E[0].wait_for_selector("#qcard",timeout=20000); await E[1].wait_for_selector("#qcard",timeout=20000)
+        ok("6 question lancée affichée au-dessus, conseils gardés",await E[0].evaluate("document.querySelectorAll('.nl').length")==1)
+        await E[0].click("#qcard [data-val='1']"); await E[1].click("#qcard [data-val='0']")
+        await p.wait_for_function("document.querySelector('#qlive')&&document.querySelector('#qlive').innerText.includes('2 réponses sur 2')",timeout=20000); ok("6b réponses à la question en direct",True); await p.screenshot(path=SH+"evars_question_prof.png"); await E[0].screenshot(path=SH+"evars_question_eleve.png")
+        await p.click("#qlive [data-astop]"); await E[0].wait_for_function("!document.querySelector('#qcard')",timeout=20000); ok("6c question retirée des téléphones, réponses gardées","Question déjà lancée" in await p.inner_text("#body"))
+        # quiz santé
+        await go("quiz2"); await E[0].wait_for_selector("[data-ans='2']",timeout=20000); await E[1].wait_for_selector("[data-ans='0']",timeout=20000)
+        await E[0].click("[data-ans='2']"); await E[1].click("[data-ans='0']"); await p.wait_for_function("document.querySelector('#body').innerText.includes('2 réponses sur 2')",timeout=20000); ok("7 quiz : 2 réponses sur 2",True)
+        await p.click("[data-qz=rev]"); await E[0].wait_for_selector(".ch.good",timeout=20000); await E[1].wait_for_selector(".ch.bad",timeout=20000)
+        ok("7b réponse révélée sur les téléphones","Bonne réponse" in await E[0].inner_text("#pm") and "pas ça" in await E[1].inner_text("#pm"))
+        for i in range(8): await p.click("[data-qz=next]"); await p.wait_for_timeout(120)
+        await W(E[0],"Quiz terminé"); ok("7c score personnel en fin de quiz","1 bonne réponse sur 8" in await E[0].inner_text("#pm") and "Résultats du quiz" in await p.inner_text("#body"))
+        # temps 3 : six scénarios du livret
+        await go("hist"); await E[0].wait_for_selector("[data-g='2']",timeout=20000); ok("8 six scénarios proposés",await E[0].evaluate("document.querySelectorAll('[data-g]').length")==6)
+        await E[0].click("[data-g='2']"); await E[0].fill("#nt","Dire non et le répéter"); await E[0].click("[data-nadd]"); await E[1].wait_for_selector("[data-g='5']",timeout=20000); await E[1].click("[data-g='5']"); await E[1].fill("#nt","Proposer un autre jeu"); await E[1].click("[data-nadd]")
+        await p.wait_for_function("(()=>{var t=(document.querySelector('#body .split>div:last-child')||document.querySelector('#body')).innerText;return t.includes('Dire non et le répéter')&&t.includes('autre jeu')})()",timeout=20000); ok("8b notes reçues par scénario",True)
+        ok("8c bouton de question hors de la zone des notes",await E[0].evaluate("(()=>{var b=document.querySelector('#bq').getBoundingClientRect(),a=document.querySelector('[data-nadd]').getBoundingClientRect();return !document.querySelector('.foot')&&(b.bottom<=a.top||b.top>=a.bottom)&&document.querySelector('.hd').offsetHeight<70})()"))
+        await p.screenshot(path=SH+"evars_hist_prof.png",full_page=True); await E[0].evaluate("document.querySelector('[data-nadd]').scrollIntoView({block:'end'})"); await E[0].screenshot(path=SH+"evars_hist_eleve.png")
+        await p.click("[data-vsend]"); await E[0].wait_for_selector("#vcard iframe",timeout=20000); src=await E[0].get_attribute("#vcard iframe","src"); sb=await E[0].get_attribute("#vcard iframe","sandbox")
+        ok("8d vidéo dans l'appli de l'élève, sans ouverture d'une autre page","youtube-nocookie.com/embed/_AL_2FRewUc" in src and "popups" not in sb and "top-navigation" not in sb,src)
+        await p.click("[data-vstop]"); await E[0].wait_for_function("!document.querySelector('#vcard')",timeout=20000); ok("8e vidéo retirée des téléphones",True)
+        # temps 4
+        await go("vuln"); await W(E[0],"ne va pas bien"); await E[0].fill("#nt","Rester avec elle et prévenir ses amis"); await E[0].click("[data-nadd]")
+        await p.wait_for_function("document.querySelector('#body').innerText.includes('prévenir ses amis')",timeout=20000); ok("9 temps 4 : actions des groupes reçues","Ce que feraient les groupes : 1" in await p.inner_text("#body"))
         # question anonyme
-        await E[1].click("#bq"); await E[1].fill("#qt","Est-ce que la pilule du lendemain est payante ?"); await E[1].click("#qs"); await p.wait_for_timeout(8000)
-        out.append(("8 pastille des questions","1" in await p.inner_text("[data-s=quest]"),await p.inner_text("[data-s=quest]")))
-        await p.click("[data-s=quest]"); await p.click("[data-seg=live]"); t=await p.inner_text("#body"); out.append(("8b question lisible, sans nom","pilule du lendemain" in t,None))
-        await p.click("[data-done]"); out.append(("8c question traitée",await p.evaluate("!!document.querySelector('.q.done')"),None))
+        await E[1].click("#bq"); await E[1].fill("#qt","Est-ce que la pilule du lendemain est payante ?"); await E[1].click("#qs"); await p.wait_for_function("document.querySelector('[data-s=quest] .bd')",timeout=20000); ok("10 pastille des questions anonymes",True)
+        await p.click("[data-s=quest]"); t=await p.inner_text("#body"); ok("10b question lisible, sans nom","pilule du lendemain" in t); await p.click("[data-done]"); ok("10c question traitée",await p.evaluate("!!document.querySelector('.q.done')"))
         # rechargement : tout est gardé
-        await p.reload(); await p.wait_for_timeout(1500); await p.click("[data-s=hist]"); await p.click("[data-seg=live]"); out.append(("9 données gardées après rechargement","Maël reste avec elle" in await p.inner_text("#body"),None))
-        # contenu modifié → téléphones
-        await p.click("[data-a=menu]"); await p.click("[data-m=edit]"); await p.click("[data-tab=txt]"); await p.fill("[data-k='T.bilan']","Mon mot de la fin"); await p.click("[data-tab=vid]"); await p.click("[data-vadd]"); await p.fill("[data-k='V.6.l']","pas un lien"); await p.click("[data-e=ok]"); out.append(("9b lien YouTube invalide refusé","non reconnu" in await p.inner_text("#ebody"),None)); await p.fill("[data-k='V.6.l']","https://www.youtube.com/watch?v=XPlvAYMVolU&t=3s"); await p.fill("[data-k='V.6.t']","Boire de l'eau"); await p.click("[data-e=ok]"); out.append(("9c vidéo ajoutée par un lien",await p.evaluate("__evars.data().c.vid.length==7&&__evars.data().c.vid[6].id=='XPlvAYMVolU'"),None))
-        await p.click("[data-s=bilan]"); await p.click("[data-a=go]"); await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('Mon mot de la fin')",timeout=20000); out.append(("10 contenu modifié reçu par les téléphones",True,None))
-        await E[0].fill("[data-b]","Agir vite"); await p.wait_for_timeout(8000); out.append(("10b bilan reçu","Agir vite" in await p.inner_text("#body"),None))
-        await p.screenshot(path=SH+"evars_bilan_prof.png",full_page=True)
-        # rien en clair en ligne
-        import urllib.request,json
-        raw=urllib.request.urlopen(G+"?key=CLE&drops=1&since=0").read().decode()+urllib.request.urlopen(G+"?bil="+link.split("#j=")[1].split(".")[0]).read().decode()
-        out.append(("11 rien en clair en ligne",not any(w in raw for w in ["Jade","pilule","amis","quiz","Agir"]),None))
-        # nouvelle session
-        await p.click("[data-a=menu]"); await p.click("[data-m=new]"); await p.click("#ny"); await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('terminé')",timeout=20000)
-        n=await p.evaluate("__evars.data().arch.length"); out.append(("12 session archivée, téléphones prévenus",n==1 and "Maël" in await p.evaluate("__evars.data().arch[0].t"),None))
-        # élève sans lien, enseignant sans mode enseignant
-        cx=await b.new_context(service_workers="block"); x=await cx.new_page(); await x.goto(B); await x.wait_for_timeout(500); out.append(("13 sans mode enseignant : rien du guide","Espace enseignant" in await x.inner_text("body") and "À faire" not in await x.inner_text("body"),None))
-        for pg,n in ((p,"prof"),(E[0],"eleve")):
-            ov=await pg.evaluate("document.documentElement.scrollWidth>innerWidth+1"); out.append(("14 pas de débordement "+n,not ov,None))
+        await p.reload(); await p.wait_for_timeout(1500); await p.click("[data-s=hist]"); ok("11 données gardées après rechargement","Dire non et le répéter" in await p.inner_text("#body"))
+        # contenu modifié → téléphones ; vidéo ajoutée par un lien
+        await p.click("[data-a=menu]"); await p.click("[data-m=edit]"); await p.click("[data-tab=txt]"); await p.fill("[data-k='T.prob']","Ma question du jour"); await p.click("[data-tab=vid]"); await p.click("[data-vadd]"); await p.fill("[data-k='V.6.l']","pas un lien"); await p.click("[data-e=ok]"); ok("12 lien YouTube invalide refusé","non reconnu" in await p.inner_text("#ebody"))
+        await p.fill("[data-k='V.6.l']","https://www.youtube.com/watch?v=XPlvAYMVolU&t=3s"); await p.fill("[data-k='V.6.t']","Boire de l'eau"); await p.click("[data-tab=ask]"); await p.click("[data-aadd]"); await p.fill("[data-k='A.13.t']","Ma question en plus"); await p.click("[data-ak='13.texte']"); await p.click("[data-as='13.bilan']"); await p.click("[data-e=ok]")
+        ok("12b vidéo et question ajoutées",await p.evaluate("(()=>{var c=__evars.data().c;return c.vid.length==7&&c.vid[6].id=='XPlvAYMVolU'&&c.ask.length==14&&c.ask[13].k=='texte'&&c.ask[13].s=='bilan'})()"))
+        # temps 5 : bilan et questions de fin
+        await go("bilan"); await W(E[0],"Ma question du jour"); await W(E[1],"Ma question en plus"); ok("13 bilan : problématique modifiée et question ajoutée reçues","À retenir" in await E[0].inner_text("#pm"))
+        await E[0].fill("[data-art='b1']","Qu'on peut dire non"); await E[0].click("[data-asks='b1']"); await E[1].fill("[data-art='b4']","brouillon en cours"); await E[1].click("[data-ask='b2'][data-val='1']"); await E[0].click("[data-ask='b2'][data-val='2']"); await E[1].click("[data-ask='b3'][data-val='0']")
+        ok("13b un appui ne fait pas perdre le texte en cours",await E[1].input_value("[data-art='b4']")=="brouillon en cours")
+        await p.wait_for_function("(()=>{var t=(document.querySelector('#body .split>div:last-child')||document.querySelector('#body')).innerText;return t.includes('on peut dire non')&&document.querySelector('[data-ares=b2]').innerText.includes('2 réponses sur 2')})()",timeout=20000); t=await p.inner_text("[data-ares=b2]"); ok("13c réponses de fin en direct","Oui" in t and "Peut-être" in t,t[:120])
+        await p.screenshot(path=SH+"evars_bilan_prof.png",full_page=True); await E[0].screenshot(path=SH+"evars_bilan_eleve.png",full_page=True)
+        raw=urllib.request.urlopen(G+"?key=CLE&drops=1&since=0").read().decode()+urllib.request.urlopen(G+"?bil="+link.split("#j=")[1].split(".")[0]).read().decode()+urllib.request.urlopen(G+"?bil="+link.split("#j=")[1].split(".")[0]+"c").read().decode()
+        ok("14 rien en clair en ligne",not any(w in raw for w in ["pilule","amis","quiz","scénario","pharmacie","dire non"]))
+        ok("14b réponses d'un téléphone sous la limite du dépôt",max(len(x[3]) for x in __import__("json").loads(urllib.request.urlopen(G+"?key=CLE&drops=1&since=0").read().decode())["drops"])<7900)
+        bt=await p.evaluate("(()=>{document.querySelector('[data-a=copy]');return 1})()")
+        await p.click("[data-a=menu]"); await p.click("[data-m=new]"); await p.click("#ny"); await W(E[0],"terminé")
+        a=await p.evaluate("__evars.data().arch[0].t"); ok("15 session archivée avec tout le bilan",all(x in a for x in ["Aller à la pharmacie","Dire non et le répéter","prévenir ses amis","Qu'on peut dire non","pilule du lendemain","Oui : 1"]),a[-400:])
+        cx=await b.new_context(service_workers="block"); x=await cx.new_page(); await x.goto(B); await x.wait_for_timeout(500); ok("16 sans mode enseignant : rien du guide","Espace enseignant" in await x.inner_text("body") and "À faire" not in await x.inner_text("body"))
+        for pg,n in ((p,"prof"),(E[0],"eleve")): ok("17 pas de débordement "+n,not await pg.evaluate("document.documentElement.scrollWidth>innerWidth+1"))
         await b.close()
     bad=0
-    for n,ok,d in out:
-        print(("OK  " if ok else "ÉCHEC ")+n+("" if ok or d is None else " → "+str(d))); bad+=0 if ok else 1
+    for n,c,d in out:
+        print(("OK  " if c else "ÉCHEC ")+n+("" if c or d is None else " → "+str(d))); bad+=0 if c else 1
     for e in errs: print("ERREUR",e)
     print("%d contrôles, %d échec(s), %d erreur(s) de page"%(len(out),bad,len(errs)))
 try: asyncio.run(main())
