@@ -450,6 +450,8 @@
     }
     /* 🗂 arrivée sur 📅 Séquence = la fiche de séquence (segment commun « 🗂 Séquence » d'eps-lecons.js), dans toutes les applis d'activité
        (03/12/2026, demande de l'enseignant). C.seqPlan === false pour l'éviter. Pas dans l'atelier de la console ni dans la vue élève. */
+    function liveNow() { try { var m = location.pathname.match(/eps-autonomie-numerique\/([a-z0-9-]+)\//), V = JSON.parse(localStorage.getItem("eps.live." + (m ? m[1] : "") + ".v1") || "null"), d = new Date().toDateString();
+      return !!(V && V.items && Object.keys(V.items).some(function (k) { var v = V.items[k]; return v && v.on && !v.del && v.st && new Date(+v.st).toDateString() === d; })); } catch (e) { return false; } }
     function seqHome() { if (NODOCK || C.seqPlan === false || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return;
       /* 04/12/2026 : seulement dans les applis dont la page Séquence est une page de leçons (Volley, Badminton : epsOwnLecons) ; ailleurs la page
          de l'appli (Basket : réglages du jour, équipes ; Escalade : tablette de contrôle…) reste l'arrivée, 🗂 Séquence est à un appui */
@@ -463,7 +465,7 @@
       place();
       var on = false; try { on = !!C.isTeacher(); } catch (e) {}
       document.documentElement.classList.toggle("epst-on", on);
-      if (on && !was) { if (!M.cur) go(lastTab() || C.home || "seq", true); }
+      if (on && !was) { if (!M.cur) go(liveNow() ? "suivi" : lastTab() || C.home || "seq", true); } /* 07/12/2026 : leçon lancée → on arrive sur 📡 Suivi */
       if (!on && was) { closePanel(); closeVue(); M.cur = null; }
       was = on;
       if (on && !barHidden) setHidden(false); else if (!on && barHidden) { barHidden = false; var sb = stickyBar(); if (sb) sb.style.top = ""; }

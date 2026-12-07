@@ -2158,7 +2158,9 @@
     v.cls = cls; v.on = 1; v.st = Date.now(); v.lec = lec || ""; v.part = ""; v.quick = null; delete v.jid; delete v.mode; delete v.match; v.msgs = []; v.tim = null; v.rang = null; v.grp = null;
     /* 📵 leçon sans suivi (01/12/2026, demande de l'enseignant : « des fois je lance des leçons sans utiliser les tablettes et les téléphones ») :
        v.ns = 1 → rien ne s'ouvre sur les tablettes élèves, pas d'« inactif » au pilotage ; appel, évaluation de la leçon (participation) et bilan restent */
-    if (opt && opt.ns) v.ns = 1; else delete v.ns; put(KV, v, true); }
+    if (opt && opt.ns) v.ns = 1; else delete v.ns; put(KV, v, true);
+    /* 📡 07/12/2026 (demande de l'enseignant) : une fois la leçon lancée, on passe au Suivi (élèves, aperçu de ce qui se fait) */
+    if (isT() && !VUE && !(opt && opt.stay)) setTimeout(function () { try { document.querySelectorAll(".lc-ov").forEach(function (o) { if (o.id !== "lc-ctl" && o.style.display !== "none" && !o.classList.contains("lc-modal")) o.style.display = "none"; }); if (window.EPST && EPST.cur && EPST.cur.go) EPST.cur.go("suivi"); } catch (e) {} }, 350); }
   function liveSet(cls, f) { var v = live(cls); if (!v) return; f(v); put(KV, v, true); drawLive(); }
   /* ⏹ / ↩ arrêter et reprendre la leçon (30/11/2026, demande de l'enseignant) : une leçon arrêtée aujourd'hui (v.stopAt) se reprend telle quelle
      (fiche, étape, groupes, rôles) ; le lendemain, on repart d'une nouvelle leçon. EPSLC.liveBar(classe) : bandeau compact à poser en tête

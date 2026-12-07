@@ -12,7 +12,7 @@ async def app(b,name,kind):
     t=await b.new_context(service_workers="block",viewport={"width":1280,"height":900}); await t.add_init_script("try{"+LST+"localStorage.setItem('eps.teach.until',String(Date.now()+36e5))}catch(e){}")
     p=await t.new_page(); p.on("pageerror",lambda e:E.append(name+" prof "+str(e)[:150])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept()))
     await p.goto(U); await p.wait_for_timeout(4500)
-    await p.evaluate("EPSLC.ctl.start('2GT6')"); await p.wait_for_timeout(300)
+    await p.evaluate("EPSLC.ctl.start('2GT6')"); await p.wait_for_timeout(800)  # 07/12/2026 : le lancement passe au Suivi
     await p.evaluate("""(function(K){var V=JSON.parse(localStorage.getItem(K)),v=Object.values(V.items).filter(function(x){return x.cls==='2GT6'})[0];v.grp={g:[['Lina MARTIN','Noah PETIT','Emma DURAND'],['Hugo LEROY','Jade MOREAU','Louis SIMON']],co:{}};v.gtab={tabA:0};v.u=Date.now()+5;localStorage.setItem(K,JSON.stringify(V))})('%s')"""%K)
     await p.evaluate("EPSLC.phases.open('2GT6','appel')"); await p.wait_for_timeout(500)
     st=await p.evaluate("[].map.call(document.querySelectorAll('.eps-phs [data-eps-ph]'),function(b){return b.innerText.replace(/\\s+/g,' ')}).join(' | ')")
