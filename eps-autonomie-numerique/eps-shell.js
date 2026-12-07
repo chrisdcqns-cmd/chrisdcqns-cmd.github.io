@@ -577,6 +577,24 @@
         "html.eps-1bar .eps-1b #eps-navend{background:transparent!important;align-self:stretch!important;padding:0!important;margin:0 0 0 auto!important;border:0!important}html.eps-1bar .eps-1b #eps-navend>#eps-upd.epsb,html.eps-1bar .eps-1b #eps-navend>#eps-upd{display:flex!important;align-items:center!important;justify-content:center!important;height:52px!important;min-height:52px!important;width:56px!important;min-width:56px!important;margin:0!important;padding:0!important;border:0!important;border-left:1px solid rgba(255,255,255,.12)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}html.eps-1bar .eps-1b #eps-navend>#eps-upd svg{width:22px;height:22px}" +
         ".eps-1px{display:none}html.eps-1bar.eps-1more .eps-1px{display:flex;gap:6px;align-items:center;margin-left:auto}.eps-1px button{min-height:40px;padding:0 14px;border:1px solid #C4C8CF;background:#fff;color:#14171C;font:700 14px Inter,system-ui,sans-serif;border-radius:3px}";
       var st = document.createElement("style"); st.id = "eps-1bar-css"; st.textContent = BCSS; (document.head || document.documentElement).appendChild(st);
+      /* ↔ Une seule colonne (07/12/2026, remarque de l'enseignant : « rien n'est centré » sur ordinateur et téléphone) : la barre, les sous-onglets
+         et le contenu de TOUS les onglets ont les mêmes bords gauche et droit (une seule marge `--eps-gut`, une seule largeur `--eps-col`).
+         Avant : barre 1920 ou 1440, sous-onglets 1404, contenu 1884, 1412, 1100, 1000 ou 880 px selon l'onglet. Réglage `largeur_page`
+         (0 = toute la largeur de l'écran ; sinon largeur maximale en px). Ne jamais redonner un max-width propre à un écran de l'espace enseignant. */
+      (function oneCol() {
+        var S = "html.epst-on ", OUT = [".epst-acts", ".epst-panel", "main#m", "main#vue", "main#view", ".wrap", "body>main", "#app>main", ".app>main", "body>section#home"],
+          IN = [".lc-ov.epst-dock .lc-body .lc-in", ".lc-inl .lc-body .lc-in", ".lc-inl .lc-top", ".epse-in", ".epst-panel .epst-panel", "main .epst-panel", ".wrap .epst-panel", ".epst-panel .wrap", "main .wrap"];
+        var CCSS = "html.epst-on{--eps-col:100%;--eps-coli:100%;--eps-gut:18px}@media(max-width:699px){html.epst-on{--eps-gut:10px}}" +
+          OUT.map(function (x) { return S + x; }).join(",") + "{max-width:min(var(--eps-col),100%)!important;margin-left:auto!important;margin-right:auto!important;padding-left:var(--eps-gut)!important;padding-right:var(--eps-gut)!important;box-sizing:border-box!important}" +
+          S + "body>.app{max-width:none!important}" +
+          S + ".lc-ov.epst-dock .lc-body," + S + ".lc-inl .lc-body{padding-left:var(--eps-gut)!important;padding-right:var(--eps-gut)!important}" +
+          IN.map(function (x) { return S + x; }).join(",") + "{max-width:min(var(--eps-coli),100%)!important;margin-left:auto!important;margin-right:auto!important;padding-left:0!important;padding-right:0!important}" +
+          S + ".eps-1b{padding-left:max(0px,calc((100% - var(--eps-col))/2))!important;padding-right:max(0px,calc((100% - var(--eps-col))/2))!important;box-sizing:border-box!important}";
+        var sc = document.createElement("style"); sc.id = "eps-col-css"; sc.textContent = CCSS; (document.head || document.documentElement).appendChild(sc);
+        function col() { var n = 0; try { n = window.EPSP ? +EPSP.p({ id: "largeur_page", sec: "Affichage", label: "↔ Largeur des pages sur grand écran (0 = toute la largeur ; sinon largeur maximale en px, par exemple 1440)", type: "number", def: 0 }) : 0; } catch (e) {} n = n >= 700 ? Math.round(n) : 0;
+          var h = document.documentElement.style; h.setProperty("--eps-col", n ? n + "px" : "100%"); h.setProperty("--eps-coli", n ? (n - 36) + "px" : "100%"); }
+        col(); setTimeout(col, 1500); window.addEventListener("eps-params", col);
+      })();
       function on() { try { return !window.EPSP || +EPSP.p({ id: "barre_unique", sec: "Affichage", label: "▬ Barre unique : les onglets dans une seule barre (1 = oui, 0 = non)", type: "number", def: 1 }) !== 0; } catch (e) { return true; } }
       function cnt() { try { var c = typeof window.epsCurrentClass === "function" && window.epsCurrentClass(); if (!c || !c.nom) return null; var E = Array.isArray(c.eleves) ? c.eleves : [];
           if (!E.length && window.EPSL && EPSL.items) { var o = EPSL.items().filter(function (x) { return x && x.nom === c.nom; })[0]; E = (o && o.el) || []; }

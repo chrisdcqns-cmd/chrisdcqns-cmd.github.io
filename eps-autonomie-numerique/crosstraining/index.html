@@ -232,7 +232,7 @@ label.champ{display:block;font-size:12px;font-weight:700;color:var(--doux);margi
 .bloc-niv{border:1.5px solid var(--ligne);border-radius:14px;padding:10px;margin-top:10px;background:var(--carte2)}
 .bloc-niv h4{margin:0 0 4px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 16px;border-radius:12px;z-index:99;font-weight:600;max-width:90vw;text-align:center}
-.bandeau-maj{background:var(--jaune-c);border-bottom:1px solid var(--j-l);padding:8px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
+.bandeau-maj{background:var(--jaune-c);border-bottom:1px solid var(--j-l);padding:8px var(--eps-gut,14px);font-size:13px;display:flex;gap:8px;align-items:center}
 .bandeau-maj button{margin-left:auto}
 .cache{display:none!important}
 /* ===== Thème clair et blocs séparés ===== */
@@ -479,7 +479,7 @@ html.tel .item .mini{width:40px;height:54px}
 
 /* 07/12/2026 — Suivi cross-training (maquette validée) */
 #ctSuivi{position:fixed;left:0;right:0;top:52px;bottom:0;z-index:55;background:#ECEDEF;overflow:auto;display:none;font-family:system-ui,sans-serif}
-.cts-w{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:100%}.cts-mn{padding:12px;min-width:0}.cts-tb{display:flex;align-items:center;gap:10px;margin:0 0 12px}.cts-tb small{color:#5B626C;font-size:14px}
+.cts-w{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:100%}.cts-mn{padding:12px var(--eps-gut,18px);min-width:0}.cts-tb{display:flex;align-items:center;gap:10px;margin:0 0 12px}.cts-tb small{color:#5B626C;font-size:14px}
 .cts-seg{display:inline-flex}.cts-seg button{min-height:46px;padding:0 18px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:600 16px system-ui;border-radius:0;margin-right:-1px;cursor:pointer}.cts-seg button.on{background:#232830;color:#fff;border-color:#232830}
 .cts-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}.cts-c{display:flex;flex-direction:column;text-align:left;background:#17191E;color:#fff;border:0;border-top:7px solid var(--top);border-radius:0;padding:0;cursor:pointer;font:inherit}
 .cts-h{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid #2C3037;font-size:17px}.cts-h span{color:#A9AEB8}.cts-h i{margin-left:auto;font-style:normal;color:#C9CDD3;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
