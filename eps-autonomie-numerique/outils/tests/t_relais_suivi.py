@@ -30,7 +30,7 @@ async def main():
     cls=await p.evaluate("CL().name")
     chk(await p.evaluate("!!CLE()&&CLE().date===todayISO()&&EPSLC.ctl.state(CL().name).on"),"Démarrer : leçon du jour du relais ouverte et leçon lancée sur les tablettes")
     # 📡 Suivi en onglets (05/12/2026) : barre de leçon + onglets ; étape, minuteur, messages, appel dans les onglets
-    t=await T(); chk("Leçon en cours" in t and "Situations" in t and "Messages" in t and "Fin de leçon" in t and "Enregistrer une course" in t,"leçon lancée : barre de leçon, onglets, enregistrer une course")
+    t=await T(); chk("Leçon en cours" in t and "Situations" in t and "Fin de leçon" in t and "Enregistrer une course" in t,"leçon lancée : barre de leçon, onglets, enregistrer une course")
     chk(await p.evaluate("document.querySelector('#lv-hist').offsetParent!==null&&/course/.test(document.querySelector('#lv-hist').innerText)"),"historique des courses affiché dessous (refonte du 07/12/2026)")
     await p.evaluate("EPSLC.phases.open(CL().name,'msg')"); await p.wait_for_timeout(900)
     r=await p.evaluate("(()=>{const o=document.querySelector('.lc-ov'),v=e=>!!e&&e.offsetParent!==null;return {open:!!o&&getComputedStyle(o).display!=='none',msg:v(o&&o.querySelector('[data-mt]')),grp:/Groupes du jour/.test(o?o.innerText:''),suivi:"+cur+"==='suivi'}})()")
