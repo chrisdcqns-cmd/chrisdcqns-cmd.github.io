@@ -88,7 +88,7 @@ window.epsConfirm = function (msg, o) { o = o || {};
     return L.some(function (p) { p = String(p || "").trim(); return p && m.indexOf(p) === 0; }); }
   function css() { if (document.getElementById("eps-dlg-css")) return; var st = document.createElement("style"); st.id = "eps-dlg-css";
     st.textContent = "#eps-dlg{position:fixed;inset:0;z-index:2147483601;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.45 system-ui,-apple-system,sans-serif;color:#14171C}" +
-      "#eps-dlg .b{background:#fff;border-radius:6px;padding:18px 18px 14px;max-width:480px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);max-height:90vh;overflow:auto}#eps-dlg h2{margin:0 0 8px;font:800 18px system-ui,sans-serif}" +
+      "#eps-dlg .eps-dlgb{background:#fff;border-radius:6px;padding:18px 18px 14px;max-width:480px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);max-height:90vh;overflow:auto}#eps-dlg h2{margin:0 0 8px;font:800 18px system-ui,sans-serif}" +
       "#eps-dlg p{margin:0 0 14px;white-space:pre-line}#eps-dlg input,#eps-dlg textarea{width:100%;box-sizing:border-box;border:2px solid #E6E1D6;border-radius:5px;padding:10px;font:16px system-ui;margin:0 0 14px;-webkit-user-select:text;user-select:text}" +
       "#eps-dlg .a{display:flex;justify-content:flex-end}#eps-dlg .a button{min-height:46px;padding:0 18px;border:1.5px solid #C9C4B8;background:#fff;font:700 15px system-ui;cursor:pointer;color:#14171C;margin-left:-1.5px}" +
       "#eps-dlg .a button:first-child{border-radius:5px 0 0 5px;margin-left:0}#eps-dlg .a button:last-child{border-radius:0 5px 5px 0}#eps-dlg .a button:only-child{border-radius:5px}#eps-dlg .a button.y{background:#14171C;border-color:#14171C;color:#fff;font-weight:800}#eps-dlg .a button.y.r{background:#B42318;border-color:#B42318}";
@@ -97,7 +97,7 @@ window.epsConfirm = function (msg, o) { o = o || {};
   function dlg(o, cb) { css(); var old = document.getElementById("eps-dlg"); if (old) old.remove(); open = true;
     var d = document.createElement("div"); d.id = "eps-dlg"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
     var ch = o.champ ? (o.champ.multi ? '<textarea rows="6"' + (o.champ.ro ? " readonly" : "") + ">" + esc(o.champ.val) + "</textarea>" : '<input type="text" value="' + esc(o.champ.val) + '">') : "";
-    d.innerHTML = '<div class="b">' + (o.titre ? "<h2>" + esc(o.titre) + "</h2>" : "") + (o.msg ? "<p>" + esc(o.msg) + "</p>" : "") + ch + '<div class="a">' + (o.non ? '<button type="button" data-n>' + esc(o.non) + "</button>" : "") + '<button type="button" class="y' + (o.rouge ? " r" : "") + '" data-y>' + esc(o.oui || "OK") + "</button></div></div>";
+    d.innerHTML = '<div class="eps-dlgb">' + (o.titre ? "<h2>" + esc(o.titre) + "</h2>" : "") + (o.msg ? "<p>" + esc(o.msg) + "</p>" : "") + ch + '<div class="a">' + (o.non ? '<button type="button" data-n>' + esc(o.non) + "</button>" : "") + '<button type="button" class="y' + (o.rouge ? " r" : "") + '" data-y>' + esc(o.oui || "OK") + "</button></div></div>";
     var f = d.querySelector("input,textarea"), fin = function (v) { document.removeEventListener("keydown", kd, true); d.remove(); open = false; try { cb(v); } catch (e) { console.warn(e); } setTimeout(nextAlert, 0); },
       kd = function (e) { if (!d.isConnected) return; if (e.key === "Escape") { e.preventDefault(); fin(null); } else if (e.key === "Enter" && !(f && f.tagName === "TEXTAREA")) { e.preventDefault(); d.querySelector("[data-y]").click(); } };
     d.addEventListener("click", function (e) { if (e.target === d && o.non) fin(null); });
@@ -332,7 +332,10 @@ return epsPin; })();
   function nkey(s) { return norm(s).split(" ").filter(Boolean).sort().join(" "); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function ld() { var v = jget(KL, null); if (!v || !v.items) v = { items: {}, pend: {}, since: 0, app: {} }; v.app = v.app || {}; v.pend = v.pend || {}; v.snap = v.snap || {}; v.skip = v.skip || {}; return v; }
+  function ld() { var v = jget(KL, null); if (!v || !v.items) v = { items: {}, pend: {}, since: 0, app: {} }; v.app = v.app || {}; v.pend = v.pend || {}; v.snap = v.snap || {}; v.skip = v.skip || {};
+    /* 07/12/2026 : noms importés avec des guillemets (« Adriano" "MONIER », fichier CSV) → nettoyés à la lecture, partout */
+    Object.keys(v.items).forEach(function (k) { var o = v.items[k]; if (o && o.el && o.el.some(function (f) { return /["“”]/.test(f); })) o.el = o.el.map(function (f) { return String(f).replace(/["“”]+/g, " ").replace(/\s+/g, " ").trim(); }); });
+    return v; }
   function clsId(n) { var h = 5381, t = String(n).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " "); for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return "n" + (h >>> 0).toString(36); }
   function h32v(t) { var h = 5381; t = String(t); for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function freeId(list, id) { return list.some(function (x) { return x.id === id; }) ? "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : id; }

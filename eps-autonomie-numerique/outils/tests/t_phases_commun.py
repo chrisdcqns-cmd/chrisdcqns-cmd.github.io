@@ -17,7 +17,7 @@ async def app(b,name,kind):
     await p.evaluate("""(function(K){var V=JSON.parse(localStorage.getItem(K)),v=Object.values(V.items).filter(function(x){return x.cls==='2GT6'})[0];v.grp={g:[['Lina MARTIN','Noah PETIT','Emma DURAND'],['Hugo LEROY','Jade MOREAU','Louis SIMON']],co:{}};v.gtab={tabA:0};v.u=Date.now()+5;localStorage.setItem(K,JSON.stringify(V))})('%s')"""%K)
     await p.evaluate("EPSLC.phases.open('2GT6','appel')"); await p.wait_for_timeout(500)
     st=await p.evaluate("[].map.call(document.querySelectorAll('.eps-phs [data-eps-ph]'),function(b){return b.innerText.replace(/\\s+/g,' ')}).join(' | ')")
-    ok(name+" : onglets du Suivi (En direct, phases, Messages, Fin de leçon)", st.count('|')>=5 and "En direct" in st and "Messages" in st, st)
+    ok(name+" : onglets du Suivi (En direct, phases, Fin de leçon ; messages dans « Appeler · Message » depuis le 07/12/2026)", st.count("|")>=4 and "En direct" in st and "Fin de leçon" in st and "Messages" not in st, st)
     ok(name+" : phase 1, coachs des groupes", await p.evaluate("!!document.querySelector('[data-gco]')"))
     await p.locator("[data-gco='0|Noah PETIT']").first.dispatch_event("click"); await p.wait_for_timeout(200)
     # situation en direct
