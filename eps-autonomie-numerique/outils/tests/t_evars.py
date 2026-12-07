@@ -31,6 +31,9 @@ async def main():
         await go("mots"); await E[0].wait_for_selector("[data-w='0']",timeout=20000); await E[1].wait_for_selector("[data-w='0']",timeout=20000)
         await E[0].fill("[data-w='0']","Amis"); await E[1].fill("[data-w='0']","amis"); await E[1].fill("[data-w='2']","<b>rire</b>")
         await p.wait_for_function("(()=>{var t=document.querySelector('#body .words').innerText;return t.includes('rire')&&/amis\\s*2/.test(t)})()",timeout=20000); t=await p.inner_text("#body .words")
+        await E[0].click("[data-ph='3']"); await E[1].click("[data-ph='3']"); await E[1].click("[data-ph='5']")
+        await p.wait_for_function("(()=>{var x=document.querySelectorAll('#body .phg.t .ph.on');return x.length==2&&x[0].textContent.trim()=='3 · 1'&&x[1].textContent.trim()=='5 · 1'})()",timeout=20000)
+        ok("4c photos : choix reçus, changement pris en compte, image chargée",await E[0].evaluate("(()=>{var i=document.querySelector('[data-ph=\"3\"].on img');return !!i&&i.complete&&i.naturalWidth>100})()"))
         ok("4 nuage de mots regroupé","amis" in t and "2" in t); ok("4b texte d'élève jamais interprété",await p.evaluate("!document.querySelector('#body .words b b')") and "<b>rire</b>" in t)
         # temps 2 : conseils validés un à un, supprimables
         await go("risque"); await W(E[0],"rapport sexuel non protégé"); await W(E[1],"Vos conseils")
@@ -70,9 +73,9 @@ async def main():
         # rechargement : tout est gardé
         await p.reload(); await p.wait_for_timeout(1500); await p.click("[data-s=hist]"); ok("11 données gardées après rechargement","Dire non et le répéter" in await p.inner_text("#body"))
         # contenu modifié → téléphones ; vidéo ajoutée par un lien
-        await p.click("[data-a=menu]"); await p.click("[data-m=edit]"); await p.click("[data-tab=txt]"); await p.fill("[data-k='T.prob']","Ma question du jour"); await p.click("[data-tab=vid]"); await p.click("[data-vadd]"); await p.fill("[data-k='V.6.l']","pas un lien"); await p.click("[data-e=ok]"); ok("12 lien YouTube invalide refusé","non reconnu" in await p.inner_text("#ebody"))
-        await p.fill("[data-k='V.6.l']","https://www.youtube.com/watch?v=XPlvAYMVolU&t=3s"); await p.fill("[data-k='V.6.t']","Boire de l'eau"); await p.click("[data-tab=ask]"); await p.click("[data-aadd]"); await p.fill("[data-k='A.13.t']","Ma question en plus"); await p.click("[data-ak='13.texte']"); await p.click("[data-as='13.bilan']"); await p.click("[data-e=ok]")
-        ok("12b vidéo et question ajoutées",await p.evaluate("(()=>{var c=__evars.data().c;return c.vid.length==7&&c.vid[6].id=='XPlvAYMVolU'&&c.ask.length==14&&c.ask[13].k=='texte'&&c.ask[13].s=='bilan'})()"))
+        await p.click("[data-a=menu]"); await p.click("[data-m=edit]"); await p.click("[data-tab=txt]"); await p.fill("[data-k='T.prob']","Ma question du jour"); await p.click("[data-tab=vid]"); await p.click("[data-vadd]"); await p.fill("[data-k='V.7.l']","pas un lien"); await p.click("[data-e=ok]"); ok("12 lien YouTube invalide refusé","non reconnu" in await p.inner_text("#ebody"))
+        await p.fill("[data-k='V.7.l']","https://www.youtube.com/watch?v=XPlvAYMVolU&t=3s"); await p.fill("[data-k='V.7.t']","Boire de l'eau"); await p.click("[data-tab=ask]"); await p.click("[data-aadd]"); await p.fill("[data-k='A.13.t']","Ma question en plus"); await p.click("[data-ak='13.texte']"); await p.click("[data-as='13.bilan']"); await p.click("[data-e=ok]")
+        ok("12b vidéo et question ajoutées",await p.evaluate("(()=>{var c=__evars.data().c;return c.vid.length==8&&c.vid[7].id=='XPlvAYMVolU'&&c.ask.length==14&&c.ask[13].k=='texte'&&c.ask[13].s=='bilan'})()"))
         # temps 5 : bilan et questions de fin
         await go("bilan"); await W(E[0],"Ma question du jour"); await W(E[1],"Ma question en plus"); ok("13 bilan : problématique modifiée et question ajoutée reçues","À retenir" in await E[0].inner_text("#pm"))
         await E[0].fill("[data-art='b1']","Qu'on peut dire non"); await E[0].click("[data-asks='b1']"); await E[1].fill("[data-art='b4']","brouillon en cours"); await E[1].click("[data-ask='b2'][data-val='1']"); await E[0].click("[data-ask='b2'][data-val='2']"); await E[1].click("[data-ask='b3'][data-val='0']")
