@@ -861,7 +861,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 /* 07/12/2026 — Suivi relais selon la maquette validée */
 #lv-sum,#v-live .lvleg{display:none!important}
 .lvw{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}.lvw-s{position:sticky;top:60px;display:grid;gap:10px}.lvw-s>*{margin:0!important}
-@media(max-width:999px){.lvw{grid-template-columns:1fr}.lvw-s{position:static}}
+@media(max-width:999px),(orientation:portrait){.lvw{grid-template-columns:1fr}.lvw-s{position:static}}
 .lvh-f{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}.lvseg{display:flex;flex-wrap:wrap}.lvseg button,.lvh-p button{min-height:44px;padding:0 14px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:600 15px system-ui;border-radius:0;margin:0 -1px 0 0}.lvseg button.on,.lvh-p button.on{background:#232830;color:#fff;border-color:#232830}
 .lvh-p{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}.lvh-p button{margin:0;min-height:40px}
 .lvh-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));background:#fff;border:1px solid #D3D6DB;border-top:4px solid var(--accent,#E35D2F);margin:0 0 12px}.lvh-s>div{padding:10px 14px;border-right:1px solid #D3D6DB}.lvh-s>div:last-child{border-right:0}.lvh-s b{display:block;font-size:24px}.lvh-s span{color:#5B626C;font-size:13px}
@@ -4536,6 +4536,8 @@ function renderLive(){
 let LVH={sc:"all",per:"day",pick:false};
 function lvZc(z){z=zK(z);return z==="Zone 100"?"d4":z==="Zone 10"?"d3":z==="Zone 1"?"d2":z===HZ?"d1":""}
 function lvEc(v){if(typeof v!=="number")return "";const a=Math.abs(v);return a<=.5?"d4":a<=1?"d3":a<=2?"d2":"d1"}
+/* ✉ 07/12/2026 : toucher un coureur dans l'historique → lui écrire (message commun à un seul élève) */
+function lvMsgA(id){try{const e=EL().find(x=>String(x.id)===String(id));return e&&CL()?` data-eps-msg="${esc(((e.prenom||"")+" "+(e.nom||"")).trim()+"|"+CL().name)}" style="text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer"`:""}catch(x){return ""}}
 function lvHist(){const box=$("#lv-hist");if(!box||!CL())return;
   const ALL=LVH.per==="seq"?ALLCO():CO(),G=GR(),sc=LVH.sc,eid=sc.startsWith("e:")?sc.slice(2):"",gid=sc.startsWith("g:")?sc.slice(2):"",E=eid?EL().find(e=>String(e.id)===eid):null;
   const L=ALL.filter(c=>eid?(String(c.i1)===eid||String(c.i2)===eid):gid?(String(c.gid)===gid||((G.find(g=>String(g.id)===gid)||{}).members||[]).some(m=>String(m)===String(c.i1))):true).slice().reverse();
@@ -4550,7 +4552,7 @@ function lvHist(){const box=$("#lv-hist");if(!box||!CL())return;
     <div><b>${zs.length?cnt("Zone 100")+" / "+zs.length:"–"}</b><span>en Zone 100</span></div><div><b>${zs.length?Math.round((zs.length-cnt(HZ))/zs.length*100)+" %":"–"}</b><span>dans la zone</span></div>
     <div><b>${em==null?"–":(em>0?"+":"")+fmt(em)+" km/h"}</b><span>écart moyen à la cible</span></div><div><b>${best.length?fmt(Math.max(...best))+" km/h":"–"}</b><span>meilleure vitesse</span></div>
     ${E?`<div><b>${pms.length?pms[0].pm+" pieds":"–"}</b><span>marque actuelle</span></div>`:""}</div>`;
-  const rows=L.map(c=>`<tr><td>${esc(c.heure||"")}${LVH.per==="seq"?`<br><small>${esc(c.date||"")}</small>`:""}</td><td><b>${esc(c.p1)}</b> → ${esc(c.p2)}</td><td>${typeof c.pm==="number"?c.pm+" pieds":"–"}</td><td class="lvz ${lvZc(c.zone)}">${esc(typeof zK(c.zone)==="string"&&zK(c.zone)!==NR?zK(c.zone):"–")}</td><td>${typeof c.cible==="number"?fmt(c.cible)+" km/h":"–"}</td><td class="lvz ${lvEc(c.ecart)}">${typeof c.ecart==="number"?(c.ecart>0?"+":"")+fmt(c.ecart):"–"}</td><td>${esc(consShort(c.conseil)||"–")}</td></tr>`).join("");
+  const rows=L.map(c=>`<tr><td>${esc(c.heure||"")}${LVH.per==="seq"?`<br><small>${esc(c.date||"")}</small>`:""}</td><td><b${lvMsgA(c.i1)}>${esc(c.p1)}</b> → <span${lvMsgA(c.i2)}>${esc(c.p2)}</span></td><td>${typeof c.pm==="number"?c.pm+" pieds":"–"}</td><td class="lvz ${lvZc(c.zone)}">${esc(typeof zK(c.zone)==="string"&&zK(c.zone)!==NR?zK(c.zone):"–")}</td><td>${typeof c.cible==="number"?fmt(c.cible)+" km/h":"–"}</td><td class="lvz ${lvEc(c.ecart)}">${typeof c.ecart==="number"?(c.ecart>0?"+":"")+fmt(c.ecart):"–"}</td><td>${esc(consShort(c.conseil)||"–")}</td></tr>`).join("");
   const zone=`<div class="lvh-z"><h3>Zones de transmission · ${esc(lbl)}</h3><div class="lvzs"><div class="d2"><span>Zone 1</span><b>${cnt("Zone 1")}</b></div><div class="d3"><span>Zone 10</span><b>${cnt("Zone 10")}</b></div><div class="d4"><span>Zone 100</span><b>${cnt("Zone 100")}</b></div></div><p>Hors zone : <b>${cnt(HZ)}</b> · sens de course →</p></div>`;
   let pt="";if(E){const P={};L.forEach(c=>{const k=c.p1+" → "+c.p2;(P[k]=P[k]||[]).push(c)});
     pt=`<div class="lvh-z"><h3>${esc(pnm(E))} avec ses partenaires</h3><table class="lvt"><tr><th>Binôme</th><th>Zones (5 dernières)</th><th>Marque</th></tr>${Object.entries(P).map(([k,M])=>`<tr><td>${esc(k)}</td><td><span class="lvsq">${M.slice(0,5).map(c=>`<i class="${lvZc(c.zone)}"></i>`).join("")}</span></td><td>${typeof M[0].pm==="number"?M[0].pm+" p.":"–"}${M[0].conseil?" · "+esc(consShort(M[0].conseil)):""}</td></tr>`).join("")}</table></div>`}
