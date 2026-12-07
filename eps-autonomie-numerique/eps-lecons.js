@@ -2624,11 +2624,11 @@
     return F; }
   function trCoups() { var D = ["Service", "Dégagé", "Amorti", "Smash", "Drive", "Lob", "Contre-amorti"]; try { var L = window.EPSP ? EPSP.p({ id: "obs_coups", sec: "Fiches d'observation", label: "Mode terrain : « Avec quel coup ? » (un par ligne ; vide = question retirée)", type: "list", def: D }) : D; return (Array.isArray(L) ? L : D).map(function (x) { return String(x).trim(); }).filter(Boolean).slice(0, 10); } catch (e) { return D; } }
   /* l'écran du mode terrain, posé à la place des cases (un par élève observé) ; « Mode boutons » remet les cases */
-  function trMount(o, f, T, SH) { try { phCss(); } catch (e) {} var S2 = trMount.S = trMount.S || { off: false }, CP = trCoups();
+  function trMount(o, f, T, SH, RD) { try { phCss(); } catch (e) {} var S2 = trMount.S = trMount.S || { off: false }, CP = trCoups();
     var h0 = o.querySelector('[data-half="' + SH[0] + '"]'); if (!h0) return;
     var seg = document.createElement("div"); seg.className = "lc-trseg"; seg.innerHTML = '<button type="button" data-trm="t" class="' + (S2.off ? "" : "on") + '">Mode terrain</button><button type="button" data-trm="b" class="' + (S2.off ? "on" : "") + '">Mode boutons</button>';
     var hp = h0.parentNode; hp.parentNode.insertBefore(seg, hp);
-    seg.querySelectorAll("[data-trm]").forEach(function (b) { b.onclick = function () { S2.off = b.dataset.trm === "b"; sCount(); }; }); if (S2.off) return;
+    seg.querySelectorAll("[data-trm]").forEach(function (b) { b.onclick = function () { S2.off = b.dataset.trm === "b"; if (RD) RD(); }; }); if (S2.off) return;
     o.querySelectorAll("[data-disp]").forEach(function (b) { var g = b.parentNode; if (g) g.style.display = "none"; });
     SH.forEach(function (k) { var hv = o.querySelector('[data-half="' + k + '"]'); if (!hv) return; var t = T[k], P = S2[t.n] = S2[t.n] || { pts: [], z: "" }; if (!t.c.some(function (x) { return x > 0; })) P.pts.length = 0;
       [].forEach.call(hv.querySelectorAll("[data-otile]"), function (x) { x.style.display = "none"; }); var g0 = hv.querySelector("[data-ogrid]"); if (g0) g0.style.display = "none";
@@ -2863,7 +2863,7 @@
         var cb = o.querySelector("[data-ctc]"); if (cb) cb.onclick = function () { save(); sCt(); };
         o.querySelector("[data-fin]").onclick = function () { save(); onSync(); sEnd(); };
         if (f.zn) try { znMount(o, f, T, SH); } catch (e) { console.warn(e); }
-        if (f.tr) try { trMount(o, f, T, SH); } catch (e) { console.warn(e); } }
+        if (f.tr) try { trMount(o, f, T, SH, sCount); } catch (e) { console.warn(e); } }
       /* ✓ validation : la fiche d'observation remplie, en tableau (un élève observé par ligne), et un conseil pour chacun */
       function onSv() { var z = o.querySelector("[data-onsv]"); if (!z) return; var ids = ST.T.filter(function (t) { return t.id; }).map(function (t) { return t.id; }); z.innerHTML = svState(KON, ids, false).replace('class="lc-sv', 'style="display:inline;font-weight:800;margin-left:6px" class="lc-sv').replace(">✓ ", "> · ✓ ").replace(">📴 ", "> · 📴 ");
         clearTimeout(onSv.t); onSv.t = setTimeout(onSv, 2000); }
