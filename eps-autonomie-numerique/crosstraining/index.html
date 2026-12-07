@@ -47,6 +47,7 @@ html.ct-sombre .epst-tb>button{color:var(--encre);border-right-color:var(--ligne
 html.ct-sombre .epst-tb>button:hover,html.ct-sombre .epst-tb>button.cur{background:var(--carte2)}
 html.ct-sombre .epst-tb>button.seg{background:var(--carte2);color:var(--doux)}html.ct-sombre .epst-tb>button.seg.on{background:var(--epst)}
 html.ct-sombre .epst-tb>button.seg+button:not(.seg){border-left-color:var(--ligne)}
+html.eps-1bar.eps-refonte.ct-sombre .epst-tb{background:var(--carte)!important;border-color:var(--ligne)!important}html.eps-1bar.eps-refonte.ct-sombre .epst-tb>button,html.eps-1bar.eps-refonte.ct-sombre .epst-tb>button.seg,html.eps-1bar.eps-refonte.ct-sombre .epst-tb>button:not(.seg){background:var(--carte)!important;color:var(--encre)!important;border-color:var(--ligne)!important}html:root:root:root:root:root:root.ct-sombre .epst-tb>button.seg.on,html:root:root:root:root:root:root.ct-sombre .epst-tb>button.cur{background:#EDEEF0!important;color:#14171C!important}
 html.ct-sombre .epst-tb>button.more{background:var(--carte);color:var(--doux);border-left-color:var(--ligne)}
 html.ct-sombre .epst-mn{background:var(--carte);border-color:var(--ligne)}
 html.ct-sombre .epst-mn .r>button:first-child{color:var(--encre)}html.ct-sombre .epst-mn .r>button:first-child:hover,html.ct-sombre .epst-mn .pin:hover{background:var(--carte2)}
@@ -494,7 +495,8 @@ html.tel .item .mini{width:40px;height:54px}
 .cts-sd{background:#fff;border-left:1px solid #D3D6DB}.cts-sh{display:flex;justify-content:space-between;padding:12px 14px;background:#F2F3F5;border-bottom:1px solid #D3D6DB;border-top:1px solid #D3D6DB;margin-top:-1px;font-weight:700;font-size:16px;color:#1E2228!important}.cts-sh b{color:#5B626C;font-weight:600}
 .cts-lb .eps-lbar{flex-direction:column!important;align-items:stretch!important;padding:10px 12px!important;border:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}.cts-lb .eps-lbar>*{width:100%;box-sizing:border-box}
 .cts-al{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #E3E5E8;padding:10px 14px;font:inherit;cursor:pointer}.cts-al span{grid-column:1;color:#3A4048;font-size:14px}.cts-al i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:#6A3FA0;font-weight:700}.cts-v2{padding:10px 14px;color:#6B727C}
-@media(max-width:999px){.cts-w{grid-template-columns:1fr}}
+@media(max-width:999px){.cts-w{grid-template-columns:1fr;min-height:0}.cts-sd{border-left:0}.cts-tb{flex-wrap:wrap;gap:8px}.cts-sp{display:none}.cts-seg{flex:1 1 auto}.cts-seg button{flex:1;padding:0 10px;font-size:15px}}
+.cts-j{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #D3D6DB;padding:10px 14px;margin:0 0 12px;color:#4A505A;font-size:14px}.cts-j span{flex:1;min-width:0}.cts-j b{display:block;color:#14171C;font-size:17px}.cts-j button{min-height:44px;padding:0 16px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:700 15px system-ui;border-radius:0;cursor:pointer}.cts-j button.p{background:#4D7C0F;border-color:#4D7C0F;color:#fff}
 </style>
 </head>
 <body>
@@ -1327,6 +1329,7 @@ document.addEventListener("click", ev=>{
   if(d.mow){ S.filtreW={mat:"",theme:d.mow}; aller("wods"); return; }
   if(d.act==="moPrint"){ SAV.imprimer(d.af||"mobiles"); return; }
   if(d.act==="afWod"){ SAV.imprimer("wod", l); return; }
+  if(d.act==="jourWod"){ CTD.choisir(x=>{ S.lecon=x; sauver(); rendre(); }); return; }
   if(d.act==="telWod"){ if(!l.items.length) return toast("Ajoute d'abord des exercices"); CTD.ouvrir(l); return; }
   if(d.act==="genWod"){ const faire=()=>{ S.lecon=SAV.generer(l); S.conseil=null; sauver(); const y=scrollY; rendre(); scrollTo(0,y); toast("WOD proposé : modifie ce que tu veux"); };
     if(l.items.length&&!l.gen){ (window.epsConfirm?epsConfirm("Les exercices déjà choisis seront remplacés.",{titre:"Générer un WOD ?",oui:"Générer"}):Promise.resolve(confirm("Remplacer les exercices déjà choisis ?"))).then(ok=>{ if(ok) faire(); }); } else faire(); return; }
@@ -1743,11 +1746,11 @@ function ctsOn(){ const o=document.getElementById("ctSuivi"); return !!(o&&o.sty
 function ctsFermer(){ const o=document.getElementById("ctSuivi"); if(o) o.style.display="none"; if(CTS){ clearInterval(CTS.iv); CTS=null; } }
 function ctsOpen(cls){ let o=document.getElementById("ctSuivi"); if(!o){ o=document.createElement("div"); o.id="ctSuivi"; document.body.appendChild(o);
     document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".epst-nav button,.epst-tb button"); if(b&&b.dataset.t!=="suivi"&&ctsOn()) ctsFermer(); },true);
-    o.addEventListener("click",e=>{ const a=e.target.closest("[data-cts]"); if(!a) return; const k=a.dataset.cts; if(k==="tel"){ CTD.ouvrir(); return; } if(k==="t"||k==="c"){ CTS.v=k; ctsDraw(true); return; } if(k.startsWith("n:")) liveVoir(k.slice(2),CTS.cls,null); }); }
+    o.addEventListener("click",e=>{ const a=e.target.closest("[data-cts]"); if(!a) return; const k=a.dataset.cts; if(k==="tel"){ CTD.ouvrir(null,CTS.cls); return; } if(k==="wod"){ const c=CTS.cls; if(!c) return toast("Choisis d'abord la classe"); CTD.choisir(l=>{ CTD.poserJour(c,l); toast("« "+(l.titre||"WOD")+" » : WOD de la leçon pour "+c); if(CTS) ctsDraw(true); }); return; } if(k==="t"||k==="c"){ CTS.v=k; ctsDraw(true); return; } if(k.startsWith("n:")) liveVoir(k.slice(2),CTS.cls,null); }); }
   if(CTS) clearInterval(CTS.iv); CTS={cls:cls||nomClasse()||"", v:(CTS&&CTS.v)||"c", h:""}; o.style.display="block"; ctsDraw(true); CTS.iv=setInterval(()=>ctsDraw(false),1000); try{ window.EPSD&&EPSD.syncOne&&EPSD.syncOne(KST); }catch(e){} }
 /* prénom affiché sur les cartes, que la liste soit « NOM Prénom » ou « Prénom NOM » */
 function prenL(n){ const w=String(n||"").trim().split(/\s+/); return w.find(x=>x!==x.toUpperCase())||w[0]||""; }
-function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS) return; const now=Date.now(), d=auj(), k=String(CTS.cls||"").trim().toLowerCase(), meme=c=>String(c||"").trim().toLowerCase()===k;
+function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS) return; { const M=window.EPST&&EPST.cur; if(!force&&M&&M.cur&&M.cur!=="suivi"&&M.cur!=="vue"&&M.sv) return ctsFermer(); const b=document.querySelector(".eps-1b")||document.querySelector(".epst-nav"), y=b?Math.max(0,Math.round(b.getBoundingClientRect().bottom)):52; if(o.style.top!==y+"px") o.style.top=y+"px"; } const now=Date.now(), d=auj(), k=String(CTS.cls||"").trim().toLowerCase(), meme=c=>String(c||"").trim().toLowerCase()===k;
   const L=stItems("l|").map(x=>x[1]).concat(CTD.lives()).filter(x=>meme(x.c)&&x.date===d&&Array.isArray(x.noms)).sort((a,b)=>String(a.noms[0]).localeCompare(String(b.noms[0]),"fr"));
   const W=stItems("w|").map(x=>x[1]).filter(x=>meme(x.c)&&x.date===d&&x.res);
   const enc=L.filter(x=>x.st==="run"||x.st==="pause"), fin=L.filter(x=>x.st==="fin").length+W.length;
@@ -1764,11 +1767,13 @@ function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS
   L.forEach(x=>{ if(!rows.some(r=>r.n===x.noms[0])) rows.push({n:x.noms[0], w:x.titre||"WOD", sc:x.st==="fin"?(x.score||""):x.ph==="bloc"?"tour "+((x.tours||0)+1):"en cours", du:(x.tot||0)/1000, rpe:null, rep:x.rep, no:x.no}); });
   rows.sort((a,b)=>String(a.n).localeCompare(String(b.n),"fr"));
   const main = CTS.v==="t" ? `<table class="cts-tab"><tr><th>Élève</th><th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows.length?rows.map(r=>`<tr><td><b>${h(r.n)}</b></td><td>${h(r.w)}</td><td>${h(r.sc||"—")}</td><td>${r.du?mmssL(r.du):"—"}</td><td>${r.rep===""?"—":r.rep}</td><td>${r.no===""?"—":r.no}</td><td>${r.rpe!=null?r.rpe+" / 10":"—"}</td></tr>`).join(""):'<tr><td colspan="7" class="cts-v">Pas encore de WOD aujourd\'hui pour cette classe.</td></tr>'}</table>`
-    : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.<br><button type="button" style="margin-top:12px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#4D7C0F;color:#fff;font:700 15px system-ui" onclick="EPST.cur.go(\'seq\');setTimeout(function(){aller(\'jour\')},250)">Choisir le WOD de la leçon</button></div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(prenL(x.noms[0]))+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
+    : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.</div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(prenL(x.noms[0]))+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
   const side=`<div class="cts-sh">Sur les tablettes</div><div class="cts-lb">${window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(CTS.cls):""}</div><div class="cts-sh">À regarder<b>${al.length}</b></div>${al.length?al.map(a=>`<button type="button" class="cts-al" data-cts="n:${h(a.n)}"><b>${h(prenL(a.n))}</b><span>${h(a.t)}</span><i>Voir</i></button>`).join(""):'<div class="cts-v2">Rien à signaler</div>'}<div class="cts-sh">Fin des WOD<b>${fin} / ${Math.max(fin,L.length)}</b></div>`;
-  const html=`<div class="cts-w"><div class="cts-mn"><div class="cts-tb"><span class="cts-seg"><button type="button" data-cts="t" class="${CTS.v==="t"?"on":""}">WOD imposé · tableau</button><button type="button" data-cts="c" class="${CTS.v==="c"?"on":""}">WOD libres · écrans des élèves</button></span><span style="flex:1"></span><span class="cts-seg"><button type="button" data-cts="tel" class="${CTD.actif()?"on":""}">${CTD.actif()?"WOD en direct sur les téléphones":"WOD sur les téléphones"}</button></span></div>${main}</div><aside class="cts-sd">${side}</aside></div>`;
+  const J0=stLd().items["j|"+CTS.cls+"|"+d], JW=J0&&!J0.del&&J0.wod&&(J0.wod.items||[]).length?J0.wod:null;
+  const jour=`<div class="cts-j"><span>WOD de la leçon<b>${JW?h(JW.titre||"Sans nom")+" · "+h(THEMES[JW.theme].nom)+" · "+h(texteWod(JW).tete):"aucun"}</b></span><button type="button" data-cts="wod" class="${JW?"":"p"}">${JW?"Changer":"Choisir un WOD"}</button></div>`;
+  const html=`<div class="cts-w"><div class="cts-mn"><div class="cts-tb"><span class="cts-seg"><button type="button" data-cts="t" class="${CTS.v==="t"?"on":""}">WOD imposé · tableau</button><button type="button" data-cts="c" class="${CTS.v==="c"?"on":""}">WOD libres · écrans des élèves</button></span><span class="cts-sp" style="flex:1"></span><span class="cts-seg"><button type="button" data-cts="tel" class="${CTD.actif()?"on":""}">${CTD.actif()?"WOD en direct sur les téléphones":"WOD sur les téléphones"}</button></span></div>${jour}${main}</div><aside class="cts-sd">${side}</aside></div>`;
   if(!force&&html===CTS.h) return; CTS.h=html; const y=o.scrollTop; o.innerHTML=html; o.scrollTop=y; }
-window.epsCtlOwn={on:()=>ctsOn(),open:cls=>ctsOpen(cls)};
+window.epsCtlOwn={on:()=>ctsOn(),open:cls=>ctsOpen(cls),close:()=>ctsFermer()};
 setInterval(()=>{ try{ if(ctsOn()&&document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne) EPSD.syncOne(KST); }catch(e){} },6000);
 /* tablette de l'enseignant : le magasin est relevé toutes les 6 s tant que le pilotage est ouvert */
 setInterval(()=>{ try{ const p=document.getElementById("lc-ctl"); if(MIR&&(!p||p.style.display==="none")) liveFermer(); if(p&&p.style.display!=="none"&&estProf()&&document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne) EPSD.syncOne(KST); }catch(e){} },6000);
@@ -1799,7 +1804,7 @@ function vueJour(){
       <label class="champ">Consigne aux élèves</label><textarea data-fj="consigne" placeholder="ex. Construis un WOD de 12 min, ton partenaire compte les No rep.">${h(f.consigne)}</textarea>
       <label class="champ">Ce que font les élèves</label>
       <div class="formats">${[["impose","🔒 Réaliser le WOD que j'ai choisi"],["forme","🧩 Forme de travail imposée, l'élève crée son WOD"],["libre","✏️ WOD de son choix"]].map(([k,t])=>`<button class="puce ${f.mode===k?"on":""}" data-fmode="${k}">${t}</button>`).join("")}</div>
-      ${f.mode==="impose"?`<div class="alerte" style="margin-top:10px">WOD imposé = celui de l'onglet « WOD » : <b>${h(S.lecon.titre||"sans titre")}</b> · ${THEMES[S.lecon.theme].nom} · ${FORMATS[S.lecon.format].nom} · ${S.lecon.items.length} exercice(s). <button class="btn clair petit" data-onglet="lecon" style="padding:6px 10px">Modifier le WOD</button><br><span class="petit doux">Les élèves peuvent seulement adapter le niveau (N1 / N2 / N3).</span></div>`:""}
+      ${f.mode==="impose"?`<div class="alerte" style="margin-top:10px">WOD imposé = celui de l'onglet « WOD » : <b>${h(S.lecon.titre||"sans titre")}</b> · ${THEMES[S.lecon.theme].nom} · ${FORMATS[S.lecon.format].nom} · ${S.lecon.items.length} exercice(s). <button class="btn ct petit" data-act="jourWod" style="padding:6px 10px">Choisir un WOD enregistré</button> <button class="btn clair petit" data-onglet="lecon" style="padding:6px 10px">Modifier le WOD</button><br><span class="petit doux">Les élèves peuvent seulement adapter le niveau (N1 / N2 / N3).</span></div>`:""}
       ${f.mode==="forme"?`<div class="ligne"><div style="flex:1"><label class="champ">Thème</label><select data-fj="theme">${opt({"":"Au choix",R:"Renforcement",M:"Mental",C:"Cardio"},f.theme)}</select></div>
         <div style="flex:1"><label class="champ">Format</label><select data-fj="format">${opt(Object.assign({"":"Au choix"},Object.fromEntries((f.theme?formesDe(f.theme,f.format):Object.keys(FORMATS).filter(k=>CTP.fmtOn(k)||f.format===k)).map(k=>[k,FORMATS[k].nom]))),f.format)}</select></div></div>
         ${f.format?`<div class="params">${FORMATS[f.format].p.map(([k,t,d])=>`<div><label>${t}</label><input type="number" min="0" data-fjp="${k}" value="${f.params[k]??d}"></div>`).join("")}</div>`:""}`:""}
@@ -2572,7 +2577,7 @@ function navRetour(){
   navRest=true;
   try{
     if(x.pan){ EPSTCT.go(x.t); }
-    else{ const B=BIB.BB; B.wp=x.wp?JSON.parse(x.wp):null; B.PK=null; B.mn=x.mn; B.ME=x.me?JSON.parse(x.me):null; B.mv=x.mv?JSON.parse(x.mv):null; if(x.px) B.px=x.px;
+    else{ const B=BIB.BB; ctsFermer(); B.wp=x.wp?JSON.parse(x.wp):null; B.PK=null; B.mn=x.mn; B.ME=x.me?JSON.parse(x.me):null; B.mv=x.mv?JSON.parse(x.mv):null; if(x.px) B.px=x.px;
       S.hub=x.hub||S.hub; S.cpOutil=x.out||null;
       try{ EPSTCT.closePanel(); document.documentElement.classList.remove("epst-vue-on"); if(x.t&&EPSTCT.mark) EPSTCT.mark(x.t); }catch(e){}
       S.onglet=x.o; fermer(); rendre(); scrollTo(0,0); }

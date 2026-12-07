@@ -81,7 +81,7 @@ async def prep(b):
     await p.goto(U); await p.wait_for_timeout(4500); await p.evaluate("EPSLC.open('live','2GT6')"); await p.wait_for_timeout(800)
     await p.locator("[data-jnew]").dispatch_event("click"); await p.wait_for_timeout(300)
     await p.locator("#lc-jed [data-jg='3']").dispatch_event("click"); await p.wait_for_timeout(200)
-    await p.fill("#lc-jed [data-jwn]","Circuit gainage"); await p.fill("#lc-jed [data-jwt]","30 s planche")
+    await p.click("#lc-jed [data-jwm]"); await p.fill("#lc-jed [data-jwn]","Circuit gainage"); await p.fill("#lc-jed [data-jwt]","30 s planche")
     await p.locator("#lc-jed [data-go]").dispatch_event("click"); await p.wait_for_timeout(500)
     v=await p.evaluate("(function(){var V=JSON.parse(localStorage.getItem('eps.live.crosstraining.v1'));return JSON.stringify(Object.values(V.items)[0])})()")
     ok("préparer la leçon : 3 groupes formés à l'avance et séance prête au lancement", '"g":[[' in v and v.count('],[')>=2 and "Circuit gainage" in v, v[:200])
