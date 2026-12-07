@@ -61,7 +61,7 @@ function accOpen(){document.querySelectorAll('.mdl').forEach(x=>x.remove());cons
  <div><b>Tablette gardée sur le CCF</b>${seg('verrou',ON)}</div></div>
  <p class="mut sm">Tablette gardée : tant que le CCF est ouvert, l'élève ne peut pas aller dans les autres applis (sécurité, techniques, carnet…). Ton code enseignant la libère.</p>
  <div class="row end"><button class="b p" data-x>Fermer</button></div>`);render()}
-function sesSet(k,v){sesPut(T.act,T.cls,S=>{S[k]=v});if(k==='open'&&v)toast('Les élèves de la classe voient le CCF sur les tablettes');render()}
+function sesSet(k,v){sesPut(T.act,T.cls,S=>{S[k]=v});if(k==='open'&&v&&T.act==='esc')escNivFill(T.act,T.cls);if(k==='open'&&v)toast('Les élèves de la classe voient le CCF sur les tablettes');render()}
 
 /* ---------- fiche d'évaluation d'un élève ---------- */
 function ficheCtx(){const c=clsById(T.cls),S=ses(T.act,T.cls);return {c,S,P:proto(T.act,S.voie),k:T.el,act:T.act,cls:T.cls}}
@@ -107,7 +107,7 @@ function clsScreen(m){const c=needCls(m,'👥 Classe et équipes');if(!c)return;
  let h=`<div class="wrap"><h2 class="h2">👥 Équipes · ${esc(A.nom)}</h2>${clsChips()}
  <p class="mut">${esc(A.eq)}. Les élèves retrouvent leur équipe sur les tablettes (onglet « Mon équipe »). Pour changer un élève d'équipe, choisis sa nouvelle équipe dans la liste.</p>
  <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle équipe</button><button class="b" onclick="eqAuto()">🎲 Former les équipes au hasard (${eqSize()} par équipe)</button><button class="b" onclick="eqClear()">🧹 Défaire les équipes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
- <div class="teams">${(S.eq||[]).map(t=>`<div class="team"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}<button class="b s" title="Feuille de l'équipe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
+ <div class="teams">${(S.eq||[]).map(t=>`<div class="team"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&+P.jeu.tirage?`<button class="b s" title="Niveau de l'équipe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}</button>`:''}<button class="b s" title="Feuille de l'équipe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
   ${(t.el||[]).map(k=>`<div class="mem">${esc(pname(c,k))}${eqSel(S,k)}</div>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div>`).join('')}</div>
  ${free.length?`<h3 class="h3">Sans équipe (${free.length})</h3><div class="teams"><div class="team">${free.map(p=>`<div class="mem">${esc(p.full)}${eqSel(S,p.k)}</div>`).join('')}</div></div>`:''}`;
  if(P&&T.act==='bad')h+=badClassHtml(P,S,c);

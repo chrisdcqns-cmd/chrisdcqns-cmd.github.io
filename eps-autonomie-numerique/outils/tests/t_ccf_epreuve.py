@@ -59,13 +59,23 @@ async def main():
         hm = await p.evaluate("(function(){var h=document.getElementById('eps-home');return h?getComputedStyle(h).display:'absent'})()")
         ok("tablette gardée : verrou posé, bouton Accueil caché", lock and "TTEST" in lock and hm in ("none", "absent"), (lock, hm))
 
-        # voies choisies sur le mur, sans clavier
+        # voies tirées au sort par l'équipe (protocole), d'après le niveau de l'équipe ; rien au clavier
         await p.evaluate("setSub('projet')"); await p.wait_for_timeout(300)
-        vp = await p.evaluate("document.querySelectorAll('#m .vpk').length")
-        await p.evaluate("escVoiePick('A')"); await p.wait_for_timeout(300); await shot("3_voie_mur")
-        await p.evaluate("escVoieSet('A',2,1)"); await p.wait_for_timeout(300)
-        va = await p.evaluate("(get('tm:esc:%s:%s')||{voies:{}}).voies.A" % (demo, tid))
-        ok("projet d'équipe : voie choisie sur le mur d'Escalade (corde, couleur, cotation)", vp == 2 and va == "Corde 3 · Orange · 5c+", (vp, va))
+        t0 = await p.evaluate("document.getElementById('m').innerText")
+        ok("projet d'équipe sans niveau réglé : pas de tirage, l'élève appelle l'enseignant", "niveau de l'équipe n'est pas encore réglé" in t0 and (await p.evaluate("document.querySelectorAll('#m .tir').length")) == 0, t0[:200])
+        # niveau d'après l'appli Escalade : meilleure voie réussie au Top par un élève de l'équipe
+        prenom = await p.evaluate("pfirst(clsById('%s'),ses('esc','%s').eq[0].el[0])" % (demo, demo))
+        await p.evaluate("localStorage.setItem('escalade.r',JSON.stringify([{cl:'TTEST',el:'%s',d:'6a',h:9},{cl:'TTEST',el:'%s',d:'6c+',h:4},{cl:'AUTRE',el:'%s',d:'6c+',h:9}]));render()" % (prenom, prenom, prenom)); await p.wait_for_timeout(300)
+        nv = await p.evaluate("escNiv(PX.S,PX.c,PX.t)")
+        ok("niveau de l'équipe d'après Escalade : la meilleure voie au Top (pas une voie non terminée, pas une autre classe)", nv == "6a", nv)
+        await shot("3_tirage_avant")
+        await p.click("#m .tir"); await p.wait_for_timeout(400)
+        vo = await p.evaluate("(get('tm:esc:%s:%s')||{voies:{}})" % (demo, tid)); A = vo["voies"]["A"]; Bv = vo["voies"]["B"]
+        rk = await p.evaluate("[cotRank('%s'.split(' · ')[2]),cotRank('%s'.split(' · ')[2]),cotRank('6a')]" % (A, Bv))
+        ok("tirage : 2 voies différentes, sur 2 cordes, pas plus dures que le niveau, à 2 cotations au plus en dessous", A and Bv and A != Bv and A.split(" · ")[0] != Bv.split(" · ")[0] and all(rk[2] - 2 <= x <= rk[2] for x in rk[:2]) and vo.get("tir", {}).get("niv") == "6a", (A, Bv, rk))
+        await p.evaluate("escTirer();escVoieSet('A',0,0);escVoiePick('B')"); await p.wait_for_timeout(300)
+        vo2 = await p.evaluate("(get('tm:esc:%s:%s')||{voies:{}}).voies" % (demo, tid))
+        ok("un seul tirage pour l'équipe : ni second tirage ni choix à la main côté élève", vo2 == vo["voies"] and (await p.evaluate("document.querySelectorAll('.mdl').length")) == 0 and (await p.evaluate("document.querySelectorAll('#m .tir').length")) == 0, vo2)
         await shot("4_eleve_projet", True)
 
         # la tablette ne sort pas du CCF

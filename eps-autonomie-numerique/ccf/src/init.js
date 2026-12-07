@@ -27,6 +27,6 @@ addEventListener('eps-lists',()=>render());
 let wasT=isT();setInterval(()=>{const t=isT();if(t!==wasT){wasT=t;render()}},1500);
 /* tablette élève : les feuilles d'équipe des autres tablettes arrivent par la synchronisation */
 setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&&(MATCH||SUB[E.act]==='class'||E.tab==='eq')){const before=JSON.stringify(DB.items);DB=ld();if(JSON.stringify(DB.items)!==before)render()}},5000);
-/* 📡 Suivi ouvert : le magasin est relevé toutes les 6 s (les résultats des tablettes élèves arrivent sans rien toucher) */
-setInterval(()=>{if(isT()&&T.view==='suivi'&&!document.hidden&&window.EPSD&&EPSD.syncOne)try{EPSD.syncOne(KEY)}catch(e){}},6000);
+/* 📡 En direct : le magasin est relevé toutes les 6 s sur l'écran de suivi et les feuilles (enseignant) et sur la tablette élève d'une classe */
+setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
 render();
