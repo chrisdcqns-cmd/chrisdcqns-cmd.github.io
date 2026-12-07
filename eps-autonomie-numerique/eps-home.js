@@ -4565,6 +4565,10 @@
   function teamEvt(e) { var b = e.target && e.target.closest ? e.target.closest("[data-eps-team]") : null; if (!b || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); e.stopPropagation(); try { teamPop(JSON.parse(b.getAttribute("data-eps-team"))); } catch (x) {} }
   document.addEventListener("click", teamEvt, true); document.addEventListener("keydown", teamEvt, true);
   EPSD.courts = courtsHtml; EPSD.courtsOff = courtsOff; EPSD.courtsCfg = courtsCfg;
+  /* 07/12/2026 : réglages du plan utilisables dans l'étape « Salle » de la préparation (eps-lecons.js), sans fenêtre en plus */
+  EPSD.courtsUi = { look: ctLook, vars: ctVars, SAL: CT_SAL, LI: CT_LI,
+    toggle: function (app, k, n) { app = app || appDir(); var off = courtsOff(app), i = off.indexOf(+k); if (i >= 0) off.splice(i, 1); else { if (off.length >= n - 1) { toastHub("Garde au moins un terrain."); return off; } off.push(+k); }
+      off.sort(function (a, c) { return a - c; }); stPutRaw(KSG, { id: "ct|" + app, off: off.slice() }); try { EPSD.syncOne(KSG); } catch (e) {} try { window.dispatchEvent(new CustomEvent("eps-terrains")); } catch (e) {} return off; } };
   EPSD.appels = { html: callHtml, list: function (app) { return callAll().filter(function (c) { return !app || c.app === app; }); }, take: function (id) { var p = callSet(id, 1); callDraw(); return p; }, done: function (id) { var p = callSet(id, 2); callDraw(); return p; }, nom: callNom, ask: callAsk };
   /* ouvre la planche par-dessus la page (cadre), sans quitter la leçon en cours */
   EPSD.planche = function (o) { o = o || {}; var old = document.getElementById("eps-planche"); if (old) old.remove();
