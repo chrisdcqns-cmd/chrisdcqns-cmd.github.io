@@ -24,7 +24,7 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
  if(s==='projet'){const L=escRegLeft(F);
   h+=`<div class="row wrapf">${tmHtml('escp','Projet d\'équipe',J.projet*60)}${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>
   ${L!=null?`<div class="card ${L>0||F.unlock?'soft':'warn'}">${L>0?`⏱ Régulation : il reste <b data-reg>${tmFmt(L/1000)}</b> pour modifier les projets de ceux qui n'ont pas grimpé.`:F.unlock?'🔓 Projets rouverts par l\'enseignant.':'🔒 Temps de régulation terminé : les projets sont verrouillés.'}</div>`:''}
-  <div class="card"><b>Voies tirées au sort</b>${escMur()?`<div class="g2">${['A','B'].map(v=>`<button class="b big vpk" onclick="escVoiePick('${v}')"><span class="lab">Voie ${v}</span><b>${esc(F.voies[v]||'Choisir sur le mur')}</b></button>`).join('')}</div>`:`<div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div>`}</div>
+  ${escVoiesCard(F)}
   <p class="mut">Pour chaque grimpeur, dans l'ordre de passage : la voie, la zone à atteindre et ${J.bonusN} prises bonus (1 seule si la zone 1 est visée). Points de zone : ${esc(jeuTxt('esc','exact',J.exact))} ; ${esc(jeuTxt('esc','cumul',J.cumul))}. Prise bonus utilisée = +${J.bonusVal} × coef de sa zone, oubliée : ${esc(jeuTxt('esc','bonusNeg',J.bonusNeg))}.</p>`;
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
    h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
@@ -55,8 +55,38 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
 /* 🧗 Voies choisies sur le mur de l'appli Escalade (cordes, couleurs, cotations : escalade.w), sans clavier (07/12/2026) ;
    tablette qui n'a jamais ouvert Escalade : saisie au clavier comme avant */
 function escMur(){try{const W=JSON.parse(localStorage.getItem('escalade.w')||'null');return Array.isArray(W)&&W.some(L=>Array.isArray(L)&&L.length)?W:null}catch(e){return null}}
-function escVoiePick(v){const W=escMur();if(!W)return;modal(`<h3>Voie ${v} · touche la voie tirée au sort</h3><div class="mur">${W.map((L,i)=>(L||[]).length?`<div class="murl"><b>Corde ${i+1}</b><div class="sgm">${L.map((x,j)=>`<button onclick="escVoieSet('${v}',${i},${j})">${esc(x[0])}<small>${esc(x[1]||'')}</small></button>`).join('')}</div></div>`:'').join('')}</div><div class="row end"><button class="b" data-x>Annuler</button></div>`,{wide:true})}
-function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x)return;escSet(F=>F.voies[v]='Corde '+(i+1)+' · '+x[0]+(x[1]?' · '+x[1]:''));document.querySelectorAll('.mdl').forEach(d=>d.remove());render()}
+function escVoiePick(v){const W=escMur();if(!W)return;if(+PX.J.tirage&&!PX.teach)return;/* voies tirées au sort : l'élève ne choisit pas */modal(`<h3>Voie ${v} · touche la voie tirée au sort</h3><div class="mur">${W.map((L,i)=>(L||[]).length?`<div class="murl"><b>Corde ${i+1}</b><div class="sgm">${L.map((x,j)=>`<button onclick="escVoieSet('${v}',${i},${j})">${esc(x[0])}<small>${esc(x[1]||'')}</small></button>`).join('')}</div></div>`:'').join('')}</div><div class="row end"><button class="b" data-x>Annuler</button></div>`,{wide:true})}
+function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x||(+PX.J.tirage&&!PX.teach))return;escSet(F=>F.voies[v]='Corde '+(i+1)+' · '+x[0]+(x[1]?' · '+x[1]:''));document.querySelectorAll('.mdl').forEach(d=>d.remove());render()}
+/* 🎲 Tirage au sort des 2 voies (07/12/2026, remarque de l'enseignant ; protocole : « Voie tirée au sort en fonction des niveaux des élèves.
+   La voie est accessible au meilleur du groupe. 2 voies différentes à réaliser ») : niveau de l'équipe = t.niv (réglé par l'enseignant, ou rempli à
+   l'ouverture du CCF d'après la meilleure voie réussie au Top dans l'appli Escalade, escalade.r) ; tirage parmi les voies du mur (escalade.w) de ce
+   niveau jusqu'à J.tirEcart cotations en dessous, élargi vers le bas s'il y a moins de 2 voies ; 2 voies différentes, sur 2 cordes si possible.
+   L'équipe tire une seule fois sur sa tablette ; l'enseignant peut refaire le tirage ou choisir à la main. J.tirage = 0 : choix à la main, comme avant. */
+function cotRank(c){const m=/^\s*(\d)\s*([abc])\s*(\+)?/i.exec(String(c||''));return m?(+m[1])*6+'abc'.indexOf(m[2].toLowerCase())*2+(m[3]?1:0):null}
+function escCots(W){const S={};(W||[]).forEach(L=>(L||[]).forEach(x=>{const r=cotRank(x[1]);if(r!=null)S[r]=String(x[1]).trim()}));return Object.keys(S).map(Number).sort((a,b)=>a-b).map(r=>S[r])}
+function escNivAuto(c,t){try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c||!t)return'';const nz=x=>safe(x).toLowerCase(),L=people(c).filter(p=>(t.el||[]).includes(p.k)).map(p=>[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]);let best=null,lab='';
+  R.forEach(r=>{if(!r||+r.h<9||nz(r.cl)!==nz(c.nom))return;const e=nz(r.el),k=cotRank(r.d);if(k==null||!L.some(x=>x.includes(e)))return;if(best==null||k>best){best=k;lab=String(r.d).trim()}});return lab}catch(e){return''}}
+function escNiv(S,c,t){return (t&&t.niv)||escNivAuto(c,t)}
+function escNivFill(act,cls){const c=clsById(cls);if(!c)return;sesPut(act,cls,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){const a=escNivAuto(c,t);if(a){t.niv=a;t.nivAuto=1}}})})}
+function escNivPick(tid){const W=escMur(),act='esc',cls=(PX&&PX.teach&&PX.cls)||T.cls,c=clsById(cls),S=ses(act,cls),t=(S.eq||[]).find(x=>x.id===tid);if(!W||!t)return;const au=escNivAuto(c,t);document.querySelectorAll('.mdl').forEach(d=>d.remove());
+ modal(`<h3>Niveau de ${esc(t.nom)}</h3><p class="mut sm">La voie la plus difficile que le meilleur de l'équipe peut réussir : le tirage au sort ne propose pas de voie plus dure.${au?' D\'après l\'appli Escalade : <b>'+esc(au)+'</b> (meilleure voie réussie au Top).':''}</p>
+ <div class="sgm nivs">${escCots(W).map((x,i)=>`<button class="${cotRank(t.niv)===cotRank(x)?'on':''}" onclick="escNivSet('${tid}',${i})">${esc(x)}</button>`).join('')}</div><div class="row end" style="margin-top:12px"><button class="b" data-x>Fermer</button></div>`,{wide:true})}
+function escNivSet(tid,i){const W=escMur(),x=escCots(W)[i],cls=(PX&&PX.teach&&PX.cls)||T.cls;if(!x)return;sesPut('esc',cls,S=>{const t=(S.eq||[]).find(q=>q.id===tid);if(t){t.niv=x;delete t.nivAuto}});document.querySelectorAll('.mdl').forEach(d=>d.remove());render()}
+function escTirage(W,niv,ecart){const mx=cotRank(niv),V=[];(W||[]).forEach((L,i)=>(L||[]).forEach((x,j)=>{const r=cotRank(x[1]);if(r!=null)V.push({i,j,r,l:'Corde '+(i+1)+' · '+x[0]+(x[1]?' · '+x[1]:'')})}));if(mx==null||V.length<2)return null;
+ let ok=V.filter(v=>v.r<=mx),e=Math.max(0,+ecart||0),C=[];if(ok.length<2)ok=V.slice().sort((a,b)=>a.r-b.r).slice(0,2);/* aucune voie assez facile : les 2 plus faciles du mur */
+ for(;;e++){C=ok.filter(v=>v.r>=mx-e);if(C.length>=2||e>60)break}if(C.length<2)C=ok;
+ const a=C[Math.floor(Math.random()*C.length)],R=C.filter(v=>v!==a),R2=R.filter(v=>v.i!==a.i),P2=R2.length?R2:R,b=P2[Math.floor(Math.random()*P2.length)];return [a.l,b.l]}
+function escTirer(){const W=escMur(),t=PX.t,F=escF(),niv=escNiv(PX.S,PX.c,t);if(!W||!niv)return;if(!PX.teach&&(F.tir||F.voies.A||F.voies.B))return;const r=escTirage(W,niv,PX.J.tirEcart);if(!r){toast('Pas assez de voies sur le mur pour tirer au sort');return}
+ F.voies={A:r[0],B:r[1]};F.tir={t:Date.now(),niv};escSave(F);toast('Voies tirées au sort')}
+function escVoiesCard(F){const J=PX.J,W=escMur(),t=PX.t,ed=PX.teach;
+ if(!W)return `<div class="card"><b>Voies tirées au sort</b><div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div></div>`;
+ const box=(v,clic)=>`<button class="b big vpk${clic?'':' fx'}" ${clic?`onclick="escVoiePick('${v}')"`:'disabled'}><span class="lab">Voie ${v}</span><b>${esc(F.voies[v]||(clic?'Choisir sur le mur':'—'))}</b></button>`;
+ if(!+J.tirage)return `<div class="card"><b>Voies de l'équipe</b><div class="g2">${box('A',1)}${box('B',1)}</div></div>`;
+ const niv=escNiv(PX.S,PX.c,t),fait=!!(F.voies.A&&F.voies.B);let h=`<div class="card"><div class="row wrapf"><b style="flex:1">Voies tirées au sort</b>${niv?`<span class="mut sm">niveau de l'équipe : <b>${esc(niv)}</b></span>`:''}${ed?`<button class="b s" onclick="escNivPick('${t.id}')">${niv?'Changer le niveau':'Régler le niveau de l\'équipe'}</button>`:''}</div>`;
+ if(fait)h+=`<div class="g2">${box('A',ed)}${box('B',ed)}</div>${F.tir?`<p class="mut sm">Tirage fait à ${svHM(F.tir.t)} · 2 voies différentes, accessibles au meilleur de l'équipe.</p>`:''}${ed&&niv?`<div class="row"><button class="b s" onclick="escTirer()">Refaire le tirage</button></div>`:''}`;
+ else if(!niv)h+=ed?`<p class="mut">Règle le niveau de l'équipe pour tirer les voies au sort.</p>`:`<div class="card warn">Le niveau de l'équipe n'est pas encore réglé : appelle ton enseignant.</div>`;
+ else h+=`<button class="b p big tir" onclick="escTirer()">Tirer au sort les 2 voies</button><p class="mut sm">Un seul tirage : 2 voies différentes, accessibles au meilleur de l'équipe.</p>`;
+ return h+'</div>'}
 function escSave(F,keep){tmUpd(o=>{Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,F)},keep)}
 function escSet(f){const F=escF();f(F);escSave(F,1)}
 function escP(i,f){const F=escF();f(F.pass[i]);escSave(F)}
