@@ -477,7 +477,7 @@ function vSit(){ const x=SITS.find(y=>y.id===S.sit); if(!x||(!estProf()&&!sitsVu
   return retour("sits","Situations")+`<h2>${h(x.nom)}</h2><div class="ligne" style="margin-bottom:10px"><span class="pastille">${x.m==="*"?"3 c 3 et 4 c 4":MODES[x.m].nom}</span><span class="pastille" style="background:#EFECE6;color:#14171C">${x.th}</span></div>
    ${x.d?`<div class="terrain" style="max-width:${x.d.sport==="basket"?720:460}px;margin-bottom:12px">${EPSTAC.svg(x.d)}</div>`:""}
    <div class="carte">${l("🎯 But",x.but)}${l("📐 Dispositif",x.disp)}${l("📣 Consigne",x.cons)}${l("🔢 Points",x.pts)}</div>
-   <div class="carte">${l("✅ Je suis en réussite si…",x.crQ)}${l("💡 Comment faire…",x.crR)}</div>
+   <div class="carte">${l("✅ Je suis en réussite si…",x.crQ)}${(window.EPSLC&&EPSLC.cfOk?EPSLC.cfOk():true)?l("💡 Comment faire…",x.crR):""}</div>
    <div class="carte">${l("➖ Plus simple",x.simp)}${l("➕ Plus difficile",x.comp)}<p class="doux petit" style="margin:10px 0 0">${h(x.src)}</p></div>
    ${estProf()?`<div class="ligne"><button class="btn ${on?"clair":"app"}" data-act="sitVoir" data-id="${x.id}">${on?"🙈 Ne plus montrer aux élèves":"👁 Montrer aux élèves"}</button>${x.d?`<button class="btn contour" data-act="sitPlan" data-id="${x.id}">📋 Ouvrir le schéma (modifier, envoyer)</button>`:""}</div>`:""}`; }
 function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol style="margin:0;padding-left:22px">${P("echauf").map(r=>`<li style="margin:8px 0">${h(r)}</li>`).join("")}</ol></div>`; }

@@ -1689,7 +1689,7 @@ function essBox(g,key){if(!g.ess||g.ess.d!==today())g.ess={d:today(),k:{}};retur
 function essTap(key,eid,j){const c=classById(TERR.cls),g=curGrp(c);if(!g)return;const B=essBox(g,key),A=(B[eid]||[]).slice();A[j]=((A[j]||0)+1)%3;B[eid]=A;if(B.v)delete B.v[eid];save();renderTerr()}
 function essDo(key,eid,a){const c=classById(TERR.cls),g=curGrp(c);if(!g)return;const B=essBox(g,key);if(a==='reset'){B[eid]=[];if(B.v)delete B.v[eid]}else{B.v=B.v||{};B.v[eid]=1;toast('✓ Validé')}save();renderTerr()}
 function sitNowT(c,g,l){const st=grpStep(g);if(!st||!l||!/^t\d+$/.test(st.k))return null;const k=+st.k.slice(1),t=(l.temps||[])[k];if(!t)return null;const p=t.pre&&preById(t.pre),E=p&&p.type==='exo'?null:essOfT(t);return {k,t,p,E,key:essKey(l,k)}}
-function sitCardT(c,g,l){const X=sitNowT(c,g,l);if(!X)return '';const {k,t,p,E,key}=X,cr=(t.crq||[]).concat(t.crl||[]),crr=t.crr||[],E0=E||essOfT(t);
+function sitCardT(c,g,l){const X=sitNowT(c,g,l);if(!X)return '';const {k,t,p,E,key}=X,cr=(t.crq||[]).concat(t.crl||[]),crr=(window.EPSLC&&EPSLC.cfOk?EPSLC.cfOk(c&&c.nom):true)?(t.crr||[]):[]/* 07/12/2026 : « Comment faire » fermé aux élèves lors d'une évaluation */,E0=E||essOfT(t);
   const mem=grpMembers(c,g).filter(e=>!isAbs(e)&&!absJ(e,c)),sel=mem.find(e=>e.id===ESEL)||mem[0];let ess='';
   if(E&&sel){const A=essRead(g,key,sel.id),ok=A.filter(v=>v===1).length,ko=A.filter(v=>v===2).length,val=essVal(g,key,sel.id),rest=E.x-ok;
     ess=`<div class="tks-b"><h3>Mes essais · ${esc(shortName(sel))}<small>touche un essai : réussi, puis raté, puis vide</small></h3>

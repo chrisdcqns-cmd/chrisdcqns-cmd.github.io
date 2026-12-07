@@ -1964,7 +1964,7 @@ function snParse(x){let cons=String(x.cons||'').trim(),but=String(x.but||'').tri
   return {but,steps:C.filter(y=>!isK(y)),key:K,org:O.filter(y=>!isK(y))}}
 function snFiche0(x,big){const P=snParse(x),ls=L=>L.length>1?`<ul>${L.map(y=>`<li>${esc(y)}</li>`).join('')}</ul>`:`<p>${esc(L[0])}</p>`,
     box=(cl,n,L)=>L.length?`<div class="sfb ${cl}"><b>${n}</b>${ls(L)}</div>`:'',
-    G=[['cr','✅ Je réussis si',snSent1(x.cr)],['org','🧭 Organisation',P.org],['simp','➖ Plus facile',snSent1(x.simp)],['comp','➕ Plus difficile',snSent1(x.comp)],['rr','💡 Comment faire',snSent1(x.rr)],['secu','⚠ Sécurité',snSent1(x.secu)]].filter(g=>g[2].length);
+    G=[['cr','✅ Je réussis si',snSent1(x.cr)],['org','🧭 Organisation',P.org],['simp','➖ Plus facile',snSent1(x.simp)],['comp','➕ Plus difficile',snSent1(x.comp)],['rr','💡 Comment faire',(window.EPSLC&&EPSLC.cfOk?EPSLC.cfOk():true)?snSent1(x.rr):[]],['secu','⚠ Sécurité',snSent1(x.secu)]].filter(g=>g[2].length);
   const h=(P.but?`<div class="sfb but"><b>🎯 But</b><p>${esc(P.but)}</p></div>`:'')+(P.steps.length?`<div class="sfb cons"><b>📋 Consigne</b>${P.steps.length>1?`<ol>${P.steps.map(y=>`<li>${esc(y)}</li>`).join('')}</ol>`:`<p>${esc(P.steps[0])}</p>`}</div>`:'')
     +(P.key.length?`<div class="sfb key"><b>🔁 À retenir</b>${ls(P.key)}</div>`:'')+(G.length?`<div class="sfg">${G.map(g=>box(...g)).join('')}</div>`:'');
   return `<div class="snf2${big?' big':''}">${h||'<p class="muted">Pas de consigne écrite pour cette situation.</p>'}</div>`}
