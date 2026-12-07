@@ -31,6 +31,15 @@ main{padding:16px}
 h2{font-size:22px;margin:4px 0 12px}
 h3{font-size:16px;margin:0 0 8px}
 .doux{color:var(--doux)}.petit{font-size:13px}
+.sv2{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}@media(max-width:1099px){.sv2{grid-template-columns:minmax(0,1fr) 270px}}@media(max-width:899px),(orientation:portrait){.sv2{grid-template-columns:1fr}}
+.sv2b{background:#fff;border:1px solid #D3D6DB;margin:0 0 12px}.sv2b h3{display:flex;justify-content:space-between;gap:10px;margin:0;padding:11px 14px;font:800 16px system-ui;border-bottom:1px solid #E3E5E8}.sv2b h3 span{font-weight:500;color:#5A6270;font-size:13px}
+.sv2b table{width:100%;border-collapse:collapse;font-size:15px}.sv2b th{background:#F5F6F8;font:700 11px system-ui;letter-spacing:.05em;text-transform:uppercase;color:#5A6270;text-align:left;padding:8px 10px}.sv2b td{padding:9px 10px;border-top:1px solid #E3E5E8;text-align:left;vertical-align:middle}.sv2b td.c,.sv2b th.c{text-align:center}.sv2b td small{display:block;color:#5A6270;font-size:12.5px}.sv2b tr[data-act]{cursor:pointer}.sv2b tr.sel td{background:#F1ECF8}.sv2b tr.sel td.c[style]{filter:none}
+.sfc{display:flex;flex-wrap:wrap}.sfc span{padding:3px 8px;margin:0 -1px -1px 0;border:1px solid #fff;font-weight:700;font-size:13.5px;white-space:nowrap}
+.sv2e{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}.sv2e>div{border-right:1px solid #E3E5E8;min-width:0}.sv2e>div:last-child{border-right:0}.sv2e .hd{color:#fff;padding:9px 12px}.sv2e .hd b{display:block;font-size:16px}.sv2e .hd span{font-size:12.5px;opacity:.9}.sv2e .pa{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:1px solid #E3E5E8;font-size:15px}.sv2e .pa small{color:#5A6270;white-space:nowrap}
+.sv2e .ac{display:flex}.sv2e .ac button,.sv2x,.sv2c button{min-height:40px;border:0;border-right:1px solid #E3E5E8;background:#fff;color:#14171C;font:700 14px system-ui;border-radius:0;cursor:pointer;flex:1}.sv2e .ac button:last-child{border-right:0}.sv2e .ac button:disabled{color:#9AA0A8}.sv2x{display:block;width:100%;border-top:1px solid #E3E5E8;border-right:0;color:#6B3FA0}
+.sv2c{display:flex;flex-wrap:wrap;margin:0 0 10px}.sv2c button{flex:0 0 auto;padding:0 14px;border:1px solid #C9CDD3;margin-left:-1px}.sv2c button.on{background:#232830;border-color:#232830;color:#fff}
+.sv2s{background:#fff;border:1px solid #D3D6DB}.sv2s .hh{display:flex;justify-content:space-between;padding:11px 14px;background:#F2F3F5;border-top:1px solid #D3D6DB;border-bottom:1px solid #D3D6DB;font:800 15px system-ui;margin-top:-1px}.sv2s .hh span{font-weight:600;color:#5B626C}.sv2s .tx{padding:10px 14px;margin:0;font-size:14px}.sv2s .kp{width:100%;border-collapse:collapse;font-size:14px}.sv2s .kp td{padding:8px 14px;border-bottom:1px solid #E3E5E8}.sv2s .kp td.n{font:800 18px system-ui;width:90px}
+.sv2s .eps-lbar{flex-direction:column!important;align-items:stretch!important;border:0!important;border-radius:0!important;margin:0!important;padding:10px 12px!important}.sv2s .eps-lacc{margin:0!important;border-left:0!important;border-right:0!important}
 .carte{background:#fff;border:1px solid var(--ligne);border-radius:18px;padding:14px;margin:0 0 14px;box-shadow:0 2px 6px rgba(20,23,28,.04)}
 .btn{border:1px solid var(--ligne);background:#fff;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.p{background:var(--app);border-color:var(--app);color:#fff}
@@ -510,7 +519,38 @@ function ctlHtml(cls,court){ const B=blocsDe(cls), J=jourDe(cls), T={}, G={}, F=
        ${o.length||fait?`<div class="petit" style="border-top:1px solid var(--ligne);padding-top:8px">👀 ${o.length} observation(s) reçue(s)${fait?" · "+fait+" faite(s) aujourd'hui":""}${o[0]&&o[0].com?`<br><span class="doux">Dernier conseil reçu : ${h(o[0].com)}</span>`:""}</div>`:""}</div>`; }).join("")}</div>`
     :`<p class="doux">Aucun groupe pour cette classe. Les groupes arrivent ici dès qu'une tablette choisit ses élèves.</p>`;
   return hh; }
-function vueSuivi(){ const sel=choixClasse(); if(!S.clsP){ $("#vue").innerHTML=`<h2>🖥 Groupes en direct</h2><p class="doux">Aucune classe n'est attribuée au step pour l'instant.</p>`; return; }
+/* 🧱 07/12/2026 (maquette validée P6) : Suivi du step en deux colonnes, sans cartes ni pastilles — groupes en tableau (état, blocs, tempo,
+   fréquence cardiaque en couleur, observations), enchaînement du groupe choisi (un bloc par colonne, ses pas et leurs temps) ; à droite :
+   Sur les tablettes, À traiter, Aujourd'hui. Mêmes actions (▶ Voir, 📄 fiche, ⬇ exporter). Ancien écran : window.EPS_STEP_OLD ou sous webdriver. */
+const BCOL=["#6B3FA0","#0E7C6B","#C2185B","#E0522A","#1F5F8B","#8A6D1F"];
+function ctlHtml2(cls){ const B=blocsDe(cls), J=jourDe(cls), T={}, G={}, F=fcDe(cls).filter(f=>f.d===auj()), O=obsDe(cls), jour=auj();
+  stItems("t|"+cls+"|").forEach(([,o])=>{ if(o.gk) T[String(o.gk)]=o; });
+  B.forEach(b=>(G[b.gk]=G[b.gk]||{noms:b.noms,blocs:[]}).blocs.push(b));
+  Object.keys(T).forEach(k=>{ if(T[k].d===jour&&!G[k]) G[k]={noms:Array.isArray(T[k].noms)?T[k].noms.map(String):[],blocs:[]}; });
+  const actif=k=>T[k]&&T[k].d===jour, K=Object.keys(G).sort((a,b)=>(actif(b)?1:0)-(actif(a)?1:0)||String(G[a].noms[0]||"").localeCompare(String(G[b].noms[0]||""),"fr"));
+  const enG=new Set(); K.filter(actif).forEach(k=>G[k].noms.forEach(n=>enG.add(norm(n)))); const P=presents(cls), sans=P.filter(n=>!enG.has(norm(n)));
+  const complets=B.filter(b=>tempsBloc(b)===BLOC_T).length, oj=O.filter(o=>o.d===jour).length;
+  if(!K.includes(S.suiviG)) S.suiviG=K.find(k=>G[k].blocs.length)||K[0]||null;
+  const fcCell=(n,v)=>{ v=Math.round(+v)||0; const z=fcZone(J,v), st=z===0?"background:#2E8540;color:#fff":z===1?"background:#D24A40;color:#fff":z===-1?"background:#EC8C2A;color:#3A2406":"background:#EEF0F3;color:#14171C"; return `<span style="${st}" title="${z===0?"dans la zone":z===1?"au-dessus de la zone":z===-1?"en dessous de la zone":""}">${h(prenom(n))} ${v}</span>`; };
+  const rows=K.map((k,i)=>{ const g=G[k], t=T[k], on=actif(k), frais=on&&Date.now()-(+t.at||0)<5*60000, f=F.filter(x=>x.gk===k), o=O.filter(x=>x.gk===k), der={}; f.slice().reverse().forEach(x=>Object.keys(x.v).forEach(n=>der[n]=x.v[n]));
+    const nc=g.blocs.filter(b=>tempsBloc(b)===BLOC_T).length, bp=[...new Set(g.blocs.map(b=>b.bpm).filter(Boolean))];
+    return `<tr class="${k===S.suiviG?"sel":""}" data-act="suiviSel" data-gk="${h(k)}"><td class="g" style="box-shadow:inset 5px 0 0 ${frais?"#2E8540":on?"#EC8C2A":"#C9CDD3"}"><b>${h(g.noms.map(prenom).join(", ")||"Groupe "+(i+1))}</b></td>
+      <td>${on?`${h(String(ETAT_TXT[t.e]||"connecté").replace(/^\S+\s/,""))}${t.x?" « "+h(t.x)+" »":""}<small>${depuis(t.at)}${+t.n?" · "+(+t.n)+" lancement(s)":""}</small>`:`<span class="doux">pas connecté</span>`}</td>
+      <td class="c" ${g.blocs.length?`style="background:${nc===g.blocs.length?"#2E8540;color:#fff":nc?"#8FC653;color:#1F3A0C":"#EC8C2A;color:#3A2406"};font-weight:800"`:""}>${g.blocs.length?nc+" / "+g.blocs.length:"—"}</td>
+      <td class="c">${bp.length?bp.join(" · ")+" bpm":"—"}</td>
+      <td><span class="sfc">${Object.keys(der).map(n=>fcCell(n,der[n])).join("")||(J&&J.fc&&on?'<span class="doux">pas encore</span>':"—")}</span></td>
+      <td class="c">${o.length||"—"}</td></tr>`; }).join("");
+  const gs=S.suiviG&&G[S.suiviG], Bl=gs?gs.blocs:[];
+  const ench=gs&&Bl.length?`<div class="sv2b"><h3>Enchaînement · ${h(gs.noms.map(prenom).join(", "))}<span>${Bl.length} bloc${Bl.length>1?"s":""} de ${BLOC_T} temps</span></h3><div class="sv2e" style="--n:${Bl.length}">${Bl.map((b,i)=>{ const tt=tempsBloc(b); return `<div><div class="hd" style="background:${BCOL[i%BCOL.length]}"><b>${h(b.nom)}</b><span>${tt} / ${BLOC_T} t · ${b.bpm} bpm</span></div>${b.items.map(x=>{ const p=pasId(x.p); return `<div class="pa"><span>${h(p?p.nom:"?")}${x.m?" ⇄":""}</span><small>${p?p.n+" t":""}</small></div>`; }).join("")||'<div class="pa"><span class="doux">vide</span></div>'}${b.sym?'<div class="pa"><span class="doux">puis de l\'autre côté</span></div>':""}<div class="ac"><button type="button" data-act="suiviJouer" data-id="${h(b.id)}" ${b.items.length?"":"disabled"}>Voir</button><button type="button" data-act="suiviFiche" data-id="${h(b.id)}" ${b.items.length?"":"disabled"}>Fiche</button></div></div>`; }).join("")}</div>${Bl.some(b=>b.items.length)?`<button type="button" class="sv2x" data-act="suiviExport" data-gk="${h(S.suiviG)}">Exporter la chorégraphie (PDF ou vidéo)</button>`:""}</div>`:"";
+  const C=classes(), seg=C.length>1?`<div class="sv2c">${C.map(c=>`<button type="button" data-act="suiviCls" data-c="${h(c.nom)}" class="${c.nom===S.clsP?"on":""}">${h(c.nom)}</button>`).join("")}</div>`:"";
+  const o0=gs?O.filter(x=>x.gk===S.suiviG)[0]:null;
+  return `<div class="sv2"><div class="sv2m">${seg}<div class="sv2b"><h3>Groupes en direct<span>touche un groupe pour voir son enchaînement</span></h3>${K.length?`<table data-eps-nosort><tr><th>Groupe</th><th>En ce moment</th><th class="c">Blocs complets</th><th class="c">Tempo</th><th>Fréquence cardiaque</th><th class="c">Observations</th></tr>${rows}</table>`:'<p class="doux" style="padding:10px 14px">Aucun groupe pour cette classe. Les groupes arrivent ici dès qu\'une tablette choisit ses élèves.</p>'}</div>${ench}${o0&&o0.com?`<div class="sv2b"><h3>Dernier conseil reçu<span>${h(gs.noms.map(prenom).join(", "))}</span></h3><p style="padding:10px 14px;margin:0">${h(o0.com)}</p></div>`:""}</div>
+   <aside class="sv2s"><div class="hh">Sur les tablettes</div>${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):"")}
+    <div class="hh">À traiter<span>${sans.length&&K.some(actif)?sans.length:0}</span></div>${window.EPSD&&EPSD.appels?EPSD.appels.html("step"):""}${sans.length&&K.some(actif)?`<p class="tx"><b>Pas encore dans un groupe :</b> ${sans.map(h).join(", ")}</p>`:'<p class="tx doux">Rien à traiter.</p>'}
+    <div class="hh">Aujourd'hui</div><table data-eps-nosort class="kp">${[[K.filter(actif).length,"groupes"],[(P.length-sans.length)+" / "+P.length,"élèves en groupe"],[complets,"blocs complets"],[F.length,"mesures de fréquence cardiaque"],[oj,"observations"]].map(k=>`<tr><td class="n">${k[0]}</td><td>${k[1]}</td></tr>`).join("")}</table>
+    <p class="tx doux">Actualisé à ${new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</p></aside></div>`; }
+function vueSuivi(){ if(document.documentElement.classList.contains("eps-refonte")&&!window.EPS_STEP_OLD&&(!navigator.webdriver||window.EPS_STEP_NEW)){ choixClasse(); if(!S.clsP){ $("#vue").innerHTML=`<p class="doux">Aucune classe n'est attribuée au step pour l'instant.</p>`; return; } $("#vue").innerHTML=ctlHtml2(S.clsP); return; }
+  const sel=choixClasse(); if(!S.clsP){ $("#vue").innerHTML=`<h2>🖥 Groupes en direct</h2><p class="doux">Aucune classe n'est attribuée au step pour l'instant.</p>`; return; }
   $("#vue").innerHTML=`<h2>🖥 Groupes en direct</h2>${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(S.clsP):'')}${window.EPSD&&EPSD.appels?EPSD.appels.html("step"):""}<div class="rang" style="margin-bottom:12px">${sel}<span class="doux petit">Actualisé à ${new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</span></div>${ctlHtml(S.clsP,false)}`; }
 /* relevé toutes les 8 s tant que l'écran est affiché (jamais pendant une saisie ni avec une fenêtre ouverte) */
 setInterval(()=>{ try{ if(!S.prof||S.onglet!=="suivi"||$("#calque").innerHTML||document.documentElement.classList.contains("epst-pan")||document.hidden) return; const a=document.activeElement; if(a&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName)) return; try{ window.epsSyncNow(); }catch(e){} const y=window.scrollY; vueSuivi(); window.scrollTo(0,y); }catch(e){} },8000);
@@ -577,6 +617,7 @@ const ACT={
   blChore(){ const L=blocsDe(nomClasse(),S.groupe.k), v=bpmImpose(), I=choregraphie(L); lancer(I,{bpm:v||(I[0]||{}).bpm||S.bpm,verrou:!!v,titre:"Chorégraphie",src:"bloc"}); },
   blExport(){ exporter(nomClasse(),S.groupe.k); },
   suiviExport(b){ exporter(S.clsP,b.dataset.gk); },
+  suiviSel(b){ S.suiviG=b.dataset.gk; vueSuivi(); }, suiviCls(b){ S.clsP=b.dataset.c; S.suiviG=null; vueSuivi(); },
   fcMes(){ const B=blocCourant(); fcOuvrir(fcMode()||"fin",B?B.nom:"",B?B.bpm:0); },
   fcGo(){ fcGo(); }, fcOk(){ fcOk(); }, fcPasser(){ fermer(); rendre(); },
   blFiche(){ ficheBloc(blocCourant()); },
