@@ -210,12 +210,12 @@ function eleve() {
   if (!Array.isArray(ME.w)) ME.w = ["", "", ""]; if (!Array.isArray(ME.q)) ME.q = []; if (typeof ME.b !== "string") ME.b = "";
   var sendT = 0, pend = true, busy = false, encore = false;
   function st(t, ms) { var e = $("st"); if (!e) return; e.textContent = t; if (ms) setTimeout(function () { if (e.textContent === t) e.textContent = ""; }, ms); }
-  function save() { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; clearTimeout(sendT); sendT = setTimeout(envoyer, 700); }
+  function save(vite) { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; clearTimeout(sendT); sendT = setTimeout(envoyer, vite ? 60 : 600); }
   /* un seul envoi à la fois : une saisie faite pendant l'envoi relance un envoi juste après */
   async function envoyer() { if (!pend) return; if (busy) { encore = true; return; } busy = true; encore = false; var vu = ME.at; st("Envoi…");
     try { var x = await enc(sk, ME), dk = "dan|0EV" + sid.slice(0, 10) + ME.d; if (x.length > 7900) throw new Error("long");
       await post(url, { drop: { k: dk, x: x } });
-      var ok = false; for (var i = 0; i < 3 && !ok; i++) { await new Promise(function (r) { setTimeout(r, 1200); }); var r = await jsonp(url, { dropchk: dk }, 15000); ok = !!r && r.drop === x.slice(0, 16); }
+      var ok = false; for (var i = 0; i < 3 && !ok; i++) { await new Promise(function (r) { setTimeout(r, i ? 1500 : 700); }); var r = await jsonp(url, { dropchk: dk }, 15000); ok = !!r && r.drop === x.slice(0, 16); }
       if (ok && ME.at === vu) { pend = false; st("✓ Envoyé, sans ton nom", 2500); } else if (!ok && !encore) { st("Pas encore envoyé : nouvel essai dans un instant."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     } catch (e) { st(e.message === "long" ? "Texte trop long : raccourcis tes notes." : "Pas encore envoyé : nouvel essai au retour du réseau."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     busy = false; if (pend && (encore || ME.at !== vu)) { encore = false; envoyer(); } }
@@ -251,23 +251,27 @@ function eleve() {
     m.innerHTML = h; }
   function resHtml() { return '<div class="card"><h1>Vers qui se tourner</h1><ul class="sel">' + C.res.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + '</ul><p class="mut">Fais une capture d\'écran pour garder ces contacts.</p></div>'; }
   $("pm").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || !S || !C) return;
-    if (b.dataset.ans != null && !S.rev) { ME[S.step === "quiz1" ? "a1" : "a2"][S.sub || 0] = +b.dataset.ans; save(); draw(1); }
-    else if (b.dataset.v != null) { ME.v[S.sub || 0] = +b.dataset.v; save(); draw(1); }
-    else if (b.dataset.g != null) { ME.g = b.dataset.g === "x" ? null : +b.dataset.g; save(); draw(1); window.scrollTo(0, 0); } });
+    if (b.dataset.ans != null && !S.rev) { ME[S.step === "quiz1" ? "a1" : "a2"][S.sub || 0] = +b.dataset.ans; save(1); draw(1); }
+    else if (b.dataset.v != null) { ME.v[S.sub || 0] = +b.dataset.v; save(1); draw(1); }
+    else if (b.dataset.g != null) { ME.g = b.dataset.g === "x" ? null : +b.dataset.g; save(1); draw(1); window.scrollTo(0, 0); } });
   $("pm").addEventListener("input", function (e) { var t = e.target;
     if (t.dataset.w != null) { ME.w[+t.dataset.w] = t.value.slice(0, 24); save(); }
     else if (t.dataset.n != null) { ME.n[+t.dataset.n] = t.value.slice(0, 1200); save(); }
     else if (t.dataset.b != null) { ME.b = t.value.slice(0, 120); save(); } });
   function question() { var o = ovOpen('<h2>Ta question, sans ton nom</h2><textarea id="qt" maxlength="300" placeholder="Écris ta question…"></textarea><p class="mut">Seul ton enseignant la lit. Elle n\'est jamais affichée avec un nom.</p>' + (ME.q.length ? '<p class="mut">Déjà envoyée' + (ME.q.length > 1 ? "s" : "") + " : " + ME.q.length + "</p>" : "") + '<div class="ft"><button class="btn" id="qx">Fermer</button><button class="btn p" id="qs">Envoyer</button></div>', 1);
-    $("qx").onclick = ovClose; $("qs").onclick = function () { var t = $("qt").value.trim(); if (!t) return; if (ME.q.length >= 6) ME.q.shift(); ME.q.push({ t: t.slice(0, 300), at: Date.now() }); save(); ovClose(); st("Question envoyée, sans ton nom.", 4000); }; }
+    $("qx").onclick = ovClose; $("qs").onclick = function () { var t = $("qt").value.trim(); if (!t) return; if (ME.q.length >= 6) ME.q.shift(); ME.q.push({ t: t.slice(0, 300), at: Date.now() }); save(1); ovClose(); st("Question envoyée, sans ton nom.", 4000); }; }
   async function content(cv) { var r = await jsonp(url, { bil: sid + "c" }, 20000); if (!r || !Array.isArray(r.bil)) return; var b = r.bil.filter(function (x) { return x.id === sid + "c|ct"; })[0]; if (!b) return;
     try { var c = await dec(sk, (b.parts || []).join("")); var g = okC(c); delete g.guide; delete g.dur; C = g; draw(); } catch (e) {} }
   var polling = false;
-  async function poll() { if (polling || document.hidden) return; polling = true;
-    try { var r = await jsonp(url, { bil: sid }, 15000); if (r && Array.isArray(r.bil)) { var b = r.bil.filter(function (x) { return x.id === sid + "|st"; })[0];
+  async function poll() { if (polling) return false; polling = true; var ok = false;
+    try { var r = await jsonp(url, { bil: sid }, 9000); if (r && Array.isArray(r.bil)) { ok = true; var b = r.bil.filter(function (x) { return x.id === sid + "|st"; })[0];
         if (b) { var s = await dec(sk, (b.parts || []).join("")); if (s && typeof s.step === "string" && (!S || (+s.at || 0) >= (+S.at || 0))) { if (Date.now() - (+s.at0 || 0) > 8 * 3600e3) s.step = "fin"; S = s; if (!C || C.cv !== s.cv) await content(s.cv); draw(); } } } } catch (e) {}
-    polling = false; }
-  poll(); setInterval(poll, 4000); document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+    polling = false; return ok; }
+  /* ⚡ relevé enchaîné (07/12/2026, demande de l'enseignant : « que ça arrive plus vite ») : la demande suivante part 0,5 s après la réponse
+     (un seul appel en cours par téléphone) ; sans réponse, l'écart grandit jusqu'à 6 s ; page cachée : rien. */
+  var gap = 500, loopT = 0;
+  async function loop() { clearTimeout(loopT); if (document.hidden) { loopT = setTimeout(loop, 3000); return; } var ok = await poll(); gap = ok ? 500 : Math.min(6000, gap * 1.7 + 300); loopT = setTimeout(loop, gap + Math.random() * 250); }
+  loop(); document.addEventListener("visibilitychange", function () { if (!document.hidden) { gap = 500; loop(); } });
   envoyer(); window.addEventListener("online", function () { if (pend) envoyer(); });
   window.__evars = { me: function () { return ME; } };
 }
@@ -310,13 +314,15 @@ function enseignant() {
     } catch (e) { setNet("ko"); } }
   function setNet(v) { net = v; var e = $("net"); if (e) { e.className = "net " + (v === "ok" ? "ok" : v === "ko" ? "ko" : ""); e.textContent = v === "ok" ? "En ligne" : v === "ko" ? "Hors ligne" : v === "cle" ? "Clé refusée" : "…"; } }
   var pulling = false;
-  async function pull() { if (!cfg || !D.sess || pulling) return; pulling = true; var more = true, g = 0, ch = false;
-    try { while (more && g++ < 12) { var r = await jsonp(cfg.url, { key: cfg.key, drops: 1, since: D.sess.since || 0 }, 20000);
-        if (!r) { setNet("ko"); break; } if (!r.keyOk) { setNet("cle"); break; } if (!Array.isArray(r.drops)) break; if (net !== "ok") setNet("ok");
+  async function pull() { if (!cfg || !D.sess || pulling) return false; pulling = true; var more = true, g = 0, ch = false, okp = false;
+    try { while (more && g++ < 12) { var r = await jsonp(cfg.url, { key: cfg.key, drops: 1, since: D.sess.since || 0 }, 9000);
+        if (!r) { setNet("ko"); break; } if (!r.keyOk) { setNet("cle"); break; } if (!Array.isArray(r.drops)) break; okp = true; if (net !== "ok") setNet("ok");
         for (var i = 0; i < r.drops.length; i++) { var x = r.drops[i]; D.sess.since = Math.max(D.sess.since || 0, +x[0] || 0); var m = /^dan\|0EV([A-Za-z0-9]{10})([A-Za-z0-9]{12})$/.exec(String(x[1])); if (!m || m[1] !== D.sess.sid.slice(0, 10)) continue;
           try { var o = await dec(D.sess.sk, String(x[3])); if (o && typeof o === "object") { D.got[m[2]] = clean(o); ch = true; } } catch (e) {} }
         more = !!r.more; } } catch (e) {}
-    save(); pulling = false; if (ch) { live(); head(); nav(); } }
+    if (ch) save(); pulling = false; if (ch) { live(); head(); nav(); } return okp; }
+  var pgap = 400, pT = 0;
+  async function ploop() { clearTimeout(pT); if (document.hidden || !D.sess || !cfg) { pT = setTimeout(ploop, 1500); return; } var ok = await pull(); pgap = ok ? 400 : Math.min(6000, pgap * 1.7 + 300); pT = setTimeout(ploop, pgap); }
 
   /* ---- session ---- */
   function link() { return location.origin + location.pathname + "#j=" + D.sess.sid + "." + D.sess.sk + (cfg && cfg.url !== DEF_URL ? "&u=" + encodeURIComponent(cfg.url) : ""); }
@@ -440,8 +446,8 @@ function enseignant() {
     else if (d.done) { D.done[d.done] = !D.done[d.done]; save(); live(1); nav(); }
     else if (d.out) { D.out[d.out] = !D.out[d.out]; save(); live(1); nav(); } });
   all(); setInterval(tick, 1000);
-  if (D.sess) { setNet(""); pull(); publish(true); }
-  setInterval(function () { if (!document.hidden) pull(); }, 4000);
+  if (D.sess) { setNet(""); publish(true); }
+  ploop(); document.addEventListener("visibilitychange", function () { if (!document.hidden) { pgap = 400; ploop(); } });
   window.__evars = { link: function () { return D.sess ? link() : ""; }, data: function () { return D; } };
 }
 })();
