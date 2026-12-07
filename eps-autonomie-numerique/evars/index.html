@@ -80,6 +80,8 @@ button{cursor:pointer}
 .win textarea:focus,.win input:focus,.pm textarea:focus,.pm input:focus{outline:none;border-color:var(--app)}
 .qr{display:grid;place-items:center;padding:8px}.qr svg{width:min(70vw,340px);height:auto;border:1px solid var(--line)}
 .lnk{font:13px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:#FBFAF7;border:1px solid var(--line);border-radius:4px;padding:8px}
+.vid{position:relative;padding-top:56.25%;background:#000;border-radius:4px;overflow:hidden}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}.vr:first-of-type{border-top:0}.vr .t{flex:1;min-width:150px;font-weight:700}.vr .on{font-size:11px;font-weight:800;background:var(--ok);color:#fff;padding:2px 6px;border-radius:3px}
 .eb{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:8px 0;background:#FBFAF7}
 .stp{display:inline-flex;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;vertical-align:middle}
 .stp button{border:0;background:#fff;width:44px;height:40px;font-size:22px;font-weight:800}.stp span{min-width:70px;text-align:center;line-height:40px;font-weight:800;border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink)}
@@ -126,6 +128,10 @@ function lines(t) { return String(t || "").split("\n").map(function (x) { return
 function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function ovOpen(html, sm) { ovClose(); var o = document.createElement("div"); o.id = "ov"; o.innerHTML = '<div class="win' + (sm ? " sm" : "") + '">' + html + "</div>"; document.body.appendChild(o); return o; }
 function ovClose() { var o = $("ov"); if (o) o.remove(); }
+/* vidéos YouTube : identifiant tiré d'un lien, lecteur intégré à la page (youtube-nocookie) dans un cadre sans droit d'ouvrir une autre page :
+   un appui sur le logo ou sur une vidéo suggérée ne mène nulle part, l'élève reste dans l'appli */
+function ytId(t) { t = String(t || "").trim(); var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(t); return m ? m[1] : /^[A-Za-z0-9_-]{11}$/.test(t) ? t : ""; }
+function ytFrame(id) { return /^[A-Za-z0-9_-]{11}$/.test(id) ? '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1&modestbranding=1&fs=0&iv_load_policy=3" title="Vidéo" sandbox="allow-scripts allow-same-origin allow-presentation" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : ""; }
 var ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
 
 /* ===== Contenu par défaut (modifiable dans « Contenu ») ===== */
@@ -182,7 +188,15 @@ function DEF() { return {
   ],
   retenir: ["Le préservatif est le seul moyen qui protège à la fois des infections et d'une grossesse.", "Après un risque, il existe des solutions, mais elles ont des délais : agir vite et ne pas rester seul.", "Des lieux gratuits et confidentiels existent, y compris pour les mineurs."],
   bilan: "Ce que je retiens, en un mot ou une phrase",
-  res: ["L'infirmière du lycée : écoute, contraception d'urgence, orientation", "Fil Santé Jeunes : 0 800 235 236 (gratuit, anonyme) · filsantejeunes.com", "Sexualités, contraception, IVG : 0 800 08 11 11", "Drogues Info Service : 0 800 23 13 13 · Alcool Info Service : 0 980 980 930", "Violences : 119 · 3919 · 3018 (cyberharcèlement)", "Sites : onsexprime.fr · questionsexualite.fr", "Urgence : 15 ou 112"]
+  res: ["L'infirmière du lycée : écoute, contraception d'urgence, orientation", "Fil Santé Jeunes : 0 800 235 236 (gratuit, anonyme) · filsantejeunes.com", "Sexualités, contraception, IVG : 0 800 08 11 11", "Drogues Info Service : 0 800 23 13 13 · Alcool Info Service : 0 980 980 930", "Violences : 119 · 3919 · 3018 (cyberharcèlement)", "Sites : onsexprime.fr · questionsexualite.fr", "Urgence : 15 ou 112"],
+  vid: [
+    { t: "Jeu d'alcool : Coach Vincent apprend à dire non (Santé publique France, 55 s)", id: "_AL_2FRewUc", s: "debat" },
+    { t: "Shot offert : Coach Vincent apprend à dire non (Santé publique France, 55 s)", id: "pLsdhFIt4DE", s: "debat" },
+    { t: "Comment réagir si un pote fait un coma éthylique ? (Santé publique France, 31 s)", id: "RgHAPbtjpYM", s: "quiz1" },
+    { t: "Le consentement expliqué avec une tasse de thé (Tea Consent, version française, 2 min 51)", id: "Wzkb5N_h0kY", s: "hist" },
+    { t: "La contraception d'urgence, comment ça marche ? (OnSexprime, 2 min 17)", id: "h2XqyjntsXc", s: "quiz2" },
+    { t: "Le dépistage (OnSexprime, 1 min)", id: "-hOf5-ynd3M", s: "quiz2" }
+  ]
 }; }
 function okQ(q) { return q && typeof q.t === "string" && Array.isArray(q.c) && q.c.length >= 2 && q.ok >= 0 && q.ok < q.c.length; }
 function okC(c) { var d = DEF(); if (!c || typeof c !== "object") return d;
@@ -192,6 +206,7 @@ function okC(c) { var d = DEF(); if (!c || typeof c !== "object") return d;
   if (Array.isArray(c.hist) && c.hist.length === 4) d.hist = c.hist.map(function (h, i) { h = h || {}; return { n: String(h.n || d.hist[i].n), t: String(h.t || ""), q: Array.isArray(h.q) ? h.q.map(String) : [] }; });
   if (c.dur && typeof c.dur === "object") Object.keys(d.dur).forEach(function (k) { var v = +c.dur[k]; if (v > 0 && v < 200) d.dur[k] = Math.round(v); });
   if (c.guide && typeof c.guide === "object") Object.keys(d.guide).forEach(function (k) { if (Array.isArray(c.guide[k])) d.guide[k] = c.guide[k].map(String); });
+  if (Array.isArray(c.vid)) d.vid = c.vid.filter(function (v) { return v && ytId(v.id); }).slice(0, 20).map(function (v) { return { t: String(v.t || "Vidéo").slice(0, 140), id: ytId(v.id), s: STEPS.some(function (x) { return x.id === v.s; }) ? v.s : "" }; });
   d.cv = +c.cv || 1; return d; }
 /* ce que les téléphones reçoivent : tout sauf le guide de l'enseignant */
 function pubC(c) { var o = JSON.parse(JSON.stringify(c)); delete o.guide; delete o.dur; return o; }
@@ -236,7 +251,7 @@ function eleve() {
     else h += '<p class="mut">' + (mine == null ? "Touche ta réponse." : "Réponse enregistrée. Tu peux encore changer.") + "</p>";
     return h + "</div>"; }
   function draw(force) {
-    var k = !S || !C ? "wait" : [S.step, S.sub, S.rev ? 1 : 0, C.cv, ME.g].join("|"); if (k === key && !force) return; key = k;
+    var k = !S || !C ? "wait" : [S.step, S.sub, S.rev ? 1 : 0, C.cv, ME.g, S.vid || ""].join("|"); if (k === key && !force) return; key = k;
     var m = $("pm"), h = "";
     if (!S || !C) { m.innerHTML = '<div class="card"><h1>En attente</h1><p>Ton enseignant n\'a pas encore lancé l\'activité. Garde cette page ouverte.</p></div>'; return; }
     var s = S.step;
@@ -252,6 +267,8 @@ function eleve() {
     }
     else if (s === "pause" || s === "quest") h = '<div class="card"><h1>' + (s === "pause" ? "Une question ?" : "Réponses aux questions") + "</h1><p>" + (s === "pause" ? "C'est le moment de poser ta question, sans nom, avec le bouton en bas de l'écran." : "Ton enseignant répond aux questions déposées. Tu peux encore en poser une.") + "</p></div>";
     else if (s === "bilan") h = '<div class="card"><h1>' + esc(C.bilan) + '</h1><p><input type="text" maxlength="120" data-b="1" value="' + esc(ME.b) + '" autocomplete="off"></p></div>' + resHtml();
+    var vf = S.vid && s !== "fin" ? ytFrame(S.vid) : "";
+    if (vf) { var vt = (C.vid || []).filter(function (v) { return v.id === S.vid; })[0]; h = '<div class="card" id="vcard"><p class="mut">Vidéo envoyée par ton enseignant</p>' + (vt ? "<h1>" + esc(vt.t) + "</h1>" : "") + vf + '<p class="mut">Touche la vidéo pour la lancer. Mets le son bas ou tes écouteurs.</p></div>' + h; }
     m.innerHTML = h; }
   function resHtml() { return '<div class="card"><h1>Vers qui se tourner</h1><ul class="sel">' + C.res.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + '</ul><p class="mut">Fais une capture d\'écran pour garder ces contacts.</p></div>'; }
   $("pm").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || !S || !C) return;
@@ -343,7 +360,7 @@ function enseignant() {
   function link() { return location.origin + location.pathname + "#j=" + D.sess.sid + "." + D.sess.sk + (cfg && cfg.url !== DEF_URL ? "&u=" + encodeURIComponent(cfg.url) : ""); }
   function start() { if (!cfg) return; D.sess = { sid: rnd(20), sk: b64url(crypto.getRandomValues(new Uint8Array(32))), at: Date.now(), since: D.since0 || 0, S: { step: "cadre", sub: 0, rev: false, t0: Date.now(), at0: Date.now() } };
     D.got = {}; D.done = {}; D.out = {}; view = "cadre"; save(); publish(true); all(); qr(); }
-  function go(id) { if (!D.sess) return; var S = D.sess.S; S.step = id; S.sub = 0; S.rev = false; S.t0 = Date.now(); view = id; if (pref !== "both") seg = "live"; publish(false); all(); }
+  function go(id) { if (!D.sess) return; var S = D.sess.S; S.step = id; S.sub = 0; S.rev = false; S.vid = ""; S.t0 = Date.now(); view = id; if (pref !== "both") seg = "live"; publish(false); all(); }
   function set(p) { if (!D.sess) return; Object.assign(D.sess.S, p); publish(false); live(1); }
   function bilanTxt() { var n = devs().length, T = ["EVARS – Se connaître, vivre et grandir avec son corps", new Date(D.sess ? D.sess.at : Date.now()).toLocaleDateString("fr-FR") + " · " + n + " téléphone" + (n > 1 ? "s" : ""), ""];
     var W = words(); if (W.length) T.push("UNE FÊTE RÉUSSIE : " + W.map(function (w) { return w[0] + " (" + w[1] + ")"; }).join(", "), "");
@@ -381,7 +398,12 @@ function enseignant() {
     else if (k === "hist") t = "<h2>Les histoires</h2><p class=\"mut\">Questions communes : " + esc(C.histq.join(" ")) + "</p>" + C.hist.map(function (x, i) { return "<h3>Histoire " + (i + 1) + " – " + esc(x.n) + "</h3><p>" + esc(x.t) + "</p><ul>" + x.q.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ul>"; }).join("");
     else if (k === "bilan") t = "<h2>Sur les téléphones</h2><p>" + esc(C.bilan) + "</p><h3>Vers qui se tourner</h3><ul>" + C.res.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>";
     else t = "<h2>Sur les téléphones</h2><p>Invitation à poser une question anonyme (le bouton est disponible pendant toute la leçon).</p>";
-    return h + '<div class="card tel">' + t + "</div>"; }
+    return h + '<div class="card tel">' + t + "</div>" + vidCard(); }
+  function vidCard() { var S = SS(), cur = S && S.vid || "", L = C.vid.map(function (v, i) { return [v, i]; }).filter(function (x) { return allVid || x[0].s === view || x[0].id === cur; }), nb = C.vid.length;
+    if (!nb) return "";
+    return '<div class="card"><h2>Vidéos</h2>' + (L.length ? L.map(function (x) { var v = x[0], on = cur === v.id; return '<div class="vr"><span class="t">' + esc(v.t) + "</span>" + (on ? '<span class="on">SUR LES TÉLÉPHONES</span><button class="btn s k" data-vstop="1">Retirer</button>' : S ? '<button class="btn s p" data-vsend="' + x[1] + '">Envoyer sur les téléphones</button>' : "") + '<button class="btn s" data-vsee="' + x[1] + '">Voir</button></div>'; }).join("") : '<p class="mut">Pas de vidéo prévue pour ce temps.</p>') + (nb > L.length || allVid ? '<p style="margin:8px 0 0"><button class="btn s" data-a="vall">' + (allVid ? "Seulement celles de ce temps" : "Toutes les vidéos (" + nb + ")") + "</button></p>" : "") + '<p class="mut">La vidéo s\'affiche dans l\'appli des élèves, sans passer par YouTube. « Retirer » l\'enlève de tous les téléphones.</p></div>'; }
+  var allVid = false;
+  function vidSee(i) { var v = C.vid[i]; if (!v) return; ovOpen("<h2>" + esc(v.t) + "</h2>" + ytFrame(v.id) + '<div class="ft"><button class="btn p" id="vx">Fermer</button></div>'); $("vx").onclick = ovClose; }
   function liveHtml() { var s = STEPS.filter(function (x) { return x.id === view; })[0], k = s.k, S = SS(), on = S && S.step === view, n = devs().length, h = "";
     if (!D.sess) return '<div class="card"><p class="mut">Ouvre la session pour voir les réponses des élèves.</p></div>';
     if (!on && (k === "debat" || k === "quiz")) h += '<div class="card"><p class="mut">Ce temps n\'est pas lancé : voici les réponses déjà reçues.</p></div>';
@@ -420,28 +442,34 @@ function enseignant() {
     .addEventListener("click", function (e) { var b = e.target.closest("[data-cp]"); if (b) copy(D.arch[+b.dataset.cp].t, b); else if (e.target.id === "ax") ovClose(); }); }
   /* ---- contenu modifiable ---- */
   function edit() { var W = JSON.parse(JSON.stringify(C)), tab = "temps";
-    var TABS = [["temps", "Temps et guide"], ["txt", "Règles, débat, bilan"], ["quiz1", "Quiz 1"], ["quiz2", "Quiz 2"], ["hist", "Histoires"]];
+    var TABS = [["temps", "Temps et guide"], ["txt", "Règles, débat, bilan"], ["quiz1", "Quiz 1"], ["quiz2", "Quiz 2"], ["hist", "Histoires"], ["vid", "Vidéos"]];
+    var verr = "";
     var o = ovOpen('<h2>Modifier le contenu</h2><div class="seg" id="etab" style="flex-wrap:wrap"></div><div id="ebody"></div><div class="ft"><button class="btn" data-e="def">Revenir au contenu d\'origine</button><button class="btn" data-e="x">Annuler</button><button class="btn p" data-e="ok">Enregistrer</button></div>');
     function ta(k, v, l) { return "<label>" + l + '</label><textarea data-k="' + k + '">' + esc(v) + "</textarea>"; }
     function grab() { o.querySelectorAll("[data-k]").forEach(function (e) { var p = e.dataset.k.split("."), v = e.value;
         if (p[0] === "guide") W.guide[p[1]] = lines(v); else if (p[0] === "L") W[p[1]] = lines(v); else if (p[0] === "T") W[p[1]] = v.trim() || W[p[1]];
         else if (p[0] === "Q") { var q = W[p[1]][+p[2]]; if (p[3] === "t") q.t = v.trim(); else if (p[3] === "x") q.x = v.trim(); else q.c[+p[3]] = v.trim(); }
+        else if (p[0] === "V") { var vv = W.vid[+p[1]]; if (p[2] === "t") vv.t = v.trim(); else { vv.raw = v.trim(); vv.id = ytId(v); } }
         else if (p[0] === "H") { var x = W.hist[+p[1]]; if (p[2] === "q") x.q = lines(v); else x[p[2]] = v.trim(); } }); }
     function draw() { $("etab").innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join(""); var h = "";
       if (tab === "temps") h = '<p class="mut">Durée de chaque temps et lignes du guide (une idée par ligne).</p>' + STEPS.map(function (s) { return '<div class="eb"><div class="row"><b style="flex:1">' + esc(s.t) + '</b><span class="stp"><button data-dur="' + s.id + '" data-d="-5">−</button><span>' + W.dur[s.id] + ' min</span><button data-dur="' + s.id + '" data-d="5">+</button></span></div><textarea data-k="guide.' + s.id + '">' + esc(W.guide[s.id].join("\n")) + "</textarea></div>"; }).join("");
       else if (tab === "txt") h = ta("L.regles", W.regles.join("\n"), "Règles (une par ligne)") + ta("T.mots", W.mots, "Consigne des trois mots") + ta("L.debat", W.debat.join("\n"), "Affirmations du débat (une par ligne)") + ta("L.histq", W.histq.join("\n"), "Questions communes aux histoires (une par ligne)") + ta("L.retenir", W.retenir.join("\n"), "À retenir, après le quiz 2 (une par ligne)") + ta("T.bilan", W.bilan, "Consigne du bilan") + ta("L.res", W.res.join("\n"), "Vers qui se tourner (une ressource par ligne)");
       else if (tab === "quiz1" || tab === "quiz2") h = W[tab].map(function (q, i) { return '<div class="eb"><div class="row"><b style="flex:1">Question ' + (i + 1) + '</b><button class="btn s" data-qdel="' + i + '"' + (W[tab].length > 1 ? "" : " disabled") + '>Retirer</button></div><textarea data-k="Q.' + tab + "." + i + '.t">' + esc(q.t) + "</textarea>" + q.c.map(function (c, j) { return '<div class="row" style="margin-top:6px"><button class="btn s' + (q.ok === j ? " k" : "") + '" data-qok="' + i + "." + j + '">' + (q.ok === j ? "✓ Bonne" : "Bonne ?") + '</button><input type="text" style="flex:1" data-k="Q.' + tab + "." + i + "." + j + '" value="' + esc(c) + '"></div>'; }).join("") + "<label>À dire après la réponse</label><textarea data-k=\"Q." + tab + "." + i + '.x">' + esc(q.x) + "</textarea></div>"; }).join("") + '<button class="btn" data-qadd="1">Ajouter une question</button>';
       else if (tab === "hist") h = W.hist.map(function (x, i) { return '<div class="eb"><b>Histoire ' + (i + 1) + '</b><label>Titre</label><input type="text" data-k="H.' + i + '.n" value="' + esc(x.n) + '">' + ta("H." + i + ".t", x.t, "Récit") + ta("H." + i + ".q", x.q.join("\n"), "Questions propres à l'histoire (une par ligne)") + "</div>"; }).join("");
+      else if (tab === "vid") h = '<p class="mut">Colle un lien YouTube (youtube.com/watch?v=… ou youtu.be/…). La vidéo s\'affichera dans l\'appli des élèves quand tu l\'enverras.</p>' + (verr ? '<p style="color:var(--no);font-weight:800">' + esc(verr) + "</p>" : "") + W.vid.map(function (v, i) { return '<div class="eb"><div class="row"><b style="flex:1">Vidéo ' + (i + 1) + '</b><button class="btn s" data-vdel="' + i + '">Retirer</button></div><label>Titre</label><input type="text" data-k="V.' + i + '.t" value="' + esc(v.t) + '"><label>Lien YouTube</label><input type="text" data-k="V.' + i + '.l" value="' + esc(v.raw != null ? v.raw : v.id ? "https://youtu.be/" + v.id : "") + '"' + (v.raw && !v.id ? ' style="border-color:var(--no)"' : "") + '><label>Proposée pendant</label><div class="seg" style="flex-wrap:wrap;margin:0">' + STEPS.map(function (x) { return '<button data-vs="' + i + "." + x.id + '" class="' + (v.s === x.id ? "on" : "") + '">' + esc(x.t.split(/[.:]/)[0]) + "</button>"; }).join("") + "</div></div>"; }).join("") + '<button class="btn" data-vadd="1">Ajouter une vidéo</button>';
       $("ebody").innerHTML = h; }
     o.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
       if (d.tab) { grab(); tab = d.tab; draw(); }
       else if (d.dur) { grab(); W.dur[d.dur] = Math.max(5, Math.min(60, W.dur[d.dur] + (+d.d))); draw(); }
       else if (d.qok) { grab(); var p = d.qok.split("."); W[tab][+p[0]].ok = +p[1]; draw(); }
       else if (d.qadd) { grab(); W[tab].push({ t: "Nouvelle question", c: ["Réponse 1", "Réponse 2", "Réponse 3", "Réponse 4"], ok: 0, x: "" }); draw(); }
+      else if (d.vs) { grab(); var pv = d.vs.split("."); W.vid[+pv[0]].s = W.vid[+pv[0]].s === pv[1] ? "" : pv[1]; draw(); }
+      else if (d.vadd) { grab(); W.vid.push({ t: "Nouvelle vidéo", id: "", raw: "", s: "" }); draw(); }
+      else if (d.vdel) { grab(); var vi = +d.vdel; conf("Retirer la vidéo " + (vi + 1) + " ?", "Retirer", function () { W.vid.splice(vi, 1); draw(); }); }
       else if (d.qdel) { grab(); var qi = +d.qdel; conf("Retirer la question " + (qi + 1) + " ?", "Retirer", function () { W[tab].splice(qi, 1); draw(); }); }
       else if (d.e === "x") ovClose();
       else if (d.e === "def") conf("Revenir au contenu d'origine ? Tes modifications seront effacées.", "Revenir à l'origine", function () { var cv = W.cv; W = DEF(); W.cv = cv; draw(); });
-      else if (d.e === "ok") { grab(); ["quiz1", "quiz2"].forEach(function (k) { W[k] = W[k].filter(function (q) { q.c = q.c.filter(Boolean); if (q.ok >= q.c.length) q.ok = 0; return q.t && q.c.length >= 2; }); if (!W[k].length) W[k] = C[k]; });
+      else if (d.e === "ok") { grab(); W.vid = W.vid.filter(function (v) { return v.id || (v.raw || "").trim(); }); var bad = W.vid.filter(function (v) { return !v.id; }); if (bad.length) { verr = "Lien YouTube non reconnu : « " + bad[0].t + " ». Corrige-le ou retire la vidéo."; tab = "vid"; draw(); return; } verr = ""; ["quiz1", "quiz2"].forEach(function (k) { W[k] = W[k].filter(function (q) { q.c = q.c.filter(Boolean); if (q.ok >= q.c.length) q.ok = 0; return q.t && q.c.length >= 2; }); if (!W[k].length) W[k] = C[k]; });
         W.cv = (C.cv || 1) + 1; C = okC(W); save(); ovClose(); if (D.sess) publish(true); all(); } });
     /* petite confirmation posée dans la fenêtre d'édition (elle ne la remplace pas) */
     function conf(txt, lab, fn) { var c = document.createElement("div"); c.className = "eb"; c.style.cssText = "position:sticky;bottom:0;border:2px solid var(--no);background:#fff"; c.innerHTML = "<p><b>" + esc(txt) + '</b></p><div class="row"><button class="btn s" data-c="n">Annuler</button><button class="btn s k" data-c="y">' + esc(lab) + "</button></div>"; var old = o.querySelector("[data-conf]"); if (old) old.remove(); c.setAttribute("data-conf", "1"); $("ebody").appendChild(c); c.scrollIntoView({ block: "nearest" });
@@ -455,6 +483,10 @@ function enseignant() {
     if (d.seg) { seg = pref = d.seg; try { localStorage.setItem("eps.evars.seg", seg); } catch (e) {} pan(); }
     else if (d.a === "start") start(); else if (d.a === "go") go(view); else if (d.a === "copy") copy(bilanTxt(), b);
     else if (d.a === "out") { showOut = !showOut; live(1); }
+    else if (d.a === "vall") { allVid = !allVid; live(1); }
+    else if (d.vsend != null && S && C.vid[+d.vsend]) set({ vid: C.vid[+d.vsend].id });
+    else if (d.vstop && S) set({ vid: "" });
+    else if (d.vsee != null) vidSee(+d.vsee);
     else if (d.a === "fin") { set({ step: "fin" }); all(); }
     else if (d.sub != null && S) set({ sub: +d.sub });
     else if (d.qz && S) { var n = C[view].length, i = S.sub || 0; if (d.qz === "rev") set({ rev: true }); else if (d.qz === "next") set({ sub: Math.min(n, i + 1), rev: false }); else set({ sub: Math.max(0, Math.min(n - 1, i - 1)), rev: i >= n ? true : false }); }
