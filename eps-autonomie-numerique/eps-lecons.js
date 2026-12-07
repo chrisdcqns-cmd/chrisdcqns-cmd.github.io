@@ -466,7 +466,7 @@
   var PH_MIN = { appel: 5, ech: 12, sit: 25, p4: 15, fin: 5 };
   function drawPrep() {
     var C0 = cur(), cls = (C0 && C0.nom) || edtClass() || "", l = cls ? prepFiche(cls) : null, S = PREP.step;
-    if (l) { PREP.lec = l.id; l.prep = l.prep || {}; }
+    PREP.lcls = l ? cls : ""; if (l) { PREP.lec = l.id; l.prep = l.prep || {}; }
     var P = l ? l.prep : {}, sits = l ? (l.sits || []).filter(function (s) { return s && (s.t || s.cons); }) : [], sal = prepSalles(), salle = sal.filter(function (x) { return x.nom === P.salle; })[0] || sal[0];
     var RC = rolesCat().map(function (r) { return String(r).split(":")[0].trim(); }).filter(Boolean), PH = prepPh(), G = [];
     try { G = (grNow(cls) || []); } catch (e) {}
@@ -2270,7 +2270,9 @@
     var F = lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }), np = nextProg(cls), MF = mFormes(), MT = mThemes(), MD = mDurees(), DY = jDays(cls), T0 = today();
     var J = j0 ? JSON.parse(JSON.stringify(j0)) : null, ns = !!(j0 && j0.ns);
     if (!J) { J = { id: "", cls: cls, d: T0, h: "", mode: "libre", lec: "", titre: "", obj: "", sits: [], mf: 0, m: {} };
-      var pf = np && np.l ? np.l.id : ""; if (pf && (!op.launch || dayOf(np.at) === T0)) { J.mode = "fiche"; J.lec = pf; } else if (!op.launch && F.length) J.mode = "fiche"; }
+      var pf = np && np.l ? np.l.id : ""; if (pf && (!op.launch || dayOf(np.at) === T0)) { J.mode = "fiche"; J.lec = pf; } else if (!op.launch && F.length) J.mode = "fiche";
+      /* 07/12/2026 : aucune leçon prévue aujourd'hui, mais une leçon choisie dans « Leçons » → c'est elle qu'on lance (avant : « Sans fiche ») */
+      else if (op.launch && PREP.lec && PREP.lcls === cls && F.some(function (x) { return x.id === PREP.lec; })) { J.mode = "fiche"; J.lec = PREP.lec; } }
     J.sits = J.sits || []; J.m = J.m || {}; if (!J.m.forme && MF.length) J.m.forme = MF[0]; if (J.mode === "matchs" && !MF.length) J.mode = "libre";
     if (!J.h) { var dx = DY.filter(function (y) { return y.d === J.d; })[0]; if (dx) J.h = dx.h; }
     var PR = op.launch ? jRows(cls).filter(function (r) { return r.d === T0; }) : [];
@@ -2449,7 +2451,7 @@
     var B = "min-height:36px;padding:0 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;";
     if ((!v || (!v.on && !stoppedAt(v))) && isT() && !VUE && !window.epsLiveNoLaunch) return '<div class="eps-lbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:6px 6px 6px 12px;background:#fff;border:1.5px solid #E6E1D6;border-radius:4px;font:700 14px system-ui,sans-serif;color:#14171C"><span style="flex:1;min-width:0">Pas de leçon lancée · ' + esc(cls) + '</span><button type="button" data-eps-lpanel="' + esc(cls) + '" style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#14171C">🙋 Appel · groupes</button><button type="button" data-eps-llaunch="' + esc(cls) + '" style="' + B + 'border:0;background:#1E8449;color:#fff">▶ Lancer la leçon</button></div>';
     if (!v) return "";
-    if (v.on) return '<div class="eps-lbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:6px 6px 6px 12px;background:#E9F6EE;border:1.5px solid #1E8449;border-radius:4px;font:700 14px system-ui,sans-serif;color:#14171C"><span style="flex:1;min-width:0">● Leçon en cours · ' + esc(cls) + " · depuis " + hhmm(v.st) + (v.ns ? " · 📵 sans tablettes" : "") + "</span>" + (phOwn() || !isT() ? '<button type="button" data-eps-lpanel="' + esc(cls) + '" style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#14171C">🙋 Appel · groupes · messages</button>' : "") + (isT() && window.EPSD && EPSD.dash ? '<button type="button" data-eps-dash="' + esc(cls) + '" style="' + B + 'border:1.5px solid #1F5F8B;background:#fff;color:#1F5F8B">📊 Tableau de bord</button>' : "") + (window.EPSD && EPSD.look && !v.ns ? (function () { var on = EPSD.lookOn(); return '<button type="button" data-eps-look style="' + B + "border:1.5px solid " + (on ? "#B4232B;background:#B4232B;color:#fff" : "#14171C;background:#14171C;color:#fff") + '">' + (on ? "👀 Libérer les tablettes" : "👀 Regardez-moi") + "</button>"; })() : "") + '<button type="button" data-eps-lstop="' + esc(cls) + '" style="' + B + 'border:1.5px solid #C0392B;background:#fff;color:#C0392B">⏹ Arrêter la leçon</button></div>' + phStrip(cls, v);
+    if (v.on) return '<div class="eps-lbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:6px 6px 6px 12px;background:#E9F6EE;border:1.5px solid #1E8449;border-radius:4px;font:700 14px system-ui,sans-serif;color:#14171C"><span style="flex:1;min-width:0">● Leçon en cours · ' + esc(cls) + " · depuis " + hhmm(v.st) + (v.ns ? " · 📵 sans tablettes" : "") + "</span>" + (phOwn() || !isT() ? '<button type="button" data-eps-lpanel="' + esc(cls) + '" style="' + B + 'border:1.5px solid #C9C3B6;background:#fff;color:#14171C">🙋 Appel · groupes</button>' : "") + (isT() && window.EPSD && EPSD.dash ? '<button type="button" data-eps-dash="' + esc(cls) + '" style="' + B + 'border:1.5px solid #1F5F8B;background:#fff;color:#1F5F8B">📊 Tableau de bord</button>' : "") + (window.EPSD && EPSD.look && !v.ns ? (function () { var on = EPSD.lookOn(); return '<button type="button" data-eps-look style="' + B + "border:1.5px solid " + (on ? "#B4232B;background:#B4232B;color:#fff" : "#14171C;background:#14171C;color:#fff") + '">' + (on ? "👀 Libérer les tablettes" : "👀 Regardez-moi") + "</button>"; })() : "") + '<button type="button" data-eps-lstop="' + esc(cls) + '" style="' + B + 'border:1.5px solid #C0392B;background:#fff;color:#C0392B">⏹ Arrêter la leçon</button></div>' + phStrip(cls, v);
     if (stoppedAt(v)) return '<div class="eps-lbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:6px 6px 6px 12px;background:#F4F2EC;border:1.5px solid #B9B2A3;border-radius:4px;font:700 14px system-ui,sans-serif;color:#14171C"><span style="flex:1;min-width:0">⏹ Leçon arrêtée à ' + hhmm(v.stopAt) + " · " + esc(cls) + '</span><button type="button" data-eps-lres="' + esc(cls) + '" style="' + B + 'border:1.5px solid #1E8449;background:#fff;color:#1E8449">↩ Reprendre la leçon</button></div>';
     return ""; }
   /* 👀 « Regardez-moi » directement dans la barre de la leçon en cours (04/12/2026 : il était rangé dans le menu 📣) */
@@ -4420,7 +4422,7 @@
     var st = document.getElementById("lc-st"), stOpen = st && st.style.display !== "none";
     if (V) {
       var L = lecOf(V); if (L && L.statut === "brouillon") L = null;
-      var key = "lv" + V.id + V.st; if (!seen(key)) { markSeen(key); if (!noAuto()) showStudent(L, V); }
+      var key = "lv" + V.id + V.st; if (!seen(key)) { markSeen(key); /* 07/12/2026 : rien à montrer (ni fiche, ni situation, ni groupes) → l'écran « Écoute les consignes » ne recouvre plus l'appli de l'élève */ if (!noAuto() && (L || (V.grp && (V.grp.g || []).length) || V.sn || V.wod || V.pass || V.stp || V.rg)) showStudent(L, V); }
       var lpk = (V.part || "") + "|" + JSON.stringify(V.rang || "") + JSON.stringify(V.grp || "") + JSON.stringify([V.sn || 0, V.rg || 0, V.pass || 0, V.stp || 0, V.wod || 0]);
       if (stOpen && LASTPART[V.id] !== lpk) showStudent(L, V);
       LASTPART[V.id] = lpk; try { phTick(V, L); } catch (e) { console.warn(e); }

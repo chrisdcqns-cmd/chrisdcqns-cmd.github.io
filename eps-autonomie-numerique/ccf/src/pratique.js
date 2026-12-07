@@ -65,7 +65,7 @@ function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x||(+PX.J.tir
 function cotRank(c){const m=/^\s*(\d)\s*([abc])\s*(\+)?/i.exec(String(c||''));return m?(+m[1])*6+'abc'.indexOf(m[2].toLowerCase())*2+(m[3]?1:0):null}
 function escCots(W){const S={};(W||[]).forEach(L=>(L||[]).forEach(x=>{const r=cotRank(x[1]);if(r!=null)S[r]=String(x[1]).trim()}));return Object.keys(S).map(Number).sort((a,b)=>a-b).map(r=>S[r])}
 function escNivAuto(c,t){try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c||!t)return'';const nz=x=>safe(x).toLowerCase(),L=people(c).filter(p=>(t.el||[]).includes(p.k)).map(p=>[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]);let best=null,lab='';
-  R.forEach(r=>{if(!r||+r.h<9||nz(r.cl)!==nz(c.nom))return;const e=nz(r.el),k=cotRank(r.d);if(k==null||!L.some(x=>x.includes(e)))return;if(best==null||k>best){best=k;lab=String(r.d).trim()}});return lab}catch(e){return''}}
+  R.forEach(r=>{if(!r||+r.h<9||+r.a>0||nz(r.cl)!==nz(c.nom))return;const e=nz(r.el),k=cotRank(r.d);if(k==null||!L.some(x=>x.includes(e)))return;if(best==null||k>best){best=k;lab=String(r.d).trim()}});return lab}catch(e){return''}}
 function escNiv(S,c,t){return (t&&t.niv)||escNivAuto(c,t)}
 function escNivFill(act,cls){const c=clsById(cls);if(!c)return;sesPut(act,cls,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){const a=escNivAuto(c,t);if(a){t.niv=a;t.nivAuto=1}}})})}
 function escNivPick(tid){const W=escMur(),act='esc',cls=(PX&&PX.teach&&PX.cls)||T.cls,c=clsById(cls),S=ses(act,cls),t=(S.eq||[]).find(x=>x.id===tid);if(!W||!t)return;const au=escNivAuto(c,t);document.querySelectorAll('.mdl').forEach(d=>d.remove());

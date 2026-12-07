@@ -74,6 +74,7 @@ header small{display:block;color:#A9AEB8;font-weight:500;font-size:13px}
 header [data-eps-bar]{margin-left:auto;display:flex;gap:6px;align-items:center}
 
 /* Onglets bas */
+body:has(nav.onglets button) .lc-chip{bottom:calc(74px + env(safe-area-inset-bottom,0px))!important}
 nav.onglets{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--carte);border-top:1px solid var(--ligne);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
 nav.onglets .in{display:flex;width:100%;max-width:620px}
 nav.onglets button{flex:1;border:0;background:none;padding:9px 4px 10px;font-size:12px;color:var(--doux);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -1420,13 +1421,16 @@ S.groupe = JSON.parse(SS.get("groupe")||"null");
 const aClasse = () => S.classe && S.classe!=="-";
 
 /* ======================= ÉLÈVE : groupe ======================= */
+function gnTap(x,n){ const c=S.choixGroupe, k=c.noms.indexOf(x), y=scrollY; if(k>=0) c.noms.splice(k,1); else { if(c.noms.length>=n) c.noms.pop(); c.noms.push(x); } vueGroupe(); scrollTo(0,y); }
 function vueGroupe(){
   const g=cfgCT().groupes, P=personnes().filter(x=>!(window.epsAbsJour&&epsAbsJour(x,nomClasse()))) /* 🙋 absents de l'appel commun retirés */, modes=[["solo","Seul(e)",1],["duo","Avec 1 partenaire",2],["trio","Avec 2 partenaires",3]].filter(m=>g[m[0]]);
   const ch=S.choixGroupe||{mode:modes[0]&&modes[0][0], noms:[]}; S.choixGroupe=ch; const n=(modes.find(m=>m[0]===ch.mode)||[0,0,1])[2];
-  const sel = i => `<select data-gnom="${i}"><option value="">${i?"Partenaire "+i:"Moi"}…</option>${P.map(x=>`<option ${ch.noms[i]===x?"selected":""}>${h(x)}</option>`).join("")}</select>`;
+  /* 07/12/2026 : prénoms à toucher, plus de liste déroulante (le 1er touché = moi, puis les partenaires ; retoucher = retirer) */
+  ch.noms=(ch.noms||[]).filter(Boolean).slice(0,n);
+  const noms=`<p class="doux" style="margin:0">${n===1?"Touche ton prénom.":ch.noms.length?"Touche "+(ch.noms.length<n?"ton partenaire":"« C'est parti »")+".":"Touche ton prénom, puis "+(n===2?"celui de ton partenaire":"ceux de tes partenaires")+"."}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--ligne);border:1px solid var(--ligne)">${P.map(x=>{const k=ch.noms.indexOf(x);return `<button type="button" data-gn="${h(x)}" aria-pressed="${k>=0}" onclick="gnTap(this.dataset.gn,${n})" style="min-height:52px;border:0;border-radius:0;padding:4px 10px;text-align:left;font:600 15px inherit;font-family:inherit;background:${k>=0?"var(--ct)":"var(--carte)"};color:${k>=0?"#14171C":"inherit"}">${h(x)}${k>=0&&n>1?`<br><small>${k?"Partenaire":"Moi"}</small>`:""}</button>`}).join("")}</div>`;
   $("#vue").innerHTML = `<h2>Avec qui travailles-tu ?</h2><p class="doux petit">${h(nomClasse())}</p>
     <div class="themes" style="grid-template-columns:repeat(${modes.length||1},1fr)">${modes.map(([k,t])=>`<button class="theme G ${ch.mode===k?"on":""}" data-gmode="${k}"><b>${t}</b></button>`).join("")}</div>
-    <div style="display:grid;gap:8px;margin-top:14px">${P.length?Array.from({length:n},(_,i)=>sel(i)).join(""):`<p class="doux">Pas de liste pour cette classe : écris vos prénoms.</p>${Array.from({length:n},(_,i)=>`<input type="text" data-gnom="${i}" placeholder="${i?"Partenaire "+i:"Mon prénom"}" value="${h(ch.noms[i]||"")}">`).join("")}`}</div>
+    <div style="display:grid;gap:8px;margin-top:14px">${P.length?noms:`<p class="doux">Pas de liste pour cette classe : écris vos prénoms.</p>${Array.from({length:n},(_,i)=>`<input type="text" data-gnom="${i}" placeholder="${i?"Partenaire "+i:"Mon prénom"}" value="${h(ch.noms[i]||"")}">`).join("")}`}</div>
     <button class="btn ct plein" data-act="groupeOk" style="margin-top:14px">C'est parti</button>`;
 }
 /* ======================= TIMER =======================
@@ -1735,7 +1739,7 @@ function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS
   L.forEach(x=>{ if(!rows.some(r=>r.n===x.noms[0])) rows.push({n:x.noms[0], w:x.titre||"WOD", sc:x.st==="fin"?(x.score||""):x.ph==="bloc"?"tour "+((x.tours||0)+1):"en cours", du:(x.tot||0)/1000, rpe:null, rep:x.rep, no:x.no}); });
   rows.sort((a,b)=>String(a.n).localeCompare(String(b.n),"fr"));
   const main = CTS.v==="t" ? `<table class="cts-tab"><tr><th>Élève</th><th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows.length?rows.map(r=>`<tr><td><b>${h(r.n)}</b></td><td>${h(r.w)}</td><td>${h(r.sc||"—")}</td><td>${r.du?mmssL(r.du):"—"}</td><td>${r.rep===""?"—":r.rep}</td><td>${r.no===""?"—":r.no}</td><td>${r.rpe!=null?r.rpe+" / 10":"—"}</td></tr>`).join(""):'<tr><td colspan="7" class="cts-v">Pas encore de WOD aujourd\'hui pour cette classe.</td></tr>'}</table>`
-    : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.</div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(String(x.noms[0]).split(" ")[0])+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
+    : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.<br><button type="button" style="margin-top:12px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#4D7C0F;color:#fff;font:700 15px system-ui" onclick="EPST.cur.go(\'seq\');setTimeout(function(){aller(\'jour\')},250)">Choisir le WOD de la leçon</button></div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(String(x.noms[0]).split(" ")[0])+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
   const side=`<div class="cts-sh">Sur les tablettes</div><div class="cts-lb">${window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(CTS.cls):""}</div><div class="cts-sh">À regarder<b>${al.length}</b></div>${al.length?al.map(a=>`<button type="button" class="cts-al" data-cts="n:${h(a.n)}"><b>${h(String(a.n).split(" ")[0])}</b><span>${h(a.t)}</span><i>Voir</i></button>`).join(""):'<div class="cts-v2">Rien à signaler</div>'}<div class="cts-sh">Fin des WOD<b>${fin} / ${Math.max(fin,L.length)}</b></div>`;
   const html=`<div class="cts-w"><div class="cts-mn"><div class="cts-tb"><span class="cts-seg"><button type="button" data-cts="t" class="${CTS.v==="t"?"on":""}">WOD imposé · tableau</button><button type="button" data-cts="c" class="${CTS.v==="c"?"on":""}">WOD libres · écrans des élèves</button></span><span style="flex:1"></span><small>touche un écran pour le voir en grand</small></div>${main}</div><aside class="cts-sd">${side}</aside></div>`;
   if(!force&&html===CTS.h) return; CTS.h=html; const y=o.scrollTop; o.innerHTML=html; o.scrollTop=y; }
@@ -2478,7 +2482,7 @@ app:"ct", nom:"Cross-training", ca:"CA5", color:"#4D7C0F", pfx:"ct", code:"CT1",
 /* espace enseignant commun (eps-shell.js) */
 window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"#4D7C0F", isTeacher:()=>estProf(), anchor:"header", main:"#vue,#bandeau,nav.onglets", home:"seq",
   tabs:{ seq:{go:()=>aller("jour"), on:()=>S.onglet==="jour"||S.onglet==="lecon",
-           actions:[{main:1,ico:"📅",label:"Leçon du jour",sub:"WOD du jour ; appel et groupes dans 📡 Suivi",go:()=>aller("jour")},{ico:"⏱",label:"Créer un WOD",go:()=>aller("lecon")}]},
+           actions:[{main:1,ico:"📅",label:"WOD de la leçon",sub:"WOD du jour ; appel et groupes dans 📡 Suivi",go:()=>aller("jour")},{ico:"⏱",label:"Créer un WOD",go:()=>aller("lecon")}]},
          eval:{panel:el=>{ if(window.EVCT) EVCT.mount(el,["eval","grille"],S.bilC||(classesCT()[0]||{}).nom); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
          cls:{panel:el=>panneauClasses(el)},
          bil:{panel:el=>panneauCarnets(el)} },
