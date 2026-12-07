@@ -1373,6 +1373,8 @@ function lastSignal(c,g){let t=grpStep(g)?g.step.at:0;matchesOf(c,m=>m.date===to
   Object.values(c.bilans||{}).forEach(b=>{if(b.d===today()&&g.el.includes(b.eid))t=Math.max(t,b.at||0)});return t}
 /* 🏟 nombre de terrains choisi dans la fenêtre « Terrains » (06/12/2026) */
 function badTerrN(n){liveSet('terrN',n)}
+/* 07/12/2026 : choix de la salle dans Leçon → 3. Salle et terrains (Jean-Juge 7 terrains, Camille Claudel 5) */
+window.epsSalleSet=function(n){try{if(n===5||n===7)badTerrN(n)}catch(e){}};
 function liveSet(k,v){const c=C();if(k==='terrOn'){c.terr=Object.assign({on:false,n:5,g:{}},c.terr||{});c.terr.on=v}
   else if(k==='terrN'){c.terr=Object.assign({on:true,n:5,g:{}},c.terr||{});c.terr.n=Math.max(1,Math.min(20,+v||1))}
   else if(k==='saisie')c.saisie=v;save();renderLive()}

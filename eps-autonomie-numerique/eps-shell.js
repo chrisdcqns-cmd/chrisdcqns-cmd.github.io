@@ -453,7 +453,7 @@
          de l'appli (Basket : réglages du jour, équipes ; Escalade : tablette de contrôle…) reste l'arrivée, 🗂 Séquence est à un appui */
       /* 06/12/2026 (remarque de l'enseignant : « dans Préparation je veux voir la préparation », pas « crée d'abord les groupes » ni le choix de la classe) :
          🧭 Préparation arrive sur 🗂 Séquence dans TOUTES les applis d'activité ; l'écran propre de l'appli reste derrière, à un appui (📅 Leçon du jour…) */
-      var P = EPSLC.segs().filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return;
+      var SG = EPSLC.segs(), P = SG.filter(function (x) { return x.label === "Préparer la leçon"; })[0] || SG.filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return; /* 07/12/2026 : l'onglet Leçon arrive sur la leçon en 7 étapes */
       M.sh = 1; setTimeout(function () { if (M.cur !== "seq" || document.documentElement.classList.contains("epst-vue-on") || docked().filter(shown).length) return; run(P); }, 0); }
     nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
     var was = null;
