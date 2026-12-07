@@ -874,6 +874,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 .lvt td,.lvt th{padding:7px 8px!important;font-size:14px}html.eps-1bar #v-live .top .back,html.eps-1bar #v-live .top h2,html.eps-1bar #v-live .top #lv-lecon{display:none!important}html.eps-1bar #v-live .top{margin:0 0 6px;min-height:0}.lvw-s .lvalert{background:#fff!important;border:1px solid #D3D6DB!important;border-radius:0!important;margin:0!important}.lvw-s .lvalert h3{background:#F2F3F5;margin:-1px -1px 6px;padding:10px 12px;font-size:15px;color:#1E2228!important}
 .lvdet{margin-top:12px;padding:0}.lvdet>summary{padding:12px 14px;font-weight:700;cursor:pointer}.lvdet .lvgrid{padding:0 10px 10px}
 </style>
+<style>.lvfs{display:flex;flex-wrap:wrap;flex:1 1 100%}.lvfs button{min-height:44px;padding:0 14px;border:1px solid #C9CDD3!important;margin:0 0 -1px -1px;background:#fff!important;color:#14171C!important;font:700 15px system-ui;border-radius:0!important;box-shadow:none!important}.lvfs button.on{background:#232830!important;color:#fff!important;border-color:#232830!important}</style>
 </head>
 <body>
 <header class="ebar"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><b>Relais Vitesse</b><small>CA1</small><span class="es" data-eps-ownquit>Mode enseignant</span><span data-eps-bar></span></header>
@@ -4453,6 +4454,8 @@ function liveData(){
 let LV_PAN=null;
 const lvCtl=()=>window.EPSLC&&EPSLC.ctl?EPSLC.ctl:null;
 function lvTim(t){const s=Math.max(0,Math.ceil((t.end-Date.now())/1000));return Math.floor(s/60)+":"+pad2(s%60)}
+/* 07/12/2026 : choix de la fiche en segments (plus de liste déroulante Android) */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lvf]");if(!b)return;window.LVF=b.dataset.lvf;const i=document.getElementById("lv-fiche");if(i)i.value=window.LVF;document.querySelectorAll("[data-lvf]").forEach(x=>x.classList.toggle("on",x===b))});
 function renderLvCtl(force){
   const box=$("#lv-ctl"),C=CL();if(!box||!C)return;
   try{$("#lv-calls").innerHTML=window.EPSD&&EPSD.appels?EPSD.appels.html("relais"):""}catch(e){}
@@ -4462,7 +4465,7 @@ function renderLvCtl(force){
   let h="";
   if(!S.on||!le){
     h=`<div class="r">${le?"":`<span class="note" style="flex:1 1 100%;margin:0">Pas encore de leçon aujourd'hui pour ${esc(C.name)}.</span>`}
-      <select id="lv-fiche" aria-label="Fiche de leçon"><option value="">— sans fiche de leçon —</option>${S.fiches.map(f=>`<option value="${esc(f.id)}">${esc(f.t)}</option>`).join("")}</select>
+      <input type="hidden" id="lv-fiche" value="${esc(window.LVF||"")}"><span class="lvfs" role="group" aria-label="Fiche de leçon">${[{id:"",t:"Sans fiche"}].concat(S.fiches).map(f=>`<button type="button" data-lvf="${esc(f.id)}" class="${(window.LVF||"")===f.id?"on":""}">${esc(f.t)}</button>`).join("")}</span>
       <button class="go" data-lvc="start">▶ Démarrer la leçon</button>${S.stopped&&le?`<button data-lvc="resume">↩ Reprendre la leçon arrêtée à ${new Date(S.stopped).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</button>`:""}<button data-lvc="pan" data-p="msg" class="${LV_PAN==="msg"?"on":""}">📣 Message</button><button data-lvc="plus" title="Appel, matériel, groupes du jour, rôles, rangement">🙋 Appel · groupes</button></div>`;
   }else if(window.EPSLC&&EPSLC.liveBar){ /* 05/12/2026 : Suivi en onglets, comme les autres activités (étape, minuteur, messages, appel : dans les onglets) */
     h=EPSLC.liveBar(C.name)+`<div class="r"><button data-lvc="course">⏱ Enregistrer une course</button></div>`;

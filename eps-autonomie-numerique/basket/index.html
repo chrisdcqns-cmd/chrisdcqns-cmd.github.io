@@ -99,6 +99,7 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 .kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
 </style>
+<style>.bkcs{display:inline-flex;flex-wrap:wrap}.bkcs button{min-height:42px;padding:0 14px;border:1px solid #C9CDD3;margin:0 0 -1px -1px;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer}.bkcs button.on{background:#232830;border-color:#232830;color:#fff}</style>
 </head>
 <body>
 <header>
@@ -495,7 +496,9 @@ function vBilan(){ const cls=nomClasse(), eq=S.eq, d=S.bilT?"":auj(), st=statsEq
 
 /* ======================= ENSEIGNANT : leçon du jour (onglet Séquence) ======================= */
 function clsProf(){ const C=classesBK(); if(!C.some(c=>c.id===S.classe)){ let cc=null; try{ cc=C.find(c=>c.nom===(localStorage.getItem("eps.eval.cls.bk")||"")); }catch(e){} S.classe=(cc||C[0]||{}).id||""; SS.set("classe",S.classe); } return nomClasse(); }
-const selCls=()=>`<select data-ch="cls" style="max-width:260px" aria-label="Classe">${classesBK().map(c=>`<option value="${h(c.id)}" ${c.id===S.classe?"selected":""}>${h(c.nom)}</option>`).join("")}</select>`;
+/* 07/12/2026 : classe en segments carrés (plus de liste déroulante Android) */
+const selCls=()=>`<span class="bkcs" role="group" aria-label="Classe">${classesBK().map(c=>`<button type="button" data-chcls="${h(c.id)}" class="${c.id===S.classe?"on":""}">${h(c.nom)}</button>`).join("")}</span>`;
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-chcls]");if(!b)return;S.classe=b.dataset.chcls;SS.set("classe",S.classe);S.pick="";try{localStorage.setItem("eps.eval.cls.bk",nomClasse())}catch(e){}refaire()});
 /* 🏟 les terrains du jour pour le suivi de l'enseignant : match en cours sur chaque terrain, sinon le prochain match de la rotation */
 function terrainsBK(cls,j,M){ const A=terA(j), E=eqs(cls), mb=id=>((E.find(e=>e.id===id)||{}).j||[]).map(n=>n+(absent(n,cls)?" (absent)":"")); /* mb = joueurs d'une équipe, pour la petite fenêtre ouverte en touchant son nom */
   return Array.from({length:j.nt},(x,i)=>{ const t=i+1, k=A.indexOf(t), m=M.filter(m=>+m.ter===t&&m.st!==1).sort((a,b)=>(b.u||0)-(a.u||0))[0];
