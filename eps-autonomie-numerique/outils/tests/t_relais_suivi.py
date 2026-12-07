@@ -18,7 +18,7 @@ async def main():
     await p.goto(B+"relais/"); await p.wait_for_timeout(4000)
     V="viewNow()"; cur="(document.querySelector('.epst-nav button.on')||{}).dataset.t"; T=lambda: p.evaluate("document.querySelector('#lv-ctl').innerText")
     tabs=await p.evaluate("[...document.querySelectorAll('.epst-nav button')].filter(b=>getComputedStyle(b).display!=='none').map(b=>b.dataset.t)")
-    chk(tabs[:2]==["seq","suivi"],"onglet Suivi juste après Séquence "+str(tabs))
+    chk(tabs[:1]==["seq"] and "suivi" in tabs,"onglet Suivi présent (refonte du 07/12/2026) "+str(tabs))
     acts=await p.evaluate("[...document.querySelectorAll('.epst-tb button')].map(b=>b.title).join('|')")
     chk("En direct" not in acts and "Pilotage" not in acts,"Séquence : plus d'« En direct » ni de « Pilotage de leçon » en double")
     await p.click(".epst-nav [data-t=suivi]"); await p.wait_for_timeout(1500)
@@ -31,7 +31,7 @@ async def main():
     chk(await p.evaluate("!!CLE()&&CLE().date===todayISO()&&EPSLC.ctl.state(CL().name).on"),"Démarrer : leçon du jour du relais ouverte et leçon lancée sur les tablettes")
     # 📡 Suivi en onglets (05/12/2026) : barre de leçon + onglets ; étape, minuteur, messages, appel dans les onglets
     t=await T(); chk("Leçon en cours" in t and "Situations" in t and "Messages" in t and "Fin de leçon" in t and "Enregistrer une course" in t,"leçon lancée : barre de leçon, onglets, enregistrer une course")
-    chk(await p.evaluate("document.querySelector('#lv-sum').offsetParent!==null&&/courses/.test(document.querySelector('#lv-sum').innerText)"),"suivi des courses affiché dessous (onglet 📡 En direct)")
+    chk(await p.evaluate("document.querySelector('#lv-hist').offsetParent!==null&&/course/.test(document.querySelector('#lv-hist').innerText)"),"historique des courses affiché dessous (refonte du 07/12/2026)")
     await p.evaluate("EPSLC.phases.open(CL().name,'msg')"); await p.wait_for_timeout(900)
     r=await p.evaluate("(()=>{const o=document.querySelector('.lc-ov'),v=e=>!!e&&e.offsetParent!==null;return {open:!!o&&getComputedStyle(o).display!=='none',msg:v(o&&o.querySelector('[data-mt]')),grp:/Groupes du jour/.test(o?o.innerText:''),suivi:"+cur+"==='suivi'}})()")
     chk(r["open"] and r["msg"] and not r["grp"] and r["suivi"],"onglet 📣 Messages : le message seul, l'onglet Suivi reste allumé "+str(r))
