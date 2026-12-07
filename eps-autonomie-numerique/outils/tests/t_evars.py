@@ -32,7 +32,8 @@ async def main():
         await E[0].fill("[data-w='0']","Amis"); await E[1].fill("[data-w='0']","amis"); await E[1].fill("[data-w='2']","<b>rire</b>")
         await p.wait_for_function("(()=>{var t=document.querySelector('#body .words').innerText;return t.includes('rire')&&/amis\\s*2/.test(t)})()",timeout=20000); t=await p.inner_text("#body .words")
         await E[0].click("[data-ph='3']"); await E[1].click("[data-ph='3']"); await E[1].click("[data-ph='5']")
-        await p.wait_for_function("(()=>{var x=document.querySelectorAll('#body .phg.t .ph.on');return x.length==2&&x[0].textContent.trim()=='3 · 1'&&x[1].textContent.trim()=='5 · 1'})()",timeout=20000)
+        await p.wait_for_function("(()=>{var x=document.querySelectorAll('#body .phg.t .pf.on');return x.length==2&&x[0].textContent.trim()=='3 · 1'&&x[1].textContent.trim()=='5 · 1'})()",timeout=20000)
+        ok("4d en-tête du temps visible sur la tablette (pas de cadre noir)",await p.evaluate("(()=>{var h=document.querySelector('.ph');return !!h&&getComputedStyle(h).display=='flex'&&getComputedStyle(h).backgroundColor!='rgb(0, 0, 0)'})()"))
         ok("4c photos : choix reçus, changement pris en compte, image chargée",await E[0].evaluate("(()=>{var i=document.querySelector('[data-ph=\"3\"].on img');return !!i&&i.complete&&i.naturalWidth>100})()"))
         ok("4 nuage de mots regroupé","amis" in t and "2" in t); ok("4b texte d'élève jamais interprété",await p.evaluate("!document.querySelector('#body .words b b')") and "<b>rire</b>" in t)
         # temps 2 : conseils validés un à un, supprimables
