@@ -33,7 +33,7 @@ async def main():
         # débat
         await p.click("[data-s=debat]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-v='1']",timeout=15000); await E[1].wait_for_selector("[data-v='1']",timeout=15000)
         await E[0].click("[data-v='1']"); await E[1].click("[data-v='0']"); await p.wait_for_timeout(8000)
-        v=await p.evaluate("[...document.querySelectorAll('#body .card')][0].innerText"); out.append(("5 votes du débat reçus","D'accord" in v and v.count("1")>=2,v[:100]))
+        v=await p.evaluate("[...document.querySelectorAll('#body .split>div:last-child .card')][0].innerText"); out.append(("5 votes du débat reçus","D'accord" in v and v.count("1")>=2,v[:100]))
         await p.click("[data-sub='1']"); await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('Affirmation 2')",timeout=15000); out.append(("5b affirmation suivante envoyée",True,None))
         # quiz
         await p.click("[data-s=quiz1]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-ans='3']",timeout=15000); await E[1].wait_for_selector("[data-ans='0']",timeout=15000)

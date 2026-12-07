@@ -10,3 +10,4 @@
 - Style : angles de 4 px, segments collés, pas d'émoji dans les titres, texte non sélectionnable (sauf champs et `.sel`), fenêtres `#ov` au-dessus de tout, confirmation avant tout retrait. Couleur `#4338CA`.
 - Contenu de santé (délais, gratuités, numéros) vérifié le 07/12/2026 sur service-public, HAS, ANSM ; à relire par l'infirmière. Vocabulaire : « session » pour le direct, jamais « séance ».
 - Test : `outils/tests/t_evars.py <racine>` (tablette + deux téléphones, faux script).
+- **Écran scindé (07/12/2026, demande de l'enseignant : animer en même temps)** : segments « Les deux · Guide · En direct », « Les deux » par défaut (`eps.evars.seg`, par appareil) : à gauche ce qu'il dit et transmet (guide + ce que montrent les téléphones, question ou affirmation en cours encadrée), à droite ce que font les élèves ; une colonne sous 820 px. Ne pas revenir à deux écrans séparés par défaut.
