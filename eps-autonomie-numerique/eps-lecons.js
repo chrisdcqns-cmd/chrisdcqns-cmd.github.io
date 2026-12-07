@@ -4515,6 +4515,7 @@
     /* 🖼 schéma d'une situation : id d'image (eps.lcimg, synchronisé), adresse data: ou http ; sitImg(clé « fiche:sN » de sitsAll) */
     imgSrc: function (v) { return imgSrcOf(v); },
     sitImg: function (k) { try { var m = String(k || "").match(/^(.*):s(\d+)$/), l = m && get(KL, m[1]), x = l && l.sits && l.sits[+m[2]]; return x ? imgSrcOf(x.img) : ""; } catch (e) { return ""; } },
+    acc: function (cls) { try { var v = live(cls); return v && v.on ? accOf(v).slice() : null; } catch (e) { return null; } }, /* accès ouverts aux élèves (null = pas de leçon lancée : tout ouvert) */
     sitTab: function (root) { try { sitTab(root); } catch (e) { console.warn(e); } },
     sitsAll: function () { try { return allSits(false, true).map(function (o) { var l = o.l, b = sitDraftOk(l); return { t: String(o.s.t || "Situation " + (o.i + 1)), cons: String(o.s.cons || ""), crQ: String(o.s.crQ || ""), crR: String(o.s.crR || ""), org: String(o.s.org || ""), secu: String(o.s.secu || ""), simp: String(o.s.simp || ""), comp: String(o.s.comp || ""), bq: b ? 1 : 0, img: o.s.img ? 1 : 0, lec: b ? "" : titreL(l), seq: String(l.seq || ""), br: l.statut === "brouillon" ? 1 : 0, th: String(o.s.th || ""), k: o.k }; }).sort(function (x, y) { return y.bq - x.bq; }); } catch (e) { return []; } },
     /* 📅 leçons du jour préparées (04/12/2026) : prepare(classe) ouvre la fenêtre, lancer(classe) celle du lancement, lecons(classe) les leçons à venir */
