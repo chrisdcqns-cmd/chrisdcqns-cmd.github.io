@@ -164,9 +164,10 @@
       var h = y > prev && y > 80; if (h !== barHidden) setHidden(h);
     }, true);
     function place() {
-      var a = $(C.anchor); if (a && a.parentNode) { if (nav.previousElementSibling !== a) a.insertAdjacentElement("afterend", nav); }
+      var a = $(C.anchor); if (nav.classList.contains("in-bar") && nav.parentNode) { /* ▬ barre unique : les onglets restent dans la barre */ }
+      else if (a && a.parentNode) { if (nav.previousElementSibling !== a) a.insertAdjacentElement("afterend", nav); }
       else if (!nav.parentNode) document.body.insertBefore(nav, document.body.firstChild);
-      if (!acts.parentNode) nav.insertAdjacentElement("afterend", acts);
+      if (!acts.parentNode && !nav.classList.contains("in-bar")) nav.insertAdjacentElement("afterend", acts);
       if (!pan.parentNode) acts.insertAdjacentElement("afterend", pan);
       if (!vue.parentNode) document.body.appendChild(vue);
     }
@@ -524,9 +525,70 @@
           M.evDay = ev === "jour" ? day : ""; try { evGo(ev === "jour" ? "jour" : "fin"); } catch (e) { console.warn(e); } finally { if (cls) window.epsCurrentClass = o0; M.evDay = ""; } }, 400); })(0); })();
     M.go = go; M.closePanel = closePanel; M.tick = tick; M.mark = mark; M.evGo = function (k) { if (EVON) { undock(true); evGo(k === "jour" || k === "bil" ? k : "fin"); } };
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
-    setInterval(tick, 700);
+    setInterval(tick, 700); setInterval(function () { try { if (M.oneBar) M.oneBar(); } catch (e) {} }, 150);
     /* 🎬 module des leçons arrivé (eps-lecons.js) : barre d'actions de l'onglet ouvert complétée aussitôt, pas 0,7 s plus tard (29/11/2026, superpositions au lancement) */
     addEventListener("epslc-ready", function () { try { if (M.cur) mark(M.cur); if (M.cur === "seq" && !M.sh) seqHome(); } catch (e) {} });
+    /* ▬ Barre unique (07/12/2026, demande de l'enseignant, maquettes validées : « je n'aime pas les barres superposées ») : dans l'espace
+       enseignant, sur tablette en paysage et ordinateur (≥ 1000 px), UNE barre sombre (.eps-1b) : nom de l'appli · onglets en blocs
+       (la nav .epst-nav y est rangée) · « Appeler · Message » (replié : ouvre le message à tous / à un terrain) · classe · présents / total
+       (touche = appel du jour) · heure à la seconde · Accueil · ⋯ (la barre d'origine de l'appli, avec tous ses boutons, s'ouvre en dessous).
+       La barre d'origine n'est que masquée (ses boutons gardent leurs gestionnaires ; « Classe » et « Accueil » de la barre unique les touchent).
+       Réglage `barre_unique` (1 / 0, section Affichage) ; 0 = ancienne présentation. */
+    (function oneBar() {
+      var BCSS = ".eps-1b{position:sticky;top:0;z-index:70;display:flex;align-items:stretch;height:52px;background:#1F2329;color:#fff;font-family:Inter,system-ui,sans-serif;box-shadow:inset 0 -3px 0 var(--epst,#666)}" +
+        ".eps-1b .eps-1t{display:flex;align-items:center;gap:10px;padding:0 14px 0 12px;font:700 15.5px Inter,system-ui,sans-serif;white-space:nowrap;border-right:1px solid rgba(255,255,255,.1);flex:none}.eps-1b .eps-1t i{width:6px;height:22px;background:var(--epst,#666)}" +
+        ".eps-1b .epst-nav.in-bar{position:static!important;top:auto!important;display:flex!important;flex:1 1 auto;min-width:0;background:transparent!important;box-shadow:none!important;padding:0!important;gap:0!important;margin:0;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap!important}" +
+        ".eps-1b .epst-nav.in-bar>button{border-radius:0!important;padding:0 10px!important;height:auto!important;margin:0!important;font:600 14px Inter,system-ui,sans-serif!important;color:#B9BEC7!important;background:transparent!important;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;display:flex;align-items:center;white-space:nowrap;flex:none}" +
+        ".eps-1b .epst-nav.in-bar>button span{display:none}.eps-1b .epst-nav.in-bar>button.on{background:#EDEEF0!important;color:#14171C!important}" +
+        ".eps-1b .epst-nav.in-bar>:not([data-t]){order:99}.eps-1b .epst-nav.in-bar>#eps-upd{margin-left:auto!important}" +
+        ".eps-1b .epst-nav.in-bar>#eps-upd,.eps-1b .epst-nav.in-bar>#eps-callb,.eps-1b .epst-nav.in-bar>#eob-btn,.eps-1b .epst-nav.in-bar>#eps-finib{align-self:center;height:36px!important;margin:0 4px!important;border-radius:3px!important}" +
+        ".eps-1r{display:flex;align-items:stretch;flex:none}.eps-1r>*{display:flex;align-items:center;padding:0 12px;border:0;border-left:1px solid rgba(255,255,255,.1);font:600 13.5px Inter,system-ui,sans-serif;color:#D5D8DE;white-space:nowrap;background:none;cursor:pointer;border-radius:0}" +
+        ".eps-1r .eps-1m{background:#6B3FA0;color:#fff;border-left:0;gap:8px}.eps-1r .eps-1m i{border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #fff}" +
+        ".eps-1r .eps-1p{min-width:150px;justify-content:center}.eps-1r .eps-1p b{color:#fff;margin-left:5px}.eps-1r .eps-1h{color:#fff;font-variant-numeric:tabular-nums;cursor:default}.eps-1r .eps-1f{color:#F8B567;cursor:default}.eps-1r .eps-1x{font-size:20px;padding:0 14px}" +
+        "html.eps-1bar [data-eps-1hid]{display:none!important}" +
+        /* toute la largeur de l'écran (07/12/2026 : « ce n'est même pas à l'échelle de l'écran ») */
+        "html.eps-1bar .epst-acts,html.eps-1bar .epst-panel,html.eps-1bar .lc-inl .lc-in,html.eps-1bar main#m,html.eps-1bar main#vue,html.eps-1bar main#view,html.eps-1bar .wrap,html.eps-1bar body>main,html.eps-1bar #app>main{max-width:min(1440px,100%)!important}" +
+        "html.eps-1bar .eps-1b #eps-upd,html.eps-1bar .eps-1b #eps-navend>#eps-upd.eps-upd-ok,html.eps-1bar .eps-1b #eps-navend>#eps-upd.eps-upd-old,html.eps-1bar .eps-1b #eps-navend>#eps-upd.eps-upd-pend,html.eps-1bar .eps-1b #eps-upd.eps-upd-ok,html.eps-1bar .eps-1b #eps-upd.eps-upd-old,html.eps-1bar .eps-1b #eps-upd.eps-upd-pend{background:transparent!important;border:0!important;border-left:1px solid rgba(255,255,255,.1)!important;border-radius:0!important;height:52px!important;margin:0!important;color:#8CC250!important;align-self:stretch!important}.eps-1b #eps-upd.eps-upd-old{color:#FF8A80!important}.eps-1b #eps-upd.eps-upd-pend{color:#F8B567!important}" +
+        "html.eps-1bar.eps-1more [data-eps-1hid]{display:flex!important;position:fixed!important;top:52px!important;left:0;right:0;z-index:2147483000;box-shadow:0 8px 24px rgba(0,0,0,.35)!important;transform:none!important}" +
+        "html.eps-1bar #eps-sigb{display:none!important}html.eps-1bar .eps-1b #eps-navend>#eps-backb,html.eps-1bar .eps-1b #eps-navend>#eps-quitb,html.eps-1bar .eps-1b #eps-navend>#eps-home,html.eps-1bar .eps-1b .eps-navb{display:none!important}.eps-1b #eps-upd{height:36px!important;min-width:40px!important;margin:0 6px!important;border-radius:3px!important}.eps-1b #eps-navend{display:flex;align-items:center;flex:none}" +
+        ".eps-1px{display:none}html.eps-1bar.eps-1more .eps-1px{display:flex;gap:6px;align-items:center;margin-left:auto}.eps-1px button{min-height:40px;padding:0 14px;border:1px solid #C4C8CF;background:#fff;color:#14171C;font:700 14px Inter,system-ui,sans-serif;border-radius:3px}";
+      var st = document.createElement("style"); st.id = "eps-1bar-css"; st.textContent = BCSS; (document.head || document.documentElement).appendChild(st);
+      function on() { try { return !window.EPSP || +EPSP.p({ id: "barre_unique", sec: "Affichage", label: "▬ Barre unique : les onglets dans une seule barre (1 = oui, 0 = non)", type: "number", def: 1 }) !== 0; } catch (e) { return true; } }
+      function cnt() { try { var c = typeof window.epsCurrentClass === "function" && window.epsCurrentClass(); if (!c || !c.nom) return null; var E = Array.isArray(c.eleves) ? c.eleves : [];
+          if (!E.length && window.EPSL && EPSL.items) { var o = EPSL.items().filter(function (x) { return x && x.nom === c.nom; })[0]; E = (o && o.el) || []; }
+          var n = E.length, a = E.filter(function (e) { try { return window.epsAbsJour && epsAbsJour(e, c.nom); } catch (x) { return false; } }).length; return { nom: c.nom, p: n - a, n: n }; } catch (e) { return null; } }
+      function esc0(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+      var BAR = null, ON = false, HID = null;
+      function clk(sel) { var b = document.querySelector(sel); if (b) try { b.click(); } catch (e) {} }
+      function build() { BAR = document.createElement("div"); BAR.className = "eps-1b"; BAR.style.setProperty("--epst", C.color);
+        BAR.innerHTML = '<div class="eps-1t"><i></i>' + esc0(C.nom || document.title) + '</div><div class="eps-1r"><button type="button" class="eps-1m" data-1msg>Appeler · Message<i></i></button><button type="button" class="eps-1p" data-1p title="Appel du jour"></button><span class="eps-1f" data-1f style="display:none"></span><span class="eps-1h" data-1h></span><button type="button" data-1home title="Accueil" aria-label="Accueil">⌂</button><button type="button" class="eps-1x" data-1more title="Tous les boutons de l\'appli" aria-label="Plus">⋯</button></div>';
+        BAR.querySelector("[data-1msg]").onclick = function () { try { if (window.EPSD && EPSD.signal) EPSD.signal(); } catch (e) {} };
+        BAR.querySelector("[data-1home]").onclick = function () { clk("#eps-home"); };
+        BAR.querySelector("[data-1more]").onclick = function (e) { e.stopPropagation(); H.classList.toggle("eps-1more"); };
+        BAR.querySelector("[data-1p]").onclick = function () { var c = cnt(); if (!c) { clk("#eps-clsb"); return; } var b = document.createElement("button"); b.setAttribute("data-eps-lpanel", c.nom); b.style.display = "none"; document.body.appendChild(b); try { b.click(); } catch (e) {} setTimeout(function () { b.remove(); }, 50); };
+        /* les éléments de la barre unique restent visibles (un module masquait le bouton de la classe) */
+        try { new MutationObserver(function () { BAR.querySelectorAll(".eps-1r>[data-1p],.eps-1r>[data-1msg],.eps-1r>[data-1h]").forEach(function (x) { if (x.style.display === "none") x.style.display = ""; }); }).observe(BAR, { subtree: true, attributes: true, attributeFilter: ["style", "hidden"] }); } catch (e) {}
+        document.addEventListener("click", function (e) { if (H.classList.contains("eps-1more") && HID && !HID.contains(e.target) && !(BAR && BAR.contains(e.target))) H.classList.remove("eps-1more"); }, true); }
+      function sync() {
+        var a = $(C.anchor), want = on() && innerWidth >= 1000 && H.classList.contains("epst-on") && !!a && a !== document.body;
+        if (want) { if (!BAR) build();
+          if (!ON) { ON = true; H.classList.add("eps-1bar"); }
+          if (HID !== a) { if (HID) HID.removeAttribute("data-eps-1hid"); HID = a; a.setAttribute("data-eps-1hid", ""); }
+          if (!a.querySelector(".eps-1px")) { var px = document.createElement("span"); px.className = "eps-1px"; px.innerHTML = '<button type="button" data-1b>← Retour</button><button type="button" data-1q>Quitter le mode enseignant</button>'; px.querySelector("[data-1b]").onclick = function () { H.classList.remove("eps-1more"); clk("#eps-backb"); }; px.querySelector("[data-1q]").onclick = function () { H.classList.remove("eps-1more"); clk("#eps-quitb"); }; a.appendChild(px); }
+          if (!BAR.isConnected || BAR.nextElementSibling !== a) a.parentNode.insertBefore(BAR, a);
+          if (nav.parentElement !== BAR) { nav.classList.add("in-bar"); BAR.insertBefore(nav, BAR.querySelector(".eps-1r")); }
+          if (!acts.parentNode || acts.previousElementSibling !== a) a.insertAdjacentElement("afterend", acts);
+          var c = (Date.now() - (sync._t || 0) < 2500 && sync._t) ? sync._c : (sync._t = Date.now(), sync._c = cnt()), pb = BAR.querySelector("[data-1p]"), hv = c ? (c.n ? esc0(String(c.nom).length > 9 ? String(c.nom).slice(0, 8) + "…" : c.nom) + "<b>" + c.p + " / " + c.n + "</b>" : esc0(c.nom)) : "Classe ▾"; pb.title = c ? c.nom + (c.n ? " · " + c.p + " présents sur " + c.n + " (touche : appel du jour)" : "") : "Choisir la classe";
+          if (pb._v !== hv) { pb._v = hv; pb.innerHTML = hv; }
+          var d = new Date(), hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2), he = BAR.querySelector("[data-1h]"); if (he.textContent !== hh) he.textContent = hh;
+          try { var f = BAR.querySelector("[data-1f]"), S0 = c && window.EPSLC && EPSLC.ctl && EPSLC.ctl.state ? EPSLC.ctl.state(c.nom) : null, end = S0 && S0.on && S0.end ? +S0.end : 0, mn = end ? Math.round((end - Date.now()) / 60000) : -1;
+            f.style.display = mn >= 0 && mn <= 10 ? "" : "none"; if (mn >= 0) f.textContent = "fin dans " + mn + " min"; } catch (e) {}
+        } else if (ON) { ON = false; H.classList.remove("eps-1bar", "eps-1more"); if (HID) HID.removeAttribute("data-eps-1hid"); HID = null; nav.classList.remove("in-bar"); if (BAR) BAR.remove(); var a0 = $(C.anchor); if (a0 && a0.parentNode) { a0.insertAdjacentElement("afterend", nav); nav.insertAdjacentElement("afterend", acts); } }
+      }
+      setInterval(function () { try { sync(); } catch (e) {} }, 1000); addEventListener("resize", function () { try { sync(); } catch (e) {} });
+      try { sync(); } catch (e) {} if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { try { sync(); } catch (e) {} });
+      M.oneBar = sync;
+    })();
     window.EPST.cur = M; /* espace enseignant de la page (sélecteur de classe commun d'eps-home.js : « 👥 Classe » → onglet Classe) */
     return M;
   }

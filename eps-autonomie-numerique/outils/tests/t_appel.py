@@ -40,7 +40,7 @@ async def main():
         out.append(("2 l'appel arrive sur la tablette de l'enseignant", ok, i)); await p.wait_for_timeout(2000)
         s = await p.evaluate(BTN); out.append(("2b pastille « ✋ 1 » dans le bandeau enseignant", bool(s) and s["vis"] and s["t"].strip() == "✋ 1", s))
         await p.click("#eps-callb"); await p.wait_for_timeout(900); t = await p.evaluate("document.body.innerText")
-        out.append(("2c la pastille ouvre la tablette de contrôle des grimpes (seul écran de suivi), appel en tête avec son motif", await p.evaluate("S.t") == "ctl" and "Tablette de contrôle" in t and "Vérification sécurité" in t and await p.locator("[data-eps-appels] [data-eps-call]").count() == 1 and await p.evaluate("!document.getElementById('lc-ctl')||document.getElementById('lc-ctl').style.display==='none'"), t[:300])); await shot(p, "2-controle-appel")
+        out.append(("2c la pastille ouvre la tablette de contrôle des grimpes (seul écran de suivi), appel en tête avec son motif", await p.evaluate("S.t") == "ctl" and "ont grimpé" in t and "Vérification sécurité" in t and await p.locator("[data-eps-appels] [data-eps-call]").count() == 1 and await p.evaluate("!document.getElementById('lc-ctl')||document.getElementById('lc-ctl').style.display==='none'"), t[:300])); await shot(p, "2-controle-appel")
         out.append(("2c2 pas d'action « Pilotage de leçon » en escalade (pas de double contrôle)", "Pilotage de leçon" not in await p.evaluate("EPSLC.actions().map(function(a){return a.label}).join('|')"), None))
         await p.click("[data-eps-call]"); await p.wait_for_timeout(500); t = await p.inner_text("[data-eps-appels]"); out.append(("2d « J'y vais » : appel pris en charge, bouton « ✓ Fait »", "pris en charge" in t and "✓ Fait" in t, t))
         ok = False
@@ -57,6 +57,7 @@ async def main():
         # ---------- 3. escalade : les cartes des élèves en échec clignotent dans la tablette de contrôle, rien d'autre ne change ----------
         await p.evaluate("""(()=>{var ts=new Date().toLocaleString('sv').slice(0,16),mk=(el,h,x)=>R.push(Object.assign({id:'t'+Math.random().toString(36).slice(2),ts:ts,cl:'%s',el:el,vo:1,c:'A',d:'5b',h:h,a:0,why:''},x||{}));
           mk('Lina MARTIN',3);mk('Lina MARTIN',4);mk('Lina MARTIN',2);mk('Noah PETIT',9,{a:1});mk('Emma DURAND',9);mk('Hugo LEROY',0,{why:"J'ai eu peur"});render();})()""" % CL); await p.wait_for_timeout(400)
+        await p.evaluate("S.cvw='c';render()"); await p.wait_for_timeout(300)  # 07/12/2026 : vue « Cartes » (le tableau est vérifié plus bas)
         bl = await p.evaluate("[].map.call(document.querySelectorAll('.ccard.blink'),function(c){return c.innerText})"); tous = await p.evaluate("document.querySelectorAll('.ccard').length"); j = " | ".join(bl)
         out.append(("3 clignotent : 3 voies sans Top (Lina), assis dans le baudrier (Noah), sous la ligne rouge (Hugo) ; pas Emma (Top)", len(bl) == 3 and "Lina" in j and "Noah" in j and "Hugo" in j and "Emma" not in j and tous >= 6, (len(bl), tous)))
         an = await p.evaluate("(function(){var c=document.querySelector('.ccard.blink');return c?getComputedStyle(c).animationName:[S.t,S.T,CF.sel,document.querySelectorAll('.ccard').length,CL.map(function(c){return c.id+':'+c.nom})].join(' ~ ')})()"); out.append(("3b animation de clignotement posée sur la carte", an == "cblink", an))
