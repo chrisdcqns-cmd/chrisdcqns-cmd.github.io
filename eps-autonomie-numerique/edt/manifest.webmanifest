@@ -1,0 +1,17 @@
+{
+  "id": "/eps-autonomie-numerique/edt/",
+  "name": "Emploi du temps EPS",
+  "short_name": "Mon EDT",
+  "description": "Emploi du temps de l'enseignant d'EPS : ma semaine, la grille, l'année, les installations.",
+  "start_url": "/eps-autonomie-numerique/edt/",
+  "scope": "/eps-autonomie-numerique/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F1EA",
+  "theme_color": "#14171C",
+  "lang": "fr",
+  "icons": [
+    { "src": "/eps-autonomie-numerique/edt/edt-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/eps-autonomie-numerique/edt/edt-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
