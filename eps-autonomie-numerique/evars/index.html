@@ -61,6 +61,16 @@ button{cursor:pointer}
 .bar.good .tr i{background:#B7DFC2}.bar.good .tr span::before{content:"✓ ";color:var(--ok);font-weight:900}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
 .words{display:flex;flex-wrap:wrap;gap:6px}
+.sent{margin:10px 0 0;font-weight:800;color:var(--warn)}.sent.ok{color:var(--ok)}
+.done{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+#pv{position:fixed;inset:0;z-index:2147483600;background:#0B0C0F;display:flex;flex-direction:column;color:#fff}
+#pv .pvt{display:flex;align-items:center;gap:10px;padding:10px 12px}#pv .pvt b{flex:1;font-size:17px}
+#pv .pvi{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
+#pv .pvi img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-select:none;pointer-events:none}
+#pv .pvb{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:10px 12px 4px}
+#pv .seg{display:inline-flex}#pv .seg button{min-width:56px;height:46px;border:1px solid #3A3F48;background:#1C1F26;color:#fff;font-size:18px;font-weight:800;border-radius:0;margin-left:-1px}
+#pv .seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}#pv .seg button:last-child{border-radius:0 4px 4px 0}#pv #pvk{font-size:14px;min-width:76px}
+#pv .pvc{margin:4px 12px 12px;font-size:11px;color:#A9AEB8;text-align:center}
 .phg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.phg.t{grid-template-columns:repeat(4,1fr)}
 .pf{position:relative;display:block;padding:0;border:3px solid var(--line);border-radius:4px;background:#000;overflow:hidden;aspect-ratio:3/2;opacity:1}.pf img{width:100%;height:100%;object-fit:contain;display:block}
 .pf b{position:absolute;left:0;top:0;background:#fff;color:#111;font-size:13px;padding:2px 7px;border-radius:0 0 4px 0}.pf.on{border-color:var(--app)}.pf.on b{background:var(--app);color:#fff}.phg.t .pf:not(.on){opacity:.45}
@@ -164,6 +174,32 @@ var STEPS = [
 var PHOTOS = ["« Fête de la musique St Etienne (42) », Pierre Pabion, CC BY-NC-SA 2.0 (Flickr)", "« Holi », Rayhan9d, CC BY-SA 4.0 (Wikimedia Commons)", "Kanishka M Gunathunga (Pexels)", "Darvin Santos (Pixabay)", "« Fans de foot – Coupe du Monde 2018 – Durant le match Belgique – France », Gustave Deghilage, CC BY-NC-ND 2.0", "Mikhail Nilov (Pexels)", "Dhanil Prayudy Wibowo (Pexels)", "Askar Abayev (Pexels)", "Nicole Michalou (Pexels)", "pxhere", "Tima Miroshnichenko (Pexels)", "Tima Miroshnichenko (Pexels)"];
 function phSrc(i) { return "photos/" + (i < 10 ? "0" : "") + i + ".jpg"; }
 function phCred() { return '<p class="mut" style="font-size:11px;line-height:1.35">Photographies de l\'annexe documentaire du livret EVARS (ministère de l\'Éducation nationale). ' + PHOTOS.map(function (c, i) { return (i + 1) + " : " + esc(c); }).join(" · ") + "</p>"; }
+/* visionneuse plein écran : agrandir une photo, la zoomer (deux doigts, double appui, boutons), passer à la suivante */
+var PV = { pick: null, cur: 0 };
+function phView(i, pick) { PV.pick = pick || null; var o = $("pv"); if (!o) { o = document.createElement("div"); o.id = "pv"; document.body.appendChild(o);
+    o.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
+      if (d.pvx) phClose(); else if (d.pvn) phShow(PV.cur + +d.pvn); else if (d.pvz) phZoom(+d.pvz); else if (d.pvc && PV.pick) { PV.pick(PV.cur); phShow(PV.cur); } }); phGest(o); }
+  phShow(i); }
+function phClose() { var o = $("pv"); if (o) o.remove(); }
+var PZ = { k: 1, x: 0, y: 0 };
+function phApply() { var im = document.querySelector("#pv .pvi img"); if (im) im.style.transform = "translate(" + PZ.x + "px," + PZ.y + "px) scale(" + PZ.k + ")"; var z = $("pvk"); if (z) z.textContent = Math.round(PZ.k * 100) + " %"; }
+function phZoom(f) { PZ.k = f === 0 ? 1 : Math.min(5, Math.max(1, PZ.k * f)); if (PZ.k === 1) { PZ.x = 0; PZ.y = 0; } phApply(); }
+function phShow(i) { var n = PHOTOS.length; i = ((i - 1) % n + n) % n + 1; PV.cur = i; PZ = { k: 1, x: 0, y: 0 }; var o = $("pv"); if (!o) return;
+  var ch = PV.pick ? PV.pick(0) === i : false;
+  o.innerHTML = '<div class="pvt"><b>Photo ' + i + " sur " + n + '</b><button class="btn" data-pvx="1">Fermer</button></div><div class="pvi"><img src="' + phSrc(i) + '" alt="Photo ' + i + '" draggable="false"></div>' +
+    '<div class="pvb"><span class="seg"><button data-pvn="-1">◀</button><button data-pvn="1">▶</button></span><span class="seg"><button data-pvz="0.67">−</button><button data-pvz="0" id="pvk">100 %</button><button data-pvz="1.5">+</button></span>' +
+    (PV.pick ? '<button class="btn ' + (ch ? "" : "p") + '" data-pvc="1">' + (ch ? "Photo choisie ✓" : "Choisir cette photo") + "</button>" : "") + '</div><p class="pvc">' + esc(PHOTOS[i - 1]) + "</p>"; }
+function phGest(o) { var P = {}, st = null, last = 0;
+  o.addEventListener("pointerdown", function (e) { if (!e.target.closest(".pvi")) return; P[e.pointerId] = { x: e.clientX, y: e.clientY }; var k = Object.keys(P);
+    if (k.length === 1) { var t = Date.now(); if (t - last < 300) { phZoom(PZ.k > 1 ? 0 : 2.5); last = 0; } else last = t; }
+    st = { k: PZ.k, x: PZ.x, y: PZ.y, P: JSON.parse(JSON.stringify(P)) }; try { e.target.setPointerCapture(e.pointerId); } catch (x) {} });
+  o.addEventListener("pointermove", function (e) { if (!P[e.pointerId] || !st) return; P[e.pointerId] = { x: e.clientX, y: e.clientY }; var k = Object.keys(P);
+    if (k.length >= 2 && st.P[k[0]] && st.P[k[1]]) { var d0 = Math.hypot(st.P[k[0]].x - st.P[k[1]].x, st.P[k[0]].y - st.P[k[1]].y), d1 = Math.hypot(P[k[0]].x - P[k[1]].x, P[k[0]].y - P[k[1]].y); if (d0 > 10) PZ.k = Math.min(5, Math.max(1, st.k * d1 / d0)); }
+    else if (k.length === 1 && st.P[k[0]] && PZ.k > 1) { PZ.x = st.x + P[k[0]].x - st.P[k[0]].x; PZ.y = st.y + P[k[0]].y - st.P[k[0]].y; }
+    if (PZ.k === 1) { PZ.x = 0; PZ.y = 0; } phApply(); });
+  var up = function (e) { delete P[e.pointerId]; st = { k: PZ.k, x: PZ.x, y: PZ.y, P: JSON.parse(JSON.stringify(P)) }; };
+  o.addEventListener("pointerup", up); o.addEventListener("pointercancel", up); }
+document.addEventListener("click", function (e) { var b = e.target.closest("[data-phz]"); if (b) phView(+b.dataset.phz); });
 /* vidéos ajoutées à la trame après coup : reprises une fois dans un contenu déjà enregistré (vm) */
 var VNEW = [{ v: 1, t: "Contraception : l'affaire des femmes ? (Lumni Enseignement, lien valable jusqu'au 17/12/2026)", id: "https://media-hub-partner.ina.fr/video/es9JtG37APyaZNWpDof5Qm3siSpUDj1U8mewTzwCIUXJ6cfp6u1AmjQS7aROk1Kt/sl_iv/MrpZwU2NsGlqEFXRLQplrw==/sl_hm/Y7Sl8lG3ftcTgtBKOlw3vEBQOxyMBMyT+mommVGeWFgzFUjHlA0yWwK8qh+aTUMUG4CDEzjSex7BwFNqYH8sTA==/sl_e/1797500280", s: "bilan" }];
 function DEF() { return {
@@ -290,13 +326,16 @@ function eleve() {
   var sendT = 0, pend = true, busy = false, encore = false;
   var ST0 = "Tes réponses sont anonymes";
   function st(t, ms) { var e = $("st"); if (!e) return; e.textContent = t || ST0; if (ms) setTimeout(function () { if (e.textContent === t) e.textContent = ST0; }, ms); }
-  function save(vite) { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; clearTimeout(sendT); sendT = setTimeout(envoyer, vite ? 60 : 600); }
+  function keep() { try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} }
+  /* témoin d'envoi : « Envoi en cours… » tant que l'envoi n'est pas confirmé par une relecture, puis « Bien reçu » */
+  function mark() { [].forEach.call(document.querySelectorAll(".sent"), function (e) { e.className = "sent" + (pend ? "" : " ok"); e.textContent = pend ? "Envoi en cours…" : "✓ Bien reçu par ton enseignant"; }); }
+  function save(vite) { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; mark(); clearTimeout(sendT); sendT = setTimeout(envoyer, vite ? 60 : 600); }
   /* un seul envoi à la fois : une saisie faite pendant l'envoi relance un envoi juste après */
   async function envoyer() { if (!pend) return; if (busy) { encore = true; return; } busy = true; encore = false; var vu = ME.at; st("Envoi…");
     try { var x = await enc(sk, ME), dk = "dan|0EV" + sid.slice(0, 10) + ME.d; if (x.length > 7900) throw new Error("long");
       await post(url, { drop: { k: dk, x: x } });
       var ok = false; for (var i = 0; i < 3 && !ok; i++) { await new Promise(function (r) { setTimeout(r, i ? 1500 : 700); }); var r = await jsonp(url, { dropchk: dk }, 15000); ok = !!r && r.drop === x.slice(0, 16); }
-      if (ok && ME.at === vu) { pend = false; st("✓ Envoyé, sans ton nom", 2500); } else if (!ok && !encore) { st("Pas encore envoyé : nouvel essai dans un instant."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
+      if (ok && ME.at === vu) { pend = false; mark(); st("✓ Envoyé, sans ton nom", 2500); } else if (!ok && !encore) { st("Pas encore envoyé : nouvel essai dans un instant."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     } catch (e) { st(e.message === "long" ? "Texte trop long : raccourcis tes notes." : "Pas encore envoyé : nouvel essai au retour du réseau."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     busy = false; if (pend && (encore || ME.at !== vu)) { encore = false; envoyer(); } }
 
@@ -315,9 +354,15 @@ function eleve() {
     return '<div class="card"><h1>' + title + "</h1>" + (L.length ? L.map(function (t, i) { return '<div class="nl"><span>' + esc(t) + "</span>" + (delAsk === i ? '<button class="btn s" data-nno="1">Garder</button><button class="btn s del" data-ndel="' + i + '">Supprimer</button>' : '<button class="btn s" data-nask="' + i + '">Supprimer</button>') + "</div>"; }).join("") : '<p class="mut">Rien de validé pour l\'instant.</p>') + (L.length < 10 ? '<textarea maxlength="240" id="nt" placeholder="' + ph + '">' + esc(draft) + '</textarea><button class="btn p" style="width:100%;margin-top:8px" data-nadd="1">Valider la note</button>' : '<p class="mut">10 notes au plus : supprime-en une pour en ajouter.</p>') + '<p class="mut">Chaque note validée arrive chez ton enseignant, sans nom. Il pourra les lire si le groupe ne veut pas parler devant la classe.</p></div>'; }
   /* question lancée par l'enseignant ou question de fin : avis, choix ou réponse libre */
   function askCard(a, lead) { var v = ME.r[a.id], h = '<div class="card" data-askc="' + a.id + '">' + (lead ? '<p class="mut">' + lead + "</p>" : "") + '<p class="big">' + esc(a.t) + "</p>";
-    if (a.k === "texte") h += '<textarea maxlength="200" data-art="' + a.id + '" placeholder="Ta réponse…" style="min-height:70px">' + esc(AD[a.id] != null ? AD[a.id] : typeof v === "string" ? v : "") + '</textarea><button class="btn p" style="width:100%;margin-top:8px" data-asks="' + a.id + '">' + (typeof v === "string" && v ? "Réponse envoyée · modifier" : "Valider ma réponse") + "</button>";
+    if (v != null && v !== "") { var lab = a.k === "texte" ? v : (AV[a.k].filter(function (o) { return o[1] === v; })[0] || [""])[0]; return h + '<div class="done"><p class="mut">Ta réponse</p><p><b>' + esc(lab) + '</b></p><p class="sent"></p></div></div>'; }
+    if (a.k === "texte") h += '<textarea maxlength="200" data-art="' + a.id + '" placeholder="Ta réponse…" style="min-height:70px">' + esc(AD[a.id] != null ? AD[a.id] : typeof v === "string" ? v : "") + '</textarea><button class="btn p" style="width:100%;margin-top:8px" data-asks="' + a.id + '">' + "Valider ma réponse" + "</button>";
     else h += "<div>" + AV[a.k].map(function (o) { return '<button class="ch' + (v === o[1] ? " on" : "") + '" data-ask="' + a.id + '" data-val="' + o[1] + '">' + o[0] + "</button>"; }).join("") + "</div>";
     return h + '<p class="mut">Ta réponse est anonyme.</p></div>'; }
+  /* questions de fin, une à la fois : la réponse validée part en arrière-plan et la suivante s'affiche tout de suite */
+  function bilanQ() { var L = C.ask.filter(function (a) { return a.s === "bilan"; }); if (!L.length) return "";
+    var i = 0; while (i < L.length && ME.r[L[i].id] != null && ME.r[L[i].id] !== "") i++;
+    if (i >= L.length) return '<div class="card"><h1>Merci !</h1><p>Tu as répondu aux ' + L.length + ' questions de fin.</p><p class="sent"></p></div>';
+    return askCard(L[i], "Question de fin " + (i + 1) + " sur " + L.length); }
   function sit(t) { return '<p class="mut">Situation</p><p class="big" style="font-weight:600">' + esc(t) + "</p>"; }
   function draw(force) {
     var k = !S || !C ? "wait" : [S.step, S.sub, S.rev ? 1 : 0, C.cv, ME.g, S.vid || "", S.ask || ""].join("|"); if (k === key && !force) return; key = k;
@@ -326,7 +371,8 @@ function eleve() {
     var s = S.step;
     if (s === "fin") h = '<div class="card"><h1>C\'est terminé</h1><p>Merci pour ta participation.</p></div>' + resHtml();
     else if (s === "cadre") h = '<div class="card"><h1>Notre cadre pour échanger</h1><ol>' + C.regles.map(li).join("") + '</ol></div><div class="card tel"><p>Tu peux poser une question sans nom à tout moment avec le bouton « Question anonyme », en haut de l\'écran.</p></div>';
-    else if (s === "mots") h = (C.photoT ? '<div class="card"><h1>' + esc(C.photoT) + '</h1><div class="phg">' + PHOTOS.map(function (c, i) { return '<button class="pf' + (ME.p === i + 1 ? " on" : "") + '" data-ph="' + (i + 1) + '"><img src="' + phSrc(i + 1) + '" alt="Photo ' + (i + 1) + '" loading="lazy"><b>' + (i + 1) + "</b></button>"; }).join("") + "</div>" + (ME.p ? '<p class="mut">Photo ' + ME.p + " choisie. Tu peux en changer.</p>" : "") + phCred() + "</div>" : "") + '<div class="card"><h1>' + esc(C.mots) + "</h1>" + [0, 1, 2].map(function (i) { return '<p><input type="text" maxlength="24" data-w="' + i + '" value="' + esc(ME.w[i] || "") + '" placeholder="Mot ' + (i + 1) + '" autocomplete="off"></p>'; }).join("") + '<p class="mut">Tes mots partent sans ton nom.</p></div>';
+    else if (s === "mots") h = ME.m1 ? '<div class="card"><h1>Envoyé</h1>' + (ME.p ? '<p class="mut">Ta photo</p><div class="phg"><button class="pf on" data-phz="' + ME.p + '"><img src="' + phSrc(ME.p) + '" alt="Photo ' + ME.p + '"><b>' + ME.p + "</b></button></div>" : "") + '<p class="mut">Tes mots</p><p class="big">' + ME.w.filter(Boolean).map(esc).join(" · ") + '</p><p class="sent"></p></div>'
+      : (C.photoT ? '<div class="card"><h1>' + esc(C.photoT) + '</h1><div class="phg">' + PHOTOS.map(function (c, i) { return '<button class="pf' + (ME.p === i + 1 ? " on" : "") + '" data-phe="' + (i + 1) + '"><img src="' + phSrc(i + 1) + '" alt="Photo ' + (i + 1) + '" loading="lazy"><b>' + (i + 1) + "</b></button>"; }).join("") + "</div>" + (ME.p ? '<p class="mut">Photo ' + ME.p + " choisie. Tu peux encore en changer avant d\'envoyer.</p>" : '<p class="mut">Touche une photo pour l\'agrandir, puis choisis-la.</p>') + phCred() + "</div>" : "") + '<div class="card"><h1>' + esc(C.mots) + "</h1>" + [0, 1, 2].map(function (i) { return '<p><input type="text" maxlength="24" data-w="' + i + '" value="' + esc(ME.w[i] || "") + '" placeholder="Mot ' + (i + 1) + '" autocomplete="off"></p>'; }).join("") + '<button class="btn p" style="width:100%;margin-top:6px" data-m1="1">' + (C.photoT ? "Envoyer ma photo et mes mots" : "Envoyer mes mots") + '</button><p class="mut">Une fois envoyés, ta photo et tes mots ne se modifient plus. Ils partent sans ton nom.</p></div>';
     else if (s === "risque") h = '<div class="card">' + sit(C.risqueT) + "<p>" + esc(C.risqueC) + "</p></div>" + notesCard("r", "Vos conseils", "Un conseil, puis valide-le…");
     else if (s === "vuln") h = '<div class="card">' + sit(C.vulnT) + "<ul>" + C.vulnQ.map(li).join("") + "</ul><p>" + esc(C.vulnC) + "</p></div>" + notesCard("v", "Ce que vous feriez", "Une action ou une parole, puis valide…");
     else if (s === "debat") { var i = S.sub || 0, t = C.debat[i]; h = t ? '<div class="card"><p class="mut">Affirmation ' + (i + 1) + " sur " + C.debat.length + '</p><p class="big">« ' + esc(t) + ' »</p><div class="two"><button class="ch' + (ME.v[i] === 1 ? " on" : "") + '" data-v="1">D\'accord</button><button class="ch' + (ME.v[i] === 0 ? " on" : "") + '" data-v="0">Pas d\'accord</button></div><p class="mut">Ton vote est anonyme. Tu pourras expliquer ton avis à l\'oral si tu le souhaites.</p></div>' : ""; }
@@ -337,27 +383,28 @@ function eleve() {
       else { var x = C.hist[ME.g]; h = '<div class="card"><p class="mut">Scénario ' + (ME.g + 1) + " – " + esc(x.n) + '</p><p class="big" style="font-weight:600">' + esc(x.t) + "</p><h3>Répondez ensemble</h3><ol>" + C.histq.concat(x.q).map(li).join("") + "</ol></div>" + notesCard(String(ME.g), "Notes du groupe", "Écris une idée, puis valide-la…") + '<div class="card"><button class="btn s" data-g="x">Changer de scénario</button></div>'; }
     }
     else if (s === "pause" || s === "quest") h = '<div class="card"><h1>Une question ?</h1><p>C\'est le moment de poser ta question, sans nom, avec le bouton « Question anonyme » en haut de l\'écran. Ton enseignant répond aux questions déposées.</p></div>';
-    else if (s === "bilan") h = '<div class="card"><p class="mut">La question du jour</p><p class="big">' + esc(C.prob) + "</p><h3>À retenir</h3><ul>" + C.retenir.map(li).join("") + "</ul></div>" + C.ask.filter(function (a) { return a.s === "bilan"; }).map(function (a) { return askCard(a); }).join("") + resHtml();
+    else if (s === "bilan") h = '<div class="card"><p class="mut">La question du jour</p><p class="big">' + esc(C.prob) + "</p><h3>À retenir</h3><ul>" + C.retenir.map(li).join("") + "</ul></div>" + bilanQ() + resHtml();
     var qa = S.ask && s !== "fin" ? C.ask.filter(function (a) { return a.id === S.ask; })[0] : null;
     if (qa && !(s === "bilan" && qa.s === "bilan")) h = askCard(qa, "Question de ton enseignant").replace('class="card"', 'class="card" id="qcard"') + h;
     var vf = S.vid && s !== "fin" ? ytFrame(S.vid) : "";
     if (vf) { var vt = (C.vid || []).filter(function (v) { return v.id === S.vid; })[0]; h = '<div class="card" id="vcard"><p class="mut">Vidéo envoyée par ton enseignant</p>' + (vt ? "<h1>" + esc(vt.t) + "</h1>" : "") + vf + '<p class="mut">Touche la vidéo pour la lancer. Mets le son bas ou tes écouteurs.</p></div>' + h; }
-    m.innerHTML = h; }
+    m.innerHTML = h; mark(); }
   function resHtml() { return '<div class="card"><h1>Vers qui se tourner</h1><ul class="sel">' + C.res.map(li).join("") + '</ul><p class="mut">Fais une capture d\'écran pour garder ces contacts.</p></div>'; }
   $("pm").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || !S || !C) return; var d = b.dataset;
     if (d.ans != null && !S.rev) { ME[S.step === "quiz1" ? "a1" : "a2"][S.sub || 0] = +d.ans; save(1); draw(1); }
     else if (d.v != null) { ME.v[S.sub || 0] = +d.v; save(1); draw(1); }
-    else if (d.ph != null) { ME.p = ME.p === +d.ph ? 0 : +d.ph; save(1); draw(1); }
+    else if (d.phe != null) phView(+d.phe, ME.m1 ? null : function (k) { if (k && !ME.m1) { ME.p = ME.p === k ? 0 : k; keep(); draw(1); } return ME.p; });
     else if (d.nadd && NK != null) { var nt = $("nt"), tx = nt ? nt.value.trim() : ""; if (!tx) { if (nt) nt.focus(); return; } ME.n[NK].push(tx.slice(0, 240)); draft = ""; delAsk = -1; save(1); draw(1); st("Note validée", 2500); }
     else if (d.nask != null) { delAsk = +d.nask; draw(1); }
     else if (d.nno) { delAsk = -1; draw(1); }
     else if (d.ndel != null && NK != null) { ME.n[NK].splice(+d.ndel, 1); delAsk = -1; save(1); draw(1); st("Note supprimée", 2500); }
     else if (d.g != null) { draft = ""; delAsk = -1; ME.g = d.g === "x" ? null : +d.g; save(1); draw(1); window.scrollTo(0, 0); }
     /* réponse à une question : pas de redessin, pour ne pas effacer un texte en cours de frappe ailleurs sur l'écran */
-    else if (d.ask != null) { ME.r[d.ask] = +d.val; save(1); [].forEach.call(b.parentNode.children, function (c) { c.classList.toggle("on", c === b); }); st("Réponse envoyée, sans ton nom", 2500); }
-    else if (d.asks != null) { var ta = $("pm").querySelector('[data-art="' + d.asks + '"]'), tv = ta ? ta.value.trim().slice(0, 200) : ""; if (!tv) { if (ta) ta.focus(); return; } ME.r[d.asks] = tv; delete AD[d.asks]; save(1); b.textContent = "Réponse envoyée · modifier"; st("Réponse envoyée, sans ton nom", 2500); } });
+    else if (d.ask != null) { if (ME.r[d.ask] != null) return; ME.r[d.ask] = +d.val; save(1); draw(1); }
+    else if (d.asks != null) { var ta = $("pm").querySelector('[data-art="' + d.asks + '"]'), tv = ta ? ta.value.trim().slice(0, 200) : ""; if (!tv) { if (ta) ta.focus(); return; } if (ME.r[d.asks]) return; ME.r[d.asks] = tv; delete AD[d.asks]; save(1); draw(1); }
+    else if (d.m1) { if (ME.m1) return; if (C.photoT && !ME.p) { st("Choisis d'abord une photo.", 2500); return; } if (!ME.w.some(function (w) { return String(w || "").trim(); })) { var w0 = $("pm").querySelector("[data-w]"); if (w0) w0.focus(); st("Écris au moins un mot.", 2500); return; } ME.w = ME.w.map(function (w) { return String(w || "").trim(); }); ME.m1 = 1; save(1); draw(1); } });
   $("pm").addEventListener("input", function (e) { var t = e.target;
-    if (t.dataset.w != null) { ME.w[+t.dataset.w] = t.value.slice(0, 24); save(); }
+    if (t.dataset.w != null) { if (ME.m1) return; ME.w[+t.dataset.w] = t.value.slice(0, 24); keep(); }
     else if (t.id === "nt") { draft = t.value; }
     else if (t.dataset.art != null) { AD[t.dataset.art] = t.value; } });
   function question() { var o = ovOpen('<h2>Ta question, sans ton nom</h2><textarea id="qt" maxlength="300" placeholder="Écris ta question…"></textarea><p class="mut">Seul ton enseignant la lit. Elle n\'est jamais affichée avec un nom.</p>' + (ME.q.length ? '<p class="mut">Déjà envoyée' + (ME.q.length > 1 ? "s" : "") + " : " + ME.q.length + "</p>" : "") + '<div class="ft"><button class="btn" id="qx">Fermer</button><button class="btn p" id="qs">Envoyer</button></div>', 1);
@@ -406,8 +453,8 @@ function enseignant() {
     ["a1", "a2", "v"].forEach(function (k) { if (o[k] && typeof o[k] === "object") Object.keys(o[k]).slice(0, 30).forEach(function (i) { var x = +o[k][i]; if (+i >= 0 && x >= 0 && x < 6) m[k][+i] = x; }); });
     if (o.n && typeof o.n === "object") NKEYS.forEach(function (i) { var x = o.n[i]; if (typeof x === "string" && x.trim()) m.n[i] = [x.slice(0, 1200)]; else if (Array.isArray(x)) { x = x.filter(function (t) { return typeof t === "string" && t.trim(); }).slice(0, 10).map(function (t) { return t.slice(0, 240); }); if (x.length) m.n[i] = x; } });
     if (o.r && typeof o.r === "object") Object.keys(o.r).slice(0, 30).forEach(function (k) { if (!/^[a-z0-9]{1,8}$/.test(k)) return; var x = o.r[k]; if (typeof x === "number" && x >= 0 && x <= 2) m.r[k] = x; else if (typeof x === "string" && x.trim()) m.r[k] = x.slice(0, 200); });
-    if (+o.p >= 1 && +o.p <= PHOTOS.length) m.p = Math.floor(+o.p);
-    if (Array.isArray(o.w)) m.w = o.w.slice(0, 3).map(function (x) { return String(x || "").slice(0, 24); });
+    if (o.m1 && +o.p >= 1 && +o.p <= PHOTOS.length) m.p = Math.floor(+o.p);
+    if (o.m1 && Array.isArray(o.w)) m.w = o.w.slice(0, 3).map(function (x) { return String(x || "").slice(0, 24); });
     if (Array.isArray(o.q)) m.q = o.q.slice(0, 6).filter(function (x) { return x && typeof x.t === "string" && x.t.trim(); }).map(function (x) { return { t: x.t.slice(0, 300), at: +x.at || 0 }; });
     if (o.g != null && +o.g >= 0 && +o.g < 6) m.g = +o.g; return m; }
 
@@ -507,7 +554,7 @@ function enseignant() {
     if (qa) h += '<div class="card" id="qlive" style="border:2px solid var(--app)"><p class="mut">Question sur les téléphones</p><div class="row"><h2 style="flex:1;margin:0">' + esc(qa.t) + '</h2><button class="btn s k" data-astop="1">Retirer</button></div>' + askRes(qa, n) + "</div>";
     if (!on && (k === "debat" || k === "quiz")) h += '<div class="card"><p class="mut">Ce temps n\'est pas lancé : voici les réponses déjà reçues.</p></div>';
     if (k === "cadre") h += '<div class="card"><h2>Téléphones connectés : ' + n + '</h2><p class="mut">Le QR code reste disponible en haut de l\'écran pour les retardataires.</p></div>';
-    else if (k === "mots") { if (C.photoT) { var PC = PHOTOS.map(function () { return 0; }), np = 0; devs().forEach(function (d) { if (d.p) { PC[d.p - 1]++; np++; } }); h += '<div class="card"><h2>Photos choisies</h2><p class="mut">' + np + " choix sur " + n + '</p><div class="phg t">' + PHOTOS.map(function (c, i) { return '<div class="pf' + (PC[i] ? " on" : "") + '"><img src="' + phSrc(i + 1) + '" alt="Photo ' + (i + 1) + '" loading="lazy"><b>' + (i + 1) + (PC[i] ? " · " + PC[i] : "") + "</b></div>"; }).join("") + "</div>" + phCred() + "</div>"; }
+    else if (k === "mots") { if (C.photoT) { var PC = PHOTOS.map(function () { return 0; }), np = 0; devs().forEach(function (d) { if (d.p) { PC[d.p - 1]++; np++; } }); h += '<div class="card"><h2>Photos choisies</h2><p class="mut">' + np + " choix sur " + n + ' · touche une photo pour l\'agrandir</p><div class="phg t">' + PHOTOS.map(function (c, i) { return '<button class="pf' + (PC[i] ? " on" : "") + '" data-phz="' + (i + 1) + '"><img src="' + phSrc(i + 1) + '" alt="Photo ' + (i + 1) + '" loading="lazy"><b>' + (i + 1) + (PC[i] ? " · " + PC[i] : "") + "</b></button>"; }).join("") + "</div>" + phCred() + "</div>"; }
       var W = words(), nb = devs().filter(function (d) { return (d.w || []).some(Boolean); }).length; h += '<div class="card"><h2>' + esc(C.mots) + '</h2><p class="mut">' + nb + " élève" + (nb > 1 ? "s ont" : " a") + " répondu sur " + n + '</p><div class="words">' + (W.length ? W.map(function (w) { return "<span>" + esc(w[0]) + (w[1] > 1 ? "<b>" + w[1] + "</b>" : "") + "</span>"; }).join("") : '<span class="mut">En attente des premiers mots…</span>') + "</div></div>"; }
     else if (k === "notes") { var nk = view === "risque" ? "r" : "v", N = notes(nk), nt = devs().filter(function (d) { return (d.n[nk] || []).length; }).length; h += '<div class="card"><h2>' + (view === "risque" ? "Conseils des binômes" : "Ce que feraient les groupes") + " : " + N.length + '</h2><p class="mut">' + nt + " téléphone" + (nt > 1 ? "s" : "") + " sur " + n + "</p>" + noteList(N) + "</div>"; }
     else if (k === "debat") { var cur = on ? S.sub || 0 : -1; h += C.debat.map(function (t, i) { var v = vote(i), tot = v[0] + v[1]; return '<div class="card"' + (i === cur ? ' style="border:2px solid var(--app)"' : "") + '><div class="row"><h2 style="flex:1;margin:0">« ' + esc(t) + " »</h2>" + (on ? (i === cur ? '<span class="lv" style="background:var(--ok);color:#fff;padding:3px 8px;border-radius:3px;font-size:12px;font-weight:800">SUR LES TÉLÉPHONES</span>' : '<button class="btn s" data-sub="' + i + '">Envoyer</button>') : "") + "</div>" + (tot || i === cur ? bars([["D'accord", v[1]], ["Pas d'accord", v[0]]], tot) : "") + "</div>"; }).join(""); }
