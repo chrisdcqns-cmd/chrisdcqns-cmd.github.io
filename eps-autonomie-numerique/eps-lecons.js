@@ -4189,6 +4189,10 @@
     document.addEventListener("click", function (e) { if (SW && Date.now() - SW < 900 && !(e.target.closest && e.target.closest("#lc-lp"))) { e.preventDefault(); e.stopPropagation(); SW = 0; } }, true);
   })();
   window.EPSLC = {
+    /* 🧹 fin de leçon depuis « Rangement du matériel » (07/12/2026, maquette validée) : qui range quoi (envoyé ou proposé) et envoi aux tablettes */
+    rg: { on: function () { try { return all(KV).filter(function (v) { return v && v.on; }).map(function (v) { return v.cls; }); } catch (e) { return []; } }, rows: function (cls) { try { var v = live(cls); if (!v) return null; var G = (v.grp && v.grp.g) || [], IT = rgItems(), it = v.rg ? v.rg.it || {} : rgPropC(cls, v), GV = v.rg ? gvAll(cls).filter(function (x) { return x.k === "rg" && x.at0 === v.rg.at; }) : [];
+        return { sent: !!v.rg, rows: IT.map(function (n, k) { return { item: n, grp: (it[k] || []).map(function (i) { return { nom: gNom(v, i), noms: (G[i] || []).filter(function (e) { return !isAbs(cls, e); }), ok: GV.some(function (x) { return x.gi === i; }) }; }) }; }) }; } catch (e) { return null; } },
+      send: function (cls) { try { var v = live(cls); if (!v || v.rg || !((v.grp && v.grp.g) || []).length) return false; RGC = { cls: cls, it: rgPropC(cls, v), prop: true }; return rgSendC(cls); } catch (e) { return false; } } },
     /* toutes les situations des fiches (🏦 banque et « Mes situations » d'abord, brouillons de la banque compris) : pour les écrans qui envoient
        une situation en direct (Volley 📡 Suivi, 04/12/2026 : l'enseignant ne retrouvait pas ses situations de la banque) */
     /* 🖼 schéma d'une situation : id d'image (eps.lcimg, synchronisé), adresse data: ou http ; sitImg(clé « fiche:sN » de sitsAll) */
@@ -4240,7 +4244,7 @@
        un seul onglet, sans aller-retour). state(classe) → {on, since, titre, part, tim, parts[[id, libellé]], fiches[{id, t}], msgs[]} ;
        start / stop / part / timer / timerStop / msg : les mêmes effets que les boutons de 📡 Leçon en cours (mêmes données, rien en double). */
     ctl: { state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on ? lecOf(v) : null;
-        return { on: on, ns: !!(on && v.ns), stopped: stoppedAt(v) ? v.stopAt : 0, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
+        return { on: on, end: on && v.st ? +v.st + Math.max(20, Math.min(240, +phP("lecon_duree", "Durée d'une leçon (minutes) : « fin dans … min » dans la barre du haut", "number", 110) || 110)) * 60000 : 0, ns: !!(on && v.ns), stopped: stoppedAt(v) ? v.stopAt : 0, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
           parts: [["ech", "🔥 Échauffement"]].concat(((l && l.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]),
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
       start: function (cls, lec, opt) { startLive(cls, lec || "", opt); liveEvt(cls); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); liveEvt(cls); },
