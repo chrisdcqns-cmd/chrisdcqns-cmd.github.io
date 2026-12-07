@@ -1430,7 +1430,8 @@
       ".epsg-r{display:flex;align-items:center;gap:10px;border:0;border-radius:12px;padding:13px 14px;text-align:left;cursor:pointer;font:inherit;font-weight:700;font-size:15px}" +
       ".epsg-r i{font-style:normal;font-size:20px}.epsg-r small{display:block;font-weight:600;font-size:12px;opacity:.8}" +
       ".epsg-ft{margin-top:34px;text-align:center}.epsg-ft button{font:inherit;font-weight:700;font-size:15px;color:#6A6F78;background:#fff;border:1.5px solid #DDD7CA;border-radius:12px;padding:11px 18px;cursor:pointer}" +
-      ".epsg-empty{background:#fff;border-radius:14px;padding:18px;color:#6A6F78;font-weight:600}";
+      ".epsg-empty{background:#fff;border-radius:14px;padding:18px;color:#6A6F78;font-weight:600}" + /* téléphone (07/12/2026) : bandeau sur une ligne, plus rien de coupé à droite */
+      "@media(max-width:560px){.epsg-hd{padding:calc(env(safe-area-inset-top) + 12px) 10px 12px;gap:6px}.epsg-hd>.epsb{margin:0!important}.epsg-hd>[data-eps-upd-slot]:empty{display:none}.epsg-hd h1{font-size:17px}.epsg-hd p{display:none}.epsg-home{font-size:0!important;gap:0;padding:0 10px}}";
     document.head.appendChild(st);
   }
   function tint(hex, a) { var h = String(hex || "#444").replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); var n = parseInt(h, 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
