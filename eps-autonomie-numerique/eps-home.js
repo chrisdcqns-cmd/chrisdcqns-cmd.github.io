@@ -2046,6 +2046,7 @@
     var L = document.querySelectorAll("[data-eps-upd-slot]"); for (var i = 0; i < L.length; i++) if (L[i].parentElement && L[i].parentElement.getClientRects().length) return { el: L[i], light: L[i].getAttribute("data-eps-upd-slot") === "light" };
     return null; }
   function appRoot() { var p = location.pathname, pre = p.indexOf(BASE) === 0 ? BASE : "/", seg = p.slice(pre.length).split("/").filter(Boolean)[0]; return seg && !/\./.test(seg) ? pre + seg + "/" : BASE; }
+  window.epsAppHome = function () { appHome(); }; /* 07/12/2026 : ⌂ de la barre unique (eps-shell.js) */
   function appHome() {
     /* mode enseignant (30/11 et 01/12/2026, demande de l'enseignant) : un appui ramène TOUJOURS à 📅 Séquence de l'espace enseignant, dans
        toutes les applis (fenêtres communes de leçon refermées), jamais à l'onglet Classe ni à l'accueil du site ; mode élève : « Choisis ta classe » */

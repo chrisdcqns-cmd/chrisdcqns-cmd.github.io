@@ -13,7 +13,7 @@ async def run(f,label):
   b0=await f.evaluate(CUR)
   has=await f.evaluate("!!document.getElementById('eps-clsb')&&getComputedStyle(document.getElementById('eps-clsb')).display!=='none'")
   if not has: print("❌",label,"pas de bouton classe"); KO.append(label); return
-  await f.click("#eps-clsb"); await f.wait_for_timeout(700)
+  await (f.click("[data-1c]") if await f.evaluate("!!document.querySelector('.eps-1b [data-1c]')") else f.click("#eps-clsb")); await f.wait_for_timeout(700)  # 07/12/2026 : barre unique, le nom de la classe ouvre le choix
   L=await f.evaluate("[].map.call(document.querySelectorAll('[data-ci]'),function(x){return x.textContent})")
   tgt=[i for i,t in enumerate(L) if ("TMELEC" in t) != ("TMELEC" in b0)]
   if not tgt: KO.append(label); print("❌",label,"liste",L,"avant",b0, "onglet cls?", await f.evaluate("(document.querySelector('.epst-nav button.on')||{}).textContent")); return

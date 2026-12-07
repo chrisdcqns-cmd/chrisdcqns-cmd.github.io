@@ -66,7 +66,7 @@ async def main():
             await p.evaluate("(function(){var s=document.querySelector('.epst-nav [data-t=eval]');if(s)s.click()})()"); await p.wait_for_timeout(1500)
             bul = await p.evaluate("[].filter.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations? de bulletin|Rédiger les appréciations/.test(b.innerText)}).length")
             ok(app + " : aucune « appréciation de bulletin » dans l'activité", bul == 0, bul)
-            await p.click("#eps-home"); await p.wait_for_timeout(1500)
+            await p.click("[data-1home]" if await p.evaluate("!!document.querySelector('.eps-1b [data-1home]')") else "#eps-home"); await p.wait_for_timeout(1500)  # 07/12/2026 : ⌂ de la barre unique
             on = await p.evaluate("(function(){var o=document.querySelector('.epst-nav button.on');return o?o.dataset.t:''})()")
             ok(app + " : ⌂ Accueil (mode enseignant) → 📅 Séquence", on == "seq", on)
             await p.close()

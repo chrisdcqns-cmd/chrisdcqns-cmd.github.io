@@ -39,11 +39,11 @@ async def main():
         await p.evaluate("document.getElementById('lc-on')&&document.getElementById('lc-on').remove()")
         # ◐ Essentiel
         n0=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].filter(b=>b.offsetParent).length")
-        await p.locator(".eps-dispb:visible").first.click(); await p.wait_for_timeout(300); await p.click("[data-em='1']"); await p.wait_for_timeout(400); await p.locator("[data-em]:visible").first.locator("xpath=ancestor::*[.//button[@data-x]][1]").locator("[data-x]").first.click()
+        await p.evaluate("document.documentElement.classList.contains('eps-1bar')&&document.documentElement.classList.add('eps-1more')"); await p.locator(".eps-dispb:visible").first.click(); await p.wait_for_timeout(300); await p.click("[data-em='1']"); await p.wait_for_timeout(400); await p.locator("[data-em]:visible").first.locator("xpath=ancestor::*[.//button[@data-x]][1]").locator("[data-x]").first.click()
         n1=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].filter(b=>b.offsetParent).length")
         chk(n1<n0 and await p.evaluate("document.documentElement.classList.contains('eps-ess')"),"mode Essentiel : moins d'onglets (%d → %d)"%(n0,n1))
         if CAP: await p.screenshot(path=CAP+"/essentiel.png")
-        await p.locator(".eps-dispb:visible").first.click(); await p.wait_for_timeout(300); await p.click("[data-em='0']"); await p.wait_for_timeout(400); await p.locator("[data-em]:visible").first.locator("xpath=ancestor::*[.//button[@data-x]][1]").locator("[data-x]").first.click()
+        await p.evaluate("document.documentElement.classList.contains('eps-1bar')&&document.documentElement.classList.add('eps-1more')"); await p.locator(".eps-dispb:visible").first.click(); await p.wait_for_timeout(300); await p.click("[data-em='0']"); await p.wait_for_timeout(400); await p.locator("[data-em]:visible").first.locator("xpath=ancestor::*[.//button[@data-x]][1]").locator("[data-x]").first.click()
         n2=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].filter(b=>b.offsetParent).length")
         chk(n2==n0,"mode Complet : tout revient")
         # 👆 appui long sur un nom d'élève
