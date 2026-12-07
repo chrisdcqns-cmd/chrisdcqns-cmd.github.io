@@ -3419,6 +3419,25 @@
     dw(); }
   /* 📤 « Montrer sur les tablettes · Schéma de la situation » (menu Appeler · Message, 07/12/2026) : choisir une situation (leçon du jour d'abord),
      puis la fenêtre d'envoi habituelle (destinataires : tous les groupes ou certains) */
+  /* 📚 Situations (07/12/2026, refonte) : tableau des situations de la séquence — Leçon · Situation · Je réussis si · Voir / Montrer */
+  function sitTab(root) { phCss(); var c = cur(), cls = c ? c.nom : "", seqC = ""; try { var LL = window.EPSLC.liveLec(cls); seqC = LL && LL.seq || ""; } catch (e) {}
+    var A = allSits(false, false).filter(function (o) { return !sitDraftOk(o.l) && (o.s.t || o.s.cons); });
+    if (!seqC && cls) { var Lc = A.filter(function (o) { return (o.l.cls || []).some(function (x) { return same(x, cls); }); }); if (Lc.length) seqC = Lc[0].l.seq || ""; }
+    if (!seqC && A.length) seqC = A[0].l.seq || "";
+    if (seqC) { var B = A.filter(function (o) { return String(o.l.seq || "") === String(seqC); }); if (B.length) A = B; }
+    A = A.slice(0, 80);
+    if (!document.getElementById("lc-stcss")) { var st = document.createElement("style"); st.id = "lc-stcss"; st.textContent = ".lc-stab{width:100%;border-collapse:collapse;background:#fff;border:1px solid #D3D6DB;margin:0 0 16px;font:15px system-ui,sans-serif}.lc-stab th{background:#232830;color:#fff;text-align:left;font:700 12px system-ui;letter-spacing:.05em;text-transform:uppercase;padding:9px 10px}.lc-stab th,.lc-stab td{text-align:left!important}.lc-stab td{border-top:1px solid #E3E5E8;padding:8px 10px;vertical-align:middle}.lc-stab td.a,.lc-stab th:last-child{text-align:right!important}.lc-stab td.l{color:#5A6270;font-size:13px;white-space:nowrap}.lc-stab td.t{font-weight:700}.lc-stab td.r{color:#2E3440;font-size:14px}.lc-stab td.a{white-space:nowrap;text-align:right}.lc-stab button{height:36px;padding:0 12px;border:1px solid #C9CDD3;background:#fff;border-radius:0;font:700 14px system-ui;color:#14171C;margin-left:-1px}.lc-stab button.m{background:#232830;color:#fff;border-color:#232830}"; document.head.appendChild(st); }
+    var h = (seqC ? '<p class="lc-mut" style="margin:-4px 0 8px">Séquence : <b>' + esc(seqC) + "</b></p>" : "") + '<table class="lc-stab" data-eps-nosort><thead><tr><th>Leçon</th><th>Situation</th><th>Je réussis si</th><th style="text-align:right">' + (A.length ? A.length + " situation" + (A.length > 1 ? "s" : "") : "") + '</th></tr></thead><tbody>' +
+      (A.length ? A.map(function (o, i) { var l = o.l; return '<tr><td class="l">' + esc(l.num ? motL(l) + " " + l.num : (l.titre || "")) + '</td><td class="t">' + esc(o.s.t || "Situation " + (o.i + 1)) + '</td><td class="r">' + esc(String(o.s.crQ || o.s.cr || "").split("\n")[0] || "–") + '</td><td class="a"><button type="button" data-sv="' + i + '">Voir</button><button type="button" class="m" data-sm="' + i + '">Montrer</button></td></tr>'; }).join("")
+        : '<tr><td colspan="4" class="r">Aucune situation pour l\'instant : elles viennent des leçons préparées (📅 Leçon).</td></tr>') + "</tbody></table>";
+    root.insertAdjacentHTML("beforeend", h);
+    var tb = root.querySelector(".lc-stab"); if (!tb) return;
+    tb.querySelectorAll("[data-sv]").forEach(function (b) { b.onclick = function () { var o = A[+b.dataset.sv]; if (!o) return; var md = document.getElementById("lc-svw"); if (md) md.remove(); md = document.createElement("div"); md.id = "lc-svw"; md.className = "lc-modal"; md.style.zIndex = "2147483300";
+      md.innerHTML = '<div style="max-width:880px"><div class="lc-row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">' + esc(o.s.t || "Situation") + '</h2><button type="button" class="lc-b" data-c>✕ Fermer</button></div><p class="lc-mut" style="margin:2px 0 6px">' + esc(titreL(o.l)) + "</p>" + phFiche(o.s, 1) + "</div>";
+      md.querySelector("[data-c]").onclick = function () { md.remove(); }; md.onclick = function (e) { if (e.target === md) md.remove(); }; document.body.appendChild(md); }; });
+    tb.querySelectorAll("[data-sm]").forEach(function (b) { b.onclick = function () { var o = A[+b.dataset.sm]; if (!o) return; if (!live(cls) || !live(cls).on) { toast("Lance d'abord la leçon : la situation s'affiche sur les tablettes des groupes"); return; }
+      var SR = phSources(cls), t = String(o.s.t || "").trim(), k = -1; SR.forEach(function (x, j) { if (k < 0 && x.t === t) k = j; }); if (k < 0) { sitSendPick(cls); return; } phSitOpen(cls, k); }; });
+  }
   function sitSendPick(cls) { cls = cls || (cur() && cur().nom) || ""; if (!live(cls) || !live(cls).on) { toast("Lance d'abord la leçon : la situation s'affiche sur les tablettes des groupes"); return; }
     var SR = phSources(cls); if (!SR.length) { phSitOpen(cls, "new"); return; } phCss(); var o = document.getElementById("lc-ssp"); if (o) o.remove(); o = document.createElement("div"); o.id = "lc-ssp";
     o.style.cssText = "position:fixed;inset:0;z-index:2147483300;background:rgba(20,23,28,.6);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow:auto;font-family:system-ui,sans-serif";
@@ -4437,6 +4456,7 @@
     /* 🖼 schéma d'une situation : id d'image (eps.lcimg, synchronisé), adresse data: ou http ; sitImg(clé « fiche:sN » de sitsAll) */
     imgSrc: function (v) { return imgSrcOf(v); },
     sitImg: function (k) { try { var m = String(k || "").match(/^(.*):s(\d+)$/), l = m && get(KL, m[1]), x = l && l.sits && l.sits[+m[2]]; return x ? imgSrcOf(x.img) : ""; } catch (e) { return ""; } },
+    sitTab: function (root) { try { sitTab(root); } catch (e) { console.warn(e); } },
     sitsAll: function () { try { return allSits(false, true).map(function (o) { var l = o.l, b = sitDraftOk(l); return { t: String(o.s.t || "Situation " + (o.i + 1)), cons: String(o.s.cons || ""), crQ: String(o.s.crQ || ""), crR: String(o.s.crR || ""), org: String(o.s.org || ""), secu: String(o.s.secu || ""), simp: String(o.s.simp || ""), comp: String(o.s.comp || ""), bq: b ? 1 : 0, img: o.s.img ? 1 : 0, lec: b ? "" : titreL(l), seq: String(l.seq || ""), br: l.statut === "brouillon" ? 1 : 0, th: String(o.s.th || ""), k: o.k }; }).sort(function (x, y) { return y.bq - x.bq; }); } catch (e) { return []; } },
     /* 📅 leçons du jour préparées (04/12/2026) : prepare(classe) ouvre la fenêtre, lancer(classe) celle du lancement, lecons(classe) les leçons à venir */
     jour: { prepare: function (cls, j) { jEditor(cls, j || null, {}); }, lancer: function (cls) { jEditor(cls, null, { launch: 1 }); }, lecons: function (cls) { return jRows(cls).map(function (r) { return { id: r.id, d: r.d, h: r.h, mode: r.mode, label: jLabel(r), ns: !!r.ns }; }); } },
