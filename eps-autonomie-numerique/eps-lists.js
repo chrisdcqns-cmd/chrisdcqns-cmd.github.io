@@ -673,7 +673,7 @@ window.epsApChip = function (o) {
   var CSS = "html.eps-boxy .epst-nav{gap:0!important}html.eps-boxy .epst-nav button{border-radius:0!important;border-right:1px solid rgba(255,255,255,.08)!important}" +
     "html.eps-boxy .epse-seg{gap:0!important;padding:0!important;border:1.5px solid #CFC8BA!important;overflow:hidden;background:#fff!important;border-radius:4px!important}" +
     "html.eps-boxy .epse-seg button{border-radius:0!important;border-right:1px solid #E1DACD!important}html.eps-boxy .epse-seg button:last-child{border-right:0!important}" +
-    "html.eps-boxy .epse-seg button.on{background:#14171C!important;color:#fff!important;box-shadow:none!important}" +
+    "html.eps-boxy .epse-seg button.on{background:#232830!important;color:#fff!important;box-shadow:none!important}" +
     "html.eps-boxy [data-eps-seg]>button{position:relative}html.eps-boxy [data-eps-seg]>button:focus-visible{z-index:1}";
   function skip(e) { return !e.getBoundingClientRect || e.hasAttribute("data-eps-sq") || e.closest("svg,canvas,.lc-schema,[data-eps-round]"); }
   /* ⚡ 29/11/2026 (mesure sur tablette simulée : mesurer le style de chaque élément prenait jusqu'à 190 ms à l'ouverture) : le moteur lit
@@ -838,4 +838,39 @@ window.epsApChip = function (o) {
     ta._leSet = function () { L = vals(); if (fixed) { while (L.length < fixed) L.push(""); } draw(); };
     ta._leSet(); }
   window.EPSLE = { mount: mount, all: function (root, defs, attr) { attr = attr || "data-p"; (defs || []).forEach(function (d) { if (d.type !== "list") return; var f = root.querySelector("textarea[" + attr + '="' + (window.CSS && CSS.escape ? CSS.escape(d.id) : d.id) + '"]'); if (f) mount(f, { fixed: d.fixed }); }); } };
+})();
+
+/* ▣ UN SEUL ÉTAT « SÉLECTIONNÉ » PARTOUT (07/12/2026, remarque de l'enseignant : « sous certains boutons une petite barre de couleur, pour
+   d'autres le bouton change de couleur, pour d'autres pas grand-chose de visuel »). Tout onglet, segment, puce ou filtre choisi = un bloc
+   plein sombre (#232830, texte blanc) ; sur une barre ou un thème sombre, le bloc inverse (clair, texte sombre). Jamais de barre de couleur
+   sous le bouton, jamais la couleur de l'appli, jamais un simple fond pâle. Les couleurs qui portent un sens restent (degrés rouge / orange /
+   vert, formations d'Acrosport, thèmes R / M / C du Cross-training, présent / absent, validations).
+   Tout NOUVEAU choix prend la classe `on` dans un des conteneurs ci-dessous, ou s'ajoute à cette liste : ne pas écrire une couleur à part. */
+(function () {
+  try {
+    var A = [
+      /* espace enseignant, fiches de leçon, évaluation, groupes, club, manière, partenaire en or (modules communs) */
+      ".epst-tb>button.seg.on", ".epst-tb>button.cur", ".epst-tb>button.open", ".epst-vm button.on", ".lc-b.on", ".lc-top button.on", ".pp-hs button.on", ".pp-seg button.on:not(.g)", ".lc-moi button.on",
+      ".lc-who button.on", ".lc-cvf button.on", ".lc-pvt>button.on", ".lc-sqs>button.on", ".lc-seg>button.on", ".lc-trseg button.on", ".lc-trp button.on", ".lc-gtabs button.on", ".lc-pastabs button.cur",
+      ".epspn .cs button.on", ".sdd-seg button.on", ".epse-seg button.on", ".epse-gpos button.on", ".epse-tabs button.on", ".epse-sub button.on", ".epse-li.on", ".epse-btn.on", ".co-b.on", ".co-t.on", ".gr-b.on", ".tz-c.on",
+      "#ecb .ecb-tabs button.on", "#ecb .ecb-grp>button.on", ".emn-tabs button.on", ".emn-seg button.on", ".emn-snap button.on", ".emn-mt button.on", ".eor-seg .on", ".eor-names .on",
+      /* applis d'activité et outils */
+      ".subtabs button.on", ".chipsel button.on", ".seg button.on:not([data-f]):not(.hz):not(.o):not(.n):not(.z):not(.good):not(.mid):not(.bad)", ".sg button.on", ".sg>button.on", ".chip.on:not(.none)", ".csub button.on", ".nat button.on",
+      ".tks-who button.on", ".bgt-sg button.on", ".exf-who button.on", ".prelist button.on", ".modes button.on", ".puce.on:not(.R):not(.M):not(.C)", ".bascule button.on", ".outils button.on", ".bkcs button.on",
+      ".subt button.on", ".etabs button.on", ".sgm button.on", ".niv-mini button.on", ".niveaux button.on", ".bb-nav button.on", ".bb-seg>button.on", ".cts-seg button.on", ".ev-it.on", ".obs-gb button.on",
+      ".tabs button.on", ".pl-sg button.on", ".b.clsb.on", ".seg .b.on:not(.good):not(.mid):not(.bad)", ".phc button.on", ".tdzm button.on", ".lchips button.on", ".tl.on", ".tool.on", ".cchip.on", ".coe-sub button.on", ".niv button.on",
+      ".gpick button.on", ".ecart button.on", ".rprow button.on", ".sitcats button.on", ".evnames button.on", ".evrep button.on", ".evst button.on", ".byn button.on", ".bwhy button.on", ".plots button.on", ".rem .rbar button.on",
+      "#chr .ch-seg button.on", "#chr .ch-tg button.on", "#chr .ch-gr button.on", ".lvseg button.on", ".lvh-p button.on", ".lvfs button.on", ".sv2c button.on", ".ed-t button.on", ".fmt button.on",
+      ".lvall button.on", ".vmat button.on", ".vseg button.on", ".phb button.on", ".snl button.on", ".stpb button.on", ".mat .tools button.on", ".dojoTools button.on:not(.who)", ".classBtn.on", ".rchip.on",
+      "nav.onglets button.actif", "body>.tabs>.tab.on", ".top .tb.on", "#epsc-x button.on", ".nav button.on"
+    ].join(","), R = "html:root:root :is(" + A + ")";
+    /* Cross-training en thème sombre : les modules communs y sont inversés par un filtre (le bloc sombre y devient clair tout seul) ;
+         seuls les écrans propres à l'appli, dessinés en sombre, prennent le bloc clair. */
+      var css = "html{--eps-sel:#232830;--eps-sel-t:#fff}html.ct-sombre :is(.puce.on,.niv-mini button.on,.niveaux button.on,.bb-nav button.on,.bb-seg>button.on,nav.onglets button.actif),html.ct-sombre:not(.eps-1bar) .epst-tb>button:is(.seg.on,.cur,.open){--eps-sel:#EDEEF0;--eps-sel-t:#14171C}" +
+      R + "{background:var(--eps-sel)!important;background-image:none!important;color:var(--eps-sel-t)!important;border-color:var(--eps-sel)!important;box-shadow:none!important;outline:0!important;text-decoration:none!important}" +
+      R + " :is(span,small,b,i,em,strong,u){color:inherit!important}" + R + "::after{display:none!important}" +
+      /* sur une barre sombre : le bloc inverse */
+      "html:root:root .epst-nav button.on,html:root:root .tk-bar>button.on{background:#EDEEF0!important;color:#14171C!important;box-shadow:none!important}";
+    var st = document.createElement("style"); st.id = "eps-sel-css"; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
 })();
