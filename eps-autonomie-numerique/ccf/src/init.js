@@ -1,6 +1,8 @@
 /* ================== DÉMARRAGE ================== */
 /* espace enseignant commun (eps-shell.js) : Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
-window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,isTeacher:()=>isT(),anchor:'#hd',main:'#m',home:'seq',/* 04/12/2026 : l'appli s'ouvre sur la Séquence (avant : Évaluer, remarque de l'enseignant) */
+/* 📡 Suivi : l'écran de suivi de la CCF (suivi.js) est celui de l'onglet commun « Suivi » ; un seul écran de suivi, pas de pilotage en double */
+window.epsCtlOwn={on:()=>isT()&&T.view==='suivi',open:()=>{if(!T.act){go('act');return}go('suivi')}};
+window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,suivi:true,isTeacher:()=>isT(),anchor:'#hd',main:'#m',home:'seq',/* 04/12/2026 : l'appli s'ouvre sur la Séquence (avant : Évaluer, remarque de l'enseignant) */
  tabs:{ccf:false,seq:{panel:el=>{el.innerHTML='<h2>📅 Séquence</h2><p class="mut">Fiches de leçon du CCF, programmation et leçon en cours.</p><div class="epst-grid"><button type="button" class="epst-card" data-o="lec"><i>📝</i><span><b>Fiches de leçon</b><small>Dont la leçon du CCF</small></span></button><button type="button" class="epst-card" data-o="live"><i>📡</i><span><b>Leçon en cours</b><small>Messages, minuteur, rangement</small></span></button></div>';el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(window.EPSLC)EPSLC.open(b.dataset.o)})}},eval:{go:()=>go(T.view==='fiche'?'fiche':'eval'),on:()=>['eval','fiche'].includes(T.view)},
   cls:{go:()=>go('cls'),on:()=>['cls','team','match'].includes(T.view)},
   bil:{go:()=>go('bil'),on:()=>T.view==='bil'}},
@@ -25,4 +27,6 @@ addEventListener('eps-lists',()=>render());
 let wasT=isT();setInterval(()=>{const t=isT();if(t!==wasT){wasT=t;render()}},1500);
 /* tablette élève : les feuilles d'équipe des autres tablettes arrivent par la synchronisation */
 setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&&(MATCH||SUB[E.act]==='class'||E.tab==='eq')){const before=JSON.stringify(DB.items);DB=ld();if(JSON.stringify(DB.items)!==before)render()}},5000);
+/* 📡 Suivi ouvert : le magasin est relevé toutes les 6 s (les résultats des tablettes élèves arrivent sans rien toucher) */
+setInterval(()=>{if(isT()&&T.view==='suivi'&&!document.hidden&&window.EPSD&&EPSD.syncOne)try{EPSD.syncOne(KEY)}catch(e){}},6000);
 render();
