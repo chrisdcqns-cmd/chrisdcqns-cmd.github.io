@@ -54,11 +54,12 @@ function generer(l0) {
 function wodsDuTheme(l) { const L = WODS.filter(w => w.theme === l.theme && w.format === l.format && CTP.wodOn(w) && !w.adapt); return L.length ? `<label class="champ">WOD enregistrés en ${esc(THEMES[l.theme].nom)} · ${esc(FORMATS[l.format].nom)}</label><div class="mo-ex" style="margin-bottom:12px">${L.map(w => `<button data-prendrew="${esc(w.id)}">${esc(w.nom)}</button>`).join("")}</div>` : ""; }
 
 /* ---------- affiches ---------- */
-/* ressentis de 1 à 10 (souffle, muscles : indicateurs du protocole CCF AFLP3) et dosage de chaque forme selon le mobile */
+/* ressenti de l'effort sur 10 selon le % de FC max : table ACSM reprise dans PMC11222904 (57-63 % : 3-4 ; 64-76 % : 5-6 ; 77-95 % : 7-8, plus de phrases complètes ; 96 % et plus : 9 et plus).
+   Muscles : pas de note sur 10 (aucune correspondance publiée avec la FC), seulement des mots. Indicateurs : protocole CCF AFLP3 (FC, ressenti respiratoire et musculaire). */
 const RES = {
-  R: { s: [3, 5, "Je peux parler en faisant des phrases."], m: [6, 8, "Ça chauffe sur les dernières répétitions. J'en garde 2 ou 3 en réserve."], aj: "Trop facile : je passe au niveau au-dessus. Geste moins propre : je passe au niveau en dessous." },
-  M: { s: [6, 7, "Je ne dis plus que quelques mots."], m: [6, 7, "C'est lourd, mais mon geste reste propre."], aj: "Je ralentis : je réduis les répétitions pour garder la même allure jusqu'au bout." },
-  C: { s: [8, 9, "Je n'arrive presque plus à parler."], m: [5, 7, "Mes muscles suivent. C'est le souffle qui me limite."], aj: "Je ne récupère plus : je garde le rythme avec un exercice plus simple." } };
+  R: { s: [4, 5, "Je peux parler en faisant des phrases."], m: [0, 0, "Ça chauffe sur les dernières répétitions. J'en garde 2 ou 3 en réserve."], aj: "Trop facile : je passe au niveau au-dessus. Geste moins propre : je passe au niveau en dessous." },
+  M: { s: [6, 7, "Je parle par phrases courtes."], m: [0, 0, "C'est lourd, mais mon geste reste propre."], aj: "Je ralentis : je réduis les répétitions pour garder la même allure jusqu'au bout." },
+  C: { s: [7, 8, "Je ne dis plus que quelques mots."], m: [0, 0, "Mes muscles suivent. C'est le souffle qui me limite."], aj: "Je ne récupère plus : je garde le rythme avec un exercice plus simple." } };
 const DOSE = {
   R: { circuit: "12 à 15 répétitions par exercice, puis 30 s de récupération au maximum.", emom: "Répétitions contrôlées, finies en 40 s environ. Je récupère jusqu'à la minute suivante." },
   M: { amrap: "Je vise un nombre de tours et je tiens l'allure.", fortime: "Je finis tous les tours avant le temps limite.", echelle: "21, puis 15, puis 9 répétitions, le plus vite possible.", montante: "Une répétition de plus à chaque tour.", deathby: "Une répétition de plus chaque minute, tant que je finis à temps." },
@@ -72,7 +73,7 @@ const DOCS = {
   /* fiche refaite le 07/12/2026 (l'enseignant : « repère de travail » faux pour un EMOM, ressentis absents) : une ligne par indicateur, le dosage est donné forme par forme */
   mobiles: () => ({ t: "Mon mobile d'entraînement", h: (K => `<table class="mbl"><tr><td class="v"></td>${K.map(k => `<th style="background:${COL[k]}">${esc(THEMES[k].nom)}<small>${esc(THEMES[k].accroche)}</small></th>`).join("")}</tr>
     <tr><th>Mon cœur</th>${K.map(k => `<td><b class="g" style="color:${COL[k]}">${ZONES_FC[k].map(x => Math.round(x * 100)).join(" à ")} %</b> de ma FC max</td>`).join("")}</tr>
-    ${[["Mon souffle", "s"], ["Mes muscles", "m"]].map(([t, q]) => `<tr><th>${t}<small style="font-size:.75em">sur 10</small></th>${K.map(k => { const [a, b, x] = RES[k][q]; return `<td><div class="jg">${Array.from({ length: 10 }, (_, n) => `<i${n + 1 >= a && n + 1 <= b ? ` style="background:${COL[k]};color:#fff"` : ""}>${n + 1}</i>`).join("")}</div>${esc(x)}</td>`; }).join("")}</tr>`).join("")}
+    ${[["Mon effort et mon souffle", "s"], ["Mes muscles", "m"]].map(([t, q]) => `<tr><th>${t}${q === "s" ? '<small style="font-size:.75em">ressenti sur 10</small>' : ""}</th>${K.map(k => { const [a, b, x] = RES[k][q]; return `<td>${!a ? "" : `<div class="jg">${Array.from({ length: 10 }, (_, n) => `<i${n + 1 >= a && n + 1 <= b ? ` style="background:${COL[k]};color:#fff"` : ""}>${n + 1}</i>`).join("")}</div>`}${esc(x)}</td>`; }).join("")}</tr>`).join("")}
     <tr><th>Mes formes de travail</th>${K.map(k => `<td class="fo">${formesDe(k).map(f => `<p><b style="color:${COL[k]}">${esc(FORMATS[f].nom)}</b> ${esc((DOSE[k] || {})[f] || FORMATS[f].fr)}</p>`).join("")}</td>`).join("")}</tr>
     <tr><th>J'ajuste</th>${K.map(k => `<td>${esc(RES[k].aj)}</td>`).join("")}</tr></table>`)(Object.keys(THEMES)) }),
   /* les trois sur une seule feuille A3 (demande de l'enseignant, 07/12/2026) : mobiles, PASER expliqué, exemple sur l'exercice choisi */
