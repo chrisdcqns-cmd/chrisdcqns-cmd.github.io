@@ -72,3 +72,8 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 - Chaque match porte son terrain `m.ter` (« 📍 Sur quel terrain ? » à la préparation du match, proposé : terrain du groupe ou `TERR.ter`). « Leçon en direct » : `terLiveCard` (match en cours par terrain, « choisi par les élèves » ou « prévu », même hors répartition des groupes) ; le dessin des terrains utilise aussi `m.ter` (`terMatch`).
 - `c.tplan = {d, r, at, auto, t:{n:{a:[id], b:[id], arb}}}` : `tplanCard` (glisser les joueurs, 2 d'un côté = double, `bDnd`), `planCardT` sur la tablette de terrain (« 📍 Match prévu », `planGo` → `PL.ter`, `PL.plan`, `PL.a2/b2` → `m.a2/b2`, noms « X & Y »), `tplanNext` (gagnant monte, perdant descend), `tplanAuto` (tour suivant tout seul). `resDuJour` : résultats du jour.
 - `window.epsGroupTabOwn = true` : la tablette de terrain reste la tablette du groupe (pas d'onglets communes de groupe).
+
+## Suivi refait selon la maquette validée (07/12/2026)
+- `renderLive()` : grille `.bsv` — à gauche le plan des terrains puis `bSitTab()` (une ligne par élève, rangée par terrain / groupe : réussite x / essais à chaque situation du jour, couleur rouge / orange / vert clair / vert foncé par rapport à l'objectif, matchs V / D) ; à droite `.bsv-s` « Sur les tablettes » (barre de leçon EPSLC) et « À traiter » (appels, « selon vous ? », alertes, rien saisi, sans groupe, synchro).
+- Rien n'est supprimé : groupes (coach, terrain, saisie), matchs prévus, détail des terrains, résultats et bilans, réglages sont dans des volets repliés sous le tableau.
+- Plus de bandeau « Leçon en direct » : classe, présents et heure sont dans la barre unique.
