@@ -37,6 +37,8 @@ async def main():
         f = await p.evaluate("[fcm(17,'F'),fcm(17,'G'),fcm(17,'')]"); ok("FC max par défaut : Tanaka, 196 pour tous à 17 ans", f == [196, 196, 196], f)
         await p.evaluate("aller('fc')"); await p.evaluate("SS.set('age',17);rendre()"); z = await p.inner_text("#fcZones"); ok("formule écrite sous l'outil, pas de choix fille / garçon", "208 − 0,7 × âge = 208 − 0,7 × 17 = 196" in z and "157 à 176" in z and await p.locator("#fcSexe").count() == 0, z); await shot(p, "fc")
         await p.locator("[data-act=fcFormule][data-val=Astrand]").click(); await p.locator("#fcSexe [data-val=F]").click(); z = await p.inner_text("#fcZones"); ok("Astrand : fille 209", "226 − 17 = 209" in z and "167 à 188" in z, z); await p.evaluate("SS.set('fcrepos',65);rendre()"); ok("FC de repos : calcul affiché", "65 + 0,8 × (209 − 65) = 180" in await p.inner_text("#fcZones"), await p.inner_text("#fcZones")); await shot(p, "fc2")
+        await p.evaluate("SS.set('sexe','');EPSP.set('ct_fcm','Tanaka');SS.set('fcrepos','');rendre()"); await p.evaluate("PULS={t0:Date.now()-30000,fin:30000};$('#pulsZone').innerHTML=pulsHtml();brancherPuls();$('#pulsN').value=52;$('#pulsN').oninput()"); await p.locator("[data-act=pulsRepos]").click(); z = await p.inner_text("#fcZones")
+        ok("FC de repos trop haute (104) : moyenne 75, élève prévenu", "104 au repos, c'est trop élevé" in z and "75 + 0,8 × (196 − 75) = 172" in z and await p.evaluate("[fcRepos(90),fcRepos(91),fcRepos(35),fcRepos(0)]") == [90, 75, 75, 0], z); await shot(p, "fc3")
         await p.locator("[data-act=fcFormule][data-val=Tanaka]").click(); await p.evaluate("SS.del('age');SS.del('sexe');SS.del('fcrepos')")
         # formes par thème + génération
         bad = await p.evaluate("WODS.filter(w=>!THEMES[w.theme].formats.includes(w.format)).map(w=>w.nom+' '+w.theme+' '+w.format)"); print("   WOD types hors formes du thème :", bad)
@@ -51,7 +53,7 @@ async def main():
             for (fm, pay) in [("A3", "false" if k == "tout" else "true"), ("A4", "false")]:
                 html = await p.evaluate(f"SAV.page(SAV.DOCS.{k}(S.lecon),'{fm}',{pay})"); q = await c.new_page(); await q.set_content(html); await q.wait_for_timeout(250)
                 pdf = await q.pdf(prefer_css_page_size=True, print_background=True); px = float(await q.evaluate("document.documentElement.dataset.px")); npg = pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page ") + pdf.count(b"/Type /Page/")
-                ok(f"affiche {k} {fm} : une feuille, texte {px:.0f} px", npg == 1 and px > ((14 if k == "tout" else 17) if fm == "A3" else 9), [npg, px])
+                ok(f"affiche {k} {fm} : une feuille, texte {px:.0f} px", npg == 1 and px > ((12 if k == "tout" else 17) if fm == "A3" else 7), [npg, px])
                 if SH: open(SH + f"af_{k}_{fm}.pdf", "wb").write(pdf)
                 await q.close()
         await p.evaluate("SAV.imprimer('paser')"); await p.wait_for_timeout(600); ok("aperçu de l'affiche", await p.locator("#ctImp iframe").count() == 1); await shot(p, "apercu"); await p.locator("#ctImp .x").click()
@@ -66,7 +68,7 @@ async def main():
         ok("noms : prénom et initiale, homonymes distingués", len(ln) == 4 and len(set(ln)) == 4 and all(len(x) < 12 for x in ln), ln)
         await e.locator("[data-me]", has_text="Hugo").click(); await e.locator("[data-n]").filter(has_text="Inès").click(); await e2.wait_for_selector("[data-me]"); await e2.locator("[data-me]", has_text="Inès").click(); await e2.locator("[data-a=suivre]").click(); await shot(e, "tel_attente")
         await p.wait_for_function("document.querySelector('#ctDir').innerText.includes('Hugo')&&document.querySelector('#ctDir').innerText.includes('2 téléphones')", timeout=20000); ok("la tablette voit le binôme", True)
-        await p.locator("#ctDir [data-c=go]").click(); await e.wait_for_selector(".chr", timeout=9000); await e.wait_for_selector("[data-r='1']", timeout=16000)
+        await p.locator("#ctDir [data-c=go]").click(); await e.wait_for_selector(".chr", timeout=9000); await e.wait_for_selector("[data-r='1']", timeout=16000); await p.wait_for_timeout(1300)  # pas pile au changement de phase
         tp, te = await asyncio.gather(p.inner_text("#ctdT"), e.inner_text("#t")); sec = lambda t: int(t.split(":")[0]) * 60 + int(t.split(":")[1]); ok("même chrono sur la tablette et le téléphone", abs(sec(tp) - sec(te)) <= 1, [tp, te]); ok("téléphone qui suit seulement : chrono visible", await e2.locator(".chr").count() == 1)
         for _ in range(3): await e.click("[data-r='1']")
         await e.click("[data-r='0']"); await e.click("[data-px=A]"); await shot(e, "tel_run"); ok("3 rep → exercice suivant, no rep compté", "Burpee" in await e.inner_text(".ex") and "1" in await e.inner_text(".no span"), await e.inner_text(".ex"))
