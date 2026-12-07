@@ -7,6 +7,9 @@
    (selon le nombre de téléphones : le script Google écrit une ligne à la fois).
    Deux départs (07/12/2026, « de façon indépendante en renseignant leur nom ») : « Chacun son départ » (S.lib = 1, par défaut) : le WOD est ouvert dès le partage, chaque téléphone
    a son propre chrono (at0, pz envoyés avec les comptes), sans lancement sur la tablette ; « Départ ensemble » : l'enseignant lance, même chrono pour tous.
+   Un téléphone pour deux (07/12/2026 : « lorsque l'un est en repos, l'autre pratique selon les WOD ») : seulement avec « Chacun son départ » ; celui qui récupère tient le téléphone et compte.
+   relais(C) prépare C.D (phases alternées) et C.u2 (échange à chaque tour, exercice ou minute). Chacun fait tout le WOD, sauf AMRAP et échelle montante (durée du WOD, réglable) et WOD
+   écrits « à 2, moitié-moitié / à tour de rôle / répartition libre » (partagés). Le paquet d'un téléphone porte l'autre élève dans `d`.
    choisir(cb) : fenêtre « Choisir un WOD » (Mes WOD, puis WOD types par mobile), partagée avec le Suivi et le lancement de leçon. Résultats rangés dans les carnets (`w|tel…`) et cartes du Suivi (lives()). */
 (function () {
 "use strict";
@@ -42,18 +45,25 @@ function contenu(l) {
   else if (f === "fortime") { C.T = +p.tours; P.push({ t: "work", s: p.cap * 60, up: 1, lab: "Le plus vite possible" }); }
   else if (f === "amrap" || f === "montante") { if (f === "montante") C.pas = Math.max(1, +p.pas || 1); P.push({ t: "work", s: p.minutes * 60, lab: f === "amrap" ? "Le plus de tours possible" : "+" + C.pas + " à chaque tour" }); }
   else { C.T = +p.tours; C.rE = +p.recupEx || 0; C.rT = +p.recupTour || 0; P.push({ t: "work", s: 0, up: 1, lab: "À ton rythme" }); }
-  C.P = P; return C;
+  C.P = P; relais(C, /^(moitie|tour|libre)$/.test(l.rep || "") && f !== "echelle"); return C;
 }
+function relais(C, pt) { const f = C.f, w = C.P.filter(x => x.t === "work"), D = [Object.assign({ w: 0 }, C.P[0])]; C.pt = pt ? 1 : 0;
+  if (C.mode === "phase") { const ch = f === "intervalles" ? Math.max(0, +prm("ct_tel_chg", "Un téléphone pour deux, intervalles : temps pour échanger (s)", 10) || 0) : 0; C.u2 = f === "intervalles" ? "effort" : f === "e2mom" ? "bloc" : "minute"; let n = 0;
+    w.forEach((x, i) => (pt ? [i % 2] : [0, 1]).forEach(q => { if (n++ && ch) D.push({ t: "rest", s: ch, lab: "Échange", w: q }); D.push(Object.assign({}, x, { w: q })); })); }
+  else { C.u2 = f === "circuit" || (f === "fortime" && C.T === 1) ? "exercice" : f === "montante" || f === "echelle" ? "palier" : "tour"; const k = f === "amrap" || f === "montante" ? Math.max(1, +prm("ct_tel_relais", "Un téléphone pour deux, AMRAP et échelle montante : durée du WOD multipliée par (1 = même durée, 2 = doublée)", 1) || 1) : pt ? 1 : 2; w.forEach(x => D.push(Object.assign({}, x, { s: Math.round(x.s * k) }))); }
+  C.D = D; }
 const prm = (id, label, def) => { try { return EPSP.p({ id, sec: "Chrono et minuteurs", label, type: "number", def }); } catch (e) { return def; } };
 /* prénom + initiale du nom, allongée si deux élèves se confondent */
 function etiquettes(cls) { const it = classesCT().find(c => c.nom === cls); let P = []; try { P = it ? EPSL.people(it) : []; } catch (e) {}
   const A = P.map(p => ({ f: p.full, pr: (p.prenom || String(p.full).split(" ")[0] || "").trim(), nm: (p.nom || String(p.full).split(" ").slice(1).join(" ") || "").trim() })), lab = (x, n) => (x.pr + (x.nm ? " " + x.nm.slice(0, n) + (n < x.nm.length ? "." : "") : "")).trim();
   A.forEach(x => { let n = 1; while (n < x.nm.length && A.some(y => y !== x && lab(y, n) === lab(x, n))) n++; x.l = lab(x, n); }); A.sort((a, b) => a.l.localeCompare(b.l, "fr")); return A; }
 /* où en est le chrono (heure de cette tablette) */
-function pos(S, C, now) { let t = (S.pz || (S.on === 2 ? S.fin : 0) || now) - S.at0; for (let i = 0; i < C.P.length; i++) { const s = C.P[i].s * 1000; if (!s || t < s) return { i, ph: C.P[i], e: Math.max(0, t) / 1000 }; t -= s; } return { i: C.P.length, ph: null, e: 0 }; }
+function pos(S, C, now, L) { L = L || C.P; let t = (S.pz || (S.on === 2 ? S.fin : 0) || now) - S.at0; for (let i = 0; i < L.length; i++) { const s = L[i].s * 1000; if (!s || t < s) return { i, ph: L[i], e: Math.max(0, t) / 1000 }; t -= s; } return { i: L.length, ph: null, e: 0 }; }
 const enCours = () => !!(D && D.S.on === 1 && !D.S.lib);
-const vif = g => !!(D && D.S.lib && g.at0 && g.n && !g.done && g.k === D.S.k && Date.now() - Math.max(g.rx || 0, g.at0) < 20 * 6e4), nVifs = () => D ? Object.values(D.got).filter(vif).length : 0;
-const posG = (g, now) => pos({ at0: g.at0, pz: g.pz }, D.C, now);
+const vif = g => !!(D && D.S.lib && g.at0 && g.n && !g.done && g.k === D.S.k && Date.now() - Math.max(g.rx || 0, g.at0) < 20 * 6e4), nVifs = () => tous().filter(vif).length;
+const posG = (g, now) => pos({ at0: g.at0, pz: g.pz }, D.C, now, g.rl && D.C.D);
+/* élèves comptés : un téléphone partagé en donne deux */
+const tous = () => D ? Object.values(D.got).flatMap(g => g.d ? [g, g.d] : [g]) : [];
 
 /* ---------- réseau ---------- */
 let pubN = 0;
@@ -67,16 +77,16 @@ async function publier(avecC) { const c = cfg(); if (!c || !D) return; const d =
   } catch (e) { setNet("ko"); } }
 let pulling = false, gap = 1500, pT = 0;
 const nb = (x, m) => Math.max(0, Math.min(m, Math.round(+x) || 0)), txt = (x, n) => String(x == null ? "" : x).replace(/[<>]/g, "").slice(0, n);
-function propre(o) { const r = { k: txt(o.k, 20), i: nb(o.i, 40), tr: nb(o.tr, 500), f: nb(o.f, 999), ok: nb(o.ok, 500), end: o.end == null ? null : nb(o.end, 36000), at0: Math.abs((+o.at0 || 0) - Date.now()) < 432e5 ? Math.round(+o.at0) : 0, pz: Math.abs((+o.pz || 0) - Date.now()) < 432e5 ? Math.round(+o.pz) : 0, du: nb(o.du, 36000), done: o.done ? 1 : 0, env: o.env ? 1 : 0, ra: o.ra == null ? null : nb(o.ra, 10), ro: o.ro == null ? null : nb(o.ro, 10), c: {}, px: {}, s: +o.s || 0, rx: Date.now() };
+function propre(o) { const r = { k: txt(o.k, 20), i: nb(o.i, 40), tr: nb(o.tr, 500), f: nb(o.f, 999), ok: nb(o.ok, 500), end: o.end == null ? null : nb(o.end, 36000), at0: Math.abs((+o.at0 || 0) - Date.now()) < 432e5 ? Math.round(+o.at0) : 0, pz: Math.abs((+o.pz || 0) - Date.now()) < 432e5 ? Math.round(+o.pz) : 0, du: nb(o.du, 36000), rl: o.rl ? 1 : 0, rp: o.rp ? 1 : 0, done: o.done ? 1 : 0, env: o.env ? 1 : 0, ra: o.ra == null ? null : nb(o.ra, 10), ro: o.ro == null ? null : nb(o.ro, 10), c: {}, px: {}, s: +o.s || 0, rx: Date.now() };
   ["n", "o"].forEach(k => { r[k] = Array.isArray(o[k]) ? [o[k][0] == null ? null : nb(o[k][0], 200), txt(o[k][1], 40)] : null; });
   Object.keys(o.c || {}).slice(0, 40).forEach(i => { if (Array.isArray(o.c[i])) r.c[nb(i, 40)] = [nb(o.c[i][0], 9999), nb(o.c[i][1], 9999)]; });
-  Object.keys(o.px || {}).slice(0, 60).forEach(k => { if (/^\d{1,2}[PASER]$/.test(k)) r.px[k] = nb(o.px[k], 999); }); if (o.h && typeof o.h === "object") r.h = propre(Object.assign({}, o.h, { h: null })); return r; }
+  Object.keys(o.px || {}).slice(0, 60).forEach(k => { if (/^\d{1,2}[PASER]$/.test(k)) r.px[k] = nb(o.px[k], 999); }); ["h", "d", "hd"].forEach(k => { if (o[k] && typeof o[k] === "object") r[k] = propre(Object.assign({}, o[k], { h: null, d: null, hd: null })); }); return r; }
 async function relever() { const c = cfg(); if (!c || !D || pulling) return false; pulling = true; let ok = false, ch = false; const d = D;
   try { for (let g = 0, more = true; more && g < 20; g++) { const r = await jsonp(c.url, { key: c.key, drops: 1, since: d.since || 0 }); if (!r) { setNet("ko"); break; } if (!r.keyOk) { setNet("cle"); break; } if (!Array.isArray(r.drops)) break; ok = true; if (net !== "ok") setNet("ok");
       for (const x of r.drops) { d.since = Math.max(d.since || 0, +x[0] || 0); const m = /^dan\|0CT([A-Za-z0-9]{16})$/.exec(String(x[1])); if (!m) continue; try { const o = await dec(d.sk, String(x[3])); if (o && typeof o === "object") { d.got[m[1]] = propre(o); ch = true; } } catch (e) {} }
       more = !!r.more; } LS.set("telSince", d.since || 0); } catch (e) {}
   pulling = false; if (D === d && ch) { garder(); enregistrer(); dessin(); } return ok; }
-async function boucle() { clearTimeout(pT); if (!D) return; if (document.hidden) { pT = setTimeout(boucle, 2000); return; } gap = (await relever()) ? 1500 : Math.min(8000, gap * 1.7); pT = setTimeout(boucle, gap); }
+async function boucle() { clearTimeout(pT); if (!D) return; if (document.hidden) { pT = setTimeout(boucle, 2000); return; } let okR = false; try { okR = await relever(); } catch (e) { console.warn(e); } gap = okR ? 1500 : Math.min(8000, gap * 1.7); pT = setTimeout(boucle, gap); }
 
 /* ---------- résultats → carnets ---------- */
 const qui = (x, noms) => x ? (x[0] != null && noms[x[0]]) || x[1] : "";
@@ -87,20 +97,20 @@ function score(g, C) { const tr = g.tr, s = n => n > 1 ? "s" : "";
   return `${g.ok} ${C.f === "e2mom" ? "bloc" : "minute"}${s(g.ok)} réussi${C.f === "e2mom" ? "" : "e"}${s(g.ok)}`; }
 function enregistrer() { if (!D) return; let n = 0;
   /* deux téléphones pour le même athlète : celui qui a le plus compté */
-  const tot = g => Object.values(g.c).reduce((a, x) => a + x[0] + x[1], 0), T = {}; Object.keys(D.got).forEach(d => { T[d] = D.got[d]; if (D.got[d].h) T[d + "h"] = D.got[d].h; });
+  const tot = g => Object.values(g.c).reduce((a, x) => a + x[0] + x[1], 0), T = {}; Object.keys(D.got).forEach(d => { T[d] = D.got[d]; ["h", "d", "hd"].forEach(k => { if (D.got[d][k]) T[d + k] = D.got[d][k]; }); });
   Object.keys(T).forEach(d => { const g = T[d], R = D.runs[g.k]; if (!R || !g.n || !(g.done || R.fin) || !(tot(g) || g.end != null)) return; const ath = qui(g.n, R.noms); if (!ath) return;
     if (Object.keys(T).some(e => { const x = T[e]; return e !== d && x.k === g.k && x.n && qui(x.n, R.noms) === ath && (tot(x) > tot(g) || (tot(x) === tot(g) && e < d)); })) return;
     const l = R.l, C = R.C, coach = g.o ? qui(g.o, R.noms) : "", it = l.items.filter(x => exParId(x.exId)), nm = i => { const e = it[i] && exParId(it[i].exId); return e ? e.en : ""; };
-    const res = { cpt: Object.keys(g.c).filter(i => it[i]).map(i => ({ ex: nm(i), niv: it[i].niv, rep: g.c[i][0], no: g.c[i][1] })), score: score(g, C), duree: g.end != null ? g.end : g.du || R.dur || 0, rpe: g.ra, fc: null, comm: "", tel: 1 };
-    if (g.end != null && (C.f === "fortime" || C.f === "echelle")) res.sec = g.end;
+    const res = { cpt: Object.keys(g.c).filter(i => it[i]).map(i => ({ ex: nm(i), niv: it[i].niv, rep: g.c[i][0], no: g.c[i][1] })), score: score(g, C) + (g.rl ? " · relais à deux" : ""), duree: g.end != null ? g.end : g.du || R.dur || 0, rpe: g.ra, fc: null, comm: "", tel: 1 };
+    if (!g.rl && g.end != null && (C.f === "fortime" || C.f === "echelle")) res.sec = g.end; if (g.rl) res.relais = 1;
     if (coach && coach !== ath) res.duo = { ath, coach, paser: Object.keys(g.px).filter(k => g.px[k] && it[parseInt(k, 10)]).map(k => ({ ex: nm(parseInt(k, 10)), l: k.slice(-1), n: g.px[k] })), rpeCoach: g.ro };
     const id = "w|tel" + g.k + norm(ath).slice(0, 24), o = { c: R.cls, date: R.date, noms: coach && coach !== ath ? [ath, coach] : [ath], wod: l, texte: texteWod(l), res }, h = JSON.stringify([o.noms, res]); if (D.sav[id] === h) return; D.sav[id] = h; stPut(id, o); n++; });
   if (n) garder(); return n; }
 /* cartes du Suivi : un téléphone qui compte = une carte, comme une tablette d'élève */
 function lives() { const lib = !!(D && D.S.lib); if (!lib && !enCours()) return []; const now = Date.now(), C = D.C, p0 = lib ? null : pos(D.S, C, now); if (!lib && !p0.ph) return []; const R = [];
-  Object.values(D.got).forEach(g => { if (!g.n || g.done || (lib && !vif(g))) return; const p = lib ? posG(g, now) : p0, t0 = lib ? g.at0 : D.S.at0, pz = lib ? g.pz : D.S.pz; if (!p.ph) return; const act = g.k === D.S.k, c = act ? g.c : {}, L = p.ph.it, i = L ? (L[act ? Math.min(g.i, L.length - 1) : 0] || [0])[0] : act ? g.i : 0, x = C.it[i] || {}, cib = L ? (L.find(y => y[0] === i) || [0, 0])[1] : cible(C, act ? g.tr : 0, i), T = Object.values(c);
-    const ath = qui(g.n, D.noms), ob = g.o ? qui(g.o, D.noms) : "", wk = p.ph.t === "work";
-    R.push({ c: D.cls, date: auj(), noms: ob && ob !== ath ? [ath, ob] : [ath], duo: ob && ob !== ath ? 1 : 0, st: pz ? "pause" : "run", titre: C.nom, tete: C.tete, ph: !wk ? p.ph.t : L ? "work" : "bloc", lab: p.ph.lab, up: p.ph.up ? 1 : 0, s: p.ph.s, e: p.e * 1000, at: now, tot: now - t0, tours: act ? g.tr : 0, nt: C.T || 0, ex: wk ? x.n : "", niv: x.v, mes: x.u, lib: wk && !cib ? 1 : 0, cib: wk ? cib : 0, fait: act ? g.f : 0, q: cib ? cib + " " + (MESURE[x.u] || "") : "", rep: T.reduce((a, y) => a + y[0], 0), no: T.reduce((a, y) => a + y[1], 0), cr: (c[i] || [0])[0], cn: (c[i] || [0, 0])[1], suite: [], u: g.rx + p.i }); }); return R; }
+  tous().forEach(g => { if (!g.n || g.done || (lib && !vif(g))) return; const p = lib ? posG(g, now) : p0, t0 = lib ? g.at0 : D.S.at0, pz = lib ? g.pz : D.S.pz; if (!p.ph) return; const act = g.k === D.S.k, c = act ? g.c : {}, L = p.ph.it, i = L ? (L[act ? Math.min(g.i, L.length - 1) : 0] || [0])[0] : act ? g.i : 0, x = C.it[i] || {}, cib = L ? (L.find(y => y[0] === i) || [0, 0])[1] : cible(C, act ? g.tr : 0, i), T = Object.values(c);
+    const ath = qui(g.n, D.noms), ob = g.o ? qui(g.o, D.noms) : "", wk = p.ph.t === "work" && !g.rp;
+    R.push({ c: D.cls, date: auj(), noms: ob && ob !== ath ? [ath, ob] : [ath], duo: ob && ob !== ath ? 1 : 0, st: pz ? "pause" : "run", titre: C.nom, tete: C.tete, ph: g.rp ? "rest" : !wk ? p.ph.t : L ? "work" : "bloc", lab: g.rp ? "Récupère et compte" : p.ph.lab, up: p.ph.up ? 1 : 0, s: p.ph.s, e: p.e * 1000, at: now, tot: now - t0, tours: act ? g.tr : 0, nt: C.T || 0, ex: wk ? x.n : "", niv: x.v, mes: x.u, lib: wk && !cib ? 1 : 0, cib: wk ? cib : 0, fait: act ? g.f : 0, q: cib ? cib + " " + (MESURE[x.u] || "") : "", rep: T.reduce((a, y) => a + y[0], 0), no: T.reduce((a, y) => a + y[1], 0), cr: (c[i] || [0])[0], cn: (c[i] || [0, 0])[1], suite: [], u: g.rx + p.i }); }); return R; }
 const cible = (C, tr, i) => C.tg ? (C.tg[Math.min(tr, C.tg.length - 1)] || [])[i] || 0 : ((C.it[i] || {}).q || 0) + (C.it[i] && C.it[i].fx ? 0 : C.pas * tr);
 
 /* ---------- session, lancement ---------- */
@@ -133,23 +143,23 @@ function sonner(p) { taire(); if (D.S.pz || !p.ph || !p.ph.s) return; const r = 
 /* ---------- écran de l'enseignant ---------- */
 function panneau() { let o = document.getElementById("ctDir"); if (!o) { o = document.createElement("div"); o.id = "ctDir"; document.body.appendChild(o); o.addEventListener("click", clic); } o.style.display = ""; o._h = ""; dessin(); clearInterval(iv); iv = setInterval(battre, 200); try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { o._wl = w; }).catch(() => {}); } catch (e) {} }
 function reduire() { const o = document.getElementById("ctDir"); if (o) { o.style.display = "none"; try { o._wl && o._wl.release(); } catch (e) {} } if (!enCours()) clearInterval(iv); }
-function battre() { if (!D) return clearInterval(iv); if (D.S.lib) { const L = Object.values(D.got); document.querySelectorAll("#ctDir [data-ct]").forEach(z => { const g = L.find(x => x.n && x.n[1] === z.dataset.ct && vif(x)), t = g ? chrG(g) : "—"; if (z.textContent !== t) z.textContent = t; }); return; } if (!enCours()) return; const p = pos(D.S, D.C, Date.now()); if (!p.ph) return finir(); const k = D.S.k + p.i + (D.S.pz ? "p" : ""); if (k !== dern) { dern = k; sonner(p); dessin(); } const z = document.getElementById("ctdT"); if (z) z.textContent = p.ph.up ? mmss(p.e) : mmss(Math.ceil(p.ph.s - p.e)); }
+function battre() { if (!D) return clearInterval(iv); if (D.S.lib) { const L = tous(); document.querySelectorAll("#ctDir [data-ct]").forEach(z => { const g = L.find(x => x.n && x.n[1] === z.dataset.ct && vif(x)), t = g ? chrG(g) : "—"; if (z.textContent !== t) z.textContent = t; }); return; } if (!enCours()) return; const p = pos(D.S, D.C, Date.now()); if (!p.ph) return finir(); const k = D.S.k + p.i + (D.S.pz ? "p" : ""); if (k !== dern) { dern = k; sonner(p); dessin(); } const z = document.getElementById("ctdT"); if (z) z.textContent = p.ph.up ? mmss(p.e) : mmss(Math.ceil(p.ph.s - p.e)); }
 const chrG = g => { const p = posG(g, Date.now()); return !p.ph ? "—" : (g.pz ? "Pause " : "") + (p.ph.up ? mmss(p.e) : mmss(Math.ceil(p.ph.s - p.e))); };
 const COLP = { pret: "#FCE83A", work: "#8EE54A", rest: "#EE3A2C" };
 const qte = (x, q) => q ? q + " " + (MESURE[x.u] || "") : "";
-function dessin() { const o = document.getElementById("ctDir"); if (!o || o.style.display === "none" || !D) return; const Z = D.S, C = D.C, lib = !!Z.lib, run = enCours(), p = run ? pos(Z, C, Date.now()) : null, G = Object.values(D.got), nt = p && C.P.slice(p.i + 1).find(x => x.t === "work");
+function dessin() { const o = document.getElementById("ctDir"); if (!o || o.style.display === "none" || !D) return; const Z = D.S, C = D.C, lib = !!Z.lib, run = enCours(), p = run ? pos(Z, C, Date.now()) : null, G = Object.values(D.got), GE = tous(), nt = p && C.P.slice(p.i + 1).find(x => x.t === "work");
   const exs = ph => ph && ph.it ? ph.it.map(([i, q]) => esc(C.it[i].n) + (q ? " <small>" + esc(qte(C.it[i], q)) + "</small>" : "")).join(" + ") : "";
   const liste = `<div class="wl">${C.it.map((x, i) => `<div><i>${i + 1}</i><b>${esc(x.n)}</b><span>${C.f === "intervalles" || C.tg && !x.fx ? "" : esc(qte(x, x.q))} N${x.v}</span></div>`).join("")}</div>`;
   const g1 = run && p.ph ? `<div class="chr" style="background:${Z.pz ? "#8A9099" : COLP[p.ph.t]};color:${p.ph.t === "rest" && !Z.pz ? "#fff" : "#14171C"}"><small>${Z.pz ? "En pause" : esc(p.ph.lab)}</small><div class="t" id="ctdT">${p.ph.up ? mmss(p.e) : mmss(Math.ceil(p.ph.s - p.e))}</div><b>${p.ph.t === "work" ? exs(p.ph) || esc(C.tete) : nt && nt.it ? "Ensuite : " + exs(nt) : esc(C.tete)}</b></div>` : Z.on === 2 ? `<div class="chr" style="background:#26282D;color:#fff"><small>${esc(C.tete)}</small><div class="t">Terminé</div><b>Les élèves notent leur ressenti</b></div>` : "";
-  const rows = G.filter(x => x.n).sort((a, b) => qui(a.n, D.noms).localeCompare(qui(b.n, D.noms), "fr")).map(x => { const act = x.k === Z.k && Z.k, T = act ? Object.values(x.c) : [], r = T.reduce((a, y) => a + y[0], 0), n = T.reduce((a, y) => a + y[1], 0), pg = lib ? (act && x.at0 ? posG(x, Date.now()) : null) : p, ex = C.it[pg && pg.ph && pg.ph.it ? (pg.ph.it[Math.min(x.i, p.ph.it.length - 1)] || [0])[0] : x.i] || {};
-    const ou = !Z.k || (lib && act && !x.at0 && !x.done) ? "Prêt" : !act ? "En attente" : x.done || Z.on === 2 ? score(x, C) : C.mode === "phase" ? esc(ex.n || "") : `Tour ${x.tr + 1} · ${esc(ex.n || "")}`;
+  const rows = GE.filter(x => x.n).sort((a, b) => qui(a.n, D.noms).localeCompare(qui(b.n, D.noms), "fr")).map(x => { const act = x.k === Z.k && Z.k, T = act ? Object.values(x.c) : [], r = T.reduce((a, y) => a + y[0], 0), n = T.reduce((a, y) => a + y[1], 0), pg = lib ? (act && x.at0 ? posG(x, Date.now()) : null) : p, ex = C.it[pg && pg.ph && pg.ph.it ? (pg.ph.it[Math.min(x.i, pg.ph.it.length - 1)] || [0])[0] : x.i] || {};
+    const ou = !Z.k || (lib && act && !x.at0 && !x.done) ? "Prêt" : !act ? "En attente" : x.done || Z.on === 2 ? score(x, C) : x.rp ? "Récupère et compte" : C.mode === "phase" ? esc(ex.n || "") : `Tour ${x.tr + 1} · ${esc(ex.n || "")}`;
     return `<tr><td><b>${esc(qui(x.n, D.noms))}</b></td><td>${x.o ? esc(x.o[1]) : "lui-même"}</td><td>${ou}</td>${lib ? `<td class="r" data-ct="${esc(x.n[1])}">${vif(x) ? chrG(x) : "—"}</td>` : ""}<td class="r">${r}</td><td class="n ${n ? "ko" : ""}">${n}</td><td class="r">${act && x.ra != null ? x.ra + "/10" : "—"}</td></tr>`; }).join("");
   const sans = G.filter(x => !x.n).length, pb = net === "ko" ? "Pas de réseau : nouvel essai en cours" : net === "cle" ? "Clé du partage refusée" : "";
   const html = `<div class="hd"><b>${esc(C.nom)}</b><span>${esc(C.th)} · ${esc(C.tete)}</span><em class="${pb ? "ko" : ""}">${pb || G.length + " téléphone" + (G.length > 1 ? "s" : "") + " connecté" + (G.length > 1 ? "s" : "")}</em><button data-c="min">Réduire</button><button data-c="fin">Terminer le partage</button></div>
    <div class="cp"><div class="g">${g1}
      ${run ? "" : `<div class="cl md"><button data-m="1" class="${lib ? "on" : ""}">Chacun son départ</button><button data-m="0" class="${lib ? "" : "on"}">Départ ensemble</button></div>`}
      <div class="bt">${lib ? "" : run ? `<button data-c="pause">${Z.pz ? "Reprendre" : "Pause"}</button><button data-c="stop" class="ko">Arrêter le WOD</button>` : `<button data-c="go" class="go">${Z.on === 2 ? "Relancer le WOD" : "Lancer le WOD"}</button>`}<button data-c="qr" class="${qr ? "on" : ""}">QR code</button>${run ? "" : `<button data-c="wod">Changer de WOD</button>`}</div>
-     ${qr ? `<div class="qr"><div id="ctdQ"></div><p>Les élèves scannent ce code avec l'appareil photo, ${lib ? "choisissent leur nom et lancent leur chrono quand ils sont prêts" : "choisissent leur nom et l'élève qu'ils observent"}.</p><button data-c="copie">Copier le lien</button></div>` : ""}
+     ${qr ? `<div class="qr"><div id="ctdQ"></div><p>Les élèves scannent ce code avec l'appareil photo, ${lib ? "choisissent leur nom et lancent leur chrono quand ils sont prêts. Un téléphone suffit pour deux" : "choisissent leur nom et l'élève qu'ils observent"}.</p><button data-c="copie">Copier le lien</button></div>` : ""}
      ${run ? "" : `<div class="cl">${classesCT().map(c => `<button data-cl="${esc(c.nom)}" class="${c.nom === D.cls ? "on" : ""}">${esc(c.nom)}</button>`).join("")}</div>`}${liste}</div>
    <div class="d">${rows ? `<table data-eps-nosort data-eps-nofreeze><tr><th>Élève</th><th>Compté par</th><th>Où il en est</th>${lib ? "<th>Chrono</th>" : ""}<th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows}</table>` : `<p class="vd">Les élèves apparaissent ici dès qu'ils ont choisi leur nom.</p>`}${sans ? `<p class="vd">${sans} téléphone${sans > 1 ? "s" : ""} sans élève à compter.</p>` : ""}</div></div>`;
   if (o._h === html) return; o._h = html; const y = (o.querySelector(".d") || {}).scrollTop || 0; o.innerHTML = STY + html; const d = o.querySelector(".d"); if (d) d.scrollTop = y; if (qr) qrDessin(); }
