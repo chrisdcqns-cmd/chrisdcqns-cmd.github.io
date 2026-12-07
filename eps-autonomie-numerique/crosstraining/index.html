@@ -1303,14 +1303,14 @@ document.addEventListener("click", ev=>{
   if(d.act==="gcStop"&&GC){ if(GC.diff==="recu") return; if(confirm(GC.diff==="maitre"?"Arrêter le chrono sur toutes les tablettes ?":"Arrêter le chrono ?")){ if(GC.diff==="maitre") diffMaj({on:0}); clearInterval(GC.iv); gcAnnule(); try{ speechSynthesis.cancel(); }catch(e){} try{ GC.lock&&GC.lock.release(); }catch(e){} GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); } return; }
   if(d.act==="gcRejouer"&&GC){ const c=GC.c; if(GC.diff) return diffuser(c); lancerGC(c); return; }
   if(d.act==="gcFermer"){ GC=null; fermer(); const r=window.__bbRetour; window.__bbRetour=null; if(r) r(); return; }
-  if(d.act==="fcFormule"){ try{ EPSP.set("ct_fcm",d.val); }catch(e){} if($("#bulleFC")&&$("#bulleFC").innerHTML) ouvrirFC(CIBLE_FC); else rendre(); return; }
-  if(d.act==="fcSexe"){ if(RESS) MEMFC.sexe=d.val; else SS.set("sexe",d.val); document.querySelectorAll("#fcSexe button").forEach(b=>b.classList.toggle("on",b===t)); $("#fcZones").innerHTML=zonesHtml(+$("#fcAge").value||0,+$("#fcRepos").value||0); return; }
+  if(d.act==="fcAvec"||d.act==="fcFormule"){ if(d.act==="fcAvec"){ if(RESS) MEMFC.avec=+d.val; else SS.set("fcavec",d.val); } else try{ EPSP.set("ct_fcm",d.val); }catch(e){} if($("#bulleFC")&&$("#bulleFC").innerHTML) ouvrirFC(CIBLE_FC); else rendre(); return; }
+  if(d.act==="fcSexe"){ if(RESS) MEMFC.sexe=d.val; else SS.set("sexe",d.val); document.querySelectorAll("#fcSexe button").forEach(b=>b.classList.toggle("on",b===t)); $("#fcZones").innerHTML=zonesHtml(+$("#fcAge").value||0,FCT.repos); return; }
   if(d.act==="fcBulle"){ PULS=null; ouvrirFC(null); return; }
   if(d.act==="fcMesure"){ PULS=null; ouvrirFC("#fc"); return; }
   if(d.act==="fcFermer"){ clearInterval(PULS&&PULS.iv); PULS=null; $("#bulleFC").innerHTML=""; if(S.onglet==="lecon"&&!$("#calque").innerHTML) rendre(); return; }
   if(d.act==="pulsStart"){ clearInterval(PULS&&PULS.iv); PULS={t0:Date.now(), fin:null}; bip(990,.2); PULS.iv=setInterval(tickPuls,200); $("#pulsZone").innerHTML=pulsHtml(); return; }
   if(d.act==="pulsStop"){ if(PULS&&PULS.fin==null){ PULS.fin=Date.now()-PULS.t0; clearInterval(PULS.iv); bip(1200,.3); $("#pulsZone").innerHTML=pulsHtml(); brancherPuls(); } return; }
-  if(d.act==="pulsRepos"){ const c=$("#fcRepos"); if(!c||!PULS||!PULS.fc) return toast("Écris d'abord le nombre de battements comptés"); c.value=PULS.fc; c.dispatchEvent(new Event("input",{bubbles:true})); PULS=null; $("#pulsZone").innerHTML=pulsHtml(); c.scrollIntoView({block:"center"}); return; }
+  if(d.act==="pulsRepos"){ if(PULS&&PULS.fc&&!$("#fcRepos")){ const b=document.querySelector("#fcAvec [data-val='1']"), P=PULS; if(b) b.click(); PULS=P; } const c=$("#fcRepos"); if(!c||!PULS||!PULS.fc) return toast("Écris d'abord le nombre de battements comptés"); c.value=PULS.fc; c.dispatchEvent(new Event("input",{bubbles:true})); PULS=null; $("#pulsZone").innerHTML=pulsHtml(); c.scrollIntoView({block:"center"}); return; }
   if(d.act==="pulsUtiliser"){ const c=CIBLE_FC&&$(CIBLE_FC); if(c&&PULS&&PULS.fc){ c.value=PULS.fc; toast("FC enregistrée : "+PULS.fc+" bpm"); } $("#bulleFC").innerHTML=""; PULS=null; return; }
   if(d.fw){ S.filtreW[d.fw] = S.filtreW[d.fw]===d.val ? "" : d.val; vueWods(); return; }
   if(d.prendrew){ if(!S.prof && verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant");
@@ -2042,7 +2042,7 @@ function vueMobiles(){
   const pc=k=>ZONES_FC[k].map(x=>Math.round(x*100)).join(" à ")+" % de la FC max";
   const fmt=f=>{ const F=FORMATS[f]; if(!F) return ""; return `<div class="mo-f"><b>${h(F.nom)}</b><span>${h(F.fr)}</span><small>${F.p.map(([,l,v])=>h(l.replace(/ \(.*\)/,""))+" "+v).join(" · ")}</small></div>`; };
   const K=Object.keys(THEMES);
-  $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="mobiles">🖨 Mobiles</button></span></div>
+  $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="mobiles">🖨 Les 3 mobiles</button><button data-act="moPrint" data-af="mobR">🖨 Renforcement</button><button data-act="moPrint" data-af="mobM">🖨 Mental</button><button data-act="moPrint" data-af="mobC">🖨 Cardio</button></span></div>
     <p class="petit doux" style="margin:4px 0 12px">Le mobile, c'est la raison pour laquelle on s'entraîne : il fixe la zone de fréquence cardiaque, les formes de travail et l'indicateur à relever.${FCT.age?` Zones calculées pour ${FCT.age} ans.`:""}</p>
     <section class="bloc mo-tab"><table data-eps-nosort data-eps-nofreeze><thead><tr><th></th>${K.map(k=>`<th class="mo-${k}">${h(THEMES[k].nom)}</th>`).join("")}</tr></thead><tbody>
       <tr><th>Je…</th>${K.map(k=>`<td>${h(THEMES[k].accroche)}</td>`).join("")}</tr>
@@ -2069,7 +2069,7 @@ function vueMobiles(){
 }
 /* ======================= FRÉQUENCE CARDIAQUE : zones et mesure du pouls ======================= */
 const MEMFC={age:0,repos:0,sexe:""};
-const FCT = { get age(){ return RESS?MEMFC.age:+(SS.get("age")||0); }, get repos(){ return RESS?MEMFC.repos:+(SS.get("fcrepos")||0); }, get sexe(){ return RESS?MEMFC.sexe:(SS.get("sexe")||""); } };
+const FCT = { get age(){ return RESS?MEMFC.age:+(SS.get("age")||0); }, get avec(){ return RESS?MEMFC.avec!==0:SS.get("fcavec")!=="0"; }, get reposBrut(){ return RESS?MEMFC.repos:+(SS.get("fcrepos")||0); }, get repos(){ return this.avec?this.reposBrut:0; }, get sexe(){ return RESS?MEMFC.sexe:(SS.get("sexe")||""); } };
 /* FC max : formule au choix (paramètre ct_fcm, segments sous l'outil en mode enseignant). Par défaut Tanaka, 208 − 0,7 × âge, la même pour filles et garçons :
    la plus juste chez les adolescents d'après deux méta-analyses (Cicone 2019 ; Rev Paul Pediatr 2023, PMC9984157) ; 220 − âge surestime de 12 battements en moyenne.
    Astrand (garçon 220 − âge, fille 226 − âge) et Shargal (2015, 28 137 personnes) tiennent compte du sexe : le choix fille / garçon ne s'affiche qu'avec elles. */
@@ -2085,8 +2085,12 @@ const fcPrm = (id,label,def) => { try{ return +(window.EPSP?EPSP.p({id,sec:"Fré
 function fcRepos(r){ r=+r||0; if(!r) return 0; const mx=fcPrm("ct_repos_max","FC de repos : au-dessus de cette valeur, l'appli prend la moyenne",90), mn=fcPrm("ct_repos_min","FC de repos : au-dessous de cette valeur, l'appli prend la moyenne",40), my=fcPrm("ct_repos_moy","FC de repos moyenne utilisée à la place",75); return r>mx||r<mn?my:r; }
 function fcCible(pc, a, r, s){ const m=fcm(a,s); r=fcRepos(r); return r ? Math.round(r + pc*(m-r)) : Math.round(pc*m); }   /* Karvonen si FC de repos */
 const ZONES_FC = {R:[.60,.70], M:[.70,.80], C:[.80,.90]};
-function zoneTxt(th, a=FCT.age, r=FCT.repos){ if(!a) return ""; const [b,hh]=ZONES_FC[th]; return `${fcCible(b,a,r)} à ${fcCible(hh,a,r)} bpm`; }
-function zoneDeFC(fc, a=FCT.age, r=FCT.repos){ if(!a||!fc) return ""; for(const th of ["C","M","R"]){ const [b,hh]=ZONES_FC[th]; if(fc>=fcCible(b,a,r)&&fc<=fcCible(hh,a,r)) return th; } return fc>fcCible(.90,a,r)?"haut":"bas"; }
+/* avec FC de repos : % de la FC de réserve équivalents aux % de FC max des mobiles (table ACSM : 57-63 % FCmax = 30-39 % réserve ; 64-76 = 40-59 ; 77-95 = 60-89), pour que les deux calculs
+   donnent le même effort (07/12/2026 ; avant, les mêmes 60-70 / 70-80 / 80-90 % servaient aux deux : zones trop hautes). Réglable : ct_res_R / M / C. */
+const ZONES_RES = {R:[35,50], M:[50,65], C:[65,80]};
+const zpc = (th,r) => { if(!r) return ZONES_FC[th]; let v=""; const d=ZONES_RES[th]; try{ v=window.EPSP?EPSP.p({id:"ct_res_"+th,sec:"Fréquence cardiaque",label:"Avec FC de repos, "+THEMES[th].nom+" : % de la FC de réserve (de - à)",type:"text",def:d.join("-")}):""; }catch(e){} const m=/(\d+)\D+(\d+)/.exec(v||""); return (m&&+m[1]<+m[2]&&+m[2]<=100?[+m[1],+m[2]]:d).map(x=>x/100); };
+function zoneTxt(th, a=FCT.age, r=FCT.repos){ if(!a) return ""; const [b,hh]=zpc(th,r); return `${fcCible(b,a,r)} à ${fcCible(hh,a,r)} bpm`; }
+function zoneDeFC(fc, a=FCT.age, r=FCT.repos){ if(!a||!fc) return ""; for(const th of ["C","M","R"]){ const [b,hh]=zpc(th,r); if(fc>=fcCible(b,a,r)&&fc<=fcCible(hh,a,r)) return th; } return fc>fcCible(zpc("C",r)[1],a,r)?"haut":"bas"; }
 let PULS=null, CIBLE_FC=null;
 function ouvrirFC(versChamp){
   CIBLE_FC=versChamp||null; const a=FCT.age, r=FCT.repos;
@@ -2096,12 +2100,13 @@ function ouvrirFC(versChamp){
     <div class="corps">${fcCorpsHtml(a,r)}</div>
     </div></div></div>`;
   brancherFC(); }
-function brancherFC(){ const maj=()=>{ const A=+$("#fcAge").value||0, R=+$("#fcRepos").value||0; if(RESS){ MEMFC.age=A; MEMFC.repos=R; } else { SS.set("age",A||""); SS.set("fcrepos",R||""); } $("#fcZones").innerHTML=zonesHtml(A,R); };
-  $("#fcAge").oninput=maj; $("#fcRepos").oninput=maj;
+function brancherFC(){ const maj=()=>{ const A=+$("#fcAge").value||0, z=$("#fcRepos"), R=z?+z.value||0:FCT.reposBrut; if(RESS){ MEMFC.age=A; MEMFC.repos=R; } else { SS.set("age",A||""); SS.set("fcrepos",R||""); } $("#fcZones").innerHTML=zonesHtml(A,FCT.repos); };
+  $("#fcAge").oninput=maj; if($("#fcRepos")) $("#fcRepos").oninput=maj;
 }
 function fcCorpsHtml(a,r){ return `      <section class="bloc"><div class="bloc-t"><span>1</span>Mes zones</div>
+        <div class="bb-seg" id="fcAvec" style="margin-bottom:10px">${[["0","Sans FC de repos"],["1","Avec ma FC de repos"]].map(([k,t])=>`<button type="button" data-act="fcAvec" data-val="${k}" class="${(FCT.avec?"1":"0")===k?"on":""}">${(FCT.avec?"1":"0")===k?"☑":"☐"} ${t}</button>`).join("")}</div>
         <div class="ligne"><div style="flex:1"><label class="champ">Mon âge</label><input type="number" id="fcAge" min="10" max="80" value="${a||""}" placeholder="ex. 17"></div>
-          <div style="flex:1"><label class="champ">FC de repos</label><input type="number" id="fcRepos" min="20" max="200" value="${r||""}" placeholder="ex. 65"></div></div>
+          ${FCT.avec?`<div style="flex:1"><label class="champ">FC de repos</label><input type="number" id="fcRepos" min="20" max="200" value="${r||""}" placeholder="ex. 65"></div>`:""}</div>
         ${fcSexe()?`<label class="champ">Je suis</label><div class="bb-seg" id="fcSexe">${[["F","Une fille"],["G","Un garçon"],["","Sans préciser"]].map(([k,t])=>`<button type="button" data-act="fcSexe" data-val="${k}" class="${FCT.sexe===k?"on":""}">${t}</button>`).join("")}</div>`:""}
         <div id="fcZones" style="margin-top:12px">${zonesHtml(a,r)}</div>
         ${S.prof?`<label class="champ">Formule utilisée <span style="text-transform:none">(enseignant)</span></label><div class="bb-seg">${Object.entries(FCF).map(([k,f])=>`<button type="button" data-act="fcFormule" data-val="${f.nom}" class="${fcForm()===f?"on":""}">${f.nom}${k==="tanaka"?" · conseillée":" · fille / garçon"}</button>`).join("")}</div>`:""}</section>
@@ -2113,14 +2118,14 @@ function vueFCtab(){ const a=FCT.age, r=FCT.repos;
 function zonesHtml(a,r){
   if(!a) return `<p class="petit doux">Entre ton âge pour voir tes zones.</p>`+fcCalcul(0,0);
   return `<div class="petit">FCM estimée : <b style="font-size:20px">${fcm(a)} bpm</b></div>
-    <table class="rapport" style="margin-top:8px"><tr><th>Thème</th><th>${r?"Intensité":"% FCM"}</th><th>Ma zone</th></tr>
-    ${["R","M","C"].map(t=>`<tr><td><b style="color:var(--${t})">${THEMES[t].nom}</b></td><td>${ZONES_FC[t].map(x=>x*100).join(" à ")} %</td><td><b>${zoneTxt(t,a,r)}</b></td></tr>`).join("")}</table>${fcCalcul(a,r)}`;
+    <table class="rapport" style="margin-top:8px"><tr><th>Thème</th><th>${r?"% de la FC de réserve":"% FC max"}</th><th>Ma zone</th></tr>
+    ${["R","M","C"].map(t=>`<tr><td><b style="color:var(--${t})">${THEMES[t].nom}</b></td><td>${zpc(t,r).map(x=>Math.round(x*100)).join(" à ")} %</td><td><b>${zoneTxt(t,a,r)}</b></td></tr>`).join("")}</table>${fcCalcul(a,r)}`;
 }
 /* le calcul écrit sous l'outil : formule, puis avec l'âge de l'élève, puis un exemple de zone */
 function fcCalcul(a,r0){ const r=fcRepos(r0), m=a?fcm(a):0, [c,k]=fcCoef(), n=x=>String(Math.round(x*1000)/1000).replace(".",","), qui=fcSexe()?({F:" (fille)",G:" (garçon)"}[FCT.sexe]||""):"";
   return (r!==(+r0||0)?`<p class="petit alerte" style="margin:10px 0 0"><b>${r0} au repos, c'est trop ${r0>r?"élevé":"bas"}.</b> L'appli utilise la moyenne : <b>${r}</b>. ${r0>r?"Reste assis au calme 5 minutes, puis mesure à nouveau.":"As-tu multiplié par 2 ?"}</p>`:"")+`<div class="fc-cal"><b>Comment c'est calculé</b>
     <div>FC max${qui} = <b>${fcFormTxt()}</b>${a?` = ${n(c)} − ${k===1?"":n(k)+" × "}${a} = <b>${m}</b>`:""}</div>
-    <div>${r?`Ma zone = FC de repos + % × (FC max − FC de repos)${a?`<br>Exemple à 80 % : ${r} + 0,8 × (${m} − ${r}) = <b>${fcCible(.8,a,r)}</b>`:""}`:`Ma zone = % × FC max${a?`<br>Exemple à 80 % : 0,8 × ${m} = <b>${fcCible(.8,a,0)}</b>`:""}`}</div>
+    <div>${r?`FC de réserve = FC max − FC de repos${a?` = ${m} − ${r} = <b>${m-r}</b>`:""}<br>Ma zone = FC de repos + % × FC de réserve${a?`<br>Exemple, début de la zone Cardio : ${r} + ${n(zpc("C",1)[0])} × ${m-r} = <b>${fcCible(zpc("C",1)[0],a,r)}</b>`:""}`:`Ma zone = % × FC max${a?`<br>Exemple, début de la zone Cardio : 0,8 × ${m} = <b>${fcCible(.8,a,0)}</b>`:""}`}</div>
     <small>C'est une estimation : ta vraie FC max peut être 10 battements au-dessus ou au-dessous.</small></div>`; }
 function pulsHtml(){
   const p=PULS;

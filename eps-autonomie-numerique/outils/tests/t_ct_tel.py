@@ -36,9 +36,10 @@ async def main():
         # FC
         f = await p.evaluate("[fcm(17,'F'),fcm(17,'G'),fcm(17,'')]"); ok("FC max par défaut : Tanaka, 196 pour tous à 17 ans", f == [196, 196, 196], f)
         await p.evaluate("aller('fc')"); await p.evaluate("SS.set('age',17);rendre()"); z = await p.inner_text("#fcZones"); ok("formule écrite sous l'outil, pas de choix fille / garçon", "208 − 0,7 × âge = 208 − 0,7 × 17 = 196" in z and "157 à 176" in z and await p.locator("#fcSexe").count() == 0, z); await shot(p, "fc")
-        await p.locator("[data-act=fcFormule][data-val=Astrand]").click(); await p.locator("#fcSexe [data-val=F]").click(); z = await p.inner_text("#fcZones"); ok("Astrand : fille 209", "226 − 17 = 209" in z and "167 à 188" in z, z); await p.evaluate("SS.set('fcrepos',65);rendre()"); ok("FC de repos : calcul affiché", "65 + 0,8 × (209 − 65) = 180" in await p.inner_text("#fcZones"), await p.inner_text("#fcZones")); await shot(p, "fc2")
+        await p.locator("[data-act=fcFormule][data-val=Astrand]").click(); await p.locator("#fcSexe [data-val=F]").click(); z = await p.inner_text("#fcZones"); ok("Astrand : fille 209", "226 − 17 = 209" in z and "167 à 188" in z, z); await p.evaluate("SS.set('fcrepos',65);rendre()"); ok("FC de repos : calcul affiché", "65 + 0,65 × 144 = 159" in await p.inner_text("#fcZones"), await p.inner_text("#fcZones")); await shot(p, "fc2")
         await p.evaluate("SS.set('sexe','');EPSP.set('ct_fcm','Tanaka');SS.set('fcrepos','');rendre()"); await p.evaluate("PULS={t0:Date.now()-30000,fin:30000};$('#pulsZone').innerHTML=pulsHtml();brancherPuls();$('#pulsN').value=52;$('#pulsN').oninput()"); await p.locator("[data-act=pulsRepos]").click(); z = await p.inner_text("#fcZones")
-        ok("FC de repos trop haute (104) : moyenne 75, élève prévenu", "104 au repos, c'est trop élevé" in z and "75 + 0,8 × (196 − 75) = 172" in z and await p.evaluate("[fcRepos(90),fcRepos(91),fcRepos(35),fcRepos(0)]") == [90, 75, 75, 0], z); await shot(p, "fc3")
+        ok("FC de repos trop haute (104) : moyenne 75, élève prévenu", "104 au repos, c'est trop élevé" in z and "75 + 0,65 × 121 = 154" in z and "117 à 136" in z and await p.evaluate("[fcRepos(90),fcRepos(91),fcRepos(35),fcRepos(0)]") == [90, 75, 75, 0], z); await shot(p, "fc3")
+        await p.locator("[data-act=fcAvec][data-val='0']").click(); z = await p.inner_text("#fcZones"); ok("« Sans FC de repos » : % de FC max, case masquée", "118 à 137" in z and await p.locator("#fcRepos").count() == 0 and await p.evaluate("SS.get('fcrepos')") == "104", z); await shot(p, "fc4"); await p.locator("[data-act=fcAvec][data-val='1']").click(); ok("« Avec » : valeur retrouvée", "117 à 136" in await p.inner_text("#fcZones"))
         await p.locator("[data-act=fcFormule][data-val=Tanaka]").click(); await p.evaluate("SS.del('age');SS.del('sexe');SS.del('fcrepos')")
         # formes par thème + génération
         bad = await p.evaluate("WODS.filter(w=>!THEMES[w.theme].formats.includes(w.format)).map(w=>w.nom+' '+w.theme+' '+w.format)"); print("   WOD types hors formes du thème :", bad)
@@ -49,7 +50,7 @@ async def main():
         await p.locator("[data-act=genWod]").click(); await p.wait_for_timeout(300); ok("bouton Générer", await p.evaluate("S.lecon.items.length") == 4); await shot(p, "gen")
         # affiches : une feuille
         await p.evaluate("S.lecon=wodEnLecon(WODS.find(w=>w.format==='amrap'))")
-        for k in ["paser", "paserex", "mobiles", "formes", "fc", "lexique", "wod", "tout"]:
+        for k in ["paser", "paserex", "mobiles", "mobR", "mobM", "mobC", "formes", "fc", "lexique", "wod", "tout"]:
             for (fm, pay) in [("A3", "false" if k == "tout" else "true"), ("A4", "false")]:
                 html = await p.evaluate(f"SAV.page(SAV.DOCS.{k}(S.lecon),'{fm}',{pay})"); q = await c.new_page(); await q.set_content(html); await q.wait_for_timeout(250)
                 pdf = await q.pdf(prefer_css_page_size=True, print_background=True); px = float(await q.evaluate("document.documentElement.dataset.px")); npg = pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page ") + pdf.count(b"/Type /Page/")
