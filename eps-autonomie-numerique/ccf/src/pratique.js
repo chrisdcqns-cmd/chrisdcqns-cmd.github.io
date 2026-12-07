@@ -24,7 +24,7 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
  if(s==='projet'){const L=escRegLeft(F);
   h+=`<div class="row wrapf">${tmHtml('escp','Projet d\'équipe',J.projet*60)}${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>
   ${L!=null?`<div class="card ${L>0||F.unlock?'soft':'warn'}">${L>0?`⏱ Régulation : il reste <b data-reg>${tmFmt(L/1000)}</b> pour modifier les projets de ceux qui n'ont pas grimpé.`:F.unlock?'🔓 Projets rouverts par l\'enseignant.':'🔒 Temps de régulation terminé : les projets sont verrouillés.'}</div>`:''}
-  <div class="card"><b>Voies tirées au sort</b><div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div></div>
+  <div class="card"><b>Voies tirées au sort</b>${escMur()?`<div class="g2">${['A','B'].map(v=>`<button class="b big vpk" onclick="escVoiePick('${v}')"><span class="lab">Voie ${v}</span><b>${esc(F.voies[v]||'Choisir sur le mur')}</b></button>`).join('')}</div>`:`<div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div>`}</div>
   <p class="mut">Pour chaque grimpeur, dans l'ordre de passage : la voie, la zone à atteindre et ${J.bonusN} prises bonus (1 seule si la zone 1 est visée). Points de zone : ${esc(jeuTxt('esc','exact',J.exact))} ; ${esc(jeuTxt('esc','cumul',J.cumul))}. Prise bonus utilisée = +${J.bonusVal} × coef de sa zone, oubliée : ${esc(jeuTxt('esc','bonusNeg',J.bonusNeg))}.</p>`;
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
    h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
@@ -52,6 +52,11 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
   <div class="card big">Score de l'équipe : <b>${tot} pts</b> <span class="mut">(projet : ${prev} pts)</span></div>
   ${PX.teach?`<div class="row wrapf"><button class="b" onclick="tmUpd(F=>{F.unlock=!F.unlock})">${F.unlock?'🔒 Reverrouiller':'🔓 Rouvrir'} les projets</button></div>`:''}`}
  return h}
+/* 🧗 Voies choisies sur le mur de l'appli Escalade (cordes, couleurs, cotations : escalade.w), sans clavier (07/12/2026) ;
+   tablette qui n'a jamais ouvert Escalade : saisie au clavier comme avant */
+function escMur(){try{const W=JSON.parse(localStorage.getItem('escalade.w')||'null');return Array.isArray(W)&&W.some(L=>Array.isArray(L)&&L.length)?W:null}catch(e){return null}}
+function escVoiePick(v){const W=escMur();if(!W)return;modal(`<h3>Voie ${v} · touche la voie tirée au sort</h3><div class="mur">${W.map((L,i)=>(L||[]).length?`<div class="murl"><b>Corde ${i+1}</b><div class="sgm">${L.map((x,j)=>`<button onclick="escVoieSet('${v}',${i},${j})">${esc(x[0])}<small>${esc(x[1]||'')}</small></button>`).join('')}</div></div>`:'').join('')}</div><div class="row end"><button class="b" data-x>Annuler</button></div>`,{wide:true})}
+function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x)return;escSet(F=>F.voies[v]='Corde '+(i+1)+' · '+x[0]+(x[1]?' · '+x[1]:''));document.querySelectorAll('.mdl').forEach(d=>d.remove());render()}
 function escSave(F,keep){tmUpd(o=>{Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,F)},keep)}
 function escSet(f){const F=escF();f(F);escSave(F,1)}
 function escP(i,f){const F=escF();f(F.pass[i]);escSave(F)}

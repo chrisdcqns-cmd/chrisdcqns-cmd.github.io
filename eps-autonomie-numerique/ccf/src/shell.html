@@ -91,6 +91,21 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);margin:4px 0}
 #hd,.epst-nav,.epst-acts,.noprint,.row.wrapf,.chips,button{display:none!important}body{background:#fff}.wrap{padding:0}.print{display:block}}
 /* 02/12/2026 : 🔓 Quitter commun (à côté du nom) en mode enseignant : pas de second bouton */
 html.epst-on .tb[onclick="lockApp()"]{display:none!important}
+/* ---- 07/12/2026 · épreuve, accès des élèves, évaluation de séquence : style de la refonte (angles discrets, segments collés, pas de pastille) ---- */
+.sgm{display:inline-flex;flex-wrap:wrap;border:1px solid #C4C8CF;background:#fff;border-radius:3px;overflow:hidden}.sgm button{min-height:42px;padding:0 14px;border:0;border-right:1px solid #C4C8CF;background:#fff;color:var(--ink);font:700 14.5px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center}.sgm button:last-child{border-right:0}.sgm button.on{background:#1F2329;color:#fff}.sgm button small{font-weight:600;font-size:12px;opacity:.75}
+.sqs{margin:4px 0 10px}.accl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.accl>div:first-child{border-top:0}.accl b{font-size:15px}.accl .sgm{flex:none;flex-wrap:nowrap}.accl .sgm button{padding:0 12px}
+.mur{display:grid;gap:8px;max-height:62vh;overflow:auto;margin-bottom:12px}.murl{display:flex;align-items:center;gap:10px}.murl>b{width:74px;flex:none}.vpk{flex-direction:column;align-items:flex-start!important;gap:2px!important;width:100%}
+.sqt td{vertical-align:middle}.sqt .vst{white-space:nowrap}.sqt .vst b{display:inline-block;min-width:46px;text-align:center;font-size:16px}.sqt .up,.sqf .up{color:#1d7a46}.sqt .dn{color:#b3261e}.sqt b.big,.sqf b.big{font-size:19px}.sqf b.big{min-width:40px;text-align:center}
+html.ccf-verrou #eps-home{display:none!important}
+#m .b,.mdl-b .b,#m .card,#m .afl,#m .tblw,#m .dg,#m .zb,#m .dgb,#m .tile,#m .rep,#m .res,#m .team,#m .tmr,#m .sl,#m input,#m textarea,.mdl-b,.mdl-b input,#m .chip,#m .pill,#m .tot,#m .repc,#m .mrow,#m .bc,#m .ocb{border-radius:3px!important}
+#m .pj .num{border-radius:2px!important}#m .tile .ti{border-radius:2px!important}
+.subt{gap:0!important;border:1px solid #C4C8CF;background:#fff;width:max-content;max-width:100%}.subt button{border-radius:0!important;border:0!important;border-right:1px solid #C4C8CF!important}.subt button:last-child{border-right:0!important}
+.etabs{gap:0!important;padding:0 14px!important}.etabs button{border-radius:0!important;border:0!important;border-right:1px solid #2C3038!important;height:48px!important;padding:0 18px!important}.etabs button:first-child{border-left:1px solid #2C3038!important}
+#m .chips{gap:0}#m .chips .chip{border-width:1px;border-color:#C4C8CF;margin-right:-1px}
+/* degrés : rouge, orange, vert clair, vert foncé (comme à l'école), léger dégradé */
+.dg.d0{border-top:4px solid #D64545!important}.dg.d1{border-top:4px solid #F0A030!important}.dg.d2{border-top:4px solid #8CC665!important}.dg.d3{border-top:4px solid #1E7A46!important}
+.dg.d0.on{background:linear-gradient(#FBD9D9,#FCEAEA)!important;border-color:#D64545!important}.dg.d1.on{background:linear-gradient(#FDE7C2,#FEF3DF)!important;border-color:#F0A030!important}.dg.d2.on{background:linear-gradient(#DDF0CC,#EDF7E3)!important;border-color:#8CC665!important}.dg.d3.on{background:linear-gradient(#BFE3CD,#DDF1E5)!important;border-color:#1E7A46!important}
+.edd.d2{background:#E3F2D6!important}.edd.d3{background:#CFE9DA!important}
 </style>
 </head>
 <body>

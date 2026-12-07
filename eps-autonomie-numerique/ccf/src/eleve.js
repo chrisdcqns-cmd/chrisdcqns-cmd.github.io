@@ -3,29 +3,34 @@ function openActs(cls){return Object.keys(ACTS).filter(a=>{const s=get(sesId(a,c
 function openClasses(){return lists().filter(o=>openActs(o.id).length).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
 function eleveClasse(){E.cls='';E.team='';E.act='';saveE();MATCH=null;render();try{window.EPSG&&EPSG.open()}catch(e){}}
 function renderE(m){
- if(!E.cls){if(E.tab==='res'&&E.act&&ACTS[E.act]){m.innerHTML=`<div class="wrap"><div class="row"><button class="b" onclick="E.tab='pra';E.act='';saveE();eleveClasse()">← Accueil</button><h2 class="h2" style="flex:1;margin:0">📚 Ressources · ${esc(ACTS[E.act].nom)}</h2></div>${resHtml(E.act,false)}</div>`;return}
+ const VUE=!!window.EPS_VUE_ELEVE||/[?&]vue=eleve\b/.test(location.search);
+ /* pas de ressources « sans classe » dans le CCF (07/12/2026) : le jour de l'épreuve, rien d'autre que ce que l'enseignant autorise */
+ if(!E.cls){verrouSet(false);if(E.tab==='res'){E.tab='pra';E.act='';saveE()}
   m.innerHTML=`<div class="wrap"><div class="empty"><h2>Choisis ta classe</h2><p class="mut">Le CCF s'affiche quand ton enseignant l'ouvre pour ta classe.</p><button class="b p" onclick="eleveClasse()">Choisir ma classe</button></div></div>`;
   setTimeout(()=>{if(!isT()&&!E.cls&&!document.querySelector('.epsg'))try{EPSG.open()}catch(e){}},50);return}
  const c=clsById(E.cls),A=openActs(E.cls);
- if(!c||!A.length){m.innerHTML=`<div class="wrap"><div class="empty"><h2>Le CCF n'est pas ouvert</h2><p class="mut">Ton enseignant ne l'a pas encore ouvert pour ${esc(c?c.nom:'ta classe')}.</p><button class="b p" onclick="eleveClasse()">⇄ Changer de classe</button></div></div>`;return}
+ if(!c||!A.length){verrouSet(false);m.innerHTML=`<div class="wrap"><div class="empty"><h2>Le CCF n'est pas ouvert</h2><p class="mut">Ton enseignant ne l'a pas encore ouvert pour ${esc(c?c.nom:'ta classe')}.</p><button class="b p" onclick="eleveClasse()">Changer de classe</button></div></div>`;return}
  if(!A.includes(E.act)){if(A.length===1){E.act=A[0];saveE()}else{m.innerHTML=`<div class="wrap"><h2 class="h2">Quelle activité ?</h2><div class="tiles">${A.map(a=>`<button class="tile" style="--c:${ACTS[a].color}" onclick="E.act='${a}';E.team='';saveE();render()"><span class="ti">${svgIco(ACTS[a].icon)}</span><span><b>${esc(ACTS[a].nom)}</b><small>CCF</small></span></button>`).join('')}</div></div>`;return}}
- bar();const S=ses(E.act,E.cls),P=proto(E.act,S.voie);
+ bar();const S=ses(E.act,E.cls),P=proto(E.act,S.voie),acc=accOf(S);
+ verrouSet(!!+acc.verrou&&!VUE,c.nom);
  if(!P){m.innerHTML=`<div class="wrap"><div class="empty"><h2>CCF ${esc(ACTS[E.act].nom)}</h2><p class="mut">Le protocole n'est pas encore prêt.</p></div></div>`;return}
  let t=(S.eq||[]).find(x=>x.id===E.team);if(!t&&E.team){E.team='';saveE()}
- const TABS=[['pra','🏁 Pratique'],['eq','👥 Mon équipe'],['obs','👁 Observer'],['choix','🎯 Mon choix'],['proto','📜 Le protocole'],['res','📚 Ressources']];
+ /* onglets : l'épreuve d'abord, puis seulement ce que l'enseignant a ouvert (Accès des élèves) */
+ const TABS=[['pra','Épreuve'],['eq','Mon équipe']].concat(+acc.obs?[['obs','Observer']]:[],+acc.choix?[['choix','Mon choix']]:[],+acc.proto?[['proto','Règles']]:[],acc.res!=='non'?[['res','Ressources']]:[]);
+ if(!TABS.some(x=>x[0]===E.tab))E.tab='pra';
  if(!t&&(E.tab==='pra'||!E.tab))E.tab='eq';
  let h=`<nav class="etabs" style="--c:${ACTS[E.act].color}">${TABS.map(([k,l])=>`<button class="${E.tab===k?'on':''}" onclick="E.tab='${k}';saveE();MATCH=null;render()">${l}</button>`).join('')}</nav><div class="wrap">`;
  const ctx={act:E.act,cls:E.cls,c,S,P,J:P.jeu,t,teach:false};
  if(E.tab==='pra'){PX=ctx;h+=t?(MATCH&&E.act==='bad'?matchHtml():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
  else if(E.tab==='eq')h+=eqEleveHtml(c,S,t);
- else if(E.tab==='obs'){PXO=ctx;h+=`<h2 class="h2">👁 Observer un camarade</h2>`+obsHtml(ctx)}
+ else if(E.tab==='obs'){PXO=ctx;h+=`<h2 class="h2">Observer un camarade</h2>`+obsHtml(ctx)}
  else if(E.tab==='choix')h+=choixHtml(c,S,P,t);
- else if(E.tab==='proto')h+=`<h2 class="h2">📜 Le protocole du CCF</h2>`+protoHtml(P,true);
- else h+=`<h2 class="h2">📚 Ressources</h2>`+resHtml(E.act,false);
+ else if(E.tab==='proto')h+=`<h2 class="h2">Règles de l'épreuve</h2>`+protoHtml(P,true);
+ else h+=`<h2 class="h2">Ressources</h2>`+resHtml(E.act,false,acc.res);
  m.innerHTML=h+'</div>'}
 function eqEleveHtml(c,S,t){const L=S.eq||[];
  if(!L.length)return `<div class="empty"><h2>Pas encore d'équipes</h2><p class="mut">Ton enseignant forme les équipes. Patiente un instant.</p></div>`;
- return `<h2 class="h2">👥 Choisis ton équipe</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
+ return `<h2 class="h2">Choisis ton équipe</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
 function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()});toast('Choix enregistré');render()}
 
 /* ================== ENSEIGNANT : feuille d'équipe et match ================== */

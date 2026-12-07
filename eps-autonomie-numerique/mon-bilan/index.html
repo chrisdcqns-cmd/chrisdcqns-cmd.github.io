@@ -73,6 +73,7 @@
   <div id="res"></div>
 </main>
 <div id="st" hidden role="status" aria-live="polite"></div>
+<script>/* 🔒 épreuve de CCF en cours sur cette tablette (eps.ccf.verrou, voir eps-home.js) : retour au CCF */(function(){try{var v=JSON.parse(localStorage.getItem("eps.ccf.verrou")||"null");if(!v||!v.t||Date.now()-v.t>4*3600e3||Date.now()<+(localStorage.getItem("eps.teach.until")||0)||/[?&](apercu|console|demo)=1/.test(location.search))return;location.replace("../ccf/")}catch(e){}})();</script>
 <script src="../eps-culture.js"></script>
 <script>
 /* Espace élève (téléphone). Tout arrive chiffré avec le code personnel : fiches PDF publiées par les applis ({app, classe, date, pdf})
