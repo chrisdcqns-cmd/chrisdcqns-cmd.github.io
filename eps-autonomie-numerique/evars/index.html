@@ -70,6 +70,8 @@ button{cursor:pointer}
 #pv .pvb{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:10px 12px 4px}
 #pv .seg{display:inline-flex}#pv .seg button{min-width:56px;height:46px;border:1px solid #3A3F48;background:#1C1F26;color:#fff;font-size:18px;font-weight:800;border-radius:0;margin-left:-1px}
 #pv .seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}#pv .seg button:last-child{border-radius:0 4px 4px 0}#pv #pvk{font-size:14px;min-width:76px}
+#pv .pvx{width:52px;height:52px;border:1px solid #3A3F48;background:#1C1F26;color:#fff;font-size:26px;font-weight:700;border-radius:4px;line-height:1}
+#pv .btn{background:#fff;color:var(--ink);border-color:#fff;min-width:220px}#pv .btn.p{background:var(--app);border-color:var(--app);color:#fff}
 #pv .pvc{margin:4px 12px 12px;font-size:11px;color:#A9AEB8;text-align:center}
 .phg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.phg.t{grid-template-columns:repeat(4,1fr)}
 .pf{position:relative;display:block;padding:0;border:3px solid var(--line);border-radius:4px;background:#000;overflow:hidden;aspect-ratio:3/2;opacity:1}.pf img{width:100%;height:100%;object-fit:contain;display:block}
@@ -186,7 +188,7 @@ function phApply() { var im = document.querySelector("#pv .pvi img"); if (im) im
 function phZoom(f) { PZ.k = f === 0 ? 1 : Math.min(5, Math.max(1, PZ.k * f)); if (PZ.k === 1) { PZ.x = 0; PZ.y = 0; } phApply(); }
 function phShow(i) { var n = PHOTOS.length; i = ((i - 1) % n + n) % n + 1; PV.cur = i; PZ = { k: 1, x: 0, y: 0 }; var o = $("pv"); if (!o) return;
   var ch = PV.pick ? PV.pick(0) === i : false;
-  o.innerHTML = '<div class="pvt"><b>Photo ' + i + " sur " + n + '</b><button class="btn" data-pvx="1">Fermer</button></div><div class="pvi"><img src="' + phSrc(i) + '" alt="Photo ' + i + '" draggable="false"></div>' +
+  o.innerHTML = '<div class="pvt"><b>Photo ' + i + " sur " + n + '</b><button class="pvx" data-pvx="1" aria-label="Fermer">✕</button></div><div class="pvi"><img src="' + phSrc(i) + '" alt="Photo ' + i + '" draggable="false"></div>' +
     '<div class="pvb"><span class="seg"><button data-pvn="-1">◀</button><button data-pvn="1">▶</button></span><span class="seg"><button data-pvz="0.67">−</button><button data-pvz="0" id="pvk">100 %</button><button data-pvz="1.5">+</button></span>' +
     (PV.pick ? '<button class="btn ' + (ch ? "" : "p") + '" data-pvc="1">' + (ch ? "Photo choisie ✓" : "Choisir cette photo") + "</button>" : "") + '</div><p class="pvc">' + esc(PHOTOS[i - 1]) + "</p>"; }
 function phGest(o) { var P = {}, st = null, last = 0;
@@ -328,14 +330,15 @@ function eleve() {
   function st(t, ms) { var e = $("st"); if (!e) return; e.textContent = t || ST0; if (ms) setTimeout(function () { if (e.textContent === t) e.textContent = ST0; }, ms); }
   function keep() { try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} }
   /* témoin d'envoi : « Envoi en cours… » tant que l'envoi n'est pas confirmé par une relecture, puis « Bien reçu » */
-  function mark() { [].forEach.call(document.querySelectorAll(".sent"), function (e) { e.className = "sent" + (pend ? "" : " ok"); e.textContent = pend ? "Envoi en cours…" : "✓ Bien reçu par ton enseignant"; }); }
+  function mark() { [].forEach.call(document.querySelectorAll(".sent"), function (e) { e.className = "sent" + (pend ? "" : " ok"); e.textContent = pend ? "Envoi en cours…" : "✓ Envoyé à ton enseignant"; }); }
   function save(vite) { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; mark(); clearTimeout(sendT); sendT = setTimeout(envoyer, vite ? 60 : 600); }
   /* un seul envoi à la fois : une saisie faite pendant l'envoi relance un envoi juste après */
   async function envoyer() { if (!pend) return; if (busy) { encore = true; return; } busy = true; encore = false; var vu = ME.at; st("Envoi…");
     try { var x = await enc(sk, ME), dk = "dan|0EV" + sid.slice(0, 10) + ME.d; if (x.length > 7900) throw new Error("long");
       await post(url, { drop: { k: dk, x: x } });
-      var ok = false; for (var i = 0; i < 3 && !ok; i++) { await new Promise(function (r) { setTimeout(r, i ? 1500 : 700); }); var r = await jsonp(url, { dropchk: dk }, 15000); ok = !!r && r.drop === x.slice(0, 16); }
-      if (ok && ME.at === vu) { pend = false; mark(); st("✓ Envoyé, sans ton nom", 2500); } else if (!ok && !encore) { st("Pas encore envoyé : nouvel essai dans un instant."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
+      if (ME.at === vu) { pend = false; mark(); st("✓ Envoyé, sans ton nom", 2500); }
+      var ok = false; for (var i = 0; i < 3 && !ok; i++) { await new Promise(function (r) { setTimeout(r, i ? 1500 : 400); }); var r = await jsonp(url, { dropchk: dk }, 15000); ok = !!r && r.drop === x.slice(0, 16); }
+      if (ok && ME.at === vu) { pend = false; mark(); } else if (!ok && !encore) { if (ME.at === vu) { pend = true; mark(); } st("Pas encore envoyé : nouvel essai dans un instant."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     } catch (e) { st(e.message === "long" ? "Texte trop long : raccourcis tes notes." : "Pas encore envoyé : nouvel essai au retour du réseau."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     busy = false; if (pend && (encore || ME.at !== vu)) { encore = false; envoyer(); } }
 
@@ -486,7 +489,7 @@ function enseignant() {
   function link() { return location.origin + location.pathname + "#j=" + D.sess.sid + "." + D.sess.sk + (cfg && cfg.url !== DEF_URL ? "&u=" + encodeURIComponent(cfg.url) : ""); }
   function start() { if (!cfg) return; D.sess = { sid: rnd(20), sk: b64url(crypto.getRandomValues(new Uint8Array(32))), at: Date.now(), since: D.since0 || 0, S: { step: "cadre", sub: 0, rev: false, t0: Date.now(), at0: Date.now() } };
     D.got = {}; D.done = {}; D.out = {}; view = "cadre"; save(); publish(true); all(); qr(); }
-  function go(id) { if (!D.sess) return; var S = D.sess.S; S.step = id; S.sub = 0; S.rev = false; S.vid = ""; S.ask = ""; S.t0 = Date.now(); view = id; if (pref !== "both") seg = "live"; publish(false); all(); }
+  function go(id) { if (!D.sess) return; var S = D.sess.S; S.step = id; S.sub = 0; S.rev = false; S.vid = ""; S.ask = ""; S.t0 = Date.now(); view = id; allAsk = false; if (pref !== "both") seg = "live"; publish(false); all(); }
   function set(p) { if (!D.sess) return; Object.assign(D.sess.S, p); publish(false); live(1); }
   function askCount(a) { return AV[a.k].map(function (o) { return [o[0], devs().filter(function (d) { return d.r[a.id] === o[1]; }).length]; }); }
   function askTexts(a) { return devs().map(function (d) { return d.r[a.id]; }).filter(function (x) { return typeof x === "string" && x; }); }
@@ -537,7 +540,7 @@ function enseignant() {
     return h + '<div class="card tel">' + t + "</div>" + askList() + vidCard() + (R.length ? '<div class="card"><h2>Repères pour la mise en commun</h2><ul>' + R.map(li).join("") + "</ul></div>" : ""); }
   /* questions à lancer : celles du temps affiché, ou toutes ; S.ask = celle qui est sur les téléphones */
   var allAsk = false;
-  function askList() { var S = SS(), cur = S && S.ask || "", L = C.ask.map(function (a, i) { return [a, i]; }).filter(function (x) { return allAsk || x[0].s === view || x[0].id === cur; }), nb = C.ask.length;
+  function askList() { var S = SS(), cur = S && S.ask || "", L = C.ask.map(function (a, i) { return [a, i]; }).filter(function (x) { return x[0].id === cur || x[0].s === view || (allAsk && (x[0].s !== "bilan" || view === "bilan")); }), nb = C.ask.filter(function (a) { return a.s !== "bilan" || view === "bilan"; }).length;
     if (!nb) return "";
     return '<div class="card"><h2>Questions à lancer</h2>' + (L.length ? L.map(function (x) { var a = x[0], on = cur === a.id; return '<div class="vr"><span class="t">' + esc(a.t) + ' <span class="mut" style="font-weight:400">(' + KN[a.k] + ")</span></span>" + (on ? '<span class="on">SUR LES TÉLÉPHONES</span><button class="btn s k" data-astop="1">Retirer</button>' : S ? '<button class="btn s p" data-asend="' + x[1] + '">Lancer</button>' : "") + "</div>"; }).join("") : '<p class="mut">Pas de question prévue pour ce temps.</p>') + (nb > L.length || allAsk ? '<p style="margin:8px 0 0"><button class="btn s" data-a="aall">' + (allAsk ? "Seulement celles de ce temps" : "Toutes les questions (" + nb + ")") + "</button></p>" : "") + '<p class="mut">La question s\'affiche en haut de l\'écran des élèves ; leurs réponses arrivent à droite, sans nom. Une seule à la fois.</p></div>'; }
   function vidCard() { var S = SS(), cur = S && S.vid || "", L = C.vid.map(function (v, i) { return [v, i]; }).filter(function (x) { return allVid || x[0].s === view || x[0].id === cur; }), nb = C.vid.length;
