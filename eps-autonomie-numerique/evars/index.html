@@ -84,11 +84,12 @@ button{cursor:pointer}
 .stp{display:inline-flex;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;vertical-align:middle}
 .stp button{border:0;background:#fff;width:44px;height:40px;font-size:22px;font-weight:800}.stp span{min-width:70px;text-align:center;line-height:40px;font-weight:800;border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink)}
 /* téléphone élève */
-.pm{max-width:560px;margin:0 auto;padding:14px 14px 110px}
+.pm{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+.nl{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0;background:#FBFAF7}.nl span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}.nl .btn.del{border-color:var(--no);color:var(--no)}
 .pm h1{font-size:21px;margin:0 0 8px}
 .pm .big{font-size:20px;font-weight:800;line-height:1.3;margin:4px 0 12px}
 .pm textarea,.pm input[type=text]{width:100%;border:2px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff;font-size:17px}
-.pm textarea{min-height:150px}
+.pm textarea{min-height:90px}
 .ch{display:block;width:100%;text-align:left;min-height:58px;border:2px solid var(--line);background:#fff;border-radius:4px;padding:10px 14px;font-size:17px;font-weight:700;margin:8px 0}
 .ch.on{border-color:var(--app);background:#E6E8FA}
 .ch.good{border-color:var(--ok);background:#DFF2E4}.ch.bad{border-color:var(--no);background:#FBE4E2}
@@ -208,9 +209,12 @@ function eleve() {
   try { var v = JSON.parse(localStorage.getItem(KM) || "null"); if (v && typeof v === "object" && /^[A-Za-z0-9]{12}$/.test(v.d)) ME = v; } catch (e) {}
   if (!ME) ME = { d: rnd(12) };
   ["a1", "a2", "v", "n"].forEach(function (k) { if (!ME[k] || typeof ME[k] !== "object") ME[k] = {}; });
+  [0, 1, 2, 3].forEach(function (i) { var x = ME.n[i]; ME.n[i] = Array.isArray(x) ? x.filter(function (t) { return typeof t === "string" && t.trim(); }).slice(0, 10) : typeof x === "string" && x.trim() ? [x.slice(0, 240)] : []; });
+  var draft = "", delAsk = -1;
   if (!Array.isArray(ME.w)) ME.w = ["", "", ""]; if (!Array.isArray(ME.q)) ME.q = []; if (typeof ME.b !== "string") ME.b = "";
   var sendT = 0, pend = true, busy = false, encore = false;
-  function st(t, ms) { var e = $("st"); if (!e) return; e.textContent = t; if (ms) setTimeout(function () { if (e.textContent === t) e.textContent = ""; }, ms); }
+  var ST0 = "Tes réponses sont anonymes";
+  function st(t, ms) { var e = $("st"); if (!e) return; e.textContent = t || ST0; if (ms) setTimeout(function () { if (e.textContent === t) e.textContent = ST0; }, ms); }
   function save(vite) { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; clearTimeout(sendT); sendT = setTimeout(envoyer, vite ? 60 : 600); }
   /* un seul envoi à la fois : une saisie faite pendant l'envoi relance un envoi juste après */
   async function envoyer() { if (!pend) return; if (busy) { encore = true; return; } busy = true; encore = false; var vu = ME.at; st("Envoi…");
@@ -221,8 +225,7 @@ function eleve() {
     } catch (e) { st(e.message === "long" ? "Texte trop long : raccourcis tes notes." : "Pas encore envoyé : nouvel essai au retour du réseau."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
     busy = false; if (pend && (encore || ME.at !== vu)) { encore = false; envoyer(); } }
 
-  document.body.innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small>Tes réponses sont anonymes</small></div></div><main class="pm" id="pm"><div class="card"><p>Connexion…</p></div></main>' +
-    '<div class="foot"><div class="in"><button class="btn k" id="bq">Poser une question anonyme</button></div><div class="in"><div class="st" id="st"></div></div></div>';
+  document.body.innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small id="st">Tes réponses sont anonymes</small></div><span class="sp"></span><button class="hb on" id="bq">Question anonyme</button></div><main class="pm" id="pm"><div class="card"><p>Connexion…</p></div></main>';
   $("bq").onclick = question;
 
   function quizHtml(id, tag) { var Q = C[id] || [], i = S.sub || 0, A = ME[tag];
@@ -245,7 +248,7 @@ function eleve() {
     else if (s === "quiz2") { h = quizHtml("quiz2", "a2"); if ((S.sub || 0) >= C.quiz2.length) h += '<div class="card"><h1>À retenir</h1><ol>' + C.retenir.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol></div>"; }
     else if (s === "hist") {
       if (ME.g == null || !C.hist[ME.g]) h = '<div class="card"><h1>Quelle histoire a ton groupe ?</h1>' + C.hist.map(function (x, i) { return '<button class="ch" data-g="' + i + '">Histoire ' + (i + 1) + " – " + esc(x.n) + "</button>"; }).join("") + '<p class="mut">Un téléphone par groupe suffit pour prendre les notes.</p></div>';
-      else { var x = C.hist[ME.g]; h = '<div class="card"><p class="mut">Histoire ' + (ME.g + 1) + '</p><h1>' + esc(x.n) + '</h1><p class="big" style="font-weight:600">' + esc(x.t) + '</p><h3>Pour analyser</h3><ul>' + C.histq.concat(x.q).map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + '</ul></div><div class="card"><h1>Notes du groupe</h1><textarea maxlength="1200" data-n="' + ME.g + '" placeholder="Ce que le groupe retient…">' + esc(ME.n[ME.g] || "") + '</textarea><p class="mut">Ton enseignant reçoit ces notes en direct, sans nom. Il pourra les lire si le groupe ne veut pas parler devant la classe.</p><button class="btn s" data-g="x">Changer d\'histoire</button></div>'; }
+      else { var x = C.hist[ME.g]; h = '<div class="card"><p class="mut">Histoire ' + (ME.g + 1) + '</p><h1>' + esc(x.n) + '</h1><p class="big" style="font-weight:600">' + esc(x.t) + '</p><h3>Pour analyser</h3><ul>' + C.histq.concat(x.q).map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + '</ul></div><div class="card"><h1>Notes du groupe</h1>' + (ME.n[ME.g].length ? ME.n[ME.g].map(function (t, i) { return '<div class="nl"><span>' + esc(t) + "</span>" + (delAsk === i ? '<button class="btn s" data-nno="1">Garder</button><button class="btn s del" data-ndel="' + i + '">Supprimer</button>' : '<button class="btn s" data-nask="' + i + '">Supprimer</button>') + "</div>"; }).join("") : '<p class="mut">Aucune note validée pour l\'instant.</p>') + (ME.n[ME.g].length < 10 ? '<textarea maxlength="240" id="nt" placeholder="Écris une idée, puis valide-la…">' + esc(draft) + '</textarea><button class="btn p" style="width:100%;margin-top:8px" data-nadd="1">Valider la note</button>' : '<p class="mut">10 notes au plus : supprime-en une pour en ajouter.</p>') + '<p class="mut">Chaque note validée arrive chez ton enseignant, sans nom. Il pourra les lire si le groupe ne veut pas parler devant la classe.</p></div><div class="card"><button class="btn s" data-g="x">Changer d\'histoire</button></div>'; }
     }
     else if (s === "pause" || s === "quest") h = '<div class="card"><h1>' + (s === "pause" ? "Une question ?" : "Réponses aux questions") + "</h1><p>" + (s === "pause" ? "C'est le moment de poser ta question, sans nom, avec le bouton en bas de l'écran." : "Ton enseignant répond aux questions déposées. Tu peux encore en poser une.") + "</p></div>";
     else if (s === "bilan") h = '<div class="card"><h1>' + esc(C.bilan) + '</h1><p><input type="text" maxlength="120" data-b="1" value="' + esc(ME.b) + '" autocomplete="off"></p></div>' + resHtml();
@@ -254,10 +257,14 @@ function eleve() {
   $("pm").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || !S || !C) return;
     if (b.dataset.ans != null && !S.rev) { ME[S.step === "quiz1" ? "a1" : "a2"][S.sub || 0] = +b.dataset.ans; save(1); draw(1); }
     else if (b.dataset.v != null) { ME.v[S.sub || 0] = +b.dataset.v; save(1); draw(1); }
-    else if (b.dataset.g != null) { ME.g = b.dataset.g === "x" ? null : +b.dataset.g; save(1); draw(1); window.scrollTo(0, 0); } });
+    else if (b.dataset.nadd) { var nt = $("nt"), tx = nt ? nt.value.trim() : ""; if (!tx) { if (nt) nt.focus(); return; } ME.n[ME.g].push(tx.slice(0, 240)); draft = ""; delAsk = -1; save(1); draw(1); st("Note validée", 2500); }
+    else if (b.dataset.nask != null) { delAsk = +b.dataset.nask; draw(1); }
+    else if (b.dataset.nno) { delAsk = -1; draw(1); }
+    else if (b.dataset.ndel != null) { ME.n[ME.g].splice(+b.dataset.ndel, 1); delAsk = -1; save(1); draw(1); st("Note supprimée", 2500); }
+    else if (b.dataset.g != null) { draft = ""; delAsk = -1; ME.g = b.dataset.g === "x" ? null : +b.dataset.g; save(1); draw(1); window.scrollTo(0, 0); } });
   $("pm").addEventListener("input", function (e) { var t = e.target;
     if (t.dataset.w != null) { ME.w[+t.dataset.w] = t.value.slice(0, 24); save(); }
-    else if (t.dataset.n != null) { ME.n[+t.dataset.n] = t.value.slice(0, 1200); save(); }
+    else if (t.id === "nt") { draft = t.value; }
     else if (t.dataset.b != null) { ME.b = t.value.slice(0, 120); save(); } });
   function question() { var o = ovOpen('<h2>Ta question, sans ton nom</h2><textarea id="qt" maxlength="300" placeholder="Écris ta question…"></textarea><p class="mut">Seul ton enseignant la lit. Elle n\'est jamais affichée avec un nom.</p>' + (ME.q.length ? '<p class="mut">Déjà envoyée' + (ME.q.length > 1 ? "s" : "") + " : " + ME.q.length + "</p>" : "") + '<div class="ft"><button class="btn" id="qx">Fermer</button><button class="btn p" id="qs">Envoyer</button></div>', 1);
     $("qx").onclick = ovClose; $("qs").onclick = function () { var t = $("qt").value.trim(); if (!t) return; if (ME.q.length >= 6) ME.q.shift(); ME.q.push({ t: t.slice(0, 300), at: Date.now() }); save(1); ovClose(); st("Question envoyée, sans ton nom.", 4000); }; }
@@ -266,7 +273,7 @@ function eleve() {
   var polling = false;
   async function poll() { if (polling) return false; polling = true; var ok = false;
     try { var r = await jsonp(url, { bil: sid }, 9000); if (r && Array.isArray(r.bil)) { ok = true; var b = r.bil.filter(function (x) { return x.id === sid + "|st"; })[0];
-        if (b) { var s = await dec(sk, (b.parts || []).join("")); if (s && typeof s.step === "string" && (!S || (+s.at || 0) >= (+S.at || 0))) { if (Date.now() - (+s.at0 || 0) > 8 * 3600e3) s.step = "fin"; S = s; if (!C || C.cv !== s.cv) await content(s.cv); draw(); } } } } catch (e) {}
+        if (b) { var s = await dec(sk, (b.parts || []).join("")); if (s && typeof s.step === "string" && (!S || (+s.at || 0) >= (+S.at || 0))) { if (Date.now() - (+s.at0 || 0) > 8 * 3600e3) s.step = "fin"; S = s; if (!C || C.cv !== s.cv) await content(s.cv); draw(); if (C && ME.s !== s.at) { ME.s = s.at; setTimeout(function () { save(1); }, Math.random() * 1200); } } } } } catch (e) {}
     polling = false; return ok; }
   /* ⚡ relevé enchaîné (07/12/2026, demande de l'enseignant : « que ça arrive plus vite ») : la demande suivante part 0,5 s après la réponse
      (un seul appel en cours par téléphone) ; sans réponse, l'écart grandit jusqu'à 6 s ; page cachée : rien. */
@@ -287,7 +294,13 @@ function enseignant() {
   var C = okC(D.c); if (!D.got || typeof D.got !== "object") D.got = {}; if (!D.done || typeof D.done !== "object") D.done = {}; if (!D.out || typeof D.out !== "object") D.out = {}; if (!Array.isArray(D.arch)) D.arch = [];
   if (D.sess && !(D.sess.sid && D.sess.sk && D.sess.S)) D.sess = null;
   try { var ps = localStorage.getItem("eps.evars.seg"); if (ps === "guide" || ps === "live" || ps === "both") pref = seg = ps; } catch (e) {}
-  function save() { D.c = C; try { localStorage.setItem(KS, JSON.stringify(D)); } catch (e) {} }
+  var savAt = 0, savOk = true;
+  function save() { D.c = C; try { localStorage.setItem(KS, JSON.stringify(D)); savAt = Date.now(); savOk = true; } catch (e) { savOk = false; } stl(); }
+  /* ligne d'état : ce que les téléphones affichent vraiment (accusé `s` de chaque téléphone) et heure de la dernière sauvegarde */
+  function stl() { var e = $("stl"); if (!e) return; var S = D.sess && D.sess.S, t = "";
+    if (S && S.step === view) { var n = Object.keys(D.got).length, k = Object.keys(D.got).filter(function (d) { return D.got[d].s === S.at; }).length; t = n ? "Affiché sur " + k + " téléphone" + (k > 1 ? "s" : "") + " sur " + n : "Aucun téléphone connecté"; e.style.color = n && k < n ? "var(--warn)" : ""; } else e.style.color = "";
+    if (D.sess) t += (t ? " · " : "") + (savOk ? "Sauvegardé à " + new Date(savAt || Date.now()).toLocaleTimeString("fr-FR") : "Sauvegarde impossible sur cette tablette");
+    e.textContent = t; }
   try { var s = JSON.parse(localStorage.getItem("eps.share.v1") || "null"); if (s && s.key) cfg = { url: /^https?:\/\/\S+\/exec$/.test(String(s.url || "").trim()) ? String(s.url).trim() : DEF_URL, key: String(s.key).trim() }; } catch (e) {}
   var teach = false; try { teach = +localStorage.getItem("eps.teach.until") > Date.now(); } catch (e) {}
   if (!teach) { $("app").innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small>Outil enseignant</small></div></div><main class="pm"><div class="card"><h1>Espace enseignant</h1><p>Ouvre l\'accueil, passe en mode enseignant avec ton code, puis reviens ici.</p><p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="../">Aller à l\'accueil</a></p><p class="mut">Élève : scanne le QR code montré par ton enseignant.</p></div></main>'; return; }
@@ -295,9 +308,9 @@ function enseignant() {
   if (SS() && SS().step !== "fin") view = SS().step;
   function devs() { return Object.keys(D.got).map(function (k) { return D.got[k]; }); }
   function quests() { var L = []; Object.keys(D.got).forEach(function (d) { (D.got[d].q || []).forEach(function (q) { L.push({ id: d + ":" + q.at, t: q.t, at: q.at }); }); }); return L.sort(function (a, b) { return a.at - b.at; }); }
-  function clean(o) { var m = { a1: {}, a2: {}, v: {}, n: {}, w: [], q: [], b: "", g: null, at: +o.at || 0 };
+  function clean(o) { var m = { a1: {}, a2: {}, v: {}, n: {}, w: [], q: [], b: "", g: null, at: +o.at || 0, s: +o.s || 0 };
     ["a1", "a2", "v"].forEach(function (k) { if (o[k] && typeof o[k] === "object") Object.keys(o[k]).slice(0, 30).forEach(function (i) { var x = +o[k][i]; if (+i >= 0 && x >= 0 && x < 6) m[k][+i] = x; }); });
-    if (o.n && typeof o.n === "object") [0, 1, 2, 3].forEach(function (i) { if (typeof o.n[i] === "string" && o.n[i].trim()) m.n[i] = o.n[i].slice(0, 1200); });
+    if (o.n && typeof o.n === "object") [0, 1, 2, 3].forEach(function (i) { var x = o.n[i]; if (typeof x === "string" && x.trim()) m.n[i] = [x.slice(0, 1200)]; else if (Array.isArray(x)) { x = x.filter(function (t) { return typeof t === "string" && t.trim(); }).slice(0, 10).map(function (t) { return t.slice(0, 240); }); if (x.length) m.n[i] = x; } });
     if (Array.isArray(o.w)) m.w = o.w.slice(0, 3).map(function (x) { return String(x || "").slice(0, 24); });
     if (Array.isArray(o.q)) m.q = o.q.slice(0, 6).filter(function (x) { return x && typeof x.t === "string" && x.t.trim(); }).map(function (x) { return { t: x.t.slice(0, 300), at: +x.at || 0 }; });
     if (typeof o.b === "string") m.b = o.b.slice(0, 120); if (o.g != null && +o.g >= 0 && +o.g < 4) m.g = +o.g; return m; }
@@ -344,7 +357,7 @@ function enseignant() {
   function words() { var M = {}; devs().forEach(function (d) { (d.w || []).forEach(function (w) { w = String(w || "").trim().toLowerCase(); if (w) M[w] = (M[w] || 0) + 1; }); }); return Object.keys(M).map(function (k) { return [k, M[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); }); }
   function vote(i) { var v = [0, 0]; devs().forEach(function (d) { if (d.v[i] === 0 || d.v[i] === 1) v[d.v[i]]++; }); return v; }
   function ans(tag, i, n) { var a = []; for (var j = 0; j < n; j++) a.push(0); devs().forEach(function (d) { var x = d[tag][i]; if (x >= 0 && x < n) a[x]++; }); return a; }
-  function notes(i) { return devs().map(function (d) { return d.n[i]; }).filter(Boolean); }
+  function notes(i) { var L = []; devs().forEach(function (d) { var x = d.n[i]; if (typeof x === "string") x = [x]; (x || []).forEach(function (t) { if (t) L.push(t); }); }); return L; }
 
   /* ---- écran ---- */
   $("app").innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small>1re · Se connaître, vivre et grandir avec son corps</small></div><span class="sp"></span><span id="hdr" class="row"></span></div><div class="lay"><nav class="nav" id="nav"></nav><section class="pan" id="pan"></section></div>';
@@ -356,7 +369,7 @@ function enseignant() {
   function pan() { var s = STEPS.filter(function (x) { return x.id === view; })[0], S = SS(), on = S && S.step === view, h = '<div class="ph"><h1>' + esc(s.t) + "</h1>";
     if (on) h += '<span class="chr" id="chr"></span>';
     if (D.sess && !on) h += '<button class="btn p" data-a="go">Lancer sur les téléphones</button>';
-    h += '</div><div class="seg"><button data-seg="both" class="' + (seg === "both" ? "on" : "") + '">Les deux</button><button data-seg="guide" class="' + (seg === "guide" ? "on" : "") + '">Guide</button><button data-seg="live" class="' + (seg === "live" ? "on" : "") + '">En direct</button></div>'; $("pan").className = "pan" + (seg === "both" ? " wide" : "");
+    h += '</div><p class="mut" id="stl" style="margin:-6px 0 10px;font-weight:700"></p><div class="seg"><button data-seg="both" class="' + (seg === "both" ? "on" : "") + '">Les deux</button><button data-seg="guide" class="' + (seg === "guide" ? "on" : "") + '">Guide</button><button data-seg="live" class="' + (seg === "live" ? "on" : "") + '">En direct</button></div>'; $("pan").className = "pan" + (seg === "both" ? " wide" : "");
     if (!D.sess) h += '<div class="card tel"><h2>Téléphones des élèves</h2>' + (cfg ? '<p>Ouvre la session : un QR code s\'affiche, les élèves le scannent et leurs téléphones suivent ce que tu lances.</p><p><button class="btn p" data-a="start">Ouvrir la session</button></p>' : '<p>Cette tablette n\'a pas la clé du partage entre tablettes : le direct avec les téléphones est impossible ici. Règle le partage depuis l\'accueil (Listes d\'élèves, Partage entre tablettes). Le guide reste lisible.</p>') + "</div>";
     h += '<div id="body"></div>'; $("pan").innerHTML = h; liveKey = ""; live(1); tick(); }
   function bars(L, tot, good) { return L.map(function (x, j) { return '<div class="bar' + (good === j ? " good" : "") + '"><div class="tr"><i style="width:' + (tot ? Math.round(100 * x[1] / tot) : 0) + '%"></i><span>' + esc(x[0]) + "</span></div><b>" + x[1] + "</b></div>"; }).join(""); }
@@ -387,7 +400,7 @@ function enseignant() {
       if (out.length) h += '<div class="card"><button class="btn s" data-a="out">' + (showOut ? "Masquer" : "Voir") + " les questions écartées (" + out.length + ")</button>" + (showOut ? out.map(function (q) { return '<div class="q"><div class="tx sel">' + esc(q.t) + '</div><button class="btn s" data-out="' + esc(q.id) + '">Remettre</button></div>'; }).join("") : "") + "</div>"; }
     else if (k === "bilan") { var B = devs().map(function (d) { return d.b; }).filter(Boolean); h += '<div class="card"><h2>' + esc(C.bilan) + " : " + B.length + " sur " + n + "</h2>" + (B.length ? B.map(function (t) { return '<div class="note sel">' + esc(t) + "</div>"; }).join("") : '<p class="mut">En attente…</p>') + '</div><div class="card"><div class="row"><button class="btn" data-a="copy">Copier le bilan complet</button>' + (on ? '<button class="btn k" data-a="fin">Terminer pour les élèves</button>' : "") + "</div><p class=\"mut\">Tout est gardé sur cette tablette : mots, votes, résultats des quiz, notes des groupes, questions.</p></div>"; }
     return h; }
-  function live(force) { var b = $("body"); if (!b) return; var h = seg === "guide" ? guideHtml() : seg === "live" ? liveHtml() : '<div class="split"><div><h4>À dire, à transmettre</h4>' + guideHtml() + "</div><div><h4>Ce que font les élèves</h4>" + liveHtml() + "</div></div>"; if (h === liveKey && !force) return; liveKey = h; b.innerHTML = h; }
+  function live(force) { var b = $("body"); if (!b) return; var h = seg === "guide" ? guideHtml() : seg === "live" ? liveHtml() : '<div class="split"><div><h4>À dire, à transmettre</h4>' + guideHtml() + "</div><div><h4>Ce que font les élèves</h4>" + liveHtml() + "</div></div>"; stl(); if (h === liveKey && !force) return; liveKey = h; b.innerHTML = h; }
   function tick() { var e = $("chr"), S = SS(); if (!e || !S) return; var el = (Date.now() - S.t0) / 1000, mx = C.dur[S.step] * 60; e.textContent = mmss(el) + " / " + C.dur[S.step] + " min"; e.className = "chr" + (el > mx ? " over" : ""); }
   function all() { head(); nav(); pan(); }
 
@@ -448,6 +461,8 @@ function enseignant() {
     else if (d.done) { D.done[d.done] = !D.done[d.done]; save(); live(1); nav(); }
     else if (d.out) { D.out[d.out] = !D.out[d.out]; save(); live(1); nav(); } });
   all(); setInterval(tick, 1000);
+  /* sauvegarde récurrente : à chaque réponse reçue, toutes les 15 s et quand la page se ferme ou passe en arrière-plan */
+  setInterval(function () { if (D.sess) save(); }, 15000); window.addEventListener("pagehide", save); document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
   if (D.sess) { setNet(""); publish(true); }
   ploop(); document.addEventListener("visibilitychange", function () { if (!document.hidden) { pgap = 400; ploop(); } });
   window.__evars = { link: function () { return D.sess ? link() : ""; }, data: function () { return D; } };
