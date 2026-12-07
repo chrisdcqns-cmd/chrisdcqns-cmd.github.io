@@ -475,6 +475,22 @@ html.tel #tmTemps{font-size:96px!important}
 html.tel .item .mini{width:40px;height:54px}
 
 @media (max-width:420px){.puce{white-space:normal;max-width:100%;text-align:left}}
+
+/* 07/12/2026 — Suivi cross-training (maquette validée) */
+#ctSuivi{position:fixed;left:0;right:0;top:52px;bottom:0;z-index:55;background:#ECEDEF;overflow:auto;display:none;font-family:system-ui,sans-serif}
+.cts-w{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:100%}.cts-mn{padding:12px;min-width:0}.cts-tb{display:flex;align-items:center;gap:10px;margin:0 0 12px}.cts-tb small{color:#5B626C;font-size:14px}
+.cts-seg{display:inline-flex}.cts-seg button{min-height:46px;padding:0 18px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:600 16px system-ui;border-radius:0;margin-right:-1px;cursor:pointer}.cts-seg button.on{background:#232830;color:#fff;border-color:#232830}
+.cts-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}.cts-c{display:flex;flex-direction:column;text-align:left;background:#17191E;color:#fff;border:0;border-top:7px solid var(--top);border-radius:0;padding:0;cursor:pointer;font:inherit}
+.cts-h{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid #2C3037;font-size:17px}.cts-h span{color:#A9AEB8}.cts-h i{margin-left:auto;font-style:normal;color:#C9CDD3;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.cts-m{display:flex;align-items:flex-start;padding:6px 16px 0}.cts-t{font-size:clamp(48px,5vw,72px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;flex:1}.cts-tr{text-align:right}.cts-tr small{display:block;color:#A9AEB8;font-size:14px}.cts-tr b{font-size:34px}
+.cts-x{padding:4px 16px 0;font-size:21px;color:#D5D8DE}.cts-x b{color:#fff}.cts-n{margin:10px 16px 0;padding:10px 0;border-top:1px solid #2C3037;color:#A9AEB8;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cts-r{display:grid;grid-template-columns:1fr 1fr;margin-top:auto}.cts-r span{padding:12px 16px;font-size:16px}.cts-r b{font-size:28px;margin-right:6px}.cts-r span{color:#fff!important}.cts-r .cts-ok{background:#2E8540}.cts-r .cts-ko{background:#D24A40}.cts-r .cts-z{background:#3A3F47}
+.cts-tab{border-collapse:collapse;width:100%;background:#fff;font-size:17px}.cts-tab th{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:#4A505A;background:#F5F6F7;padding:11px 12px;text-align:left;border-bottom:1px solid #D3D6DB}.cts-tab td{padding:12px;border-top:1px solid #E3E5E8}
+.cts-v{background:#fff;border:1px solid #D3D6DB;padding:22px;color:#5B626C;font-size:17px}.cts-f{margin-top:12px;color:#3A4048;font-size:15px}
+.cts-sd{background:#fff;border-left:1px solid #D3D6DB}.cts-sh{display:flex;justify-content:space-between;padding:12px 14px;background:#F2F3F5;border-bottom:1px solid #D3D6DB;border-top:1px solid #D3D6DB;margin-top:-1px;font-weight:700;font-size:16px;color:#1E2228!important}.cts-sh b{color:#5B626C;font-weight:600}
+.cts-lb .eps-lbar{flex-direction:column!important;align-items:stretch!important;padding:10px 12px!important;border:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}.cts-lb .eps-lbar>*{width:100%;box-sizing:border-box}
+.cts-al{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #E3E5E8;padding:10px 14px;font:inherit;cursor:pointer}.cts-al span{grid-column:1;color:#3A4048;font-size:14px}.cts-al i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:#6A3FA0;font-weight:700}.cts-v2{padding:10px 14px;color:#6B727C}
+@media(max-width:999px){.cts-w{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1692,6 +1708,39 @@ function liveDessin(){
   const b=m.querySelector("#mirBarre"); if(b&&o.s) b.style.width=Math.min(100,e/o.s*100)+"%";
   const a=m.querySelector("#mirAllure"); if(a&&o.cible&&o.s&&o.ni){ const att=e/(o.s/o.cible), f=(o.tours||0)+(o.k||0)/o.ni; a.textContent=" · "+(f>att+.5?"en avance":f+.5<att?"accélère":"bonne allure"); }
 }
+/* 📡 Suivi du cross-training (refonte du 07/12/2026, maquette validée) : « WOD libres · écrans des élèves » = une carte par élève ou binôme en plein WOD
+   (nom, observateur, format, chrono en grand, tour, exercice en cours et quantité, « ensuite », REP / NO REP) ; « WOD imposé · tableau » = un élève par ligne
+   (résultat, durée, rep, no rep, ressenti). À droite : « Sur les tablettes » (leçon, phases) et « À regarder ». Un appui sur une carte ouvre l'écran miroir. */
+let CTS=null;
+function ctsOn(){ const o=document.getElementById("ctSuivi"); return !!(o&&o.style.display!=="none"); }
+function ctsFermer(){ const o=document.getElementById("ctSuivi"); if(o) o.style.display="none"; if(CTS){ clearInterval(CTS.iv); CTS=null; } }
+function ctsOpen(cls){ let o=document.getElementById("ctSuivi"); if(!o){ o=document.createElement("div"); o.id="ctSuivi"; document.body.appendChild(o);
+    document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".epst-nav button,.epst-tb button"); if(b&&b.dataset.t!=="suivi"&&ctsOn()) ctsFermer(); },true);
+    o.addEventListener("click",e=>{ const a=e.target.closest("[data-cts]"); if(!a) return; const k=a.dataset.cts; if(k==="t"||k==="c"){ CTS.v=k; ctsDraw(true); return; } if(k.startsWith("n:")) liveVoir(k.slice(2),CTS.cls,null); }); }
+  if(CTS) clearInterval(CTS.iv); CTS={cls:cls||nomClasse()||"", v:(CTS&&CTS.v)||"c", h:""}; o.style.display="block"; ctsDraw(true); CTS.iv=setInterval(()=>ctsDraw(false),1000); try{ window.EPSD&&EPSD.syncOne&&EPSD.syncOne(KST); }catch(e){} }
+function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS) return; const now=Date.now(), d=auj(), k=String(CTS.cls||"").trim().toLowerCase(), meme=c=>String(c||"").trim().toLowerCase()===k;
+  const L=stItems("l|").map(x=>x[1]).filter(x=>meme(x.c)&&x.date===d&&Array.isArray(x.noms)).sort((a,b)=>String(a.noms[0]).localeCompare(String(b.noms[0]),"fr"));
+  const W=stItems("w|").map(x=>x[1]).filter(x=>meme(x.c)&&x.date===d&&x.res);
+  const enc=L.filter(x=>x.st==="run"||x.st==="pause"), fin=L.filter(x=>x.st==="fin").length+W.length;
+  const al=(window.epsCtlAlerts?epsCtlAlerts(CTS.cls):[]).filter(a=>/sans nouvelle|arrêté|no rep/i.test(a.t||"")).slice(0,8);
+  const card=x=>{ const at=Math.min(+x.at||0,now), e=((+x.e||0)+(x.st==="run"?now-at:0))/1000, t=x.up||!x.s?mmss(e):mmss(Math.max(0,x.s-e)), L0=liveLigne(x), perdu=x.st==="run"&&now-at>150000;
+    const top=x.st==="pause"?"#6A6F78":perdu?"#D24A40":x.no>x.rep/4&&x.no>2?"#EC8C2A":"#8FC653";
+    const sui=(Array.isArray(x.suite)?x.suite:[]).filter(y=>!y.t).slice(0,2).map(y=>h(y.n)+(y.q?" · "+h(y.q):"")).join(" → ");
+    return `<button type="button" class="cts-c" data-cts="n:${h(x.noms[0])}" style="--top:${top}"><div class="cts-h"><b>${h(String(x.noms[0]||"").split(" ")[0])}</b>${x.duo&&x.noms[1]?`<span>obs. ${h(String(x.noms[1]).split(" ")[0])}</span>`:""}<i>${h(x.titre||x.tete||"WOD")}</i></div>
+      <div class="cts-m"><div class="cts-t">${perdu?"—":t}</div>${x.ph==="bloc"||x.tour?`<div class="cts-tr"><small>tour</small><b>${x.ph==="bloc"?(x.tours||0)+1:x.tour}</b></div>`:""}</div>
+      <div class="cts-x"><b>${h(x.ex||L0.lab)}</b>${x.cib?` · ${Math.min(x.fait||0,x.cib)} / ${x.cib}`:x.q?` · ${h(x.q)}`:""}</div><div class="cts-n">${sui?"ensuite : "+sui:x.ens?"ensuite : "+h(x.ens):"&nbsp;"}</div>
+      <div class="cts-r"><span class="cts-ok"><b>${x.rep||0}</b> rep</span><span class="${x.no?"cts-ko":"cts-z"}"><b>${x.no||0}</b> no rep</span></div></button>`; };
+  const fini=L.filter(x=>x.st==="fin"||x.st==="stop");
+  const rows=[]; W.forEach(w=>(w.noms||[]).forEach(n=>rows.push({n, w:(w.texte||{}).titre||"WOD", sc:(w.res||{}).score||"", du:(w.res||{}).duree, rpe:(w.res||{}).rpe, rep:"", no:""})));
+  L.forEach(x=>{ if(!rows.some(r=>r.n===x.noms[0])) rows.push({n:x.noms[0], w:x.titre||"WOD", sc:x.st==="fin"?(x.score||""):x.ph==="bloc"?"tour "+((x.tours||0)+1):"en cours", du:(x.tot||0)/1000, rpe:null, rep:x.rep, no:x.no}); });
+  rows.sort((a,b)=>String(a.n).localeCompare(String(b.n),"fr"));
+  const main = CTS.v==="t" ? `<table class="cts-tab"><tr><th>Élève</th><th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows.length?rows.map(r=>`<tr><td><b>${h(r.n)}</b></td><td>${h(r.w)}</td><td>${h(r.sc||"—")}</td><td>${r.du?mmssL(r.du):"—"}</td><td>${r.rep===""?"—":r.rep}</td><td>${r.no===""?"—":r.no}</td><td>${r.rpe!=null?r.rpe+" / 10":"—"}</td></tr>`).join(""):'<tr><td colspan="7" class="cts-v">Pas encore de WOD aujourd\'hui pour cette classe.</td></tr>'}</table>`
+    : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.</div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(String(x.noms[0]).split(" ")[0])+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
+  const side=`<div class="cts-sh">Sur les tablettes</div><div class="cts-lb">${window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(CTS.cls):""}</div><div class="cts-sh">À regarder<b>${al.length}</b></div>${al.length?al.map(a=>`<button type="button" class="cts-al" data-cts="n:${h(a.n)}"><b>${h(String(a.n).split(" ")[0])}</b><span>${h(a.t)}</span><i>Voir</i></button>`).join(""):'<div class="cts-v2">Rien à signaler</div>'}<div class="cts-sh">Fin des WOD<b>${fin} / ${Math.max(fin,L.length)}</b></div>`;
+  const html=`<div class="cts-w"><div class="cts-mn"><div class="cts-tb"><span class="cts-seg"><button type="button" data-cts="t" class="${CTS.v==="t"?"on":""}">WOD imposé · tableau</button><button type="button" data-cts="c" class="${CTS.v==="c"?"on":""}">WOD libres · écrans des élèves</button></span><span style="flex:1"></span><small>touche un écran pour le voir en grand</small></div>${main}</div><aside class="cts-sd">${side}</aside></div>`;
+  if(!force&&html===CTS.h) return; CTS.h=html; const y=o.scrollTop; o.innerHTML=html; o.scrollTop=y; }
+window.epsCtlOwn={on:()=>ctsOn(),open:cls=>ctsOpen(cls)};
+setInterval(()=>{ try{ if(ctsOn()&&document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne) EPSD.syncOne(KST); }catch(e){} },6000);
 /* tablette de l'enseignant : le magasin est relevé toutes les 6 s tant que le pilotage est ouvert */
 setInterval(()=>{ try{ const p=document.getElementById("lc-ctl"); if(MIR&&(!p||p.style.display==="none")) liveFermer(); if(p&&p.style.display!=="none"&&estProf()&&document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne) EPSD.syncOne(KST); }catch(e){} },6000);
 /* ======================= ÉLÈVE : carnet ======================= */
