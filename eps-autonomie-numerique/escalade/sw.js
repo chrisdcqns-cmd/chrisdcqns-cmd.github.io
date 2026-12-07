@@ -1,12 +1,18 @@
 // Escalade EPS — service worker : appli à jour quand il y a du réseau, utilisable hors connexion sinon.
-const CORE = "escalade-core-v152";
+const CORE = "escalade-core-v153";
 const CORE_FILES = ["./", "index.html"];
 const SHARED = ["../eps-lists.js", "../eps-home.js", "../eps-eval.js", "../eps-shell.js", "../eps-lecons.js", "../eps-banque.js", "../eps-obs.js", "../eps-or.js", "../eps-club.js", "../eps-maniere.js", "../eps-groupes.js", "../eps-guides.js", "../eps-remed-ref.js", "../eps-tactique.js", "../eps-ref.js", "../eps-culture.js", "../eps-qr.js"]; // fichiers communs (dossier parent), gardés aussi ici pour le hors ligne
 const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+)$/.test(p);
 
 
+/* 07/12/2026 : répond au bouton 🔄 (« eps-ver » : sa version, pour savoir si la page est ancienne ; « eps-fresh » : 1 min où tout vient du serveur) */
+let FRESH = 0;
+/* adresse avec un repère qui change chaque minute (?_m) : le serveur de GitHub Pages ne peut plus renvoyer une ancienne version gardée 10 min */
+function bust(r) { const u = new URL(r.url); u.searchParams.set("_m", String(Math.floor(Date.now() / 60000))); return new Request(u.href, { cache: "no-cache", credentials: "same-origin", headers: r.mode === "navigate" ? undefined : r.headers }); }
+self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); if (e.data === "eps-fresh") FRESH = Date.now() + 60000; });
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CORE).then(c => Promise.all(CORE_FILES.concat(SHARED).map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); /* un fichier qui manque n'empêche plus l'installation (06/12/2026) */
+  /* 07/12/2026 : copie prise sur le site lui-même (repère ?_m, sans cache), jamais une ancienne version gardée par le serveur de GitHub (10 min) */
+  e.waitUntil(caches.open(CORE).then(c => Promise.all(CORE_FILES.concat(SHARED).map(f => fetch(bust(new Request(new URL(f, self.location.href).href))).then(r => { if (!r.ok || r.redirected) throw 0; return c.put(f, r); }).catch(() => c.add(f)).catch(() => {})))).then(() => self.skipWaiting())); /* un fichier qui manque n'empêche plus l'installation (06/12/2026) */
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("escalade-core") && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -19,8 +25,9 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const cache = await caches.open(CORE);
     const hit = (await cache.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await cache.match("index.html") : null);
-    const net = fetch(req, { cache: "no-cache" }).then(res => { if (okSame(res)) cache.put(req, res.clone()); return res; }); e.waitUntil(net.catch(() => {}));
-    if (hit) return netOr(net, hit, req.mode === "navigate" ? 3500 : 8000);
+    const net = fetch(bust(req)).then(r => (!r || !r.ok || r.redirected) ? fetch(req) : r, () => fetch(req)).then(res => { if (okSame(res)) cache.put(req, res.clone()); return res; }); e.waitUntil(net.catch(() => {}));
+    if (hit && !(FRESH > Date.now())) return netOr(net, hit, req.mode === "navigate" ? 3500 : 8000); /* après 🔄 (eps-fresh) : 1 min où tout vient du serveur */
+    if (hit) return net.catch(() => hit);
     try { return await net; } catch (err) { if (req.mode === "navigate") return offlinePage(); throw err; }
   })());
 });

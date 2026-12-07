@@ -1,8 +1,10 @@
 // Terrain (OrienRun) — service worker : appli utilisable sans réseau ; fonds de carte IGN gardés en cache quand on les a vus.
-const CORE = "terrain-core-v91", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
+const CORE = "terrain-core-v92", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
 const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../eps-lists.js"];
 const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+)$/.test(p);
 const LIB_FILES = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"];
+/* 07/12/2026 : répond au bouton 🔄 (« eps-ver » : sa version, pour savoir si la page est ancienne) */
+self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); });
 self.addEventListener("install", e => e.waitUntil((async () => {
   const c = await caches.open(CORE); await Promise.all(CORE_FILES.map(f => c.add(f).catch(() => {}))); /* tolérant (06/12/2026) */
   const l = await caches.open(LIBS); await Promise.all(LIB_FILES.map(u => l.add(u).catch(() => {})));

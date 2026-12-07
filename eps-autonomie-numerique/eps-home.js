@@ -2238,20 +2238,23 @@
   async function verCheck() {
     /* version qui a servi CETTE page : demandée une fois au service worker qui la contrôle (une version téléchargée en arrière-plan ne compte qu'après rechargement) */
     if (!UPD.page && navigator.serviceWorker && navigator.serviceWorker.controller) { try { UPD.page = await new Promise(function (res) { var t = setTimeout(function () { res(0); }, 2500);
-      navigator.serviceWorker.addEventListener("message", function h(ev) { if (ev.data && ev.data.epsVer) { clearTimeout(t); navigator.serviceWorker.removeEventListener("message", h); res(+String(ev.data.epsVer).replace(/\D/g, "") || 0); } });
+      navigator.serviceWorker.addEventListener("message", function h(ev) { if (ev.data && ev.data.epsVer) { clearTimeout(t); navigator.serviceWorker.removeEventListener("message", h); var vs = String(ev.data.epsVer); UPD.pk = (vs.match(/^([a-z-]+)-v\d+$/) || [])[1] || ""; res(+vs.replace(/\D/g, "") || 0); } });
       navigator.serviceWorker.controller.postMessage("eps-ver"); }); } catch (e) {} }
     try { var ks = await caches.keys(); UPD.loc = Math.max.apply(null, [0].concat(ks.filter(function (x) { return /^eps-core-v\d+$/.test(x); }).map(function (x) { return +x.slice(10); }))); } catch (e) {}
     if (!UPD.loc && navigator.serviceWorker && location.protocol !== "file:") { try { await navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
     try { var t = await (await fetch("/sw.js?v=" + Date.now(), { cache: "no-store" })).text(), m = /eps-core-v(\d+)/.exec(t); if (m) UPD.net = +m[1]; } catch (e) {}
+    /* 07/12/2026 : une appli avec sa propre copie hors ligne (Escalade : escalade-core-vN) se compare à SA version publiée, pas à celle de l'accueil
+       (avant : 🔄 vert alors que la page de l'appli était ancienne) */
+    if (UPD.pk && UPD.pk !== "eps-core") { try { var t2 = await (await fetch("sw.js?v=" + Date.now(), { cache: "no-store" })).text(), m2 = new RegExp(UPD.pk + "-v(\\d+)").exec(t2); UPD.anet = m2 ? +m2[1] : 0; } catch (e) {} }
     UPD.at = Date.now(); updDot(); }
   /* 🔄 plus de pastille : c'est la couleur du bouton qui parle (demande du 28/11/2026) : vert un peu sombre = à jour, rouge = nouvelle version / problème, inchangé = non vérifié */
   function updDot() { var b = document.getElementById("eps-upd"); if (!b) return; var d = b.querySelector(".eps-dot"); if (d) d.remove();
-    var mine = mineV(), st = !UPD.net || !mine ? "?" : mine >= UPD.net ? "ok" : "old", sy = SYNC_ST || { lvl: "off" };
+    var own = UPD.pk && UPD.pk !== "eps-core", mine = own ? UPD.page : mineV(), ref = own ? UPD.anet : UPD.net, st = !ref || !mine ? "?" : mine >= ref ? "ok" : "old", sy = SYNC_ST || { lvl: "off" };
     /* 🔄 = LE bouton de synchronisation et de mise à jour (29/11/2026) : rouge = nouvelle version ou problème de partage, orange = envois en attente,
        vert sombre = tout est à jour ; un appui ouvre le petit menu (synchroniser, mettre à jour, réglages du partage) */
     var lv = st === "old" || sy.lvl === "err" ? "old" : sy.lvl === "pend" ? "pend" : st === "ok" && (sy.lvl === "ok" || sy.lvl === "off") ? "ok" : "";
     b.classList.toggle("eps-upd-ok", lv === "ok"); b.classList.toggle("eps-upd-old", lv === "old"); b.classList.toggle("eps-upd-pend", lv === "pend");
-    var t = (st === "ok" ? "Application à jour (version " + mine + ")" : st === "old" ? "Nouvelle version publiée (" + UPD.net + ") : elle s'installe seule quand la tablette est au repos" : "Version non vérifiée (hors ligne ?)") + " · Partage : " + (sy.t || "non réglé") + " · toucher pour synchroniser ou mettre à jour";
+    var t = (st === "ok" ? "Application à jour (version " + mine + ")" : st === "old" ? "Nouvelle version publiée (" + ref + ") : elle s'installe seule quand la tablette est au repos" : "Version non vérifiée (hors ligne ?)") + " · Partage : " + (sy.t || "non réglé") + " · toucher pour synchroniser ou mettre à jour";
     stTi(b, t); stA(b, "aria-label", t); }
   try { var bk = document.createElement("style"); bk.textContent = "@keyframes epsblink{50%{opacity:.25}}#eps-upd.eps-upd-ok{background:#1E6B3F!important;border-color:#1E6B3F!important;color:#fff!important}#eps-upd.eps-upd-old{background:#C62828!important;border-color:#C62828!important;color:#fff!important}#eps-upd.eps-upd-pend{background:#B7791F!important;border-color:#B7791F!important;color:#fff!important}#eps-sync,#syncIc,#sydot{display:none!important}" +
     /* 04/12/2026 (Appel AS, EDT : 🔄 « arrondi sur les côtés », icône décalée, case blanche) : dans un bandeau clair, même forme que ⌂ et couleur d'état */
@@ -2262,7 +2265,7 @@
     wait = wait || function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
     try { await wait(sync(), 6000); } catch (e) {}
     try { if (navigator.serviceWorker) { var regs = await navigator.serviceWorker.getRegistrations(); await wait(Promise.all(regs.map(function (r) { return r.update().catch(function () {}); })), 4000); } } catch (e) {}
-    try { await wait(verCheck(), 4000); var mine = mineV(), cib = Math.max(UPD.net || 0, MAJ_CIBLE || 0); if (navigator.onLine !== false && cib && (!mine || mine < cib)) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (e) {}
+    try { await wait(verCheck(), 4000); var mine = mineV(), cib = Math.max(UPD.net || 0, MAJ_CIBLE || 0); if (navigator.onLine !== false && ((cib && (!mine || mine < cib)) || (UPD.pk && UPD.pk !== "eps-core" && UPD.anet && UPD.page < UPD.anet))) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (e) {}
     /* 04/12/2026 : la page et ses fichiers communs relus sur le serveur (et non dans le cache du navigateur, gardé 10 min par GitHub Pages),
        service worker prévenu (« eps-fresh » : 1 min sans copie rapide) : après rechargement, tout est la version publiée */
     if (navigator.onLine !== false) try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("eps-fresh");
