@@ -23,6 +23,7 @@ async def bad(b):
     # match choisi par les élèves sur le terrain 5 (tablette de terrain)
     await p.evaluate("""(function(I){var c=C(),pre=S.presets.find(function(x){return x.type!=='exo'});c.matchs=c.matchs||{};c.matchs.mx={id:'mx',date:today(),lec:1,t0:Date.now()-120000,pre:JSON.parse(JSON.stringify(pre)),a:I[0],b:I[1],an:'Lina M.',bn:'Noah P.',srv:0,pts:[{w:0,x:1,y:1},{w:0,x:1,y:2},{w:1,x:2,y:2}],fin:false,ter:5};save()})(%s)"""%json.dumps(ids))
     await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600)
+    await p.evaluate("document.querySelectorAll('#t-live details').forEach(function(d){d.open=true})")  # 07/12/2026 : Suivi refait, détail des terrains replié
     tl=await p.evaluate("(document.querySelector('.blive')||{}).innerText||''")
     ok("🏸 terrain 5 : match choisi par les élèves visible (joueurs, score)", "Terrain 5" in tl and "Lina M." in tl and "Noah P." in tl and "choisi par les élèves" in tl, tl[:300])
     # matchs prévus : glisser (double sur le terrain 1)
@@ -45,7 +46,7 @@ async def bad(b):
     await p.evaluate("PL=null;document.getElementById('play').classList.remove('on');tplanNext()"); await p.wait_for_timeout(300)
     nt=await p.evaluate("JSON.stringify(C().tplan)")
     ok("🏸 tour suivant : le gagnant du terrain 2 monte au terrain 1", '"r":2' in nt and ('"1":{"a":["%s","%s"],"b":["%s"]'%(ids[2],ids[3],ids[7]) in nt or ids[7] in json.loads(nt)["t"].get("1",{}).get("b",[])+json.loads(nt)["t"].get("1",{}).get("a",[])), nt[:260])
-    await p.evaluate("renderLive()"); await p.wait_for_timeout(300)
+    await p.evaluate("window.BSBO=true;renderLive()"); await p.wait_for_timeout(300)
     rs=await p.evaluate("[].filter.call(document.querySelectorAll('#t-live .card'),function(x){return /Résultats du jour/.test(x.innerText)}).map(function(x){return x.innerText})[0]||''")
     ok("🏸 résultats du jour (terrain, score, points gagnants, fautes)", "Résultats du jour" in rs and "Points gagnants" in rs, rs[:200])
     await ct.close()
