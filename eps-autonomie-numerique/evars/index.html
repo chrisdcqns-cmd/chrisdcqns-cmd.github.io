@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>EVARS – Se connaître, vivre et grandir avec son corps</title>
+<meta name="theme-color" content="#14171C">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#F5F3EE;--ink:#14171C;--muted:#6A6F78;--line:#E6E1D6;--app:#4338CA;--ok:#1E6B3A;--no:#B3261E;--warn:#B45309}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4}
+body{-webkit-user-select:none;user-select:none;touch-action:manipulation;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+textarea,input,.sel{-webkit-user-select:text;user-select:text}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1F5F8B;outline-offset:2px}
+.hd{background:var(--ink);color:#fff;box-shadow:inset 0 -4px 0 var(--app);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.hd .ic{width:36px;height:36px;border-radius:6px;background:var(--app);display:grid;place-items:center;flex:none}
+.hd b{font-size:20px;display:block;line-height:1.1}.hd small{color:#A9AEB8;font-size:13px}
+.hd .sp{flex:1}
+.hb{height:40px;border:1.5px solid #3A3F47;background:none;color:#D5D8DE;border-radius:4px;padding:0 12px;font-size:14px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hb.on{background:var(--app);border-color:var(--app);color:#fff}
+.hb .n{background:#fff;color:var(--ink);padding:0 6px;border-radius:3px;font-size:13px}
+.lay{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 64px)}
+.nav{background:#fff;border-right:1px solid var(--line)}
+.nav button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;border:0;border-bottom:1px solid var(--line);background:#fff;padding:12px 12px;min-height:58px}
+.nav button .t{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+.nav button .d{color:var(--muted);font-size:13px;white-space:nowrap}
+.nav button.cur{background:var(--ink);color:#fff}.nav button.cur .d{color:#A9AEB8}
+.nav button .lv{font-size:11px;font-weight:800;background:var(--ok);color:#fff;padding:2px 6px;border-radius:3px;letter-spacing:.03em}
+.nav button .bd{font-size:13px;font-weight:800;background:var(--app);color:#fff;padding:1px 7px;border-radius:3px}
+.pan{padding:16px 18px 80px;max-width:980px;width:100%}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.ph h1{font-size:24px;margin:0;flex:1;min-width:200px}
+.chr{font:800 20px ui-monospace,Menlo,Consolas,monospace;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.chr.over{color:#fff;background:var(--no);border-color:var(--no)}
+.btn{min-height:46px;border:1.5px solid var(--ink);background:#fff;border-radius:4px;padding:0 16px;font-weight:800;font-size:15px}
+.btn.p{background:var(--app);border-color:var(--app);color:#fff}
+.btn.k{background:var(--ink);color:#fff}
+.btn.s{min-height:38px;font-size:14px;padding:0 12px;border-color:var(--line)}
+.btn[disabled]{opacity:.4}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;margin:0 0 14px}
+.seg button{border:0;border-right:1.5px solid var(--ink);background:#fff;min-height:42px;padding:0 16px;font-weight:800;font-size:15px}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:0 0 12px}
+.card h2{font-size:17px;margin:0 0 8px}.card h3{font-size:15px;margin:10px 0 4px}
+.card p{margin:6px 0}.card ul,.card ol{margin:6px 0;padding-left:20px}.card li{margin:4px 0}
+.mut{color:var(--muted);font-size:14px}
+.tel{border-left:4px solid var(--app);background:#EEF0FB}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{display:grid;grid-template-columns:1fr 46px;gap:8px;align-items:center;margin:6px 0}
+.bar .tr{background:#EFEBE2;border-radius:3px;height:34px;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:#C7CCF3;border-radius:3px}
+.bar .tr span{position:relative;display:block;padding:0 10px;line-height:34px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.good .tr i{background:#B7DFC2}.bar.good .tr span::before{content:"✓ ";color:var(--ok);font-weight:900}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.words span{background:#fff;border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-weight:700}
+.words span b{color:var(--app);margin-left:6px}
+.note{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:6px 0;background:#FBFAF7;white-space:pre-wrap;overflow-wrap:anywhere}
+.q{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:6px 0;background:#fff}
+.q .tx{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.q.done{opacity:.5}.q.done .tx{text-decoration:line-through}
+.net{font-size:13px;font-weight:700;padding:3px 8px;border-radius:3px;background:#3A3F47;color:#fff}
+.net.ok{background:var(--ok)}.net.ko{background:var(--no)}
+#ov{position:fixed;inset:0;z-index:2147483000;background:rgba(20,22,27,.6);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.win{background:#fff;border-radius:6px;width:100%;max-width:720px;margin:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.win.sm{max-width:440px}
+.win h2{margin:0 0 10px;font-size:20px}
+.win .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.win label{display:block;font-weight:800;margin:12px 0 4px;font-size:14px}
+.win textarea,.win input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:4px;padding:8px 10px;background:#FBFAF7;font-size:16px}
+.win textarea{min-height:76px;resize:vertical}
+.win textarea:focus,.win input:focus,.pm textarea:focus,.pm input:focus{outline:none;border-color:var(--app)}
+.qr{display:grid;place-items:center;padding:8px}.qr svg{width:min(70vw,340px);height:auto;border:1px solid var(--line)}
+.lnk{font:13px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:#FBFAF7;border:1px solid var(--line);border-radius:4px;padding:8px}
+.eb{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:8px 0;background:#FBFAF7}
+.stp{display:inline-flex;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;vertical-align:middle}
+.stp button{border:0;background:#fff;width:44px;height:40px;font-size:22px;font-weight:800}.stp span{min-width:70px;text-align:center;line-height:40px;font-weight:800;border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink)}
+/* téléphone élève */
+.pm{max-width:560px;margin:0 auto;padding:14px 14px 110px}
+.pm h1{font-size:21px;margin:0 0 8px}
+.pm .big{font-size:20px;font-weight:800;line-height:1.3;margin:4px 0 12px}
+.pm textarea,.pm input[type=text]{width:100%;border:2px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff;font-size:17px}
+.pm textarea{min-height:150px}
+.ch{display:block;width:100%;text-align:left;min-height:58px;border:2px solid var(--line);background:#fff;border-radius:4px;padding:10px 14px;font-size:17px;font-weight:700;margin:8px 0}
+.ch.on{border-color:var(--app);background:#E6E8FA}
+.ch.good{border-color:var(--ok);background:#DFF2E4}.ch.bad{border-color:var(--no);background:#FBE4E2}
+.ch.good::before{content:"✓ ";color:var(--ok);font-weight:900}.ch.bad::before{content:"✗ ";color:var(--no);font-weight:900}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .ch{text-align:center}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:30}
+.foot .in{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.foot .btn{flex:1}
+.st{font-size:13px;color:var(--muted);min-height:18px;margin-top:6px}
+@media (max-width:820px){.lay{grid-template-columns:1fr}.nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.nav button{flex:none;width:auto;min-width:150px;border-bottom:0;border-right:1px solid var(--line)}.pan{padding:14px 12px 80px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+"use strict";
+var DEF_URL = "https://script.google.com/macros/s/AKfycbzMC68J_J-iKj6mCi9sIkxYTQoW8w5Qsool00ng1mwwRN4BVOAu9l0FN8_pVSPp0oh1lQ/exec";
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function b64url(u) { var s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function unb64(t) { t = String(t).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var s = atob(t), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function rnd(n) { var A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", u = crypto.getRandomValues(new Uint8Array(n)), s = ""; for (var i = 0; i < n; i++) s += A[u[i] % 62]; return s; }
+async function aes(sk, use) { return crypto.subtle.importKey("raw", unb64(sk), "AES-GCM", false, [use]); }
+async function enc(sk, o) { var k = await aes(sk, "encrypt"), iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(o)))), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return b64url(all); }
+async function dec(sk, x) { var u = unb64(x), k = await aes(sk, "decrypt"); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)))); }
+function jsonp(url, params, ms) { return new Promise(function (res) { var cb = "evCb" + Date.now() + Math.floor(Math.random() * 1e5), s = document.createElement("script"), t = setTimeout(function () { end(null); }, ms || 20000);
+  function end(d) { clearTimeout(t); try { delete window[cb]; } catch (e) {} s.remove(); res(d); }
+  window[cb] = end; s.charset = "utf-8"; s.onerror = function () { end(null); };
+  s.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&") + "&callback=" + cb; document.head.appendChild(s); }); }
+function post(url, body) { return fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }); }
+function lines(t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function ovOpen(html, sm) { ovClose(); var o = document.createElement("div"); o.id = "ov"; o.innerHTML = '<div class="win' + (sm ? " sm" : "") + '">' + html + "</div>"; document.body.appendChild(o); return o; }
+function ovClose() { var o = $("ov"); if (o) o.remove(); }
+var ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+
+/* ===== Contenu par défaut (modifiable dans « Contenu ») ===== */
+var STEPS = [
+  { id: "cadre", t: "1. Accueil et cadre", k: "cadre" },
+  { id: "mots", t: "2. Une fête réussie, c'est…", k: "mots" },
+  { id: "debat", t: "2 bis. Débat : d'accord ou pas ?", k: "debat" },
+  { id: "quiz1", t: "3. Quiz : alcool, substances, décisions", k: "quiz" },
+  { id: "hist", t: "4. Quatre histoires", k: "hist" },
+  { id: "pause", t: "Pause : questions anonymes", k: "pause" },
+  { id: "quiz2", t: "5. Quiz : se protéger et réagir", k: "quiz" },
+  { id: "quest", t: "6. Réponses aux questions", k: "quest" },
+  { id: "bilan", t: "7. Bilan", k: "bilan" }
+];
+function DEF() { return {
+  cv: 1,
+  dur: { cadre: 10, mots: 5, debat: 10, quiz1: 20, hist: 25, pause: 5, quiz2: 20, quest: 15, bilan: 5 },
+  guide: {
+    cadre: ["Poser le cadre avant tout contenu, puis le faire valider par la classe.", "À dire : « Je ne suis pas là pour vous dire quoi faire en soirée, mais pour que vous décidiez en connaissance de cause. »", "Annoncer les questions anonymes : « Vous pourrez poser vos questions sans nom, à tout moment, avec le bouton en bas de l'écran. »"],
+    mots: ["Chaque élève envoie trois mots depuis son téléphone.", "Lire ce qui revient : amis, musique, rire… L'alcool arrive rarement en premier, c'est le premier constat à faire émerger.", "Relances : « Qu'est-ce qui fait qu'on s'en souvient comme d'une bonne soirée ? » « À partir de quand une soirée bascule ? »"],
+    debat: ["Envoyer une affirmation, laisser voter (ou se déplacer dans la salle), puis faire argumenter un volontaire de chaque avis.", "Relances : « Qui décide de la limite ? » « Qu'est-ce qui change quand on est en groupe ? »", "Ne pas donner son avis : reformuler et renvoyer à la classe."],
+    quiz1: ["Une question, puis une minute d'échange avant la suivante.", "Quand les réponses sont partagées, faire justifier un élève de chaque camp avant de révéler.", "Le classement ne compte pas : chaque élève voit seulement son propre résultat."],
+    hist: ["Groupes de quatre, un téléphone par groupe sert à lire l'histoire et à prendre les notes.", "10 minutes d'analyse, puis 3 minutes de restitution par groupe. Un groupe qui ne veut pas parler : lire ses notes à sa place.", "Repères : une personne très alcoolisée, endormie ou inconsciente ne peut pas consentir ; la faute est toujours du côté de celui qui profite de la situation ou qui drogue, jamais de la victime ; intervenir peut être simple (rester avec la personne, détourner l'attention, appeler un adulte, le 15 ou le 112 en cas de malaise)."],
+    pause: ["Chaque élève peut déposer une question, sans nom, depuis son téléphone.", "Trier pendant le temps 5 : regrouper celles qui se ressemblent, écarter celles qui visent quelqu'un."],
+    quiz2: ["Quiz, puis cinq minutes d'apport, idéalement par l'infirmière.", "Après un risque, il existe des solutions, mais elles ont des délais : agir vite et ne pas rester seul."],
+    quest: ["Répondre aux questions de connaissance, renvoyer les questions d'opinion à la classe.", "« Je me renseigne et je vous réponds » est une réponse possible.", "Une question trop personnelle se reformule en question générale."],
+    bilan: ["Un mot par élève : « Ce que je retiens ».", "Les ressources restent affichées sur les téléphones : les élèves peuvent faire une capture d'écran."]
+  },
+  regles: ["On parle en général, jamais de soi ni d'une personne reconnaissable.", "Ce qui se dit ici reste ici.", "On a le droit de se taire et de ne pas répondre.", "On ne se moque pas, on ne juge pas.", "Toutes les questions sont légitimes, y compris par écrit et sans nom."],
+  mots: "Une fête réussie, c'est… (3 mots)",
+  debat: ["On ne peut pas s'amuser en soirée sans boire.", "Quand on a bu, on reste soi-même.", "Refuser un verre, c'est se mettre à l'écart.", "Si un ami fait n'importe quoi, ce n'est pas mon problème."],
+  quiz1: [
+    { t: "Qu'est-ce qui fait baisser le taux d'alcool dans le sang ?", c: ["Un café fort", "Une douche froide", "Manger", "Seulement le temps"], ok: 3, x: "Le foie élimine à son rythme. Le reste donne l'impression d'aller mieux, sans rien changer." },
+    { t: "Quel est le premier effet de l'alcool sur le cerveau ?", c: ["Il rend plus lucide", "Il lève les freins et fausse le jugement", "Il améliore les réflexes", "Aucun avant l'ivresse"], ok: 1, x: "On se croit plus sûr de soi au moment où l'on évalue le moins bien les risques." },
+    { t: "Une personne ivre dit « oui » à une relation sexuelle. Son accord est-il valable ?", c: ["Oui, elle a dit oui", "Oui si elle ne dit pas non ensuite", "Non, elle n'est pas en état de consentir", "Cela dépend de la relation"], ok: 2, x: "Le consentement doit être libre et éclairé. Silence, sommeil ou ivresse ne valent jamais accord." },
+    { t: "Dans les cas de soumission chimique, quelle substance est le plus souvent utilisée ?", c: ["Le GHB", "Un médicament (somnifère, calmant…)", "Le cannabis", "La cocaïne"], ok: 1, x: "D'après l'agence du médicament. Et l'alcool bu volontairement suffit à rendre vulnérable." },
+    { t: "Un ami a trop bu et ne répond plus. Que faire ?", c: ["Le laisser dormir", "Le faire vomir", "Le mettre sur le côté et appeler le 15 ou le 112", "Lui donner à manger"], ok: 2, x: "Position latérale de sécurité, ne pas le laisser seul. Appeler les secours n'attire pas d'ennuis." },
+    { t: "Pourquoi est-il plus difficile de refuser en groupe ?", c: ["Par manque de volonté", "Par peur d'être mis à l'écart", "Par ignorance des risques", "Ce n'est pas plus difficile"], ok: 1, x: "Le besoin d'appartenance est normal. Préparer sa réponse à l'avance aide à tenir." }
+  ],
+  quiz2: [
+    { t: "Quel moyen protège à la fois des IST et d'une grossesse ?", c: ["La pilule", "L'implant", "Le préservatif (externe ou interne)", "Le stérilet"], ok: 2, x: "Les autres contraceptions ne protègent pas des infections. On peut combiner." },
+    { t: "Avant 26 ans, les préservatifs en pharmacie sont…", c: ["Payants", "Gratuits sur ordonnance", "Gratuits sans ordonnance", "Réservés aux majeurs"], ok: 2, x: "Certaines marques, sans ordonnance. Aussi disponibles à l'infirmerie." },
+    { t: "Jusqu'à quand la contraception d'urgence peut-elle être prise ?", c: ["Le lendemain seulement", "24 heures", "3 à 5 jours selon le comprimé", "Deux semaines"], ok: 2, x: "Le plus tôt est le mieux. Gratuite et sans ordonnance en pharmacie, mineures comprises." },
+    { t: "Une IST donne toujours des symptômes.", c: ["Vrai", "Faux"], ok: 1, x: "Beaucoup passent inaperçues, d'où l'intérêt du dépistage, même sans signe." },
+    { t: "Après un risque d'exposition au VIH, un traitement d'urgence existe. Dans quel délai ?", c: ["Au plus vite, 48 heures maximum", "Une semaine", "Un mois", "Il n'existe pas"], ok: 0, x: "Idéalement dans les 4 heures, aux urgences d'un hôpital." },
+    { t: "Avant 26 ans, le dépistage des principales IST en laboratoire est…", c: ["Payant", "Sur ordonnance uniquement", "Gratuit, sans ordonnance ni rendez-vous", "Réservé aux couples"], ok: 2, x: "VIH, chlamydia, gonocoque, syphilis, hépatite B. Les centres de dépistage sont gratuits pour tous." }
+  ],
+  histq: ["Que se passe-t-il ?", "Qu'est-ce qui influence les choix du personnage ?", "Que pourrait-il faire, et que pourraient faire les autres ?"],
+  hist: [
+    { n: "Lina et les défis", t: "Lina fête les 17 ans d'une amie. Un jeu à boire commence. Elle refuse deux fois, on lui dit qu'elle « casse l'ambiance ». Tout le monde filme.", q: ["Qu'est-ce qui rend le refus difficile ?", "Quelles phrases permettent de dire non sans se justifier ?", "Quel rôle jouent ceux qui regardent et ceux qui filment ?"] },
+    { n: "Le lendemain", t: "Après une soirée où ils avaient bu, Tom et Sarah, en couple depuis deux mois, ont eu un rapport sans préservatif. Le lendemain, ils ne savent pas quoi faire et n'osent en parler à personne.", q: ["Qu'est-ce que l'alcool a changé dans leur décision ?", "Que peuvent-ils faire dans les heures et les jours qui suivent ?", "À qui peuvent-ils s'adresser, gratuitement et sans passer par leurs parents ?"] },
+    { n: "L'amie qui s'éloigne", t: "Maël voit Jade, très alcoolisée, tenir à peine debout. Un garçon qu'elle connaît à peine lui propose de « prendre l'air » à l'étage.", q: ["Jade est-elle en état de décider ? Pourquoi ?", "Que peut faire Maël sans créer de conflit ?", "Qu'est-ce qui retient souvent les témoins d'agir ?"] },
+    { n: "Le verre", t: "Inès pose son verre pour aller danser. À son retour, un inconnu le lui tend en souriant. Vingt minutes plus tard, elle se sent anormalement mal.", q: ["Quels signes doivent alerter ?", "Que doivent faire ses amis, tout de suite ?", "Qui est responsable de ce qui arrive ?"] }
+  ],
+  retenir: ["Le préservatif est le seul moyen qui protège à la fois des infections et d'une grossesse.", "Après un risque, il existe des solutions, mais elles ont des délais : agir vite et ne pas rester seul.", "Des lieux gratuits et confidentiels existent, y compris pour les mineurs."],
+  bilan: "Ce que je retiens, en un mot ou une phrase",
+  res: ["L'infirmière du lycée : écoute, contraception d'urgence, orientation", "Fil Santé Jeunes : 0 800 235 236 (gratuit, anonyme) · filsantejeunes.com", "Sexualités, contraception, IVG : 0 800 08 11 11", "Drogues Info Service : 0 800 23 13 13 · Alcool Info Service : 0 980 980 930", "Violences : 119 · 3919 · 3018 (cyberharcèlement)", "Sites : onsexprime.fr · questionsexualite.fr", "Urgence : 15 ou 112"]
+}; }
+function okQ(q) { return q && typeof q.t === "string" && Array.isArray(q.c) && q.c.length >= 2 && q.ok >= 0 && q.ok < q.c.length; }
+function okC(c) { var d = DEF(); if (!c || typeof c !== "object") return d;
+  ["regles", "debat", "histq", "retenir", "res"].forEach(function (k) { if (Array.isArray(c[k])) d[k] = c[k].map(String).slice(0, 20); });
+  ["mots", "bilan"].forEach(function (k) { if (typeof c[k] === "string" && c[k]) d[k] = c[k]; });
+  ["quiz1", "quiz2"].forEach(function (k) { if (Array.isArray(c[k]) && c[k].length && c[k].every(okQ)) d[k] = c[k].map(function (q) { return { t: String(q.t), c: q.c.map(String).slice(0, 4), ok: +q.ok, x: String(q.x || "") }; }); });
+  if (Array.isArray(c.hist) && c.hist.length === 4) d.hist = c.hist.map(function (h, i) { h = h || {}; return { n: String(h.n || d.hist[i].n), t: String(h.t || ""), q: Array.isArray(h.q) ? h.q.map(String) : [] }; });
+  if (c.dur && typeof c.dur === "object") Object.keys(d.dur).forEach(function (k) { var v = +c.dur[k]; if (v > 0 && v < 200) d.dur[k] = Math.round(v); });
+  if (c.guide && typeof c.guide === "object") Object.keys(d.guide).forEach(function (k) { if (Array.isArray(c.guide[k])) d.guide[k] = c.guide[k].map(String); });
+  d.cv = +c.cv || 1; return d; }
+/* ce que les téléphones reçoivent : tout sauf le guide de l'enseignant */
+function pubC(c) { var o = JSON.parse(JSON.stringify(c)); delete o.guide; delete o.dur; return o; }
+
+var H = {}; location.hash.replace(/^#/, "").split("&").forEach(function (p) { var i = p.indexOf("="); if (i > 0) H[p.slice(0, i)] = p.slice(i + 1); });
+if (H.j && /^[A-Za-z0-9]{20}\.[A-Za-z0-9_-]{40,50}$/.test(H.j)) eleve(); else enseignant();
+
+/* =====================================================================
+   TÉLÉPHONE DE L'ÉLÈVE : suit le temps lancé par l'enseignant, répond sans nom
+   ===================================================================== */
+function eleve() {
+  var sid = H.j.split(".")[0], sk = H.j.split(".")[1], url = DEF_URL;
+  try { if (H.u) { var u = decodeURIComponent(H.u); if (/^https?:\/\/[^\s"'<>]+\/exec$/.test(u)) url = u; } } catch (e) {}
+  var KM = "eps.evars.me." + sid, ME = null, C = null, S = null, key = "", qOpen = false;
+  try { var v = JSON.parse(localStorage.getItem(KM) || "null"); if (v && typeof v === "object" && /^[A-Za-z0-9]{12}$/.test(v.d)) ME = v; } catch (e) {}
+  if (!ME) ME = { d: rnd(12) };
+  ["a1", "a2", "v", "n"].forEach(function (k) { if (!ME[k] || typeof ME[k] !== "object") ME[k] = {}; });
+  if (!Array.isArray(ME.w)) ME.w = ["", "", ""]; if (!Array.isArray(ME.q)) ME.q = []; if (typeof ME.b !== "string") ME.b = "";
+  var sendT = 0, pend = true, busy = false, encore = false;
+  function st(t, ms) { var e = $("st"); if (!e) return; e.textContent = t; if (ms) setTimeout(function () { if (e.textContent === t) e.textContent = ""; }, ms); }
+  function save() { ME.at = Date.now(); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; clearTimeout(sendT); sendT = setTimeout(envoyer, 700); }
+  /* un seul envoi à la fois : une saisie faite pendant l'envoi relance un envoi juste après */
+  async function envoyer() { if (!pend) return; if (busy) { encore = true; return; } busy = true; encore = false; var vu = ME.at; st("Envoi…");
+    try { var x = await enc(sk, ME), dk = "dan|0EV" + sid.slice(0, 10) + ME.d; if (x.length > 7900) throw new Error("long");
+      await post(url, { drop: { k: dk, x: x } });
+      var ok = false; for (var i = 0; i < 3 && !ok; i++) { await new Promise(function (r) { setTimeout(r, 1200); }); var r = await jsonp(url, { dropchk: dk }, 15000); ok = !!r && r.drop === x.slice(0, 16); }
+      if (ok && ME.at === vu) { pend = false; st("✓ Envoyé, sans ton nom", 2500); } else if (!ok && !encore) { st("Pas encore envoyé : nouvel essai dans un instant."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
+    } catch (e) { st(e.message === "long" ? "Texte trop long : raccourcis tes notes." : "Pas encore envoyé : nouvel essai au retour du réseau."); setTimeout(function () { if (pend) envoyer(); }, 10000); }
+    busy = false; if (pend && (encore || ME.at !== vu)) { encore = false; envoyer(); } }
+
+  document.body.innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small>Tes réponses sont anonymes</small></div></div><main class="pm" id="pm"><div class="card"><p>Connexion…</p></div></main>' +
+    '<div class="foot"><div class="in"><button class="btn k" id="bq">Poser une question anonyme</button></div><div class="in"><div class="st" id="st"></div></div></div>';
+  $("bq").onclick = question;
+
+  function quizHtml(id, tag) { var Q = C[id] || [], i = S.sub || 0, A = ME[tag];
+    if (i >= Q.length) { var n = 0; Q.forEach(function (q, j) { if (A[j] === q.ok) n++; }); return '<div class="card"><h1>Quiz terminé</h1><p class="big">Tu as ' + n + " bonne" + (n > 1 ? "s" : "") + " réponse" + (n > 1 ? "s" : "") + " sur " + Q.length + '.</p><p class="mut">Ce résultat n\'est visible que par toi.</p></div>'; }
+    var q = Q[i], mine = A[i], h = '<div class="card"><p class="mut">Question ' + (i + 1) + " sur " + Q.length + '</p><p class="big">' + esc(q.t) + "</p>";
+    q.c.forEach(function (c, j) { var cl = "ch"; if (S.rev) { if (j === q.ok) cl += " good"; else if (j === mine) cl += " bad"; } else if (j === mine) cl += " on"; h += '<button class="' + cl + '" data-ans="' + j + '"' + (S.rev ? " disabled" : "") + ">" + esc(c) + "</button>"; });
+    if (S.rev) h += '<p><b>' + (mine === q.ok ? "Bonne réponse." : mine == null ? "Tu n'avais pas répondu." : "Ce n'était pas ça.") + "</b> " + esc(q.x) + "</p>";
+    else h += '<p class="mut">' + (mine == null ? "Touche ta réponse." : "Réponse enregistrée. Tu peux encore changer.") + "</p>";
+    return h + "</div>"; }
+  function draw(force) {
+    var k = !S || !C ? "wait" : [S.step, S.sub, S.rev ? 1 : 0, C.cv, ME.g].join("|"); if (k === key && !force) return; key = k;
+    var m = $("pm"), h = "";
+    if (!S || !C) { m.innerHTML = '<div class="card"><h1>En attente</h1><p>Ton enseignant n\'a pas encore lancé l\'activité. Garde cette page ouverte.</p></div>'; return; }
+    var s = S.step;
+    if (s === "fin") h = '<div class="card"><h1>C\'est terminé</h1><p>Merci pour ta participation.</p></div>' + resHtml();
+    else if (s === "cadre") h = '<div class="card"><h1>Nos règles pour échanger</h1><ol>' + C.regles.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + '</ol></div><div class="card tel"><p>Tu peux poser une question sans nom à tout moment avec le bouton en bas de l\'écran.</p></div>';
+    else if (s === "mots") h = '<div class="card"><h1>' + esc(C.mots) + "</h1>" + [0, 1, 2].map(function (i) { return '<p><input type="text" maxlength="24" data-w="' + i + '" value="' + esc(ME.w[i] || "") + '" placeholder="Mot ' + (i + 1) + '" autocomplete="off"></p>'; }).join("") + '<p class="mut">Tes mots partent sans ton nom.</p></div>';
+    else if (s === "debat") { var i = S.sub || 0, t = C.debat[i]; h = t ? '<div class="card"><p class="mut">Affirmation ' + (i + 1) + " sur " + C.debat.length + '</p><p class="big">« ' + esc(t) + ' »</p><div class="two"><button class="ch' + (ME.v[i] === 1 ? " on" : "") + '" data-v="1">D\'accord</button><button class="ch' + (ME.v[i] === 0 ? " on" : "") + '" data-v="0">Pas d\'accord</button></div><p class="mut">Ton vote est anonyme. Tu pourras expliquer ton avis à l\'oral si tu le souhaites.</p></div>' : ""; }
+    else if (s === "quiz1") h = quizHtml("quiz1", "a1");
+    else if (s === "quiz2") { h = quizHtml("quiz2", "a2"); if ((S.sub || 0) >= C.quiz2.length) h += '<div class="card"><h1>À retenir</h1><ol>' + C.retenir.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol></div>"; }
+    else if (s === "hist") {
+      if (ME.g == null || !C.hist[ME.g]) h = '<div class="card"><h1>Quelle histoire a ton groupe ?</h1>' + C.hist.map(function (x, i) { return '<button class="ch" data-g="' + i + '">Histoire ' + (i + 1) + " – " + esc(x.n) + "</button>"; }).join("") + '<p class="mut">Un téléphone par groupe suffit pour prendre les notes.</p></div>';
+      else { var x = C.hist[ME.g]; h = '<div class="card"><p class="mut">Histoire ' + (ME.g + 1) + '</p><h1>' + esc(x.n) + '</h1><p class="big" style="font-weight:600">' + esc(x.t) + '</p><h3>Pour analyser</h3><ul>' + C.histq.concat(x.q).map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + '</ul></div><div class="card"><h1>Notes du groupe</h1><textarea maxlength="1200" data-n="' + ME.g + '" placeholder="Ce que le groupe retient…">' + esc(ME.n[ME.g] || "") + '</textarea><p class="mut">Ton enseignant reçoit ces notes en direct, sans nom. Il pourra les lire si le groupe ne veut pas parler devant la classe.</p><button class="btn s" data-g="x">Changer d\'histoire</button></div>'; }
+    }
+    else if (s === "pause" || s === "quest") h = '<div class="card"><h1>' + (s === "pause" ? "Une question ?" : "Réponses aux questions") + "</h1><p>" + (s === "pause" ? "C'est le moment de poser ta question, sans nom, avec le bouton en bas de l'écran." : "Ton enseignant répond aux questions déposées. Tu peux encore en poser une.") + "</p></div>";
+    else if (s === "bilan") h = '<div class="card"><h1>' + esc(C.bilan) + '</h1><p><input type="text" maxlength="120" data-b="1" value="' + esc(ME.b) + '" autocomplete="off"></p></div>' + resHtml();
+    m.innerHTML = h; }
+  function resHtml() { return '<div class="card"><h1>Vers qui se tourner</h1><ul class="sel">' + C.res.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + '</ul><p class="mut">Fais une capture d\'écran pour garder ces contacts.</p></div>'; }
+  $("pm").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || !S || !C) return;
+    if (b.dataset.ans != null && !S.rev) { ME[S.step === "quiz1" ? "a1" : "a2"][S.sub || 0] = +b.dataset.ans; save(); draw(1); }
+    else if (b.dataset.v != null) { ME.v[S.sub || 0] = +b.dataset.v; save(); draw(1); }
+    else if (b.dataset.g != null) { ME.g = b.dataset.g === "x" ? null : +b.dataset.g; save(); draw(1); window.scrollTo(0, 0); } });
+  $("pm").addEventListener("input", function (e) { var t = e.target;
+    if (t.dataset.w != null) { ME.w[+t.dataset.w] = t.value.slice(0, 24); save(); }
+    else if (t.dataset.n != null) { ME.n[+t.dataset.n] = t.value.slice(0, 1200); save(); }
+    else if (t.dataset.b != null) { ME.b = t.value.slice(0, 120); save(); } });
+  function question() { var o = ovOpen('<h2>Ta question, sans ton nom</h2><textarea id="qt" maxlength="300" placeholder="Écris ta question…"></textarea><p class="mut">Seul ton enseignant la lit. Elle n\'est jamais affichée avec un nom.</p>' + (ME.q.length ? '<p class="mut">Déjà envoyée' + (ME.q.length > 1 ? "s" : "") + " : " + ME.q.length + "</p>" : "") + '<div class="ft"><button class="btn" id="qx">Fermer</button><button class="btn p" id="qs">Envoyer</button></div>', 1);
+    $("qx").onclick = ovClose; $("qs").onclick = function () { var t = $("qt").value.trim(); if (!t) return; if (ME.q.length >= 6) ME.q.shift(); ME.q.push({ t: t.slice(0, 300), at: Date.now() }); save(); ovClose(); st("Question envoyée, sans ton nom.", 4000); }; }
+  async function content(cv) { var r = await jsonp(url, { bil: sid + "c" }, 20000); if (!r || !Array.isArray(r.bil)) return; var b = r.bil.filter(function (x) { return x.id === sid + "c|ct"; })[0]; if (!b) return;
+    try { var c = await dec(sk, (b.parts || []).join("")); var g = okC(c); delete g.guide; delete g.dur; C = g; draw(); } catch (e) {} }
+  var polling = false;
+  async function poll() { if (polling || document.hidden) return; polling = true;
+    try { var r = await jsonp(url, { bil: sid }, 15000); if (r && Array.isArray(r.bil)) { var b = r.bil.filter(function (x) { return x.id === sid + "|st"; })[0];
+        if (b) { var s = await dec(sk, (b.parts || []).join("")); if (s && typeof s.step === "string" && (!S || (+s.at || 0) >= (+S.at || 0))) { if (Date.now() - (+s.at0 || 0) > 8 * 3600e3) s.step = "fin"; S = s; if (!C || C.cv !== s.cv) await content(s.cv); draw(); } } } } catch (e) {}
+    polling = false; }
+  poll(); setInterval(poll, 4000); document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  envoyer(); window.addEventListener("online", function () { if (pend) envoyer(); });
+  window.__evars = { me: function () { return ME; } };
+}
+
+/* =====================================================================
+   TABLETTE DE L'ENSEIGNANT : guide, lancement des temps, réponses en direct
+   ===================================================================== */
+function enseignant() {
+  var KS = "eps.evars.v1", D = {}, cfg = null, view = "cadre", seg = "guide", net = "", liveKey = "", showOut = false;
+  try { D = JSON.parse(localStorage.getItem(KS) || "{}") || {}; } catch (e) { D = {}; }
+  if (typeof D !== "object") D = {};
+  var C = okC(D.c); if (!D.got || typeof D.got !== "object") D.got = {}; if (!D.done || typeof D.done !== "object") D.done = {}; if (!D.out || typeof D.out !== "object") D.out = {}; if (!Array.isArray(D.arch)) D.arch = [];
+  if (D.sess && !(D.sess.sid && D.sess.sk && D.sess.S)) D.sess = null;
+  function save() { D.c = C; try { localStorage.setItem(KS, JSON.stringify(D)); } catch (e) {} }
+  try { var s = JSON.parse(localStorage.getItem("eps.share.v1") || "null"); if (s && s.key) cfg = { url: /^https?:\/\/\S+\/exec$/.test(String(s.url || "").trim()) ? String(s.url).trim() : DEF_URL, key: String(s.key).trim() }; } catch (e) {}
+  var teach = false; try { teach = +localStorage.getItem("eps.teach.until") > Date.now(); } catch (e) {}
+  if (!teach) { $("app").innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small>Outil enseignant</small></div></div><main class="pm"><div class="card"><h1>Espace enseignant</h1><p>Ouvre l\'accueil, passe en mode enseignant avec ton code, puis reviens ici.</p><p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="../">Aller à l\'accueil</a></p><p class="mut">Élève : scanne le QR code montré par ton enseignant.</p></div></main>'; return; }
+  var SS = function () { return D.sess ? D.sess.S : null; };
+  if (SS() && SS().step !== "fin") view = SS().step;
+  function devs() { return Object.keys(D.got).map(function (k) { return D.got[k]; }); }
+  function quests() { var L = []; Object.keys(D.got).forEach(function (d) { (D.got[d].q || []).forEach(function (q) { L.push({ id: d + ":" + q.at, t: q.t, at: q.at }); }); }); return L.sort(function (a, b) { return a.at - b.at; }); }
+  function clean(o) { var m = { a1: {}, a2: {}, v: {}, n: {}, w: [], q: [], b: "", g: null, at: +o.at || 0 };
+    ["a1", "a2", "v"].forEach(function (k) { if (o[k] && typeof o[k] === "object") Object.keys(o[k]).slice(0, 30).forEach(function (i) { var x = +o[k][i]; if (+i >= 0 && x >= 0 && x < 6) m[k][+i] = x; }); });
+    if (o.n && typeof o.n === "object") [0, 1, 2, 3].forEach(function (i) { if (typeof o.n[i] === "string" && o.n[i].trim()) m.n[i] = o.n[i].slice(0, 1200); });
+    if (Array.isArray(o.w)) m.w = o.w.slice(0, 3).map(function (x) { return String(x || "").slice(0, 24); });
+    if (Array.isArray(o.q)) m.q = o.q.slice(0, 6).filter(function (x) { return x && typeof x.t === "string" && x.t.trim(); }).map(function (x) { return { t: x.t.slice(0, 300), at: +x.at || 0 }; });
+    if (typeof o.b === "string") m.b = o.b.slice(0, 120); if (o.g != null && +o.g >= 0 && +o.g < 4) m.g = +o.g; return m; }
+
+  /* ---- réseau ---- */
+  var pubN = 0;
+  async function publish(withC) { if (!cfg || !D.sess) return; var S = D.sess.S; S.at = Date.now(); S.cv = C.cv; save(); var my = ++pubN;
+    try { var put = [{ id: D.sess.sid + "|st", parts: [await enc(D.sess.sk, S)] }];
+      if (withC) { var x = await enc(D.sess.sk, pubC(C)), P = []; for (var i = 0; i < x.length; i += 20000) P.push(x.slice(i, i + 20000)); put.push({ id: D.sess.sid + "c|ct", parts: P }); }
+      await post(cfg.url, { key: cfg.key, bil: { put: put } });
+      /* contrôle : l'état relu doit être celui qu'on vient d'envoyer, sinon nouvel envoi (4 essais) */
+      for (var n = 0; n < 4; n++) { await new Promise(function (r) { setTimeout(r, 1500); }); if (my !== pubN) return; var r = await jsonp(cfg.url, { bil: D.sess.sid }, 15000), b = r && Array.isArray(r.bil) && r.bil.filter(function (y) { return y.id === D.sess.sid + "|st"; })[0], ok = false;
+        if (b) { try { ok = (await dec(D.sess.sk, b.parts.join(""))).at === S.at; } catch (e) {} }
+        if (ok) { setNet("ok"); return; } if (my !== pubN) return; await post(cfg.url, { key: cfg.key, bil: { put: put } }); }
+      setNet("ko");
+    } catch (e) { setNet("ko"); } }
+  function setNet(v) { net = v; var e = $("net"); if (e) { e.className = "net " + (v === "ok" ? "ok" : v === "ko" ? "ko" : ""); e.textContent = v === "ok" ? "En ligne" : v === "ko" ? "Hors ligne" : v === "cle" ? "Clé refusée" : "…"; } }
+  var pulling = false;
+  async function pull() { if (!cfg || !D.sess || pulling) return; pulling = true; var more = true, g = 0, ch = false;
+    try { while (more && g++ < 12) { var r = await jsonp(cfg.url, { key: cfg.key, drops: 1, since: D.sess.since || 0 }, 20000);
+        if (!r) { setNet("ko"); break; } if (!r.keyOk) { setNet("cle"); break; } if (!Array.isArray(r.drops)) break; if (net !== "ok") setNet("ok");
+        for (var i = 0; i < r.drops.length; i++) { var x = r.drops[i]; D.sess.since = Math.max(D.sess.since || 0, +x[0] || 0); var m = /^dan\|0EV([A-Za-z0-9]{10})([A-Za-z0-9]{12})$/.exec(String(x[1])); if (!m || m[1] !== D.sess.sid.slice(0, 10)) continue;
+          try { var o = await dec(D.sess.sk, String(x[3])); if (o && typeof o === "object") { D.got[m[2]] = clean(o); ch = true; } } catch (e) {} }
+        more = !!r.more; } } catch (e) {}
+    save(); pulling = false; if (ch) { live(); head(); nav(); } }
+
+  /* ---- session ---- */
+  function link() { return location.origin + location.pathname + "#j=" + D.sess.sid + "." + D.sess.sk + (cfg && cfg.url !== DEF_URL ? "&u=" + encodeURIComponent(cfg.url) : ""); }
+  function start() { if (!cfg) return; D.sess = { sid: rnd(20), sk: b64url(crypto.getRandomValues(new Uint8Array(32))), at: Date.now(), since: D.since0 || 0, S: { step: "cadre", sub: 0, rev: false, t0: Date.now(), at0: Date.now() } };
+    D.got = {}; D.done = {}; D.out = {}; view = "cadre"; save(); publish(true); all(); qr(); }
+  function go(id) { if (!D.sess) return; var S = D.sess.S; S.step = id; S.sub = 0; S.rev = false; S.t0 = Date.now(); view = id; seg = "live"; publish(false); all(); }
+  function set(p) { if (!D.sess) return; Object.assign(D.sess.S, p); publish(false); live(1); }
+  function bilanTxt() { var n = devs().length, T = ["EVARS – Se connaître, vivre et grandir avec son corps", new Date(D.sess ? D.sess.at : Date.now()).toLocaleDateString("fr-FR") + " · " + n + " téléphone" + (n > 1 ? "s" : ""), ""];
+    var W = words(); if (W.length) T.push("UNE FÊTE RÉUSSIE : " + W.map(function (w) { return w[0] + " (" + w[1] + ")"; }).join(", "), "");
+    T.push("DÉBAT"); C.debat.forEach(function (t, i) { var v = vote(i); T.push("- " + t + " D'accord : " + v[1] + " · Pas d'accord : " + v[0]); }); T.push("");
+    ["quiz1", "quiz2"].forEach(function (id, k) { T.push("QUIZ " + (k + 1)); C[id].forEach(function (q, i) { var a = ans(k ? "a2" : "a1", i, q.c.length), tot = a.reduce(function (x, y) { return x + y; }, 0); T.push("- " + q.t + " " + (tot ? Math.round(100 * a[q.ok] / tot) + " % de bonnes réponses (" + tot + " réponses)" : "pas de réponse")); }); T.push(""); });
+    T.push("NOTES DES GROUPES"); C.hist.forEach(function (h, i) { T.push("Histoire " + (i + 1) + " – " + h.n); var N = notes(i); if (!N.length) T.push("  (aucune note)"); N.forEach(function (x) { T.push("  • " + x.replace(/\n/g, "\n    ")); }); }); T.push("");
+    T.push("QUESTIONS ANONYMES"); var Q = quests(); if (!Q.length) T.push("(aucune)"); Q.forEach(function (q) { T.push("- " + (D.done[q.id] ? "[traitée] " : D.out[q.id] ? "[écartée] " : "") + q.t); }); T.push("");
+    T.push("BILAN DES ÉLÈVES"); var B = devs().map(function (d) { return d.b; }).filter(Boolean); if (!B.length) T.push("(aucun)"); B.forEach(function (b) { T.push("- " + b); });
+    return T.join("\n"); }
+  function archive() { if (!D.sess || !devs().length) return; D.arch.unshift({ at: D.sess.at, t: bilanTxt() }); D.arch = D.arch.slice(0, 12); }
+  function words() { var M = {}; devs().forEach(function (d) { (d.w || []).forEach(function (w) { w = String(w || "").trim().toLowerCase(); if (w) M[w] = (M[w] || 0) + 1; }); }); return Object.keys(M).map(function (k) { return [k, M[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); }); }
+  function vote(i) { var v = [0, 0]; devs().forEach(function (d) { if (d.v[i] === 0 || d.v[i] === 1) v[d.v[i]]++; }); return v; }
+  function ans(tag, i, n) { var a = []; for (var j = 0; j < n; j++) a.push(0); devs().forEach(function (d) { var x = d[tag][i]; if (x >= 0 && x < n) a[x]++; }); return a; }
+  function notes(i) { return devs().map(function (d) { return d.n[i]; }).filter(Boolean); }
+
+  /* ---- écran ---- */
+  $("app").innerHTML = '<div class="hd"><span class="ic">' + ICON + '</span><div><b>EVARS</b><small>1re · Se connaître, vivre et grandir avec son corps</small></div><span class="sp"></span><span id="hdr" class="row"></span></div><div class="lay"><nav class="nav" id="nav"></nav><section class="pan" id="pan"></section></div>';
+  function head() { var n = devs().length, h = '<a class="hb" href="../">Accueil</a>';
+    if (D.sess) h += '<span class="net" id="net">…</span><span class="hb">Téléphones <span class="n">' + n + '</span></span><button class="hb on" data-a="qr">QR code</button>';
+    h += '<button class="hb" data-a="menu">Plus</button>'; $("hdr").innerHTML = h; if (D.sess) setNet(net); }
+  function nav() { var S = SS(), nq = quests().filter(function (q) { return !D.done[q.id] && !D.out[q.id]; }).length;
+    $("nav").innerHTML = STEPS.map(function (s) { return '<button data-s="' + s.id + '" class="' + (view === s.id ? "cur" : "") + '"><span class="t">' + esc(s.t) + "</span>" + (s.id === "quest" && nq ? '<span class="bd">' + nq + "</span>" : "") + (S && S.step === s.id ? '<span class="lv">EN COURS</span>' : '<span class="d">' + C.dur[s.id] + " min</span>") + "</button>"; }).join(""); }
+  function pan() { var s = STEPS.filter(function (x) { return x.id === view; })[0], S = SS(), on = S && S.step === view, h = '<div class="ph"><h1>' + esc(s.t) + "</h1>";
+    if (on) h += '<span class="chr" id="chr"></span>';
+    if (D.sess && !on) h += '<button class="btn p" data-a="go">Lancer sur les téléphones</button>';
+    h += '</div><div class="seg"><button data-seg="guide" class="' + (seg === "guide" ? "on" : "") + '">Guide</button><button data-seg="live" class="' + (seg === "live" ? "on" : "") + '">En direct</button></div>';
+    if (!D.sess) h += '<div class="card tel"><h2>Téléphones des élèves</h2>' + (cfg ? '<p>Ouvre la session : un QR code s\'affiche, les élèves le scannent et leurs téléphones suivent ce que tu lances.</p><p><button class="btn p" data-a="start">Ouvrir la session</button></p>' : '<p>Cette tablette n\'a pas la clé du partage entre tablettes : le direct avec les téléphones est impossible ici. Règle le partage depuis l\'accueil (Listes d\'élèves, Partage entre tablettes). Le guide reste lisible.</p>') + "</div>";
+    h += '<div id="body"></div>'; $("pan").innerHTML = h; liveKey = ""; live(1); tick(); }
+  function bars(L, tot, good) { return L.map(function (x, j) { return '<div class="bar' + (good === j ? " good" : "") + '"><div class="tr"><i style="width:' + (tot ? Math.round(100 * x[1] / tot) : 0) + '%"></i><span>' + esc(x[0]) + "</span></div><b>" + x[1] + "</b></div>"; }).join(""); }
+  function guideHtml() { var k = STEPS.filter(function (x) { return x.id === view; })[0].k, h = '<div class="card"><h2>À faire, à dire</h2><ul>' + (C.guide[view] || []).map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul></div>", t = "";
+    if (k === "cadre") t = "<h2>Sur les téléphones : les règles</h2><ol>" + C.regles.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol>";
+    else if (k === "mots") t = "<h2>Sur les téléphones</h2><p>" + esc(C.mots) + " : trois cases à remplir.</p>";
+    else if (k === "debat") t = "<h2>Affirmations</h2><ol>" + C.debat.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol>";
+    else if (k === "quiz") t = "<h2>Questions</h2><ol>" + C[view].map(function (q) { return "<li><b>" + esc(q.t) + "</b><br>" + q.c.map(function (c, j) { return j === q.ok ? "<b>✓ " + esc(c) + "</b>" : esc(c); }).join(" · ") + '<br><span class="mut">' + esc(q.x) + "</span></li>"; }).join("") + "</ol>" + (view === "quiz2" ? "<h3>À retenir</h3><ol>" + C.retenir.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol>" : "");
+    else if (k === "hist") t = "<h2>Les histoires</h2><p class=\"mut\">Questions communes : " + esc(C.histq.join(" ")) + "</p>" + C.hist.map(function (x, i) { return "<h3>Histoire " + (i + 1) + " – " + esc(x.n) + "</h3><p>" + esc(x.t) + "</p><ul>" + x.q.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ul>"; }).join("");
+    else if (k === "bilan") t = "<h2>Sur les téléphones</h2><p>" + esc(C.bilan) + "</p><h3>Vers qui se tourner</h3><ul>" + C.res.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>";
+    else t = "<h2>Sur les téléphones</h2><p>Invitation à poser une question anonyme (le bouton est disponible pendant toute la leçon).</p>";
+    return h + '<div class="card tel">' + t + "</div>"; }
+  function liveHtml() { var s = STEPS.filter(function (x) { return x.id === view; })[0], k = s.k, S = SS(), on = S && S.step === view, n = devs().length, h = "";
+    if (!D.sess) return '<div class="card"><p class="mut">Ouvre la session pour voir les réponses des élèves.</p></div>';
+    if (!on && (k === "debat" || k === "quiz")) h += '<div class="card"><p class="mut">Ce temps n\'est pas lancé : voici les réponses déjà reçues.</p></div>';
+    if (k === "cadre") h += '<div class="card"><h2>Téléphones connectés : ' + n + '</h2><p class="mut">Le QR code reste disponible en haut de l\'écran pour les retardataires.</p></div>';
+    else if (k === "mots") { var W = words(), nb = devs().filter(function (d) { return (d.w || []).some(Boolean); }).length; h += '<div class="card"><h2>' + esc(C.mots) + '</h2><p class="mut">' + nb + " élève" + (nb > 1 ? "s ont" : " a") + " répondu sur " + n + '</p><div class="words">' + (W.length ? W.map(function (w) { return "<span>" + esc(w[0]) + (w[1] > 1 ? "<b>" + w[1] + "</b>" : "") + "</span>"; }).join("") : '<span class="mut">En attente des premiers mots…</span>') + "</div></div>"; }
+    else if (k === "debat") { var cur = on ? S.sub || 0 : -1; h += C.debat.map(function (t, i) { var v = vote(i), tot = v[0] + v[1]; return '<div class="card"' + (i === cur ? ' style="border:2px solid var(--app)"' : "") + '><div class="row"><h2 style="flex:1;margin:0">« ' + esc(t) + " »</h2>" + (on ? (i === cur ? '<span class="lv" style="background:var(--ok);color:#fff;padding:3px 8px;border-radius:3px;font-size:12px;font-weight:800">SUR LES TÉLÉPHONES</span>' : '<button class="btn s" data-sub="' + i + '">Envoyer</button>') : "") + "</div>" + (tot || i === cur ? bars([["D'accord", v[1]], ["Pas d'accord", v[0]]], tot) : "") + "</div>"; }).join(""); }
+    else if (k === "quiz") { var Q = C[view], tag = view === "quiz1" ? "a1" : "a2", i = on ? S.sub || 0 : Q.length;
+      if (i < Q.length) { var q = Q[i], a = ans(tag, i, q.c.length), tot = a.reduce(function (x, y) { return x + y; }, 0);
+        h += '<div class="card"><p class="mut">Question ' + (i + 1) + " sur " + Q.length + " · " + tot + " réponse" + (tot > 1 ? "s" : "") + " sur " + n + "</p><h2>" + esc(q.t) + "</h2>" + bars(q.c.map(function (c, j) { return [c, a[j]]; }), tot, S.rev ? q.ok : -1) + (S.rev ? "<p><b>À dire :</b> " + esc(q.x) + "</p>" : '<p class="mut">Bonne réponse (visible par toi seul) : ' + esc(q.c[q.ok]) + "</p>") +
+          '<div class="row" style="margin-top:10px"><button class="btn s" data-qz="prev"' + (i ? "" : " disabled") + '>Précédente</button>' + (S.rev ? "" : '<button class="btn k" data-qz="rev">Révéler la réponse</button>') + '<button class="btn p" data-qz="next">' + (i + 1 < Q.length ? "Question suivante" : "Terminer le quiz") + "</button></div></div>"; }
+      else { h += '<div class="card"><h2>Résultats du quiz</h2><p class="mut">Part de bonnes réponses par question.</p>' + Q.map(function (q, j) { var a = ans(tag, j, q.c.length), tot = a.reduce(function (x, y) { return x + y; }, 0), p = tot ? Math.round(100 * a[q.ok] / tot) : 0; return '<div class="bar"><div class="tr"><i style="width:' + p + '%"></i><span>' + (j + 1) + ". " + esc(q.t) + "</span></div><b>" + (tot ? p + " %" : "–") + "</b></div>"; }).join("") + (on ? '<div class="row" style="margin-top:10px"><button class="btn s" data-qz="prev">Revenir à la dernière question</button></div>' : "") + "</div>";
+        if (view === "quiz2") h += '<div class="card tel"><h2>À retenir (affiché sur les téléphones)</h2><ol>' + C.retenir.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol></div>"; } }
+    else if (k === "hist") h += C.hist.map(function (x, i) { var N = notes(i), nb = devs().filter(function (d) { return d.g === i; }).length; return '<div class="card"><div class="row"><h2 style="flex:1;margin:0">Histoire ' + (i + 1) + " – " + esc(x.n) + '</h2><span class="mut">' + nb + " téléphone" + (nb > 1 ? "s" : "") + "</span></div>" + (N.length ? N.map(function (t) { return '<div class="note sel">' + esc(t) + "</div>"; }).join("") : '<p class="mut">Pas encore de notes.</p>') + "</div>"; }).join("");
+    else if (k === "pause" || k === "quest") { var Q2 = quests(), vis = Q2.filter(function (q) { return !D.out[q.id]; }), out = Q2.filter(function (q) { return D.out[q.id]; });
+      h += '<div class="card"><h2>Questions anonymes : ' + vis.length + "</h2>" + (vis.length ? vis.map(function (q) { return '<div class="q' + (D.done[q.id] ? " done" : "") + '"><div class="tx sel">' + esc(q.t) + '</div><button class="btn s" data-done="' + esc(q.id) + '">' + (D.done[q.id] ? "À reprendre" : "Traitée") + '</button><button class="btn s" data-out="' + esc(q.id) + '">Écarter</button></div>'; }).join("") : '<p class="mut">Aucune question pour l\'instant.</p>') + "</div>";
+      if (out.length) h += '<div class="card"><button class="btn s" data-a="out">' + (showOut ? "Masquer" : "Voir") + " les questions écartées (" + out.length + ")</button>" + (showOut ? out.map(function (q) { return '<div class="q"><div class="tx sel">' + esc(q.t) + '</div><button class="btn s" data-out="' + esc(q.id) + '">Remettre</button></div>'; }).join("") : "") + "</div>"; }
+    else if (k === "bilan") { var B = devs().map(function (d) { return d.b; }).filter(Boolean); h += '<div class="card"><h2>' + esc(C.bilan) + " : " + B.length + " sur " + n + "</h2>" + (B.length ? B.map(function (t) { return '<div class="note sel">' + esc(t) + "</div>"; }).join("") : '<p class="mut">En attente…</p>') + '</div><div class="card"><div class="row"><button class="btn" data-a="copy">Copier le bilan complet</button>' + (on ? '<button class="btn k" data-a="fin">Terminer pour les élèves</button>' : "") + "</div><p class=\"mut\">Tout est gardé sur cette tablette : mots, votes, résultats des quiz, notes des groupes, questions.</p></div>"; }
+    return h; }
+  function live(force) { var b = $("body"); if (!b) return; var h = seg === "guide" ? guideHtml() : liveHtml(); if (h === liveKey && !force) return; liveKey = h; b.innerHTML = h; }
+  function tick() { var e = $("chr"), S = SS(); if (!e || !S) return; var el = (Date.now() - S.t0) / 1000, mx = C.dur[S.step] * 60; e.textContent = mmss(el) + " / " + C.dur[S.step] + " min"; e.className = "chr" + (el > mx ? " over" : ""); }
+  function all() { head(); nav(); pan(); }
+
+  /* ---- fenêtres ---- */
+  function qr() { if (!D.sess) return; var L = link(); ovOpen('<h2>Les élèves scannent ce code</h2><div class="qr" id="qrz"><p class="mut">Préparation du QR code…</p></div><p class="mut">Sans appli à installer : l\'appareil photo du téléphone suffit. Aucun nom n\'est demandé.</p><div class="lnk sel">' + esc(L) + '</div><div class="ft"><button class="btn" id="qc">Copier le lien</button><button class="btn p" id="qx">Fermer</button></div>');
+    $("qx").onclick = ovClose; $("qc").onclick = function () { copy(L, $("qc")); };
+    function mk() { try { var q = new window.QRLib.QRCode(-1, window.QRLib.ECL.M); q.addData(L); q.make(); var n = q.getModuleCount(), p = ""; for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) p += "M" + (c + 2) + " " + (r + 2) + "h1v1h-1z"; if ($("qrz")) $("qrz").innerHTML = '<svg viewBox="0 0 ' + (n + 4) + " " + (n + 4) + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '"/></svg>'; } catch (e) { if ($("qrz")) $("qrz").innerHTML = '<p class="mut">QR code indisponible : partage le lien ci-dessous.</p>'; } }
+    if (window.QRLib) mk(); else { var sc = document.createElement("script"); sc.src = "../vendor/qrlib.js"; sc.onload = mk; sc.onerror = mk; document.head.appendChild(sc); } }
+  function copy(t, b) { var done = function () { if (b) { var o = b.textContent; b.textContent = "Copié"; setTimeout(function () { b.textContent = o; }, 1500); } };
+    try { navigator.clipboard.writeText(t).then(done, fb); } catch (e) { fb(); }
+    function fb() { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); } }
+  function menu() { ovOpen('<h2>Plus</h2><div style="display:grid;gap:8px"><button class="btn" data-m="edit">Modifier le contenu</button><button class="btn" data-m="copy"' + (D.sess ? "" : " disabled") + '>Copier le bilan de la session</button><button class="btn" data-m="arch"' + (D.arch.length ? "" : " disabled") + '>Sessions enregistrées (' + D.arch.length + ')</button><button class="btn" data-m="new"' + (D.sess ? "" : " disabled") + '>Terminer et ouvrir une nouvelle session</button></div><div class="ft"><button class="btn p" data-m="x">Fermer</button></div>', 1)
+    .addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (!b) return; var m = b.dataset.m;
+      if (m === "x") ovClose(); else if (m === "edit") edit(); else if (m === "copy") copy(bilanTxt(), b); else if (m === "arch") arch();
+      else if (m === "new") { var o = ovOpen('<h2>Terminer cette session ?</h2><p>Les téléphones affichent « C\'est terminé ». Les réponses reçues sont rangées dans « Sessions enregistrées », puis l\'écran repart de zéro avec un nouveau QR code.</p><div class="ft"><button class="btn" id="nx">Annuler</button><button class="btn k" id="ny">Terminer</button></div>', 1); $("nx").onclick = ovClose; $("ny").onclick = async function () { ovClose(); archive(); D.sess.S.step = "fin"; D.since0 = D.sess.since || 0; await publish(false); D.sess = null; D.got = {}; D.done = {}; D.out = {}; save(); view = "cadre"; seg = "guide"; all(); }; } }); }
+  function arch() { ovOpen("<h2>Sessions enregistrées</h2>" + D.arch.map(function (a, i) { return '<div class="eb"><div class="row"><b style="flex:1">' + new Date(a.at).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" }) + '</b><button class="btn s" data-cp="' + i + '">Copier</button></div><div class="note sel" style="max-height:180px;overflow:auto">' + esc(a.t) + "</div></div>"; }).join("") + '<div class="ft"><button class="btn p" id="ax">Fermer</button></div>')
+    .addEventListener("click", function (e) { var b = e.target.closest("[data-cp]"); if (b) copy(D.arch[+b.dataset.cp].t, b); else if (e.target.id === "ax") ovClose(); }); }
+  /* ---- contenu modifiable ---- */
+  function edit() { var W = JSON.parse(JSON.stringify(C)), tab = "temps";
+    var TABS = [["temps", "Temps et guide"], ["txt", "Règles, débat, bilan"], ["quiz1", "Quiz 1"], ["quiz2", "Quiz 2"], ["hist", "Histoires"]];
+    var o = ovOpen('<h2>Modifier le contenu</h2><div class="seg" id="etab" style="flex-wrap:wrap"></div><div id="ebody"></div><div class="ft"><button class="btn" data-e="def">Revenir au contenu d\'origine</button><button class="btn" data-e="x">Annuler</button><button class="btn p" data-e="ok">Enregistrer</button></div>');
+    function ta(k, v, l) { return "<label>" + l + '</label><textarea data-k="' + k + '">' + esc(v) + "</textarea>"; }
+    function grab() { o.querySelectorAll("[data-k]").forEach(function (e) { var p = e.dataset.k.split("."), v = e.value;
+        if (p[0] === "guide") W.guide[p[1]] = lines(v); else if (p[0] === "L") W[p[1]] = lines(v); else if (p[0] === "T") W[p[1]] = v.trim() || W[p[1]];
+        else if (p[0] === "Q") { var q = W[p[1]][+p[2]]; if (p[3] === "t") q.t = v.trim(); else if (p[3] === "x") q.x = v.trim(); else q.c[+p[3]] = v.trim(); }
+        else if (p[0] === "H") { var x = W.hist[+p[1]]; if (p[2] === "q") x.q = lines(v); else x[p[2]] = v.trim(); } }); }
+    function draw() { $("etab").innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join(""); var h = "";
+      if (tab === "temps") h = '<p class="mut">Durée de chaque temps et lignes du guide (une idée par ligne).</p>' + STEPS.map(function (s) { return '<div class="eb"><div class="row"><b style="flex:1">' + esc(s.t) + '</b><span class="stp"><button data-dur="' + s.id + '" data-d="-5">−</button><span>' + W.dur[s.id] + ' min</span><button data-dur="' + s.id + '" data-d="5">+</button></span></div><textarea data-k="guide.' + s.id + '">' + esc(W.guide[s.id].join("\n")) + "</textarea></div>"; }).join("");
+      else if (tab === "txt") h = ta("L.regles", W.regles.join("\n"), "Règles (une par ligne)") + ta("T.mots", W.mots, "Consigne des trois mots") + ta("L.debat", W.debat.join("\n"), "Affirmations du débat (une par ligne)") + ta("L.histq", W.histq.join("\n"), "Questions communes aux histoires (une par ligne)") + ta("L.retenir", W.retenir.join("\n"), "À retenir, après le quiz 2 (une par ligne)") + ta("T.bilan", W.bilan, "Consigne du bilan") + ta("L.res", W.res.join("\n"), "Vers qui se tourner (une ressource par ligne)");
+      else if (tab === "quiz1" || tab === "quiz2") h = W[tab].map(function (q, i) { return '<div class="eb"><div class="row"><b style="flex:1">Question ' + (i + 1) + '</b><button class="btn s" data-qdel="' + i + '"' + (W[tab].length > 1 ? "" : " disabled") + '>Retirer</button></div><textarea data-k="Q.' + tab + "." + i + '.t">' + esc(q.t) + "</textarea>" + q.c.map(function (c, j) { return '<div class="row" style="margin-top:6px"><button class="btn s' + (q.ok === j ? " k" : "") + '" data-qok="' + i + "." + j + '">' + (q.ok === j ? "✓ Bonne" : "Bonne ?") + '</button><input type="text" style="flex:1" data-k="Q.' + tab + "." + i + "." + j + '" value="' + esc(c) + '"></div>'; }).join("") + "<label>À dire après la réponse</label><textarea data-k=\"Q." + tab + "." + i + '.x">' + esc(q.x) + "</textarea></div>"; }).join("") + '<button class="btn" data-qadd="1">Ajouter une question</button>';
+      else if (tab === "hist") h = W.hist.map(function (x, i) { return '<div class="eb"><b>Histoire ' + (i + 1) + '</b><label>Titre</label><input type="text" data-k="H.' + i + '.n" value="' + esc(x.n) + '">' + ta("H." + i + ".t", x.t, "Récit") + ta("H." + i + ".q", x.q.join("\n"), "Questions propres à l'histoire (une par ligne)") + "</div>"; }).join("");
+      $("ebody").innerHTML = h; }
+    o.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
+      if (d.tab) { grab(); tab = d.tab; draw(); }
+      else if (d.dur) { grab(); W.dur[d.dur] = Math.max(5, Math.min(60, W.dur[d.dur] + (+d.d))); draw(); }
+      else if (d.qok) { grab(); var p = d.qok.split("."); W[tab][+p[0]].ok = +p[1]; draw(); }
+      else if (d.qadd) { grab(); W[tab].push({ t: "Nouvelle question", c: ["Réponse 1", "Réponse 2", "Réponse 3", "Réponse 4"], ok: 0, x: "" }); draw(); }
+      else if (d.qdel) { grab(); var qi = +d.qdel; conf("Retirer la question " + (qi + 1) + " ?", "Retirer", function () { W[tab].splice(qi, 1); draw(); }); }
+      else if (d.e === "x") ovClose();
+      else if (d.e === "def") conf("Revenir au contenu d'origine ? Tes modifications seront effacées.", "Revenir à l'origine", function () { var cv = W.cv; W = DEF(); W.cv = cv; draw(); });
+      else if (d.e === "ok") { grab(); ["quiz1", "quiz2"].forEach(function (k) { W[k] = W[k].filter(function (q) { q.c = q.c.filter(Boolean); if (q.ok >= q.c.length) q.ok = 0; return q.t && q.c.length >= 2; }); if (!W[k].length) W[k] = C[k]; });
+        W.cv = (C.cv || 1) + 1; C = okC(W); save(); ovClose(); if (D.sess) publish(true); all(); } });
+    /* petite confirmation posée dans la fenêtre d'édition (elle ne la remplace pas) */
+    function conf(txt, lab, fn) { var c = document.createElement("div"); c.className = "eb"; c.style.cssText = "position:sticky;bottom:0;border:2px solid var(--no);background:#fff"; c.innerHTML = "<p><b>" + esc(txt) + '</b></p><div class="row"><button class="btn s" data-c="n">Annuler</button><button class="btn s k" data-c="y">' + esc(lab) + "</button></div>"; var old = o.querySelector("[data-conf]"); if (old) old.remove(); c.setAttribute("data-conf", "1"); $("ebody").appendChild(c); c.scrollIntoView({ block: "nearest" });
+      c.addEventListener("click", function (e) { var b = e.target.closest("[data-c]"); if (!b) return; e.stopPropagation(); c.remove(); if (b.dataset.c === "y") fn(); }); }
+    draw(); }
+
+  /* ---- gestes ---- */
+  $("hdr").addEventListener("click", function (e) { var b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "qr") qr(); else if (b.dataset.a === "menu") menu(); });
+  $("nav").addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (!b) return; view = b.dataset.s; var S = SS(); seg = S && S.step === view ? "live" : "guide"; nav(); pan(); window.scrollTo(0, 0); });
+  $("pan").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var d = b.dataset, S = SS();
+    if (d.seg) { seg = d.seg; pan(); }
+    else if (d.a === "start") start(); else if (d.a === "go") go(view); else if (d.a === "copy") copy(bilanTxt(), b);
+    else if (d.a === "out") { showOut = !showOut; live(1); }
+    else if (d.a === "fin") { set({ step: "fin" }); all(); }
+    else if (d.sub != null && S) set({ sub: +d.sub });
+    else if (d.qz && S) { var n = C[view].length, i = S.sub || 0; if (d.qz === "rev") set({ rev: true }); else if (d.qz === "next") set({ sub: Math.min(n, i + 1), rev: false }); else set({ sub: Math.max(0, Math.min(n - 1, i - 1)), rev: i >= n ? true : false }); }
+    else if (d.done) { D.done[d.done] = !D.done[d.done]; save(); live(1); nav(); }
+    else if (d.out) { D.out[d.out] = !D.out[d.out]; save(); live(1); nav(); } });
+  all(); setInterval(tick, 1000);
+  if (D.sess) { setNet(""); pull(); publish(true); }
+  setInterval(function () { if (!document.hidden) pull(); }, 4000);
+  window.__evars = { link: function () { return D.sess ? link() : ""; }, data: function () { return D; } };
+}
+})();
+</script>
+</body>
+</html>
