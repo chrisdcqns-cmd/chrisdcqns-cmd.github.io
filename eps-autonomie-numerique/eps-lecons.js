@@ -3385,6 +3385,16 @@
       [].forEach.call(o.querySelectorAll("[data-dgp]"), function (b) { b.onclick = function () { pb = PB[+b.dataset.dgp]; dw(); }; });
       [].forEach.call(o.querySelectorAll("[data-dgs]"), function (b) { b.onclick = function () { var p = b.dataset.dgs.split(":"), x = S[p[0]][+p[1]]; try { cb(pb, x); } catch (e) {} o.remove(); var src = phImg(x.ref, V.cls); popC("dg", COL, "🔁 On revoit cette situation", '<h2 style="margin:10px 0">' + esc(x.t) + '</h2><p class="lc-mut">Pour corriger : « ' + esc(pb) + " »</p>" + phFiche(Object.assign({ src: src }, x), 1), "👍 On y va", function () {}); }; }); };
     dw(); }
+  /* 📤 « Montrer sur les tablettes · Schéma de la situation » (menu Appeler · Message, 07/12/2026) : choisir une situation (leçon du jour d'abord),
+     puis la fenêtre d'envoi habituelle (destinataires : tous les groupes ou certains) */
+  function sitSendPick(cls) { cls = cls || (cur() && cur().nom) || ""; if (!live(cls) || !live(cls).on) { toast("Lance d'abord la leçon : la situation s'affiche sur les tablettes des groupes"); return; }
+    var SR = phSources(cls); if (!SR.length) { phSitOpen(cls, "new"); return; } phCss(); var o = document.getElementById("lc-ssp"); if (o) o.remove(); o = document.createElement("div"); o.id = "lc-ssp";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483300;background:rgba(20,23,28,.6);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow:auto;font-family:system-ui,sans-serif";
+    o.innerHTML = '<div style="background:#fff;max-width:720px;width:100%;border:1px solid #14171C"><div style="background:#232830;color:#fff;padding:12px 18px;font:700 14px system-ui;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between"><span>Montrer une situation sur les tablettes</span><button type="button" data-c style="background:none;border:0;color:#fff;font:700 16px system-ui">✕</button></div>' +
+      SR.slice(0, 40).map(function (x, i) { return '<button type="button" data-i="' + i + '" style="display:block;width:100%;text-align:left;min-height:54px;padding:8px 18px;border:0;border-top:1px solid #E3E5E8;background:#fff;font:700 17px system-ui;color:#14171C;border-radius:0"><span>' + esc(x.t) + '</span><small style="display:block;font:500 13px system-ui;color:#5A6270">' + esc(x.src || "") + "</small></button>"; }).join("") + '<button type="button" data-n style="display:block;width:100%;text-align:left;min-height:50px;padding:0 18px;border:0;border-top:1px solid #E3E5E8;background:#F5F6F8;font:700 16px system-ui;border-radius:0">+ Autre situation (écrire)</button></div>';
+    o.querySelector("[data-c]").onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) o.remove(); };
+    o.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { o.remove(); phSitOpen(cls, +b.dataset.i); }; }); o.querySelector("[data-n]").onclick = function () { o.remove(); phSitOpen(cls, "new"); };
+    document.body.appendChild(o); }
   function phSitOpen(cls, i) { phCss(); var v = live(cls); if (!v) return; var SR = phSources(cls), x = i === "new" ? null : SR[+i], G = (v.grp && v.grp.g) || []; if (i !== "new" && !x) return; PSEL = PSEL || { all: 1, g: {} };
     var md = document.getElementById("lc-snm"); if (md) md.remove(); md = document.createElement("div"); md.id = "lc-snm"; md.className = "lc-modal"; md.style.zIndex = "2147483300";
     var draw = function () { var src = x ? phImg(x.ref, cls) : "";
@@ -4424,7 +4434,7 @@
     /* 🎛 Commandes de « 📡 Leçon en cours » pour l'écran de suivi d'une appli (demande de l'enseignant, 27/11/2026, Relais : tout piloter depuis
        un seul onglet, sans aller-retour). state(classe) → {on, since, titre, part, tim, parts[[id, libellé]], fiches[{id, t}], msgs[]} ;
        start / stop / part / timer / timerStop / msg : les mêmes effets que les boutons de 📡 Leçon en cours (mêmes données, rien en double). */
-    ctl: { state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on ? lecOf(v) : null;
+    ctl: { sitSend: function (cls) { sitSendPick(cls); }, state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on ? lecOf(v) : null;
         return { on: on, end: on && v.st ? +v.st + Math.max(20, Math.min(240, +phP("lecon_duree", "Durée d'une leçon (minutes) : « fin dans … min » dans la barre du haut", "number", 110) || 110)) * 60000 : 0, ns: !!(on && v.ns), stopped: stoppedAt(v) ? v.stopAt : 0, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
           parts: [["ech", "🔥 Échauffement"]].concat(((l && l.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]),
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
