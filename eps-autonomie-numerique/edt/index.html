@@ -131,29 +131,32 @@ button{font:inherit;color:inherit}
 @media (max-width:600px){h1{font-size:24px}.days{grid-template-columns:1fr}}
 /* 📱 07/12/2026 : bandeau sur une ligne au téléphone (icône de l'écran d'accueil de l'iPhone) */
 @media (max-width:600px){.wrap{padding:12px 10px 80px}.top{flex-wrap:nowrap;gap:6px}h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.h1x{display:none}.top .btn.sm{padding:0 9px;font-size:13px;flex:none}.lanes{height:5px;margin:8px 0 10px}.chips{margin:6px 0;gap:0;flex-wrap:nowrap;overflow-x:auto}.chip{min-height:38px;font-size:14px;padding:0 10px;flex:none}.tabs{margin:4px 0 10px}.tabs button{height:40px;font-size:14.5px}.wk{margin-bottom:8px}.wk .l{font-size:17px}}
-/* 🗓 Année (07/12/2026, demande de l'enseignant : le planning de ses fichiers, les jours et les horaires sur une longue ligne, une ligne par semaine) */
-.an-w{background:#fff;border:1px solid #C9C4B8;overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);min-height:280px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.an{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
-.an th,.an td{border-right:1px solid #D9D4C8;border-bottom:1px solid #D9D4C8;padding:0;text-align:center;vertical-align:middle}
-.an thead th{position:sticky;top:0;z-index:3;background:#14171C;color:#fff;font-weight:800;height:26px;font-size:12.5px;border-color:#3A3F47}
-.an thead tr+tr th{top:26px;background:#23272F;height:40px;min-width:76px;padding:2px 4px;font-weight:600;line-height:1.15}
-.an thead tr+tr th b{display:block;font-size:13.5px;font-weight:900}.an thead tr+tr th small{font-size:11px;color:#C9CDD5}
-.an .an-df{border-left:3px solid #14171C}.an thead .an-df{border-left-color:#fff}
-.an .an-c0{position:sticky;left:0;z-index:2;background:#F4F1EA;min-width:58px;width:58px;font-weight:800;font-size:12.5px;padding:3px 2px;line-height:1.15;cursor:pointer;border-right:2px solid #14171C}
-.an thead .an-c0{z-index:5;background:#14171C;top:0;cursor:default}
-.an .an-c0 small{display:block;font-weight:600;color:#6A6F78;font-size:10.5px}
-.an td.an-k{height:44px;width:76px;max-width:96px;padding:2px 3px;line-height:1.12;cursor:pointer;overflow:hidden}
-.an td.an-k b{display:block;font-size:11.5px;font-weight:800;overflow-wrap:anywhere}.an td.an-k small{display:block;font-size:10px;opacity:.9;white-space:nowrap}
-.an td.an-s1{border-top:3px solid #14171C}
-.an td.an-x{color:#8A8F98;font-size:11px;background:#FAF8F3}
-.an td.an-st{background:repeating-linear-gradient(135deg,#ECE8DE 0 6px,#F7F4EC 6px 12px);color:#5A6270;font-weight:700;font-size:11px}
-.an td.an-cf{background:#E5323B;color:#fff;font-weight:900}
-.an tr.vac td{background:#EDEAE2;color:#6A6F78;font-weight:700;height:26px;font-size:11.5px;letter-spacing:.04em}.an tr.vac .an-c0{background:#E4E0D6}
-.an tr.past td.an-k{opacity:.62}.an tr.past .an-c0{color:#8A8F98}
-.an tr.cur .an-c0{background:#14171C;color:#fff}.an tr.cur .an-c0 small{color:#C9CDD5}.an tr.cur td{border-top:2px solid #14171C;border-bottom:2px solid #14171C}
-.an-b{display:flex;gap:0;margin:0 0 8px;flex-wrap:wrap;align-items:center}.an-b .btn.sm{border-radius:0;border:1px solid #C9C4B8;margin-right:-1px;height:38px}.an-b span{color:var(--muted);font-size:13px;margin-left:10px}#imp2 .h1x{margin-left:.3em}@media (max-width:600px){.an-b span{display:none}.an-w{max-height:calc(100dvh - 215px)}}
+/* 🗓 Planning (07/12/2026, capture de l'enseignant : son fichier, un onglet par jour, les semaines de l'année sur une longue ligne, une ligne par cours rangée par horaire,
+   séquences en blocs fusionnés à la couleur de l'installation, vacances en colonnes blanches, CCF en rouge, stage en noir) */
+#imp2 .h1x{margin-left:.3em}
+.pl-b{display:flex;flex-wrap:wrap;gap:8px 10px;margin:0 0 8px;align-items:center}
+.pl-sg{display:flex}.pl-sg button{height:40px;padding:0 12px;border:1px solid #14171C;margin-right:-1px;background:#fff;font-weight:800;font-size:14.5px;border-radius:0;cursor:pointer;color:#14171C}.pl-sg button.on{background:#14171C;color:#fff}
+.pl-w{position:relative;background:#14171C;border:1px solid #14171C;overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);min-height:280px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.pl{border-collapse:separate;border-spacing:0;font-size:11px;table-layout:fixed;width:max-content}
+.pl th,.pl td{padding:0;text-align:center;vertical-align:middle;overflow:hidden;white-space:nowrap;border-right:1px solid #14171C;border-bottom:2px solid #14171C;height:31px}
+.pl thead th{position:sticky;top:0;z-index:3;background:#14171C;color:#fff;font-weight:800;height:20px;border-bottom:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+.pl thead th.pl-mo{border-left:1px solid #4A4F58;text-align:left;padding-left:4px}
+.pl thead tr+tr th{top:20px;height:50px;background:#1D1630;border-right:1px solid #000;border-bottom:2px solid #fff;font-weight:700;letter-spacing:0;text-transform:none}
+.pl thead tr+tr th i{display:inline-block;font-style:normal;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px}
+.pl thead tr+tr th.v{background:#3A3F47;color:#A9AEB8}.pl thead tr+tr th.cur{background:#E5323B;color:#fff}
+.pl .pl-n{position:sticky;left:0;z-index:2;width:var(--pln);min-width:var(--pln);max-width:var(--pln);font-weight:700;font-size:11.5px;padding:0 3px;text-overflow:ellipsis;border-right:1px solid #14171C}
+.pl .pl-n.me{box-shadow:inset 4px 0 0 #fff;font-weight:900}
+.pl .pl-h{position:sticky;left:var(--pln);z-index:2;width:var(--plh);min-width:var(--plh);max-width:var(--plh);background:#000;color:#fff;font-weight:700;font-size:10.5px;border-right:2px solid #fff;white-space:normal;line-height:1.15}
+.pl thead .pl-n,.pl thead .pl-h{z-index:5;background:#14171C;top:0;font-size:13px}.pl thead .pl-h{font-size:11px;text-transform:none;letter-spacing:0}
+.pl td.k,.pl td.un{overflow:visible}.pl-t{display:inline-block;position:sticky;left:calc(var(--pln) + var(--plh) + 6px);right:6px}
+.pl td.k{font-weight:800;font-size:11px;cursor:pointer;text-transform:uppercase;border-right:2px solid #14171C}
+.pl td.v{background:#fff;border-bottom-color:#fff;border-right-color:#fff}.pl td.z{background:#23272F}.pl td.f{background:#4A4F58;color:#C9CDD5;font-size:10px}
+.pl td.cf{background:#FF2A00;color:#fff;font-weight:900;font-size:10px;cursor:pointer}.pl td.sg{background:#000;color:#fff;font-weight:800;font-size:10px}.pl td.un{background:#3A1466;color:#fff;font-weight:800}
+.pl-now{position:absolute;top:70px;z-index:1;pointer-events:none;border-left:2px solid #E5323B;border-right:2px solid #E5323B;background:rgba(229,50,59,.10)}
+@media (max-width:600px){.pl .pl-n{font-size:10.5px;padding:0 2px}.pl-w{max-height:calc(100dvh - 250px)}.pl-sg button{padding:0 9px;font-size:13.5px;height:38px}}
+@media print{.pl-w{max-height:none;overflow:visible}.pl thead th,.pl .pl-n,.pl .pl-h{position:static}.pl-now{display:none}}
+.lk-sc{margin:16px auto 0;display:flex;flex-direction:column;align-items:center;gap:6px}.lk-sc small{font-size:13.5px;color:var(--muted)}
 .lk-new{margin:16px auto 0;max-width:460px;text-align:left;border-top:1px solid var(--line);padding-top:14px;font-size:15px}.lk-new textarea{width:100%;height:74px;border:1.5px solid #C9C4B8;border-radius:4px;padding:8px;font:13px ui-monospace,monospace;margin:8px 0}.lk-new .m{color:#C0392B;font-weight:700;min-height:18px;font-size:14px}
-@media print{.an-w{max-height:none;overflow:visible;border:0}.an thead th,.an .an-c0{position:static}.an tr.past td.an-k{opacity:1}}
 @page{size:landscape}
 #b-print{display:none}@media print{html.bprint body>*:not(#b-print){display:none!important}html.bprint #b-print{display:block}.bp-page{page:bpl;break-after:page;font-family:system-ui,sans-serif;color:#000}.bp-page:last-child{break-after:auto}.bp-page h1{font-size:22px;margin:0 0 4px}.bp-sub{margin:0 0 12px;font-size:13px}.bp{width:100%;border-collapse:collapse;table-layout:fixed}.bp th{background:#14171C;color:#fff;padding:6px;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bp td{border:1px solid #999;vertical-align:top;padding:4px;height:520px}.bp-c{border:1px solid #444;border-radius:3px;padding:4px;margin-bottom:4px;font-size:12px;line-height:1.3}.bp-c.as{background:#EFE6FA;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bp-v{color:#999}}@page bpl{size:A4 landscape;margin:10mm}
 @media print{.idh{break-before:page}.idh:first-child{break-before:auto}.noprint,#eps-home,#eps-upd,#epsd-pill{display:none!important}.wrap{padding:0}}
@@ -174,7 +177,13 @@ function txt(h){return lum(h)>0.6?"#1B1E24":"#fff";}
 function toast(t){var d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},2400);}
 /* ---- mode enseignant (même code que les autres applications) ---- */
 function hashCode(c){var h=5381,s="relais:"+c;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h);}
-function isT(){try{return Date.now()<+(localStorage.getItem("eps.teach.until")||0);}catch(e){return false;}}
+/* 🔓 07/12/2026 (demande de l'enseignant : ouvrir l'icône de son iPhone sans taper le code) : sur un appareil déjà réglé (code enseignant connu) où il a choisi
+   « Ne plus le demander » (eps.edt.sanscode, gardé sur CET appareil, jamais synchronisé), le mode enseignant est rouvert tout seul. À ne choisir que sur son téléphone. */
+var KT="eps.edt.sanscode";
+function sansCode(){try{return localStorage.getItem(KT)==="1"&&hasCode();}catch(e){return false;}}
+function isT(){try{if(Date.now()<+(localStorage.getItem("eps.teach.until")||0))return true;
+    if(sansCode()&&!window.EPS_VUE_ELEVE){var m=60;try{m=+(JSON.parse(localStorage.getItem("eps.reglages.v1")||"{}").teachMin)||60;}catch(e){}localStorage.setItem("eps.teach.until",String(Date.now()+m*60000));return true;}
+    return false;}catch(e){return false;}}
 window.epsIsTeacher=isT;
 function hasCode(){try{return !!JSON.parse(localStorage.getItem("relais-vitesse-code-v1")||"null");}catch(e){return false;}}
 function unlock(){
@@ -182,7 +191,7 @@ function unlock(){
   if(!stored){toast("Crée d'abord ton code enseignant depuis la page d'accueil");return;}
   window.epsPin({title:"🔒 Code enseignant",len:4,check:function(v){return hashCode(v)===stored;}}).then(function(v){
     if(v===null)return;var m=60;try{m=+(JSON.parse(localStorage.getItem("eps.reglages.v1")||"{}").teachMin)||60;}catch(e){}
-    try{localStorage.setItem("eps.teach.until",String(Date.now()+m*60000));}catch(e){}render();});
+    try{localStorage.setItem("eps.teach.until",String(Date.now()+m*60000));if(U.sc)localStorage.setItem(KT,"1");}catch(e){}render();});
 }
 /* ---- données ---- */
 function getData(){
@@ -236,12 +245,13 @@ function guessMoi(){
 }
 /* ---- rendu ---- */
 function render(){
-  if(!isT()){app.innerHTML=head()+'<div class="empty"><h2>🔒 Mode enseignant</h2><p>L\'emploi du temps n\'est visible qu\'en mode enseignant.</p><button class="btn p" id="unl">Taper mon code</button>'+(hasCode()?"":'<div class="lk-new"><b>Nouvel appareil ?</b> (icône ajoutée sur l\'écran d\'accueil du téléphone : ses données sont à part)<br>Dans ta console ou sur une tablette déjà réglée : Réglages → « 📲 Régler une autre tablette » → « Copier le lien de réglage », puis colle-le ici.<textarea id="lk-l" placeholder="https://…#partage=…"></textarea><div class="m" id="lk-m"></div><button class="btn p sm" id="lk-ok">Régler cet appareil</button></div>')+'</div>';
+  if(!isT()){app.innerHTML=head()+'<div class="empty"><h2>🔒 Mode enseignant</h2><p>L\'emploi du temps n\'est visible qu\'en mode enseignant.</p><button class="btn p" id="unl">Taper mon code</button><div class="lk-sc"><small>Sur cet appareil, aux prochaines ouvertures</small><div class="pl-sg"><button data-sc="0" class="'+(U.sc?"":"on")+'">Demander le code</button><button data-sc="1" class="'+(U.sc?"on":"")+'">Ne plus le demander</button></div>'+'<small id="lk-scn"'+(U.sc?"":" hidden")+'>À choisir seulement sur ton téléphone, jamais sur une tablette d\'élèves.</small></div>'+(hasCode()?"":'<div class="lk-new"><b>Nouvel appareil ?</b> (icône ajoutée sur l\'écran d\'accueil du téléphone : ses données sont à part)<br>Dans ta console ou sur une tablette déjà réglée : Réglages → « 📲 Régler une autre tablette » → « Copier le lien de réglage », puis colle-le ici.<textarea id="lk-l" placeholder="https://…#partage=…"></textarea><div class="m" id="lk-m"></div><button class="btn p sm" id="lk-ok">Régler cet appareil</button></div>')+'</div>';
     document.getElementById("unl").onclick=unlock;
+    app.querySelectorAll("[data-sc]").forEach(function(b){b.onclick=function(){U.sc=b.dataset.sc==="1";app.querySelectorAll("[data-sc]").forEach(function(x){x.classList.toggle("on",(x.dataset.sc==="1")===U.sc);});var n=document.getElementById("lk-scn");if(n)n.hidden=!U.sc;};});
     var lk=document.getElementById("lk-ok");if(lk)lk.onclick=function(){var t=document.getElementById("lk-l").value.trim(),m=document.getElementById("lk-m");
       if(!/#partage=[A-Za-z0-9_-]+/.test(t)){m.textContent="Ce n'est pas un lien de réglage : il doit contenir « #partage= ».";return;}
       if(!window.EPSD||!EPSD.partage){m.textContent="Chargement… réessaie dans un instant.";return;}m.textContent="";
-      EPSD.partage(t).then(function(ok){if(ok)render();else m.textContent="Code non validé : réessaie.";},function(){m.textContent="Réglage impossible : vérifie la connexion.";});};
+      EPSD.partage(t).then(function(ok){if(ok){try{if(U.sc)localStorage.setItem(KT,"1");}catch(e){}render();}else m.textContent="Code non validé : réessaie.";},function(){m.textContent="Réglage impossible : vérifie la connexion.";});};
     return;}
   load();
   if(!D){app.innerHTML=head(true)+'<div class="empty"><h2>Aucun emploi du temps sur cette tablette</h2><p>Dans <b>Planif EPS</b> (onglet Semaine), touche <b>« 📤 Appli EPS »</b>, puis importe ici le fichier ou colle le texte copié.<br>Avec le partage entre tablettes, il arrive ensuite tout seul sur tes autres tablettes.</p><button class="btn p" id="imp">📥 Importer</button></div>';
@@ -251,35 +261,47 @@ function render(){
   var h=head(true);
   h+='<div class="chips noprint">'+D.T.map(function(t){return'<button class="chip'+(U.moi===t[0]?" on":"")+'" data-moi="'+esc(t[0])+'"><i class="dot" style="background:'+t[1]+'"></i>'+esc(t[0])+"</button>";}).join("")+"</div>";
   if(!U.moi){app.innerHTML=h+'<div class="empty"><h2>Qui es-tu ?</h2><p>Choisis ton prénom ci-dessus : il sera retenu sur cette tablette.</p></div>';bind();return;}
-  h+='<div class="tabs noprint">'+[["sem","Ma semaine"],["grille","Grille"],["an","Année"],["inst","Installations"],["seq","Mes séquences"],["cfg","✏️ Configurer"],["prop","🧪 Propositions"]]/* 04/12/2026 : onglet toujours visible (l'enseignant ne retrouvait plus les propositions à partir des contraintes) */.map(function(t){return'<button data-tab="'+t[0]+'" class="'+(U.tab===t[0]?"on":"")+'">'+t[1]+"</button>";}).join("")+"</div>";
-  if(U.tab!=="seq"&&U.tab!=="cfg"&&U.tab!=="prop"&&U.tab!=="an")h+=weekNav();
-  h+=U.tab==="sem"?vSem():U.tab==="grille"?vGrille():U.tab==="an"?vAn():U.tab==="inst"?vInst():U.tab==="cfg"?vCfg():U.tab==="prop"?vProp():vSeq();
+  h+='<div class="tabs noprint">'+[["sem","Ma semaine"],["grille","Grille"],["pl","Planning"],["inst","Installations"],["seq","Mes séquences"],["cfg","✏️ Configurer"],["prop","🧪 Propositions"]]/* 04/12/2026 : onglet toujours visible (l'enseignant ne retrouvait plus les propositions à partir des contraintes) */.map(function(t){return'<button data-tab="'+t[0]+'" class="'+(U.tab===t[0]?"on":"")+'">'+t[1]+"</button>";}).join("")+"</div>";
+  if(U.tab!=="seq"&&U.tab!=="cfg"&&U.tab!=="prop"&&U.tab!=="pl")h+=weekNav();
+  h+=U.tab==="sem"?vSem():U.tab==="grille"?vGrille():U.tab==="pl"?vPl():U.tab==="inst"?vInst():U.tab==="cfg"?vCfg():U.tab==="prop"?vProp():vSeq();
   h+='<p style="color:var(--muted);font-size:13px;margin-top:18px" class="noprint">Planning de l\'équipe importé depuis Planif EPS le '+new Date(D.gen).toLocaleDateString("fr-FR")+' · année '+esc(D.annee)+'.</p>';
-  var anS=null;if(U.tab==="an"&&render._an===U.moi){var aw=document.getElementById("an-w");if(aw)anS=[aw.scrollLeft,aw.scrollTop];}
+  var plK=U.tab==="pl"?[U.moi,U.pld,U.plm].join("|"):null,plS=null;if(plK&&render._pl===plK){var pw0=document.getElementById("pl-w");if(pw0)plS=[pw0.scrollLeft,pw0.scrollTop];}
   app.innerHTML=h;bind();
-  if(U.tab==="an"){var w2=document.getElementById("an-w");if(w2){if(anS){w2.scrollLeft=anS[0];w2.scrollTop=anS[1];}else anNow();}render._an=U.moi;}else render._an=null;
+  var chOn=app.querySelector(".chips .chip.on"),chB=chOn&&chOn.parentNode;if(chB&&chB.scrollWidth>chB.clientWidth)chB.scrollLeft=Math.max(0,chOn.offsetLeft-chB.offsetLeft-20);
+  if(plK){var pw1=document.getElementById("pl-w");if(pw1){plNow(!plS);if(plS){pw1.scrollLeft=plS[0];pw1.scrollTop=plS[1];}}}render._pl=plK;
 }
-/* 🗓 Année (07/12/2026, demande de l'enseignant : reprendre le fonctionnement de ses emplois du temps, « le planning sur une longue ligne avec les différents horaires et les jours ») :
-   en haut, une seule longue ligne = mes créneaux dans l'ordre de la semaine (jour, horaire, classe) ; dessous, une ligne par semaine de l'année ; case = activité de la semaine
-   (couleur de l'installation, n° de leçon dans la séquence, trait épais au début d'une séquence). Lecture seule : un appui ouvre « Ma semaine » sur cette semaine. */
-function anNow(){var w=document.getElementById("an-w"),c=w&&w.querySelector("tr.cur");if(!c)return;w.scrollTop=Math.max(0,c.offsetTop-w.clientHeight/2+60);}
-function vAn(){
-  var R=mine();if(!R.length)return'<div class="empty"><h2>Aucun cours</h2><p>Aucun cours à ton nom dans l\'emploi du temps.</p></div>';
-  var cw=curW(),days=[];R.forEach(function(r){var l=days[days.length-1];if(l&&l.d===r.d)l.n++;else days.push({d:r.d,n:1});});
-  var h='<div class="an-b noprint"><button class="btn sm" data-annow>Cette semaine</button><span>Un appui sur une semaine l\'ouvre dans « Ma semaine ».</span></div><div class="an-w" id="an-w"><table class="an" data-eps-nosort data-eps-nofreeze><thead><tr><th class="an-c0" rowspan="2">Semaine</th>'+days.map(function(x){return'<th class="an-df" colspan="'+x.n+'">'+DAYS[x.d]+"</th>";}).join("")+"</tr><tr>"+
-    R.map(function(r,i){return'<th class="'+(i===0||R[i-1].d!==r.d?"an-df":"")+'"><b>'+esc(r.c)+"</b><small>"+fr(r.s,r.e)+(r.f!=="H"?" · Q"+esc(r.f):"")+"</small></th>";}).join("")+"</tr></thead><tbody>";
-  for(var w=0;w<D.w.length;w++){
-    var c0='<td class="an-c0" data-anw="'+w+'">'+fdate(wd(w,0))+"<small>"+(w===cw?"cette sem.":"sem. "+par(w))+"</small></td>";
-    if(vac(w)){h+='<tr class="vac'+(w===cw?" cur":"")+'">'+c0+'<td colspan="'+R.length+'">VACANCES</td></tr>';continue;}
-    h+='<tr class="'+(w===cw?"cur":w<cw?"past":"")+'">'+c0+R.map(function(r,i){var s=st(r,w),df=(i===0||R[i-1].d!==r.d)?" an-df":"";
-      if(s.k==="cours"){var c=s.i!=null?infC(s.i):"#E9E5DB",li=r.add?null:lesson(r,w);
-        return'<td class="an-k'+df+(li&&li.n===1?" an-s1":"")+'" data-anw="'+w+'" style="background:'+c+";color:"+txt(c)+'" title="'+esc(r.c+" · "+s.t+(s.i!=null?" · "+infS(s.i):"")+(s.n?" · "+s.n:""))+'"><b>'+esc(s.t)+"</b><small>"+esc(infS(s.i))+(li?(infS(s.i)?" · ":"")+li.n+"/"+li.of:"")+"</small></td>";}
-      if(s.k==="ccf")return'<td class="an-k an-cf'+df+'" data-anw="'+w+'">CCF</td>';
-      if(s.k==="stage")return'<td class="an-k an-st'+df+'" data-anw="'+w+'">Stage</td>';
-      if(s.k==="ferie")return'<td class="an-k an-x'+df+'" data-anw="'+w+'">Férié</td>';
-      if(s.k==="unss")return'<td class="an-k an-st'+df+'" data-anw="'+w+'">UNSS</td>';
-      return'<td class="an-k an-x'+df+'" data-anw="'+w+'"></td>';}).join("")+"</tr>";}
-  return h+"</tbody></table></div>"+legend();
+/* 🗓 Planning (07/12/2026, demande de l'enseignant, d'après la capture de son fichier « Lundi · Mardi · Mercredi… ») : un jour à la fois ; les semaines de l'année sur une longue ligne
+   (dates du jour choisi, mois au-dessus) ; une ligne par cours du jour (enseignant + classe, à la couleur de l'enseignant), rangées par horaire (colonne « Heure » fusionnée) ;
+   les semaines d'une même séquence dans la même installation forment un seul bloc à la couleur de l'installation ; vacances = colonnes blanches, CCF rouge, stage noir.
+   Toute l'équipe (comme le fichier) ou mes cours seulement. Lecture seule : un appui sur un bloc = le détail du cours cette semaine-là (et « Modifier ce cours »). */
+var PLCW=30;
+function plRuns(r){var out=[],cur=null;for(var w=0;w<D.w.length;w++){var x=st(r,w),k=x.k==="vac"?"v":x.k==="cours"?"c|"+x.t+"|"+(x.i==null?"":x.i):x.k;
+  if(cur&&cur.k===k)cur.n++;else{cur={k:k,s:x,w:w,n:1};out.push(cur);}}return out;}
+function plFit(t,n){t=String(t||"");var m=Math.floor((n*PLCW-5)/7.1);return t.length<=m?t:t.slice(0,Math.max(2,m));}
+function plNow(scroll){var w=document.getElementById("pl-w"),c=w&&w.querySelector("thead th.cur"),t=w&&w.querySelector("table"),o=w&&w.querySelector(".pl-now");if(!c||!o)return;
+  o.style.left=c.offsetLeft+"px";o.style.width=c.offsetWidth+"px";o.style.height=Math.max(0,t.offsetHeight-70)+"px";
+  if(scroll){var st0=w.querySelector("thead .pl-h");w.scrollLeft=Math.max(0,c.offsetLeft-(st0?st0.offsetLeft+st0.offsetWidth:0)-PLCW*2);}}
+function vPl(){
+  if(U.pld==null){var n0=(new Date().getDay()+6)%7;U.pld=n0<5?n0:0;}if(!U.plm)U.plm="eq";
+  PLCW=window.innerWidth<600?28:32;var d=U.pld,cw=curW(),nW=window.innerWidth<600?90:118,hW=window.innerWidth<600?40:52;
+  var R=ROWS.map(function(r,i){return{r:r,i:i};}).filter(function(x){return x.r.d===d&&(U.plm==="eq"||x.r.t===U.moi);}).sort(function(a,b){return a.r.s-b.r.s||a.r.e-b.r.e||a.i-b.i;}).map(function(x){return x.r;});
+  var h='<div class="pl-b noprint"><div class="pl-sg">'+DAYS.map(function(n,i){return'<button data-pld="'+i+'" class="'+(i===d?"on":"")+'">'+(window.innerWidth<600?DSH[i]:n)+"</button>";}).join("")+'</div><div class="pl-sg"><button data-plm="eq" class="'+(U.plm==="eq"?"on":"")+'">Toute l\'équipe</button><button data-plm="moi" class="'+(U.plm==="moi"?"on":"")+'">Mes cours</button></div><div class="pl-sg"><button data-plnow>Cette semaine</button></div></div>';
+  if(!R.length)return h+'<div class="empty"><h2>Pas de cours le '+DAYS[d].toLowerCase()+'</h2></div>';
+  var mo=[];for(var w=0;w<D.w.length;w++){var m=wd(w,d).getMonth(),l=mo[mo.length-1];if(l&&l.m===m)l.n++;else mo.push({m:m,n:1});}
+  h+='<div class="pl-w" id="pl-w" style="--pln:'+nW+"px;--plh:"+hW+'px"><table class="pl" data-eps-nosort data-eps-nofreeze><colgroup><col style="width:'+nW+'px"><col style="width:'+hW+'px">'+D.w.map(function(){return'<col style="width:'+PLCW+'px">';}).join("")+'</colgroup><thead><tr><th class="pl-n" rowspan="2">'+DAYS[d]+'</th><th class="pl-h" rowspan="2">Heure</th>'+mo.map(function(x){return'<th class="pl-mo" colspan="'+x.n+'">'+(x.n>1?MOIS[x.m]:"")+"</th>";}).join("")+"</tr><tr>"+
+    D.w.map(function(x,w){return'<th class="'+(w===cw?"cur":vac(w)?"v":"")+'"><i>'+fdate(wd(w,d))+"</i></th>";}).join("")+"</tr></thead><tbody>";
+  R.forEach(function(r,i){var first=i===0||R[i-1].s!==r.s||R[i-1].e!==r.e,span=1;if(first)while(i+span<R.length&&R[i+span].s===r.s&&R[i+span].e===r.e)span++;
+    var tc=r.t?tcol(r.t):"#3A1466";
+    h+='<tr><td class="pl-n'+(r.t&&r.t===U.moi?" me":"")+'" style="background:'+tc+";color:"+txt(tc)+'" title="'+esc((r.t||"")+" "+r.c)+'">'+esc(((r.t||"")+" "+(r.c||"")).trim())+(r.f!=="H"?" Q"+esc(r.f):"")+"</td>"+(first?'<td class="pl-h" rowspan="'+span+'">'+fh(r.s)+" - "+fh(r.e)+"</td>":"")+
+      plRuns(r).map(function(q){var a=' colspan="'+q.n+'" data-plr="'+esc(String(r.id))+'" data-plw="'+q.w+'"';
+        if(q.k==="v")return'<td class="v" colspan="'+q.n+'"></td>';
+        if(q.s.k==="cours"){var c=q.s.i!=null?infC(q.s.i):"#8A8F98";return'<td class="k"'+a+' style="background:'+c+";color:"+txt(c)+'" title="'+esc(q.s.t+(q.s.i!=null?" · "+infS(q.s.i):"")+" · "+q.n+" semaine"+(q.n>1?"s":""))+'"><span class="pl-t">'+esc(plFit(q.s.t,q.n))+"</span></td>";}
+        if(q.k==="ccf")return'<td class="cf"'+a+">CCF</td>";
+        if(q.k==="stage")return'<td class="sg" colspan="'+q.n+'">'+plFit("STAGE",q.n)+"</td>";
+        if(q.k==="unss")return'<td class="un" colspan="'+q.n+'"><span class="pl-t">'+plFit("UNSS",q.n)+"</span></td>";
+        if(q.k==="ferie")return'<td class="f" colspan="'+q.n+'">F</td>';
+        return'<td class="z" colspan="'+q.n+'"></td>';}).join("")+"</tr>";});
+  return h+'</tbody></table><div class="pl-now"></div></div>'+legend();
 }
 function head(withImp){
   return'<div class="top"><h1 class="grow">Emploi du temps<i class="h1x" style="font-style:normal"> <span>·</span> EPS</i></h1><span data-eps-upd-slot="light" class="noprint"></span>'+(withImp?'<button class="btn sm noprint" id="imp2" title="Importer le planning depuis Planif EPS">📥 Importer<i class="h1x" style="font-style:normal"> Planif</i></button><button class="btn sm noprint" onclick="window.print()" aria-label="Imprimer">🖨</button>':"")+'</div><div class="lanes"></div>';
@@ -498,7 +520,7 @@ function editCourse(id){
 function vCfg(){
   if(U.cft==null)U.cft=U.moi||"*";
   var R=ROWS.filter(function(r){return U.cft==="*"||r.t===U.cft;}).sort(function(a,b){return a.d-b.d||a.s-b.s||String(a.c).localeCompare(b.c);}),cw=curW();
-  var h='<div class="ibar noprint"><button class="btn p sm" data-add>➕ Nouveau cours</button><button class="btn sm" data-cfg="inf">🏟 Installations</button><button class="btn sm" data-cfg="ens">👤 Enseignants</button><button class="btn sm" data-cfg="undo">↩ Annuler la dernière modification</button><button class="btn sm" data-cfg="exp">📤 Exporter</button><button class="btn sm" data-cfg="ical">📅 Pronote en direct</button></div>';
+  var h='<div class="ibar noprint"><button class="btn p sm" data-add>➕ Nouveau cours</button><button class="btn sm" data-cfg="inf">🏟 Installations</button><button class="btn sm" data-cfg="ens">👤 Enseignants</button><button class="btn sm" data-cfg="undo">↩ Annuler la dernière modification</button><button class="btn sm" data-cfg="exp">📤 Exporter</button><button class="btn sm" data-cfg="code" title="Sur cet appareil seulement">'+(sansCode()?"🔓 Sans code sur cet appareil":"🔒 Code demandé à l\'ouverture")+'</button><button class="btn sm" data-cfg="ical">📅 Pronote en direct</button></div>';
   h+='<div class="chips noprint"><button class="chip sm'+(U.cft==="*"?" on":"")+'" data-cft="*">Toute l\'équipe</button>'+D.T.map(function(t){return'<button class="chip sm'+(U.cft===t[0]?" on":"")+'" data-cft="'+esc(t[0])+'"><i class="dot" style="background:'+t[1]+'"></i>'+esc(t[0])+"</button>";}).join("")+"</div>";
   h+='<div class="cards">';
   for(var d=0;d<5;d++){var rs=R.filter(function(r){return r.d===d;});if(!rs.length)continue;
@@ -813,8 +835,10 @@ function bind(){
   var pj=app.querySelector("[data-projet]");if(pj)pj.onclick=projet;
   app.querySelectorAll("[data-moi]").forEach(function(b){b.onclick=function(){U.moi=b.dataset.moi;try{localStorage.setItem(KM,U.moi);}catch(e){}render();};});
   app.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){U.tab=b.dataset.tab;render();};});
-  app.querySelectorAll("[data-anw]").forEach(function(b){b.onclick=function(){U.w=+b.dataset.anw;U.tab="sem";render();window.scrollTo(0,0);};});
-  var an0=app.querySelector("[data-annow]");if(an0)an0.onclick=anNow;
+  app.querySelectorAll("[data-pld]").forEach(function(b){b.onclick=function(){U.pld=+b.dataset.pld;render();};});
+  app.querySelectorAll("[data-plm]").forEach(function(b){b.onclick=function(){U.plm=b.dataset.plm;render();};});
+  var pn=app.querySelector("[data-plnow]");if(pn)pn.onclick=function(){plNow(true);};
+  app.querySelectorAll("[data-plr]").forEach(function(b){b.onclick=function(e){var n=b.colSpan||1,rc=b.getBoundingClientRect(),k=Math.max(0,Math.min(n-1,Math.floor((e.clientX-rc.left)/(rc.width/n))));U.w=+b.dataset.plw+k;iDetail(b.dataset.plr);};});
   app.querySelectorAll("[data-wk]").forEach(function(b){b.onclick=function(){var v=+b.dataset.wk;U.w=v===0?curW():Math.max(0,Math.min(D.w.length-1,U.w+v));render();};});
   var i2=document.getElementById("imp2");if(i2)i2.onclick=importer;
   app.querySelectorAll("[data-iv]").forEach(function(b){b.onclick=function(){U.iv=b.dataset.iv;render();};});
@@ -825,7 +849,7 @@ function bind(){
   if(U.tab==="prop")pBind();
   app.querySelectorAll("[data-ed]").forEach(function(b){b.onclick=function(){editCourse(b.dataset.ed);};});
   app.querySelectorAll("[data-cft]").forEach(function(b){b.onclick=function(){U.cft=b.dataset.cft;render();};});
-  app.querySelectorAll("[data-cfg]").forEach(function(b){b.onclick=function(){var k=b.dataset.cfg;if(k==="inf")manInf();else if(k==="ens")manEns();else if(k==="undo")undo();else if(k==="exp")exporter();};});
+  app.querySelectorAll("[data-cfg]").forEach(function(b){b.onclick=function(){var k=b.dataset.cfg;if(k==="inf")manInf();else if(k==="ens")manEns();else if(k==="undo")undo();else if(k==="exp")exporter();else if(k==="code"){var on=!sansCode();try{if(on)localStorage.setItem(KT,"1");else localStorage.removeItem(KT);}catch(e){}toast(on?"🔓 Cet appareil ouvrira l'emploi du temps sans le code":"🔒 Le code sera redemandé sur cet appareil");render();}};});
 }
 /* ---- import depuis Planif EPS ---- */
 function accept(txt){
