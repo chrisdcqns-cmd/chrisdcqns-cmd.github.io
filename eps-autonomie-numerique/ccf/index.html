@@ -1573,7 +1573,9 @@ window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,suivi:true,i
  classes:()=>openClasses().map(o=>({id:o.id,nom:o.nom,note:'CCF '+openActs(o.id).map(a=>ACTS[a].nom).join(', ')})),
  current:()=>E.cls||'',
  demo:n=>{const c=lists().find(o=>o.nom===n);if(!c)return;let a=openActs(c.id)[0];if(!a){a=Object.keys(ACTS)[0];sesPut(a,c.id,S=>{S.open=true})}/* 👁 vue élève : la classe fictive a un CCF ouvert et ses équipes */
-  if(!(ses(a,c.id).eq||[]).length){const ks=people(c).map(p=>p.k),sz=a==='esc'?4:2,nb=Math.max(1,Math.round(ks.length/sz));if(ks.length)sesPut(a,c.id,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(a==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))})}},
+  if(!(ses(a,c.id).eq||[]).length){const ks=people(c).map(p=>p.k),sz=a==='esc'?4:2,nb=Math.max(1,Math.round(ks.length/sz));if(ks.length)sesPut(a,c.id,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(a==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))})}
+  /* escalade : les équipes de la classe fictive ont un niveau (cotation du milieu du mur), pour essayer le tirage au sort des voies dans la 👁 vue élève */
+  if(a==='esc'&&escMur()&&(ses(a,c.id).eq||[]).some(t=>!t.niv)){const C=escCots(escMur());if(C.length)sesPut(a,c.id,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){t.niv=C[Math.floor(C.length/2)];t.nivAuto=1}})})}},
  select:id=>{E.cls=id;E.team='';const A=openActs(id);E.act=A.length===1?A[0]:'';E.tab='pra';saveE();render()},
  teacher:()=>unlock()});
 window.epsAppHome=function(){if(isT()){if(window.EPSTCCF&&EPSTCCF.go)EPSTCCF.go('seq');else go('eval');return}MATCH=null;eleveClasse()};
