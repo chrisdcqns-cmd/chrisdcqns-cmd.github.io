@@ -4004,9 +4004,9 @@
     if (!show) { if (el && (!c || c.until <= Date.now() || c.at <= seen)) el.remove(); return; }
     if (el && +el.dataset.at === c.at) return; if (el) el.remove();
     el = document.createElement("div"); el.id = "eps-sig"; el.dataset.at = c.at;
-    el.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:#14171C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;font-family:system-ui,sans-serif;box-shadow:inset 0 0 0 14px #F0A030";
-    var BS = "min-height:64px;padding:0 34px;border-radius:18px;border:0;background:#F0A030;color:#14171C;font:900 22px system-ui,sans-serif";
-    el.innerHTML = '<div style="font-size:clamp(2rem,7vw,5rem);font-weight:900;line-height:1.15;max-width:1000px">' + esc(txt) + '</div><div style="color:#A9AEB8;font-size:18px">Message de ton enseignant · ' + new Date(c.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "</div>" +
+    el.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:#5B2F94;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;font-family:system-ui,sans-serif"; /* 07/12/2026 : écran de la maquette validée (violet plein, angles droits) */
+    var BS = "min-height:64px;padding:0 34px;border-radius:0;border:2px solid #fff;background:#fff;color:#3B1F66;font:900 22px system-ui,sans-serif";
+    el.innerHTML = '<div style="font-size:clamp(2rem,7vw,5rem);font-weight:900;line-height:1.15;max-width:1000px">' + esc(txt) + '</div><div style="color:#E4D9F5;font-size:18px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;order:-1">Message de ton enseignant · ' + new Date(c.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "</div>" +
       (c.ap ? '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button data-ap style="' + BS + '">🎯 M\'auto-positionner</button><button data-ok style="' + BS + ';background:none;color:#D5D8DE;border:2px solid #3A3F47">Plus tard</button></div>' : '<button data-ok style="' + BS + '">✓ J\'ai compris</button>');
     var vu = function () { try { localStorage.setItem("eps.sig.seen", String(c.at)); } catch (e) {} el.remove(); };
     el.querySelector("[data-ok]").onclick = vu;
