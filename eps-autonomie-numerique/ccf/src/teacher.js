@@ -4,7 +4,7 @@ function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let T=Object.assign({act:'',cls:'',view:'eval',el:'',all:false,pv:'pro'},lget('ccf.t',{}));
 let E=Object.assign({cls:'',act:'',team:'',tab:'pra',me:''},lget('ccf.e',{}));
 const saveT=()=>lset('ccf.t',T),saveE=()=>lset('ccf.e',E);
-const TABOF={eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg'};
+const TABOF={eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg',suivi:'suivi'};
 function go(v,o){Object.assign(T,o||{});if(!['fiche','bil'].includes(v))T.sq=false;T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
 
 /* ================== BARRE DU HAUT ================== */
@@ -18,8 +18,8 @@ function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&
 /* ================== RENDU ================== */
 function render(){DB=ld();SQ=!!(isT()&&T.sq&&['fiche','bil'].includes(T.view)&&T.act&&T.cls&&get('sq:'+T.act+':'+T.cls));bar();const m=$('#m');if(isT()){verrouSet(false);renderT(m)}else renderE(m)}
 function renderT(m){if(!T.act||T.view==='act')return actScreen(m);
- if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs'].includes(T.view))T.view='eval';
- ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT})[T.view](m)}
+ if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs','suivi'].includes(T.view))T.view='eval';
+ ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT,suivi:suiviScreen})[T.view](m)}
 
 /* ---------- choix de l'activité ---------- */
 function actScreen(m){
@@ -48,7 +48,7 @@ function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const 
  h+=`<p class="mut">${(S.eq||[]).length} équipe(s) · touche un élève pour l'évaluer. Fil de séquence : ${P.fil.retenus.map(id=>esc((aflFil(P,id)||{}).code)).join(' et ')} (répartition choisie par l'élève).</p>
  <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th><th>Équipe</th>${ids.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>`+
  L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),t=teamOf(S,p.k),dz=dispOf(c.nom,p.full),rep=repOf(P,ev,ix);
-  return `<tr onclick="go('fiche',{el:'${p.k}',sq:false})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
+  return `<tr onclick="go('fiche',{el:'${p.k}',sq:false,back:'eval'})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
  m.innerHTML=h}
 /* ---------- 🔒 accès des élèves pendant l'épreuve ---------- */
 function accTxt(S){const a=accOf(S),n=['proto','obs','choix'].filter(k=>+a[k]).length+(a.res!=='non'?1:0);return (n===0?'épreuve seule':'épreuve + '+n)+(+a.verrou?' · tablette gardée':'')}
@@ -68,7 +68,7 @@ function ficheCtx(){const c=clsById(T.cls),S=ses(T.act,T.cls);return {c,S,P:prot
 function evUpd(f){upd(evId(T.act,T.cls,T.el),{},f);if(SQ)sqPublish()}
 function ficheScreen(m){const X=ficheCtx(),{c,S,P,k}=X;if(!c||!P){go('eval');return}const L=people(c),i=L.findIndex(p=>p.k===k),p=L[i];if(!p){go('eval');return}
  const ev=evOf(T.act,c.id,k),ix=ixOf(T.act,c.id,k),N=notes(P,ev,ix),t=teamOf(S,k),rep=repOf(P,ev,ix),dz=dispOf(c.nom,p.full),pr=pratiqueTxt(T.act,P,c.id,S,k);
- let h=`<div class="wrap"><div class="row wrapf"><button class="b" onclick="go(T.sq?'bil':'eval')">← Retour</button><button class="b" ${i>0?'':'disabled'} onclick="go('fiche',{el:'${(L[i-1]||{}).k}'})">◀</button><button class="b" ${i<L.length-1?'':'disabled'} onclick="go('fiche',{el:'${(L[i+1]||{}).k}'})">▶</button>
+ let h=`<div class="wrap"><div class="row wrapf"><button class="b" onclick="go(T.sq?'bil':T.back==='suivi'?'suivi':'eval')">← Retour</button><button class="b" ${i>0?'':'disabled'} onclick="go('fiche',{el:'${(L[i-1]||{}).k}'})">◀</button><button class="b" ${i<L.length-1?'':'disabled'} onclick="go('fiche',{el:'${(L[i+1]||{}).k}'})">▶</button>
  <h2 class="h2" style="flex:1;margin:0">${esc(p.full)} <small class="mut">${esc(c.nom)}${t?' · '+esc(t.nom):''}</small></h2><div class="tot">${ev.st?(ev.st==='abs'?'Absent(e)':'Dispensé(e)'):fr(SQ?sqTot(N,ev):N.tot)}<small>/20</small></div></div>
  ${SQ?sqFicheHtml(X,N,ev):''}${dz?`<p class="dz">🩹 ${esc(dz)}</p>`:''}
  <div class="row wrapf" style="margin:10px 0">${[['','Présent(e)'],['abs','Absent(e) · A'],['disp','Dispensé(e) / inapte · D']].map(s=>`<button class="b s${(ev.st||'')===s[0]?' p':''}" onclick="evUpd(e=>{e.st='${s[0]}'});render()">${s[1]}</button>`).join('')}
@@ -107,7 +107,7 @@ function clsScreen(m){const c=needCls(m,'👥 Classe et équipes');if(!c)return;
  let h=`<div class="wrap"><h2 class="h2">👥 Équipes · ${esc(A.nom)}</h2>${clsChips()}
  <p class="mut">${esc(A.eq)}. Les élèves retrouvent leur équipe sur les tablettes (onglet « Mon équipe »). Pour changer un élève d'équipe, choisis sa nouvelle équipe dans la liste.</p>
  <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle équipe</button><button class="b" onclick="eqAuto()">🎲 Former les équipes au hasard (${eqSize()} par équipe)</button><button class="b" onclick="eqClear()">🧹 Défaire les équipes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
- <div class="teams">${(S.eq||[]).map(t=>`<div class="team"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}<button class="b s" title="Feuille de l'équipe" onclick="go('team',{tm:'${t.id}'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
+ <div class="teams">${(S.eq||[]).map(t=>`<div class="team"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}<button class="b s" title="Feuille de l'équipe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
   ${(t.el||[]).map(k=>`<div class="mem">${esc(pname(c,k))}${eqSel(S,k)}</div>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div>`).join('')}</div>
  ${free.length?`<h3 class="h3">Sans équipe (${free.length})</h3><div class="teams"><div class="team">${free.map(p=>`<div class="mem">${esc(p.full)}${eqSel(S,p.k)}</div>`).join('')}</div></div>`:''}`;
  if(P&&T.act==='bad')h+=badClassHtml(P,S,c);

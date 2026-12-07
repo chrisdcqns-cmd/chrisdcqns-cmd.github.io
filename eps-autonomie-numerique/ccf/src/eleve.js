@@ -36,7 +36,7 @@ function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()
 /* ================== ENSEIGNANT : feuille d'équipe et match ================== */
 function teamScreenT(m){const S=ses(T.act,T.cls),c=clsById(T.cls),P=c&&proto(T.act,S.voie),t=(S.eq||[]).find(x=>x.id===T.tm);
  if(!t||!P){go('cls');return}
- m.innerHTML=`<div class="wrap"><div class="row"><button class="b" onclick="MATCH=null;go('cls')">← Retour</button><h2 class="h2" style="flex:1;margin:0">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2></div><p class="mut">Feuille de l'équipe, comme sur la tablette des élèves : tu peux la corriger.</p>`+
+ m.innerHTML=`<div class="wrap"><div class="row"><button class="b" onclick="MATCH=null;go(T.backT==='suivi'?'suivi':'cls')">← Retour</button><h2 class="h2" style="flex:1;margin:0">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2></div><p class="mut">Feuille de l'équipe, comme sur la tablette des élèves : tu peux la corriger.</p>`+
  (MATCH&&T.act==='bad'?(PX={act:T.act,cls:T.cls,c,S,P,J:P.jeu,t,teach:true},matchHtml()):praHtml({act:T.act,cls:T.cls,c,S,P,J:P.jeu,t,teach:true}))+'</div>'}
 function matchScreenT(m){const S=ses(T.act,T.cls),c=clsById(T.cls),P=c&&proto(T.act,S.voie);if(!P){go('cls');return}
  PX={act:'bad',cls:T.cls,c,S,P,J:P.jeu,t:null,teach:true};MATCH=T.mt;const h=matchHtml();if(!MATCH){go('cls');return}

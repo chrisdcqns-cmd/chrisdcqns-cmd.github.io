@@ -20,7 +20,7 @@ def _garde(dossier, html):
                      % (len(perdues), (perdues[0][:160] if perdues else "(ordre ou lignes en trop dans src/)")))
     page.write_text(html, encoding="utf-8"); marque.write_text(h(html), encoding="utf-8")
 
-ORDER = ["protocoles.js", "core.js", "eval.js", "teacher.js", "proto.js", "pratique.js", "eleve.js", "pdf.js", "imprime.js", "observe.js", "supports.js", "position.js", "co.js", "sequence.js", "init.js"]
+ORDER = ["protocoles.js", "core.js", "eval.js", "teacher.js", "proto.js", "pratique.js", "eleve.js", "pdf.js", "imprime.js", "observe.js", "supports.js", "position.js", "co.js", "sequence.js", "suivi.js", "init.js"]
 js = "\n".join((D / "src" / f).read_text(encoding="utf-8") for f in ORDER)
 html = (D / "src" / "shell.html").read_text(encoding="utf-8").replace("/*APP*/", js)
 _garde(D, html)
