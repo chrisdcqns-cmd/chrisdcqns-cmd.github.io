@@ -536,7 +536,11 @@
     el.querySelectorAll("[data-pps]").forEach(function (b) { b.onclick = function () { PREP.step = +b.dataset.pps; drawPrep(); }; });
     el.querySelectorAll("[data-ppgo]").forEach(function (b) { b.onclick = function () { PREP.step = Math.max(1, Math.min(7, S + +b.dataset.ppgo)); drawPrep(); }; });
     el.querySelectorAll("[data-pplec]").forEach(function (b) { b.onclick = function () { PREP.lec = b.dataset.pplec; drawPrep(); }; });
-    var nw = el.querySelector("[data-ppnew]"); if (nw) nw.onclick = function () { TAB = "lec"; draw(); };
+    /* 07/12/2026 (« Nouvelle leçon ne charge pas ») : il y a deux boutons sur cet écran (colonne de gauche et encadré), un seul était branché ; les deux créent la leçon
+       de la classe, à la suite de sa séquence, et ouvrent l'étape 1 ici même */
+    el.querySelectorAll("[data-ppnew]").forEach(function (b) { b.onclick = function () { if (!cls) { TAB = "lec"; draw(); return; }
+      var n = fromModel(sq0), mx = 0; LS.forEach(function (x) { var v = parseInt(x.num, 10); if (v > mx) mx = v; }); n.cr = Date.now(); n.num = String(Math.max(mx, LS.length) + 1); if (hasSeq(cls)) n.cls = [cls]; put(KL, n);
+      PREP.lec = n.id; PREP.step = 1; drawPrep(); var ti = OV && OV.querySelector('[data-ppf="titre"]'); if (ti) { try { ti.focus(); } catch (e) {} } toast("Leçon " + n.num + " créée : écris son titre et son but"); }; });
     var ed = el.querySelector("[data-ppedit]"); if (ed) ed.onclick = function () { TAB = "lec"; EDIT = l.id; draw(); };
     el.querySelectorAll("[data-ppf]").forEach(function (t) { t.oninput = function () { l[t.dataset.ppf] = t.value; clearTimeout(t._t); t._t = setTimeout(save, 600); }; t.onblur = save; });
     el.querySelectorAll("[data-ppsal]").forEach(function (b) { b.onclick = function () { P.salle = b.dataset.ppsal; save(); var x = sal.filter(function (s) { return s.nom === P.salle; })[0]; try { if (x && typeof window.epsSalleSet === "function") window.epsSalleSet(x.n, x.nom); } catch (e) {} drawPrep(); }; });

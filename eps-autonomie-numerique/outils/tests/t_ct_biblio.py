@@ -22,8 +22,8 @@ async def main():
             for o in ["biblio", "mobiles", "paser", "wods", "chrono"]:
                 await p.evaluate("aller('" + o + "')"); await p.wait_for_timeout(250)
                 d[o] = [await p.evaluate(DEB), await p.evaluate("document.querySelectorAll('.bb-nav button').length"), await p.evaluate("(document.querySelector('.bb-nav .on')||{}).dataset&&document.querySelector('.bb-nav .on').dataset.onglet")]
-            # 2/12/2026 : en mode enseignant, petits onglets de l'entrée de la barre du bas (Exercices · Mobiles · PASER / Créer un WOD · WOD types ; rien sur Minuteurs)
-            ok(nm + " : petits onglets de la bibliothèque (enseignant), sans débordement", all(v[0] <= 1 and v[1] == {"biblio": 3, "mobiles": 3, "paser": 3, "wods": 2, "chrono": 0}[k] and (v[2] == k or k == "chrono") for k, v in d.items()), d)
+            # 2/12/2026 : en mode enseignant, petits onglets de l'entrée de la barre du bas (Connaissances : 5 pages / Créer un WOD · WOD types ; rien sur Minuteurs)
+            ok(nm + " : petits onglets de la bibliothèque (enseignant), sans débordement", all(v[0] <= 1 and v[1] == {"biblio": 0, "mobiles": 5, "paser": 5, "wods": 2, "chrono": 0}[k] and (v[2] == k or k in ("biblio", "chrono")) for k, v in d.items()), d)
             if nm == "tel":
                 await p.evaluate("BIB.editWod(WODS[0].id)"); await p.wait_for_timeout(250); e1 = await p.evaluate(DEB)
                 await p.evaluate("BIB.BB.wp=null;aller('chrono');document.querySelector('[data-mtab=cree]').click()"); await p.wait_for_timeout(250); e2 = await p.evaluate(DEB)

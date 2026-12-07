@@ -1,0 +1,168 @@
+/* Cross-training · WOD en direct sur les téléphones des élèves (07/12/2026, demande de l'enseignant : « je le lance depuis ma tablette et eux, via le lien,
+   le voient sur leur écran en direct, renseignent leur nom et comptent les no rep »)
+   Même principe que EVARS, sans changer Code.gs : la tablette publie l'état (`<sid>|st`) et le WOD (`<sid>c|ct`) comme des bilans, chiffrés par une clé de session
+   tirée au hasard et portée par le lien (jamais la clé du partage) ; chaque téléphone dépose ses comptes dans `dan|0CT<téléphone>` (une seule ligne par téléphone,
+   réutilisée d'une leçon à l'autre). En ligne : prénom + initiale seulement, effacés à « Terminer le partage ». Téléphone = direct.html.
+   Le chrono est calculé sur chaque appareil depuis le départ commun (écart d'horloge mesuré sur l'en-tête Date du site) ; les comptes remontent toutes les 8 s ou plus
+   (selon le nombre de téléphones : le script Google écrit une ligne à la fois). Résultats rangés dans les carnets (`w|tel…`) et cartes du Suivi (lives()). */
+(function () {
+"use strict";
+const DEF = "https://script.google.com/macros/s/AKfycbzMC68J_J-iKj6mCi9sIkxYTQoW8w5Qsool00ng1mwwRN4BVOAu9l0FN8_pVSPp0oh1lQ/exec", KS = "ct_tel";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const b64 = u => { let s = ""; u.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb = t => { t = String(t).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); };
+const rnd = n => { const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; return [...crypto.getRandomValues(new Uint8Array(n))].map(x => A[x % 62]).join(""); };
+const cle = (sk, u) => crypto.subtle.importKey("raw", unb(sk), "AES-GCM", false, [u]);
+async function enc(sk, o) { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cle(sk, "encrypt"), new TextEncoder().encode(JSON.stringify(o)))), a = new Uint8Array(12 + ct.length); a.set(iv); a.set(ct, 12); return b64(a); }
+async function dec(sk, x) { const u = unb(x); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, await cle(sk, "decrypt"), u.slice(12)))); }
+const jsonp = (url, p, ms) => new Promise(res => { const cb = "ctCb" + Date.now() + Math.floor(Math.random() * 1e5), s = document.createElement("script"), fin = d => { clearTimeout(t); delete window[cb]; s.remove(); res(d); }, t = setTimeout(() => fin(null), ms || 12000);
+  window[cb] = fin; s.onerror = () => fin(null); s.src = url + "?" + Object.keys(p).map(k => k + "=" + encodeURIComponent(p[k])).join("&") + "&callback=" + cb; document.head.appendChild(s); });
+const post = (url, b) => fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(b) });
+async function horloge() { try { const a = Date.now(), r = await fetch(location.pathname + "?h=" + rnd(6), { method: "HEAD", cache: "no-store" }), d = Date.parse(r.headers.get("date") || ""), o = (a + Date.now()) / 2 - d - 500; return isFinite(o) && Math.abs(o) < 36e5 * 14 ? Math.round(o) : null; } catch (e) { return null; } }
+const cfg = () => { const s = partage(); return s.key ? { url: /^https?:\/\/\S+\/exec$/.test(String(s.url || "").trim()) ? String(s.url).trim() : DEF, key: String(s.key).trim() } : null; };
+
+/* D = {sid, sk, at, since, cls, noms:[…complets], l:leçon, C:contenu publié, S:état, got:{téléphone:{…}}, runs:{k:{l, cls, noms, dur}}, sav:{id:empreinte}} */
+let D = null; try { D = JSON.parse(localStorage.getItem(KS) || "null"); } catch (e) {} if (D && (!D.sid || !D.S || Date.now() - D.at > 8 * 36e5)) D = null;
+const garder = () => { try { D ? localStorage.setItem(KS, JSON.stringify(D)) : localStorage.removeItem(KS); } catch (e) {} };
+let net = "", qr = false, iv = 0, dern = "", sons = [];
+
+/* ---------- le WOD tel que les téléphones le déroulent ---------- */
+function contenu(l) {
+  const p = params(l), it = l.items.filter(x => exParId(x.exId)), f = l.format, prep = Math.max(10, +prm("ct_tel_prep", "Durée de « Préparer » avant un WOD lancé sur les téléphones (s)", 20) || 20), P = [{ t: "pret", s: prep, lab: "Préparer" }], w = texteWod(l);
+  const C = { nom: l.titre || "WOD", th: THEMES[l.theme].nom, tc: l.theme, fc: THEMES[l.theme].fc.replace("FCM", "FC max"), tete: w.tete, f, mode: "liste", T: 0, pas: 0,
+    it: it.map(x => { const e = exParId(x.exId), N = e.niveaux[x.niv - 1] || {}; return { n: e.fr || e.en, v: x.niv, vn: N.nom || "", q: +x.qte || 1, u: e.mesure, fx: x.fixe ? 1 : 0, r: String(N.rep || "").slice(0, 110), nr: String(N.norep || "").slice(0, 110) }; }) };
+  const mn = (n, d, g) => { C.mode = "phase"; for (let m = 0; m < n; m++) P.push({ t: "work", s: d, lab: (d === 60 ? "Minute " : "Bloc ") + (m + 1) + "/" + n, it: g(m) }); };
+  if (f === "intervalles") { C.mode = "phase"; for (let t = 0; t < p.tours; t++) it.forEach((x, i) => { P.push({ t: "work", s: +p.travail, lab: "Tour " + (t + 1) + "/" + p.tours, it: [[i, 0]] }); if (+p.repos && !(t === p.tours - 1 && i === it.length - 1)) P.push({ t: "rest", s: +p.repos, lab: "Repos" }); }); }
+  else if (f === "emom" || f === "e2mom") { const G = new Map(); it.forEach((x, i) => { const k = x.g ? "g" + x.g : "i" + i; if (!G.has(k)) G.set(k, []); G.get(k).push([i, +x.qte || 1]); }); const L = [...G.values()], d = f === "emom" ? 60 : 120; mn(Math.max(1, Math.floor(p.minutes * 60 / d)), d, m => L[m % L.length]); }
+  else if (f === "deathby") mn(Math.max(1, Math.floor(p.minutes)), 60, m => it.map((x, i) => [i, (+x.qte || 1) + (x.fixe ? 0 : m * Math.max(1, +p.pas || 1))]));
+  else if (f === "echelle") { const E = CTP.echelle(l); C.T = E.length; C.tg = E.map(v => it.map(x => x.fixe ? +x.qte || 1 : v.m ? Math.max(1, Math.round(x.qte * v.m)) : v.n)); P.push({ t: "work", s: p.cap * 60, up: 1, lab: "Le plus vite possible" }); }
+  else if (f === "fortime") { C.T = +p.tours; P.push({ t: "work", s: p.cap * 60, up: 1, lab: "Le plus vite possible" }); }
+  else if (f === "amrap" || f === "montante") { if (f === "montante") C.pas = Math.max(1, +p.pas || 1); P.push({ t: "work", s: p.minutes * 60, lab: f === "amrap" ? "Le plus de tours possible" : "+" + C.pas + " à chaque tour" }); }
+  else { C.T = +p.tours; C.rE = +p.recupEx || 0; C.rT = +p.recupTour || 0; P.push({ t: "work", s: 0, up: 1, lab: "À ton rythme" }); }
+  C.P = P; return C;
+}
+const prm = (id, label, def) => { try { return EPSP.p({ id, sec: "Chrono et minuteurs", label, type: "number", def }); } catch (e) { return def; } };
+/* prénom + initiale du nom, allongée si deux élèves se confondent */
+function etiquettes(cls) { const it = classesCT().find(c => c.nom === cls); let P = []; try { P = it ? EPSL.people(it) : []; } catch (e) {}
+  const A = P.map(p => ({ f: p.full, pr: (p.prenom || String(p.full).split(" ")[0] || "").trim(), nm: (p.nom || String(p.full).split(" ").slice(1).join(" ") || "").trim() })), lab = (x, n) => (x.pr + (x.nm ? " " + x.nm.slice(0, n) + (n < x.nm.length ? "." : "") : "")).trim();
+  A.forEach(x => { let n = 1; while (n < x.nm.length && A.some(y => y !== x && lab(y, n) === lab(x, n))) n++; x.l = lab(x, n); }); A.sort((a, b) => a.l.localeCompare(b.l, "fr")); return A; }
+/* où en est le chrono (heure de cette tablette) */
+function pos(S, C, now) { let t = (S.pz || (S.on === 2 ? S.fin : 0) || now) - S.at0; for (let i = 0; i < C.P.length; i++) { const s = C.P[i].s * 1000; if (!s || t < s) return { i, ph: C.P[i], e: Math.max(0, t) / 1000 }; t -= s; } return { i: C.P.length, ph: null, e: 0 }; }
+const enCours = () => !!(D && D.S.on === 1);
+
+/* ---------- réseau ---------- */
+let pubN = 0;
+const setNet = v => { if (net !== v) { net = v; dessin(); } };
+async function publier(avecC) { const c = cfg(); if (!c || !D) return; const d = D, my = ++pubN; D.S.at = Math.max(Date.now(), (D.S.at || 0) + 1); D.S.n = Object.keys(D.got).length; garder();
+  try { const put = [{ id: d.sid + "|st", parts: [await enc(d.sk, d.S)] }]; if (avecC) { const x = await enc(d.sk, d.C), P = []; for (let i = 0; i < x.length; i += 20000) P.push(x.slice(i, i + 20000)); put.unshift({ id: d.sid + "c|ct", parts: P }); }
+    const at = d.S.at; await post(c.url, { key: c.key, bil: { put } });
+    for (let n = 0; n < 4; n++) { await new Promise(r => setTimeout(r, 1200)); if (my !== pubN) return; const r = await jsonp(c.url, { bil: d.sid }), b = r && Array.isArray(r.bil) && r.bil.find(y => y.id === d.sid + "|st"); let ok = false; if (b) try { ok = (await dec(d.sk, b.parts.join(""))).at >= at; } catch (e) {}
+      if (my !== pubN) return; if (ok) return setNet("ok"); await post(c.url, { key: c.key, bil: { put } }); }
+    setNet("ko");
+  } catch (e) { setNet("ko"); } }
+let pulling = false, gap = 1500, pT = 0;
+const nb = (x, m) => Math.max(0, Math.min(m, Math.round(+x) || 0)), txt = (x, n) => String(x == null ? "" : x).replace(/[<>]/g, "").slice(0, n);
+function propre(o) { const r = { k: txt(o.k, 20), i: nb(o.i, 40), tr: nb(o.tr, 500), f: nb(o.f, 999), ok: nb(o.ok, 500), end: o.end == null ? null : nb(o.end, 36000), done: o.done ? 1 : 0, env: o.env ? 1 : 0, ra: o.ra == null ? null : nb(o.ra, 10), ro: o.ro == null ? null : nb(o.ro, 10), c: {}, px: {}, s: +o.s || 0, rx: Date.now() };
+  ["n", "o"].forEach(k => { r[k] = Array.isArray(o[k]) ? [o[k][0] == null ? null : nb(o[k][0], 200), txt(o[k][1], 40)] : null; });
+  Object.keys(o.c || {}).slice(0, 40).forEach(i => { if (Array.isArray(o.c[i])) r.c[nb(i, 40)] = [nb(o.c[i][0], 9999), nb(o.c[i][1], 9999)]; });
+  Object.keys(o.px || {}).slice(0, 60).forEach(k => { if (/^\d{1,2}[PASER]$/.test(k)) r.px[k] = nb(o.px[k], 999); }); if (o.h && typeof o.h === "object") r.h = propre(Object.assign({}, o.h, { h: null })); return r; }
+async function relever() { const c = cfg(); if (!c || !D || pulling) return false; pulling = true; let ok = false, ch = false; const d = D;
+  try { for (let g = 0, more = true; more && g < 20; g++) { const r = await jsonp(c.url, { key: c.key, drops: 1, since: d.since || 0 }); if (!r) { setNet("ko"); break; } if (!r.keyOk) { setNet("cle"); break; } if (!Array.isArray(r.drops)) break; ok = true; if (net !== "ok") setNet("ok");
+      for (const x of r.drops) { d.since = Math.max(d.since || 0, +x[0] || 0); const m = /^dan\|0CT([A-Za-z0-9]{16})$/.exec(String(x[1])); if (!m) continue; try { const o = await dec(d.sk, String(x[3])); if (o && typeof o === "object") { d.got[m[1]] = propre(o); ch = true; } } catch (e) {} }
+      more = !!r.more; } LS.set("telSince", d.since || 0); } catch (e) {}
+  pulling = false; if (D === d && ch) { garder(); enregistrer(); dessin(); } return ok; }
+async function boucle() { clearTimeout(pT); if (!D) return; if (document.hidden) { pT = setTimeout(boucle, 2000); return; } gap = (await relever()) ? 1500 : Math.min(8000, gap * 1.7); pT = setTimeout(boucle, gap); }
+
+/* ---------- résultats → carnets ---------- */
+const qui = (x, noms) => x ? (x[0] != null && noms[x[0]]) || x[1] : "";
+function score(g, C) { const tr = g.tr, s = n => n > 1 ? "s" : "";
+  if (C.f === "amrap" || C.f === "circuit") return `${tr} tour${s(tr)}${C.T ? " sur " + C.T : ""}${g.i && !(C.T && tr >= C.T) ? ` + ${g.i} exercice${s(g.i)}` : ""}`;
+  if (C.f === "fortime" || C.f === "echelle") return g.end != null ? mmss(g.end) : `time cap atteint · ${tr} tour${s(tr)}`;
+  if (C.f === "montante") return `${tr} palier${s(tr)} terminé${s(tr)}`; if (C.f === "intervalles") { const n = Object.values(g.c).reduce((a, x) => a + x[0], 0); return `${n} répétition${s(n)} valable${s(n)}`; }
+  return `${g.ok} ${C.f === "e2mom" ? "bloc" : "minute"}${s(g.ok)} réussi${C.f === "e2mom" ? "" : "e"}${s(g.ok)}`; }
+function enregistrer() { if (!D) return; let n = 0;
+  /* deux téléphones pour le même athlète : celui qui a le plus compté */
+  const tot = g => Object.values(g.c).reduce((a, x) => a + x[0] + x[1], 0), T = {}; Object.keys(D.got).forEach(d => { T[d] = D.got[d]; if (D.got[d].h) T[d + "h"] = D.got[d].h; });
+  Object.keys(T).forEach(d => { const g = T[d], R = D.runs[g.k]; if (!R || !g.n || !(g.done || R.fin) || !(tot(g) || g.end != null)) return; const ath = qui(g.n, R.noms); if (!ath) return;
+    if (Object.keys(T).some(e => { const x = T[e]; return e !== d && x.k === g.k && x.n && qui(x.n, R.noms) === ath && (tot(x) > tot(g) || (tot(x) === tot(g) && e < d)); })) return;
+    const l = R.l, C = R.C, coach = g.o ? qui(g.o, R.noms) : "", it = l.items.filter(x => exParId(x.exId)), nm = i => { const e = it[i] && exParId(it[i].exId); return e ? e.en : ""; };
+    const res = { cpt: Object.keys(g.c).filter(i => it[i]).map(i => ({ ex: nm(i), niv: it[i].niv, rep: g.c[i][0], no: g.c[i][1] })), score: score(g, C), duree: g.end != null ? g.end : R.dur || 0, rpe: g.ra, fc: null, comm: "", tel: 1 };
+    if (g.end != null && (C.f === "fortime" || C.f === "echelle")) res.sec = g.end;
+    if (coach && coach !== ath) res.duo = { ath, coach, paser: Object.keys(g.px).filter(k => g.px[k] && it[parseInt(k, 10)]).map(k => ({ ex: nm(parseInt(k, 10)), l: k.slice(-1), n: g.px[k] })), rpeCoach: g.ro };
+    const id = "w|tel" + g.k + norm(ath).slice(0, 24), o = { c: R.cls, date: R.date, noms: coach && coach !== ath ? [ath, coach] : [ath], wod: l, texte: texteWod(l), res }, h = JSON.stringify([o.noms, res]); if (D.sav[id] === h) return; D.sav[id] = h; stPut(id, o); n++; });
+  if (n) garder(); return n; }
+/* cartes du Suivi : un téléphone qui compte = une carte, comme une tablette d'élève */
+function lives() { if (!enCours()) return []; const now = Date.now(), C = D.C, p = pos(D.S, C, now); if (!p.ph) return []; const R = [];
+  Object.values(D.got).forEach(g => { if (!g.n || g.done) return; const act = g.k === D.S.k, c = act ? g.c : {}, L = p.ph.it, i = L ? (L[act ? Math.min(g.i, L.length - 1) : 0] || [0])[0] : act ? g.i : 0, x = C.it[i] || {}, cib = L ? (L.find(y => y[0] === i) || [0, 0])[1] : cible(C, act ? g.tr : 0, i), T = Object.values(c);
+    const ath = qui(g.n, D.noms), ob = g.o ? qui(g.o, D.noms) : "", wk = p.ph.t === "work";
+    R.push({ c: D.cls, date: auj(), noms: ob && ob !== ath ? [ath, ob] : [ath], duo: ob && ob !== ath ? 1 : 0, st: D.S.pz ? "pause" : "run", titre: C.nom, tete: C.tete, ph: !wk ? p.ph.t : L ? "work" : "bloc", lab: p.ph.lab, up: p.ph.up ? 1 : 0, s: p.ph.s, e: p.e * 1000, at: now, tot: now - D.S.at0, tours: act ? g.tr : 0, nt: C.T || 0, ex: wk ? x.n : "", niv: x.v, mes: x.u, lib: wk && !cib ? 1 : 0, cib: wk ? cib : 0, fait: act ? g.f : 0, q: cib ? cib + " " + (MESURE[x.u] || "") : "", rep: T.reduce((a, y) => a + y[0], 0), no: T.reduce((a, y) => a + y[1], 0), cr: (c[i] || [0])[0], cn: (c[i] || [0, 0])[1], suite: [], u: g.rx + p.i }); }); return R; }
+const cible = (C, tr, i) => C.tg ? (C.tg[Math.min(tr, C.tg.length - 1)] || [])[i] || 0 : ((C.it[i] || {}).q || 0) + (C.it[i] && C.it[i].fx ? 0 : C.pas * tr);
+
+/* ---------- session, lancement ---------- */
+const lien = () => location.origin + location.pathname.replace(/[^/]*$/, "") + "direct.html#j=" + D.sid + "." + D.sk + (cfg() && cfg().url !== DEF ? "&u=" + encodeURIComponent(cfg().url) : "");
+function poserWod(l, cls) { const L = JSON.parse(JSON.stringify(l)); delete L.jour; delete L.gen; if (L.params) L.params = params(L); D.l = L; if (cls) D.cls = cls; const E = etiquettes(D.cls); D.noms = E.map(x => x.f); D.C = Object.assign(contenu(L), { E: E.map(x => x.l), cls: D.cls, cv: Date.now() }); D.S.cv = D.C.cv; if (D.S.on === 2) D.S.on = 0; }
+function ouvrir(l, cls) {
+  if (!cfg()) return toast("Règle d'abord le partage entre tablettes (accueil → Réglages)");
+  if (!l && !D) { if (!S.lecon.items.length) { toast("Choisis d'abord un WOD"); if (window.EPST && EPST.cur) EPST.cur.go("seq"); setTimeout(() => aller("lecon"), 250); return; } l = S.lecon; }
+  if (D && l && enCours()) { toast("Un WOD est en cours sur les téléphones : arrête-le avant d'en changer"); l = null; }
+  const cl = cls || (typeof CTS !== "undefined" && CTS && CTS.cls) || nomClasse() || (D && D.cls) || (classesCT()[0] || {}).nom || "";
+  if (l) { if (!D) { D = { sid: rnd(20), sk: b64(crypto.getRandomValues(new Uint8Array(32))), at: Date.now(), since: +LS.get("telSince", 0) || 0, got: {}, runs: {}, sav: {}, S: { on: 0, at0: 0, pz: 0, k: "", o0: Date.now() } }; qr = true; horloge().then(o => { if (D) { D.S.of = o; garder(); } }); }
+    poserWod(l, cl); garder(); publier(true); }
+  panneau(); boucle();
+}
+function lancer() { const now = Date.now(); if (!D.C.it.length) return; enregistrer(); D.S.on = 1; D.S.k = "r" + now.toString(36); D.S.at0 = now; D.S.pz = 0; D.S.fin = 0; D.runs[D.S.k] = { l: D.l, C: D.C, cls: D.cls, noms: D.noms, date: auj(), fin: 0, dur: 0 };
+  const K = Object.keys(D.runs); if (K.length > 8) delete D.runs[K[0]]; qr = false; dern = ""; publier(); bip(880, .15); dessin(); horloge().then(o => { if (D && o != null) D.S.of = o; }); }
+function finir() { if (!enCours()) return; const now = Date.now(), p = pos(D.S, D.C, now), tot = D.C.P.reduce((a, x) => a + x.s, 0); D.S.fin = p.ph ? (D.S.pz || now) : D.S.at0 + tot * 1000; D.S.on = 2; D.S.pz = 0; taire(); const R = D.runs[D.S.k]; if (R) { R.fin = 1; R.dur = Math.max(0, Math.round((D.S.fin - D.S.at0) / 1000) - D.C.P[0].s); } bip(1200, .7); publier(); enregistrer(); garder(); dessin(); }
+function pause() { if (!enCours()) return; const now = Date.now(); if (D.S.pz) { D.S.at0 += now - D.S.pz; D.S.pz = 0; } else D.S.pz = now; taire(); dern = ""; publier(); dessin(); }
+async function fermerPartage() { const ok = window.epsConfirm ? await epsConfirm("Le lien ne marchera plus. Les résultats reçus restent dans les carnets.", { titre: "Terminer le partage ?", oui: "Terminer" }) : confirm("Terminer le partage ?"); if (!ok || !D) return;
+  if (enCours()) finir(); enregistrer(); const d = D, c = cfg(); clearTimeout(pT); ++pubN; D = null; garder(); reduire(); toast("Partage terminé");
+  /* les téléphones affichent « C'est terminé », puis plus rien n'est gardé en ligne */
+  try { d.S.x = 1; d.S.at = Date.now(); await post(c.url, { key: c.key, bil: { put: [{ id: d.sid + "|st", parts: [await enc(d.sk, d.S)] }], del: [d.sid + "c|ct"] } }); } catch (e) {} }
+
+/* ---------- sons de la tablette (programmés à l'entrée d'une phase) ---------- */
+const taire = () => { sons.forEach(o => { try { o && o.stop(); } catch (e) {} }); sons = []; };
+function sonner(p) { taire(); if (D.S.pz || !p.ph || !p.ph.s) return; const r = p.ph.s - p.e, nx = D.C.P[p.i + 1]; [3, 2, 1].forEach(k => { if (r - k > .05) sons.push(bip(660, .12, r - k)); }); sons.push(bip(!nx ? 1200 : nx.t === "rest" ? 440 : 990, nx ? .4 : .7, r)); }
+
+/* ---------- écran de l'enseignant ---------- */
+function panneau() { let o = document.getElementById("ctDir"); if (!o) { o = document.createElement("div"); o.id = "ctDir"; document.body.appendChild(o); o.addEventListener("click", clic); } o.style.display = ""; o._h = ""; dessin(); clearInterval(iv); iv = setInterval(battre, 200); try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { o._wl = w; }).catch(() => {}); } catch (e) {} }
+function reduire() { const o = document.getElementById("ctDir"); if (o) { o.style.display = "none"; try { o._wl && o._wl.release(); } catch (e) {} } if (!enCours()) clearInterval(iv); }
+function battre() { if (!D) return clearInterval(iv); if (!enCours()) return; const p = pos(D.S, D.C, Date.now()); if (!p.ph) return finir(); const k = D.S.k + p.i + (D.S.pz ? "p" : ""); if (k !== dern) { dern = k; sonner(p); dessin(); } const z = document.getElementById("ctdT"); if (z) z.textContent = p.ph.up ? mmss(p.e) : mmss(Math.ceil(p.ph.s - p.e)); }
+const COLP = { pret: "#FCE83A", work: "#8EE54A", rest: "#EE3A2C" };
+const qte = (x, q) => q ? q + " " + (MESURE[x.u] || "") : "";
+function dessin() { const o = document.getElementById("ctDir"); if (!o || o.style.display === "none" || !D) return; const Z = D.S, C = D.C, run = enCours(), p = run ? pos(Z, C, Date.now()) : null, G = Object.values(D.got), nt = p && C.P.slice(p.i + 1).find(x => x.t === "work");
+  const exs = ph => ph && ph.it ? ph.it.map(([i, q]) => esc(C.it[i].n) + (q ? " <small>" + esc(qte(C.it[i], q)) + "</small>" : "")).join(" + ") : "";
+  const liste = `<div class="wl">${C.it.map((x, i) => `<div><i>${i + 1}</i><b>${esc(x.n)}</b><span>${C.f === "intervalles" || C.tg && !x.fx ? "" : esc(qte(x, x.q))} N${x.v}</span></div>`).join("")}</div>`;
+  const g1 = run && p.ph ? `<div class="chr" style="background:${Z.pz ? "#8A9099" : COLP[p.ph.t]};color:${p.ph.t === "rest" && !Z.pz ? "#fff" : "#14171C"}"><small>${Z.pz ? "En pause" : esc(p.ph.lab)}</small><div class="t" id="ctdT">${p.ph.up ? mmss(p.e) : mmss(Math.ceil(p.ph.s - p.e))}</div><b>${p.ph.t === "work" ? exs(p.ph) || esc(C.tete) : nt && nt.it ? "Ensuite : " + exs(nt) : esc(C.tete)}</b></div>` : Z.on === 2 ? `<div class="chr" style="background:#26282D;color:#fff"><small>${esc(C.tete)}</small><div class="t">Terminé</div><b>Les élèves notent leur ressenti</b></div>` : "";
+  const rows = G.filter(x => x.n).sort((a, b) => qui(a.n, D.noms).localeCompare(qui(b.n, D.noms), "fr")).map(x => { const act = x.k === Z.k && Z.k, T = act ? Object.values(x.c) : [], r = T.reduce((a, y) => a + y[0], 0), n = T.reduce((a, y) => a + y[1], 0), ex = C.it[p && p.ph && p.ph.it ? (p.ph.it[Math.min(x.i, p.ph.it.length - 1)] || [0])[0] : x.i] || {};
+    const ou = !Z.k ? "Prêt" : !act ? "En attente" : x.done || Z.on === 2 ? score(x, C) : C.mode === "phase" ? esc(ex.n || "") : `Tour ${x.tr + 1} · ${esc(ex.n || "")}`;
+    return `<tr><td><b>${esc(qui(x.n, D.noms))}</b></td><td>${x.o ? esc(x.o[1]) : "lui-même"}</td><td>${ou}</td><td class="r">${r}</td><td class="n ${n ? "ko" : ""}">${n}</td><td class="r">${act && x.ra != null ? x.ra + "/10" : "—"}</td></tr>`; }).join("");
+  const sans = G.filter(x => !x.n).length, pb = net === "ko" ? "Pas de réseau : nouvel essai en cours" : net === "cle" ? "Clé du partage refusée" : "";
+  const html = `<div class="hd"><b>${esc(C.nom)}</b><span>${esc(C.th)} · ${esc(C.tete)}</span><em class="${pb ? "ko" : ""}">${pb || G.length + " téléphone" + (G.length > 1 ? "s" : "") + " connecté" + (G.length > 1 ? "s" : "")}</em><button data-c="min">Réduire</button><button data-c="fin">Terminer le partage</button></div>
+   <div class="cp"><div class="g">${g1}
+     <div class="bt">${run ? `<button data-c="pause">${Z.pz ? "Reprendre" : "Pause"}</button><button data-c="stop" class="ko">Arrêter le WOD</button>` : `<button data-c="go" class="go">${Z.on === 2 ? "Relancer le WOD" : "Lancer le WOD"}</button>`}<button data-c="qr" class="${qr ? "on" : ""}">QR code</button></div>
+     ${qr ? `<div class="qr"><div id="ctdQ"></div><p>Les élèves scannent ce code avec l'appareil photo, choisissent leur nom et l'élève qu'ils observent.</p><button data-c="copie">Copier le lien</button></div>` : ""}
+     ${run ? "" : `<div class="cl">${classesCT().map(c => `<button data-cl="${esc(c.nom)}" class="${c.nom === D.cls ? "on" : ""}">${esc(c.nom)}</button>`).join("")}</div>`}${liste}</div>
+   <div class="d">${rows ? `<table data-eps-nosort data-eps-nofreeze><tr><th>Élève</th><th>Compté par</th><th>Où il en est</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows}</table>` : `<p class="vd">Les élèves apparaissent ici dès qu'ils ont choisi leur nom.</p>`}${sans ? `<p class="vd">${sans} téléphone${sans > 1 ? "s" : ""} sans élève à compter.</p>` : ""}</div></div>`;
+  if (o._h === html) return; o._h = html; const y = (o.querySelector(".d") || {}).scrollTop || 0; o.innerHTML = STY + html; const d = o.querySelector(".d"); if (d) d.scrollTop = y; if (qr) qrDessin(); }
+let QSVG = "", QL = "";
+function qrDessin() { const z = document.getElementById("ctdQ"); if (!z) return; const L = lien(); if (QSVG && QL === L) { z.innerHTML = QSVG; return; }
+  const mk = () => { try { const q = new QRLib.QRCode(-1, QRLib.ECL.M); q.addData(L); q.make(); const n = q.getModuleCount(); let p = ""; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += "M" + (c + 2) + " " + (r + 2) + "h1v1h-1z"; QL = L; QSVG = `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${p}"/></svg>`; const y = document.getElementById("ctdQ"); if (y) y.innerHTML = QSVG; } catch (e) { z.textContent = "QR code indisponible : copie le lien."; } };
+  if (window.QRLib) mk(); else { const s = document.createElement("script"); s.src = "../vendor/qrlib.js"; s.onload = s.onerror = mk; document.head.appendChild(s); } }
+async function clic(e) { e.stopPropagation(); const b = e.target.closest("button"); if (!b || !D) return; const c = b.dataset.c;
+  if (b.dataset.cl) { if (b.dataset.cl === D.cls) return; enregistrer(); D.got = {}; /* autre classe : les téléphones rechoisissent leur nom */ poserWod(D.l, b.dataset.cl); garder(); publier(true); return dessin(); }
+  if (c === "min") return reduire(); if (c === "go") return lancer(); if (c === "pause") return pause(); if (c === "qr") { qr = !qr; return dessin(); } if (c === "fin") return fermerPartage();
+  if (c === "stop") { const ok = window.epsConfirm ? await epsConfirm("Le chrono s'arrête sur tous les téléphones.", { titre: "Arrêter le WOD ?", oui: "Arrêter" }) : confirm("Arrêter le WOD ?"); if (ok) finir(); return; }
+  if (c === "copie") { try { await navigator.clipboard.writeText(lien()); b.textContent = "Lien copié"; } catch (er) { const t = document.createElement("textarea"); t.value = lien(); document.body.appendChild(t); t.select(); try { document.execCommand("copy"); b.textContent = "Lien copié"; } catch (x) {} t.remove(); } } }
+const STY = `<style>#ctDir{position:fixed;inset:0;z-index:2147483500;background:#1C1D21;color:#F1F2F4;font:15px/1.35 system-ui;display:flex;flex-direction:column}#ctDir button{min-height:46px;padding:0 16px;border:1.5px solid #4A4E57;background:#26282D;color:#F1F2F4;font:700 15px system-ui;border-radius:4px;cursor:pointer}#ctDir button.go{background:#86CB45;border-color:#86CB45;color:#0E1A06}#ctDir button.ko{background:#B3261E;border-color:#B3261E;color:#fff}#ctDir button.on{background:#F1F2F4;color:#14171C}
+#ctDir .hd{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;background:#14171C}#ctDir .hd b{font-size:18px}#ctDir .hd span{color:#A3A8B1;flex:1;min-width:140px}#ctDir .hd em{font-style:normal;font-weight:700;color:#86CB45}#ctDir .hd em.ko{color:#FF8A7C}
+#ctDir .cp{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,5fr) 7fr}#ctDir .g,#ctDir .d{overflow:auto;padding:12px}#ctDir .d{border-left:1px solid #3A3D44}
+#ctDir .chr{padding:12px 14px;text-align:center}#ctDir .chr small{font-size:17px;font-weight:700}#ctDir .chr .t{font:800 clamp(64px,11vw,150px)/1 system-ui;font-variant-numeric:tabular-nums}#ctDir .chr b{font-size:clamp(18px,2.2vw,28px);display:block;line-height:1.15}
+#ctDir .bt,#ctDir .cl{display:flex;margin:10px 0}#ctDir .bt button{flex:1;border-radius:0;margin-right:-1.5px;min-height:56px;font-size:17px}#ctDir .cl{flex-wrap:wrap}#ctDir .cl button{border-radius:0;margin:0 -1.5px -1.5px 0}
+#ctDir .qr{text-align:center}#ctDir #ctdQ{background:#fff;color:#14171C;max-width:min(100%,46vh);margin:0 auto;padding:6px}#ctDir #ctdQ svg{display:block;width:100%}#ctDir .qr p{margin:8px 0}
+#ctDir .wl div{display:flex;gap:10px;padding:8px 2px;border-top:1px solid #3A3D44;font-size:16px}#ctDir .wl i{font-style:normal;color:#A3A8B1}#ctDir .wl b{flex:1}#ctDir .wl span{color:#A3A8B1}
+#ctDir table{width:100%;border-collapse:collapse}#ctDir th{text-align:left;color:#A3A8B1;font-size:13px;padding:6px 8px}#ctDir td{padding:10px 8px;border-top:1px solid #3A3D44}#ctDir td.r,#ctDir td.n{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}#ctDir td.ko{color:#FF8A7C}#ctDir .vd{color:#A3A8B1}
+@media(max-width:820px){#ctDir .cp{display:block;overflow:auto}#ctDir .g,#ctDir .d{overflow:visible}#ctDir .d{border:0;overflow-x:auto}}</style>`;
+/* reprise après un rechargement de la page : le relevé continue, un WOD en cours garde son chrono */
+setTimeout(() => { if (D && typeof estProf === "function" && estProf()) { boucle(); if (enCours()) iv = setInterval(battre, 200); } }, 3000);
+window.CTD = { ouvrir, lives, actif: () => !!D, lien, contenu, pos, _d: () => D };
+})();

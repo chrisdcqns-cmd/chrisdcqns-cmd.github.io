@@ -1,0 +1,86 @@
+# Cross-training (07/12/2026) : « Nouvelle leçon », Connaissances, formes par thème, WOD généré, FC selon le sexe, affiches A3 sur une feuille,
+# WOD en direct sur les téléphones (tablette + 2 téléphones, faux script). python3 t_ct_tel.py <racine du dépôt>
+import asyncio, sys, subprocess, time, os
+from playwright.async_api import async_playwright
+import pret
+ROOT = sys.argv[1]; SH = os.environ.get("SHOTS", "")
+srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8847", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+gs = subprocess.Popen([sys.executable, "-I", "mockgs.py"]); time.sleep(1.5)
+B = "http://localhost:8847/eps-autonomie-numerique/crosstraining/"; G = "http://127.0.0.1:8899/exec"
+CL = "{id:'c1',nom:'TGT',u:1,el:['Martin Léa','Durand Hugo','Petit Inès','Moreau Léa']}"
+INI = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.share.v1',JSON.stringify({url:'" + G + "',key:'CLE'}))}catch(e){}"
+res = []; errs = []
+def ok(t, c, x=""): res.append((t, bool(c), x)); print("✅" if c else "❌", t, "" if c else x, flush=True)
+async def shot(p, n):
+    if SH: await p.screenshot(path=SH + n + ".png")
+async def main():
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(args=["--no-sandbox"])
+        c = await b.new_context(service_workers="block", viewport={"width": 1280, "height": 800}); await c.add_init_script(INI)
+        p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("prof " + str(x)[:300]))
+        await p.goto(B); await p.wait_for_timeout(3500)
+        await p.evaluate("""(async()=>{ const r=EPSL.add||EPSL.save||EPSL.put; window.__L=Object.keys(EPSL); })()""")
+        add = await p.evaluate("""(()=>{ try{ const it={id:'c1',nom:'TGT',el:['MARTIN Léa','DURAND Hugo','PETIT Inès','MOREAU Léa'],u:Date.now()}; const k='eps.lists.v1'; let V=JSON.parse(localStorage.getItem(k)||'null'); V=V&&V.items?V:{items:{},pend:{},since:0}; V.items.c1=it; localStorage.setItem(k,JSON.stringify(V)); return Object.keys(localStorage).filter(x=>/list/.test(x)).join()+' | '+window.__L.join(); }catch(e){ return String(e); } })()""")
+        await p.reload(); await p.wait_for_timeout(3500); n = await p.evaluate("classesCT().map(c=>c.nom+':'+EPSL.people(c).map(x=>x.full).join(','))")
+        ok("classe de test", len(n) >= 1 and "TGT" in str(n), [n, add])
+        await p.evaluate("epsSelectClass('TGT');EPSTCT.go('seq');EPSLC.open&&0")
+        await p.wait_for_timeout(800); seg = p.locator(".epst-tb button", has_text="Leçons").first; await seg.click(); await p.wait_for_timeout(700)
+        ok("Connaissances dans la barre de Leçon", await p.locator(".epst-tb button", has_text="Connaissances").count() == 1)
+        nb = await p.locator("[data-ppnew]").count(); await p.locator(".pp-r [data-ppnew]").click(); await p.wait_for_timeout(700); await shot(p, "lecon")
+        ok("« Nouvelle leçon » (encadré) crée la leçon et ouvre l'étape 1", nb == 2 and await p.locator("[data-ppf=titre]").count() == 1, nb)
+        await p.locator(".pp-lt [data-ppnew]").click(); await p.wait_for_timeout(600); ok("« Nouvelle leçon » (colonne) aussi", "Leçon 2" in await p.evaluate("document.querySelector('.pp-lt2').innerText"), await p.evaluate("document.querySelector('.pp-lt2').innerText"))
+        await p.locator(".epst-tb button", has_text="Connaissances").click(); await p.wait_for_timeout(600)
+        ok("Connaissances : 5 pages", await p.locator(".bb-nav button").count() == 5 and await p.locator(".bb-nav button").first.is_visible(), await p.evaluate("S.onglet")); await shot(p, "conn")
+        for o in ["paser", "formes", "fc", "lexique"]:
+            await p.locator(f".bb-nav [data-onglet={o}]").click(); await p.wait_for_timeout(250); ok("page " + o, await p.evaluate("document.querySelector('.bb-nav .on').dataset.onglet") == o); await shot(p, "conn_" + o)
+        # FC
+        f = await p.evaluate("[fcm(17,'F'),fcm(17,'G'),fcm(17,'')]"); ok("FC max : fille 209, garçon 203, sans préciser 196", f == [209, 203, 196], f)
+        await p.evaluate("aller('fc')"); await p.evaluate("SS.set('age',17);rendre()"); await p.locator("#fcSexe [data-val=F]").click(); z = await p.inner_text("#fcZones"); ok("zones recalculées pour une fille", "209" in z and "167 à 188" in z, z[:200]); await shot(p, "fc"); await p.evaluate("SS.del('age');SS.del('sexe')")
+        # formes par thème + génération
+        bad = await p.evaluate("WODS.filter(w=>!THEMES[w.theme].formats.includes(w.format)).map(w=>w.nom+' '+w.theme+' '+w.format)"); print("   WOD types hors formes du thème :", bad)
+        await p.evaluate("S.lecon=nouvelleLecon();aller('lecon')"); R = {}
+        for t in "RMC": await p.locator(f"#vue [data-theme={t}]").click(); R[t] = await p.evaluate("[...document.querySelectorAll('#vue [data-format]')].map(b=>b.dataset.format)")
+        ok("formes : seulement celles du thème", R == {"R": ["circuit", "emom"], "M": ["amrap", "fortime", "echelle", "montante", "deathby"], "C": ["intervalles", "emom", "e2mom"]}, R)
+        g = await p.evaluate("(()=>{const o=[];Object.keys(THEMES).forEach(t=>formesDe(t).forEach(f=>{const l=SAV.generer({theme:t,format:f,params:{},items:[]});o.push([t,f,l.items.length,l.items.every(i=>exParId(i.exId).themes.includes(t)),CTD.contenu(l).P.length])}));return o})()"); ok("WOD généré pour chaque thème et forme", all(x[2] > 0 and x[3] and x[4] > 1 for x in g), g)
+        await p.locator("[data-act=genWod]").click(); await p.wait_for_timeout(300); ok("bouton Générer", await p.evaluate("S.lecon.items.length") == 4); await shot(p, "gen")
+        # affiches : une feuille
+        await p.evaluate("S.lecon=wodEnLecon(WODS.find(w=>w.format==='amrap'))")
+        for k in ["paser", "paserex", "mobiles", "formes", "fc", "lexique", "wod"]:
+            for (fm, pay) in [("A3", "true"), ("A4", "false")]:
+                html = await p.evaluate(f"SAV.page(SAV.DOCS.{k}(S.lecon),'{fm}',{pay})"); q = await c.new_page(); await q.set_content(html); await q.wait_for_timeout(250)
+                pdf = await q.pdf(prefer_css_page_size=True, print_background=True); px = float(await q.evaluate("document.documentElement.dataset.px")); npg = pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page ") + pdf.count(b"/Type /Page/")
+                ok(f"affiche {k} {fm} : une feuille, texte {px:.0f} px", npg == 1 and px > (17 if fm == "A3" else 10), [npg, px])
+                if SH: open(SH + f"af_{k}_{fm}.pdf", "wb").write(pdf)
+                await q.close()
+        await p.evaluate("SAV.imprimer('paser')"); await p.wait_for_timeout(600); ok("aperçu de l'affiche", await p.locator("#ctImp iframe").count() == 1); await shot(p, "apercu"); await p.locator("#ctImp .x").click()
+        # téléphones : AMRAP de 2 exercices
+        await p.evaluate("EPSP.set('ct_tel_prep',10);S.lecon=Object.assign(nouvelleLecon(),{titre:'Test tel',theme:'M',format:'amrap',params:{minutes:1,cible:3},items:[{exId:'squat',niv:2,qte:3},{exId:'burpee',niv:1,qte:2}]});aller('lecon')")
+        await p.locator("[data-act=telWod]").click(); await p.wait_for_timeout(1500); await shot(p, "dir0")
+        L = await p.evaluate("CTD.lien()"); ok("QR code, lien sans clé du partage", await p.locator("#ctdQ svg path").count() == 1 and "CLE" not in L, L[:70])
+        T = []
+        for i in range(2):
+            ce = await b.new_context(service_workers="block", viewport={"width": 390, "height": 780}); e = await ce.new_page(); e.on("pageerror", lambda x, i=i: errs.append("tel%d " % i + str(x)[:300])); await e.goto(L); T.append(e)
+        e, e2 = T; await e.wait_for_selector("[data-me]", timeout=15000); ln = await e.evaluate("[...document.querySelectorAll('[data-me]')].map(x=>x.textContent)"); await shot(e, "tel_nom")
+        ok("noms : prénom et initiale, homonymes distingués", len(ln) == 4 and len(set(ln)) == 4 and all(len(x) < 12 for x in ln), ln)
+        await e.locator("[data-me]", has_text="Hugo").click(); await e.locator("[data-n]").filter(has_text="Inès").click(); await e2.wait_for_selector("[data-me]"); await e2.locator("[data-me]", has_text="Inès").click(); await e2.locator("[data-a=suivre]").click(); await shot(e, "tel_attente")
+        await p.wait_for_function("document.querySelector('#ctDir').innerText.includes('Hugo')&&document.querySelector('#ctDir').innerText.includes('2 téléphones')", timeout=20000); ok("la tablette voit le binôme", True)
+        await p.locator("#ctDir [data-c=go]").click(); await e.wait_for_selector(".chr", timeout=9000); await e.wait_for_selector("[data-r='1']", timeout=16000)
+        tp, te = await asyncio.gather(p.inner_text("#ctdT"), e.inner_text("#t")); sec = lambda t: int(t.split(":")[0]) * 60 + int(t.split(":")[1]); ok("même chrono sur la tablette et le téléphone", abs(sec(tp) - sec(te)) <= 1, [tp, te]); ok("téléphone qui suit seulement : chrono visible", await e2.locator(".chr").count() == 1)
+        for _ in range(3): await e.click("[data-r='1']")
+        await e.click("[data-r='0']"); await e.click("[data-px=A]"); await shot(e, "tel_run"); ok("3 rep → exercice suivant, no rep compté", "Burpee" in await e.inner_text(".ex") and "1" in await e.inner_text(".no span"), await e.inner_text(".ex"))
+        await e.click("[data-r='1']"); await e.click("[data-a=und]"); await e.click("[data-r='1']"); await e.click("[data-r='1']"); ok("tour 2 après le dernier exercice", "Tour 2" in await e.inner_text(".who"), await e.inner_text(".who"))
+        await p.locator("#ctDir [data-c=pause]").click(); await e.wait_for_function("document.querySelector('.chr').innerText.includes('En pause')", timeout=12000); await p.locator("#ctDir [data-c=pause]").click(); await e.wait_for_function("!document.querySelector('.chr').innerText.includes('En pause')", timeout=12000); ok("pause et reprise suivies par le téléphone", True)
+        await p.wait_for_function("[...document.querySelectorAll('#ctDir td.n')].some(x=>x.textContent==='1')", timeout=20000); ok("no rep remonté sur la tablette", True); await shot(p, "dir1")
+        lv = await p.evaluate("CTD.lives()"); ok("carte pour le Suivi", len(lv) == 1 and lv[0]["noms"][0].find("Inès") >= 0 and lv[0]["no"] == 1 and lv[0]["duo"] == 1, lv)
+        await p.locator("#ctDir [data-c=stop]").click(); await p.locator("#eps-conf button", has_text="Arrêter").click(); await e.wait_for_selector("[data-ra='7']", timeout=14000); await e.click("[data-ro='6']"); await e.click("[data-ra='7']"); await shot(e, "tel_fin"); await e.click("[data-a=env]"); await e.click("[data-a=ech]")
+        await p.wait_for_function("stItems('w|tel').some(x=>x[1].res.rpe===7)", timeout=25000); w = await p.evaluate("stItems('w|tel').map(x=>x[1])"); ok("un seul résultat au carnet (score, no rep, PASER, ressenti)", len(w) == 1 and w[0]["res"]["score"].startswith("1 tour") and w[0]["res"]["duo"]["paser"][0]["l"] == "A" and w[0]["res"]["duo"]["rpeCoach"] == 6 and sum(x["no"] for x in w[0]["res"]["cpt"]) == 1, w)
+        # second WOD, même lien : EMOM
+        await p.locator("#ctDir [data-c=min]").click(); await p.evaluate("CTD.ouvrir(Object.assign(nouvelleLecon(),{titre:'Emom',theme:'R',format:'emom',params:{minutes:2},items:[{exId:'squat',niv:2,qte:2},{exId:'pompe',niv:1,qte:2}]}))"); ok("même lien pour le WOD suivant", await p.evaluate("CTD.lien()") == L)
+        await e.wait_for_function("document.body.innerText.includes('Emom')", timeout=12000); await e.click("[data-a=chn]"); await e.locator("[data-n]").filter(has_text="Léa").first.click(); await p.locator("#ctDir [data-c=go]").click(); await e.wait_for_selector("[data-r='1']", timeout=25000); await e.click("[data-r='1']"); await e.click("[data-r='1']"); ok("EMOM : minute réussie puis repos", "Minute réussie" in await e.inner_text(".ex"), await e.inner_text(".ex")); await shot(e, "tel_emom")
+        await p.locator("#ctDir [data-c=min]").click(); await p.evaluate("ctsOpen('TGT')"); await p.wait_for_timeout(1500); ok("Suivi : le téléphone apparaît en carte", await p.locator(".cts-c").count() >= 1); await shot(p, "suivi"); await p.locator("[data-cts=tel]").click()
+        await p.locator("#ctDir [data-c=fin]").click(); await p.locator("#eps-conf button", has_text="Terminer").click(); await e.wait_for_function("document.body.innerText.includes(\"C'est terminé\")", timeout=15000); ok("fin du partage annoncée aux téléphones", not await p.evaluate("CTD.actif()"))
+        await b.close()
+    ok("aucune erreur de page", not errs, errs)
+try: asyncio.run(main())
+finally:
+    srv.terminate(); gs.terminate(); print(f"{sum(1 for r in res if r[1])}/{len(res)}")

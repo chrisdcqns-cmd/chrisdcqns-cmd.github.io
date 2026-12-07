@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#14171C"><title>WOD en direct · EPS</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:#1C1D21;color:#F1F2F4;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font:700 17px system-ui;color:#F1F2F4;background:#26282D;border:1.5px solid #4A4E57;border-radius:4px;min-height:50px;padding:8px 12px;touch-action:manipulation}button.on{background:#86CB45;border-color:#86CB45;color:#0E1A06}button:disabled{opacity:.4}
+#a{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}.p{padding:14px}h1{font-size:23px;margin:0 0 4px;line-height:1.15}h2{font-size:18px;margin:18px 0 8px}.m{color:#A3A8B1;margin:0 0 10px}
+.noms{display:grid;grid-template-columns:1fr 1fr;gap:0}.noms button{border-radius:0;margin:0 -1.5px -1.5px 0;text-align:left;font-size:16px}.pl{width:100%;margin-top:10px}.v{background:#86CB45;border-color:#86CB45;color:#0E1A06}
+input{width:100%;font:17px system-ui;min-height:50px;padding:0 12px;border:1.5px solid #4A4E57;border-radius:4px;background:#26282D;color:#fff;user-select:text;-webkit-user-select:text}
+.chr{text-align:center;padding:8px 12px 10px;position:sticky;top:0;z-index:5}.chr small{font-weight:700;font-size:15px;display:block}.chr .t{font:800 clamp(62px,22vw,104px)/1 system-ui;font-variant-numeric:tabular-nums}
+.who{display:flex;gap:8px;align-items:center;padding:7px 12px;background:#14171C;font-size:15px}.who b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who button{min-height:38px;font-size:14px;padding:0 10px}
+.ex{text-align:center;padding:10px 12px 4px}.ex b{font-size:27px;line-height:1.1;display:block}.ex .q{font-size:20px;font-weight:700;color:#86CB45;margin-top:2px}.ex small{color:#A3A8B1;font-size:14px;display:block}
+.bt{display:grid;grid-template-columns:2fr 3fr;padding:8px 12px 0}.bt button{min-height:clamp(96px,19dvh,170px);font-size:27px;border:0;border-radius:0;color:#fff}.bt .no{background:#B3261E}.bt .ok{background:#2E8540}.bt button span{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.bt button:active{filter:brightness(1.25)}
+.px{display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px}.px button{border-radius:0;margin-right:-1.5px;min-height:52px;padding:2px;font-size:20px;line-height:1.05}.px small{display:block;font-size:10.5px;font-weight:600}.px.off{opacity:.35}.pxt{padding:8px 12px 4px;color:#A3A8B1;font-size:14px}
+.bas{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.bas button{border-radius:0;margin-right:-1.5px;font-size:15px}
+.li div{display:flex;gap:10px;padding:9px 2px;border-top:1px solid #3A3D44}.li i{font-style:normal;color:#A3A8B1}.li b{flex:1}.li span{color:#A3A8B1}.li .c b{color:#86CB45}
+.rs{display:grid;grid-template-columns:repeat(11,1fr)}.rs button{border-radius:0;margin-right:-1.5px;padding:0;min-height:52px;font-size:16px}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:#A3A8B1;font-size:13px}td,th{padding:7px 4px;border-top:1px solid #3A3D44}td.n{font-weight:800}
+#st{position:fixed;left:0;right:0;bottom:0;text-align:center;background:#B3261E;color:#fff;font-size:14px;padding:5px;display:none;z-index:9}
+</style></head><body><div id="a"><div class="p"><h1>WOD en direct</h1><p class="m">Connexion…</p></div></div><div id="st"></div>
+<script>
+/* Téléphone de l'élève pendant un WOD lancé par l'enseignant (07/12/2026) : voir ct-direct.js. Page autonome, sans clé du partage ni liste gardée en ligne en clair. */
+(function () {
+"use strict";
+var DEF = "https://script.google.com/macros/s/AKfycbzMC68J_J-iKj6mCi9sIkxYTQoW8w5Qsool00ng1mwwRN4BVOAu9l0FN8_pVSPp0oh1lQ/exec", A = document.getElementById("a"), H = {}, url = DEF;
+location.hash.slice(1).split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) H[x.slice(0, i)] = x.slice(i + 1); });
+if (!/^[A-Za-z0-9]{20}\.[A-Za-z0-9_-]{40,50}$/.test(H.j || "")) { A.innerHTML = '<div class="p"><h1>WOD en direct</h1><p>Scanne le QR code montré par ton enseignant.</p></div>'; return; }
+try { var u0 = H.u && decodeURIComponent(H.u); if (u0 && /^https?:\/\/[^\s"'<>]+\/exec$/.test(u0)) url = u0; } catch (e) {}
+var sid = H.j.split(".")[0], sk = H.j.split(".")[1], KM = "ct_direct." + sid, S = null, C = null, ME = null, ofs = 0, myOf = null, key = "", step = "", und = [], lastNo = -1, tousNoms = false;
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+var b64 = function (u) { var s = ""; u.forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+var unb = function (t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
+var rnd = function (n) { var L = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; return Array.from(crypto.getRandomValues(new Uint8Array(n))).map(function (x) { return L[x % 62]; }).join(""); };
+var ck = function (u) { return crypto.subtle.importKey("raw", unb(sk), "AES-GCM", false, [u]); };
+async function enc(o) { var iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, await ck("encrypt"), new TextEncoder().encode(JSON.stringify(o)))), a = new Uint8Array(12 + ct.length); a.set(iv); a.set(ct, 12); return b64(a); }
+async function dec(x) { var u = unb(x); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, await ck("decrypt"), u.slice(12)))); }
+function jsonp(p, ms) { return new Promise(function (res) { var cb = "dCb" + Date.now() + Math.floor(Math.random() * 1e5), s = document.createElement("script"), t = setTimeout(function () { fin(null); }, ms || 12000); function fin(d) { clearTimeout(t); delete window[cb]; s.remove(); res(d); }
+  window[cb] = fin; s.onerror = function () { fin(null); }; s.src = url + "?" + Object.keys(p).map(function (k) { return k + "=" + encodeURIComponent(p[k]); }).join("&") + "&callback=" + cb; document.head.appendChild(s); }); }
+var dev = ""; try { dev = localStorage.getItem("ct_direct.dev") || ""; if (!/^[A-Za-z0-9]{16}$/.test(dev)) { dev = rnd(16); localStorage.setItem("ct_direct.dev", dev); } } catch (e) { dev = rnd(16); }
+try { ME = JSON.parse(localStorage.getItem(KM) || "null"); } catch (e) {} if (!ME || typeof ME !== "object") ME = { me: null, n: null, R: null };
+var neuf = function (k) { return { k: k, i: 0, tr: 0, f: 0, ph: -1, fini: 0, ok: 0, c: {}, px: {}, rest: 0, end: null, ra: null, ro: null, env: 0 }; };
+var now = function () { return Date.now() - ofs; }, mm = function (s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, U = { reps: "rép.", temps: "s", distance: "A/R" };
+/* écart entre l'horloge du téléphone et celle de la tablette, par l'heure du site (moins de 1,5 s : on n'y touche pas) */
+(async function () { try { var a = Date.now(), r = await fetch(location.pathname + "?h=" + rnd(6), { method: "HEAD", cache: "no-store" }), d = Date.parse(r.headers.get("date") || ""), o = (a + Date.now()) / 2 - d - 500; if (isFinite(o) && Math.abs(o) < 14 * 36e5) { myOf = o; recal(); } } catch (e) {} })();
+function recal() { if (!S || myOf == null || S.of == null) return; var d = myOf - S.of; ofs = Math.abs(d) < 1500 ? 0 : d; }
+
+/* ---------- envois : au plus un toutes les 8 s pendant le WOD (davantage de téléphones = plus espacé), tout de suite pour un choix ou le résultat final ---------- */
+var pend = true, busy = false, dernE = 0, eT = 0;
+function sav(vite) { try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (e) {} pend = true; plan(vite); }
+function plan(vite) { clearTimeout(eT); var g = Math.max(8000, ((S && S.n) || 0) * 700); eT = setTimeout(envoi, vite ? 80 + Math.random() * 500 : Math.max(300, dernE + g - Date.now()) + Math.random() * 1200); }
+function st(t) { var e = document.getElementById("st"); e.textContent = t || ""; e.style.display = t ? "block" : "none"; }
+/* H = dernier WOD fini, renvoyé avec la suite : changer d'élève juste après « Envoyer » ne perd pas le résultat */
+function paquet(done) { var R = ME.R || {}; return { n: ME.n, o: ME.me && ME.n && !meme(ME.n, ME.me) ? ME.me : null, k: R.k || "", i: R.i, tr: R.tr, f: R.f, ok: R.ok, end: R.end, c: R.c, px: R.px, ra: R.ra, ro: R.ro, env: R.env, done: done ? 1 : 0 }; }
+function ranger() { if (ME.n && ME.R && Object.keys(ME.R.c).length) ME.H = paquet(true); }
+async function envoi() { if (!pend || !S || S.x) return; if (busy) return plan(); busy = true; pend = false; dernE = Date.now(); var R = ME.R || {}, done = R.end != null || (phase().fin && R.k === S.k), x;
+  try { x = await enc(Object.assign(paquet(done), { s: S.at, h: ME.H || null }));
+    await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ drop: { k: "dan|0CT" + dev, x: x } }) });
+    if (done || !R.k) { var ok = false; for (var n = 0; n < 3 && !ok; n++) { await new Promise(function (r) { setTimeout(r, 900); }); var r = await jsonp({ dropchk: "dan|0CT" + dev }); ok = !!r && r.drop === x.slice(0, 16); } if (!ok) throw 0; }
+    st(""); } catch (e) { pend = true; st("Pas encore envoyé : nouvel essai…"); }
+  busy = false; if (pend) plan(); }
+addEventListener("online", function () { if (pend) plan(true); });
+
+/* ---------- réception ---------- */
+async function lire() { var r = await jsonp({ bil: sid }); if (!r || !Array.isArray(r.bil)) return false; var b = r.bil.find(function (y) { return y.id === sid + "|st"; }); if (!b) return true;
+  try { var s = await dec(b.parts.join("")); if (S && s.at < S.at) return true; var premier = !S; if (Date.now() - (s.o0 || 0) > 9 * 36e5) s.x = 1; 
+    if (!s.x && (!C || C.cv !== s.cv)) { var q = await jsonp({ bil: sid + "c" }), z = q && Array.isArray(q.bil) && q.bil.find(function (y) { return y.id === sid + "c|ct"; }); if (z) { var c = await dec(z.parts.join("")); if (c.cv !== s.cv) return true; if (ME.cls && ME.cls !== c.cls) { ME = { me: null, n: null, R: null }; } ME.cls = c.cls; C = c; key = ""; } else return false; }
+    S = s; recal(); if (S.x) { try { localStorage.removeItem(KM); } catch (e) {} }
+    if (S.k && S.on && (!ME.R || ME.R.k !== S.k)) { ranger(); ME.R = neuf(S.k); und = []; lastNo = -1; if (ME.n) step = ""; sav(); }
+    if (premier) plan(true); tic(); } catch (e) {} return true; }
+var gap = 1000, lT = 0;
+async function boucle() { clearTimeout(lT); if (document.hidden) { lT = setTimeout(boucle, 3000); return; } if (S && S.x) return; var ok = await lire(); gap = !ok ? Math.min(8000, gap * 1.6 + 400) : S && S.on === 1 && !phase().fin ? 5500 : 2200; lT = setTimeout(boucle, gap + Math.random() * 900); }
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { veille(); boucle(); } });
+function veille() { try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {} }
+
+/* ---------- le WOD ---------- */
+function phase() { if (!S || !C || !S.on) return { i: -1 }; var t = (S.pz || (S.on === 2 ? S.fin : 0) || now()) - S.at0; for (var i = 0; i < C.P.length; i++) { var s = C.P[i].s * 1000; if (!s || t < s) return { i: i, ph: C.P[i], e: Math.max(0, t) / 1000, fin: S.on === 2 }; t -= s; } return { i: C.P.length, fin: true }; }
+var cible = function (tr, i) { return C.tg ? (C.tg[Math.min(tr, C.tg.length - 1)] || [])[i] || 0 : C.it[i].q + (C.it[i].fx ? 0 : C.pas * tr); };
+/* exercice en cours : [numéro, quantité à faire] ; null pendant un repos ou quand la minute est réussie */
+function ici(p) { var R = ME.R; if (!R || !p.ph || p.ph.t !== "work" || R.end != null) return null; if (C.mode === "phase") { if (R.ph !== p.i) { R.ph = p.i; R.i = 0; R.f = 0; R.fini = 0; und = []; } return R.fini ? null : p.ph.it[R.i]; } return R.rest > now() ? null : [R.i, cible(R.tr, R.i)]; }
+function suivant(p) { var R = ME.R; R.f = 0; R.i++; if (C.mode === "phase") { if (R.i >= p.ph.it.length) { R.fini = 1; R.ok++; R.i = p.ph.it.length - 1; } return; }
+  if (R.i >= C.it.length) { R.i = 0; R.tr++; if (C.T && R.tr >= C.T) { R.end = Math.round(p.e); vib(400); sav(true); return; } if (C.rT) R.rest = now() + C.rT * 1000; } else if (C.rE) R.rest = now() + C.rE * 1000; }
+function rep(v) { var p = phase(), x = ici(p), R = ME.R; if (!x || S.pz || p.fin) return; und.push(JSON.stringify(R)); if (und.length > 30) und.shift(); var c = R.c[x[0]] = R.c[x[0]] || [0, 0]; if (!v) { c[1]++; lastNo = x[0]; vib(120); } else { c[0]++; lastNo = -1; R.f++; vib(25); if (x[1] && (C.it[x[0]].u === "temps" || R.f >= x[1])) suivant(p); } sav(); dessin(1); }
+function vib(n) { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} }
+
+/* ---------- écrans ---------- */
+var meme = function (a, b) { return !!a && !!b && a[0] === b[0] && a[1] === b[1]; }, pr = function (x) { return x ? esc(x[1]) : ""; };
+function grille(act, sauf) { return '<div class="noms">' + C.E.map(function (n, i) { return sauf && sauf[0] === i ? "" : '<button data-' + act + '="' + i + '">' + esc(n) + "</button>"; }).join("") + "</div>" + (tousNoms || !C.E.length ? '<h2>' + (act === "me" ? "Ton prénom" : "Son prénom") + '</h2><input id="lib" maxlength="30" autocomplete="off" placeholder="Prénom et initiale"><button class="pl v" data-lib="' + act + '">Valider</button>' : '<button class="pl" data-a="lib">Le nom n\'est pas dans la liste</button>'); }
+function liste(cur) { return '<div class="li">' + C.it.map(function (x, i) { var q = C.f === "intervalles" ? "" : C.f === "deathby" || C.mode === "liste" ? cible(ME.R && C.mode === "liste" ? Math.min(ME.R.tr, (C.T || 1e9) - 1) : 0, i) : x.q; return '<div class="' + (i === cur ? "c" : "") + '"><i>' + (i + 1) + "</i><b>" + esc(x.n) + "</b><span>" + (q ? q + " " + U[x.u] + " · " : "") + "niveau " + x.v + "</span></div>"; }).join("") + "</div>"; }
+function dessin(force) { var p = phase(), R = ME.R, x = p.ph ? ici(p) : null, repos = R && R.rest > now(), fini = S && C && ME.n && R && S.on && R.k === S.k && (p.fin || R.end != null);
+  var k = !S ? "" : [S.at, C && C.cv, step, tousNoms, pr(ME.me), pr(ME.n), p.i, fini, repos, x && x[0], R && R.ra, R && R.ro, R && R.env].join("|"); if (k === key && !force) return; key = k; var h = "", y = scrollY;
+  if (S && S.x) h = '<div class="p"><h1>C\'est terminé</h1><p>Tu peux fermer cette page.</p></div>';
+  else if (!S || !C) h = '<div class="p"><h1>WOD en direct</h1><p class="m">Connexion…</p></div>';
+  else {
+    if (S.on === 1 && p.ph && !fini) { var col = S.pz ? "#8A9099" : { pret: "#FCE83A", work: "#8EE54A", rest: "#EE3A2C" }[p.ph.t]; h += '<div class="chr" style="background:' + col + ";color:" + (p.ph.t === "rest" && !S.pz ? "#fff" : "#14171C") + '"><small>' + (S.pz ? "En pause" : esc(p.ph.lab)) + '</small><div class="t" id="t">' + tps(p) + "</div></div>"; }
+    if (!ME.me || step === "me") h += '<div class="p"><h1>' + esc(C.nom) + '</h1><p class="m">' + esc(C.cls) + "</p><h2>Quel est ton nom ?</h2>" + grille("me") + "</div>";
+    else if (!ME.n && step !== "suivre" || step === "n") h += '<div class="p"><h1>' + pr(ME.me) + '</h1><h2>Pour qui comptes-tu ?</h2><button class="pl" style="margin:0 0 10px" data-a="moi">Je compte pour moi</button>' + grille("n", ME.me) + '<button class="pl" data-a="suivre">Je m\'entraîne : voir seulement le WOD</button><button class="pl" data-a="chg">Ce n\'est pas moi</button></div>';
+    else if (step === "suivre" && !ME.n) h += '<div class="p">' + (S.on === 1 && !p.fin ? p.ph && p.ph.it ? '<div class="ex"><b>' + p.ph.it.map(function (y) { return esc(C.it[y[0]].n) + (y[1] ? " · " + y[1] + " " + U[C.it[y[0]].u] : ""); }).join("<br>") + "</b></div>" : "" : "<h1>" + esc(C.nom) + '</h1><p class="m">' + (S.on === 2 || p.fin ? "WOD terminé." : "Ton enseignant va lancer le WOD.") + "</p>") + "<h2>" + esc(C.th) + " · " + esc(C.tete) + "</h2>" + liste(p.ph && p.ph.it ? p.ph.it[0][0] : -1) + '<button class="pl" data-a="chn">Compter pour un camarade</button></div>';
+    else if (fini) { var T = Object.keys(R.c), r = 0, n = 0; T.forEach(function (i) { r += R.c[i][0]; n += R.c[i][1]; }); var auto = meme(ME.me, ME.n), rs = function (k) { var b = ""; for (var i = 0; i <= 10; i++) b += '<button data-' + k + '="' + i + '" class="' + (R[k] === i ? "on" : "") + '">' + i + "</button>"; return '<div class="rs">' + b + "</div>"; };
+      h += '<div class="p"><h1>' + (R.end != null && C.T ? "Terminé en " + mm(R.end) : "WOD terminé") + '</h1><p class="m">' + pr(ME.n) + " · " + (C.mode === "liste" ? R.tr + " tour" + (R.tr > 1 ? "s" : "") + (R.i && R.end == null ? " + " + R.i + " exercice" + (R.i > 1 ? "s" : "") : "") + " · " : "") + r + " rep · " + n + " no rep</p>" + (T.length ? "<table><tr><th>Exercice</th><th>Rep</th><th>No rep</th></tr>" + T.map(function (i) { return "<tr><td>" + esc(C.it[i].n) + '</td><td class="n">' + R.c[i][0] + '</td><td class="n">' + R.c[i][1] + "</td></tr>"; }).join("") + "</table>" : "") +
+        (R.env ? '<h2>Résultat envoyé</h2><p class="m">Garde cette page ouverte pour le prochain WOD.</p>' + (auto ? "" : '<button class="pl" data-a="ech">' + pr(ME.n) + " compte pour moi au prochain WOD</button>") + '<button class="pl" data-a="chn">Choisir un autre élève</button>'
+          : (auto ? "" : "<h2>À ton avis, c'était dur pour " + pr(ME.n) + " ?</h2>" + rs("ro")) + "<h2>" + (auto ? "Mon ressenti" : "Ressenti donné par " + pr(ME.n)) + '</h2><p class="m">0 = très facile, 10 = extrêmement dur</p>' + rs("ra") + '<button class="pl v" data-a="env"' + (R.ra == null || (!auto && R.ro == null) ? " disabled" : "") + ">Envoyer</button>") + "</div>"; }
+    else if (S.on !== 1) h += '<div class="p"><h1>' + esc(C.nom) + '</h1><p class="m">Ton enseignant va lancer le WOD.</p><h2>' + (meme(ME.me, ME.n) ? "Tu comptes pour toi" : "Tu comptes pour " + pr(ME.n)) + '</h2><button class="pl" style="margin:0" data-a="chn">Changer</button><h2>' + esc(C.th) + " · " + esc(C.tete) + "</h2>" + liste(-1) + '<p class="m" style="margin-top:12px">Zone visée : ' + esc(C.fc) + "</p></div>";
+    else { var w = p.ph.t === "work", i = x ? x[0] : -1, I = i >= 0 ? C.it[i] : null, c = I ? R.c[i] || [0, 0] : [0, 0], nx = C.P.slice(p.i + 1).find(function (y) { return y.t === "work"; });
+      h += '<div class="who"><b>' + (meme(ME.me, ME.n) ? "Je compte pour moi" : "J'observe " + pr(ME.n)) + "</b>" + (C.mode === "liste" ? "<span>Tour " + (R.tr + 1) + (C.T ? "/" + C.T : "") + "</span>" : "") + '<button data-a="chn">Changer</button></div>';
+      if (I) h += '<div class="ex"><b>' + esc(I.n) + '</b><div class="q">' + (I.u === "temps" && x[1] ? "Tenir " + x[1] + " s" : x[1] ? R.f + " / " + x[1] + " " + U[I.u] : R.f + " rép.") + "</div><small>" + esc(I.r ? "Ça compte : " + I.r : "niveau " + I.v + " · " + I.vn) + '</small></div><div class="bt"><button class="no" data-r="0">NO REP<span>' + c[1] + '</span></button><button class="ok" data-r="1">' + (I.u === "temps" && x[1] ? "FAIT" : "REP") + "<span>" + c[0] + '</span></button></div><div class="pxt">' + (lastNo >= 0 ? "No rep : quelle erreur ?" : "Après un no rep, touche l'erreur vue") + '</div><div class="px' + (lastNo >= 0 ? "" : " off") + '">' + [["P", "Placement"], ["A", "Amplitude"], ["S", "Sécurité"], ["E", "Expiration"], ["R", "Rythme"]].map(function (z) { return '<button data-px="' + z[0] + '">' + z[0] + "<small>" + z[1] + "</small></button>"; }).join("") + "</div>";
+      else h += '<div class="ex"><b>' + (!w ? (nx && nx.it ? "Ensuite : " + nx.it.map(function (y) { return esc(C.it[y[0]].n); }).join(" + ") : "Premier exercice : " + esc(C.it[0].n)) : repos ? "Récupération" : "Minute réussie") + '</b><div class="q" id="rp">' + (repos ? mm((R.rest - now()) / 1000 + .9) : w ? "Repos jusqu'à la suivante" : "") + "</div>" + (repos ? "<small>Ensuite : " + esc(C.it[R.i].n) + '</small><button class="pl" data-a="rec">Reprendre maintenant</button>' : "") + '</div><div class="p">' + liste(-1) + "</div>";
+      h += '<div class="bas"><button data-a="und"' + (und.length ? "" : " disabled") + '>Annuler le dernier appui</button><button data-a="sui"' + (I && x[1] ? "" : " disabled") + ">Exercice suivant</button></div>"; } }
+  A.innerHTML = h; scrollTo(0, force ? y : 0); }
+function tps(p) { return p.ph.up ? mm(p.e) : mm(Math.ceil(p.ph.s - p.e)); }
+var dp = "";
+function tic() { if (!S || !C || S.x) return dessin(); var p = phase(); if (p.ph && S.on === 1) { var z = document.getElementById("t"); if (z) z.textContent = tps(p); var r = document.getElementById("rp"); if (r && ME.R && ME.R.rest > now()) r.textContent = mm((ME.R.rest - now()) / 1000 + .9); }
+  var d = S.k + p.i + !!p.fin; if (d !== dp) { if (dp && S.on) { vib(p.fin ? [300, 120, 300] : 250); lastNo = -1; if (p.fin && ME.n) sav(true); } dp = d; } if (document.activeElement && document.activeElement.id === "lib") return; dessin(); }
+setInterval(tic, 200);
+A.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var d = b.dataset, R = ME.R; veille();
+  if (d.r != null) return rep(+d.r);
+  if (d.px) { if (lastNo < 0 || !R) return; R.px[lastNo + d.px] = (R.px[lastNo + d.px] || 0) + 1; lastNo = -1; sav(); return dessin(1); }
+  if (d.ra != null || d.ro != null) { R[d.ra != null ? "ra" : "ro"] = +(d.ra != null ? d.ra : d.ro); try { localStorage.setItem(KM, JSON.stringify(ME)); } catch (x) {} return dessin(1); }
+  var pose = function (k, v) { if (document.activeElement) document.activeElement.blur(); if (k === "n" && R && !meme(ME.n, v)) { ranger(); ME.R = neuf(S.k); und = []; } ME[k] = v; if (k === "me" && meme(ME.n, v)) ME.n = null; step = k === "me" ? "n" : ""; tousNoms = false; scrollTo(0, 0); sav(true); dessin(); };
+  if (d.me != null) return pose("me", [+d.me, C.E[+d.me]]); if (d.n != null) return pose("n", [+d.n, C.E[+d.n]]);
+  if (d.lib) { var t = document.getElementById("lib"), v = t ? t.value.trim().replace(/[<>]/g, "") : ""; if (v) pose(d.lib, [null, v]); return; }
+  var a = d.a; if (a === "lib") { tousNoms = true; dessin(1); var i = document.getElementById("lib"); if (i) i.focus(); }
+  else if (a === "moi") pose("n", ME.me); else if (a === "suivre") { ranger(); ME.n = null; step = "suivre"; sav(true); dessin(); } else if (a === "chg") { ME.me = null; ME.n = null; step = "me"; sav(); dessin(); } else if (a === "chn") { step = "n"; dessin(); }
+  else if (a === "und" && und.length) { var rs = JSON.parse(und.pop()); if (C.mode === "phase" && rs.ph !== phase().i) { und = []; return dessin(1); } ME.R = rs; lastNo = -1; sav(); dessin(1); }
+  else if (a === "sui") { var p = phase(); if (ici(p) && !S.pz) { und.push(JSON.stringify(R)); var ok = R.ok; suivant(p); if (R.fini) R.ok = ok; lastNo = -1; sav(); dessin(1); } }
+  else if (a === "rec") { R.rest = 0; dessin(1); } else if (a === "env") { R.env = 1; sav(true); dessin(1); }
+  else if (a === "ech") { ranger(); step = "suivre"; ME.n = null; sav(true); dessin(); } });
+veille(); boucle();
+window.__ctd = { me: function () { return ME; }, s: function () { return S; }, ph: phase };
+})();
+</script></body></html>

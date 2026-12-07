@@ -27,7 +27,7 @@ const NAV = [["biblio", "▦ Exercices"], ["mobiles", "🎯 Mobiles"], ["paser",
 function navListe() {
   if (!S.prof) return NAV;
   if (["wods", "lecon"].includes(S.onglet)) return [["lecon", "🏋 Créer un WOD"], ["wods", "📚 WOD types"]];
-  if (["biblio", "mobiles", "paser"].includes(S.onglet)) return NAV.slice(0, 3);
+  if (SAV.PAGES.some(x => x[0] === S.onglet)) return SAV.PAGES; /* 📖 Connaissances (07/12/2026) : mobiles, PASER, formes, FC, lexique */
   return [];
 }
 function nav() { const L = navListe(); return L.length ? `<div class="bb-nav">${L.map(([k, t]) => `<button class="${S.onglet === k ? "on" : ""}" data-onglet="${k}">${t}</button>`).join("")}</div>` : ""; }
@@ -122,19 +122,18 @@ function ficheWod(id) {
     <h3 class="bb-h">Exercices <small>${it.length}</small></h3><div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th></th><th>Exercice</th><th>Niveau</th><th>Quantité</th></tr></thead><tbody>${lignes}</tbody></table></div>
     <h3 class="bb-h">À savoir</h3><div class="bb-kv"><div><span>Matériel</span><b>${esc(mats)}</b></div>${w.test ? `<div><span>WOD test</span><b>à refaire en fin de séquence</b></div>` : ""}${w.ext ? `<div><span>Lieu</span><b>en extérieur</b></div>` : ""}${w.adapt ? `<div><span>Adapté</span><b>masqué aux élèves</b></div>` : ""}</div>
     ${w.note ? `<p class="bb-note">${esc(w.note)}</p>` : ""}${w.origine && S.prof ? `<p class="bb-doux">Origine : ${esc(w.origine)}</p>` : ""}
-    ${S.prof ? `<div class="bb-seg bb-acts">${typeof diffOk === "function" && diffOk(ch) ? `<button data-bwdiff="${esc(w.id)}">📡 Sur toutes les tablettes</button>` : ""}<button data-bwed="${esc(w.id)}">✎ Modifier</button><button data-bwdup="${esc(w.id)}">⧉ Dupliquer</button>${w.mod ? `<button data-bwori="${esc(w.id)}">↺ Version d'origine</button>` : ""}${w.perso ? `<button data-bwdel="${esc(w.id)}">🗑 Supprimer</button>` : ""}</div>` : ""}
+    ${S.prof ? `<div class="bb-seg bb-acts">${typeof diffOk === "function" && diffOk(ch) ? `<button data-bwdiff="${esc(w.id)}">📡 Sur toutes les tablettes</button>` : ""}<button data-bwtel="${esc(w.id)}">Téléphones des élèves</button><button data-bwaf="${esc(w.id)}">🖨 Imprimer</button><button data-bwed="${esc(w.id)}">✎ Modifier</button><button data-bwdup="${esc(w.id)}">⧉ Dupliquer</button>${w.mod ? `<button data-bwori="${esc(w.id)}">↺ Version d'origine</button>` : ""}${w.perso ? `<button data-bwdel="${esc(w.id)}">🗑 Supprimer</button>` : ""}</div>` : ""}
     <div class="bb-bas"><button class="bb-b ct gros" data-bwgo="${esc(w.id)}">▶ Lancer le chrono · ${dureeW(w)}</button>
       ${S.prof || (typeof aClasse === "function" && aClasse()) ? `<button class="bb-b" data-prendrew="${esc(w.id)}">${S.prof ? "Mettre dans le WOD" : "Faire avec le comptage"}</button>` : ""}</div>`);
 }
 
 /* ---------- ⏱ WOD selon le temps disponible (option « wodtemps », 2/12/2026) : durée + mobile (+ matériel) → un WOD qui tient dans ce temps ---------- */
 const melange = A => { const a = A.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const FORMES_T = { R: ["emom", "intervalles"], M: ["amrap", "emom"], C: ["intervalles", "emom", "amrap"] };
 function genTemps(T) {
   const min = Math.max(4, +T.min || 12), cible = min * 60, vis = e => (S.prof || typeof visibleEleve !== "function" || visibleEleve(e));
   let pool = S.fiches.exercices.filter(e => vis(e) && (e.themes || []).includes(T.th) && (!T.mat || (e.materiel || "PC") === T.mat) && (e.niveaux || []).length);
   if (pool.length < 3) pool = S.fiches.exercices.filter(e => vis(e) && (!T.mat || (e.materiel || "PC") === T.mat) && (e.niveaux || []).length);
-  const formes = (FORMES_T[T.th] || ["emom"]).filter(f => CTP.fmtOn(f)); const format = (formes.length ? melange(formes) : ["emom"])[0];
+  const formes = formesDe(T.th).filter(f => ["emom", "amrap", "intervalles"].includes(f)); /* formes du thème dont la durée se règle à la minute */ const format = (formes.length ? melange(formes) : ["emom"])[0];
   const n = format === "intervalles" ? Math.min(6, Math.max(3, Math.round(min / 3))) : min >= 12 ? 4 : 3;
   const ex = melange(pool).slice(0, n), qte = e => (CTP.repQte && CTP.repQte(e, 2)) || e.qte || (e.mesure === "temps" ? 30 : e.mesure === "distance" ? 2 : format === "emom" ? 8 : 10);
   const w = { id: "t" + Date.now().toString(36), nom: (THEMES[T.th] || {}).nom + " · " + min + " min", theme: T.th, format, params: {}, items: ex.map(e => [e.id, Math.min(2, (e.niveaux || []).length || 2), qte(e)]), mat: [T.mat || "PC"], note: "Proposé pour " + min + " min." };
@@ -168,7 +167,7 @@ function editWod(id, dup) {
   ED.params = Object.assign({}, parW(ED)); BB.wp = { k: "edit", id: ED.id }; BB.PK = null;
   if (S.onglet !== "wods") { S.onglet = "wods"; return rendre(); } pageEd();
 }
-const formesOn = () => Object.keys(FORMATS).filter(k => CTP.fmtOn(k) || (ED && ED.format === k));
+const formesOn = () => formesDe(ED.theme, ED.format);
 function pageEd(garder) {
   if (!ED) { BB.wp = null; return vueWods(); }
   const F = FORMATS[ED.format], it = ED.items, emom = ED.format === "emom" || ED.format === "e2mom";
@@ -404,6 +403,7 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("button,[data-mgo]"); if (!b) return; const d = b.dataset;
   const stop = () => { ev.stopPropagation(); ev.preventDefault(); };
   if (d.onglet) { BB.wp = null; BB.PK = null; BB.mv = null; if (BB.mn === "cree") { BB.mn = ""; BB.ME = null; } return; } /* barre commune : retour aux listes */
+  if (d.bwtel || d.bwaf) { stop(); const w = WODS.find(x => x.id === (d.bwtel || d.bwaf)); if (!w) return; const l = wodEnLecon(w); if (d.bwtel) CTD.ouvrir(l); else SAV.imprimer("wod", l); return; }
   if (d.pxex) { stop(); BB.px = d.pxex; return vuePaser(); }
   if (d.pkx) { stop(); return finPk(null); }
   if (d.pkf && BB.PK) { stop(); const [k, v] = d.pkf.split(":"); BB.PK[k] = v; return pagePk(); }
@@ -421,7 +421,7 @@ document.addEventListener("click", ev => {
   if (d.bwedx) { stop(); const id = ED && ED.id; ED = null; BB.PK = null; if (id && WODS.some(w => w.id === id)) return ficheWod(id); BB.wp = null; return vueWods(); }
   if (d.bwsave && ED) { stop(); return sauverEd(); }
   if (ED && BB.wp && BB.wp.k === "edit") {
-    if (d.bwth) { stop(); ED.theme = d.bwth; return pageEd(); }
+    if (d.bwth) { stop(); ED.theme = d.bwth; const L = formesDe(d.bwth); if (L.length && !L.includes(ED.format)) { ED.format = L[0]; ED.params = parW(Object.assign({}, ED, { params: {} })); } return pageEd(); }
     if (d.bwfm) { stop(); ED.format = d.bwfm; ED.params = parW(Object.assign({}, ED, { params: {} })); return pageEd(); }
     if (d.bwech) { stop(); ED.ech = d.bwech; return pageEd(); }
     if (d.bwniv) { stop(); const [i, n] = d.bwniv.split(":").map(Number); ED.items[i][1] = n; const e = exParId(ED.items[i][0]); const q = CTP.repQte ? CTP.repQte(e, n) : null; if (q) ED.items[i][2] = q; return pageEd(); }
@@ -481,7 +481,7 @@ function vuePaser() {
   const L = (S.fiches && S.fiches.exercices || []).filter(e => e.paser && Object.keys(e.paser).length);
   if (!BB.px || !L.some(e => e.id === BB.px)) BB.px = (L.find(e => e.id === "squat") || L[0] || {}).id;
   const e = L.find(x => x.id === BB.px), p = (e && e.paser) || {};
-  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><button class="bb-b" data-act="moPrint">🖨 Imprimer</button></div>
+  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><span class="bb-seg"><button data-act="moPrint" data-af="paser">🖨 Affiche PASER</button><button data-act="moPrint" data-af="paserex">🖨 PASER de l'exercice</button></span></div>
     <p class="bb-doux">Cinq repères pour observer un camarade qui s'entraîne et lui donner un conseil utile. Le coach regarde une lettre à la fois, puis valide ou corrige.</p>
     <div class="bb-px">${PASER_F.map(([l, m, c]) => `<div style="--c:${c}"><b>${l}</b><span>${m}</span></div>`).join("")}</div>
     ${PASER_F.map(([l, m, c, q, ok, ko, dit]) => `<div class="bb-c bb-pxc" style="--c:${c}"><div class="bb-go"><span class="bb-l1"><span class="bb-d">${l}</span><span class="bb-n">${m}</span></span><small>${esc(q)}</small>
@@ -501,5 +501,5 @@ function vuePaser() {
 const OLD_S = {"squat": "Genoux dans l'axe des pieds, poids réparti sur tout le pied.", "fente": "Alterner les jambes, même amplitude des deux côtés.", "pompe": "Coudes à 45° du corps, des deux côtés pareil.", "situp": "Monter droit, sans tourner.", "planche": "Poids réparti sur les deux bras.", "hollow": "Corps en forme de banane, symétrique.", "superman": "Lever les deux côtés à la même hauteur.", "pont": "Bassin horizontal, genoux écartés largeur de hanches.", "chaise": "Poids égal sur les deux pieds.", "ours": "Main et pied opposés avancent ensemble.", "shouldertap": "Alterner gauche/droite.", "chenille": "Avancer une main puis l'autre.", "russiantwist": "Même amplitude à gauche et à droite.", "jumpingjack": "Bras et jambes ensemble.", "grimpeur": "Alterner gauche/droite.", "burpee": "Pieds qui partent et reviennent ensemble.", "montees": "Alterner, bras opposés qui accompagnent.", "navette": "Changer de pied d'appui au demi-tour.", "patineur": "Même distance des deux côtés.", "saut": "Décollage et réception pieds joints.", "wallball": "Pousser avec les deux mains.", "slam": "Deux mains, ballon devant les pieds.", "mbclean": "Mains de chaque côté du ballon.", "chestpass": "Deux mains.", "corde": "Deux poignets qui tournent.", "cordecourse": "Alterner droite et gauche.", "doubleunder": "Deux poignets ensemble.", "kbdeadlift": "Deux mains sur la poignée.", "goblet": "Genoux dans l'axe des pieds.", "swing": "Deux mains.", "kbclean": "Changer de bras à chaque série.", "farmer": "Même charge des deux côtés (sauf niveau 3).", "gainagelat": "Même durée des deux côtés.", "birddog": "Alterner droite et gauche.", "donkey": "Même nombre de chaque côté.", "bicyclette": "Alterner droite et gauche.", "relevejambes": "Les deux jambes ensemble.", "mollets": "Poids réparti sur les deux pieds.", "hrpu": "Pousser des deux bras en même temps.", "pompedeclinee": "Coudes à 45° du corps.", "fentemarchee": "Un pas à droite, un pas à gauche.", "talonsfesses": "Alterner droite et gauche.", "sautgroupe": "Décollage et réception sur les deux pieds.", "fentebulgare": "Même nombre de chaque côté.", "echelle": "Départ pied droit puis pied gauche.", "boxjump": "Décollage et réception sur les deux pieds.", "dips": "Descendre droit, coudes vers l'arrière.", "tirageelas": "Tirer des deux côtés pareil.", "ecarteelas": "Les deux bras s'écartent en même temps.", "thruster": "Pousser des deux bras.", "pushpress": "Pousser des deux bras.", "twistmb": "Tourner autant à droite qu'à gauche."};
 function migrerS(F) { let n = 0; (F.exercices || []).forEach(e => { if (e && e.paser && e.secu && OLD_S[e.id] && e.paser.S === OLD_S[e.id]) { e.paser.S = e.secu; n++; } }); return n; }
 
-window.BIB = { nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
+window.BIB = { PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
 })();
