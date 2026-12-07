@@ -1962,6 +1962,9 @@
     demo: { on: function () { return demoOn(); }, create: function () { return demoCreate(); }, remove: function () { return demoRemove(); }, nom: "DÉMO (fictive)" },
     appel: { get: function (c, d) { var o = abGet(c, d); return o ? (o.abs || []).slice() : []; }, fait: function (c, d) { return !!abGet(c, d); }, set: function (c, abs) { abSet(c, abs); },
       absent: function (c, n, d) { return abIs(c, n, d); }, dispense: function (c, n) { return !!find(c, n); },
+      /* 🩹 07/12/2026 : dispensé pour la leçon (aujourd'hui seulement), d'un appui depuis le Suivi ou l'appel ; même rangement que les dispenses (partagé) */
+      dispJour: function (c, n, on) { var id = "dj" + norm(c).replace(/ /g, "") + "_" + nkey(n).replace(/ /g, "_") + "_" + today(); if (on) put({ id: id, classe: c, nom: n, du: today(), au: today(), ty: "total", motif: "Dispensé pour la leçon" }); else if (D.items[id]) remove(id); else { var x = find(c, n); if (x && x.du === today() && x.au === today()) remove(x.id); } },
+      dispJourIs: function (c, n) { var x = find(c, n); return !!(x && x.du === today() && x.au === today()); },
       presents: function (c, R) { return (R || []).filter(function (n) { return !abIs(c, n); }); } },
     sim: { on: function () { return !!window.EPS_SIM; }, enter: function (n) { return simEnter(n); }, exit: function () { return simExit(); } },
     testClaude: function () { return testClaude(); },
@@ -4048,6 +4051,8 @@
       var NT = +window.EPS_CT_N > 1 ? Math.min(20, +window.EPS_CT_N) : 0, iR = -1; P.forEach(function (t, i) { if (iR < 0 && /rassembl/i.test(t)) iR = i; });
       var H6 = function (t) { return '<div class="sdd-h">' + t + "</div>"; }, lkOn = EPSD.lookOn && EPSD.lookOn(), CLS = "";
       try { var cc = window.epsCurrentClass && window.epsCurrentClass(); CLS = cc && typeof cc === "object" ? cc.nom || "" : cc || ""; } catch (e) {}
+      /* les messages de la leçon en cours (« Il vous reste 5 minutes », « Changement de situation »…) s'ajoutent aux messages rapides : un seul endroit pour écrire aux élèves */
+      try { var LMs = window.EPSLC && EPSLC.ctl && CLS ? EPSLC.ctl.state(CLS) : null; if (LMs && LMs.on && Array.isArray(LMs.msgs)) { P = P.slice(); LMs.msgs.forEach(function (t) { t = String(t || "").trim(); if (t && P.indexOf(t) < 0) P.push(t); }); } } catch (e) {}
       var canSit = !!(window.EPSLC && EPSLC.ctl && EPSLC.ctl.sitSend), canPl = !!(EPSD.planche && /^(volley|badminton|basket)$/.test(appDir()));
       var html = '<div class="sdd">' + (NT ? H6("À qui") + '<div class="sdd-seg" data-ter>' + ["Tous"].concat(Array.apply(null, { length: NT }).map(function (x, i) { return "T" + (i + 1); })).map(function (t, i) { return '<button type="button" data-tv="' + i + '" class="' + (i ? "" : "on") + '">' + t + "</button>"; }).join("") + "</div>" : "") +
         (on ? '<div class="sdd-cur">En cours : <b>' + esc(cur.txt) + '</b><button type="button" data-stop>Arrêter</button></div>' : "") +
