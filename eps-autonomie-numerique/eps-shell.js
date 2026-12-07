@@ -293,7 +293,7 @@
       drawActs(A); }
     /* actions principales : les 4 communes les plus utilisées + celles que l'appli marque main:1 + celles épinglées ★ par l'enseignant (sur cette tablette) ;
        un onglet avec 5 actions ou moins les montre toutes. Le reste est dans « ⋯ Plus ». */
-    var SEGO = false, MAIN = /^(Fiches de leçon|Leçon du jour|Ma classe : vue d'ensemble)$/, /* 04/12/2026 : « Évaluer la leçon » passe dans ⋯ Plus (onglet 📋 Évaluer) */ PKB = "eps.acts.pin." + (C.app || location.pathname);
+    var SEGO = false, MAIN = /^(Ma classe : vue d'ensemble)$/ /* 07/12/2026 : Leçon du jour et Fiches de leçon dans ⋯ Plus (écran « Leçons » commun) */, /* 04/12/2026 : « Évaluer la leçon » passe dans ⋯ Plus (onglet 📋 Évaluer) */ PKB = "eps.acts.pin." + (C.app || location.pathname);
     /* barre de chaque onglet réglable aussi dans ⚙ Réglages → 🎛 Paramètres → « Barres d'outils » (28/11/2026, demande de l'enseignant) :
        paramètre barre_<onglet> = intitulés des boutons de la barre (vide = barre par défaut), synchronisé ; ☆ / ★ du menu « Plus » l'écrivent aussi. */
     function pdecl() { if (!window.EPSP || !EPSP.p) return null; var o = ORDER.filter(function (x) { return x[0] === M.cur; })[0];
@@ -303,7 +303,7 @@
     function short(l) { return String(l).replace(/\s*\(.*\)\s*$/, "").replace(/ : vue d'ensemble$/, "").replace(/^Tableau de bord de la leçon$/, "Tableau de bord"); }
     function drawActs(A) {
       var P = pins(), nrm = function (t) { return String(t).replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").trim().toLowerCase().replace(/^leçon en cours$/, "leçon du jour"); }, PN = P ? P.map(nrm) : null,
-        isMain = function (x) { return !!x.seg || (PN ? PN.indexOf(nrm(x.label)) >= 0 || PN.indexOf(nrm(short(x.label))) >= 0 : (x.main || MAIN.test(x.label))); }, N = A.filter(function (x) { return !x.seg; }).length; /* les entrées d'un onglet (segments) restent toujours dans la barre et ne comptent pas */
+        isMain = function (x) { return !!x.seg || (PN ? PN.indexOf(nrm(x.label)) >= 0 || PN.indexOf(nrm(short(x.label))) >= 0 : ((x.main && !/^Leçon du jour$/.test(x.label)) || MAIN.test(x.label))); }, N = A.filter(function (x) { return !x.seg; }).length; /* les entrées d'un onglet (segments) restent toujours dans la barre et ne comptent pas */
       var top = N <= 5 ? A : A.filter(isMain), rest = N <= 5 ? [] : A.filter(function (x) { return !isMain(x); });
       if (PN) { var pos = function (x) { if (x.seg) return -1; var i = PN.indexOf(nrm(x.label)); if (i < 0) i = PN.indexOf(nrm(short(x.label))); return i < 0 ? 999 : i; }; top = top.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return pos(a[0]) - pos(b[0]) || a[1] - b[1]; }).map(function (z) { return z[0]; }); }
       if (!top.length) { top = A.slice(0, 4); rest = A.slice(4); }
@@ -455,7 +455,7 @@
          de l'appli (Basket : réglages du jour, équipes ; Escalade : tablette de contrôle…) reste l'arrivée, 🗂 Séquence est à un appui */
       /* 06/12/2026 (remarque de l'enseignant : « dans Préparation je veux voir la préparation », pas « crée d'abord les groupes » ni le choix de la classe) :
          🧭 Préparation arrive sur 🗂 Séquence dans TOUTES les applis d'activité ; l'écran propre de l'appli reste derrière, à un appui (📅 Leçon du jour…) */
-      var SG = EPSLC.segs(), P = SG.filter(function (x) { return x.label === "Préparer la leçon"; })[0] || SG.filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return; /* 07/12/2026 : l'onglet Leçon arrive sur la leçon en 7 étapes */
+      var SG = EPSLC.segs(), P = SG.filter(function (x) { return x.label === "Leçons" || x.label === "Préparer la leçon"; })[0] || SG.filter(function (x) { return x.label === "Séquence"; })[0]; if (!P) return; /* 07/12/2026 : l'onglet Leçon arrive sur la leçon en 7 étapes */
       M.sh = 1; setTimeout(function () { if (M.cur !== "seq" || document.documentElement.classList.contains("epst-vue-on") || docked().filter(shown).length) return; run(P); }, 0); }
     nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
     var was = null;

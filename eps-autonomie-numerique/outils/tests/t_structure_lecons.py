@@ -29,7 +29,7 @@ async def main():
             # 02/12/2026 : Séquence = Fiches de leçon + une seule « Leçon du jour » ; plus de « Leçon en cours » ni de « Pilotage de leçon » en action
             acts = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-acts button'),function(b){return b.offsetParent}).map(function(b){return b.innerText.replace(/\\s+/g,' ').trim()}).join('|')")
             # 03/12/2026 : segments communs « 🗂 Séquence · 📋 Leçons · 📘 Technique » en tête, dans le même ordre partout (les fiches = 📋 Leçons)
-            ok(app + " : Séquence = 🗂 Séquence (Trame · Leçons · Situations) · 📘 Techniques + une seule « Leçon du jour »", (acts.startswith("🗂 Séquence|") or acts.startswith("🧭 Préparer la leçon|🗂 Séquence|")) and ("📋 Leçons" not in acts or app in ("volley", "badminton")) and "📘 Technique" in acts and acts.count("Leçon du jour") == 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
+            ok(app + " : Séquence = 🗂 Séquence (Trame · Leçons · Situations) · 📘 Techniques + une seule « Leçon du jour »", (acts.startswith("🗂 Séquence|") or acts.startswith("🧭 Préparer la leçon|🗂 Séquence|") or acts.startswith("🧭 Leçons|🗂 Séquence|")) and ("📋 Leçons" not in acts or app in ("volley", "badminton")) and "📘 Technique" in acts and acts.count("Leçon du jour") <= 1 and "Leçon en cours" not in acts and "Pilotage" not in acts, acts)
             if app == "acrosport":
                 # Acrosport : son tableau de bord demande l'enregistrement en ligne ; 📡 Leçon en cours commune (même moteur)
                 await p.evaluate("EPSLC.open('live','" + CL + "')"); await p.wait_for_timeout(1200)
@@ -66,7 +66,10 @@ async def main():
             await p.evaluate("(function(){var s=document.querySelector('.epst-nav [data-t=eval]');if(s)s.click()})()"); await p.wait_for_timeout(1500)
             bul = await p.evaluate("[].filter.call(document.querySelectorAll('button'),function(b){return b.offsetParent&&/Appréciations? de bulletin|Rédiger les appréciations/.test(b.innerText)}).length")
             ok(app + " : aucune « appréciation de bulletin » dans l'activité", bul == 0, bul)
-            await p.click("[data-1home]" if await p.evaluate("!!document.querySelector('.eps-1b [data-1home]')") else "#eps-home"); await p.wait_for_timeout(1500)  # 07/12/2026 : ⌂ de la barre unique
+            if await p.evaluate("!!document.querySelector('.eps-1b [data-1home]')"):
+                await p.click("[data-1home]"); await p.wait_for_timeout(300); await p.click("#eps-1pop [data-i='1']")  # 07/12/2026 : ⌂ ouvre un menu (Accueil EPS · retour à Leçon)
+            else: await p.click("#eps-home")
+            await p.wait_for_timeout(1500)  # 07/12/2026 : ⌂ de la barre unique
             on = await p.evaluate("(function(){var o=document.querySelector('.epst-nav button.on');return o?o.dataset.t:''})()")
             ok(app + " : ⌂ Accueil (mode enseignant) → 📅 Séquence", on == "seq", on)
             await p.close()

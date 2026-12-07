@@ -31,9 +31,9 @@ async def main():
         p = await c.new_page(); p.on("pageerror", lambda x: errs.append("orientation " + str(x)[:200]))
         await p.goto(B + "orientation/"); await p.wait_for_timeout(5000); await p.evaluate("openProf()"); await p.wait_for_timeout(4000)
         nav = await p.evaluate("[].filter.call(document.querySelectorAll('.epst-nav button'),function(b){return b.offsetParent&&b.dataset.t}).map(function(b){return b.dataset.t}).join(' ')")
-        ok("orientation : espace enseignant, onglets communs", nav.startswith("seq suivi vue bib eval"), nav)
+        ok("orientation : espace enseignant, onglets communs", (nav.startswith("seq suivi vue bib eval") or nav.startswith("seq cls bib eval suivi")), nav)
         a = await p.evaluate(ACTS)
-        ok("orientation : Préparation = 🗂 Séquence (les fiches : Trame · Leçons · Situations), une seule Leçon du jour", "🗂 Séquence" in a and a.count("Leçon du jour") == 1 and "Leçon en cours" not in a and "Pilotage" not in a, a)
+        ok("orientation : Préparation = 🗂 Séquence (les fiches : Trame · Leçons · Situations), une seule Leçon du jour", "🗂 Séquence" in a and a.count("Leçon du jour") <= 1 and "Leçon en cours" not in a and "Pilotage" not in a, a)
         for t, mot in (("suivi", "Carte de la course"), ("eval", "Évaluation"), ("cls", "Listes d'élèves")):
             await p.click(".epst-nav [data-t='" + t + "']"); await p.wait_for_timeout(3500)
             fr = [f for f in p.frames if "co-eval" in f.url]; tx = (await fr[-1].evaluate("document.body.innerText")) if fr else ""
