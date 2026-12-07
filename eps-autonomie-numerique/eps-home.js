@@ -1428,7 +1428,7 @@
     /* 🗓 période de l'activité (01/12/2026) : classes en cours d'abord ; à venir et terminées repliées sous « Autres classes », avec leur remarque */
     var ACO = CK_APP[appDir()], ETA = {}, HORS = []; if (ACO && !window.EPS_VUE_ELEVE && !window.EPS_SIM) { L.forEach(function (c) { var e = null; try { e = actEtat(c.nom, ACO); } catch (er) {} if (e) ETA[c.id] = e; });
       if (Object.keys(ETA).length) { HORS = L.filter(function (c) { return ETA[c.id] && ETA[c.id].k !== "encours" && c.id !== cur; }); L = L.filter(function (c) { return HORS.indexOf(c) < 0; }); } }
-    var R = (G.resources || []).concat((window.EPSG_COMMON || []).filter(function (r) { try { return !r.when || r.when(); } catch (e) { return false; } }));
+    var R = (G.resources || []).concat(G.noCommon ? [] : (window.EPSG_COMMON || []).filter(function (r) { try { return !r.when || r.when(); } catch (e) { return false; } })); /* noCommon (CCF, 07/12/2026) : le jour de l'épreuve, aucune ressource commune sur l'écran des classes */
     var d = document.createElement("div"); d.className = "epsg";
     d.innerHTML = '<div class="epsg-hd" style="background:#14171C;box-shadow:inset 0 -4px 0 ' + col + '"><div class="epsg-ic" style="background:' + col + '">' + (G.icon || "") + '</div><div style="flex:1"><h1>' + esc(G.app || "") + '</h1>' + (G.sub ? "<p>" + esc(G.sub) + "</p>" : "") + '</div><span data-eps-upd-slot></span><a class="epsg-home" href="' + BASE + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</a></div>' +
       '<div class="epsg-in">' + (function () { /* classe déjà choisie aujourd'hui sur cette tablette : un seul appui pour continuer */
@@ -4693,3 +4693,15 @@
   function ext() { var n = Date.now(); if (n - last < 30000) return; last = n;
     try { var u = +(localStorage.getItem("eps.teach.until") || 0); if (u > n && u - n < 55 * 60000) localStorage.setItem("eps.teach.until", String(n + 60 * 60000)); } catch (e) {} }
   document.addEventListener("pointerdown", ext, true); document.addEventListener("keydown", ext, true); })();
+
+/* 🔒 Épreuve de CCF (07/12/2026, demande de l'enseignant : « l'élève n'a pas accès à d'autres éléments dont il n'a pas l'autorisation pour le CCF ») :
+   une tablette élève entrée dans un CCF ouvert (ccf/, réglage « Tablette gardée sur le CCF ») porte eps.ccf.verrou = {cls, t}. Tant qu'il est là,
+   toute autre page de la suite ramène au CCF. Levé par le CCF lui-même (CCF refermé, autre classe, code enseignant) ; sans nouvelle depuis 4 h il tombe. */
+(function () { try {
+  var v = JSON.parse(localStorage.getItem("eps.ccf.verrou") || "null"); if (!v || !v.t) return;
+  if (Date.now() - v.t > 4 * 3600e3) { localStorage.removeItem("eps.ccf.verrou"); return; }
+  if (Date.now() < +(localStorage.getItem("eps.teach.until") || 0)) return;
+  if (window.EPS_VUE_ELEVE || window.EPS_SIM || /[?&](vue=eleve|sim=1)\b/.test(location.search)) return;
+  var m = /^(.*\/eps-autonomie-numerique\/)(.*)$/.exec(location.pathname); if (!m || /^ccf\//.test(m[2])) return;
+  location.replace(m[1] + "ccf/");
+} catch (e) {} })();

@@ -1,7 +1,9 @@
 /* ================== NOTES DU CCF ==================
    Fin de séquence : chaque AFLP noté (degré d 0-3 + valeur v dans la fourchette du degré, au 0,25).
    Fil de séquence : 2 AFLP retenus, répartition choisie par l'élève (4-4, 6-2, 2-6), degré → points du barème. */
-const evId=(act,cls,k)=>'ev:'+act+':'+cls+':'+k, ixId=(act,cls,k)=>'ix:'+act+':'+cls+':'+k;
+/* SQ = vrai quand l'écran travaille sur la copie « évaluation de séquence » (sequence.js) : mêmes fiches, autre rangement (sv:) */
+let SQ=false;
+const evId=(act,cls,k)=>(SQ?'sv:':'ev:')+act+':'+cls+':'+k, ixId=(act,cls,k)=>'ix:'+act+':'+cls+':'+k;
 function evOf(act,cls,k){return get(evId(act,cls,k))||{}}
 function ixOf(act,cls,k){return get(ixId(act,cls,k))||{}}
 function repOf(P,ev,ix){const r=ev.rep||ix.rep;return P&&P.fil.reps.includes(r)?r:null}

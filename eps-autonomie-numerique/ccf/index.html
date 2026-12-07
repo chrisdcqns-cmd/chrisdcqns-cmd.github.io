@@ -91,6 +91,21 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);margin:4px 0}
 #hd,.epst-nav,.epst-acts,.noprint,.row.wrapf,.chips,button{display:none!important}body{background:#fff}.wrap{padding:0}.print{display:block}}
 /* 02/12/2026 : 🔓 Quitter commun (à côté du nom) en mode enseignant : pas de second bouton */
 html.epst-on .tb[onclick="lockApp()"]{display:none!important}
+/* ---- 07/12/2026 · épreuve, accès des élèves, évaluation de séquence : style de la refonte (angles discrets, segments collés, pas de pastille) ---- */
+.sgm{display:inline-flex;flex-wrap:wrap;border:1px solid #C4C8CF;background:#fff;border-radius:3px;overflow:hidden}.sgm button{min-height:42px;padding:0 14px;border:0;border-right:1px solid #C4C8CF;background:#fff;color:var(--ink);font:700 14.5px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center}.sgm button:last-child{border-right:0}.sgm button.on{background:#1F2329;color:#fff}.sgm button small{font-weight:600;font-size:12px;opacity:.75}
+.sqs{margin:4px 0 10px}.accl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.accl>div:first-child{border-top:0}.accl b{font-size:15px}.accl .sgm{flex:none;flex-wrap:nowrap}.accl .sgm button{padding:0 12px}
+.mur{display:grid;gap:8px;max-height:62vh;overflow:auto;margin-bottom:12px}.murl{display:flex;align-items:center;gap:10px}.murl>b{width:74px;flex:none}.vpk{flex-direction:column;align-items:flex-start!important;gap:2px!important;width:100%}
+.sqt td{vertical-align:middle}.sqt .vst{white-space:nowrap}.sqt .vst b{display:inline-block;min-width:46px;text-align:center;font-size:16px}.sqt .up,.sqf .up{color:#1d7a46}.sqt .dn{color:#b3261e}.sqt b.big,.sqf b.big{font-size:19px}.sqf b.big{min-width:40px;text-align:center}
+html.ccf-verrou #eps-home{display:none!important}
+#m .b,.mdl-b .b,#m .card,#m .afl,#m .tblw,#m .dg,#m .zb,#m .dgb,#m .tile,#m .rep,#m .res,#m .team,#m .tmr,#m .sl,#m input,#m textarea,.mdl-b,.mdl-b input,#m .chip,#m .pill,#m .tot,#m .repc,#m .mrow,#m .bc,#m .ocb{border-radius:3px!important}
+#m .pj .num{border-radius:2px!important}#m .tile .ti{border-radius:2px!important}
+.subt{gap:0!important;border:1px solid #C4C8CF;background:#fff;width:max-content;max-width:100%}.subt button{border-radius:0!important;border:0!important;border-right:1px solid #C4C8CF!important}.subt button:last-child{border-right:0!important}
+.etabs{gap:0!important;padding:0 14px!important}.etabs button{border-radius:0!important;border:0!important;border-right:1px solid #2C3038!important;height:48px!important;padding:0 18px!important}.etabs button:first-child{border-left:1px solid #2C3038!important}
+#m .chips{gap:0}#m .chips .chip{border-width:1px;border-color:#C4C8CF;margin-right:-1px}
+/* degrés : rouge, orange, vert clair, vert foncé (comme à l'école), léger dégradé */
+.dg.d0{border-top:4px solid #D64545!important}.dg.d1{border-top:4px solid #F0A030!important}.dg.d2{border-top:4px solid #8CC665!important}.dg.d3{border-top:4px solid #1E7A46!important}
+.dg.d0.on{background:linear-gradient(#FBD9D9,#FCEAEA)!important;border-color:#D64545!important}.dg.d1.on{background:linear-gradient(#FDE7C2,#FEF3DF)!important;border-color:#F0A030!important}.dg.d2.on{background:linear-gradient(#DDF0CC,#EDF7E3)!important;border-color:#8CC665!important}.dg.d3.on{background:linear-gradient(#BFE3CD,#DDF1E5)!important;border-color:#1E7A46!important}
+.edd.d2{background:#E3F2D6!important}.edd.d3{background:#CFE9DA!important}
 </style>
 </head>
 <body>
@@ -317,6 +332,12 @@ function guessVoie(nom){if(window.epsVoie)return epsVoie(nom);const n=String(nom
 function sesId(act,cls){return 'ss:'+act+':'+cls}
 function ses(act,cls){const o=get(sesId(act,cls));if(o)return o;const c=clsById(cls);return {act,cls,voie:guessVoie(c&&c.nom),date:today(),open:false,eq:[]}}
 function sesPut(act,cls,f){return upd(sesId(act,cls),ses(act,cls),f)}
+/* 🔒 Épreuve (07/12/2026, demande de l'enseignant) : pendant le CCF l'élève ne voit que ce que l'enseignant autorise.
+   S.acc = {proto, obs, choix : 0/1 ; res : 'non' | 'ccf' (ressources ajoutées dans le CCF) | 'tout' (+ celles de l'appli d'activité) ; verrou : 0/1}.
+   Par défaut : règles, observation et choix ouverts, aucune ressource, tablette gardée sur le CCF (eps.ccf.verrou, lu par eps-home.js). */
+const ACC_DEF={proto:1,obs:1,choix:1,res:'non',verrou:1},VERROU='eps.ccf.verrou';
+function accOf(S){return Object.assign({},ACC_DEF,(S&&S.acc)||{})}
+function verrouSet(on,cls){try{if(on)localStorage.setItem(VERROU,JSON.stringify({cls:cls||'',t:Date.now()}));else localStorage.removeItem(VERROU)}catch(e){}document.documentElement.classList.toggle('ccf-verrou',!!on)}
 function teamOf(S,k){return (S.eq||[]).find(t=>(t.el||[]).includes(k))||null}
 function dispOf(clsNom,full){try{const d=window.EPSD&&EPSD.find(clsNom||'',full);return d?EPSD.label(d):''}catch(e){return''}}
 
@@ -408,7 +429,9 @@ function badRanking(J,S,cls){const T={};(S.eq||[]).forEach(t=>T[t.id]={t,j:0,v:0
 /* ================== NOTES DU CCF ==================
    Fin de séquence : chaque AFLP noté (degré d 0-3 + valeur v dans la fourchette du degré, au 0,25).
    Fil de séquence : 2 AFLP retenus, répartition choisie par l'élève (4-4, 6-2, 2-6), degré → points du barème. */
-const evId=(act,cls,k)=>'ev:'+act+':'+cls+':'+k, ixId=(act,cls,k)=>'ix:'+act+':'+cls+':'+k;
+/* SQ = vrai quand l'écran travaille sur la copie « évaluation de séquence » (sequence.js) : mêmes fiches, autre rangement (sv:) */
+let SQ=false;
+const evId=(act,cls,k)=>(SQ?'sv:':'ev:')+act+':'+cls+':'+k, ixId=(act,cls,k)=>'ix:'+act+':'+cls+':'+k;
 function evOf(act,cls,k){return get(evId(act,cls,k))||{}}
 function ixOf(act,cls,k){return get(ixId(act,cls,k))||{}}
 function repOf(P,ev,ix){const r=ev.rep||ix.rep;return P&&P.fil.reps.includes(r)?r:null}
@@ -460,7 +483,7 @@ let T=Object.assign({act:'',cls:'',view:'eval',el:'',all:false,pv:'pro'},lget('c
 let E=Object.assign({cls:'',act:'',team:'',tab:'pra',me:''},lget('ccf.e',{}));
 const saveT=()=>lset('ccf.t',T),saveE=()=>lset('ccf.e',E);
 const TABOF={eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg'};
-function go(v,o){Object.assign(T,o||{});T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
+function go(v,o){Object.assign(T,o||{});if(!['fiche','bil'].includes(v))T.sq=false;T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
 
 /* ================== BARRE DU HAUT ================== */
 function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&&c?ses(t?T.act:E.act,c.id):null;
@@ -471,7 +494,7 @@ function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&
  try{window.EPSD&&EPSD.refresh&&EPSD.refresh()}catch(e){}}
 
 /* ================== RENDU ================== */
-function render(){DB=ld();bar();const m=$('#m');if(isT())renderT(m);else renderE(m)}
+function render(){DB=ld();SQ=!!(isT()&&T.sq&&['fiche','bil'].includes(T.view)&&T.act&&T.cls&&get('sq:'+T.act+':'+T.cls));bar();const m=$('#m');if(isT()){verrouSet(false);renderT(m)}else renderE(m)}
 function renderT(m){if(!T.act||T.view==='act')return actScreen(m);
  if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs'].includes(T.view))T.view='eval';
  ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT})[T.view](m)}
@@ -495,25 +518,37 @@ function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const 
  let h=`<div class="wrap"><div class="row"><h2 class="h2" style="flex:1">📋 Évaluation · ${esc(ACTS[T.act].nom)}</h2><button class="b s" onclick="OBS={k:'',by:'',v:{}};go('obs',{el:''})">👁 Observer</button></div>${clsChips()}
  <div class="card row wrapf"><span class="lab">Voie</span>${['pro','gt'].map(v=>`<button class="b s${S.voie===v?' p':''}" onclick="sesSet('voie','${v}')">${VOIES[v]}</button>`).join('')}
  <span class="lab" style="margin-left:10px">Date du CCF</span><input type="date" value="${esc(S.date||today())}" onchange="sesSet('date',this.value)">
- <label class="tg big"><input type="checkbox" ${S.open?'checked':''} onchange="sesSet('open',this.checked)"> Ouvert sur les tablettes élèves</label></div>`;
+ <label class="tg big"><input type="checkbox" ${S.open?'checked':''} onchange="sesSet('open',this.checked)"> Ouvert sur les tablettes élèves</label>
+ <button class="b s" style="margin-left:auto" onclick="accOpen()">Accès des élèves · ${esc(accTxt(S))}</button></div>`;
  if(T.act==='ori')h+=coImportCard(c);
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
  const ids=P.fin.afl.map(a=>a.code+' /'+a.pts).concat(P.fil.retenus.map(id=>(aflFil(P,id)||{}).code||id));
  h+=`<p class="mut">${(S.eq||[]).length} équipe(s) · touche un élève pour l'évaluer. Fil de séquence : ${P.fil.retenus.map(id=>esc((aflFil(P,id)||{}).code)).join(' et ')} (répartition choisie par l'élève).</p>
  <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th><th>Équipe</th>${ids.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>`+
  L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),t=teamOf(S,p.k),dz=dispOf(c.nom,p.full),rep=repOf(P,ev,ix);
-  return `<tr onclick="go('fiche',{el:'${p.k}'})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
+  return `<tr onclick="go('fiche',{el:'${p.k}',sq:false})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
  m.innerHTML=h}
+/* ---------- 🔒 accès des élèves pendant l'épreuve ---------- */
+function accTxt(S){const a=accOf(S),n=['proto','obs','choix'].filter(k=>+a[k]).length+(a.res!=='non'?1:0);return (n===0?'épreuve seule':'épreuve + '+n)+(+a.verrou?' · tablette gardée':'')}
+function accSet(k,v){sesPut(T.act,T.cls,S=>{S.acc=Object.assign(accOf(S),{[k]:v})});accOpen()}
+function accOpen(){document.querySelectorAll('.mdl').forEach(x=>x.remove());const S=ses(T.act,T.cls),a=accOf(S);
+ const seg=(k,L)=>`<div class="sgm">${L.map(([v,l])=>`<button class="${String(a[k])===String(v)?'on':''}" onclick="accSet('${k}',${typeof v==='number'?v:"'"+v+"'"})">${l}</button>`).join('')}</div>`,ON=[[1,'Oui'],[0,'Non']];
+ modal(`<h3>Accès des élèves pendant le CCF</h3><p class="mut sm">L'épreuve (équipe, pratique, résultats) est toujours ouverte. Le reste, c'est toi qui l'autorises.</p>
+ <div class="accl"><div><b>Règles de l'épreuve</b>${seg('proto',ON)}</div><div><b>Observer un camarade</b>${seg('obs',ON)}</div><div><b>Mon choix (répartition des points)</b>${seg('choix',ON)}</div>
+ <div><b>Ressources</b>${seg('res',[['non','Aucune'],['ccf','Du CCF seul'],['tout','Toutes']])}</div>
+ <div><b>Tablette gardée sur le CCF</b>${seg('verrou',ON)}</div></div>
+ <p class="mut sm">Tablette gardée : tant que le CCF est ouvert, l'élève ne peut pas aller dans les autres applis (sécurité, techniques, carnet…). Ton code enseignant la libère.</p>
+ <div class="row end"><button class="b p" data-x>Fermer</button></div>`);render()}
 function sesSet(k,v){sesPut(T.act,T.cls,S=>{S[k]=v});if(k==='open'&&v)toast('Les élèves de la classe voient le CCF sur les tablettes');render()}
 
 /* ---------- fiche d'évaluation d'un élève ---------- */
 function ficheCtx(){const c=clsById(T.cls),S=ses(T.act,T.cls);return {c,S,P:proto(T.act,S.voie),k:T.el,act:T.act,cls:T.cls}}
-function evUpd(f){upd(evId(T.act,T.cls,T.el),{},f)}
+function evUpd(f){upd(evId(T.act,T.cls,T.el),{},f);if(SQ)sqPublish()}
 function ficheScreen(m){const X=ficheCtx(),{c,S,P,k}=X;if(!c||!P){go('eval');return}const L=people(c),i=L.findIndex(p=>p.k===k),p=L[i];if(!p){go('eval');return}
  const ev=evOf(T.act,c.id,k),ix=ixOf(T.act,c.id,k),N=notes(P,ev,ix),t=teamOf(S,k),rep=repOf(P,ev,ix),dz=dispOf(c.nom,p.full),pr=pratiqueTxt(T.act,P,c.id,S,k);
- let h=`<div class="wrap"><div class="row wrapf"><button class="b" onclick="go('eval')">← Retour</button><button class="b" ${i>0?'':'disabled'} onclick="go('fiche',{el:'${(L[i-1]||{}).k}'})">◀</button><button class="b" ${i<L.length-1?'':'disabled'} onclick="go('fiche',{el:'${(L[i+1]||{}).k}'})">▶</button>
- <h2 class="h2" style="flex:1;margin:0">${esc(p.full)} <small class="mut">${esc(c.nom)}${t?' · '+esc(t.nom):''}</small></h2><div class="tot">${ev.st?(ev.st==='abs'?'Absent(e)':'Dispensé(e)'):fr(N.tot)}<small>/20</small></div></div>
- ${dz?`<p class="dz">🩹 ${esc(dz)}</p>`:''}
+ let h=`<div class="wrap"><div class="row wrapf"><button class="b" onclick="go(T.sq?'bil':'eval')">← Retour</button><button class="b" ${i>0?'':'disabled'} onclick="go('fiche',{el:'${(L[i-1]||{}).k}'})">◀</button><button class="b" ${i<L.length-1?'':'disabled'} onclick="go('fiche',{el:'${(L[i+1]||{}).k}'})">▶</button>
+ <h2 class="h2" style="flex:1;margin:0">${esc(p.full)} <small class="mut">${esc(c.nom)}${t?' · '+esc(t.nom):''}</small></h2><div class="tot">${ev.st?(ev.st==='abs'?'Absent(e)':'Dispensé(e)'):fr(SQ?sqTot(N,ev):N.tot)}<small>/20</small></div></div>
+ ${SQ?sqFicheHtml(X,N,ev):''}${dz?`<p class="dz">🩹 ${esc(dz)}</p>`:''}
  <div class="row wrapf" style="margin:10px 0">${[['','Présent(e)'],['abs','Absent(e) · A'],['disp','Dispensé(e) / inapte · D']].map(s=>`<button class="b s${(ev.st||'')===s[0]?' p':''}" onclick="evUpd(e=>{e.st='${s[0]}'});render()">${s[1]}</button>`).join('')}
  <button class="b s" onclick="go('team',{tm:'${t?t.id:''}'})" ${t?'':'disabled'}>👁 Feuille de l'équipe</button><button class="b s" onclick="OBS={k:'${k}',by:'',v:{}};go('obs')">👁 Observer</button></div>
  ${(()=>{const R=obsRecs(T.act,c.id,k);return R.length?`<div class="card soft"><b>👁 Observations (élèves observateurs et toi)</b>${obsSummary(P,c,R,{act:T.act,cls:c.id,c,S,P},k)}</div>`:''})()}
@@ -568,15 +603,16 @@ function eqAuto(){const c=clsById(T.cls),S0=ses(T.act,T.cls);if((S0.eq||[]).leng
 
 /* ---------- 📄 Bilans ---------- */
 function bilScreen(m){const c=needCls(m,'📄 Bilans');if(!c)return;const S=ses(T.act,c.id),P=proto(T.act,S.voie);
+ if(P&&T.sq)return sqScreen(m,c,S,P);
  if(!P){m.innerHTML=`<div class="wrap"><h2 class="h2">📄 Bilans</h2>${clsChips()}${noProto(S)}</div>`;return}
  const L=people(c),R=L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k);return {p,ev,ix,N:notes(P,ev,ix)}}),ok=R.filter(r=>!r.ev.st&&r.N.tot!=null),moy=ok.length?ok.reduce((s,r)=>s+r.N.tot,0)/ok.length:null;
  const cols=P.fin.afl.map(a=>a.code+' /'+a.pts).concat(P.fil.retenus.map(id=>(aflFil(P,id)||{}).code));
- m.innerHTML=`<div class="wrap"><h2 class="h2">📄 Bilans · CCF ${esc(ACTS[T.act].nom)}</h2>${clsChips()}
+ m.innerHTML=`<div class="wrap"><h2 class="h2">📄 Bilans · CCF ${esc(ACTS[T.act].nom)}</h2>${clsChips()}${sqSeg()}
  <p class="mut">${ok.length} élève(s) noté(s) sur ${L.length} · moyenne de la classe : <b>${fr(moy)}</b> /20 · ${esc(VOIES[S.voie])} · ${esc(dFR(S.date))}</p>
  <div class="row wrapf"><button class="b p" onclick="bilPronote()">📋 Pronote</button><button class="b" onclick="bilZip()">🗂 Fiches PDF (.zip)</button><button class="b" onclick="bilPdf()">📄 Toutes les fiches (un PDF)</button><button class="b" onclick="bilPub()">🌐 Publier en ligne</button><button class="b" onclick="window.print()">🖨 Imprimer le tableau</button><button class="b" onclick="go('print')">🖨 Documents de la leçon</button></div>
  ${repBilan(P,c,R)}
  <div class="print">${window.EPSR?EPSR.htmlHead({act:'CCF '+ACTS[T.act].nom,titre:VOIES[S.voie],ca:P.ca,ac:COL,nom:'Récapitulatif',classe:c.nom,date:dFR(S.date)}):''}
- <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>${R.map(r=>`<tr onclick="go('fiche',{el:'${r.p.k}'})"><td>${esc(r.p.full)}</td>${r.ev.st?`<td colspan="${cols.length+1}" class="st">${r.ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:r.N.aff.map(v=>`<td>${fr(v)}</td>`).join('')+`<td>${esc(repOf(P,r.ev,r.ix)||'—')}</td>`}<td><b>${r.ev.st?(r.ev.st==='abs'?'A':'D'):fr(r.N.tot)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`}
+ <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>${R.map(r=>`<tr onclick="go('fiche',{el:'${r.p.k}',sq:false})"><td>${esc(r.p.full)}</td>${r.ev.st?`<td colspan="${cols.length+1}" class="st">${r.ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:r.N.aff.map(v=>`<td>${fr(v)}</td>`).join('')+`<td>${esc(repOf(P,r.ev,r.ix)||'—')}</td>`}<td><b>${r.ev.st?(r.ev.st==='abs'?'A':'D'):fr(r.N.tot)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`}
 function bilRows(){const c=clsById(T.cls),S=ses(T.act,T.cls),P=proto(T.act,S.voie);return {c,S,P,L:people(c).map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k);return {p,ev,ix,N:notes(P,ev,ix)}})}}
 function bilPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const {c,P,L}=bilRows();
  EPSR.pronote({app:'ccf',classe:c.nom,titre:'CCF '+ACTS[T.act].nom,color:COL,cols:[{t:'Note /20'}].concat(P.fin.afl.map(a=>({t:a.code+' /'+a.pts}))).concat(P.fil.retenus.map(id=>({t:(aflFil(P,id)||{}).code}))),
@@ -658,7 +694,7 @@ function appRes(act,teach){const R=[];
  if(act==='ct'){if(teach)R.push({titre:'Exercices sans matériel et muscles travaillés',texte:EXOS.map(e=>'• '+e[0]+' : '+e[1]).join('\n'),src:'CCF · visible par toi seulement (les muscles sont évalués : AFLP6)'});R.push({titre:'Formes de travail',texte:Object.keys(FORMES).map(k=>'■ '+k+'\n'+FORMES[k]).join('\n'),src:'CCF'},{titre:'Prendre sa fréquence cardiaque',texte:"Deux doigts (index et majeur) sur l'artère du cou ou du poignet, jamais le pouce. Compte les battements pendant 15 secondes et multiplie par 4.\nFC maximale théorique ≈ 220 − âge.",src:'CCF'})}
  return R}
 function ownRes(act){return ((get('rs:'+act)||{}).list||[])}
-function resHtml(act,teach){const A=appRes(act,teach),O=ownRes(act);
+function resHtml(act,teach,mode){const A=!teach&&mode==='ccf'?[]:appRes(act,teach),O=ownRes(act);/* mode élève 'ccf' : seulement les ressources ajoutées dans le CCF */
  const card=(r,i)=>`<div class="res"><div class="rh"><b>${esc(r.titre)}</b><small>${esc(r.src||'Ajoutée dans le CCF')}</small>${teach&&i!=null?`<button class="b s" onclick="resEdit(${i})">✏️</button>`:''}</div>${r.img?`<img src="${esc(r.img)}" alt="">`:''}<p>${nl2br(r.texte||'')}</p>${r.lien?`<a class="b s" href="${esc(r.lien)}" target="_blank" rel="noopener">${/^\.\.\//.test(r.lien)?'Ouvrir l\'appli':'▶ Ouvrir le lien'}</a>`:''}</div>`;
  return `<div class="ress">${O.map((r,i)=>card(r,i)).join('')}${A.map(r=>card(r,null)).join('')}</div>`+(A.length+O.length?'':'<p class="mut">Aucune ressource pour l\'instant.</p>')}
 function resScreen(m){m.innerHTML=`<div class="wrap"><div class="row wrapf"><h2 class="h2" style="flex:1;margin:0">📚 Ressources · ${esc(ACTS[T.act].nom)}</h2><button class="b p" onclick="resEdit(-1)">➕ Ajouter une ressource</button></div>
@@ -699,7 +735,7 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
  if(s==='projet'){const L=escRegLeft(F);
   h+=`<div class="row wrapf">${tmHtml('escp','Projet d\'équipe',J.projet*60)}${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>
   ${L!=null?`<div class="card ${L>0||F.unlock?'soft':'warn'}">${L>0?`⏱ Régulation : il reste <b data-reg>${tmFmt(L/1000)}</b> pour modifier les projets de ceux qui n'ont pas grimpé.`:F.unlock?'🔓 Projets rouverts par l\'enseignant.':'🔒 Temps de régulation terminé : les projets sont verrouillés.'}</div>`:''}
-  <div class="card"><b>Voies tirées au sort</b><div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div></div>
+  <div class="card"><b>Voies tirées au sort</b>${escMur()?`<div class="g2">${['A','B'].map(v=>`<button class="b big vpk" onclick="escVoiePick('${v}')"><span class="lab">Voie ${v}</span><b>${esc(F.voies[v]||'Choisir sur le mur')}</b></button>`).join('')}</div>`:`<div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div>`}</div>
   <p class="mut">Pour chaque grimpeur, dans l'ordre de passage : la voie, la zone à atteindre et ${J.bonusN} prises bonus (1 seule si la zone 1 est visée). Points de zone : ${esc(jeuTxt('esc','exact',J.exact))} ; ${esc(jeuTxt('esc','cumul',J.cumul))}. Prise bonus utilisée = +${J.bonusVal} × coef de sa zone, oubliée : ${esc(jeuTxt('esc','bonusNeg',J.bonusNeg))}.</p>`;
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
    h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
@@ -727,6 +763,11 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
   <div class="card big">Score de l'équipe : <b>${tot} pts</b> <span class="mut">(projet : ${prev} pts)</span></div>
   ${PX.teach?`<div class="row wrapf"><button class="b" onclick="tmUpd(F=>{F.unlock=!F.unlock})">${F.unlock?'🔒 Reverrouiller':'🔓 Rouvrir'} les projets</button></div>`:''}`}
  return h}
+/* 🧗 Voies choisies sur le mur de l'appli Escalade (cordes, couleurs, cotations : escalade.w), sans clavier (07/12/2026) ;
+   tablette qui n'a jamais ouvert Escalade : saisie au clavier comme avant */
+function escMur(){try{const W=JSON.parse(localStorage.getItem('escalade.w')||'null');return Array.isArray(W)&&W.some(L=>Array.isArray(L)&&L.length)?W:null}catch(e){return null}}
+function escVoiePick(v){const W=escMur();if(!W)return;modal(`<h3>Voie ${v} · touche la voie tirée au sort</h3><div class="mur">${W.map((L,i)=>(L||[]).length?`<div class="murl"><b>Corde ${i+1}</b><div class="sgm">${L.map((x,j)=>`<button onclick="escVoieSet('${v}',${i},${j})">${esc(x[0])}<small>${esc(x[1]||'')}</small></button>`).join('')}</div></div>`:'').join('')}</div><div class="row end"><button class="b" data-x>Annuler</button></div>`,{wide:true})}
+function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x)return;escSet(F=>F.voies[v]='Corde '+(i+1)+' · '+x[0]+(x[1]?' · '+x[1]:''));document.querySelectorAll('.mdl').forEach(d=>d.remove());render()}
 function escSave(F,keep){tmUpd(o=>{Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,F)},keep)}
 function escSet(f){const F=escF();f(F);escSave(F,1)}
 function escP(i,f){const F=escF();f(F.pass[i]);escSave(F)}
@@ -861,29 +902,34 @@ function openActs(cls){return Object.keys(ACTS).filter(a=>{const s=get(sesId(a,c
 function openClasses(){return lists().filter(o=>openActs(o.id).length).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
 function eleveClasse(){E.cls='';E.team='';E.act='';saveE();MATCH=null;render();try{window.EPSG&&EPSG.open()}catch(e){}}
 function renderE(m){
- if(!E.cls){if(E.tab==='res'&&E.act&&ACTS[E.act]){m.innerHTML=`<div class="wrap"><div class="row"><button class="b" onclick="E.tab='pra';E.act='';saveE();eleveClasse()">← Accueil</button><h2 class="h2" style="flex:1;margin:0">📚 Ressources · ${esc(ACTS[E.act].nom)}</h2></div>${resHtml(E.act,false)}</div>`;return}
+ const VUE=!!window.EPS_VUE_ELEVE||/[?&]vue=eleve\b/.test(location.search);
+ /* pas de ressources « sans classe » dans le CCF (07/12/2026) : le jour de l'épreuve, rien d'autre que ce que l'enseignant autorise */
+ if(!E.cls){verrouSet(false);if(E.tab==='res'){E.tab='pra';E.act='';saveE()}
   m.innerHTML=`<div class="wrap"><div class="empty"><h2>Choisis ta classe</h2><p class="mut">Le CCF s'affiche quand ton enseignant l'ouvre pour ta classe.</p><button class="b p" onclick="eleveClasse()">Choisir ma classe</button></div></div>`;
   setTimeout(()=>{if(!isT()&&!E.cls&&!document.querySelector('.epsg'))try{EPSG.open()}catch(e){}},50);return}
  const c=clsById(E.cls),A=openActs(E.cls);
- if(!c||!A.length){m.innerHTML=`<div class="wrap"><div class="empty"><h2>Le CCF n'est pas ouvert</h2><p class="mut">Ton enseignant ne l'a pas encore ouvert pour ${esc(c?c.nom:'ta classe')}.</p><button class="b p" onclick="eleveClasse()">⇄ Changer de classe</button></div></div>`;return}
+ if(!c||!A.length){verrouSet(false);m.innerHTML=`<div class="wrap"><div class="empty"><h2>Le CCF n'est pas ouvert</h2><p class="mut">Ton enseignant ne l'a pas encore ouvert pour ${esc(c?c.nom:'ta classe')}.</p><button class="b p" onclick="eleveClasse()">Changer de classe</button></div></div>`;return}
  if(!A.includes(E.act)){if(A.length===1){E.act=A[0];saveE()}else{m.innerHTML=`<div class="wrap"><h2 class="h2">Quelle activité ?</h2><div class="tiles">${A.map(a=>`<button class="tile" style="--c:${ACTS[a].color}" onclick="E.act='${a}';E.team='';saveE();render()"><span class="ti">${svgIco(ACTS[a].icon)}</span><span><b>${esc(ACTS[a].nom)}</b><small>CCF</small></span></button>`).join('')}</div></div>`;return}}
- bar();const S=ses(E.act,E.cls),P=proto(E.act,S.voie);
+ bar();const S=ses(E.act,E.cls),P=proto(E.act,S.voie),acc=accOf(S);
+ verrouSet(!!+acc.verrou&&!VUE,c.nom);
  if(!P){m.innerHTML=`<div class="wrap"><div class="empty"><h2>CCF ${esc(ACTS[E.act].nom)}</h2><p class="mut">Le protocole n'est pas encore prêt.</p></div></div>`;return}
  let t=(S.eq||[]).find(x=>x.id===E.team);if(!t&&E.team){E.team='';saveE()}
- const TABS=[['pra','🏁 Pratique'],['eq','👥 Mon équipe'],['obs','👁 Observer'],['choix','🎯 Mon choix'],['proto','📜 Le protocole'],['res','📚 Ressources']];
+ /* onglets : l'épreuve d'abord, puis seulement ce que l'enseignant a ouvert (Accès des élèves) */
+ const TABS=[['pra','Épreuve'],['eq','Mon équipe']].concat(+acc.obs?[['obs','Observer']]:[],+acc.choix?[['choix','Mon choix']]:[],+acc.proto?[['proto','Règles']]:[],acc.res!=='non'?[['res','Ressources']]:[]);
+ if(!TABS.some(x=>x[0]===E.tab))E.tab='pra';
  if(!t&&(E.tab==='pra'||!E.tab))E.tab='eq';
  let h=`<nav class="etabs" style="--c:${ACTS[E.act].color}">${TABS.map(([k,l])=>`<button class="${E.tab===k?'on':''}" onclick="E.tab='${k}';saveE();MATCH=null;render()">${l}</button>`).join('')}</nav><div class="wrap">`;
  const ctx={act:E.act,cls:E.cls,c,S,P,J:P.jeu,t,teach:false};
  if(E.tab==='pra'){PX=ctx;h+=t?(MATCH&&E.act==='bad'?matchHtml():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
  else if(E.tab==='eq')h+=eqEleveHtml(c,S,t);
- else if(E.tab==='obs'){PXO=ctx;h+=`<h2 class="h2">👁 Observer un camarade</h2>`+obsHtml(ctx)}
+ else if(E.tab==='obs'){PXO=ctx;h+=`<h2 class="h2">Observer un camarade</h2>`+obsHtml(ctx)}
  else if(E.tab==='choix')h+=choixHtml(c,S,P,t);
- else if(E.tab==='proto')h+=`<h2 class="h2">📜 Le protocole du CCF</h2>`+protoHtml(P,true);
- else h+=`<h2 class="h2">📚 Ressources</h2>`+resHtml(E.act,false);
+ else if(E.tab==='proto')h+=`<h2 class="h2">Règles de l'épreuve</h2>`+protoHtml(P,true);
+ else h+=`<h2 class="h2">Ressources</h2>`+resHtml(E.act,false,acc.res);
  m.innerHTML=h+'</div>'}
 function eqEleveHtml(c,S,t){const L=S.eq||[];
  if(!L.length)return `<div class="empty"><h2>Pas encore d'équipes</h2><p class="mut">Ton enseignant forme les équipes. Patiente un instant.</p></div>`;
- return `<h2 class="h2">👥 Choisis ton équipe</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
+ return `<h2 class="h2">Choisis ton équipe</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
 function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()});toast('Choix enregistré');render()}
 
 /* ================== ENSEIGNANT : feuille d'équipe et match ================== */
@@ -1350,23 +1396,108 @@ function pdCoKif(c,S,P){const J=P.jeu;return teamsOr(S,6,2).map(t=>pg(`${pdHead(
  <p>Point de rendez-vous : ……………………………… &nbsp; <b>Projet de points du binôme : ……… pts</b></p>
  <p>🙋 Répartition (annoncée avant l'épreuve) : ${t.el.map(k=>`${nm(c,k)} : ${P.fil.reps.map(r=>'☐ '+r).join(' ')}`).join(' &nbsp;·&nbsp; ')}</p>`)).join('')}
 
+/* ================== ÉVALUATION DE SÉQUENCE (copie du CCF) ==================
+   Demande de l'enseignant (07/12/2026) : « dupliquer la note et l'évaluation du CCF et la valoriser ou non en la modifiant, pour en faire
+   une évaluation finale dans ma séquence ». Le CCF reste intact ; la copie se corrige à part.
+   sq:<act>:<classe>            {nom, d, hn (1 = hors notes), at}
+   sv:<act>:<classe>:<élève>    copie de ev: (st, fin, fil, rep, comm) + val (valorisation en points, −5 à +5) + ccf (note du CCF au moment de la copie)
+   Les fiches sont celles du CCF : quand SQ est vrai, evId / evOf / evUpd travaillent sur sv: (eval.js).
+   Carnet de notes : relevé « sn|<année>|<code d'activité>|<classe>|ccfseq » d'eps-ref.js (note /20 + degrés par AFLP), rangé dans l'activité. */
+const sqId=(act,cls)=>'sq:'+act+':'+cls, svId=(act,cls,k)=>'sv:'+act+':'+cls+':'+k;
+function sqOf(act,cls){return get(sqId(act,cls))}
+function svRaw(act,cls,k){return get(svId(act,cls,k))||{}}
+function evRaw(act,cls,k){return get('ev:'+act+':'+cls+':'+k)||{}}
+function sqTot(N,sv){if(!N||N.tot==null)return null;return Math.max(0,Math.min(20,q25(N.tot+(+sv.val||0))))}
+function sqVal(v){v=+v||0;return (v>0?'+':v<0?'−':'')+fr(Math.abs(v))}
+function sqSeg(){return `<div class="sgm sqs"><button class="${T.sq?'':'on'}" onclick="go('bil',{sq:false})">Notes du CCF</button><button class="${T.sq?'on':''}" onclick="go('bil',{sq:true})">Évaluation de séquence</button></div>`}
+function sqRows(c,P){return people(c).map(p=>{const ev=evRaw(T.act,c.id,p.k),sv=svRaw(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),Nc=notes(P,ev,ix),Ns=notes(P,sv,ix);return {p,ev,sv,ix,Nc,Ns,tot:sv.st?null:sqTot(Ns,sv)}})}
+
+/* ---------- écran Bilan → Évaluation de séquence ---------- */
+function sqScreen(m,c,S,P){const Q=sqOf(T.act,c.id);
+ let h=`<div class="wrap"><h2 class="h2">Bilans · CCF ${esc(ACTS[T.act].nom)}</h2>${clsChips()}${sqSeg()}`;
+ if(!Q){const nb=people(c).filter(p=>{const e=evRaw(T.act,c.id,p.k);return e.st||e.fin||e.fil}).length;
+  m.innerHTML=h+`<div class="empty"><h2>Pas encore d'évaluation de séquence</h2><p class="mut">Copie le CCF, puis valorise ou corrige : la note du CCF ne change pas.</p><button class="b p" ${nb?'':'disabled'} onclick="sqDupAsk()">Dupliquer le CCF</button>${nb?'':'<p class="mut sm">Évalue d\'abord le CCF.</p>'}</div></div>`;return}
+ const R=sqRows(c,P),ok=R.filter(r=>r.tot!=null),moy=ok.length?ok.reduce((s,r)=>s+r.tot,0)/ok.length:null,okc=R.filter(r=>!r.ev.st&&r.Nc.tot!=null),moyc=okc.length?okc.reduce((s,r)=>s+r.Nc.tot,0)/okc.length:null;
+ h+=`<div class="card row wrapf"><b style="font-size:17px">${esc(Q.nom)}</b><span class="mut">${esc(dFR(Q.d))} · moyenne <b>${fr(moy)}</b> (CCF ${fr(moyc)})</span><span style="flex:1"></span>
+ <div class="sgm"><button class="${Q.hn?'':'on'}" onclick="sqHn(0)">Compte dans les notes</button><button class="${Q.hn?'on':''}" onclick="sqHn(1)">Hors notes</button></div></div>
+ <div class="row wrapf"><button class="b p" onclick="sqPronote()">Pronote</button><button class="b" onclick="sqValAll()">Valoriser toute la classe</button><button class="b" onclick="sqNom()">Nom et date</button><button class="b" onclick="sqDupAsk()">Recopier le CCF</button><button class="b" onclick="sqSuppr()">Supprimer</button></div>
+ <div class="tblw"><table class="tbl sqt"><thead><tr><th>Élève</th><th>CCF /20</th><th>Valorisation</th><th>Séquence /20</th><th></th></tr></thead><tbody>`+
+ R.map(r=>{const st=r.sv.st,mod=sqDiff(r.ev,r.sv);
+  return `<tr><td onclick="go('fiche',{el:'${r.p.k}',sq:true})"><b>${esc(r.p.full)}</b></td><td>${r.ev.st?(r.ev.st==='abs'?'A':'D'):fr(r.Nc.tot)}</td>
+  <td class="vst">${st?'':`<button class="b s" onclick="sqValSet('${r.p.k}',-.5)">−</button><b class="${+r.sv.val>0?'up':+r.sv.val<0?'dn':''}">${+r.sv.val?sqVal(r.sv.val):'0'}</b><button class="b s" onclick="sqValSet('${r.p.k}',.5)">+</button>`}</td>
+  <td onclick="go('fiche',{el:'${r.p.k}',sq:true})"><b class="big">${st?(st==='abs'?'A':'D'):fr(r.tot)}</b></td><td onclick="go('fiche',{el:'${r.p.k}',sq:true})">${mod?'<span class="pill">degrés modifiés</span>':''} <span class="mut">Modifier ›</span></td></tr>`}).join('')+`</tbody></table></div>
+ <p class="mut sm">Touche un élève pour modifier ses degrés. La note de séquence part dans le carnet de notes, rangée en ${esc(ACTS[T.act].nom)}.</p></div>`;
+ m.innerHTML=h}
+function sqDiff(ev,sv){const f=o=>JSON.stringify([o.st||'',o.fin||{},o.fil||{},o.rep||'']);return f(ev)!==f(sv)}
+
+/* ---------- bandeau de la fiche, en mode séquence ---------- */
+function sqFicheHtml(X,N,sv){const ev=evRaw(X.act,X.cls,X.k),Nc=notes(X.P,ev,ixOf(X.act,X.cls,X.k)),Q=sqOf(X.act,X.cls)||{};
+ return `<div class="card soft row wrapf sqf"><b>${esc(Q.nom||'Évaluation de séquence')}</b><span class="mut">CCF : <b>${ev.st?(ev.st==='abs'?'absent(e)':'dispensé(e)'):fr(Nc.tot)}</b> · le CCF ne change pas</span><span style="flex:1"></span>
+ <span class="lab">Valorisation</span><button class="b s" onclick="sqValSet('${X.k}',-.5)">−</button><b class="big">${+sv.val?sqVal(sv.val):'0'}</b><button class="b s" onclick="sqValSet('${X.k}',.5)">+</button>
+ <button class="b s" onclick="sqReset('${X.k}')">Reprendre le CCF</button></div>`}
+
+/* ---------- actions ---------- */
+function sqCopy(k,val){const ev=evRaw(T.act,T.cls,k),P=proto(T.act,ses(T.act,T.cls).voie),o={};['st','fin','fil','rep','comm'].forEach(f=>{if(ev[f]!=null)o[f]=clone(ev[f])});
+ if(!o.rep){const r=ixOf(T.act,T.cls,k).rep;if(r)o.rep=r}o.val=+val||0;o.ccf=notes(P,ev,ixOf(T.act,T.cls,k)).tot;put(svId(T.act,T.cls,k),o)}
+function sqStep(id,d){const e=document.getElementById(id);if(!e)return;const v=Math.max(-5,Math.min(5,(+e.dataset.v||0)+d));e.dataset.v=v;e.textContent=v?sqVal(v):'0'}
+function sqDupAsk(){const c=clsById(T.cls),S=ses(T.act,T.cls),Q=sqOf(T.act,T.cls);if(!c)return;
+ const d=modal(`<h3>${Q?'Recopier le CCF':'Dupliquer le CCF'}</h3>${Q?'<p class="warn card">La copie actuelle est remplacée : tes modifications et valorisations sont perdues.</p>':''}
+ <label>Nom de l'évaluation<input id="sqn" value="${esc((Q&&Q.nom)||'Évaluation finale · '+ACTS[T.act].nom)}"></label>
+ <div class="row wrapf" style="margin:12px 0"><span class="lab">Valorisation pour tous</span><button class="b s" onclick="sqStep('sqv',-.5)">−</button><b class="big" id="sqv" data-v="0">0</b><button class="b s" onclick="sqStep('sqv',.5)">+</button><span class="mut sm">point(s), modifiable ensuite élève par élève</span></div>
+ <div class="row wrapf"><span class="lab">Carnet de notes</span><div class="sgm" id="sqh" data-v="${Q&&Q.hn?1:0}"><button class="${Q&&Q.hn?'':'on'}" onclick="sqHnPick(0)">Compte dans les notes</button><button class="${Q&&Q.hn?'on':''}" onclick="sqHnPick(1)">Hors notes</button></div></div>
+ <div class="row end" style="margin-top:14px"><button class="b" data-x>Annuler</button><button class="b p" onclick="sqDupGo()">${Q?'Recopier':'Dupliquer'}</button></div>`)}
+function sqHnPick(v){const e=document.getElementById('sqh');if(!e)return;e.dataset.v=v;e.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===v))}
+function sqDupGo(){const c=clsById(T.cls),S=ses(T.act,T.cls),nom=(document.getElementById('sqn').value||'').trim()||'Évaluation finale · '+ACTS[T.act].nom,val=+document.getElementById('sqv').dataset.v||0,hn=+document.getElementById('sqh').dataset.v?1:0;
+ people(c).forEach(p=>sqCopy(p.k,val));put(sqId(T.act,T.cls),{nom,d:S.date||today(),hn,at:Date.now()});
+ document.querySelectorAll('.mdl').forEach(x=>x.remove());T.sq=true;saveT();render();sqPublish();toast('Évaluation de séquence créée à partir du CCF')}
+function sqValSet(k,d){upd(svId(T.act,T.cls,k),{},o=>{o.val=Math.max(-5,Math.min(5,(+o.val||0)+d))});render();sqPublish()}
+function sqValAll(){const d=modal(`<h3>Valoriser toute la classe</h3><p class="mut sm">Ajoute (ou retire) le même nombre de points à chaque élève, en plus de sa valorisation actuelle.</p>
+ <div class="row wrapf" style="margin:12px 0;justify-content:center"><button class="b" onclick="sqStep('sqa',-.5)">−</button><b class="big" id="sqa" data-v="0" style="min-width:70px;text-align:center">0</b><button class="b" onclick="sqStep('sqa',.5)">+</button></div>
+ <div class="row end"><button class="b" data-x>Annuler</button><button class="b p" onclick="sqValAllGo()">Appliquer</button></div>`)}
+function sqValAllGo(){const v=+document.getElementById('sqa').dataset.v||0,c=clsById(T.cls);if(v)people(c).forEach(p=>{if(get(svId(T.act,T.cls,p.k)))upd(svId(T.act,T.cls,p.k),{},o=>{o.val=Math.max(-5,Math.min(5,(+o.val||0)+v))})});
+ document.querySelectorAll('.mdl').forEach(x=>x.remove());render();sqPublish()}
+function sqReset(k){sqAsk('Reprendre les degrés et la note du CCF pour cet élève ? Tes modifications sur sa copie sont perdues.','Reprendre le CCF').then(ok=>{if(!ok)return;sqCopy(k,0);render();sqPublish()})}
+function sqHn(v){upd(sqId(T.act,T.cls),{},o=>{o.hn=v?1:0});render();sqPublish();toast(v?'Hors notes : la note ne compte pas dans le carnet':'La note compte dans le carnet de notes')}
+function sqNom(){const Q=sqOf(T.act,T.cls);if(!Q)return;modal(`<h3>Nom et date</h3><label>Nom de l'évaluation<input id="sqn" value="${esc(Q.nom)}"></label><label>Date<input type="date" id="sqd" value="${esc(Q.d||today())}"></label>
+ <div class="row end" style="margin-top:12px"><button class="b" data-x>Annuler</button><button class="b p" onclick="upd(sqId(T.act,T.cls),{},o=>{o.nom=(document.getElementById('sqn').value||'').trim()||o.nom;o.d=document.getElementById('sqd').value||o.d});document.querySelectorAll('.mdl').forEach(x=>x.remove());render();sqPublish()">Enregistrer</button></div>`)}
+function sqAsk(t,titre){return window.epsConfirm?epsConfirm(t,{titre}):Promise.resolve(confirm(t))}
+function sqSuppr(){sqAsk('L\'évaluation de séquence est effacée (degrés modifiés, valorisations) et retirée du carnet de notes. Le CCF ne change pas.','Supprimer l\'évaluation de séquence ?').then(ok=>{if(!ok)return;const c=clsById(T.cls);
+ people(c).forEach(p=>{if(get(svId(T.act,T.cls,p.k)))del(svId(T.act,T.cls,p.k))});del(sqId(T.act,T.cls));sqPublish(true);render();toast('Évaluation de séquence supprimée')})}
+function sqPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const c=clsById(T.cls),P=proto(T.act,ses(T.act,T.cls).voie),Q=sqOf(T.act,T.cls),R=sqRows(c,P);
+ EPSR.pronote({app:'ccf',classe:c.nom,titre:Q.nom,color:COL,cols:[{t:'Séquence /20'},{t:'CCF /20'},{t:'Valorisation'}],
+  rows:R.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.sv.st==='abs'?'ABS':r.sv.st==='disp'?'DISP':'',v:[r.tot,r.ev.st?null:r.Nc.tot,+r.sv.val||0]}))})}
+
+/* ---------- carnet de notes (eps-ref.js) : un relevé par classe, rangé dans l'activité ---------- */
+let sqPubT=0;
+function sqPublish(now){clearTimeout(sqPubT);const act=T.act,cls=T.cls;sqPubT=setTimeout(()=>sqPubDo(act,cls),now?0:900)}
+async function sqPubDo(act,cls){try{if(!window.EPSREF)await loadScript('../eps-ref.js');const R=window.EPSREF;if(!R||!R.put||!R.annee)return;
+ const c=clsById(cls),A=ACTS[act];if(!c||!A)return;const S=ses(act,cls),P=proto(act,S.voie),Q=sqOf(act,cls),id='sn|'+R.annee()+'|'+act+'|'+R.ck(c.nom)+'|ccfseq',old=R.one(id);
+ if(!Q||!P){if(old)R.del(id);return}
+ const crit=P.fin.afl.map(a=>({id:a.id,nom:String(a.decl||a.code).slice(0,160),afl:a.code,max:+a.pts||1})).concat(P.fil.retenus.map(x=>{const a=aflFil(P,x)||{};return {id:x,nom:String(a.decl||a.code||x).slice(0,160),afl:a.code||x,max:P.fil.pts/2}})),el={};
+ people(c).forEach(p=>{const sv=svRaw(act,cls,p.k),ix=ixOf(act,cls,p.k);if(!get(svId(act,cls,p.k)))return;const N=notes(P,sv,ix),o={n:p.full,p:{},a:{}};
+  if(sv.st){o.st=sv.st==='disp'?'disp':'abs'}else{P.fin.afl.forEach(a=>{const x=(sv.fin||{})[a.id];if(x&&x.d!=null){const g=a.deg[x.d],v=finV(a,x);o.p[a.id]=[x.d,g&&g.max>g.min?Math.round((v-g.min)/(g.max-g.min)*100)/100:.5]}});
+   P.fil.retenus.forEach(x=>{const y=(sv.fil||{})[x];if(y&&y.d!=null)o.p[x]=[y.d,.5]});const t=sqTot(N,sv);if(t!=null)o.nt=t;else if(!Object.keys(o.p).length)return}
+  el[R.nk(p.full)]=o});
+ if(!Object.keys(el).length){if(old)R.del(id);return}
+ const it={id,k:'sn',an:R.annee(),app:act,nom:A.nom+' · '+Q.nom,ca:String(P.ca||''),color:A.color,cls:c.nom,voie:S.voie,gv:'ccf',d0:Q.d||today(),d:Q.d||today(),crit,el,ev:'ccfseq'};if(Q.hn)it.hn=1;if(/^D[ÉE]MO/i.test(c.nom))it.demo=1;
+ R.put(it);try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(e){}}catch(e){console.warn(e)}}
+
 /* ================== DÉMARRAGE ================== */
 /* espace enseignant commun (eps-shell.js) : Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
 window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,isTeacher:()=>isT(),anchor:'#hd',main:'#m',home:'seq',/* 04/12/2026 : l'appli s'ouvre sur la Séquence (avant : Évaluer, remarque de l'enseignant) */
  tabs:{ccf:false,seq:{panel:el=>{el.innerHTML='<h2>📅 Séquence</h2><p class="mut">Fiches de leçon du CCF, programmation et leçon en cours.</p><div class="epst-grid"><button type="button" class="epst-card" data-o="lec"><i>📝</i><span><b>Fiches de leçon</b><small>Dont la leçon du CCF</small></span></button><button type="button" class="epst-card" data-o="live"><i>📡</i><span><b>Leçon en cours</b><small>Messages, minuteur, rangement</small></span></button></div>';el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(window.EPSLC)EPSLC.open(b.dataset.o)})}},eval:{go:()=>go(T.view==='fiche'?'fiche':'eval'),on:()=>['eval','fiche'].includes(T.view)},
   cls:{go:()=>go('cls'),on:()=>['cls','team','match'].includes(T.view)},
   bil:{go:()=>go('bil'),on:()=>T.view==='bil'}},
- biblio:[{ico:'🖨',label:'Documents à imprimer',sub:'La leçon du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici, visibles par les élèves',go:()=>go('res')}],
+ biblio:[{ico:'🖨',label:'Documents à imprimer',sub:'La leçon du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici ; les élèves ne les voient que si tu l\'autorises (Accès des élèves)',go:()=>go('res')}],
  reglages:[{ico:'✏️',label:'Modifier le protocole',sub:'Textes, degrés, points, AFLP retenus, forme de pratique',go:()=>go('edit',{pv:(T.cls&&ses(T.act,T.cls).voie)||T.pv||'pro'})},{ico:'🔀',label:'Changer d\'activité',sub:'Escalade, Badminton, Cross training, Course d\'orientation',go:()=>go('act')}]}):null;
 /* écran commun « Choisis ta classe » (mode élève) */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'CCF',sub:'Contrôle en cours de formation',color:COL,icon:svgIco(ICO_CCF),
- isTeacher:()=>isT(),when:()=>!isT()&&!(E.cls&&openActs(E.cls).length)&&!(E.tab==='res'&&E.act),
+ isTeacher:()=>isT(),noCommon:true,/* CCF : aucune ressource commune (carnet, techniques, autonomie…) sur l'écran des classes */when:()=>!isT()&&!(E.cls&&openActs(E.cls).length),
  classes:()=>openClasses().map(o=>({id:o.id,nom:o.nom,note:'CCF '+openActs(o.id).map(a=>ACTS[a].nom).join(', ')})),
  current:()=>E.cls||'',
  demo:n=>{const c=lists().find(o=>o.nom===n);if(!c)return;let a=openActs(c.id)[0];if(!a){a=Object.keys(ACTS)[0];sesPut(a,c.id,S=>{S.open=true})}/* 👁 vue élève : la classe fictive a un CCF ouvert et ses équipes */
   if(!(ses(a,c.id).eq||[]).length){const ks=people(c).map(p=>p.k),sz=a==='esc'?4:2,nb=Math.max(1,Math.round(ks.length/sz));if(ks.length)sesPut(a,c.id,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(a==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))})}},
  select:id=>{E.cls=id;E.team='';const A=openActs(id);E.act=A.length===1?A[0]:'';E.tab='pra';saveE();render()},
- resources:Object.keys(ACTS).map(a=>({ico:'📚',label:'Ressources '+ACTS[a].nom,sub:'Sécurité, échauffement, fiches',open:()=>{E.cls='';E.act=a;E.tab='res';saveE();render()}})),
  teacher:()=>unlock()});
 window.epsAppHome=function(){if(isT()){if(window.EPSTCCF&&EPSTCCF.go)EPSTCCF.go('seq');else go('eval');return}MATCH=null;eleveClasse()};
 window.epsCurrentClass=()=>{const c=clsById(isT()?T.cls:E.cls);return c?{nom:c.nom,eleves:people(c).map(p=>p.full)}:null};

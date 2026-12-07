@@ -61,6 +61,12 @@ function guessVoie(nom){if(window.epsVoie)return epsVoie(nom);const n=String(nom
 function sesId(act,cls){return 'ss:'+act+':'+cls}
 function ses(act,cls){const o=get(sesId(act,cls));if(o)return o;const c=clsById(cls);return {act,cls,voie:guessVoie(c&&c.nom),date:today(),open:false,eq:[]}}
 function sesPut(act,cls,f){return upd(sesId(act,cls),ses(act,cls),f)}
+/* 🔒 Épreuve (07/12/2026, demande de l'enseignant) : pendant le CCF l'élève ne voit que ce que l'enseignant autorise.
+   S.acc = {proto, obs, choix : 0/1 ; res : 'non' | 'ccf' (ressources ajoutées dans le CCF) | 'tout' (+ celles de l'appli d'activité) ; verrou : 0/1}.
+   Par défaut : règles, observation et choix ouverts, aucune ressource, tablette gardée sur le CCF (eps.ccf.verrou, lu par eps-home.js). */
+const ACC_DEF={proto:1,obs:1,choix:1,res:'non',verrou:1},VERROU='eps.ccf.verrou';
+function accOf(S){return Object.assign({},ACC_DEF,(S&&S.acc)||{})}
+function verrouSet(on,cls){try{if(on)localStorage.setItem(VERROU,JSON.stringify({cls:cls||'',t:Date.now()}));else localStorage.removeItem(VERROU)}catch(e){}document.documentElement.classList.toggle('ccf-verrou',!!on)}
 function teamOf(S,k){return (S.eq||[]).find(t=>(t.el||[]).includes(k))||null}
 function dispOf(clsNom,full){try{const d=window.EPSD&&EPSD.find(clsNom||'',full);return d?EPSD.label(d):''}catch(e){return''}}
 

@@ -72,6 +72,7 @@ h2{font-size:19px;margin:22px 0 8px}
   <div class="grid" id="acts"></div>
   <p class="m">Les activités s'ouvrent en mode élève : situations, vidéos, conseils, sécurité. Les listes de la classe et les résultats de la leçon restent sur les tablettes du gymnase.</p>
 </div>
+<script>/* 🔒 épreuve de CCF en cours sur cette tablette (eps.ccf.verrou, voir eps-home.js) : retour au CCF */(function(){try{var v=JSON.parse(localStorage.getItem("eps.ccf.verrou")||"null");if(!v||!v.t||Date.now()-v.t>4*3600e3||Date.now()<+(localStorage.getItem("eps.teach.until")||0)||/[?&](apercu|console|demo)=1/.test(location.search))return;location.replace("../ccf/")}catch(e){}})();</script>
 <script>
 (function () {
   var A = [["escalade","Escalade","#2E7D4F"],["relais","Relais Vitesse","#D9481F"],["volley","Volley-ball","#6B3FA0"],["badminton","Badminton","#0B7A75"],["danse","Danse","#C2185B"],["acrosport","Acrosport","#1F4FA3"],["orientation","Course d'orientation","#E8701A"],["crosstraining","Cross-training","#4D7C0F"],["basket","Basket-ball","#A4161A"],["step","Step","#A21CAF"]];

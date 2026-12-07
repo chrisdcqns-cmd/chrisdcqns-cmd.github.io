@@ -5,7 +5,7 @@ let T=Object.assign({act:'',cls:'',view:'eval',el:'',all:false,pv:'pro'},lget('c
 let E=Object.assign({cls:'',act:'',team:'',tab:'pra',me:''},lget('ccf.e',{}));
 const saveT=()=>lset('ccf.t',T),saveE=()=>lset('ccf.e',E);
 const TABOF={eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg'};
-function go(v,o){Object.assign(T,o||{});T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
+function go(v,o){Object.assign(T,o||{});if(!['fiche','bil'].includes(v))T.sq=false;T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
 
 /* ================== BARRE DU HAUT ================== */
 function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&&c?ses(t?T.act:E.act,c.id):null;
@@ -16,7 +16,7 @@ function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&
  try{window.EPSD&&EPSD.refresh&&EPSD.refresh()}catch(e){}}
 
 /* ================== RENDU ================== */
-function render(){DB=ld();bar();const m=$('#m');if(isT())renderT(m);else renderE(m)}
+function render(){DB=ld();SQ=!!(isT()&&T.sq&&['fiche','bil'].includes(T.view)&&T.act&&T.cls&&get('sq:'+T.act+':'+T.cls));bar();const m=$('#m');if(isT()){verrouSet(false);renderT(m)}else renderE(m)}
 function renderT(m){if(!T.act||T.view==='act')return actScreen(m);
  if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs'].includes(T.view))T.view='eval';
  ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT})[T.view](m)}
@@ -40,25 +40,37 @@ function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const 
  let h=`<div class="wrap"><div class="row"><h2 class="h2" style="flex:1">📋 Évaluation · ${esc(ACTS[T.act].nom)}</h2><button class="b s" onclick="OBS={k:'',by:'',v:{}};go('obs',{el:''})">👁 Observer</button></div>${clsChips()}
  <div class="card row wrapf"><span class="lab">Voie</span>${['pro','gt'].map(v=>`<button class="b s${S.voie===v?' p':''}" onclick="sesSet('voie','${v}')">${VOIES[v]}</button>`).join('')}
  <span class="lab" style="margin-left:10px">Date du CCF</span><input type="date" value="${esc(S.date||today())}" onchange="sesSet('date',this.value)">
- <label class="tg big"><input type="checkbox" ${S.open?'checked':''} onchange="sesSet('open',this.checked)"> Ouvert sur les tablettes élèves</label></div>`;
+ <label class="tg big"><input type="checkbox" ${S.open?'checked':''} onchange="sesSet('open',this.checked)"> Ouvert sur les tablettes élèves</label>
+ <button class="b s" style="margin-left:auto" onclick="accOpen()">Accès des élèves · ${esc(accTxt(S))}</button></div>`;
  if(T.act==='ori')h+=coImportCard(c);
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
  const ids=P.fin.afl.map(a=>a.code+' /'+a.pts).concat(P.fil.retenus.map(id=>(aflFil(P,id)||{}).code||id));
  h+=`<p class="mut">${(S.eq||[]).length} équipe(s) · touche un élève pour l'évaluer. Fil de séquence : ${P.fil.retenus.map(id=>esc((aflFil(P,id)||{}).code)).join(' et ')} (répartition choisie par l'élève).</p>
  <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th><th>Équipe</th>${ids.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>`+
  L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),t=teamOf(S,p.k),dz=dispOf(c.nom,p.full),rep=repOf(P,ev,ix);
-  return `<tr onclick="go('fiche',{el:'${p.k}'})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
+  return `<tr onclick="go('fiche',{el:'${p.k}',sq:false})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
  m.innerHTML=h}
+/* ---------- 🔒 accès des élèves pendant l'épreuve ---------- */
+function accTxt(S){const a=accOf(S),n=['proto','obs','choix'].filter(k=>+a[k]).length+(a.res!=='non'?1:0);return (n===0?'épreuve seule':'épreuve + '+n)+(+a.verrou?' · tablette gardée':'')}
+function accSet(k,v){sesPut(T.act,T.cls,S=>{S.acc=Object.assign(accOf(S),{[k]:v})});accOpen()}
+function accOpen(){document.querySelectorAll('.mdl').forEach(x=>x.remove());const S=ses(T.act,T.cls),a=accOf(S);
+ const seg=(k,L)=>`<div class="sgm">${L.map(([v,l])=>`<button class="${String(a[k])===String(v)?'on':''}" onclick="accSet('${k}',${typeof v==='number'?v:"'"+v+"'"})">${l}</button>`).join('')}</div>`,ON=[[1,'Oui'],[0,'Non']];
+ modal(`<h3>Accès des élèves pendant le CCF</h3><p class="mut sm">L'épreuve (équipe, pratique, résultats) est toujours ouverte. Le reste, c'est toi qui l'autorises.</p>
+ <div class="accl"><div><b>Règles de l'épreuve</b>${seg('proto',ON)}</div><div><b>Observer un camarade</b>${seg('obs',ON)}</div><div><b>Mon choix (répartition des points)</b>${seg('choix',ON)}</div>
+ <div><b>Ressources</b>${seg('res',[['non','Aucune'],['ccf','Du CCF seul'],['tout','Toutes']])}</div>
+ <div><b>Tablette gardée sur le CCF</b>${seg('verrou',ON)}</div></div>
+ <p class="mut sm">Tablette gardée : tant que le CCF est ouvert, l'élève ne peut pas aller dans les autres applis (sécurité, techniques, carnet…). Ton code enseignant la libère.</p>
+ <div class="row end"><button class="b p" data-x>Fermer</button></div>`);render()}
 function sesSet(k,v){sesPut(T.act,T.cls,S=>{S[k]=v});if(k==='open'&&v)toast('Les élèves de la classe voient le CCF sur les tablettes');render()}
 
 /* ---------- fiche d'évaluation d'un élève ---------- */
 function ficheCtx(){const c=clsById(T.cls),S=ses(T.act,T.cls);return {c,S,P:proto(T.act,S.voie),k:T.el,act:T.act,cls:T.cls}}
-function evUpd(f){upd(evId(T.act,T.cls,T.el),{},f)}
+function evUpd(f){upd(evId(T.act,T.cls,T.el),{},f);if(SQ)sqPublish()}
 function ficheScreen(m){const X=ficheCtx(),{c,S,P,k}=X;if(!c||!P){go('eval');return}const L=people(c),i=L.findIndex(p=>p.k===k),p=L[i];if(!p){go('eval');return}
  const ev=evOf(T.act,c.id,k),ix=ixOf(T.act,c.id,k),N=notes(P,ev,ix),t=teamOf(S,k),rep=repOf(P,ev,ix),dz=dispOf(c.nom,p.full),pr=pratiqueTxt(T.act,P,c.id,S,k);
- let h=`<div class="wrap"><div class="row wrapf"><button class="b" onclick="go('eval')">← Retour</button><button class="b" ${i>0?'':'disabled'} onclick="go('fiche',{el:'${(L[i-1]||{}).k}'})">◀</button><button class="b" ${i<L.length-1?'':'disabled'} onclick="go('fiche',{el:'${(L[i+1]||{}).k}'})">▶</button>
- <h2 class="h2" style="flex:1;margin:0">${esc(p.full)} <small class="mut">${esc(c.nom)}${t?' · '+esc(t.nom):''}</small></h2><div class="tot">${ev.st?(ev.st==='abs'?'Absent(e)':'Dispensé(e)'):fr(N.tot)}<small>/20</small></div></div>
- ${dz?`<p class="dz">🩹 ${esc(dz)}</p>`:''}
+ let h=`<div class="wrap"><div class="row wrapf"><button class="b" onclick="go(T.sq?'bil':'eval')">← Retour</button><button class="b" ${i>0?'':'disabled'} onclick="go('fiche',{el:'${(L[i-1]||{}).k}'})">◀</button><button class="b" ${i<L.length-1?'':'disabled'} onclick="go('fiche',{el:'${(L[i+1]||{}).k}'})">▶</button>
+ <h2 class="h2" style="flex:1;margin:0">${esc(p.full)} <small class="mut">${esc(c.nom)}${t?' · '+esc(t.nom):''}</small></h2><div class="tot">${ev.st?(ev.st==='abs'?'Absent(e)':'Dispensé(e)'):fr(SQ?sqTot(N,ev):N.tot)}<small>/20</small></div></div>
+ ${SQ?sqFicheHtml(X,N,ev):''}${dz?`<p class="dz">🩹 ${esc(dz)}</p>`:''}
  <div class="row wrapf" style="margin:10px 0">${[['','Présent(e)'],['abs','Absent(e) · A'],['disp','Dispensé(e) / inapte · D']].map(s=>`<button class="b s${(ev.st||'')===s[0]?' p':''}" onclick="evUpd(e=>{e.st='${s[0]}'});render()">${s[1]}</button>`).join('')}
  <button class="b s" onclick="go('team',{tm:'${t?t.id:''}'})" ${t?'':'disabled'}>👁 Feuille de l'équipe</button><button class="b s" onclick="OBS={k:'${k}',by:'',v:{}};go('obs')">👁 Observer</button></div>
  ${(()=>{const R=obsRecs(T.act,c.id,k);return R.length?`<div class="card soft"><b>👁 Observations (élèves observateurs et toi)</b>${obsSummary(P,c,R,{act:T.act,cls:c.id,c,S,P},k)}</div>`:''})()}
@@ -113,15 +125,16 @@ function eqAuto(){const c=clsById(T.cls),S0=ses(T.act,T.cls);if((S0.eq||[]).leng
 
 /* ---------- 📄 Bilans ---------- */
 function bilScreen(m){const c=needCls(m,'📄 Bilans');if(!c)return;const S=ses(T.act,c.id),P=proto(T.act,S.voie);
+ if(P&&T.sq)return sqScreen(m,c,S,P);
  if(!P){m.innerHTML=`<div class="wrap"><h2 class="h2">📄 Bilans</h2>${clsChips()}${noProto(S)}</div>`;return}
  const L=people(c),R=L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k);return {p,ev,ix,N:notes(P,ev,ix)}}),ok=R.filter(r=>!r.ev.st&&r.N.tot!=null),moy=ok.length?ok.reduce((s,r)=>s+r.N.tot,0)/ok.length:null;
  const cols=P.fin.afl.map(a=>a.code+' /'+a.pts).concat(P.fil.retenus.map(id=>(aflFil(P,id)||{}).code));
- m.innerHTML=`<div class="wrap"><h2 class="h2">📄 Bilans · CCF ${esc(ACTS[T.act].nom)}</h2>${clsChips()}
+ m.innerHTML=`<div class="wrap"><h2 class="h2">📄 Bilans · CCF ${esc(ACTS[T.act].nom)}</h2>${clsChips()}${sqSeg()}
  <p class="mut">${ok.length} élève(s) noté(s) sur ${L.length} · moyenne de la classe : <b>${fr(moy)}</b> /20 · ${esc(VOIES[S.voie])} · ${esc(dFR(S.date))}</p>
  <div class="row wrapf"><button class="b p" onclick="bilPronote()">📋 Pronote</button><button class="b" onclick="bilZip()">🗂 Fiches PDF (.zip)</button><button class="b" onclick="bilPdf()">📄 Toutes les fiches (un PDF)</button><button class="b" onclick="bilPub()">🌐 Publier en ligne</button><button class="b" onclick="window.print()">🖨 Imprimer le tableau</button><button class="b" onclick="go('print')">🖨 Documents de la leçon</button></div>
  ${repBilan(P,c,R)}
  <div class="print">${window.EPSR?EPSR.htmlHead({act:'CCF '+ACTS[T.act].nom,titre:VOIES[S.voie],ca:P.ca,ac:COL,nom:'Récapitulatif',classe:c.nom,date:dFR(S.date)}):''}
- <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>${R.map(r=>`<tr onclick="go('fiche',{el:'${r.p.k}'})"><td>${esc(r.p.full)}</td>${r.ev.st?`<td colspan="${cols.length+1}" class="st">${r.ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:r.N.aff.map(v=>`<td>${fr(v)}</td>`).join('')+`<td>${esc(repOf(P,r.ev,r.ix)||'—')}</td>`}<td><b>${r.ev.st?(r.ev.st==='abs'?'A':'D'):fr(r.N.tot)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`}
+ <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>${R.map(r=>`<tr onclick="go('fiche',{el:'${r.p.k}',sq:false})"><td>${esc(r.p.full)}</td>${r.ev.st?`<td colspan="${cols.length+1}" class="st">${r.ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:r.N.aff.map(v=>`<td>${fr(v)}</td>`).join('')+`<td>${esc(repOf(P,r.ev,r.ix)||'—')}</td>`}<td><b>${r.ev.st?(r.ev.st==='abs'?'A':'D'):fr(r.N.tot)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`}
 function bilRows(){const c=clsById(T.cls),S=ses(T.act,T.cls),P=proto(T.act,S.voie);return {c,S,P,L:people(c).map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k);return {p,ev,ix,N:notes(P,ev,ix)}})}}
 function bilPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const {c,P,L}=bilRows();
  EPSR.pronote({app:'ccf',classe:c.nom,titre:'CCF '+ACTS[T.act].nom,color:COL,cols:[{t:'Note /20'}].concat(P.fin.afl.map(a=>({t:a.code+' /'+a.pts}))).concat(P.fil.retenus.map(id=>({t:(aflFil(P,id)||{}).code}))),
