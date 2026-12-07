@@ -534,6 +534,15 @@ details.more{margin-top:6px}details.more>summary{cursor:pointer;font-weight:700;
 .bst-t td{padding:8px 10px;border-top:1px solid #E3E5E8;white-space:nowrap}.bst-t td.bst-g{white-space:normal}.bst-t td{text-align:left}.bst-t td.bst-g{vertical-align:middle;border-right:1px solid #E3E5E8}.bst-tn{background:#232830;color:#fff;font-weight:800;padding:3px 8px}.bst-t td.bst,.bst-t td.bst-0{text-align:center;font-weight:800;border-color:#fff}.bst-t td.bst-0{color:#9AA0A8;font-weight:500}.bst-t td small{font-weight:500;opacity:.8}
 .bst-t td.d1{background:linear-gradient(160deg,#EE7A70,#D24A40);color:#fff}.bst-t td.d2{background:linear-gradient(160deg,#F8B567,#EC8C2A);color:#3A2406}.bst-t td.d3{background:linear-gradient(160deg,#B8DD80,#8FC653);color:#1F3A0C}.bst-t td.d4{background:linear-gradient(160deg,#5DAE6A,#2E8540);color:#fff}.bst-t tr.bst-ab td{color:#9AA0A8}
 @media(max-width:999px){#t-live .bsv{grid-template-columns:1fr}#t-live .bsv-m{padding-right:0}#t-live .bsv-s{position:static;max-height:none;margin-top:12px}}
+
+/* l'écran de saisie passe au-dessus du panneau de l'espace enseignant (Préparation restait par-dessus) */
+#play.on{z-index:2147481300!important}
+/* 07/12/2026 — fiche élève de la situation (essais en cases, barre, Valider à l'objectif) */
+.exf{background:#fff;color:#14171C;border:1px solid #D3D6DB;margin:8px auto;max-width:980px}.exf-who{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid #D3D6DB}.exf-who span{padding:12px 14px;font-weight:800;background:#F2F3F5;border-right:1px solid #D3D6DB}.exf-who button{min-height:52px;padding:0 16px;border:0;border-right:1px solid #E3E5E8;background:#fff;font:700 16px system-ui;color:#14171C;border-radius:0}.exf-who button.on{background:#232830;color:#fff}
+.exf-c{display:grid;grid-template-columns:2fr 1fr;border-bottom:1px solid #E3E5E8}.exf-c>div{padding:10px 14px}.exf-c>div+div{border-left:1px solid #E3E5E8}.exf-c small{text-transform:uppercase;letter-spacing:.05em;font-size:11px;color:#5B626C;font-weight:700}.exf-c p{margin:4px 0 0;font-size:16px}
+.exf-e{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;padding:10px 14px}.exf-e i{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid #C9CDD3;font-style:normal;font-weight:900;font-size:22px;color:#fff;background:#fff}.exf-e i.ef-ok{background:linear-gradient(160deg,#5DAE6A,#2E8540);border-color:#2E8540}.exf-e i.ef-ko{background:linear-gradient(160deg,#EE7A70,#D24A40);border-color:#D24A40}
+.exf-b{display:flex;align-items:center;gap:10px;padding:0 14px 10px}.exf-bar{flex:1;height:14px;background:#E9EBEE}.exf-bar i{display:block;height:100%}.exf-b b{font-size:18px}.exf-v{display:block;width:100%;min-height:58px;border:0;border-top:1px solid #D3D6DB;background:#F2F3F5;color:#6B727C;font:800 18px system-ui;border-radius:0}.exf-v.on{background:#2E8540;color:#fff}
+@media(max-width:700px){.exf-c{grid-template-columns:1fr}.exf-c>div+div{border-left:0;border-top:1px solid #E3E5E8}}
 </style>
 <style>@media (max-width:1200px){.top .hn,#syncIc small{display:none}.top .voie button{padding:7px 10px}}</style><style>/* 03/12/2026 : même bandeau que les autres applis en mode enseignant ; « Passer en tablette de terrain » est dans 📅 Séquence → ⋯ Plus */html.epst-on .top [data-bad-terr]{display:none!important}</style>
 <style id="eps-sep">/* séparation enseignant / élève : en mode élève, l'écran enseignant (barre à onglets et contenu) n'est même pas affiché sous l'écran élève */
@@ -2243,7 +2252,8 @@ function renderPlay(){
   if(exo){const left=(pre.essais||20)-R.n;
     box.innerHTML=`<div class="chd"><span data-eps-bar class="epsbar"></span><button class="lockbtn" onclick="playClose()">✕</button><h1>🎯 ${esc(pre.nom)} · ${esc(nA)}</h1><button class="lockbtn" onclick="playEnd()">🏁 Terminer</button></div>
     <div class="cbody wide"><div class="board"><div class="sc"><b style="color:#2ee59d">${R.ok}</b><span>réussites</span></div><div class="sc"><b>${R.n}</b><span>essais${left>0?' · reste '+left:''}</span></div><div class="sc"><b>${pre.obj?(R.ok>=pre.obj?'✓':R.ok+'/'+pre.obj):'–'}</b><span>objectif</span></div></div>
-     <p class="muted" style="text-align:center;margin:4px 0">${esc(pre.desc||'')} — 👆 Touche l'endroit où le volant est tombé.</p>
+     ${exoFiche(m,pre,R)}
+     <p class="muted" style="text-align:center;margin:4px 0">👆 Touche l'endroit où le volant est tombé.</p>
      <div class="cw play">${courtSvg({pre,mode:'play',pts:m.pts,id:'pcourt',names:[nA,'']})}</div>
      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt big" onclick="exoMiss()">✗ Raté (filet / pas touché)</button><button class="btn alt big" onclick="playUndo()">↶ Annuler</button></div>
      ${R.fin?`<div class="ok big" style="text-align:center">Série terminée : ${R.ok} / ${R.n}${pre.obj?(R.ok>=pre.obj?' — objectif atteint 🎉':' — objectif : '+pre.obj):''}</div>`:''}</div>`;
@@ -2298,6 +2308,18 @@ function pointOk(coup){const m=curMatch(),p=PL.pend;if(!m||!p)return;
   const o={w:p.w,x:p.x,y:p.y,z:p.z,f:p.f||'',c:p.f?'':coup,cb:p.cb,t:p.t||(p.f?'fd':'pd')};if(p.nf)o.nf=p.nf;if(p.code&&!p.f)o.code=1;if(p.by!=null)o.by=p.by;
   m.pts.push(o);PL.pend=null;save();renderPlay();const R=replay(m);if(R.fin&&!m.fin)toast('🏆 Fin du match !')}
 function pointFault(fautif,type){const m=curMatch();if(!m)return;PL.pend={w:1-fautif,x:null,y:null,z:null,f:type,cb:-1,by:fautif,t:type==='service'?'fs':'fd'};if(m.simple&&!m.pre.frappes){pointOk('');return}renderPlay()}
+/* 🎯 fiche élève de la situation (07/12/2026, maquette validée) : consigne, « Je réussis si… », essais en cases (vert / rouge / vide),
+   barre de progression, « Valider » seulement quand l'objectif est atteint, choix de l'élève du groupe sans quitter l'écran */
+function exoFiche(m,pre,R){const es=+pre.essais||20,ob=+pre.obj||0,c=classById(PL.cid),g=c&&TERR.grp&&c.groupes?c.groupes[TERR.grp]:(c?grpOf(c,m.a):null),M=g&&c?grpMembers(c,g).filter(e=>!absJ(e,c)):[];
+  const P=(m.pts||[]).slice(0,Math.max(es,(m.pts||[]).length)),cells=Array.from({length:Math.max(es,P.length)},(_,i)=>P[i]?(P[i].ok?'<i class="ef-ok">✓</i>':'<i class="ef-ko">✗</i>'):'<i></i>').join('');
+  const reach=ob&&R.ok>=ob,pct=ob?Math.min(100,Math.round(R.ok/ob*100)):Math.round(R.n/es*100);
+  return `<div class="exf">${M.length>1?`<div class="exf-who"><span>Pour qui ?</span>${M.map(e=>`<button class="${e.id===m.a?'on':''}" onclick="exoWho('${e.id}')">${esc(shortName(e))}</button>`).join('')}</div>`:''}
+   <div class="exf-c"><div><small>Consigne</small><p>${esc(pre.desc||pre.nom)}</p></div><div><small>Je réussis si…</small><p><b>${ob?ob+' réussites sur '+es+' essais':es+' essais'}</b></p></div></div>
+   <div class="exf-e">${cells}</div>
+   <div class="exf-b"><div class="exf-bar"><i style="width:${pct}%;background:${reach?'#2E8540':R.ok>=ob-2?'#8FC653':'#EC8C2A'}"></i></div><b>${R.ok}${ob?' / '+ob:''}</b></div>
+   ${ob?`<button class="exf-v ${reach?'on':''}" ${reach?'':'disabled'} onclick="playEnd()">${reach?'✅ Valider ma réussite':'Valider : encore '+(ob-R.ok)+' réussite'+(ob-R.ok>1?'s':'')}</button>`:''}</div>`}
+function exoWho(eid){const m=curMatch();if(!m||eid===m.a)return;const c=classById(PL.cid);if(m.pts.length){m.fin=true;m.t1=Date.now()}else delete c.matchs[m.id];
+  PL.a=eid;PL.ga=(grpOf(c,eid)||{}).id||'';PL.pre=m.pre.id||PL.pre;save();playGo()}
 function exoMiss(){const m=curMatch();if(!m)return;m.pts.push({x:null,y:null,z:null,ok:false});save();renderPlay()}
 function playUndo(){const m=curMatch();if(!m||!m.pts.length)return;m.pts.pop();PL.pend=null;save();renderPlay()}
 function m_flip(){const m=curMatch();m.flip=!m.flip;save();renderPlay()}
