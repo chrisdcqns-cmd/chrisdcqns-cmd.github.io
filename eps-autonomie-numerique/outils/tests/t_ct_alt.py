@@ -27,7 +27,7 @@ async def main():
         ok("bouton « À deux en alternant » : seulement pour un binôme en intervalles effort = repos (30/30 oui, 40/20 non)", x["oui"] == 1 and x["non"] == 0 and "Léa fait, Hugo compte" in x["txt"], x)
         ok("phases : chaque effort est fait par Léa puis par Hugo, sans repos (le repos de l'un = l'effort de l'autre)", x["m"] == "alt" and x["rest"] == 0 and x["np"] == 9 and x["ath"] == "01010101", x)
         ok("chrono : le nom de celui qui fait, une seule ligne de boutons à son nom, puis on échange", "Léa fait, Hugo compte" in x["h1"] and x["r1"] == 1 and x["n1"].startswith("Léa") and "Hugo fait, Léa compte" in x["h2"] and x["n2"].startswith("Hugo"), x)
-        ok("fin : le compte de chacun (Léa 2 ✓ 1 ✗, Hugo 1 ✓)", x["par"] == [["Léa MARTIN", 2, 1], ["Hugo DURAND", 1, 0]], x)
+        ok("fin : le compte de chacun (Léa : 2 valides et 1 non valable, Hugo : 1 valide)", x["par"] == [["Léa MARTIN", 2, 1], ["Hugo DURAND", 1, 0]], x)
         await ce.close()
         c = await b.new_context(service_workers="block", viewport={"width": 1280, "height": 800}); await c.add_init_script("try{" + LST + "}catch(e){}"); p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("scindée " + str(x)[:300]))
         await p.goto(B + "scinde.html"); await p.wait_for_timeout(2500)

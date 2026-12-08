@@ -36,11 +36,8 @@ async def main():
       res.append((nm+" : pavé 1, 8 → 18 répétitions", await p.evaluate("S.lecon.items[0].qte")==18))
       # select: jour (prof) theme
       await p.evaluate("aller('jour')"); await p.wait_for_timeout(400)
-      s=p.locator('select[data-fj="format"]'); await s.scroll_into_view_if_needed(); await s.tap(); await p.wait_for_timeout(300)
-      
-      opened=await p.locator("button:visible",has_text="E2MOM").count()>0
-      await p.locator('#ctPick button:visible, .epsd-win button:visible, body > * button:visible').filter(has_text=__import__('re').compile('^\s*EMOM\s*$')).last.tap(); await p.wait_for_timeout(400)
-      res.append((nm+" : liste en blocs, sans liste Android", opened and await p.evaluate("S.formJour.format")=="emom")); E.extend(errs)
+      sel=await p.evaluate("document.querySelectorAll('#vue select').length")  # 08/12/2026 : l'écran Leçon du jour n'a plus de liste déroulante
+      res.append((nm+" : leçon du jour sans liste Android", sel==0)); E.extend(errs)
       await c.close()
     await b.close()
   srv.terminate()
