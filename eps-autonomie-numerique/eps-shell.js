@@ -72,7 +72,7 @@
       ".epst-dock.lc-ov:not([id])>.lc-top{display:none!important}.epst-dock .lc-top>b{display:none!important}.epst-dock .lc-top:not(:has(>button:not([data-epst-x]))){display:none!important}",
       ".epst-dock.lc-ov:not([id]) .lc-in>h2:first-child,.epst-dock.lc-ov:not([id]) .lc-in>h2:first-child+p.lc-mut{display:none!important}.epst-dock .lc-body{padding-top:12px!important}",
       "html.epst-docked,html.epst-docked body{overflow:hidden!important}",
-      ".epst-tb>button.cur{background:#F7F5F0}.epst-tb>button.cur::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--epst,#666)}",
+      ".epst-tb>.epst-sep{flex:0 0 22px;align-self:stretch;position:relative;background:none!important;border:0!important}.epst-tb>.epst-sep::before{content:'';position:absolute;left:10px;top:8px;bottom:8px;width:2px;background:#8A9099}html:root:root:root:root .epst-tb>button.dep:not(.cur):not(:hover){background:#ECEFE6!important}.epst-tb>button.cur{background:#F7F5F0}.epst-tb>button.cur::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--epst,#666)}",
       ".epst-mn{z-index:2147483600!important}",
       ".epst-vue{position:fixed;left:0;right:0;bottom:0;z-index:2147481500;background:#F5F3EE;display:none;flex-direction:column}",
       "html.epst-vue-on .epst-vue{display:flex}", "html.epst-vue-on,html.epst-vue-on body{overflow:hidden!important}",
@@ -112,13 +112,13 @@
       (RF && LCAPP ? '<button type="button" data-1bil><span>📄</span>Bilan</button>' : "");
     if (RF) { document.documentElement.classList.add("eps-refonte"); var bb = nav.querySelector("[data-1bil]"); if (bb) { var ls = nav.querySelector('[data-t="suivi"]') || nav.querySelector('[data-t="eval"]'); if (ls) ls.insertAdjacentElement("afterend", bb);
         bb.onclick = function () { var c = null; try { c = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} var L = window.EPSLC;
-          try { if (c && c.nom && L && L.ctl && L.ctl.recap) { bilOpen(c.nom); return; } if (L && L.bilActions) { L.bilActions()[0].go(); return; } } catch (e) {} if (nav.querySelector('[data-t="eval"]')) go("eval"); };
+          try { if (L && (L.ctl && L.ctl.recap || L.bilActions)) { bilOpen(c && c.nom ? c.nom : ""); return; } } catch (e) {} if (nav.querySelector('[data-t="eval"]')) go("eval"); };
         /* 📄 Bilan (08/12/2026, « tantôt ça me laisse sur Évaluer, si je double-clique ça me met sur Suivi, des fois ça revient sur Leçon ») : un vrai onglet.
            On ferme ce qui était ouvert (panneau, Suivi, écran Leçons, Vue élève), seul « Bilan » est surligné, la barre montre les bilans ; un second appui ne change rien. */
         var bilOpen = function (cn) { var r = document.getElementById("lc-recap"); if (M.cur === "bil" && r && r.isConnected && r.getBoundingClientRect().width > 0) return;
           if (M.cur && M.cur !== "bil" && M.cur !== "vue") M.back = M.cur; undock(true); closeVue(); closePanel();
           if (window.epsCtlOwn && typeof epsCtlOwn.close === "function") try { epsCtlOwn.close(); } catch (e) {} try { if (window.EPSLC && EPSLC.close) EPSLC.close(); } catch (e) {}
-          mark("bil"); nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === bb); }); window.EPSLC.ctl.recap(cn); }; } }
+          mark("bil"); nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === bb); }); var L2 = window.EPSLC; if (cn && L2.ctl && L2.ctl.recap) L2.ctl.recap(cn); else if (L2.bilActions) L2.bilActions()[0].go(); /* sans classe : bilans & avis, Bilan reste allumé */ }; } }
     /* ◐ Mode Essentiel / Complet (06/12/2026, demande de l'enseignant : « une appli complète sans qu'elle devienne trop compliquée ») : choix dans
        🔆 Affichage du bandeau (« Mode complet · Mode essentiel ») ; en Essentiel, les onglets de `essentiel_onglets` et les actions dont l'intitulé commence
        par une ligne de `essentiel_cache` disparaissent (rôles, validations, culture, repères rapides…), ainsi que 📖 et 🥇 du bandeau.
@@ -319,8 +319,10 @@
       var OVB = [].some.call(document.querySelectorAll(".lc-ov[id]"), function (o) { return o.style.display !== "none" && getComputedStyle(o).display !== "none" && (o.classList.contains("epst-dock") || o.classList.contains("lc-inl")); });
       if (OVB) top = top.map(function (x) { return x.seg && x.on ? Object.assign({}, x, { on: false }) : x; });
       var SG = top.filter(function (x) { return x.seg; }), fold = SG.length > 4, /* 05/12/2026 : Séquence · Leçons · Échauffement · Technique tiennent sans repli */ cur0 = SG.filter(function (x) { return x.on; })[0] || SG[0];
-      var H = '<div class="epst-tb">' + top.map(function (x) { if (x.seg && fold && !SEGO && x !== cur0) return ""; var tg = x.seg && fold && x === cur0;
-          return '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : "") + (tg ? " data-segt" : ' data-a="' + A.indexOf(x) + '"') + ' title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + (tg ? (SEGO ? " ▴" : " ▾") : "") + "</button>"; }).join("") +
+      /* 08/12/2026 (« une séparation entre les 3 premiers boutons et les boutons qui se déploient ») : un filet sépare les entrées de l'onglet (segments) de ce qui s'ouvre en plus ; dans Évaluer, ces boutons-là sont teintés */
+      var sep1 = -1; top.forEach(function (x, i) { if (sep1 < 0 && !x.seg && i && top.slice(0, i).some(function (y) { return y.seg; })) sep1 = i; });
+      var H = '<div class="epst-tb">' + top.map(function (x, ix) { if (x.seg && fold && !SEGO && x !== cur0) return ""; var tg = x.seg && fold && x === cur0;
+          return (ix === sep1 ? '<span class="epst-sep" aria-hidden="true"></span>' : "") + '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : sep1 >= 0 && ix >= sep1 && M.cur === "eval" ? ' class="dep"' : "") + (tg ? " data-segt" : ' data-a="' + A.indexOf(x) + '"') + ' title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + (tg ? (SEGO ? " ▴" : " ▾") : "") + "</button>"; }).join("") +
         (rest.length || N > 5 ? '<button type="button" class="more" data-more aria-haspopup="true" title="Autres actions"><i>⋯</i>Plus' + (rest.length ? " (" + rest.length + ")" : "") + "</button>" : "") + "</div>";
       /* 🎬 barre inchangée : on ne la redessine pas (29/11/2026 : elle était refaite à l'identique toutes les 0,7 s ; un appui en cours pouvait se perdre) */
       if (acts._h !== H || !acts.firstChild) { acts.innerHTML = H; acts._h = H; }

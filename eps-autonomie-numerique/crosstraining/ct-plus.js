@@ -260,7 +260,7 @@ const SQUAT = ["Quatre profondeurs : partiel (genou à moins de 90°), demi-squa
  "Repères à observer : talons au sol, genoux dans l'axe des pieds, dos neutre.", "Pour durcir sans charge : ralentir la descente (3 s) ou marquer 1 s en bas."];
 const AFLMAP = [["Réaliser avec des gestes efficaces et une charge adaptée", "Part de ✓ REP validées par le juge, niveau choisi pour chaque exercice", "AFL1 · Produire"],
  ["Choisir des paramètres cohérents avec son mobile", "Mobile, forme, WOD conçu, durées et récupérations", "AFL1 · Produire"],
- ["Identifier ses ressentis et réguler", "Ressenti (0 à 10), FC, écart entre le score visé et le score réalisé, analyse « si… alors »", "AFL1 · Analyser"],
+ ["Identifier ses ressentis et réguler", "Ressenti (échelle de Borg), FC, écart entre le score visé et le score réalisé, analyse « si… alors »", "AFL1 · Analyser"],
  ["S'entraîner dans la durée", "Carnet d'entraînement de la séquence, progrès entre les deux WOD tests", "AFL2"],
  ["Coopérer pour faire progresser", "Justesse du comptage (duel de juges), repères PASER du coach", "AFL3"]];
 const PHRASES = ["Tu as fini ce que tu avais commencé.", "Un niveau bien fait vaut mieux qu'un niveau trop haut.", "Le progrès se voit dans ton carnet, pas dans celui du voisin.", "Chaque répétition valable compte.",
@@ -524,7 +524,7 @@ function evResultat(cr, E, cls) { const q = critQuoi(cr); if (!q) return null; i
   const moy = f => { let s2 = 0, w = 0; L.forEach(([o, m]) => { const k = K ? (K[o.date] || 0) : 1, v = f(m, o); if (k > 0 && v != null && isFinite(v)) { s2 += k * v; w += k; } }); return w ? s2 / w : null; };
   if (q === "valid") { const w = Math.min(1, prm(3) / 100); return moy(m => m.val == null ? (w > 0 ? m.zone : null) : m.zone == null || !w ? valPart(m.val) : (1 - w) * valPart(m.val) + w * m.zone); }
   if (q === "carnet") { let v = moy(m => m.role !== "ath" ? null : .3 + (m.fc ? .3 : 0) + (m.comm ? .4 : 0)); if (v == null) return null; const p = progres(L.filter(x => x[1].role === "ath").map(x => x[0])); if (p && p.ok) v += prm(2) / 100; return Math.max(0, Math.min(1, v)); }
-  return moy((m, o) => { if (m.role !== "coach") return null; const d = o.res.duo || {}; return .4 + ((d.paser || []).length ? .3 : 0) + (d.rpeCoach == null || o.res.rpe == null ? 0 : .3) * Math.max(0, 1 - Math.abs((+d.rpeCoach || 0) - (+o.res.rpe || 0)) / 4); }); }
+  return moy((m, o) => { if (m.role !== "coach") return null; const d = o.res.duo || {}; return .4 + ((d.paser || []).length ? .3 : 0) + (d.rpeCoach == null || o.res.rpe == null ? 0 : .3) * Math.max(0, 1 - Math.abs((+d.rpeCoach || 0) - (+o.res.rpe || 0)) / (o.res.ech === "borg" ? 5.6 : 4)); }); }
 function evResultats(E, cls) { const L = wodsDe(E, cls), R = { nom: "réalisation", noms: "réalisations", items: [], chips: [] };
   const pf = paserFaites(E, cls), pfChip = () => { if (pf) R.chips.push([String(pf), "fiche" + (pf > 1 ? "s" : "") + " PASER remplie" + (pf > 1 ? "s" : "") + " en coach"]); };
   if (!L.length) { if (cfg().evquiz) { const z = quizDe(E, cls); if (z) R.chips.push([Math.round(z.moy * 100) + " %", "aux quiz (" + z.n + " fait" + (z.n > 1 ? "s" : "") + ")"]); } pfChip(); return R; }
@@ -532,7 +532,7 @@ function evResultats(E, cls) { const L = wodsDe(E, cls), R = { nom: "réalisatio
   R.items = L.map(([o, m]) => { const w = o.texte || {}, r = o.res; if (m.role === "coach") coach++; if (m.role === "ath") { ath++; if (m.comm) ana++; } if (m.zone != null) { zn++; if (m.zone === 1) zok++; } rep += m.rep; no += m.no;
     return { day: String(o.date).slice(0, 10), ok: m.val == null ? null : valPart(m.val),
       txt: [(o.wod.titre || "WOD") + (o.wod.test ? " (WOD test)" : ""), w.tete || "", r.score || "", m.role === "coach" ? "coach de " + String((r.duo || {}).ath || "").split(" ")[0] + ((r.duo.paser || []).length ? ", repères PASER notés" : "") : m.rep + m.no ? m.rep + " ✓ / " + m.no + " ✗ (" + pct(m.rep, m.no) + " de répétitions valables)" : "",
-        m.role === "coach" ? "" : (r.rpe != null ? "ressenti " + r.rpe + "/10" : "") + (r.fc ? ", FC " + r.fc : ""), m.zone != null ? ZT[m.zone] : "", m.role !== "coach" && m.comm ? "analyse écrite" : ""].filter(Boolean).join(" · ") }; });
+        m.role === "coach" ? "" : (r.rpe != null ? "ressenti " + (window.rpeT ? rpeT(r.rpe, r.ech) : r.rpe + "/10") : "") + (r.fc ? ", FC " + r.fc : ""), m.zone != null ? ZT[m.zone] : "", m.role !== "coach" && m.comm ? "analyse écrite" : ""].filter(Boolean).join(" · ") }; });
   R.chips.push([String(L.length), "WOD dans son carnet"]); if (rep + no) R.chips.push([pct(rep, no), "de répétitions valables"]);
   if (ath) R.chips.push([ana + " / " + ath, "analyses « si… alors » écrites"]); if (zn) R.chips.push([zok + " / " + zn, "WOD dans la zone de FC visée"]); if (coach) R.chips.push([String(coach), "fois coach"]); pfChip();
   if (cfg().evquiz) { const z = quizDe(E, cls); if (z) R.chips.push([Math.round(z.moy * 100) + " %", "aux quiz (" + z.n + " fait" + (z.n > 1 ? "s" : "") + ")"]); }

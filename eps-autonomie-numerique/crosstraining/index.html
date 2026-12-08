@@ -499,6 +499,7 @@ html.tel .item .mini{width:40px;height:54px}
 .cts-lb .eps-lbar{flex-direction:column!important;align-items:stretch!important;padding:10px 12px!important;border:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}.cts-lb .eps-lbar>*{width:100%;box-sizing:border-box}
 .cts-al{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #E3E5E8;padding:10px 14px;font:inherit;cursor:pointer}.cts-al span{grid-column:1;color:#3A4048;font-size:14px}.cts-al i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:#6A3FA0;font-weight:700}.cts-v2{padding:10px 14px;color:#6B727C}
 @media(max-width:999px){.cts-w{grid-template-columns:1fr;min-height:0}.cts-sd{border-left:0}.cts-tb{flex-wrap:wrap;gap:8px}.cts-sp{display:none}.cts-seg{flex:1 1 auto}.cts-seg button{flex:1;padding:0 10px;font-size:15px}}
+.rs-g{display:grid;grid-template-columns:repeat(11,1fr);margin:6px 0 4px}.rs-g.borg{grid-template-columns:repeat(8,1fr)}.rs-g button{min-height:48px;border:1px solid var(--ligne);background:var(--carte);color:inherit;font:700 17px system-ui;border-radius:0;margin:0 -1px -1px 0;padding:0}.rs-g button.on{background:var(--encre);color:var(--fond)}
 .cts-dr{background:#fff;border:1px solid #D3D6DB;padding:10px 14px;margin:0 0 12px;color:#14171C}.cts-drh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.cts-drh>b{flex:1;font-size:17px}.cts-drh button{min-height:44px;padding:0 14px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:700 15px system-ui;border-radius:0;cursor:pointer}.cts-drh button.p{background:#4D7C0F;border-color:#4D7C0F;color:#fff}.cts-drs{display:flex;align-items:stretch;overflow-x:auto;border:1px solid #D3D6DB}.cts-drs>div{flex:1 1 0;min-width:140px;padding:8px 10px;border-right:1px solid #E3E5E8;background:#F5F6F8;color:#5A6270}.cts-drs>div b{display:block;color:#14171C;font-size:15px}.cts-drs>div span{display:block;font-size:12.5px;line-height:1.3;max-height:3.9em;overflow:hidden}.cts-drs>div small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}.cts-drs>div.ok{background:#EDF3E3}.cts-drs>div.cur{background:#4D7C0F;color:#E8F1DC}.cts-drs>div.cur b{color:#fff}.cts-drs>i{align-self:center;font-style:normal;font-size:12px;padding:0 8px;white-space:nowrap;color:#5A6270}.cts-go{display:block;width:100%;min-height:58px;margin-top:10px;border:0;background:#4D7C0F;color:#fff;font:800 19px system-ui;border-radius:0;cursor:pointer}.cts-re{display:block;width:100%;min-height:44px;margin-top:-1px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:700 15px system-ui;border-radius:0;cursor:pointer}.cts-dr .cts-v2{margin-top:8px}
 .cts-j{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #D3D6DB;padding:10px 14px;margin:0 0 12px;color:#4A505A;font-size:14px}.cts-j span{flex:1;min-width:0}.cts-j b{display:block;color:#14171C;font-size:17px}.cts-j i{display:block;font-style:normal;padding-left:18px}.jw{display:flex;align-items:stretch;margin:0 0 12px;border:1px solid var(--ligne);overflow-x:auto}.jw button{flex:1;min-height:56px;border:0;border-radius:0;background:var(--carte);color:inherit;font:700 16px inherit;font-family:inherit;text-align:left;padding:4px 12px}.jw button small{display:block;font-weight:500}.jw button.on{background:var(--ct);color:#14171C}.jw i{font-style:normal;align-self:center;padding:0 10px;white-space:nowrap;font-size:14px}.cts-j button{min-height:44px;padding:0 16px;border:1px solid #C9CDD3;background:#fff;color:#1E2228;font:700 15px system-ui;border-radius:0;cursor:pointer}.cts-j button.p{background:#4D7C0F;border-color:#4D7C0F;color:#fff}
 </style>
@@ -945,7 +946,7 @@ function rendre(){
   $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${parent(S.onglet)===k?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
   $("#bandeau").innerHTML = S.prof && S.nonPublie ? `<div class="bandeau-maj">● Modifications non publiées pour les élèves<button class="btn ct petit" data-act="publier" style="padding:6px 10px">Publier</button></div>` : S.prof ? "" : tmBandeau();
   if(typeof navTrace==="function"&&!navRest) setTimeout(navTrace,0);
-  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), paser:()=>BIB.vuePaser(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, formes:()=>SAV.vueFormes(), lexique:()=>SAV.vueLexique(), fc:vueFCtab, jour:vueJour, param:vueParam})[S.onglet]();
+  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), paser:()=>BIB.vuePaser(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, formes:()=>SAV.vueFormes(), lexique:()=>SAV.vueLexique(), fc:vueFCtab, jour:vueJour, param:vueParam, wodel:vueWodEleves})[S.onglet]();
 }
 
 /* ---------- Bibliothèque ---------- */
@@ -1087,13 +1088,13 @@ function vueLecon(){
     <p class="petit" style="margin:6px 2px 0">${FCT.age?`❤️ Ma zone ${T.nom} : <b>${zoneTxt(l.theme)}</b> <button class="btn clair petit" data-act="fcBulle" style="padding:4px 8px">modifier</button>`:`<button class="btn clair petit" data-act="fcBulle" style="padding:6px 10px">❤️ Calculer ma zone de fréquence cardiaque</button>`}</p>
     </section>
     <section class="bloc"><div class="bloc-t"><span>2</span>Ma forme de travail <small>pour ${T.nom}</small></div>
-    <div class="formats">${formesDe(l.theme,l.format).map(k=>[k,FORMATS[k]]).map(([k,f])=>`<button class="puce ${l.format===k?"on":""}" data-format="${k}" ${V.forme&&l.format!==k?"disabled style='opacity:.35'":""}>${f.nom} <small>${f.fr}${T.formats.includes(k)?"":" · hors thème"}</small></button>`).join("")}</div>
+    <div class="formats">${(S.prof&&S.fmTous?Object.keys(FORMATS).filter(k=>CTP.fmtOn(k)||k===l.format):formesDe(l.theme,l.format)).map(k=>[k,FORMATS[k]]).map(([k,f])=>`<button class="puce ${l.format===k?"on":""}" data-format="${k}" ${V.forme&&l.format!==k?"disabled style='opacity:.35'":""}>${f.nom} <small>${f.fr}${T.formats.includes(k)?"":" · hors thème"}</small></button>`).join("")}${S.prof?`<button class="puce" data-act="fmTous" title="${S.fmTous?"Seulement les méthodes du thème":"Autres méthodes, hors thème"}" aria-label="${S.fmTous?"Seulement les méthodes du thème":"Autres méthodes, hors thème"}">${S.fmTous?"−":"＋"}</button>`:""}</div>
     <div class="params">${FORMATS[l.format].p.map(([k,t])=>`<div><label>${t}</label><input type="number" min="0" data-param="${k}" value="${p[k]}" ${V.forme?"disabled":""}></div>`).join("")}</div>
     ${/^e2?mom$/.test(l.format)?`<label class="champ">Comment se passe chaque ${l.format==="emom"?"minute":"bloc de 2 min"} ?</label><div class="formats">${EMODES.map(([k,t])=>`<button class="puce ${emode(l)===k?"on":""}" data-emode="${k}" ${V.forme?"disabled":""}>${t.replace("minute",l.format==="emom"?"minute":"bloc de 2 min")}</button>`).join("")}</div>${emode(l)==="blocs"?`<label class="champ">Combien de fois de suite le même exercice ?</label><div class="formats">${[[0,"Réparti également"],[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]].map(([k,t])=>`<button class="puce ${(+l.parEx||0)===k?"on":""}" data-parex="${k}" ${V.forme?"disabled":""}>${t}</button>`).join("")}</div>`:""}`:""}
     <div class="alerte" style="margin-top:10px"><span class="petit">${h(SENS[l.format]||"")}</span><br><b>Ce que fait l'élève</b><br>${h(decrire(l))}</div>
     ${SAV.duree(l.theme,l.format)?`<p class="petit doux">Durée conseillée en ${T.nom} : <b>${h(SAV.duree(l.theme,l.format))}</b></p>`:""}
     ${l.format==="echelle"?`<label class="champ">Échelle : répétitions par tour (21-15-9) ou multiplicateurs (x1-x2-x3)</label><input type="text" data-cpech value="${h(l.ech||"21-15-9")}" ${V.forme?"disabled":""}>`:""}
-    ${S.prof||l.rep||(S.groupe&&S.groupe.noms.length>1)?`<label class="champ">À plusieurs</label><select data-cprep ${V.wod?"disabled":""}><option value="">chacun fait tout le WOD</option>${Object.entries(CTP.DUO).map(([k,t])=>`<option value="${k}" ${l.rep===k?"selected":""}>${t}</option>`).join("")}</select>`:""}
+    ${S.prof||l.rep||(S.groupe&&S.groupe.noms.length>1)?`<label class="champ">À plusieurs</label><div class="formats">${[["","Chacun son WOD"]].concat(Object.entries(CTP.DUO)).map(([k,t])=>`<button class="puce ${(l.rep||"")===k?"on":""}" data-act="cprep" data-v="${k}" ${V.wod&&(l.rep||"")!==k?"disabled style='opacity:.35'":""}>${h(t)}</button>`).join("")}</div><p class="petit" style="margin:6px 2px 0">${h(DUOSENS[l.rep||""]||"")}</p>`:""}
     ${l.theme==="M"&&l.format==="amrap"?`<p class="petit doux">Allure imposée : vise ${p.cible} tours en ${p.minutes} min, soit environ un tour toutes les ${allure(p)}.</p>`:""}
     </section>
     <section class="bloc"><div class="bloc-t"><span>3</span>Mes exercices <small>${l.items.length}</small></div>
@@ -1179,7 +1180,7 @@ const SENS={circuit:"Circuit : les exercices s'enchaînent dans l'ordre, puis on
   montante:"Échelle montante : une répétition de plus à chaque tour.",
   deathby:"Death by = jusqu'à l'échec : une répétition de plus chaque minute, jusqu'à ne plus tenir dans la minute."};
 /* ⚙ ce qui apparaît sur le chrono des élèves (08/12/2026, « décider de comptabiliser le REP ou le NO REP, de valider ou non PASER ») : `aff` du premier bloc de la leçon du jour */
-const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","de 0 à 10"],["fc","Fréquence cardiaque à la fin","tablettes"],["ana","Analyse « si… alors… »","tablettes"]];
+const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","échelle de Borg (6 à 20)"],["fc","Fréquence cardiaque à la fin","tablettes"],["ana","Analyse « si… alors… »","tablettes"]];
 const AF0=Object.fromEntries(AFF.map(x=>[x[0],1]));
 function AF(){ if(S.prof) return AF0; const J=leconDuJour(); return Object.assign({},AF0,(J&&J.wod&&J.wod.aff)||{}); }
 /* 📋 encadré « Leçon du jour » en tête de l'écran Leçons (eps-lecons.js : window.epsLeconTop) */
@@ -1425,6 +1426,9 @@ document.addEventListener("click", ev=>{
   if(d.emode){ l.emode=d.emode; l.items.forEach(x=>{ delete x.g; }); sauver(); rendre(); return; }
   if(d.parex!=null){ l.parEx=+d.parex; sauver(); rendre(); return; }
   if(d.act==="sitOk"){ const K=jwChaine(), i=jw().i; if(K[i+1]){ jwSet(i+1,0); aller("lecon"); scrollTo(0,0); } return; }
+  if(d.act==="wfP"){ S.wfp=d.v; vueWodEleves(); return; }
+  if(d.act==="cprep"){ const y=scrollY; S.lecon.rep=d.v||""; sauver(); rendre(); scrollTo(0,y); return; }
+  if(d.act==="fmTous"){ S.fmTous=!S.fmTous; rendre(); return; }
   if(d.act==="jwRefaire"){ jwPasFait(jw().i); aller("lecon"); scrollTo(0,0); return; }
   if(/^cre[A-Z]/.test(d.act||"")&&!S.prof){ creAct(d); return; }
   if(d.act==="leconSimple"){ const c=nomClasse()||(S.formJour&&S.formJour.c)||""; if(!c) return toast("Choisis d'abord la classe (en haut)"); const J=stLd().items["j|"+c+"|"+auj()]; ctsEnch(c,J&&!J.del&&J.mode!=="libre"?J.wod:null); return; }
@@ -1554,7 +1558,24 @@ function jwFaits(){ const v=LS.get("jwf",null), k=jw().k; return v&&v.k===k&&Arr
 function jwFait(i){ const d=jwFaits(); if(!d.includes(i)) d.push(i); LS.set("jwf",{k:jw().k,d}); }
 function jwPasFait(i){ LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x!==i)}); }
 /* 🧒 écran simple de l'élève pendant une leçon imposée (08/12/2026, « s'ils ont l'échauffement, ils voient simplement l'échauffement ; ça évite les tonnes de boutons ») */
+/* 💪 Ressenti sur l'échelle de Borg (08/12/2026, demande de l'enseignant) : 6 à 20 par défaut (celle des fiches des mobiles), 0 à 10 possible (paramètre) ;
+   chaque résultat garde son échelle (res.ech) : les anciens restent « sur 10 » */
+const ech = () => { try{ return String(EPSP.p({id:"ct_echelle_ressenti", sec:"Élèves", label:"Échelle du ressenti : borg (6 à 20) ou dix (0 à 10)", type:"text", def:"borg"})).trim().toLowerCase()==="dix"?"dix":"borg"; }catch(e){ return "borg"; } };
+const BORG={6:"Aucun effort",7:"Extrêmement léger",9:"Très léger",11:"Léger",13:"Un peu difficile",15:"Difficile",17:"Très difficile",19:"Extrêmement difficile",20:"Effort maximal"};
+const DIX={0:"Très très facile",2:"Facile",4:"Plutôt dur",6:"Dur",8:"Très dur",10:"Extrêmement dur"};
+const rpeMot = (v,e) => { const T=e==="borg"?BORG:DIX; for(let k=v;k>=(e==="borg"?6:0);k--) if(T[k]) return T[k]; return ""; };
+const rpeT = (v,e) => e==="borg"?v+" (Borg)":v+"/10";
+window.rpeT=rpeT; window.ctEch=ech;
 const simpleOn = () => { try{ return +EPSP.p({id:"ct_eleve_simple", sec:"Élèves", label:"Leçon imposée : écran simple pour les élèves (1 = seulement le bloc lancé et « Commencer », 0 = écran complet de création)", type:"number", def:1})!==0; }catch(e){ return true; } };
+/* 👥 façons de faire à plusieurs (08/12/2026, « mets au clair les façons de faire ») */
+const DUOSENS={"":"Chacun fait tout le WOD et compte pour lui. Exemple : 3 tours chacun, chacun son score.",
+  meme:"Côte à côte, en même temps : chacun fait toute la quantité. Exemple : 10 squats chacun, puis on passe ensemble à l'exercice suivant.",
+  moitie:"Chacun fait la moitié de chaque exercice. Exemple : 20 squats à faire → 10 pour moi, 10 pour mon partenaire.",
+  tour:"Un total à se partager en alternant : pendant que l'un travaille, l'autre récupère. Exemple : 20 squats → je fais 5, tu fais 5, je refais 5, tu refais 5.",
+  para:"Chacun fait un exercice différent en même temps, puis on tourne. Exemple : je fais les squats pendant que tu fais les pompes, puis on échange.",
+  libre:"Le groupe (2 ou 3) se partage le travail comme il veut. Exemple : 30 burpees à trois → 12 + 10 + 8."};
+/* 👥 athlète / coach (tablette) */
+const COACHSENS="L'un fait tout le WOD, l'autre compte les REP et NO REP et estime son ressenti ; à la fin, on change de rôle et on refait le même WOD.";
 const CREQ={echauf:"ton échauffement", wod:"ton WOD", tout:"ton échauffement puis ton WOD"};
 const creTxt = (l,el) => (el?"Crée ":"Les élèves créent ")+(el?(CREQ[l.creQ]||CREQ.wod):(CREQ[l.creQ]||CREQ.wod).replace(/ton /g,"leur "))+(l.creT&&THEMES[l.creT]?" · "+THEMES[l.creT].nom:"")+(l.creMin?" · "+l.creMin+" min environ":"");
 const grpLigne = () => !S.prof&&S.groupe&&personnes().length?`<p style="margin:0 0 10px"><button class="btn clair petit" data-act="groupeBin">${S.groupe.noms.length>1?"Changer de partenaire":"Je me mets en binôme avec quelqu'un"}</button></p>`:"";
@@ -1563,7 +1584,8 @@ function vueLeconSimple(V,J){ const l=S.lecon, K=jwChaine(), i=Math.min(jw().i,M
   $("#vue").innerHTML=`<h2>${h(nom)}</h2>${grpLigne()}${jwHtml()}${fait&&!nx?`<div class="vide-lecon">✓ C'est fait, bravo.<br>Ton enseignant va lancer la suite sur cet écran. Écoute les consignes.</div><button class="btn clair plein" data-act="jwRefaire" style="margin-top:10px">Recommencer ${l.echauf?"l'échauffement":"ce WOD"}</button>`:`
     <section class="bloc"><p style="font-size:19px;margin:0 0 6px"><b>${h(decrire(l))}</b></p>${l.echauf?"":`<p class="petit doux" style="margin:0 0 6px">${h(T.nom||"")} · ${h((FORMATS[l.format]||{}).nom||"")}${FCT.age?" · ma zone : "+h(zoneTxt(l.theme)):""}</p>${SENS[l.format]?`<p class="petit" style="margin:0 0 6px">${h(SENS[l.format])}</p>`:""}`}${J.consigne&&!i?`<p class="petit" style="margin:0 0 6px">${h(J.consigne)}</p>`:""}${l.items.map((it,k)=>ligneItem(it,k,l,true)).join("")}</section>
     <button class="btn ct plein" data-act="timer" style="padding:18px;font-size:19px">▶ Commencer</button>
-    ${S.groupe&&S.groupe.noms.length>1?`<button class="btn contour plein" data-act="timerDuo" style="margin-top:8px;padding:14px">👥 En athlète / coach <span class="petit doux">· athlète ${h(roles().ath)}, coach ${h(roles().coach)}</span></button>`:""}
+    ${l.rep&&DUOSENS[l.rep]?`<p class="petit" style="margin:8px 2px 0"><b>${h(CTP.DUO[l.rep]||"")}</b> : ${h(DUOSENS[l.rep])}</p>`:""}
+    ${S.groupe&&S.groupe.noms.length>1?`<button class="btn contour plein" data-act="timerDuo" style="margin-top:8px;padding:14px">👥 En athlète / coach <span class="petit doux">· athlète ${h(roles().ath)}, coach ${h(roles().coach)}</span></button><p class="petit doux" style="margin:6px 2px 0">${h(COACHSENS)}</p>`:""}
     ${fait&&nx?`<button class="btn contour plein" data-act="sitOk" style="margin-top:8px">Passer à la suite</button>`:""}`}`; }
 /* 🛠 mode création des élèves (bloc « Création des élèves » lancé par l'enseignant) : leurs blocs, chacun en trois réglages (mobile, méthode, durée) et leurs exercices */
 function creEtat(){ const v0=jw(), k=v0.k+"|"+v0.i, v=LS.get("cre",null); return v&&v.k===k&&Array.isArray(v.B)?v:{k,B:[],ed:-1}; }
@@ -1578,7 +1600,7 @@ function creReglage(w,p){ const f=w.format, st=(k,lab,u,n)=>`<div class="cre-p">
   if("tours" in p) return st("tours","Tours","",1);
   if("cap" in p) return st("cap","Temps limite","min",1);
   return ""; }
-const CRE_CSS=`<style>.cre-x{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ligne);flex-wrap:wrap}.cre-x>span:first-child{flex:1 1 150px;min-width:0}.cre-x small{display:block;color:var(--doux);font-size:13px}.cre-s{display:inline-flex;flex-wrap:wrap}.cre-s button{min-width:46px;min-height:44px;border:1px solid var(--ligne);background:var(--carte);color:inherit;font:700 16px system-ui;margin:0 -1px 0 0;border-radius:0;padding:0 10px}.cre-s button.on{background:var(--encre);color:var(--fond);border-color:var(--encre)}.cre-s b{min-width:78px;text-align:center;line-height:42px;border:1px solid var(--ligne);border-width:1px 0}.cre-r{min-width:44px;min-height:44px;border:1px solid var(--ligne);background:none;color:inherit;border-radius:0}.cre-p{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}.cre-p>span:first-child{min-width:110px;font-weight:700}</style>`;
+const CRE_CSS=`<style>.cre-x{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ligne);flex-wrap:wrap}.cre-x>span:first-child{flex:1 1 150px;min-width:0}.cre-x small{display:block;color:var(--doux);font-size:13px}.cre-s{display:inline-flex;flex-wrap:wrap}.cre-s button{min-width:46px;min-height:44px;border:1px solid var(--ligne);background:var(--carte);color:inherit;font:700 16px system-ui;margin:0 -1px 0 0;border-radius:0;padding:0 10px}.cre-s button.on{background:var(--ct,#4D7C0F);color:#fff;border-color:var(--ct,#4D7C0F)}.cre-s b{min-width:78px;text-align:center;line-height:42px;border:1px solid var(--ligne);border-width:1px 0}.cre-r{min-width:44px;min-height:44px;border:1px solid var(--ligne);background:none;color:inherit;border-radius:0}.cre-p{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}.cre-p>span:first-child{min-width:110px;font-weight:700}</style>`;
 function vueCreation(){ const K=jwChaine(), i=jw().i, cb=K[i].l, C=creEtat(), peutE=cb.creQ==="echauf"||cb.creQ==="tout", peutW=cb.creQ!=="echauf";
   if(C.ed>=0&&C.B[C.ed]) return vueCreaEdit(C,cb);
   const nW=C.B.filter(x=>!x.echauf).length; let n=0; const nm=w=>w.echauf?"Mon échauffement":"Mon WOD"+(nW>1?" "+(++n):"");
@@ -1594,7 +1616,7 @@ function vueCreaEdit(C,cb){ const w=C.B[C.ed], E=!!w.echauf, p=params(w), f=w.fo
       return `<div class="cre-x"><span><b>${h(e.en||e.fr)}</b><small>${h((e.niveaux[it.niv-1]||{}).nom||"")}</small></span>${nv>1?`<span class="cre-s">${Array.from({length:nv},(_,j)=>`<button class="${it.niv===j+1?"on":""}" data-act="creNv" data-cj="${k}" data-cv="${j+1}">N${j+1}</button>`).join("")}</span>`:""}${f==="intervalles"&&!E?"":`<span class="cre-s"><button data-act="creQ" data-cj="${k}" data-cv="-1" aria-label="Moins">−</button><b>${it.qte} ${MESURE[e.mesure]||""}</b><button data-act="creQ" data-cj="${k}" data-cv="1" aria-label="Plus">+</button></span>`}<button class="cre-r" data-act="creX" data-cj="${k}" aria-label="Retirer">✕</button></div>`; }).join("")||`<p class="doux">Aucun exercice pour l'instant.</p>`}
       <button class="btn contour plein" data-act="creAdd" style="margin-top:10px;padding:14px">＋ Ajouter des exercices</button></section>
     <button class="btn ct plein" data-act="creOk" style="padding:16px;font-size:18px" ${w.items.length?"":"disabled"}>✓ C'est prêt</button>`; }
-function creAct(d){ const K=jwChaine(), i=jw().i, cb=(K[i]||{l:{}}).l; if(!cb.cre) return; const C=creEtat(), j=+d.cj, w=C.ed>=0?C.B[C.ed]:null, a=d.act;
+function creAct(d){ const K=jwChaine(), i=jw().i, cb=(K[i]||{l:{}}).l; if(!cb.cre) return; const C=creEtat(), j=+d.cj, w=C.ed>=0?C.B[C.ed]:null, a=d.act, y0=scrollY, reste=()=>{ creSet(C); rendre(); scrollTo(0,y0); }; /* 08/12/2026 : un réglage ne fait plus remonter l'écran */
   if(a==="creNew"){ C.B.push(creNouveau(d.cty,cb)); C.ed=C.B.length-1; scrollTo(0,0); }
   else if(a==="creEd"){ C.ed=j; scrollTo(0,0); }
   else if(a==="creDel"){ C.B.splice(j,1); C.ed=-1; }
@@ -1608,7 +1630,8 @@ function creAct(d){ const K=jwChaine(), i=jw().i, cb=(K[i]||{l:{}}).l; if(!cb.cr
     else if(a==="creNv"){ const it=w.items[j]; if(it) it.niv=+d.cv; }
     else if(a==="creQ"){ const it=w.items[j], e=it&&exParId(it.exId); if(it) it.qte=Math.max(1,(+it.qte||0)+(+d.cv)*(e&&e.mesure!=="reps"?5:1)); }
     else if(a==="creX"){ w.items.splice(j,1); }
-    else if(a==="creAdd"){ creSet(C); return BIB.choisirExs({titre:"Ajouter des exercices", th:w.echauf?"":w.theme}, L=>{ const C2=creEtat(), w2=C2.B[C2.ed]; if(!w2) return; L.forEach(id=>{ const e=exParId(id); if(!e) return; const niv=Math.min(w2.echauf?1:2,(e.niveaux||[]).length||1); w2.items.push({exId:id, niv, qte:qteDe(e,niv,w2)}); }); creSet(C2); aller("lecon"); }); }
+    else if(a==="creAdd"){ creSet(C); return BIB.choisirExs({titre:"Ajouter des exercices", th:w.echauf?"":w.theme}, L=>{ const C2=creEtat(), w2=C2.B[C2.ed]; if(!w2) return; L.forEach(id=>{ const e=exParId(id); if(!e) return; const niv=Math.min(w2.echauf?1:2,(e.niveaux||[]).length||1); w2.items.push({exId:id, niv, qte:qteDe(e,niv,w2)}); }); creSet(C2); rendre(); scrollTo(0,y0); }); }
+    return reste();
   }
   creSet(C); aller("lecon"); }
 function jwHtml(){ const K=jwChaine(), v=jw(); return K.length<2?"":`<div class="jw">${K.map((x,i)=>(i&&x.r?`<i>repos ${mmss(x.r)}</i>`:"")+`<button type="button" data-jw="${i}" class="${i===v.i?"on":""}"><small>${x.l.cre?"À toi de créer":x.l.sit?"Situation":x.l.echauf?"Début":"WOD "+jwNum(i)}</small>${h(x.l.titre||FORMATS[x.l.format].nom)}</button>`).join("")}</div>`; }
@@ -1866,28 +1889,28 @@ function finTimer(fini,av){
   if(chrono&&!TM.capAtteint) TM.res.sec=Math.round(ecoule()/1000); /* temps en secondes : progrès du WOD test */
   if(TM.eq) TM.res.par=TM.eq.map((n,j)=>({nom:n, rep:TM.par[j].rep, no:TM.par[j].no})); /* à plusieurs : ✓ / ✗ de chaque partenaire (carnet, évaluation) */
   TM.finAt=TM.finAt||Date.now(); livePub("fin");
-  const OMNI=["Très très facile","","Facile","","Plutôt dur","","Dur","","Très dur","","Extrêmement dur"];
+  const E=ech(), V0=E==="borg"?6:0, V1=E==="borg"?20:10;
+  const rsBtns = (id) => `<input type="hidden" id="${id}" value=""><div class="rs-g ${E}">${Array.from({length:V1-V0+1},(_,k)=>V0+k).map(v=>`<button type="button" data-rsv="${id}:${v}">${v}</button>`).join("")}</div><div class="petit" id="${id}Txt">${E==="borg"?"6 = aucun effort · 20 = effort maximal":"0 = très facile · 10 = extrêmement dur"}</div>`;
   $("#calque").innerHTML = `<div class="voile"><div class="feuille"><div class="tete"><div class="t"><div class="en">🏁 Bravo !</div><div class="doux">${h(TM.res.score)} · ${mmss(duree)}</div>${CTP.phrase()}</div><button class="fermer" data-act="fermer">✕</button></div>
     <div class="corps">${TM.res.cpt.length?`<label class="champ">Comptage de l'observateur</label><table class="rapport"><tr><th>Exercice</th><th class="c">Rep</th><th class="c">No rep</th><th class="c">Validité</th></tr>${TM.res.cpt.map(x=>`<tr><td>${h(x.ex)} · niveau ${x.niv}</td><td class="c ok">${x.rep}</td><td class="c ko">${x.no}</td><td class="c">${Math.round(x.rep/(x.rep+x.no)*100)} %</td></tr>`).join("")}</table>${CTP.parHtml(TM.res)}${TM.res.cpt.some(x=>x.no/(x.rep+x.no)>.2)?`<p class="petit alerte" style="margin-top:6px">Plus de 20 % de No rep sur un exercice : si… alors je baisse d'un niveau ou je ralentis pour garder l'amplitude.</p>`:""}`:""}
     ${TM.duo?`<section class="bloc" style="margin-top:12px"><div class="bloc-t">Coach · ${h(roles().coach)}</div>
       ${paserResume().length?`<div class="petit">Erreurs vues : ${paserResume().map(x=>`${h(x.ex)} ${x.l}×${x.n}`).join(" · ")}</div>`:`<div class="petit doux">Aucune erreur PASER notée.</div>`}
-      <label class="champ">Ressenti estimé de ${h(roles().ath)} (avant sa réponse)</label><input type="range" min="0" max="10" value="6" id="rpeC" style="width:100%"><div class="petit" id="rpeCTxt">6</div></section>
+      <label class="champ">Ressenti estimé de ${h(roles().ath)} (avant sa réponse)${E==="borg"?" · échelle de Borg":""}</label>${rsBtns("rpeC")}</section>
       <div class="bloc-t" style="margin-top:6px">Athlète · ${h(roles().ath)}</div>`:""}
-    <div ${AF().rpe?"":"hidden"}><label class="champ">Mon ressenti (0 à 10)</label><input type="range" min="0" max="10" value="6" id="rpe" style="width:100%"><div class="petit" id="rpeTxt">6 · Dur</div></div><div ${AF().fc?"":"hidden"}>
+    <div ${AF().rpe?"":"hidden"}><label class="champ">Mon ressenti ${E==="borg"?"· échelle de Borg (6 à 20)":"(0 à 10)"}</label>${rsBtns("rpe")}</div><div ${AF().fc?"":"hidden"}>
     <label class="champ">Ma FC en fin de bloc (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165" data-cpfc><div id="fcZone">${CTP.zoneMsg("", S.lecon.theme)}</div>
     <button class="btn clair plein" data-act="fcMesure" style="margin-top:8px">⏱ Mesurer ma FC (30 s × 2)</button>
     </div><div ${AF().ana?"":"hidden"}><label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
     </div><p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
     <div class="barre-action"><div class="in">${av?`<button class="btn contour" data-act="tmRep">Reprendre le WOD</button>`:""}<button class="btn ct" data-act="tmSave">Enregistrer dans mon carnet</button></div></div>`;
-  $("#rpe").oninput=e=>{ const v=+e.target.value; $("#rpeTxt").textContent=v+" · "+(OMNI[v]||OMNI[v-1]); };
-  const rc=$("#rpeC"); if(rc) rc.oninput=e=>{ $("#rpeCTxt").textContent=e.target.value; };
+  $("#calque").querySelectorAll("[data-rsv]").forEach(b=>b.onclick=()=>{ const [id,v]=b.dataset.rsv.split(":"); $("#"+id).value=v; b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); $("#"+id+"Txt").textContent=v+" · "+rpeMot(+v,E); });
 }
 function sauverResultat(){
   const l=S.lecon, g=S.groupe||{noms:[]};
   stPut("w|"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), {c:nomClasse(), date:auj(), noms:g.noms, wod:JSON.parse(JSON.stringify(l)), texte:texteWod(l),
-    res:{...TM.res, rpe:AF().rpe?+$("#rpe").value:null, fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
+    res:{...TM.res, rpe:AF().rpe&&$("#rpe").value!==""?+$("#rpe").value:null, ech:ech(), fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
       ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
-      ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:+$("#rpeC").value}}:{})}});
+      ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:$("#rpeC").value!==""?+$("#rpeC").value:null}}:{})}});
   const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
   if(duo && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
   else if(nx){ jwSet(i+1,finAt); aller("lecon"); if(!nx.l.sit) lancerTimer(); } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
@@ -1908,7 +1931,7 @@ window.epsCtlAlerts = function(cls){
   const poser=(n,v)=>{ n=String(n||"").trim(); if(!n) return; if(!par[n]||(v.at||0)>(par[n].at||0)) par[n]=Object.assign({n},v); };
   stItems("w|").forEach(([,o])=>{ if(!meme(o.c)||o.date!==d||!o.res) return; const w=o.texte||{};
     (o.noms||[]).forEach(n=>poser(n,{niv:"", at:o.u||0, t:"🏁 WOD terminé · "+(o.res.score||"")+(o.res.duree?" · "+mmssL(o.res.duree):""),
-      d:[w.titre||"", w.tete||""].concat(w.lignes||[]).concat([o.res.rpe!=null?"Ressenti : "+o.res.rpe+" / 10":"", o.res.fc?"FC en fin de bloc : "+o.res.fc:""]).filter(Boolean)})); });
+      d:[w.titre||"", w.tete||""].concat(w.lignes||[]).concat([o.res.rpe!=null?"Ressenti : "+rpeT(o.res.rpe,o.res.ech):"", o.res.fc?"FC en fin de bloc : "+o.res.fc:""]).filter(Boolean)})); });
   stItems("l|").concat(CTD.lives().map(o=>["",o])).forEach(([,o])=>{ if(!meme(o.c)||o.date!==d||!Array.isArray(o.noms)) return;
     const at=Math.min(+o.at||0,now), perdu=o.st==="run"&&now-at>150000, L=liveLigne(o), det=[o.titre||"", o.tete||"", "Depuis le début : "+mmssL(((o.tot||0)+(o.st==="run"&&!perdu?now-at:0))/1000), (o.rep||o.no)?"Rep "+(o.rep||0)+" · No rep "+(o.no||0):""].filter(Boolean);
     o.noms.forEach((n,i)=>{ const role = o.duo ? (i===0?"🏋 Athlète · ":i===1?"👁 Coach de "+String(o.noms[0]||"").split(" ")[0]+" · ":"") : "";
@@ -1988,10 +2011,10 @@ function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS
       <div class="cts-x"><b>${h(x.ex||L0.lab)}</b>${x.cib?` · ${Math.min(x.fait||0,x.cib)} / ${x.cib}`:x.q?` · ${h(x.q)}`:""}</div><div class="cts-n">${sui?"ensuite : "+sui:x.ens?"ensuite : "+h(x.ens):"&nbsp;"}</div>
       <div class="cts-r"><span class="cts-ok"><b>${x.rep||0}</b> rep</span><span class="${x.no?"cts-ko":"cts-z"}"><b>${x.no||0}</b> no rep</span></div></button>`; };
   const fini=L.filter(x=>x.st==="fin"||x.st==="stop");
-  const rows=[]; W.forEach(w=>(w.noms||[]).forEach(n=>rows.push({n, w:(w.texte||{}).titre||"WOD", sc:(w.res||{}).score||"", du:(w.res||{}).duree, rpe:(w.res||{}).rpe, rep:"", no:""})));
+  const rows=[]; W.forEach(w=>(w.noms||[]).forEach(n=>rows.push({n, w:(w.texte||{}).titre||"WOD", sc:(w.res||{}).score||"", du:(w.res||{}).duree, rpe:(w.res||{}).rpe, ech:(w.res||{}).ech, rep:"", no:""})));
   L.forEach(x=>{ if(!rows.some(r=>r.n===x.noms[0]&&r.w===(x.titre||"WOD"))) rows.push({n:x.noms[0], w:x.titre||"WOD", sc:x.st==="fin"?(x.score||""):x.ph==="bloc"?"tour "+((x.tours||0)+1):"en cours", du:(x.tot||0)/1000, rpe:null, rep:x.rep, no:x.no}); });
   rows.sort((a,b)=>String(a.n).localeCompare(String(b.n),"fr"));
-  const main = CTS.v==="t" ? `<table class="cts-tab"><tr><th>Élève</th><th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows.length?rows.map(r=>`<tr><td><b>${h(r.n)}</b></td><td>${h(r.w)}</td><td>${h(r.sc||"—")}</td><td>${r.du?mmssL(r.du):"—"}</td><td>${r.rep===""?"—":r.rep}</td><td>${r.no===""?"—":r.no}</td><td>${r.rpe!=null?r.rpe+" / 10":"—"}</td></tr>`).join(""):'<tr><td colspan="7" class="cts-v">Pas encore de WOD aujourd\'hui pour cette classe.</td></tr>'}</table>`
+  const main = CTS.v==="t" ? `<table class="cts-tab"><tr><th>Élève</th><th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows.length?rows.map(r=>`<tr><td><b>${h(r.n)}</b></td><td>${h(r.w)}</td><td>${h(r.sc||"—")}</td><td>${r.du?mmssL(r.du):"—"}</td><td>${r.rep===""?"—":r.rep}</td><td>${r.no===""?"—":r.no}</td><td>${r.rpe!=null?rpeT(r.rpe,r.ech):"—"}</td></tr>`).join(""):'<tr><td colspan="7" class="cts-v">Pas encore de WOD aujourd\'hui pour cette classe.</td></tr>'}</table>`
     : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.</div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(prenL(x.noms[0]))+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
   const side=`<div class="cts-sh">Sur les tablettes</div><div class="cts-lb">${window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(CTS.cls):""}</div><div class="cts-sh">À regarder<b>${al.length}</b></div>${al.length?al.map(a=>`<button type="button" class="cts-al" data-cts="n:${h(a.n)}"><b>${h(prenL(a.n))}</b><span>${h(a.t)}</span><i>Voir</i></button>`).join(""):'<div class="cts-v2">Rien à signaler</div>'}<div class="cts-sh">Fin des WOD<b>${fin} / ${Math.max(fin,L.length)}</b></div>`;
   const J0=jourJ(CTS.cls,d), JW=J0&&aLecon(J0.wod)?J0.wod:null;
@@ -2013,13 +2036,20 @@ setInterval(()=>{ try{ if(ctsOn()&&document.visibilityState!=="hidden"&&!window.
 /* tablette de l'enseignant : le magasin est relevé toutes les 6 s tant que le pilotage est ouvert */
 setInterval(()=>{ try{ const p=document.getElementById("lc-ctl"); if(MIR&&(!p||p.style.display==="none")) liveFermer(); if(p&&p.style.display!=="none"&&estProf()&&document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne) EPSD.syncOne(KST); }catch(e){} },6000);
 /* ======================= ÉLÈVE : carnet ======================= */
+/* 📒 WOD des élèves (08/12/2026, « les élèves ont réalisé des WOD, je ne sais pas où aller ») : Bilan → « WOD des élèves » ; classe en cours (ou toutes), par jour */
+function vueWodEleves(){ if(!S.prof) return aller("carnet"); const P=S.wfp||"j", c=nomClasse(), d0=auj(), dm=(()=>{ const x=new Date(Date.now()-6*864e5); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); })();
+  const L=stItems("w|").map(x=>x[1]).filter(o=>o&&o.res&&o.wod&&(!c||o.c===c)&&(P==="t"||(P==="j"?o.date===d0:o.date>=dm))).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String((a.noms||[])[0]).localeCompare(String((b.noms||[])[0]),"fr"));
+  const J=[...new Set(L.map(o=>o.date))], cpt=o=>{ let r=0,n=0; (o.res.cpt||[]).forEach(x=>{ r+=+x.rep||0; n+=+x.no||0; }); return r||n?r+" / "+n:"—"; };
+  $("#vue").innerHTML=`<h2>WOD des élèves · ${c?h(c):"toutes les classes"}</h2><div class="formats" style="margin-bottom:12px">${[["j","Aujourd'hui"],["s","7 derniers jours"],["t","Tout"]].map(([k,t])=>`<button class="puce ${P===k?"on":""}" data-act="wfP" data-v="${k}">${t}</button>`).join("")}</div>
+    ${J.length?J.map(d=>{ const M=L.filter(o=>o.date===d); return `<h3>${h(dateFR(d))} <span class="petit doux">· ${M.length} WOD</span></h3><div class="bb-tw"><table class="bb-t" data-eps-nofreeze><thead><tr><th>Élève</th>${c?"":"<th>Classe</th>"}<th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep / No rep</th><th>Ressenti</th><th>FC</th><th>Analyse</th></tr></thead><tbody>${M.map(o=>`<tr><td><b>${h((o.noms||[]).join(" · "))}</b>${o.res.duo?`<br><small>athlète ${h(o.res.duo.ath)}, coach ${h(o.res.duo.coach)}</small>`:""}</td>${c?"":`<td>${h(o.c==="*"?"Toutes":o.c||"")}</td>`}<td>${h(o.wod.titre||"WOD")}<br><small>${h((THEMES[o.wod.theme]||{}).nom||"")} · ${h((FORMATS[o.wod.format]||{}).nom||"")}</small></td><td>${h(o.res.score||"—")}</td><td>${o.res.duree?mmssL(o.res.duree):"—"}</td><td>${cpt(o)}</td><td>${o.res.rpe!=null?h(rpeT(o.res.rpe,o.res.ech)):"—"}</td><td>${o.res.fc||"—"}</td><td class="petit">${o.res.comm?h(o.res.comm):""}</td></tr>`).join("")}</tbody></table></div>`; }).join("")
+    :`<div class="vide-lecon">Aucun WOD terminé ${P==="j"?"aujourd'hui":P==="s"?"ces 7 derniers jours":""}${c?" pour "+h(c):""}.${P==="j"?"<br>Essaie « 7 derniers jours » ou « Tout ».":""}</div>`}`; }
 function vueCarnet(){
   const g=S.groupe||{noms:[]}, mes=stItems("w|").map(x=>x[1]).filter(o=>S.prof||(o.c===nomClasse()&&o.noms.some(n=>g.noms.includes(n)))).sort((a,b)=>b.u-a.u);
   $("#vue").innerHTML = `<h2>Mon carnet</h2><p class="petit doux">${h(g.noms.join(" · "))}</p>${CTP.testEleve(mes)}
     ${mes.length?mes.map(o=>`<div class="carte"><div class="ligne"><b style="flex:1">${dateFR(o.date)} · ${h(o.wod.titre||"WOD")}</b><span class="m" style="background:var(--${o.wod.theme}-c);color:var(--${o.wod.theme})">${THEMES[o.wod.theme].nom}</span></div>
-      <div class="petit">${h(o.texte.tete)} · <b>${h(o.res.score)}</b>${o.res.rpe!=null?` · ressenti ${o.res.rpe}/10`:""}${o.res.fc?` · FC ${o.res.fc}`:""}</div>${o.res.zone?CTP.zoneMsg(o.res.zone,o.wod.theme):""}
+      <div class="petit">${h(o.texte.tete)} · <b>${h(o.res.score)}</b>${o.res.rpe!=null?` · ressenti ${rpeT(o.res.rpe,o.res.ech)}`:""}${o.res.fc?` · FC ${o.res.fc}`:""}</div>${o.res.zone?CTP.zoneMsg(o.res.zone,o.wod.theme):""}
       ${(o.res.cpt||[]).length?`<div class="petit">Observateur : ${o.res.cpt.map(x=>`${h(x.ex)} ${x.rep} ✓ / ${x.no} ✗`).join(" · ")}</div>`:""}${CTP.parTxt(o.res)}
-      ${o.res.duo?`<div class="petit">Athlète ${h(o.res.duo.ath)} · coach ${h(o.res.duo.coach)}${o.res.duo.paser.length?` · erreurs vues : ${o.res.duo.paser.map(x=>`${h(x.ex)} ${x.l}×${x.n}`).join(", ")}`:""}${o.res.duo.rpeCoach!=null&&o.res.rpe!=null?` · ressenti estimé ${o.res.duo.rpeCoach}/10 (déclaré ${o.res.rpe}, écart ${Math.abs(o.res.duo.rpeCoach-o.res.rpe)})`:""}</div>`:""}
+      ${o.res.duo?`<div class="petit">Athlète ${h(o.res.duo.ath)} · coach ${h(o.res.duo.coach)}${o.res.duo.paser.length?` · erreurs vues : ${o.res.duo.paser.map(x=>`${h(x.ex)} ${x.l}×${x.n}`).join(", ")}`:""}${o.res.duo.rpeCoach!=null&&o.res.rpe!=null?` · ressenti estimé ${rpeT(o.res.duo.rpeCoach,o.res.ech)} (déclaré ${o.res.rpe}, écart ${Math.abs(o.res.duo.rpeCoach-o.res.rpe)})`:""}</div>`:""}
       ${o.res.comm?`<div class="petit doux">« ${h(o.res.comm)} »</div>`:""}<button class="btn clair petit" style="margin-top:6px;padding:6px 10px" data-refaire="${o.u}">↻ Refaire ce WOD</button></div>`).join("")
     :`<div class="vide-lecon">Pas encore de WOD terminé. Lance le timer depuis « Mon WOD ».</div>`}
     ${S.lecons.length?`<h3>Mes WOD enregistrés</h3>`:""}<div id="mesL"></div>`;
@@ -2116,7 +2146,7 @@ function panneauCarnets(el){
     <div class="epse-row" style="margin-bottom:10px"><select id="bilC" class="epst-b">${C.map(c=>`<option ${c.nom===S.bilC?"selected":""}>${h(c.nom)}</option>`).join("")}</select></div>
     <div class="carte" style="overflow:auto"><b>📒 Carnets · ${h(S.bilC)}</b> <span class="petit doux">${W.length} WOD terminé(s)</span>
     <table class="rapport" style="margin-top:8px"><tr><th>Élève</th><th class="c">WOD</th><th>Dernier</th><th class="c">Ressenti</th><th>Analyse</th></tr>
-    ${noms.map(n=>{ const L=(parEl[n]||[]).sort((a,b)=>b.u-a.u), d=L[0]; return `<tr><td>${h(n)}</td><td class="c ${L.length?"ok":"ko"}">${L.length}</td><td>${d?dateFR(d.date)+" · "+THEMES[d.wod.theme].nom+" · "+h(d.res.score):"—"}</td><td class="c">${d?d.res.rpe+"/10":"—"}</td><td class="petit">${d&&d.res.comm?h(d.res.comm):""}</td></tr>`; }).join("")}</table></div>
+    ${noms.map(n=>{ const L=(parEl[n]||[]).sort((a,b)=>b.u-a.u), d=L[0]; return `<tr><td>${h(n)}</td><td class="c ${L.length?"ok":"ko"}">${L.length}</td><td>${d?dateFR(d.date)+" · "+THEMES[d.wod.theme].nom+" · "+h(d.res.score):"—"}</td><td class="c">${d&&d.res.rpe!=null?rpeT(d.res.rpe,d.res.ech):"—"}</td><td class="petit">${d&&d.res.comm?h(d.res.comm):""}</td></tr>`; }).join("")}</table></div>
     ${CTP.testHtml(W,noms)}
     <div id="bil-ev"></div>`;
   el.querySelector("#bilC").onchange=e=>{ S.bilC=e.target.value; panneauCarnets(el); };
@@ -2282,7 +2312,7 @@ function vueMobiles(){
   const exs=k=>S.fiches.exercices.filter(e=>(S.prof||visibleEleve(e))&&(e.themes||[]).includes(k));
   const wds=k=>WODS.filter(w=>CTP.wodOn(w)&&CTP.fmtOn(w.format)&&(S.prof||!w.adapt)&&w.theme===k);
   const pc=k=>ZONES_FC[k].map(x=>Math.round(x*100)).join(" à ")+" % de la FC max";
-  const fmt=f=>{ const F=FORMATS[f]; if(!F) return ""; return `<div class="mo-f"><b>${h(F.nom)}</b><span>${h(F.fr)}</span><small>${F.p.map(([,l,v])=>h(l.replace(/ \(.*\)/,""))+" "+v).join(" · ")}</small></div>`; };
+  const fmt=f=>{ const F=FORMATS[f]; if(!F) return ""; return `<div class="mo-f"><b>${h(F.nom)}</b><span>${h(F.fr)}</span>${SENS[f]?`<small>${h(SENS[f])}</small>`:""}<small>${F.p.map(([,l,v])=>h(l.replace(/ \(.*\)/,""))+" "+v).join(" · ")}</small></div>`; };
   const K=Object.keys(THEMES);
   $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="mobiles">🖨 Les 3 mobiles</button></span></div><div class="mo-h" style="justify-content:flex-start;gap:8px 14px;flex-wrap:wrap">${Object.keys(THEMES).map(k=>`<span class="bb-seg"><button data-act="moPrint" data-af="mob${k}">🖨 ${h(THEMES[k].nom)} : comprendre</button><button data-act="moPrint" data-af="ctr${k}">Durée</button><button data-act="moPrint" data-af="lec${k}">Leçon</button></span>`).join("")}</div>
     <p class="petit doux" style="margin:4px 0 12px">Le mobile, c'est la raison pour laquelle on s'entraîne : il fixe la zone de fréquence cardiaque, les formes de travail et l'indicateur à relever.${FCT.age?` Zones calculées pour ${FCT.age} ans.`:""}</p>
@@ -2293,7 +2323,7 @@ function vueMobiles(){
       <tr><th>À relever</th>${K.map(k=>`<td>${h(THEMES[k].indic)}</td>`).join("")}</tr>
       <tr><th>Formes</th>${K.map(k=>`<td>${THEMES[k].formats.filter(f=>CTP.fmtOn(f)&&FORMATS[f]).map(f=>h(FORMATS[f].nom)).join(", ")}</td>`).join("")}</tr>
     </tbody></table></section>
-    ${K.map(k=>{ const T=THEMES[k], E=exs(k), W=wds(k);
+    ${K.map(k=>{ const T=THEMES[k], W=wds(k);
       return `<section class="bloc mo-c" style="border-left:6px solid var(--${k})">
         <div class="mo-t"><b class="m" style="background:var(--${k}-c);color:var(--${k})">${h(T.nom)}</b><b>${h(T.accroche)}</b></div>
         <div class="mo-g">
@@ -2303,10 +2333,8 @@ function vueMobiles(){
         </div>
         <div class="mo-l" style="margin-top:12px">⏱ Formes de travail conseillées</div>
         <div class="mo-fs">${T.formats.filter(f=>CTP.fmtOn(f)).map(fmt).join("")}</div>
-        <div class="mo-l" style="margin-top:12px">🏋️ Exercices de la bibliothèque (${E.length})</div>
-        <div class="mo-ex">${E.map(e=>`<button data-fiche="${e.id}">${h(e.fr)}</button>`).join("")||`<span class="doux">Aucun exercice.</span>`}</div>
-        <div class="mo-l" style="margin-top:12px">📚 WOD types (${W.length})</div>
-        <div class="mo-ex">${W.map(w=>`<button data-mow="${k}">${h(w.nom)} <small>${h((FORMATS[w.format]||{}).nom||"")}</small></button>`).join("")||`<span class="doux">Aucun WOD type.</span>`}</div>
+        <p class="petit doux" style="margin:10px 0 0">Tous les exercices conviennent : c'est la forme de travail, l'intensité et la récupération qui font le mobile.</p>
+        <details class="mo-dt" style="margin-top:12px"><summary class="mo-l">📚 WOD types (${W.length})</summary><div class="mo-ex" style="margin-top:8px">${W.map(w=>`<button data-mow="${k}">${h(w.nom)} <small>${h((FORMATS[w.format]||{}).nom||"")}</small></button>`).join("")||`<span class="doux">Aucun WOD type.</span>`}</div></details>
       </section>`; }).join("")}`;
 }
 /* ======================= FRÉQUENCE CARDIAQUE : zones et mesure du pouls ======================= */
@@ -2778,7 +2806,7 @@ window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"
            actions:[{fix:1,ord:-0.5,ico:"📖",label:"Connaissances",sub:"mobiles, PASER, formes de travail, fréquence cardiaque, lexique ; affiches A3",go:()=>aller("mobiles")},{main:1,ord:-0.7,ico:"📅",label:"Nouvelle leçon du jour",sub:"pour aujourd'hui, sans fiche : échauffement, WOD, repos ; sans classe = pour toutes les classes ; à garder dans la séquence plus tard si tu veux",go:()=>ctLeconSimple()},{ico:"⏱",label:"Créer un WOD",go:()=>aller("lecon")}]},
          eval:{panel:el=>{ if(window.EVCT) EVCT.mount(el,["eval","grille"],S.bilC||(classesCT()[0]||{}).nom); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
          cls:{panel:el=>panneauClasses(el)},
-         bil:{panel:el=>panneauCarnets(el)} },
+         bil:{panel:el=>panneauCarnets(el), actions:[{main:1,ord:-2,ico:"📒",label:"WOD des élèves",sub:"tous les WOD réalisés : élève, résultat, ressenti, analyse, par jour",go:()=>{ const r=document.getElementById("lc-recap"); if(r) r.remove(); aller("wodel"); }}]} },
   biblio:[{ico:"📖",label:"Connaissances",sub:"mobiles, PASER, formes de travail, fréquence cardiaque, lexique ; affiches A3",go:()=>aller("mobiles")},{ico:"🏋️",label:"Bibliothèque d'exercices",sub:"52 exercices à niveaux, vidéos, qualités physiques",go:()=>aller("biblio")},
           {ico:"📚",label:"WOD",sub:"consulter, lancer le chrono, modifier, remplacer des exercices",go:()=>aller("wods")},
           {ico:"⏱",label:"Créer un WOD",sub:"thème, format, exercices, timer",go:()=>aller("lecon")},
