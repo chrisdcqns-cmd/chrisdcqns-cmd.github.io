@@ -1451,7 +1451,7 @@ function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"
 function stPut(id,obj){ const v=stLd(); obj.u=Date.now(); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){} try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
 const stItems = pre => Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del);
 function cfgCT(){ const c=stLd().items.cfg||{}; return {groupes:Object.assign({solo:true,duo:true,trio:false},c.groupes||{}), ia:!!c.ia, iaProf:c.iaProf!==false}; }
-(function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"ct|", key:KST, onChange:()=>{ if(!$("#calque").innerHTML) rendre(); }}); } else if(n<40) setTimeout(()=>brancher(n+1),250); })(0);
+(function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"ct|", key:KST, onChange:()=>{ if(!$("#calque").innerHTML) rendre(); else tmDirect(); }}); } else if(n<40) setTimeout(()=>brancher(n+1),250); })(0);
 const auj = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const dateFR = s => s ? new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}) : "";
 function personnes(){ const it=classesCT().find(x=>x.id===S.classe); try{ return it&&window.EPSL ? EPSL.people(it).map(p=>p.full||((p.prenom||"")+" "+(p.nom||"")).trim()) : (it?it.el||[]:[]); }catch(e){ return it?it.el||[]:[]; } }
@@ -1674,6 +1674,17 @@ function compter0(type, pj){
 }
 function annulerAppui(){ const u=TM&&TM.und; if(!u||u.sig!==[TM.i,TM.k,TM.tours,TM.mnOk||0].join("|")) return; const c=TM.cpt[u.k]; if(c){ c.rep=u.rep; c.no=u.no; }
   TM.fait=u.fait; if(u.pf) TM.pf=u.pf; if(u.par) TM.par=u.par; TM.und=null; bip(440,.08); livePub("",1); majZone(); }
+/* ---------- ✎ WOD modifié par l'enseignant pendant que l'élève le fait (08/12/2026, « modifier le WOD en direct, sans arrêter leur WOD ») ----------
+   Même forme et mêmes exercices pour moitié au moins : réglages, quantités et exercices changent sur place ; le compte, le niveau choisi et la place dans le WOD sont gardés. */
+function tmDirect(){ try{ if(!TM||TM.res||S.prof) return; const V=verrou(), J=V.J; if(!J||V.ad) return; const o=S.lecon; let l2=null;
+  if(V.wod&&J.wod){ const i=jw().i, w=(CTD.chaine(J.wod)[i]||{}).l, pre=J.c+"|"+J.date+"|"+i+"|"; if(!w||!String(o.jour||"").startsWith(pre)) return; const c2=pre+empr(JSON.stringify([w.titre,w.format,w.params,w.items])); if(o.jour===c2||w.format!==o.format||o.items.filter(x=>w.items.some(y=>y.exId===x.exId)).length*2<o.items.length) return;
+    l2=Object.assign({},w,{id:o.id,jour:c2,titre:o.titre,rep:o.rep,items:w.items.map((y,k)=>{ const x=(o.items[k]||{}).exId===y.exId?o.items[k]:o.items.find(z=>z.exId===y.exId); if(!x||x.niv===y.niv) return y; const q=CTP.repQte(exParId(y.exId),x.niv); return Object.assign({},y,{niv:x.niv,qte:q??y.qte}); })}); }
+  else if(modeJour(J)==="forme"&&J.format===o.format&&J.params&&JSON.stringify(Object.assign({},o.params,J.params))!==JSON.stringify(o.params)) l2=Object.assign({},o,{params:Object.assign({},o.params,J.params)});
+  if(!l2||!l2.items.length) return; const av=tmSnap(), eff=x=>x.t==="work"||x.t==="bloc", cur=TM.P[TM.i], n=TM.P.slice(0,TM.i).filter(eff).length, P=phases(l2), W=P.map((x,i)=>eff(x)?i:-1).filter(i=>i>=0), p0=TM.P[0];
+  S.lecon=l2; sauver(); P[0]=p0; TM.P=P; toast("Ton enseignant a modifié le WOD"); if(!TM.i) return dessinerTimer();
+  if(W[n]==null){ TM.i=P.length; return finTimer(0,av); } /* moins de tours que déjà faits */
+  if(eff(cur)) TM.i=W[n]; else if(P[W[n]-1].t==="rest"&&W[n]>1) TM.i=W[n]-1; else { TM.i=W[n]; TM.debut=Date.now(); if(TM.enPause) TM.pause=TM.debut; razFait(); bip(990,.35); } /* plus de récupération : exercice suivant tout de suite */
+  const ph=P[TM.i]; TM.dern=null; TM.und=null; if(ph.it&&TM.k>=ph.it.length){ TM.k=0; razFait(); } dessinerTimer(); }catch(e){ console.warn(e); } }
 /* ---------- ↩ reprendre un WOD arrêté par erreur (08/12/2026, « des fois les élèves arrêtent le WOD par erreur et ils voudraient le reprendre ») ----------
    tmSnap() = photo du WOD {t (TM sans les phases), e (ms écoulées dans la phase), at, l, c, g}. Gardée toutes les 5 s (tablette rechargée), à l'arrêt, et dans TM.av quand on termine à la main.
    ✕ met en pause et demande ; l'écran « Bravo » propose « Reprendre le WOD » ; sinon le bandeau le propose pendant 45 min au même groupe. Le temps d'arrêt ne compte pas. */
