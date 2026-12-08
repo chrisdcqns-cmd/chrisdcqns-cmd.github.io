@@ -1,5 +1,6 @@
 // Escalade EPS — service worker : appli à jour quand il y a du réseau, utilisable hors connexion sinon.
-const CORE = "escalade-core-v168";
+importScripts("../eps-sw.js"); // copie si la version publiée est celle de la tablette, réseau sinon (08/12/2026)
+const CORE = "escalade-core-v169";
 const CORE_FILES = ["./", "index.html"];
 const SHARED = ["../eps-lists.js", "../eps-home.js", "../eps-eval.js", "../eps-shell.js", "../eps-lecons.js", "../eps-banque.js", "../eps-obs.js", "../eps-or.js", "../eps-club.js", "../eps-maniere.js", "../eps-groupes.js", "../eps-guides.js", "../eps-remed-ref.js", "../eps-tactique.js", "../eps-ref.js", "../eps-culture.js", "../eps-qr.js", "../icones/arbitre.webp", "../icones/bilan.webp", "../icones/carnet_eleve.webp", "../icones/chrono.webp", "../icones/coach.webp", "../icones/dispenses.webp", "../icones/echauffement.webp", "../icones/evaluation.webp", "../icones/groupes.webp", "../icones/guide.webp", "../icones/matchs.webp", "../icones/observateur.webp", "../icones/partenaire_en_or.webp", "../icones/planche_tactique.webp", "../icones/quiz.webp", "../icones/rangement.webp", "../icones/sequence.webp", "../icones/situations.webp", "../icones/suivi_lecon.webp", "../icones/tournoi.webp", "../icones/vierge.webp", "../icones/escalade.webp"]; // fichiers communs (dossier parent), gardés aussi ici pour le hors ligne
 const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+|icones\/[^/]+)$/.test(p);
@@ -8,7 +9,7 @@ const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+
 /* 07/12/2026 : répond au bouton 🔄 (« eps-ver » : sa version, pour savoir si la page est ancienne ; « eps-fresh » : 1 min où tout vient du serveur) */
 let FRESH = 0;
 /* adresse avec un repère qui change chaque minute (?_m) : le serveur de GitHub Pages ne peut plus renvoyer une ancienne version gardée 10 min */
-function bust(r) { const u = new URL(r.url); u.searchParams.set("_m", String(Math.floor(Date.now() / 60000))); return new Request(u.href, { cache: "no-cache", credentials: "same-origin", headers: r.mode === "navigate" ? undefined : r.headers }); }
+function bust(r) { const u = new URL(r.url); u.searchParams.set("_m", EPSW.marque(CORE)); return new Request(u.href, { cache: "no-cache", credentials: "same-origin", headers: r.mode === "navigate" ? undefined : r.headers }); }
 self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); if (e.data === "eps-fresh") FRESH = Date.now() + 60000; });
 self.addEventListener("install", e => {
   /* 07/12/2026 : copie prise sur le site lui-même (repère ?_m, sans cache), jamais une ancienne version gardée par le serveur de GitHub (10 min) */
@@ -25,6 +26,9 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const cache = await caches.open(CORE);
     const hit = (await cache.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await cache.match("index.html") : null);
+    const md = FRESH > Date.now() ? "" : await EPSW.mode(e, CORE, new URL("sw.js", self.registration.scope).pathname), sh = /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+|icones\/[^/]+)$/.test(url.pathname);
+    if (md && sh) { const x = await EPSW.commun(req); if (x) return x; if (hit && md === "loc") return hit; } // fichiers communs : copie de la racine, si c'est la version publiée
+    else if (hit && md && md !== "net") { if (md === "same" && EPSW.vieux(hit)) e.waitUntil(fetch(req, { cache: "no-cache" }).then(r => { if (okSame(r)) return cache.put(req, r); }).catch(() => {})); return hit; }
     const net = fetch(bust(req)).then(r => (!r || !r.ok || r.redirected) ? fetch(req) : r, () => fetch(req)).then(res => { if (okSame(res)) cache.put(req, res.clone()); return res; }); e.waitUntil(net.catch(() => {}));
     if (hit && !(FRESH > Date.now())) return netOr(net, hit, req.mode === "navigate" ? 3500 : 8000); /* après 🔄 (eps-fresh) : 1 min où tout vient du serveur */
     if (hit) return net.catch(() => hit);

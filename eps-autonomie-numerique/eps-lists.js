@@ -781,19 +781,21 @@ window.epsApChip = function (o) {
    les pages autonomes (mon-bilan, terrain, scinde). window.EPSBOOT.done() pour révéler tout de suite. */
 (function () {
   var P = location.pathname, B = "/eps-autonomie-numerique/";
-  if (P === B || P === B + "index.html" || P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P) || window.EPSBOOT) return;
-  var de = document.documentElement, t0 = Date.now(), MAX = 2000, QUIET = 90, last = Date.now(), done = false, mo = null;
+  var HUBP = P === B || P === B + "index.html"; /* 08/12/2026 : l'accueil aussi (il se construisait en trois fois) */
+  if (P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P) || window.EPSBOOT) return;
+  var de = document.documentElement, t0 = Date.now(), MAX = HUBP ? 4000 : 12000 /* 08/12/2026 : 2 s montrait l'ancien écran en Wi-Fi lent ; « Chargement » s'affiche en attendant */, QUIET = 90, pret = 0, last = Date.now(), done = false, mo = null;
   var ACT = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(P);
   de.classList.add("eps-boot");
   try { var st = document.createElement("style"); st.id = "eps-boot-css";
-    st.textContent = "html.eps-boot body{opacity:0!important;transition:none!important}html:not(.eps-boot) body{transition:opacity .12s ease-out}html.eps-boot{background:#F5F3EE}";
+    st.textContent = "html.eps-boot body{opacity:0!important;transition:none!important}html:not(.eps-boot) body{transition:opacity .12s ease-out}html.eps-boot{background:#F5F3EE}html.eps-boot::after{content:'Chargement…';position:fixed;left:0;right:0;top:44%;text-align:center;font:700 19px system-ui,sans-serif;color:#7A808A;opacity:0;animation:epsbootl .3s .9s forwards}@keyframes epsbootl{to{opacity:1}}";
     (document.head || de).appendChild(st); } catch (e) {}
   function reveal() { if (done) return; done = true; de.classList.remove("eps-boot"); try { mo && mo.disconnect(); } catch (e) {} }
   window.EPSBOOT = { done: reveal };
-  function needs() { if (!window.EPSD) return false; if (document.querySelector('script[src*="eps-shell.js"]') && !window.EPST) return false; if (ACT && !window.EPSLC) return false; return true; }
+  function needs() { if (!window.EPSD) return false; if (HUBP) return !!window.EPSHUBOK; if (document.querySelector('script[src*="eps-shell.js"]') && !window.EPST) return false; if (ACT && !window.EPSLC) return false; return true; }
   try { mo = new MutationObserver(function () { last = Date.now(); }); mo.observe(de, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] }); } catch (e) {}
   (function tick() { if (done) return; var now = Date.now();
-    if (now - t0 >= MAX || (document.readyState !== "loading" && needs() && now - last >= QUIET)) { requestAnimationFrame(reveal); return; }
+    if (!pret && document.readyState !== "loading" && needs()) pret = now;
+    if (now - t0 >= MAX || (pret && (now - last >= QUIET || now - pret >= 1500)) || (!pret && now - t0 >= 4000 && document.readyState === "complete" && navigator.onLine === false)) { requestAnimationFrame(reveal); return; }
     setTimeout(tick, 40); })();
   /* page revenue de l'historique (bfcache) : rien à attendre */
   addEventListener("pageshow", function (e) { if (e.persisted) reveal(); });
@@ -805,8 +807,10 @@ window.epsApChip = function (o) {
 (function () {
   try { if (!("serviceWorker" in navigator) || window.top !== window || location.protocol === "file:") return; } catch (e) { return; }
   var t0 = Date.now(), had = !!navigator.serviceWorker.controller;
+  /* 08/12/2026 : page déjà lue dans la nouvelle version (eps-sw.js, « net ») : rien à recharger */
+  if (had) addEventListener("load", function () { try { navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.epsSrc) window.EPS_SRC = e.data.epsSrc; }); navigator.serviceWorker.controller.postMessage("eps-src"); } catch (e) {} });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (!had) return; /* première installation : la page est déjà à jour */
+    if (!had || window.EPS_SRC === "net") return; /* première installation : la page est déjà à jour */
     try { var k = "eps.swreload", last = +sessionStorage.getItem(k) || 0; if (Date.now() - last < 120000) return;
       if (Date.now() - t0 > 40000) return; if (window.epsBusyNow && window.epsBusyNow()) return;
       var a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;

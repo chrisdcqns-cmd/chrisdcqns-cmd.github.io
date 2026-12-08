@@ -47,7 +47,7 @@ for d in sorted(x.name for x in B.iterdir() if (x / "index.html").exists()):
         t = sw.read_text(encoding="utf-8"); cites = set(re.findall(r'"\.\./(eps-[a-z-]+\.js)"', t))
         charge = set(re.findall(r'src="\.\./(eps-[a-z-]+\.js)"', (B / d / "index.html").read_text(encoding="utf-8", errors="replace")))
         besoin = set(communs) if "eps-home.js" in charge else charge
-        for c in sorted(besoin - cites): pb.append("%s/sw.js : fichier commun non gardé hors ligne : %s" % (d, c))
+        for c in sorted(besoin - cites - {"eps-sw.js"}): pb.append("%s/sw.js : fichier commun non gardé hors ligne : %s" % (d, c))
         for u in re.findall(r'"((?:\./|\.\./)?[\w./-]+\.(?:html|js|png|webmanifest|webp))"', t):
             if not (B / d / u).exists(): pb.append("%s/sw.js : fichier introuvable : %s" % (d, u))
     elif not any(u == d + "/" for pre, u in core if pre): pb.append("sw.js : l'appli « %s/ » n'est pas gardée hors ligne (CORE_FILES)" % d)

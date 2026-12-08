@@ -2358,7 +2358,7 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt >= 2 * 60000) { hidAt = 0; autoUpd("retour"); } /* 04/12/2026 : 2 min (avant 30) : en revenant sur l'appli, la nouvelle version est déjà là */ else hidAt = 0; });
   /* 07/12/2026 (« je ne vois pas les icônes ») : sur l'accueil, la nouvelle version s'installait en silence pendant que la page affichait encore l'ancienne copie (🔄 déjà vert) :
      dès qu'elle est installée, l'accueil se recharge une fois (jamais pendant une saisie, une fenêtre ouverte ou une leçon) */
-  try { if (HUB && window.top === window && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", function () { var k = "eps.hubmaj", l = +(sessionStorage.getItem(k) || 0); if (autoBusy || Date.now() - l < 60000) return;
+  try { if (HUB && window.top === window && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", function () { var k = "eps.hubmaj", l = +(sessionStorage.getItem(k) || 0); if (autoBusy || window.EPS_SRC === "net" || Date.now() - l < 60000) return;
     if (busyDoc(document) || document.querySelector(".epsd-ov,.epsd-win:not([hidden]),.lc-ov,#eps-sig")) return; sessionStorage.setItem(k, String(Date.now())); location.reload(); }); } catch (e) {}
   setTimeout(verCheck, 2500); setInterval(function () { verCheck().then(function () { autoUpd("idle"); }); }, 5 * 60000); window.addEventListener("online", function () { setTimeout(verCheck, 2000); });
   /* 30/11/2026 : on garde la couleur d'état (eps-upd-ok / -old / -pend) en changeant la place du 🔄 : avant, la classe était remise à zéro
@@ -3416,6 +3416,8 @@
     var w = document.querySelector(".wrap"); if (!w) return; b = document.createElement("button"); b.type = "button"; b.id = "eps-hsrch";
     b.style.cssText = "display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 14px;padding:0 16px;border:1.5px solid #C9C3B6;border-radius:3px;background:#fff;color:#6A6F78;font:600 17px system-ui,sans-serif;text-align:left;cursor:pointer";
     b.innerHTML = '<span style="font-size:20px">🔍</span><span>Rechercher un élève, une classe, une situation, une leçon…</span>'; b.onclick = function () { searchStudents(); }; w.insertBefore(b, w.firstChild); }
+  /* 08/12/2026 : recherche, cartes du jour et échéances posées avant l'affichage de l'accueil (avant : 0,9 à 2,5 s après, tout descendait) */
+  if (HUB) setTimeout(function () { [hubSearch, dayCard, h2Card, echCard].forEach(function (f) { try { f(); } catch (e) {} }); window.EPSHUBOK = true; }, 0);
   if (HUB) { setTimeout(function () { try { hubSearch(); } catch (e) {} }, 900); setInterval(function () { try { hubSearch(); } catch (e) {} }, 3000); }
   if (HUB) { setTimeout(function () { try { dayCard(); } catch (e) {} }, 1200); setInterval(function () { try { dayCard(); } catch (e) {} }, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) try { dayCard(); } catch (e) {} }); }
   if (HUB) { setTimeout(function () { try { h2Card(); } catch (e) {} }, 1300); setInterval(function () { try { h2Card(); } catch (e) {} }, 30000); document.addEventListener("visibilitychange", function () { if (!document.hidden) try { h2Card(); } catch (e) {} }); window.addEventListener("eps-teach", function () { try { h2Card(); } catch (e) {} }); }
