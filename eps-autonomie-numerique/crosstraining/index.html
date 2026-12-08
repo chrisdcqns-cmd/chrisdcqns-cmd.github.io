@@ -1179,12 +1179,14 @@ const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait 
 const AF0=Object.fromEntries(AFF.map(x=>[x[0],1]));
 function AF(){ if(S.prof) return AF0; const J=leconDuJour(); return Object.assign({},AF0,(J&&J.wod&&J.wod.aff)||{}); }
 /* 📋 encadré « Leçon du jour » en tête de l'écran Leçons (eps-lecons.js : window.epsLeconTop) */
-function ctLeconSimple(c){ c=c||nomClasse(); if(!c) return toast("Choisis d'abord la classe (en haut)"); const J=stLd().items["j|"+c+"|"+auj()]; ctsEnch(c,J&&!J.del&&J.mode!=="libre"?J.wod:null); }
+function ctLeconSimple(c,d){ c=c||nomClasse(); if(!c) return toast("Choisis d'abord la classe (en haut)"); d=d||auj(); const J=stLd().items["j|"+c+"|"+d]; ctsEnch(c,J&&!J.del&&J.mode!=="libre"?J.wod:null,d); }
 window.epsLeconTop = c => { if(!c) return ""; const J=stLd().items["j|"+c+"|"+auj()], w=J&&!J.del&&aLecon(J.wod)?J.wod:null, K=w?CTD.chaine(w):[]; let n=0;
   const ouv=+(J||{}).ouv||0, q=h(c).replace(/'/g,"\\'");
-  return `<div class="pp-box" id="ctLj" style="margin-bottom:12px"><h3>Leçon du jour, sans fiche<span>${h(c)}</span></h3><div style="margin:10px">${K.length&&w.pas?`<p class="lc-mut" style="margin:0 0 6px">Envoi bloc par bloc : ${ouv} sur ${K.length} envoyé${ouv>1?"s":""}.</p>`:""}${K.length?K.map((x,i)=>`<div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.3)">${x.r?`<small>Repos ${mmss(x.r)}</small><br>`:""}<b>${x.l.sit?"Situation · "+h(x.l.titre||""):x.l.echauf?"Échauffement":"WOD "+(++n)+(x.l.titre&&!/^WOD \d+$/.test(x.l.titre)?" · "+h(x.l.titre):"")}</b>${x.l.echauf||x.l.sit?"":" · "+h(texteWod(x.l).tete)}<br><small>${h(x.l.sit?x.l.cons||"":decrire(x.l))}</small>${w.pas?`<br><button type="button" class="lc-b ${i<ouv?"":"p"}" style="margin-top:6px" onclick="ctEnvoi('${q}',${i})">${i<ouv?"Envoyé · renvoyer":"Envoyer aux élèves"}</button>`:""}</div>`).join(""):'<p class="lc-mut" style="margin:0">Rien pour aujourd\'hui. Compose-la en quelques touches : échauffement, WOD, repos.</p>'}
+  return `<div class="pp-box" id="ctLj" style="margin-bottom:12px"><h3>Leçon du jour<span>${h(c)}${K.length?" · "+K.length+" bloc"+(K.length>1?"s":""):""}</span></h3><div style="margin:10px">${K.length&&w.pas?`<p class="lc-mut" style="margin:0 0 6px">Envoi bloc par bloc : ${ouv} sur ${K.length} envoyé${ouv>1?"s":""}.</p>`:""}${K.length?K.map((x,i)=>`<div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.3)">${x.r?`<small>Repos ${mmss(x.r)}</small><br>`:""}<b>${x.l.sit?"Situation · "+h(x.l.titre||""):x.l.echauf?"Échauffement":"WOD "+(++n)+(x.l.titre&&!/^WOD \d+$/.test(x.l.titre)?" · "+h(x.l.titre):"")}</b>${x.l.echauf||x.l.sit?"":" · "+h(texteWod(x.l).tete)}<br><small>${h(x.l.sit?x.l.cons||"":decrire(x.l))}</small>${w.pas?`<br><button type="button" class="lc-b ${i<ouv?"":"p"}" style="margin-top:6px" onclick="ctEnvoi('${q}',${i})">${i<ouv?"Envoyé · renvoyer":"Envoyer aux élèves"}</button>`:""}</div>`).join(""):'<p class="lc-mut" style="margin:0">Rien pour aujourd\'hui. Compose-la en quelques touches : échauffement, WOD, repos.</p>'}
     <p style="margin:10px 0 0"><button type="button" class="lc-b p" onclick="ctLeconSimple('${h(c).replace(/'/g,"\\'")}')">${K.length?"Modifier la leçon du jour":"Composer la leçon du jour"}</button>${K.length?` <button type="button" class="lc-b" onclick="CTD.ouvrir(null,'${h(c).replace(/'/g,"\\'")}')">Sur les téléphones (QR code)</button>`:""}</p>
-    <p class="lc-mut" style="margin:8px 0 0">Avec des situations : « Nouvelle leçon » ci-dessous. La même fenêtre s'y ouvre pour le WOD.</p></div></div>`; };
+ <button type="button" class="lc-b" onclick="window.__ctAJ=!window.__ctAJ;ctLjMaj('${q}')">${window.__ctAJ?"Fermer":"Préparer un autre jour"}</button></p>
+    ${window.__ctAJ?(()=>{ const dm=new Date(Date.now()+864e5), d1=dm.getFullYear()+"-"+String(dm.getMonth()+1).padStart(2,"0")+"-"+String(dm.getDate()).padStart(2,"0"), V=stItems("j|").map(x=>x[1]).filter(o=>o.c===c&&o.date>auj()&&aLecon(o.wod)).sort((a,b)=>a.date.localeCompare(b.date));
+      return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.3)"><b>Un autre jour</b><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input type="date" id="ctAJd" class="lc-sel" min="${d1}" value="${d1}" style="flex:1 1 160px;min-height:42px"><button type="button" class="lc-b p" onclick="ctLeconSimple('${q}',document.getElementById('ctAJd').value||'${d1}')">Composer la leçon de ce jour</button></div>${V.map(o=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.3)"><span style="flex:1"><b>${h(dateFR(o.date))}</b><br><small>${h(CTD.chaine(o.wod).map(x=>x.l.sit?"Situation":x.l.titre||"WOD").join(" + "))}</small></span><button type="button" class="lc-b" onclick="ctLeconSimple('${q}','${o.date}')">Modifier</button></div>`).join("")}</div>`; })():""}</div></div>`; };
 const aLecon = w => !!(w && ((w.items||[]).length || w.sit));
 const EMODES=[["liste","Toute la liste à chaque minute"],["tour","Un exercice par minute, à tour de rôle"],["blocs","Le même exercice plusieurs fois de suite"]];
 const emode = l => l.emode || (l.items.some(x=>x.g) ? "g" : "tour");
@@ -1430,7 +1432,9 @@ document.addEventListener("click", ev=>{
   if(d.act==="groupeMoi"){ S.choixGroupe={mode:"",noms:[]}; vueGroupe(); return; }
   if(d.refaire){ const o=stItems("w|").map(x=>x[1]).find(x=>String(x.u)===d.refaire); if(o){ S.lecon=JSON.parse(JSON.stringify(o.wod)); S.lecon.id=Date.now().toString(36); sauver(); aller("lecon"); } return; }
   if(d.jtel){ const o=stLd().items[d.jtel]; if(o&&o.wod) CTD.ouvrir(Object.assign({},o.wod,{titre:o.titre||o.wod.titre}), o.c); return; }
-  if(d.jedit){ const o=stLd().items[d.jedit]; S.formJour={c:o.c,date:o.date,titre:o.titre||"",consigne:o.consigne||"",theme:o.theme||"",format:o.format||"",mode:modeJour(o),params:Object.assign({},o.params||{}),blocs:Object.assign({},o.blocs||{}),adapt:Object.assign({},o.adapt||{}),suite:o.wod&&o.wod.suite||null}; if(o.wod) S.lecon=CTD.seul(o.wod); rendre(); scrollTo(0,0); return; }
+  if(d.act==="leconDate"){ const c=nomClasse()||S.formJour.c; ctLeconSimple(c,S.formJour.date); return; }
+  if(d.act==="jourPlus"){ S.jourPlus=!S.jourPlus; rendre(); return; }
+  if(d.jedit){ const o=stLd().items[d.jedit]; if(o&&o.wod&&modeJour(o)==="impose") return ctsEnch(o.c,o.wod,o.date); S.jourPlus=true; S.formJour={c:o.c,date:o.date,titre:o.titre||"",consigne:o.consigne||"",theme:o.theme||"",format:o.format||"",mode:modeJour(o),params:Object.assign({},o.params||{}),blocs:Object.assign({},o.blocs||{}),adapt:Object.assign({},o.adapt||{}),suite:o.wod&&o.wod.suite||null}; if(o.wod) S.lecon=CTD.seul(o.wod); rendre(); scrollTo(0,0); return; }
   if(d.jdel){ if(confirm("Supprimer cette leçon programmée ?")){ stPut(d.jdel,{del:1}); rendre(); } return; }
   if(d.etheme){ const a=EDIT.themes; a.includes(d.etheme)? a.splice(a.indexOf(d.etheme),1) : a.push(d.etheme); t.classList.toggle("on"); return; }
   if(d.eechauff!==undefined){ EDIT.echauffement=!EDIT.echauffement; t.classList.toggle("on"); return; }
@@ -1528,7 +1532,7 @@ function jwSet(i,t){ LS.set("jw",{k:jw().k,i,t:t||0}); appliquerJour(); }
 const jwK = J => { const K=CTD.chaine(J.wod); return J.wod.pas?K.slice(0,+J.ouv||0):K; };
 function jwSuivre(){ if(S.prof||TM) return false; const J=leconDuJour(); if(!J||!J.wod||!J.wod.pas||!J.curAt) return false; const v=jw(); if(v.at===J.curAt) return false; LS.set("jw",{k:v.k,i:Math.max(v.i,+J.cur||0),t:v.i<J.cur?0:v.t,at:J.curAt}); return v.i<J.cur; }
 function ctEnvoi(c,n){ const id="j|"+c+"|"+auj(), J=stLd().items[id]; if(!J||J.del||!J.wod) return; const K=CTD.chaine(J.wod); n=Math.max(0,Math.min(K.length-1,n)); stPut(id,Object.assign({},J,{ouv:Math.max(+J.ouv||0,n+1),cur:n,curAt:Date.now()})); try{ CTD.maj(J.wod,c); }catch(e){ console.warn(e); }
-  toast("Envoyé aux élèves : "+(K[n].l.sit?"la situation":K[n].l.echauf?"l'échauffement":"« "+(K[n].l.titre||"WOD")+" »")); if(CTS) ctsDraw(true); const b=document.getElementById("ctLj"); if(b) b.outerHTML=window.epsLeconTop(c); }
+  toast("Envoyé aux élèves : "+(K[n].l.sit?"la situation":K[n].l.echauf?"l'échauffement":"« "+(K[n].l.titre||"WOD")+" »")); if(CTS) ctsDraw(true); ctLjMaj(c); }
 const jwChaine = () => { const V=verrou(); return V.wod&&!V.ad&&V.J&&V.J.wod?jwK(V.J):[]; };
 /* repos restant avant le WOD en cours (s) */
 const jwRepos = () => { const K=jwChaine(), v=jw(), x=K[v.i]; return x&&!x.l.sit&&v.i&&v.t?Math.max(0,Math.round(x.r-(Date.now()-v.t)/1000)):0; };
@@ -1882,7 +1886,11 @@ function liveDessin(){
    (résultat, durée, rep, no rep, ressenti). À droite : « Sur les tablettes » (leçon, phases) et « À regarder ». Un appui sur une carte ouvre l'écran miroir. */
 let CTS=null;
 /* fenêtre « WOD de la leçon » d'une classe (Suivi, Créer un WOD) */
-function ctsEnch(c,l0){ CTD.enchainer(l0, l=>{ CTD.wodLecon(l,c); toast(l.pas?"Leçon prête : envoie les blocs un par un (bouton « Envoyer aux élèves »)":(CTD.chaine(l).length>1?CTD.chaine(l).length+" blocs":"« "+(l.titre||"WOD")+" »")+" pour la leçon de "+c); if(CTS) ctsDraw(true); ; const b=document.getElementById("ctLj"); if(b) b.outerHTML=window.epsLeconTop(c); }, {cls:c}); }
+function ctsEnch(c,l0,d){ if(d&&d!==auj()) return CTD.enchainer(l0, l=>{ CTD.poserJour(c,l,d); toast("Leçon du "+dateFR(d)+" prête pour "+c); rendre(); ctLjMaj(c); }, {titre:"Leçon du "+dateFR(d)+" · "+c});
+  CTD.enchainer(l0, l=>{ CTD.wodLecon(l,c); toast(l.pas?"Leçon prête : envoie les blocs un par un (bouton « Envoyer aux élèves »)":(CTD.chaine(l).length>1?CTD.chaine(l).length+" blocs":"« "+(l.titre||"WOD")+" »")+" pour la leçon de "+c); if(CTS) ctsDraw(true); ctLjMaj(c); }, {cls:c}); }
+/* l'encadré peut être présent deux fois (écran Leçons et liste des leçons préparées) : on les met tous à jour, bandeau du jour compris */
+const ctLjBis = c => window.epsLeconTop(c).replace('id="ctLj"','data-ctlj'); /* copie de l'écran « Leçon du jour » de l'appli : un seul id dans la page */
+function ctLjMaj(c){ document.querySelectorAll('#ctLj,[data-ctlj]').forEach(b=>{ b.outerHTML=b.id?window.epsLeconTop(c):ctLjBis(c); }); const t=document.querySelector(".pp-today [data-ctj]"), w=window.epsWodDuJour&&window.epsWodDuJour(c); if(t&&w) t.textContent=w.nom+" · "+w.min+" min"; }
 function ctsOn(){ const o=document.getElementById("ctSuivi"); return !!(o&&o.style.display!=="none"); }
 function ctsFermer(){ const o=document.getElementById("ctSuivi"); if(o) o.style.display="none"; if(CTS){ clearInterval(CTS.iv); CTS=null; } }
 function ctsOpen(cls){ let o=document.getElementById("ctSuivi"); if(!o){ o=document.createElement("div"); o.id="ctSuivi"; document.body.appendChild(o);
@@ -1938,8 +1946,12 @@ function vueJour(){
   f.mode=f.mode||(f.joindre?"impose":"forme"); f.params=f.params||{};
   const prog=stItems("j|").map(x=>x[1]).sort((a,b)=>a.date.localeCompare(b.date)), avenir=prog.filter(o=>o.date>=auj()), passe=prog.filter(o=>o.date<auj()).slice(-6).reverse();
   const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${v===k?"selected":""}>${t}</option>`).join("");
-  $("#vue").innerHTML = `<h2>📌 Leçon du jour (ou plus tard)</h2><button class="btn ct plein" data-act="leconSimple" style="padding:16px;font-size:18px;margin-bottom:12px">Leçon simple d'aujourd'hui : échauffement et WOD, en quelques touches</button>
-    <div class="carte"><div class="ligne"><div style="flex:1"><label class="champ">Classe</label><select data-fj="c">${C.map(c=>`<option ${f.c===c.nom?"selected":""}>${h(c.nom)}</option>`).join("")}</select></div>
+  const cj=nomClasse()||f.c;
+  $("#vue").innerHTML = `<h2>Leçon du jour</h2>${cj?ctLjBis(cj):`<p class="doux">Choisis d'abord la classe (en haut).</p>`}
+    <section class="bloc"><div class="bloc-t">Préparer pour un autre jour</div><div class="ligne"><input type="date" data-fj="date" value="${f.date}" min="${auj()}" style="flex:1"><button class="btn ct" data-act="leconDate">Composer la leçon de ce jour</button></div></section>
+    <h3>À venir</h3>${avenir.length?avenir.map(carteJour).join(""):`<p class="doux petit">Rien de programmé.</p>`}
+    ${passe.length?`<h3>Passées</h3>${passe.map(carteJour).join("")}`:""}
+    <button class="btn clair plein" data-act="jourPlus" style="margin-top:14px">${S.jourPlus?"Masquer les autres réglages":"Autres réglages : forme imposée, WOD libre, leçon en 5 temps, WOD adaptés"}</button>${S.jourPlus?`<div class="carte"><div class="ligne"><div style="flex:1"><label class="champ">Classe</label><select data-fj="c">${C.map(c=>`<option ${f.c===c.nom?"selected":""}>${h(c.nom)}</option>`).join("")}</select></div>
       <div style="flex:1"><label class="champ">Date</label><input type="date" data-fj="date" value="${f.date}"></div></div>
       <label class="champ">Titre</label><input type="text" data-fj="titre" value="${h(f.titre)}" placeholder="ex. Leçon 3 · Cardio en binôme">
       <label class="champ">Consigne aux élèves</label><textarea data-fj="consigne" placeholder="ex. Construis un WOD de 12 min, ton partenaire compte les No rep.">${h(f.consigne)}</textarea>
@@ -1951,9 +1963,7 @@ function vueJour(){
         ${f.format?`<div class="params">${FORMATS[f.format].p.map(([k,t,d])=>`<div><label>${t}</label><input type="number" min="0" data-fjp="${k}" value="${f.params[k]??d}"></div>`).join("")}</div>`:""}`:""}
       ${BROUILLON?`<div class="alerte" style="margin-top:10px;background:var(--jaune-c)">✨ Brouillon de Claude chargé dans « Ma leçon » : ${h(BROUILLON.pourquoi||"")}<br><b>Relis-le</b> (onglet Ma leçon), puis choisis « Réaliser le WOD que j'ai choisi » et programme.</div>`:""}
       ${CTP.jourBlocsHtml(f)}
-      <div class="ligne" style="margin-top:12px">${cfgCT().iaProf?`<button class="btn clair" data-act="iaWod">✨ Proposer le WOD avec Claude</button>`:""}<button class="btn ct" data-act="programmer" style="flex:1">Programmer</button></div></div>
-    <h3>À venir</h3>${avenir.length?avenir.map(carteJour).join(""):`<p class="doux petit">Rien de programmé.</p>`}
-    ${passe.length?`<h3>Passées</h3>${passe.map(carteJour).join("")}`:""}`;
+      <div class="ligne" style="margin-top:12px">${cfgCT().iaProf?`<button class="btn clair" data-act="iaWod">✨ Proposer le WOD avec Claude</button>`:""}<button class="btn ct" data-act="programmer" style="flex:1">Programmer</button></div></div>`:""}`;
 }
 function carteJour(o){ return `<div class="carte"><div class="ligne"><b style="flex:1">${dateFR(o.date)} · ${h(o.c)}</b>${o.date===auj()?`<span class="m p">Aujourd'hui</span>`:""}</div>
   <div class="petit">${h(o.titre||"")} ${o.theme?`· ${THEMES[o.theme].nom}`:""} ${o.format?`· ${FORMATS[o.format].nom}`:""} · ${{impose:o.wod&&(o.wod.suite||[]).length?`🔒 ${o.wod.suite.length+1} WOD à la suite`:`🔒 WOD imposé (${o.wod?o.wod.items.length:0} ex.)`,forme:"🧩 forme imposée",libre:"✏️ WOD libre"}[modeJour(o)]}</div>

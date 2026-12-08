@@ -26,7 +26,7 @@ async def main():
         await p.evaluate("epsSelectClass('TGT');EPSTCT.go('seq');EPSLC.open&&0")
         await p.wait_for_timeout(800); seg = p.locator(".epst-tb button", has_text="Leçons").first; await seg.click(); await p.wait_for_timeout(700)
         ok("Connaissances dans la barre de Leçon", await p.locator(".epst-tb button", has_text="Connaissances").count() == 1)
-        nb = await p.locator("[data-ppnew]").count(); await p.locator(".pp-r [data-ppnew]").click(); await p.wait_for_timeout(700); await shot(p, "lecon")
+        await p.locator("[data-ppmore]").click(); await p.wait_for_timeout(400); nb = await p.locator("[data-ppnew]").count(); await p.locator(".pp-r [data-ppnew]").click(); await p.wait_for_timeout(700); await shot(p, "lecon")
         ok("« Nouvelle leçon » (encadré) crée la leçon et ouvre l'étape 1", nb == 2 and await p.locator("[data-ppf=titre]").count() == 1, nb)
         await p.locator(".pp-lt [data-ppnew]").click(); await p.wait_for_timeout(600); ok("« Nouvelle leçon » (colonne) aussi", "Leçon 2" in await p.evaluate("document.querySelector('.pp-lt2').innerText"), await p.evaluate("document.querySelector('.pp-lt2').innerText"))
         await p.locator(".epst-tb button", has_text="Connaissances").click(); await p.wait_for_timeout(600)

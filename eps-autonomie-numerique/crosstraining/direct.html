@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#14171C"><title>WOD en direct · EPS</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#F5F3EE"><title>WOD en direct · EPS</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:#1C1D21;color:#F1F2F4;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
-button{font:700 17px system-ui;color:#F1F2F4;background:#26282D;border:1.5px solid #4A4E57;border-radius:4px;min-height:50px;padding:8px 12px;touch-action:manipulation}button.on{background:#86CB45;border-color:#86CB45;color:#0E1A06}button:disabled{opacity:.4}
-#a{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}.p{padding:14px}h1{font-size:23px;margin:0 0 4px;line-height:1.15}h2{font-size:18px;margin:18px 0 8px}.m{color:#A3A8B1;margin:0 0 10px}
-.noms{display:grid;grid-template-columns:1fr 1fr;gap:0}.noms button{border-radius:0;margin:0 -1.5px -1.5px 0;text-align:left;font-size:16px}.pl{width:100%;margin-top:10px}.v{background:#86CB45;border-color:#86CB45;color:#0E1A06}
-input{width:100%;font:17px system-ui;min-height:50px;padding:0 12px;border:1.5px solid #4A4E57;border-radius:4px;background:#26282D;color:#fff;user-select:text;-webkit-user-select:text}
+/* 🎨 clair par défaut (08/12/2026, « moche le fond noir avec le vert ») ; sombre si le lien porte &t=s (thème de l'appli de l'enseignant) */
+:root{--f:#F5F3EE;--t:#14171C;--c:#FFFFFF;--l:#C9C5BA;--l2:#DDD9CF;--m:#5A606A;--p:#4D7C0F;--pt:#FFFFFF;--a:#4D7C0F;--h:#E9E6DE;--s:#14171C;--st:#FFFFFF}html.s{--f:#1C1D21;--t:#F1F2F4;--c:#26282D;--l:#4A4E57;--l2:#3A3D44;--m:#A3A8B1;--p:#86CB45;--pt:#0E1A06;--a:#86CB45;--h:#14171C;--s:#86CB45;--st:#0E1A06}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--f);color:var(--t);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font:700 17px system-ui;color:var(--t);background:var(--c);border:1.5px solid var(--l);border-radius:4px;min-height:50px;padding:8px 12px;touch-action:manipulation}button.on{background:var(--s);border-color:var(--s);color:var(--st)}button:disabled{opacity:.4}
+#a{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}.p{padding:14px}h1{font-size:23px;margin:0 0 4px;line-height:1.15}h2{font-size:18px;margin:18px 0 8px}.m{color:var(--m);margin:0 0 10px}
+.noms{display:grid;grid-template-columns:1fr 1fr;gap:0}.noms button{border-radius:0;margin:0 -1.5px -1.5px 0;text-align:left;font-size:16px}.pl{width:100%;margin-top:10px}.v{background:var(--p);border-color:var(--p);color:var(--pt)}
+input{width:100%;font:17px system-ui;min-height:50px;padding:0 12px;border:1.5px solid var(--l);border-radius:4px;background:var(--c);color:var(--t);user-select:text;-webkit-user-select:text}
 .chr{text-align:center;padding:8px 12px 10px;position:sticky;top:0;z-index:5}.chr small{font-weight:700;font-size:15px;display:block}.chr .t{font:800 clamp(62px,22vw,104px)/1 system-ui;font-variant-numeric:tabular-nums}
-.who{display:flex;gap:8px;align-items:center;padding:7px 12px;background:#14171C;font-size:15px}.who b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who button{min-height:38px;font-size:14px;padding:0 10px}
-.ex{text-align:center;padding:10px 12px 4px}.ex b{font-size:27px;line-height:1.1;display:block}.ex .q{font-size:20px;font-weight:700;color:#86CB45;margin-top:2px}.ex small{color:#A3A8B1;font-size:14px;display:block}
+.who{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--h);font-size:15px}.who b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who button{min-height:38px;font-size:14px;padding:0 10px}
+.ex{text-align:center;padding:10px 12px 4px}.ex b{font-size:27px;line-height:1.1;display:block}.ex .q{font-size:20px;font-weight:700;color:var(--a);margin-top:2px}.ex small{color:var(--m);font-size:14px;display:block}
 .bt{display:grid;grid-template-columns:2fr 3fr;padding:8px 12px 0}.bt button{min-height:clamp(96px,19dvh,170px);font-size:27px;border:0;border-radius:0;color:#fff}.bt .no{background:#B3261E}.bt .ok{background:#2E8540}.bt button span{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.bt button:active{filter:brightness(1.25)}
-.px{display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px}.px button{border-radius:0;margin-right:-1.5px;min-height:52px;padding:2px;font-size:20px;line-height:1.05}.px small{display:block;font-size:10.5px;font-weight:600}.px.off{opacity:.35}.pxt{padding:8px 12px 4px;color:#A3A8B1;font-size:14px}
+.px{display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px}.px button{border-radius:0;margin-right:-1.5px;min-height:52px;padding:2px;font-size:20px;line-height:1.05}.px small{display:block;font-size:10.5px;font-weight:600}.px.off{opacity:.35}.pxt{padding:8px 12px 4px;color:var(--m);font-size:14px}
 .bas{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.bas button{border-radius:0;margin-right:-1.5px;font-size:15px}
-.li div{display:flex;gap:10px;padding:9px 2px;border-top:1px solid #3A3D44}.li i{font-style:normal;color:#A3A8B1}.li b{flex:1}.li span{color:#A3A8B1}.li .c b{color:#86CB45}
+.li div{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--l2)}.li i{font-style:normal;color:var(--m)}.li b{flex:1}.li span{color:var(--m)}.li .c b{color:var(--a)}
 .rs{display:grid;grid-template-columns:repeat(11,1fr)}.rs button{border-radius:0;margin-right:-1.5px;padding:0;min-height:52px;font-size:16px}
-table{width:100%;border-collapse:collapse}th{text-align:left;color:#A3A8B1;font-size:13px}td,th{padding:7px 4px;border-top:1px solid #3A3D44}td.n{font-weight:800}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--m);font-size:13px}td,th{padding:7px 4px;border-top:1px solid var(--l2)}td.n{font-weight:800}
 #st{position:fixed;left:0;right:0;bottom:0;text-align:center;background:#B3261E;color:#fff;font-size:14px;padding:5px;display:none;z-index:9}
 .nope{display:none!important}</style></head><body><div id="a"><div class="p"><h1>WOD en direct</h1><p class="m">Connexion…</p></div></div><div id="st"></div>
 <script>
@@ -25,6 +27,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;color:#A3A8B1;font-
 "use strict";
 var DEF = "https://script.google.com/macros/s/AKfycbzMC68J_J-iKj6mCi9sIkxYTQoW8w5Qsool00ng1mwwRN4BVOAu9l0FN8_pVSPp0oh1lQ/exec", A = document.getElementById("a"), H = {}, url = DEF;
 location.hash.slice(1).split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) H[x.slice(0, i)] = x.slice(i + 1); });
+if (H.t === "s") { document.documentElement.classList.add("s"); var mt = document.querySelector("meta[name=theme-color]"); if (mt) mt.content = "#14171C"; }
 if (!/^[A-Za-z0-9]{20}\.[A-Za-z0-9_-]{40,50}$/.test(H.j || "")) { A.innerHTML = '<div class="p"><h1>WOD en direct</h1><p>Scanne le QR code montré par ton enseignant.</p></div>'; return; }
 try { var u0 = H.u && decodeURIComponent(H.u); if (u0 && /^https?:\/\/[^\s"'<>]+\/exec$/.test(u0)) url = u0; } catch (e) {}
 var sid = H.j.split(".")[0], sk = H.j.split(".")[1], KM = "ct_direct." + sid, S = null, C = null, ME = null, ofs = 0, myOf = null, key = "", step = "", und = [], lastNo = -1, tousNoms = false;
@@ -120,7 +123,7 @@ function rpS() { var x = suite(); return x ? Math.max(0, x.P[0].s - (now() - (ME
 function rpTxt() { return '<div class="ex"><b>Repos avant le WOD ' + (suite().wn || (ME.j || 0) + 2) + ' : <span id="rs">' + mm(rpS() + .9) + "</span></b><small>" + esc(suite().nom) + "</small></div>"; }
 /* ↩ WOD terminé par erreur : le chrono repart où il s'était arrêté (fin à la main), ou le dernier appui est annulé (dernier tour compté trop tôt) */
 function repB() { var R = ME.R; return S.lib && R.fin ? '<button class="pl" data-a="rpr">Reprendre le WOD</button>' : R.end != null && und.length && phase().ph ? '<button class="pl" data-a="und">Pas fini : annuler le dernier appui</button>' : ""; }
-function choixW() { return S.lib && C0.su ? '<div class="px" style="margin:0 0 10px">' + [C0].concat(C0.su).map(function (c, i) { return '<button data-w="' + i + '"' + (i === (ME.j || 0) ? ' style="background:#8EE54A;color:#14171C"' : "") + ">" + (c.ec ? "Échauffement" : "WOD " + (c.wn || i + 1)) + "</button>"; }).join("") + "</div>" : C.nw > 1 ? '<p class="m">WOD ' + ((C.j || 0) + 1) + " sur " + C.nw + "</p>" : ""; }
+function choixW() { return S.lib && C0.su ? '<div class="px" style="margin:0 0 10px">' + [C0].concat(C0.su).map(function (c, i) { return '<button data-w="' + i + '"' + (i === (ME.j || 0) ? ' class="on"' : "") + ">" + (c.ec ? "Échauffement" : "WOD " + (c.wn || i + 1)) + "</button>"; }).join("") + "</div>" : C.nw > 1 ? '<p class="m">WOD ' + ((C.j || 0) + 1) + " sur " + C.nw + "</p>" : ""; }
 function dessin(force) { var p = phase(); if (C && S) caler(p); var Z = E(), R = ME.R, x = p.ph ? ici(p) : null, repos = R && R.rest > now(), fini = S && C && ME.n && R && Z.on && R.k === SK() && (p.fin || R.end != null);
   if (fini && !af("rpe") && !C.ec && !R.env) { R.env = 1; if (ME.O) ME.O.R.env = 1; sav(true); } /* pas de ressenti demandé : résultat envoyé tout de suite */
   var k = !S ? "" : [S.at, Z.on, Z.pz, ter > now(), ms > now(), C && C.cv, step, tousNoms, pr(ME.me), pr(ME.n), p.i, fini, repos, x && x[0], R && R.ra, R && R.ro, R && R.env, ME.O && ME.O.R.ra].join("|"); if (k === key && !force) return; key = k; var h = "", y = scrollY;
