@@ -105,7 +105,7 @@ async def main():
             ok("fiche PASER : 5 repères (Placement, Amplitude, Sécurité, Expiration, Rythme), comment observer, PASER de chaque exercice", px["l"] == 5 and all(m.lower() in px["t"].lower() for m in ["Placement", "Amplitude", "Sécurité", "Expiration", "Rythme", "Comment observer"]) and px["n"] >= 40 and px2 == ["pompe", True], [px["n"], px2])
             await p.evaluate("BIB.BB.mn='mes';aller('chrono')"); await p.wait_for_timeout(1200)
             tb = await p.evaluate("(function(){var t=document.querySelector('.bb-tabbar').getBoundingClientRect(),n=document.querySelector('nav.onglets').getBoundingClientRect();return [Math.round(n.top-t.bottom), getComputedStyle(document.body).backgroundColor]})()")
-            ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond sombre (pas de blanc)", abs(tb[0]) <= 1 and tb[1] == "rgb(28, 29, 33)", tb)
+            ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond de l'appli (clair, pas blanc pur, depuis la refonte du 08/12/2026)", abs(tb[0]) <= 1 and tb[1] in ("rgb(245, 243, 238)", "rgb(28, 29, 33)"), tb)
             await p.evaluate("document.querySelector('[data-mtab=cree]').click()"); await p.wait_for_timeout(200)
             rows = {}
             for t in ["fortime", "chrono", "amrap", "int"]:
@@ -168,6 +168,8 @@ async def main():
             ok("📚 bibliothèque : 12 muscles (Tous + liste de l'enseignant + Fessiers), chaque exercice relié à une source", sl["grp"][:13] == ["Tous","Pectoraux","Dos","Lombaires","Abdominaux","Quadriceps","Ischio-jambiers","Fessiers","Mollets","Épaules","Triceps","Biceps","Trapèzes"] and sl["src"], sl)
             ok("📚 choix unique : Quadriceps reste sélectionné au 2e appui, « Tous » remet à zéro, Biceps grisé (aucun exercice)", "squat" in sl["q"] and "pompe" not in sl["q"] and sl["on"] and sl["reste"] == "quadri" and sl["vide"] and sl["e"] and sl["t"], sl)
             ok("📚 Grille ou Liste gardée sur l'appareil ; fiche : muscle principal et sa source ; qualités / sport sans source coupés par défaut", sl["l"] > 30 and sl["ls"] == "liste" and sl["g"] > 30 and sl["f"] == ["Fessiers ", "Free Exercise DB · Butt Lift (Bridge)"] and not sl["qual"], sl)
+            pk = await p.evaluate("""(function(){BIB.choisirExs({titre:'Choisir'},function(){});var z=document.getElementById('ctPx');var n0=z.querySelectorAll('[data-x]').length;z.querySelector('[data-f="mu:quadri"]').click();var ids=[].map.call(z.querySelectorAll('[data-x]'),function(b){return b.dataset.x});var ok=ids.every(function(i){return BIB.cible(exParId(i)).k==='quadri'});z.remove();return {n0:n0,n:ids.length,ok:ok}})()""")
+            ok("📚 fenêtre « Ajouter des exercices » : choix du muscle principal", pk["ok"] and 0 < pk["n"] < pk["n0"], pk)
             ok("📥 vidéos téléchargées toutes seules en Wi-Fi (fonction et réglage présents)", await p.evaluate("typeof videosAuto==='function'&&EPSP.defs.some(function(d){return d.id==='ct_videos_auto'})||typeof videosAuto==='function'"))
             await p.evaluate("aller('chrono')"); await p.wait_for_timeout(200)
             await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)

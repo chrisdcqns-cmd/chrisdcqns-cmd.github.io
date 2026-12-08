@@ -1177,8 +1177,8 @@ const SENS={circuit:"Circuit : les exercices s'enchaînent dans l'ordre, puis on
   montante:"Échelle montante : une répétition de plus à chaque tour.",
   deathby:"Death by = jusqu'à l'échec : une répétition de plus chaque minute, jusqu'à ne plus tenir dans la minute."};
 /* ⚙ ce qui apparaît sur le chrono des élèves (08/12/2026, « décider de comptabiliser le REP ou le NO REP, de valider ou non PASER ») : `aff` du premier bloc de la leçon du jour */
-const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","échelle de Borg (6 à 20)"],["fc","Fréquence cardiaque à la fin","tablettes"],["ana","Analyse « si… alors… »","tablettes"]];
-const AF0=Object.fromEntries(AFF.map(x=>[x[0],1]));
+const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","échelle de Borg (6 à 20)"],["fc","FC à la fin du WOD","après le dernier exercice, avec l'outil de mesure du pouls"],["fcmi","FC à la moitié du WOD","le chrono s'arrête : chacun prend son pouls, puis reprend",0],["fcav","FC avant le WOD suivant","à la fin de la récupération, avant de reprendre",0],["ana","Analyse « si… alors… »","tablettes"]];
+const AF0=Object.fromEntries(AFF.map(x=>[x[0],x[3]===0?0:1])); /* fcmi, fcav : à cocher (08/12/2026) */
 function AF(){ if(S.prof) return AF0; const J=leconDuJour(); return Object.assign({},AF0,(J&&J.wod&&J.wod.aff)||{}); }
 /* 📋 encadré « Leçon du jour » en tête de l'écran Leçons (eps-lecons.js : window.epsLeconTop) */
 function ctLeconSimple(c,d){ c=c||nomClasse()||"*"; d=d||auj(); const J=jourJ(c,d); ctsEnch(c,J&&J.mode!=="libre"?J.wod:null,d); }
@@ -1388,7 +1388,8 @@ document.addEventListener("click", ev=>{
   if(d.act==="pulsStart"){ clearInterval(PULS&&PULS.iv); PULS={t0:Date.now(), fin:null}; bip(990,.2); PULS.iv=setInterval(tickPuls,200); $("#pulsZone").innerHTML=pulsHtml(); return; }
   if(d.act==="pulsStop"){ if(PULS&&PULS.fin==null){ PULS.fin=Date.now()-PULS.t0; clearInterval(PULS.iv); bip(1200,.3); $("#pulsZone").innerHTML=pulsHtml(); brancherPuls(); } return; }
   if(d.act==="pulsRepos"){ if(PULS&&PULS.fc&&!$("#fcRepos")){ const b=document.querySelector("#fcAvec [data-val='1']"), P=PULS; if(b) b.click(); PULS=P; } const c=$("#fcRepos"); if(!c||!PULS||!PULS.fc) return toast("Écris d'abord le nombre de battements comptés"); c.value=PULS.fc; c.dispatchEvent(new Event("input",{bubbles:true})); PULS=null; $("#pulsZone").innerHTML=pulsHtml(); c.scrollIntoView({block:"center"}); return; }
-  if(d.act==="pulsUtiliser"){ const c=CIBLE_FC&&$(CIBLE_FC); if(c&&PULS&&PULS.fc){ c.value=PULS.fc; toast("FC enregistrée : "+PULS.fc+" bpm"); } $("#bulleFC").innerHTML=""; PULS=null; return; }
+  if(d.act==="pulsUtiliser"){ if(TM&&TM.fcAsk){ const v=PULS&&PULS.fc; if(v) toast("FC notée : "+v+" bpm"); return fcReprendre(v); } const c=CIBLE_FC&&$(CIBLE_FC); if(c&&PULS&&PULS.fc){ c.value=PULS.fc; c.dispatchEvent(new Event("input",{bubbles:true})); toast("FC enregistrée : "+PULS.fc+" bpm"); } if($("#bulleFC")) $("#bulleFC").innerHTML=""; PULS=null; return; }
+  if(d.act==="tmFcOk"){ return fcReprendre(PULS&&PULS.fc); }
   if(d.fw){ S.filtreW[d.fw] = S.filtreW[d.fw]===d.val ? "" : d.val; vueWods(); return; }
   if(d.prendrew){ if(!S.prof && verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant");
     const w=WODS.find(x=>x.id===d.prendrew); const V=verrou();
@@ -1693,8 +1694,22 @@ function lancerTimer(){
   const eqN=((S.groupe&&S.groupe.noms)||[]).filter(Boolean).slice(0,4);
   if(!TM.duo && l.rep && CTP.DUO[l.rep] && eqN.length>1){ TM.eq=eqN; TM.eqm=l.rep; TM.par=eqN.map(()=>({rep:0,no:0})); TM.pf=eqN.map(()=>0); }
   try{ navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>TM.lock=w); }catch(e){}
+  TM.fcs={}; if(!S.prof&&AF().fcav&&jw().i>0&&!S.lecon.echauf&&!TM.rp0) fcDemande("av",1);
   bip(880,.15); dessinerTimer(); TM.iv=setInterval(tick,200);
 }
+/* ❤️ prise de FC pendant le WOD (08/12/2026, demande de l'enseignant : « à la moitié du WOD, avant de reprendre le second bloc… ») :
+   le chrono s'arrête (TM.fcAsk = mi | av), l'écran montre l'outil de mesure du pouls (30 s), « Reprendre » relance le chrono ; valeurs dans TM.fcs puis res.fcmi / res.fcav.
+   Moitié : après la moitié des phases d'effort (intervalles, EMOM, circuit…), à mi-temps d'un AMRAP ou d'une échelle montante, à la moitié des tours d'un For Time. */
+const FCM_T={mi:"à la moitié du WOD", av:"avant de reprendre"};
+function fcDemande(m,sans){ if(!TM||TM.fcAsk||(TM.fcs&&TM.fcs[m]!==undefined)) return; TM.fcs=TM.fcs||{}; TM.fcs[m]=null; TM.fcAsk=m; if(!TM.enPause){ TM.pause=Date.now(); TM.enPause=true; } PULS=null; CIBLE_FC="#tmFcV"; bip(990,.4); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} if(!sans) dessinerTimer(); }
+function fcReprendre(v){ if(!TM||!TM.fcAsk) return; const fc=+v||0; if(fc>=30&&fc<=230) TM.fcs[TM.fcAsk]=fc; TM.fcAsk=null; clearInterval(PULS&&PULS.iv); PULS=null; CIBLE_FC=null; if(TM.enPause){ TM.debut+=Date.now()-TM.pause; TM.enPause=false; } bip(880,.15); dessinerTimer(); }
+const fcEffort = P => P.map((x,i)=>x.t==="work"||(x.t==="bloc"&&x.mn)?i:-1).filter(i=>i>=0);
+function fcMiPhase(){ if(!TM||S.prof||!AF().fcmi||S.lecon.echauf) return; const W=fcEffort(TM.P); if(W.length>=2&&TM.i>W[Math.ceil(W.length/2)-1]&&TM.i<=W[W.length-1]) fcDemande("mi",1); }
+function fcPanel(){ const m=TM.fcAsk, th=S.lecon.theme;
+  return `<div class="voile" style="align-items:stretch"><div class="feuille tm tm-rest"><div class="tm-haut" style="background:#C0392B"><span>❤️ FRÉQUENCE CARDIAQUE · ${h(FCM_T[m]||"")}</span><button class="tm-x" data-act="tmStop" aria-label="Arrêter">✕</button></div>
+    <div class="corps" style="padding:14px"><h2 style="margin:0 0 6px">Prends ta fréquence cardiaque</h2><p class="petit" style="margin:0 0 10px">Le chrono du WOD est arrêté. Deux doigts sur le poignet ou sur le cou : appuie sur Start, compte les battements pendant 30 s, puis écris ce que tu as compté.${FCT.age?` Ma zone ${h(THEMES[th].nom)} : <b>${zoneTxt(th)}</b>.`:` Zone visée : ${h(THEMES[th].fc)}.`}</p>
+    <input type="hidden" id="tmFcV" value=""><div id="pulsZone">${pulsHtml()}</div>
+    <button class="btn ct plein" data-act="tmFcOk" style="margin-top:14px;padding:16px;font-size:19px">▶ Reprendre le WOD</button></div></div></div>`; }
 /* ======================= WOD EN DIRECT (🧭 pilotage de leçon : timer et descriptif sous le nom de chaque élève) =======================
    La tablette élève pose son état dans le magasin partagé : « l|<tablette> » (un seul par tablette et par box, remplacé à chaque étape).
    {c, date, noms, duo, st: run | pause | fin | stop, tete, ph, lab, tour, emom, s (durée de la phase, 0 = libre), up (chrono montant),
@@ -1728,6 +1743,7 @@ function tick(){
   if(!TM||TM.enPause) return; const ph=TM.P[TM.i]; if(!ph) return;
   if(!S.prof&&Date.now()-(TM.gdAt||0)>5000){ TM.gdAt=Date.now(); tmGarder(tmSnap()); }
   const e=ecoule()/1000, rest=ph.s?Math.ceil(ph.s-e):null;
+  if(ph.t==="bloc"&&!ph.mn&&!S.prof&&AF().fcmi&&!S.lecon.echauf&&!(TM.fcs&&TM.fcs.mi!==undefined)&&(ph.up?ph.tours>=2&&TM.tours>=Math.floor(ph.tours/2):ph.s&&e>=ph.s/2)) return fcDemande("mi");
   if(ph.s&&rest!==TM.dern){ TM.dern=rest; if(rest<=3&&rest>0) bip(660,.12); }
   if(ph.s&&e>=ph.s){ if(ph.t==="bloc"&&ph.up) TM.capAtteint=1;
     if(ph.db!=null){ if(TM.mnOk) TM.dbMin=ph.db+1; else return finTimer(); } /* Death by : minute non terminée = fin */
@@ -1735,7 +1751,8 @@ function tick(){
   if(Date.now()-(TM.liveAt||0)>60000) livePub();
   majChrono();
 }
-function suivante(){ if((TM.P[TM.i]||{}).mn){ TM.k=0; TM.tours=0; TM.mnOk=0; } if(TM.rp0&&!TM.i) TM.total0=Date.now(); TM.i++; TM.debut=Date.now(); TM.dern=null; razFait(); if(TM.i>=TM.P.length) return finTimer(); bip(TM.P[TM.i].t==="rest"?440:990,.35); dessinerTimer(); }
+function suivante(){ if((TM.P[TM.i]||{}).mn){ TM.k=0; TM.tours=0; TM.mnOk=0; } const rp=TM.rp0&&!TM.i; if(rp) TM.total0=Date.now(); TM.i++; TM.debut=Date.now(); TM.dern=null; razFait(); if(TM.i>=TM.P.length) return finTimer(); bip(TM.P[TM.i].t==="rest"?440:990,.35);
+  if(rp&&!S.prof&&AF().fcav&&!S.lecon.echauf) fcDemande("av",1); else fcMiPhase(); dessinerTimer(); }
 const mmss = s => `${Math.floor(s/60)}:${String(Math.max(0,Math.floor(s%60))).padStart(2,"0")}`;
 /* exercice en cours (objet de la leçon) */
 function exCourant(){ const ph=TM.P[TM.i]; return ph.t==="bloc" ? (ph.mn&&TM.mnOk ? null : ph.it[TM.k]) : ph.t==="work" ? ph.ex : null; }
@@ -1814,6 +1831,7 @@ function dessinerTimer(){
     ${ph.t==="pret"?`<div class="tm-tours">❤️ ${FCT.age?`Ma zone ${THEMES[S.lecon.theme].nom} : ${zoneTxt(S.lecon.theme)}`:`Zone visée : ${THEMES[S.lecon.theme].fc}`}</div>`:""}
     <div id="tmZone">${zoneHtml()}</div>
     ${TM.duo?"":`<div class="tm-bas"><button class="btn contour" data-act="tmPause">${TM.enPause?"▶ Reprendre":"⏸ Pause"}</button>${ph.up?`<button class="btn ct" data-act="tmFini">🏁 Terminé</button>`:`<button class="btn contour" data-act="tmSuiv">${TM.i===TM.P.length-1?"🏁 Terminer":"⏭ Passer"}</button>`}</div>`}`;
+  if(TM.fcAsk){ $("#calque").innerHTML=fcPanel(); livePub(); return; }
   $("#calque").innerHTML = TM.duo
     ? `<div class="voile" style="align-items:stretch"><div class="feuille tm tm-duo ${TM.flip?"face":""}"><div class="pane-ath tm tm-${ph.t}">${ath}</div><div class="pane-coach ${TM.flip?"retourne":""}" id="tmCoach">${coachHtml()}</div></div></div>`
     : `<div class="voile" style="align-items:stretch"><div class="feuille tm tm-${ph.t}">${ath}</div></div>`;
@@ -1897,7 +1915,7 @@ function finTimer(fini,av){
       <label class="champ">Ressenti estimé de ${h(roles().ath)} (avant sa réponse)${E==="borg"?" · échelle de Borg":""}</label>${rsBtns("rpeC")}</section>
       <div class="bloc-t" style="margin-top:6px">Athlète · ${h(roles().ath)}</div>`:""}
     <div ${AF().rpe?"":"hidden"}><label class="champ">Mon ressenti ${E==="borg"?"· échelle de Borg (6 à 20)":"(0 à 10)"}</label>${rsBtns("rpe")}</div><div ${AF().fc?"":"hidden"}>
-    <label class="champ">Ma FC en fin de bloc (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165" data-cpfc><div id="fcZone">${CTP.zoneMsg("", S.lecon.theme)}</div>
+    <label class="champ">Ma FC à la fin du WOD (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165" data-cpfc>${TM.fcs&&(TM.fcs.mi||TM.fcs.av)?`<p class="petit" style="margin:6px 0 0">${TM.fcs.av?"Avant de reprendre : <b>"+TM.fcs.av+" bpm</b>":""}${TM.fcs.av&&TM.fcs.mi?" · ":""}${TM.fcs.mi?"À la moitié du WOD : <b>"+TM.fcs.mi+" bpm</b>":""}</p>`:""}<div id="fcZone">${CTP.zoneMsg("", S.lecon.theme)}</div>
     <button class="btn clair plein" data-act="fcMesure" style="margin-top:8px">⏱ Mesurer ma FC (30 s × 2)</button>
     </div><div ${AF().ana?"":"hidden"}><label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
     </div><p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
@@ -1907,7 +1925,7 @@ function finTimer(fini,av){
 function sauverResultat(){
   const l=S.lecon, g=S.groupe||{noms:[]};
   stPut("w|"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), {c:nomClasse(), date:auj(), noms:g.noms, wod:JSON.parse(JSON.stringify(l)), texte:texteWod(l),
-    res:{...TM.res, rpe:AF().rpe&&$("#rpe").value!==""?+$("#rpe").value:null, ech:ech(), fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
+    res:{...TM.res, rpe:AF().rpe&&$("#rpe").value!==""?+$("#rpe").value:null, ech:ech(), fc:+$("#fc").value||null, ...(TM.fcs&&TM.fcs.mi?{fcmi:TM.fcs.mi}:{}), ...(TM.fcs&&TM.fcs.av?{fcav:TM.fcs.av}:{}), comm:$("#comm").value.trim(),
       ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
       ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:$("#rpeC").value!==""?+$("#rpeC").value:null}}:{})}});
   const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
@@ -1930,7 +1948,7 @@ window.epsCtlAlerts = function(cls){
   const poser=(n,v)=>{ n=String(n||"").trim(); if(!n) return; if(!par[n]||(v.at||0)>(par[n].at||0)) par[n]=Object.assign({n},v); };
   stItems("w|").forEach(([,o])=>{ if(!meme(o.c)||o.date!==d||!o.res) return; const w=o.texte||{};
     (o.noms||[]).forEach(n=>poser(n,{niv:"", at:o.u||0, t:"🏁 WOD terminé · "+(o.res.score||"")+(o.res.duree?" · "+mmssL(o.res.duree):""),
-      d:[w.titre||"", w.tete||""].concat(w.lignes||[]).concat([o.res.rpe!=null?"Ressenti : "+rpeT(o.res.rpe,o.res.ech):"", o.res.fc?"FC en fin de bloc : "+o.res.fc:""]).filter(Boolean)})); });
+      d:[w.titre||"", w.tete||""].concat(w.lignes||[]).concat([o.res.rpe!=null?"Ressenti : "+rpeT(o.res.rpe,o.res.ech):"", o.res.fcav?"FC avant de reprendre : "+o.res.fcav:"", o.res.fcmi?"FC à la moitié du WOD : "+o.res.fcmi:"", o.res.fc?"FC à la fin du WOD : "+o.res.fc:""]).filter(Boolean)})); });
   stItems("l|").concat(CTD.lives().map(o=>["",o])).forEach(([,o])=>{ if(!meme(o.c)||o.date!==d||!Array.isArray(o.noms)) return;
     const at=Math.min(+o.at||0,now), perdu=o.st==="run"&&now-at>150000, L=liveLigne(o), det=[o.titre||"", o.tete||"", "Depuis le début : "+mmssL(((o.tot||0)+(o.st==="run"&&!perdu?now-at:0))/1000), (o.rep||o.no)?"Rep "+(o.rep||0)+" · No rep "+(o.no||0):""].filter(Boolean);
     o.noms.forEach((n,i)=>{ const role = o.duo ? (i===0?"🏋 Athlète · ":i===1?"👁 Coach de "+String(o.noms[0]||"").split(" ")[0]+" · ":"") : "";
@@ -2046,7 +2064,7 @@ function vueCarnet(){
   const g=S.groupe||{noms:[]}, mes=stItems("w|").map(x=>x[1]).filter(o=>S.prof||(o.c===nomClasse()&&o.noms.some(n=>g.noms.includes(n)))).sort((a,b)=>b.u-a.u);
   $("#vue").innerHTML = `<h2>Mon carnet</h2><p class="petit doux">${h(g.noms.join(" · "))}</p>${CTP.testEleve(mes)}
     ${mes.length?mes.map(o=>`<div class="carte"><div class="ligne"><b style="flex:1">${dateFR(o.date)} · ${h(o.wod.titre||"WOD")}</b><span class="m" style="background:var(--${o.wod.theme}-c);color:var(--${o.wod.theme})">${THEMES[o.wod.theme].nom}</span></div>
-      <div class="petit">${h(o.texte.tete)} · <b>${h(o.res.score)}</b>${o.res.rpe!=null?` · ressenti ${rpeT(o.res.rpe,o.res.ech)}`:""}${o.res.fc?` · FC ${o.res.fc}`:""}</div>${o.res.zone?CTP.zoneMsg(o.res.zone,o.wod.theme):""}
+      <div class="petit">${h(o.texte.tete)} · <b>${h(o.res.score)}</b>${o.res.rpe!=null?` · ressenti ${rpeT(o.res.rpe,o.res.ech)}`:""}${o.res.fcav?` · FC avant ${o.res.fcav}`:""}${o.res.fcmi?` · FC mi-WOD ${o.res.fcmi}`:""}${o.res.fc?` · FC fin ${o.res.fc}`:""}</div>${o.res.zone?CTP.zoneMsg(o.res.zone,o.wod.theme):""}
       ${(o.res.cpt||[]).length?`<div class="petit">Observateur : ${o.res.cpt.map(x=>`${h(x.ex)} ${x.rep} ✓ / ${x.no} ✗`).join(" · ")}</div>`:""}${CTP.parTxt(o.res)}
       ${o.res.duo?`<div class="petit">Athlète ${h(o.res.duo.ath)} · coach ${h(o.res.duo.coach)}${o.res.duo.paser.length?` · erreurs vues : ${o.res.duo.paser.map(x=>`${h(x.ex)} ${x.l}×${x.n}`).join(", ")}`:""}${o.res.duo.rpeCoach!=null&&o.res.rpe!=null?` · ressenti estimé ${rpeT(o.res.duo.rpeCoach,o.res.ech)} (déclaré ${o.res.rpe}, écart ${Math.abs(o.res.duo.rpeCoach-o.res.rpe)})`:""}</div>`:""}
       ${o.res.comm?`<div class="petit doux">« ${h(o.res.comm)} »</div>`:""}<button class="btn clair petit" style="margin-top:6px;padding:6px 10px" data-refaire="${o.u}">↻ Refaire ce WOD</button></div>`).join("")
