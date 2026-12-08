@@ -193,5 +193,28 @@ function imprimer(k, arg) {
     try { f.contentWindow.focus(); f.contentWindow.print(); } catch (er) { const w = window.open("", "_blank"); if (w) { w.document.write(page(D, fm, pay)); w.document.close(); setTimeout(() => w.print(), 500); } } };
   maj();
 }
-window.SAV = { PAGES, vueFormes, vueLexique, generer, wodsDuTheme, duree, imprimer, page, DOCS };
+/* ---------- « Pourquoi ce choix ? » : registre des justifications (08/12/2026, cahier des charges de l'enseignant, § 2 et 19) ----------
+   Chaque choix : nature (INSTITUTIONNEL, SCIENTIFIQUE, ADAPTATION PÉDAGOGIQUE, CHOIX DE CONCEPTION), justification, limites, références avec leur état de vérification.
+   Ne jamais ajouter une référence non vérifiée sans le dire (v : "vérifiée le …" ou "non revérifiée"). */
+const REFS = {
+  tanaka: ["Tanaka, Monahan & Seals (2001). Age-predicted maximal heart rate revisited. J Am Coll Cardiol, 37(1).", "https://pubmed.ncbi.nlm.nih.gov/11153730/", "citée par la méta-analyse ci-dessous ; article non relu"],
+  cicone: ["Cicone, Holmes, Fedewa, MacDonald & Esco (2019). Age-based prediction of maximal heart rate in children and adolescents: a systematic review and meta-analysis. Res Q Exerc Sport, 90.", "https://doi.org/10.1080/02701367.2019.1615605", "résumé vérifié le 08/12/2026"],
+  rpp: ["Prediction equations for maximal heart rate in obese and nonobese children and adolescents: a systematic review and meta-analysis (2023). Rev Paul Pediatr.", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9984157", "résumé vérifié le 08/12/2026"],
+  livret: ["Livret d'entraînement de l'établissement (mobiles Renforcement, Mental, Cardio).", "", "document de l'enseignant"],
+  acsm: ["ACSM, classification des intensités (% FC max et % FC de réserve), table reprise le 07/12/2026.", "", "table non revérifiée ; le consensus ACSM-ESSA de 2025 propose une autre terminologie"],
+  borg: ["Borg (1982). Psychophysical bases of perceived exertion. Med Sci Sports Exerc, 14(5).", "https://pubmed.ncbi.nlm.nih.gov/7154893/", "référence du cahier des charges, non revérifiée"],
+  dietsch: ["Dietsch (2019). Enseigner le cross fitness en EPS : au-delà des apparences. Enseigner l'EPS, n° 279.", "", "article lu le 08/12/2026"],
+  quidu: ["Quidu & Tourneur (2025). Enseigner le CrossFit au sein du champ d'apprentissage n° 5. Enseigner l'EPS, n° 297.", "", "article lu le 08/12/2026"] };
+const POURQUOI = {
+  fcmax: { t: "FC max : 208 − 0,7 × âge (Tanaka)", n: "SCIENTIFIQUE, avec limites", j: "Les formules écrites pour les adultes s'appliquent mal aux jeunes. Quand une formule fondée sur l'âge est inévitable, la méta-analyse de 2019 recommande celle de Tanaka ; « 220 − âge » surestime la FC max des adolescents.", p: "Une seule formule pour les filles et les garçons : pas de calcul différent à expliquer.", l: "C'est une estimation : la vraie FC max d'un élève peut s'en écarter d'une dizaine de battements. Aucun test maximal n'est demandé.", r: ["cicone", "rpp", "tanaka"] },
+  zones: { t: "Zones de FC par mobile", n: "CHOIX DE CONCEPTION (livret de l'établissement)", j: "Renforcement 60-70 %, Mental 70-80 %, Cardio 80-90 % de la FC max : ce sont les fourchettes du livret de l'établissement. Avec la FC de repos, d'autres pourcentages sont appliqués à la FC de réserve pour viser le même effort, car 80 % de la réserve est plus intense que 80 % de la FC max.", p: "Une zone par mobile donne à l'élève un repère chiffré simple à comparer à son ressenti.", l: "Ces fourchettes ne viennent pas d'une étude sur des lycéens. En Renforcement, la FC renseigne mal sur la fatigue musculaire : le ressenti et la qualité des répétitions comptent davantage. Sur des efforts courts, la FC met du temps à monter. Tout est réglable dans les paramètres.", r: ["livret", "acsm"] },
+  borg: { t: "Ressenti : échelle de Borg (6 à 20)", n: "SCIENTIFIQUE pour l'échelle, ADAPTATION PÉDAGOGIQUE pour les repères visés", j: "Le ressenti complète la FC : il dit ce que la FC ne mesure pas (fatigue musculaire, souffle). Les articles professionnels lus invitent à faire nommer et partager les sensations plutôt qu'à appliquer des calculs.", p: "L'élève compare ce qu'il ressent à ce qu'il visait, puis ajuste : c'est le cœur du « si… alors… ».", l: "Les ressentis visés par mobile (11-13, 13-15, 14-17) sont un choix de l'appli, réglable, pas une donnée publiée. Il faut plusieurs leçons pour se familiariser avec l'échelle. Les deux échelles (6-20 et 0-10) ne se convertissent pas l'une dans l'autre.", r: ["borg", "dietsch", "quidu"] } };
+function pourquoi(id) { const P = POURQUOI[id]; if (!P) return; const d = document.getElementById("pqDlg") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "pqDlg" }));
+  d.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px";
+  d.innerHTML = `<div style="background:var(--carte,#fff);color:var(--encre,#14171C);max-width:640px;width:100%;max-height:92vh;overflow:auto;border-radius:6px;padding:18px"><h3 style="margin:0 0 4px">${esc(P.t)}</h3><p class="petit" style="margin:0 0 12px"><b>${esc(P.n)}</b></p>
+    <p style="margin:0 0 10px"><b>Justification.</b> ${esc(P.j)}</p><p style="margin:0 0 10px"><b>Intérêt pour l'élève.</b> ${esc(P.p)}</p><p style="margin:0 0 10px"><b>Limites.</b> ${esc(P.l)}</p>
+    <p style="margin:0 0 4px"><b>Références</b></p><ul class="petit" style="margin:0 0 14px;padding-left:18px">${P.r.map(k => { const r = REFS[k]; return `<li>${esc(r[0])}${r[1] ? ` <a href="${esc(r[1])}" target="_blank" rel="noopener">lien</a>` : ""} <i>(${esc(r[2])})</i></li>`; }).join("")}</ul>
+    <button class="btn ct plein" data-pqx>Fermer</button></div>`;
+  d.onclick = e => { if (e.target === d || e.target.dataset.pqx != null) d.remove(); }; }
+window.SAV = { PAGES, vueFormes, vueLexique, generer, wodsDuTheme, duree, imprimer, page, DOCS, pourquoi, POURQUOI, REFS };
 })();

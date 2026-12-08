@@ -109,3 +109,9 @@
 - `zoneAvis(l)` : deux exercices de suite sur la même zone → conseil d'alterner (gardé à sa demande, tous mobiles) ; bloc ciblé (`l.zone`) → pas ce conseil, mais signale les exercices hors zone.
 - Création des élèves : « 💡 Me proposer des exercices » (`creProp` → `SAV.generer`, respecte la zone, sans matériel ; message « ce n'est qu'une proposition, modifie ») ; `creDuree(w,cb)` : message si la durée estimée s'écarte de `creMin` (plus de 15 % et 1,5 min).
 - Panneau des téléphones (ct-direct `.wl`) : liste du WOD en carte, quantité à gauche, nom, nom du niveau à droite (plus de « N2 »).
+- **Régulation et justifications (08/12/2026, nuit ; cahier des charges de l'enseignant)**. Ne pas toucher : ses 3 mobiles, sa séquence, l'écran de fin ; pas de « charge = durée × ressenti ».
+  - `tempsWod(l)` : effort / récupération d'après `phases(l)`, affichés dans le Bilan ; `null` si rien n'est chronométré à part (AMRAP, For Time : ne rien inventer).
+  - `regul(th, zoneFC, ressenti, échelle, noRep)` + `regulHtml()` → `#regulZ` sous le « si… alors… » de l'écran de fin : piste selon FC × ressenti (jamais « augmente » sur la seule FC ; FC haute + ressenti faible → recompter le pouls ; beaucoup de no rep → qualité d'abord ; rappel douleur / malaise). Rien sans donnée.
+  - Ressenti visé par mobile = CHOIX DE CONCEPTION réglable : `RPE_VISE` (Borg, `ct_rpe_R/M/C`) et `RPE_VISE10` (0-10, `ct_rpe10_R/M/C`). Deux jeux séparés : **aucune conversion 6-20 ↔ 0-10**, nulle part.
+  - `SAV.pourquoi(id)` / `SAV.POURQUOI` / `SAV.REFS` (ct-savoir.js) : « Pourquoi cette formule / ces zones / le ressenti ? », boutons enseignant seulement dans Zones et pouls. Chaque référence porte son état de vérification ; ne jamais ajouter une référence comme vérifiée sans l'avoir relue.
+  - Test : `t_ct_regul`.

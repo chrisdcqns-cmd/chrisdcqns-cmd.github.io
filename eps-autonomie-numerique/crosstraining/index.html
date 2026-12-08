@@ -1146,6 +1146,26 @@ function zoneAvis(l){ const ex=l.items.map(it=>exParId(it.exId)).filter(Boolean)
   if(l.echauf) return c;
   for(let i=1;i<ex.length;i++){ const a=BIB.zoneDe(ex[i-1]), b=BIB.zoneDe(ex[i]); if(a&&a===b){ c.push(`${ex[i-1].en} puis ${ex[i].en} travaillent la même zone (${Z[a].toLowerCase()}) : alterne pour mieux récupérer.`); break; } }
   return c; }
+/* ⏱ temps d'effort et de récupération d'un WOD, d'après ses phases chronométrées (intervalles, EMOM en blocs, repos de circuit) ; null quand rien n'est chronométré à part (AMRAP, For Time…) */
+function tempsWod(l){ let P=[]; try{ P=phases(l)||[]; }catch(e){ return null; } const s=t=>P.filter(x=>x.t===t&&x.s).reduce((a,x)=>a+ +x.s,0), ef=s("work"), re=s("rest"); if(!ef||!re) return null; const m=x=>Math.round(x/6)/10; return [String(m(ef)).replace(".",","), String(m(re)).replace(".",",")]; }
+/* 🧭 régulation FC / ressenti à la fin du WOD (08/12/2026, cahier des charges de l'enseignant, § 13) : une piste pour le « si… alors… ». La technique et la sécurité passent avant la FC ;
+   jamais « augmente » sur la seule foi d'une FC basse. Ressenti visé par mobile = choix de conception réglable (ct_rpe_R / M / C, Borg « de-à »). */
+const RPE_VISE={R:[11,13],M:[13,15],C:[14,17]}, RPE_VISE10={R:[3,4],M:[5,6],C:[6,8]}; /* deux jeux de repères séparés : aucune conversion d'une échelle à l'autre */
+function rpeVise(th,e){ const bg=e==="borg", d=(bg?RPE_VISE:RPE_VISE10)[th]||(bg?[12,15]:[4,7]); let v=""; try{ v=window.EPSP?EPSP.p({id:"ct_rpe"+(bg?"":"10")+"_"+th,sec:"Fréquence cardiaque",label:"Ressenti visé en "+THEMES[th].nom+(bg?" sur l'échelle de Borg 6 à 20":" sur l'échelle 0 à 10")+" (de - à)",type:"text",def:d.join("-")}):""; }catch(x){} const m=/(\d+)\D+(\d+)/.exec(v||""); return m&&+m[1]<+m[2]?[+m[1],+m[2]]:d; }
+function regul(th,zone,rpe,e,noRep){ const R=[], ZO=["bas","R","M","C","haut"], a=ZO.indexOf(zone), b=ZO.indexOf(th), V=rpeVise(th,e), fc=zone?(a<b?-1:a>b?1:0):null, rs=rpe==null||rpe===""||isNaN(rpe)?null:(+rpe<V[0]?-1:+rpe>V[1]?1:0);
+  if(noRep) R.push("Beaucoup de répétitions non valables : garde la qualité, baisse d'un niveau ou fais moins de répétitions.");
+  if(fc!=null&&rs!=null){
+    if(fc<0&&rs<0) R.push("FC basse et effort ressenti faible : si ta technique est bonne, accélère un peu ou monte d'un niveau.");
+    else if(fc<0&&rs>0) R.push("FC basse mais effort ressenti fort : ce sont tes muscles qui fatiguent, pas ton souffle. Fais moins de répétitions ou baisse d'un niveau.");
+    else if(fc>0&&rs>0) R.push("FC haute et effort ressenti fort : baisse l'intensité et récupère davantage.");
+    else if(fc>0&&rs<0) R.push("FC haute mais effort ressenti faible : recompte ton pouls avant de changer quoi que ce soit.");
+    else if(!fc&&!rs) R.push("FC et ressenti dans la zone visée : garde ces réglages.");
+    else if(!fc) R.push(rs>0?"FC dans la zone mais effort ressenti fort : garde ces réglages, et vois si c'est plus facile la prochaine fois.":"FC dans la zone et effort ressenti faible : tu peux tenir plus longtemps ou ajouter un tour.");
+    else R.push(fc>0?"FC au-dessus de la zone : ralentis un peu ou récupère davantage.":"FC sous la zone : ne change rien sur ce seul chiffre, regarde aussi ton ressenti et ta technique."); }
+  else if(rs!=null&&rs) R.push(rs>0?"Effort ressenti plus fort que visé : baisse d'un niveau, fais moins de répétitions ou récupère davantage.":"Effort ressenti plus faible que visé : si ta technique est bonne, monte d'un niveau ou ajoute un tour.");
+  return R; }
+function regulHtml(){ if(!TM||!TM.res) return ""; const z=zoneDeFC(+(($("#fc")||{}).value)||0), v=($("#rpe")||{}).value, c=TM.res.cpt||[], rp=c.reduce((a,x)=>a+x.rep,0), no=c.reduce((a,x)=>a+x.no,0);
+  const L=regul(S.lecon.theme,z,v===""||v==null?null:+v,ech(),rp+no>=5&&no/(rp+no)>.2); return L.length?`<div class="petit" style="margin-top:8px;padding:8px 10px;border-left:4px solid var(--ct);background:var(--carte)"><b>💡 Piste pour ton « si… alors… »</b><br>${L.join("<br>")}<br><span class="doux">Douleur, vertige ou malaise : arrête et préviens ton enseignant.</span></div>`:""; }
 function analyse(l){
   const T=THEMES[l.theme], ex=l.items.map(it=>({it,e:exParId(it.exId)})).filter(x=>x.e);
   const cpt={}; Object.keys(ZONES).forEach(z=>cpt[z]=0); let cardio=0;
@@ -1167,7 +1187,7 @@ function analyse(l){
   const d=dureeEstimee(l);
   return `<div class="bloc-t"><span>✓</span>Bilan de mon WOD</div>
     <div class="bilan">${Object.entries(cpt).map(([z,n])=>`<div class="${n?"":"zero"}"><b>${n}</b><span class="petit">${z}</span></div>`).join("")}</div>
-    <p class="petit doux" style="margin:0 0 8px">Durée estimée : <b>≈ ${Math.round(d)} min</b> · ${cardio} exercice${cardio>1?"s":""} cardio (M)</p>
+    <p class="petit doux" style="margin:0 0 8px">Durée estimée : <b>≈ ${Math.round(d)} min</b>${(t=>t?` (effort ≈ ${t[0]} min · récupération ≈ ${t[1]} min)`:"")(tempsWod(l))} · ${cardio} exercice${cardio>1?"s":""} cardio (M)</p>
     ${c.length?`<div class="alerte"><ul class="conseils" style="margin:0;padding-left:18px">${c.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:`<div class="alerte" style="background:var(--ok-c);border-color:#bfe3cd">✓ Leçon équilibrée pour le thème ${T.nom}.</div>`}`;
 }
 /* ---------- méthodes de travail : dire clairement ce que fait l'élève (08/12/2026) ----------
@@ -1392,6 +1412,7 @@ document.addEventListener("click", ev=>{
   if(d.act==="fcSexe"){ if(RESS) MEMFC.sexe=d.val; else SS.set("sexe",d.val); document.querySelectorAll("#fcSexe button").forEach(b=>b.classList.toggle("on",b===t)); $("#fcZones").innerHTML=zonesHtml(+$("#fcAge").value||0,FCT.repos); return; }
   if(d.act==="fcBulle"){ PULS=null; ouvrirFC(null); return; }
   if(d.act==="fcMesure"){ PULS=null; ouvrirFC("#fc"); return; }
+  if(d.pq){ return SAV.pourquoi(d.pq); }
   if(d.act==="fcFermer"){ clearInterval(PULS&&PULS.iv); PULS=null; $("#bulleFC").innerHTML=""; if(S.onglet==="lecon"&&!$("#calque").innerHTML) rendre(); return; }
   if(d.act==="pulsStart"){ clearInterval(PULS&&PULS.iv); PULS={t0:Date.now(), fin:null}; bip(990,.2); PULS.iv=setInterval(tickPuls,200); $("#pulsZone").innerHTML=pulsHtml(); return; }
   if(d.act==="pulsStop"){ if(PULS&&PULS.fin==null){ PULS.fin=Date.now()-PULS.t0; clearInterval(PULS.iv); bip(1200,.3); $("#pulsZone").innerHTML=pulsHtml(); brancherPuls(); } return; }
@@ -1940,10 +1961,11 @@ function finTimer(fini,av){
     <div ${AF().rpe?"":"hidden"}><label class="champ">Mon ressenti ${E==="borg"?"· échelle de Borg (6 à 20)":"(0 à 10)"}</label>${rsBtns("rpe")}</div><div ${AF().fc?"":"hidden"}>
     <label class="champ">Ma FC à la fin du WOD (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165" data-cpfc>${TM.fcs&&(TM.fcs.mi||TM.fcs.av)?`<p class="petit" style="margin:6px 0 0">${TM.fcs.av?"Avant de reprendre : <b>"+TM.fcs.av+" bpm</b>":""}${TM.fcs.av&&TM.fcs.mi?" · ":""}${TM.fcs.mi?"À la moitié du WOD : <b>"+TM.fcs.mi+" bpm</b>":""}</p>`:""}<div id="fcZone">${CTP.zoneMsg("", S.lecon.theme)}</div>
     <button class="btn clair plein" data-act="fcMesure" style="margin-top:8px">⏱ Mesurer ma FC (30 s × 2)</button>
-    </div><div ${AF().ana?"":"hidden"}><label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
+    </div><div ${AF().ana?"":"hidden"}><label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea><div id="regulZ">${regulHtml()}</div>
     </div><p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
     <div class="barre-action"><div class="in">${av?`<button class="btn contour" data-act="tmRep">Reprendre le WOD</button>`:""}<button class="btn ct" data-act="tmSave">Enregistrer dans mon carnet</button></div></div>`;
-  $("#calque").querySelectorAll("[data-rsv]").forEach(b=>b.onclick=()=>{ const [id,v]=b.dataset.rsv.split(":"); $("#"+id).value=v; b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); $("#"+id+"Txt").textContent=v+" · "+rpeMot(+v,E); });
+  $("#calque").querySelectorAll("[data-rsv]").forEach(b=>b.onclick=()=>{ const [id,v]=b.dataset.rsv.split(":"); $("#"+id).value=v; b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); $("#"+id+"Txt").textContent=v+" · "+rpeMot(+v,E); const rz=$("#regulZ"); if(rz) rz.innerHTML=regulHtml(); });
+  { const fz=$("#fc"); if(fz) fz.addEventListener("input",()=>{ const rz=$("#regulZ"); if(rz) rz.innerHTML=regulHtml(); }); }
 }
 function sauverResultat(){
   const l=S.lecon, g=S.groupe||{noms:[]};
@@ -2418,7 +2440,7 @@ function fcCorpsHtml(a,r){ return `      <section class="bloc"><div class="bloc-
         <div class="ligne"><div style="flex:1"><label class="champ">Mon âge</label><input type="number" id="fcAge" min="10" max="80" value="${a||""}" placeholder="ex. 17"></div>
           ${FCT.avec?`<div style="flex:1"><label class="champ">FC de repos</label><input type="number" id="fcRepos" min="20" max="200" value="${r||""}" placeholder="ex. 65"></div>`:""}</div>
         ${fcSexe()?`<label class="champ">Je suis</label><div class="bb-seg" id="fcSexe">${[["F","Une fille"],["G","Un garçon"],["","Sans préciser"]].map(([k,t])=>`<button type="button" data-act="fcSexe" data-val="${k}" class="${FCT.sexe===k?"on":""}">${t}</button>`).join("")}</div>`:""}
-        <div id="fcZones" style="margin-top:12px">${zonesHtml(a,r)}</div>
+        <div id="fcZones" style="margin-top:12px">${zonesHtml(a,r)}</div>${S.prof?`<div class="bb-seg" style="margin-top:10px"><button type="button" data-pq="fcmax">Pourquoi cette formule ?</button><button type="button" data-pq="zones">Pourquoi ces zones ?</button><button type="button" data-pq="borg">Pourquoi le ressenti ?</button></div>`:""}
         ${S.prof?`<label class="champ">Formule utilisée <span style="text-transform:none">(enseignant)</span></label><div class="bb-seg">${Object.entries(FCF).map(([k,f])=>`<button type="button" data-act="fcFormule" data-val="${f.nom}" class="${fcForm()===f?"on":""}">${f.nom}${k==="tanaka"?" · conseillée":" · fille / garçon"}</button>`).join("")}</div>`:""}</section>
       <section class="bloc"><div class="bloc-t"><span>2</span>Mesurer mon pouls (30 s × 2)</div>
         <p class="petit doux" style="margin-top:0">Deux doigts sur le poignet ou sur le cou. Appuie sur Start, compte les battements, puis Stop.</p>
