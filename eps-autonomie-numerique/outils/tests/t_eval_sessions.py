@@ -24,7 +24,7 @@ async def main():
         await p.goto(B + "escalade/"); await p.wait_for_timeout(4200)
         await p.evaluate("EPSTESC.go('eval')"); await p.wait_for_timeout(1500)
         nom = await p.evaluate("(function(){var b=document.querySelector('.epse-li.on span');return b?b.firstChild.textContent:''})()")
-        cl = await p.evaluate("(function(){var s=document.querySelector('[data-cls]');return s?s.value:''})()")
+        cl = await p.evaluate("(function(){var s=document.querySelector('select[data-cls]');return s?s.value:''})()")
         ok("fiche ouverte (" + nom + ", " + cl + ")", nom and cl, [nom, cl])
         # « Ses résultats » et « Proposition » sont repliés par défaut : on vérifie, puis on rouvre (le test garde le bloc ouvert)
         await p.evaluate("(function(){localStorage.removeItem('eps.eval.pli');EPSTESC.go('eval')})()"); await p.wait_for_timeout(900)

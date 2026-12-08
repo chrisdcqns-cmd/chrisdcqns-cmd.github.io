@@ -25,7 +25,7 @@ async def main():
       c=await b.new_context(service_workers="block",viewport={"width":W,"height":H}); await c.add_init_script(SEED); await c.route("**/script.google.com/**",faux)
       p=await c.new_page(); await p.goto("http://localhost:8877/eps-autonomie-numerique/acrosport/"); await p.wait_for_timeout(5000)
       await p.evaluate("EPSLC.open('eval')"); await p.wait_for_timeout(1500)
-      r=await p.evaluate("""()=>{const s=document.querySelector('#lc-ov [data-cls], [data-cls]');const opts=s?[...s.options].map(o=>o.value):[];
+      r=await p.evaluate("""()=>{const s=document.querySelector('#lc-ov select[data-cls], select[data-cls]');const opts=s?[...s.options].map(o=>o.value):[];
         const gh=[...document.querySelectorAll('.lc-gh')].map(t=>t.textContent.trim());const tb=document.querySelector('.lc-in table');const w=tb&&tb.parentElement;
         window.__dbg=(()=>{if(!tb)return null;const wr=w.getBoundingClientRect();return [tb.getBoundingClientRect().width,wr.width,[...tb.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>wr.right+0.5).slice(0,3).map(e=>e.tagName+'.'+(e.className||'')+' '+Math.round(e.getBoundingClientRect().right-wr.right)+' '+(e.getAttribute('data-k')?'':e.textContent.slice(0,15)))]})();const rows=[...document.querySelectorAll('.lc-in table tr')].map(t=>t.textContent.trim().slice(0,20));
         return {dbg:window.__dbg,opts,sel:s&&s.value,gh,ov:w?[w.scrollWidth,w.clientWidth]:null,rows}}""")

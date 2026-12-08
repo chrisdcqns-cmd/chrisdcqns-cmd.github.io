@@ -1,14 +1,17 @@
-# Partenaire en or inclus ou non dans l échauffement : leçon du jour (Avec / Sans), v.por, cadre de la phase Installation, paramètre or_actif. Serveur local 8765.
+# Partenaire en or inclus ou non dans l échauffement : leçon du jour (Avec / Sans), v.por, cadre de la phase Installation, paramètre or_actif. python3 t_or_inclus.py <racine du dépôt>
 import asyncio
 from playwright.async_api import async_playwright
-URL='http://localhost:8765/eps-autonomie-numerique/badminton/'
+import subprocess, sys, time, atexit, os
+ROOT=sys.argv[1] if len(sys.argv)>1 and os.path.isdir(sys.argv[1]) else os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../..')
+srv=subprocess.Popen([sys.executable,'-I','-m','http.server','8865','--bind','127.0.0.1','--directory',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); atexit.register(srv.terminate); time.sleep(1)
+URL='http://localhost:8865/eps-autonomie-numerique/badminton/'
 NAMES=["Inès BERNARD","Léa MARTIN","Hugo LEROY","Yanis MOREL"]
 LIST={"items":{"tst":{"id":"tst","nom":"TESTOR","el":NAMES,"u":1}},"pend":{},"since":0,"app":{}}
 FICHE={"items":{"fx1":{"id":"fx1","titre":"Leçon test","seq":"Test","num":"1","statut":"valide","ech":"Footing puis routines","sits":[{"t":"Sit 1","cons":"x"}],"u":1}},"pend":{},"since":0}
 async def main():
   errs=[]
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=await p.chromium.launch(args=['--no-sandbox'])
     pg=await (await b.new_context(viewport={'width':1180,'height':820})).new_page(); pg.on('pageerror',lambda e: errs.append(str(e)))
     await pg.goto(URL)
     await pg.evaluate("([l,f])=>{localStorage.setItem('eps.lists.v1',JSON.stringify(l));localStorage.setItem('eps.lecons.badminton.v1',JSON.stringify(f));localStorage.setItem('eps.teach.until',String(Date.now()+36e5))}",[LIST,FICHE])

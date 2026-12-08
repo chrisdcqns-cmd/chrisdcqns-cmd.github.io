@@ -20,7 +20,7 @@ async def main():
         await p.goto(B); await p.wait_for_timeout(2500); await p.evaluate("(async()=>{var x=EPSD.demo.create();if(x&&x.then)await x})()"); await p.wait_for_timeout(1800)
         # ---- Escalade (EPSE.store)
         await p.goto(B + "escalade/"); await p.wait_for_timeout(4200); await p.evaluate("EPSTESC.go('eval')"); await p.wait_for_timeout(1500)
-        await p.evaluate("(function(){var s=document.querySelector('[data-cls]');var o=[...s.options].find(x=>/D.MO/.test(x.value));if(o){s.value=o.value;s.dispatchEvent(new Event('change'))}})()"); await p.wait_for_timeout(900)
+        await p.evaluate("(function(){var s=document.querySelector('select[data-cls]');var o=[...s.options].find(x=>/D.MO/.test(x.value));if(o){s.value=o.value;s.dispatchEvent(new Event('change'))}})()"); await p.wait_for_timeout(900)
         SET = "(function(){var I=(window.EPSE_INST||[]).filter(function(x){return x.A.app==='%s'})[0];var A=I.A,c=A.classes().filter(function(x){return /D.MO/.test(x.nom)})[0],E=c.eleves[0],a=A.grid().criteres[0];%s})()"
         await p.evaluate(SET % ("esc", "A.setProf(a,E,{d:3,pos:.5});")); await p.evaluate("EPSTESC.go('eval')"); await p.wait_for_timeout(900)
         ok("Escalade : boutons ⧉ Dupliquer et 📒 dans la barre des évaluations", await p.locator("[data-sesdup]").count() == 1 and await p.locator("[data-seshn]").count() == 1)

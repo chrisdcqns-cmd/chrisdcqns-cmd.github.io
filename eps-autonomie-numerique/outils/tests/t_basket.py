@@ -22,7 +22,7 @@ async def main():
         await p.screenshot(path=SHOT+"p1-sequence-vide.png")
         # équipes
         await p.click(".epst-nav button[data-t=cls]"); await p.wait_for_timeout(600)
-        await p.fill("#eqN","4"); await p.click("[data-act=eqHasard]"); await p.wait_for_timeout(500)
+        await p.evaluate("document.querySelector('[data-gmod]').click()"); await p.wait_for_timeout(500); await p.fill("#eqN","4"); await p.click("[data-act=eqHasard]"); await p.wait_for_timeout(500)
         n=await p.evaluate("JSON.parse(localStorage['bk.v1']).items['e|2gt1test'].eq.length")
         out.append(("équipes au hasard : 4",n==4,n))
         await p.screenshot(path=SHOT+"p2-equipes.png",full_page=True)

@@ -1677,20 +1677,24 @@
   var MOTS_VIDES = " alors aussi autres avait avec avoir cette cours dans depuis encore entre leurs leçon leçons pendant pour pourra quand sans selon séquence toujours toute toutes tout trimestre très faire fait bien plus elle elles nous vous sont être était ainsi dont celle celui chez comme donc lors même moins notre votre peut prénom ";
   function motsUses(T) { var C = {}; (T || []).forEach(function (t) { var vu = {}; norm(String(t).replace(/\[pr[ée]nom\]/gi, " ")).split(" ").forEach(function (w) { if (w.length < 5 || MOTS_VIDES.indexOf(" " + w + " ") >= 0 || vu[w]) return; vu[w] = 1; C[w] = (C[w] || 0) + 1; }); });
     var lim = Math.max(2, Math.ceil((T || []).length / 5)); return Object.keys(C).filter(function (w) { return C[w] >= lim; }).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 12); }
-  function bulConsigne(pr, g, nv, th, ev, us, voie, pw) {   /* 1500 caractères au plus (limite du script depuis aiv 12 ; 1200 avant : le plus important en tête) */
+  /* 08/12/2026 : la consigne dépassait les 1500 caractères acceptés par le script et perdait sa fin (registre scolaire, mots trop employés, formules déjà écrites) :
+     texte resserré, morceaux facultatifs (k) laissés de côté du moins utile au plus utile s'il n'y a plus la place ; mots et formules à éviter passent en tête des données (bulEviter). */
+  function bulConsigne(pr, g, nv, th, voie, pw) {
     var LG = bulLong(), ex = nv ? BUL_EX[Math.min(BUL_EX.length - 1, Math.round(nv.i * (BUL_EX.length - 1) / Math.max(1, nv.n - 1)))] : BUL_EX[1]; pw = pw || "trimestre"; ex = perSwap(ex, pw);
-    var MD = bulModeles(), md = MD.length ? perSwap(MD[nv ? Math.min(MD.length - 1, Math.round(nv.i * (MD.length - 1) / Math.max(1, nv.n - 1))) : Math.floor(MD.length / 2)], pw) : "";
-    return "Consigne : appréciation de bulletin simple et naturelle, concise et valorisante, prête pour Pronote : entre " + LG[0] + " et " + LG[1] + " caractères (jamais plus). Une courte phrase de bilan, puis une ou deux phrases ; une nuance bienveillante est possible si les données la justifient (irrégularité, oublis, absences, remarque du professeur), suivie d'un conseil concret ou d'un encouragement." +
-      (nv ? " Niveau fixé par la note (" + String(nv.note).replace(".", ",") + "/20" + (nv.moy != null ? ", moyenne de la classe " + String(nv.moy).replace(".", ",") + "/20 : " + nv.pos : "") + ") : " + (nv.libre ? "niveau « " + nv.t + " »" : "commence par « " + nv.t.replace(/[.!\s]*$/, ".") + " »") + (nv.top ? "" : " ; « remarquable », « excellent » réservés aux meilleures notes") + (nv.moy != null && !/au-dessus/.test(nv.pos) ? " ; pas de « résultats solides »" : "") + "." : "") +
-      " Exemple de ce niveau : « " + ex + " »" + (md && md !== ex ? " Ton que l'enseignant aime (direct, naturel, sans recopier) : « " + md + " »" : "") +
-      (th && th.length ? " Thèmes pour cet élève : " + th.join(", ") + " (si les données le permettent)." : "") +
-      (pr ? " Écris [Prénom] à la place du prénom (une fois)." : " Ne nomme pas l'élève.") +
-      (g === "f" ? " Élève : une fille, accorde au féminin." : g === "g" ? " Élève : un garçon, accorde au masculin." : " Évite les accords liés au genre.") +
-      " Période : dis « " + pw + " », jamais « " + (pw === "semestre" ? "trimestre" : "semestre") + " ». " + bulVoie(voie) +
-      " Ne cite ni l'activité, ni chiffre, note, critère, pourcentage. Registre scolaire, lu en conseil de classe : compétences méthodologiques, sociales et personnelles (engagement, coopération, persévérance, autonomie, écoute…), aucun mot sportif ou technique (ballon, jeu, match, adversaire, tactique, performance…)." +
-      (us && us.length ? " Mots déjà trop employés dans la classe, à ne pas utiliser : " + us.join(", ") + "." : "") +
-      (ev && ev.length ? " Ne reprends pas ces formules déjà écrites : " + ev.map(function (t) { return "« " + String(t).replace(/\s+/g, " ").slice(0, 100) + " »"; }).join(" ").slice(0, 230) : "");
-  }
+    var MD = bulModeles(), md = MD.length ? perSwap(MD[nv ? Math.min(MD.length - 1, Math.round(nv.i * (MD.length - 1) / Math.max(1, nv.n - 1))) : Math.floor(MD.length / 2)], pw) : "", vo = bulVoie(voie);
+    var P = [[0, "Consigne : appréciation de bulletin simple et naturelle, concise et valorisante, prête pour Pronote : entre " + LG[0] + " et " + LG[1] + " caractères (jamais plus). Une courte phrase de bilan, puis une ou deux phrases ; une nuance bienveillante si les données la justifient (irrégularité, oublis, absences, remarque du professeur), puis un conseil concret ou un encouragement."],
+      [0, nv ? "Niveau fixé par la note (" + String(nv.note).replace(".", ",") + "/20" + (nv.moy != null ? ", moyenne de la classe " + String(nv.moy).replace(".", ",") + "/20 : " + nv.pos : "") + ") : " + (nv.libre ? "niveau « " + nv.t + " »" : "commence par « " + nv.t.replace(/[.!\s]*$/, ".") + " »") + (nv.top ? "" : " ; « remarquable », « excellent » réservés aux meilleures notes") + (nv.moy != null && !/au-dessus/.test(nv.pos) ? " ; pas de « résultats solides »" : "") + "." : ""],
+      [0, pr ? "Écris [Prénom] à la place du prénom (une fois)." : "Ne nomme pas l'élève."],
+      [0, g === "f" ? "Élève : une fille, accorde au féminin." : g === "g" ? "Élève : un garçon, accorde au masculin." : "Évite les accords liés au genre."],
+      [0, "Période : dis « " + pw + " », jamais « " + (pw === "semestre" ? "trimestre" : "semestre") + " »."],
+      [0, "Ne cite ni l'activité, ni chiffre, note, critère, pourcentage. Registre scolaire, lu en conseil de classe : compétences méthodologiques, sociales et personnelles (engagement, coopération, autonomie, écoute…), aucun mot sportif ou technique (ballon, jeu, match, adversaire, tactique…)."],
+      [3, th && th.length ? "Thèmes pour cet élève : " + th.join(", ") + " (si les données le permettent)." : ""],
+      [2, vo], [4, md && md !== ex ? "Ton que l'enseignant aime (direct, naturel, sans recopier) : « " + md + " »" : ""], [1, "Exemple de ce niveau : « " + ex + " »"]];
+    var txt = function () { return P.map(function (x) { return x[1]; }).filter(Boolean).join(" "); };
+    for (var k = 1; k <= 4 && txt().length > 1500; k++) P = P.filter(function (x) { return x[0] !== k; });
+    return txt(); }
+  function bulEviter(ev, us) { return (us && us.length ? "MOTS DÉJÀ TROP EMPLOYÉS dans la classe, à ne pas utiliser : " + us.join(", ") + "\n" : "") +
+    (ev && ev.length ? "FORMULES DÉJÀ ÉCRITES pour d'autres élèves, à ne pas reprendre : " + ev.map(function (t) { return "« " + String(t).replace(/\s+/g, " ").slice(0, 100) + " »"; }).join(" ").slice(0, 230) + "\n" : ""); }
 
 
 
@@ -1741,9 +1745,10 @@
       nv = bulNiveau("note" in o ? o.note : noteDans(texte), o.moyClasse); if (nv && /ann[ée]e/i.test(String(o.periode || ""))) nv.libre = true; 
       if (nv && !nv.libre) { var DC = bulDeca(), mm = /MOTS DU PROFESSEUR[^«]*«\s*([^»]*)»/.exec(String(T0 || "")); if (DC.t && DC.max > 0 && +nv.note < DC.max && mm && /capacit|potentiel|peu[tx] (bien |beaucoup |faire )?mieux|en de[çc][àa]/i.test(mm[1])) { nv.t = DC.t; nv.deca = 1; } }
       if (nv) nv.t = perSwap(nv.t, pw);
-      ctx = bulConsigne(pr, o.genre || (o.eleve ? gnGet(o.eleve).g : ""), nv, bulThemes(o.ca || (o.act ? [o.act] : [])), (o.eviter || []).filter(function (x) { return x && (x.t || typeof x === "string"); }).slice(-2).map(function (x) {
+      ctx = bulConsigne(pr, o.genre || (o.eleve ? gnGet(o.eleve).g : ""), nv, bulThemes(o.ca || (o.act ? [o.act] : [])), voie, pw);
+      texte = bulEviter((o.eviter || []).filter(function (x) { return x && (x.t || typeof x === "string"); }).slice(-2).map(function (x) {
         /* jamais de prénom envoyé : celui de l'autre élève redevient [Prénom] */
-        var t = String(x.t || x), p0 = x.n ? prenomDe(x.n) : ""; return p0 ? t.split(p0).join("[Prénom]") : t; }), motsUses((o.textesClasse || []).map(function (x) { return String(x.t || x); })), voie, pw); }
+        var t = String(x.t || x), p0 = x.n ? prenomDe(x.n) : ""; return p0 ? t.split(p0).join("[Prénom]") : t; }), motsUses((o.textesClasse || []).map(function (x) { return String(x.t || x); }))) + texte; }
     if (!cfg) return Promise.reject(new Error("Règle d'abord le partage entre tablettes (Réglages), qui donne accès au script commun."));
     var MK = masque([texte, bul ? "" : ctx], bul ? pr : ""); texte = MK.t[0]; if (!bul) ctx = MK.t[1];
     if (MK.M.n) texte = "(Les repères [Élève 1], [Élève 2]… désignent des camarades : garde-les tels quels.)\n" + texte;
@@ -2072,7 +2077,7 @@
     var L = document.querySelectorAll("[data-eps-upd-slot]"); for (var i = 0; i < L.length; i++) if (L[i].parentElement && L[i].parentElement.getClientRects().length) return { el: L[i], light: L[i].getAttribute("data-eps-upd-slot") === "light" };
     return null; }
   function appRoot() { var p = location.pathname, pre = p.indexOf(BASE) === 0 ? BASE : "/", seg = p.slice(pre.length).split("/").filter(Boolean)[0]; return seg && !/\./.test(seg) ? pre + seg + "/" : BASE; }
-  window.epsAppHome = function () { appHome(); }; /* 07/12/2026 : ⌂ de la barre unique (eps-shell.js) */
+  /* 08/12/2026 : window.epsAppHome appartient à l'appli ; le remplacer ici faisait recharger la page au lieu d'ouvrir son accueil */
   function appHome() {
     /* mode enseignant (30/11 et 01/12/2026, demande de l'enseignant) : un appui ramène TOUJOURS à 📅 Séquence de l'espace enseignant, dans
        toutes les applis (fenêtres communes de leçon refermées), jamais à l'onglet Classe ni à l'accueil du site ; mode élève : « Choisis ta classe » */

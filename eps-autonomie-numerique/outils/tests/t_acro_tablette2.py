@@ -60,7 +60,7 @@ async def main():
     # 👁 vue élève : mode libre
     c=await b.new_context(service_workers="block",viewport={"width":1280,"height":800}); await c.add_init_script(SEED+"localStorage.setItem('eps.teach.until',String(Date.now()+3600e3));"); await c.route("**/script.google.com/**", faux)
     p=await c.new_page(); await p.goto("http://localhost:8878/eps-autonomie-numerique/escalade/"); await p.wait_for_timeout(5000)
-    await p.click(".epst-nav button[data-t=vue]"); await p.wait_for_timeout(6000)
+    await p.evaluate("EPST.cur.go('vue')"); await p.wait_for_timeout(6000)
     ok("👁 Vue élève : choix « Avec la leçon » / « Mode libre »", await p.evaluate("document.querySelectorAll('.epst-vm [data-vm]').length")==2)
     await p.screenshot(path="/tmp/acro2_vue_lecon.png")
     await p.click(".epst-vm [data-vm='1']"); await p.wait_for_timeout(6000)

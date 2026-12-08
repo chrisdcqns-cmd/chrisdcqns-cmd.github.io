@@ -37,7 +37,7 @@ async def main():
             ko=await p.evaluate("[...document.querySelectorAll('#cur img')].filter(i=>!i.naturalWidth).map(i=>i.src.split('/').pop())")
             out.append((nm+" : images affichées",not ko,ko))
             # recherche
-            await p.fill("#q","mot de passe oublié"); await p.wait_for_timeout(300); k=await p.evaluate("document.querySelectorAll('#res button').length")
+            await p.fill("#q","mot de passe oublié"); await p.wait_for_timeout(1200); k=await p.evaluate("document.querySelectorAll('#res button').length")
             await p.click("#res button >> nth=0"); await p.wait_for_timeout(400)
             out.append((nm+" : recherche → ouvre le bon guide",k>0 and await p.evaluate("/oubli/i.test(document.querySelector('#cur').innerText)"),k))
             # impression (fenêtre remplacée) : tout = 36 guides
