@@ -357,6 +357,7 @@ body.online .onlyOffline{display:none}
 .obsStrip img{display:block;width:52px;height:44px;object-fit:contain;margin:0 auto}.obsStrip .done b{color:#1E6B3A}
 .obsStrip button.on{background:#232830;color:#fff}.obsStrip button.on b{color:#fff}.obsStrip button.on img{background:#fff}
 .obsPar{margin:6px 0}
+.modal.dashM{z-index:2147481100;background:#F5F3EE;padding:0;align-items:stretch}.dashM>.sheet{max-width:none;max-height:none;border-radius:0;background:transparent;padding:12px 16px 24px}
 .goalP{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;display:flex;flex-wrap:wrap}
 .goalS{flex:1 1 300px;padding:10px 12px;border-right:1px solid var(--line)}
 .goalS:last-of-type{border-right:0}
@@ -641,7 +642,13 @@ const API_DEFAULT="https://script.google.com/macros/s/AKfycbzCW8b2vq-REokxUCdkbK
 /* mode enseignant commun (code donné sur l'accueil ou à l'ouverture de la console) : vaut aussi ici, comme dans les autres applis */
 window.epsIsTeacher=()=>{if(teacherPw)return true;try{return Date.now()<+(localStorage.getItem("eps.teach.until")||0)}catch(e){return false}};
 /* un seul écran de suivi en acrosport : le 📊 tableau de bord de la leçon (✋ appels en tête ; le pilotage commun n'est pas proposé) */
-window.epsCtlOwn={/* 07/12/2026 : ready = le Suivi s'ouvre sans demander le mot de passe du script (sinon la leçon lancée ne bascule pas d'office dessus) */ready:()=>{try{return !apiUrl()||!!teacherPw}catch(e){return true}},on:()=>{if(document.getElementById("dBody"))return true;const x=document.getElementById("lc-ctl");return !!(x&&x.style.display!=="none")},open:()=>{if(!document.getElementById("dBody"))lessonDashboard()}};
+window.epsCtlOwn={/* 07/12/2026 : ready = le Suivi s'ouvre sans demander le mot de passe du script (sinon la leçon lancée ne bascule pas d'office dessus) */ready:()=>{try{return !apiUrl()||!!teacherPw}catch(e){return true}},on:()=>{if(document.getElementById("dBody"))return true;const x=document.getElementById("lc-ctl");return !!(x&&x.style.display!=="none")},open:()=>{if(!document.getElementById("dBody"))lessonDashboard();else dashFollow&&dashFollow()},close:()=>dashClose()};
+window.epsSansTerrain=true;/* pas de « Salle et terrains » dans la préparation */
+/* 08/12/2026 (« je clique et rien ne se passe ») : le tableau de bord était une fenêtre posée par-dessus tout : Appel, Installation, Situations, Passages et Fin s'ouvraient
+   derrière. C'est maintenant un écran sous la barre du haut ; les étapes s'ouvrent par-dessus, un autre onglet le referme. */
+let dashFollow=null;
+function dashClose(){const b=document.getElementById("dBody"),m=b&&b.closest(".modal");if(!m)return;const i=modalStack.indexOf(m);if(i>=0)modalStack.splice(i,1);m.remove();dashFollow=null;if(!modalStack.length)document.body.style.overflow=""}
+function dashTop(m){let t=0;document.querySelectorAll("header.homebar,.epst-nav,.eps-1b").forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&r.height<160&&r.top<120)t=Math.max(t,r.bottom)});m.style.top=Math.round(t)+"px"}
 function dzA(c,n,p){try{const d=window.EPSD&&EPSD.find(c||"",n,p);return d?` <small style="display:block;color:#C0392B;font-weight:700">🩹 ${esc(EPSD.label(d))}</small>`:""}catch(e){return ""}}
 const K_PENDING="acro.pending.v1", K_OUTBOX="acro.outbox.v1", K_CACHE="acro.cache.v1";
 const PW={};               // mots de passe de la session en cours
@@ -2685,7 +2692,8 @@ window.EVACRO=window.EPSE?EPSE.store({app:'acro',nom:'Acrosport',ca:'CA3',color:
  groups:window.epsLecGroupes=cls=>{const seen={},out=[];const add=(nom,m)=>{const k=norm(nom);if(!nom||seen[k])return;seen[k]=1;out.push({nom,membres:(Array.isArray(m)?m:String(m||"").split(",")).map(x=>String(x).trim()).filter(Boolean)})};
    try{(store.get(K_CACHE,{})[norm(cls)]||[]).forEach(g=>add(g.nom,g.membres))}catch(e){}
    Object.values(groups).filter(g=>norm(g.classe)===norm(cls)).forEach(g=>add(g.name||(g.members||[]).join(" · "),g.members));
-   if(!acroGrpAsked[norm(cls)]&&apiUrl()){acroGrpAsked[norm(cls)]=1;groupsOfClass(cls).then(()=>{try{EVACRO.changed()}catch(e){}}).catch(()=>{})}
+   /* relu au plus une fois par minute : les groupes que les élèves viennent de former arrivent seuls */
+   if(cls&&Date.now()-(acroGrpAsked[norm(cls)]||0)>60000&&apiUrl()){acroGrpAsked[norm(cls)]=Date.now();const av=JSON.stringify(store.get(K_CACHE,{})[norm(cls)]||[]);groupsOfClass(cls).then(()=>{if(av===JSON.stringify(store.get(K_CACHE,{})[norm(cls)]||[]))return;try{EVACRO.changed()}catch(e){}dispatchEvent(new Event("eps-groupes"))}).catch(()=>{})}
    return out.sort((a,b)=>a.nom.localeCompare(b.nom,"fr",{numeric:true}))},unlock:()=>new Promise(r=>{try{openProf()}catch(e){}r()}),
  grid:{degres:['Degré 1','Degré 2','Degré 3','Degré 4'],degresEl:['Je débute','Je progresse','Je maîtrise','Je suis expert(e)'],criteres:[
   {id:'dif',afl:'AFL1',max:6,nom:'Difficulté et réalisation des figures',but:"Réaliser des figures de difficulté choisie, stables (3 s), avec placements et gainage corrects.",nomEl:'Mes figures',butEl:'Je réalise des figures difficiles, stables et propres.',
@@ -2823,6 +2831,8 @@ window.epsLecThema={nom:"Thématiques",
     if(!String(l.but||"").trim()||l.but===a0)l.but=goalHas(o)?goalText(o):"";
     if(!String(l.titre||"").trim()||l.titre===t0)l.titre=o.main.map(x=>T_SHORT[x.t]).join(" · ");
     save()})};
+/* groupes de la leçon = ceux formés par les élèves, rien à former (eps-lecons.js elG) */
+window.epsGroupesEleves=c=>window.epsLecGroupes?epsLecGroupes(c):[];
 window.epsOnLiveStart=(classe,l)=>{const o=l&&l.prep&&l.prep.th;if(!goalHas(o))return;goalApply(classe,o).then(ok=>{if(ok)toast("🎯 Objectif du jour envoyé aux groupes")}).catch(e=>toast("🎯 Objectif non envoyé : "+oldScript(e)))};
 
 /* ---------- 4 · mode répétition ---------- */
@@ -2993,14 +3003,16 @@ async function lessonDashboard(){
   if(!apiUrl()){if(window.EPSLC&&EPSLC.pilotage){EPSLC.pilotage({cls:((window.epsCurrentClass&&epsCurrentClass())||{}).nom||"",dock:1});return}toast("Il faut l'enregistrement en ligne pour suivre les groupes");return}
   const pw=await needTpw();if(pw===null)return;
   let classe=curCls(),data=null,tm=null,busy=false;
-  const m=openModal(`<div class="sheet" style="max-width:1100px"><button class="close" data-close>×</button><h2>📊 Tableau de bord de la leçon</h2>
-    <div class="row" style="align-items:center;gap:10px"><select class="inp" id="dCl" style="width:auto">${clsOpts(classe)}</select><button class="btn alt small" id="dRef">↻ Actualiser</button><span class="muted" id="dWhen"></span></div>
+  const m=openModal(`<div class="sheet"><div class="row" style="align-items:center;gap:10px;margin:0 0 8px"><select class="inp" id="dCl" hidden style="display:none">${clsOpts(classe)}</select><button class="btn alt small" id="dRef">↻ Actualiser</button><span class="muted" id="dWhen"></span></div>
     <div id="dCalls"></div><div id="dBody"><p class="muted">Chargement…</p></div></div>`);
+  m.classList.add("dashM");dashTop(m);setTimeout(()=>dashTop(m),300);
+  const rz=()=>{if(document.body.contains(m))dashTop(m);else removeEventListener("resize",rz)};addEventListener("resize",rz);
   const q=s=>m.querySelector(s);
+  dashFollow=()=>{const c=curCls();if(c&&norm(c)!==norm(classe)){classe=c;data=null;q("#dBody").innerHTML='<p class="muted">Chargement…</p>';busy=false;load()}else if(data)[0,120].forEach(t=>setTimeout(()=>{try{if(document.body.contains(m))draw()}catch(e){}},t))};
   const load=async()=>{
     if(!document.body.contains(m)){clearInterval(tm);return}
-    if(busy)return;busy=true;
-    try{await refreshClasses();{const dd=await api("teacherDashboard",{teacher:pw,classe});if(goalsOf(classe))try{const P={};((await api("teacherProgress",{teacher:pw,classe})).groups||[]).forEach(g=>P[g.key]=(g.progress||{}).fav||null);dd.fav=P}catch(e){}data=dd}draw();q("#dWhen").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · actualisation automatique"}
+    if(busy)return;busy=true;dashTop(m);
+    try{epsLecGroupes(classe);await refreshClasses();{const dd=await api("teacherDashboard",{teacher:pw,classe});if(goalsOf(classe))try{const P={};((await api("teacherProgress",{teacher:pw,classe})).groups||[]).forEach(g=>P[g.key]=(g.progress||{}).fav||null);dd.fav=P}catch(e){}data=dd}draw();q("#dWhen").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · actualisation automatique"}
     catch(e){q("#dBody").innerHTML=`<p class="note">${esc(oldScript(e))}</p>`}
     finally{busy=false}
   };
