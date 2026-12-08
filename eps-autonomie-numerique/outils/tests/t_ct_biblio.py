@@ -156,9 +156,18 @@ async def main():
             ok("⏱ WOD pour mon temps : un WOD du mobile choisi qui tient dans la durée (± 2 min)", all(abs(x[3] - x[0]) <= 2 and x[4] >= 3 for x in tw) and [x[1] for x in tw] == ["C", "R", "M"], tw)
             ex = await p.evaluate("""(function(){aller('biblio');ouvrirFiche('squat',2);var n=document.querySelectorAll('#calque [data-exchr]').length;document.querySelector('#calque [data-exchr="1"]').click();var g=[GC&&GC.c.travail,GC&&GC.c.repos,GC&&GC.c.tours];clearInterval(GC.iv);gcAnnule();GC=null;fermer();return {n,g}})()""")
             ok("⏱ chrono depuis la fiche d'un exercice (option) : 5 formules, 30/30 × 5 lancé", ex["n"] == 5 and ex["g"] == [30, 30, 5], ex)
-            sl = await p.evaluate("""(function(){aller('biblio');var t0=exFiltres().length;document.querySelector('[data-act=corps]').click();var z=document.querySelectorAll('#vue .corps [data-act=musc]').length;document.querySelector('#vue .corps rect[data-val=mollets]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
-              var L=exFiltres(),ok=L.every(function(e){return e.prim.concat(e.sec||[]).indexOf('Mollets')>=0});S.filtre.musc='';S.filtre.corps=false;return {t0,z,n:L.length,ok}})()""")
-            ok("🧍 recherche par zone du corps : silhouette face / dos, un appui = exercices de cette zone", sl["z"] >= 20 and 0 < sl["n"] < sl["t0"] and sl["ok"], sl)
+            sl = await p.evaluate("""(function(){aller('biblio');var R={},q=function(s){return document.querySelector(s)};var t0=exFiltres().length;
+              R.grp=[].map.call(document.querySelectorAll('#vue .bib-l')[0].querySelectorAll('button'),function(b){return b.textContent.replace(/\\s*\\d+$/,'')});
+              R.src=S.fiches.exercices.every(function(e){var c=BIB.cible(e);return c.src&&(BIB.GRP.some(function(g){return g[0]===c.k})||c.k==='autres')});
+              q('[data-filtre=musc][data-val=quadri]').click();R.q=exFiltres().map(function(e){return e.id});R.on=!!q('[data-filtre=musc][data-val=quadri].on');
+              q('[data-filtre=musc][data-val=quadri]').click();R.reste=S.filtre.musc;R.vide=!!q('[data-filtre=musc][data-val=biceps]:disabled');
+              q('[data-filtre=theme][data-val=E]').click();R.e=exFiltres().every(function(e){return e.echauffement});q('[data-filtre=theme][data-val=""]').click();q('[data-filtre=musc][data-val=""]').click();R.t=exFiltres().length===t0;
+              q('[data-act=bvue][data-val=liste]').click();R.l=document.querySelectorAll('#vue .exl').length;R.ls=LS.get('bib_vue');q('[data-act=bvue][data-val=grille]').click();R.g=document.querySelectorAll('#vue .bib-g .ex').length;
+              ouvrirFiche('pont',2);R.f=(document.querySelector('#calque').textContent.match(/Muscle principal \\(bibliothèque\\) : ([^·]+)· d'après ([^\\n]+?Bridge\\))/)||[]).slice(1);fermer();
+              R.qual=!!q('[data-cpqual]');return R})()""")
+            ok("📚 bibliothèque : 12 muscles (Tous + liste de l'enseignant + Fessiers), chaque exercice relié à une source", sl["grp"][:13] == ["Tous","Pectoraux","Dos","Lombaires","Abdominaux","Quadriceps","Ischio-jambiers","Fessiers","Mollets","Épaules","Triceps","Biceps","Trapèzes"] and sl["src"], sl)
+            ok("📚 choix unique : Quadriceps reste sélectionné au 2e appui, « Tous » remet à zéro, Biceps grisé (aucun exercice)", "squat" in sl["q"] and "pompe" not in sl["q"] and sl["on"] and sl["reste"] == "quadri" and sl["vide"] and sl["e"] and sl["t"], sl)
+            ok("📚 Grille ou Liste gardée sur l'appareil ; fiche : muscle principal et sa source ; qualités / sport sans source coupés par défaut", sl["l"] > 30 and sl["ls"] == "liste" and sl["g"] > 30 and sl["f"] == ["Fessiers ", "Free Exercise DB · Butt Lift (Bridge)"] and not sl["qual"], sl)
             ok("📥 vidéos téléchargées toutes seules en Wi-Fi (fonction et réglage présents)", await p.evaluate("typeof videosAuto==='function'&&EPSP.defs.some(function(d){return d.id==='ct_videos_auto'})||typeof videosAuto==='function'"))
             await p.evaluate("aller('chrono')"); await p.wait_for_timeout(200)
             await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)

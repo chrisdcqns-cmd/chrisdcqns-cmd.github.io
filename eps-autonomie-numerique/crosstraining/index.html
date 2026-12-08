@@ -324,6 +324,11 @@ html:not(.ct-sombre) .bb-b.vert{color:var(--app)}.bb-b.plein{width:100%;margin-t
 .bb-seg{display:flex;flex-wrap:wrap;gap:0}.bb-seg>button{border:1.5px solid var(--ligne);background:var(--carte);color:var(--encre);margin:0 -1.5px -1.5px 0;padding:8px 12px;font-weight:700;font-size:13.5px;border-radius:0;min-height:40px}
 .bb-seg>button:first-child{border-radius:4px 0 0 4px}.bb-seg>button:last-child{border-radius:0 4px 4px 0}.bb-seg>button.on{background:var(--app);border-color:var(--app);color:#fff}.bb-seg>button:disabled{opacity:.35}
 .bb-seg>span{align-self:center;font-size:12px;color:var(--doux);margin-right:6px}
+.bib-l{margin:8px 0 0}.bib-l>span{flex:0 0 100%;margin:0 0 4px;font-weight:700}.bib-l>button{padding:7px 10px;min-height:38px}.bib-l>button:nth-child(2){border-radius:4px 0 0 4px}.bib-l>button small{opacity:.7;font-weight:600}
+.bib-liste{display:flex;flex-direction:column}.exl{display:flex;align-items:center;gap:10px;text-align:left;background:var(--carte);border:1px solid var(--ligne);margin:0 0 -1px;padding:6px 10px;border-radius:0;min-height:56px}.exl:first-child{border-radius:6px 6px 0 0}.exl:last-child{border-radius:0 0 6px 6px}
+.exl>i{flex:none;width:64px;height:44px;border-radius:4px;background:var(--carte2,#F2F0EA) center/cover}.exl .t{flex:1;min-width:0;display:flex;flex-direction:column}.exl .t small{color:var(--doux)}.exl .m{flex:0 0 120px;font-size:13px;font-weight:700}.exl .mt{flex:0 0 130px;font-size:12.5px;color:var(--doux)}.exl .th{flex:0 0 46px;display:flex;gap:3px;justify-content:flex-end}
+html.tel .exl .mt{display:none}html.tel .exl .m{flex-basis:84px;font-size:12px}
+@media (min-width:900px){.grille.bib-g{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important}.bib-g .vign{aspect-ratio:4/3}}
 .bb-h{display:flex;align-items:baseline;gap:8px;font-size:15px;margin:18px 0 8px;color:var(--c,var(--doux));text-transform:uppercase;letter-spacing:.6px}.bb-h small{color:var(--doux);font-weight:600;text-transform:none;letter-spacing:0}
 .bb-c{display:flex;align-items:stretch;background:var(--carte);border:1px solid var(--ligne);border-left:8px solid var(--c);border-radius:6px;margin:0 0 10px;overflow:hidden}
 .bb-go{flex:1;display:flex;flex-direction:column;gap:4px;text-align:left;background:none;border:0;padding:14px 16px;min-width:0;color:var(--encre)}
@@ -718,7 +723,7 @@ exercices: [
 /* Zones pour l'équilibre d'une leçon */
 const ZONES = {
   "Jambes":["Quadriceps","Fessiers","Ischio-jambiers","Mollets","Adducteurs"],
-  "Haut du corps":["Pectoraux","Épaules","Triceps","Dorsaux"],
+  "Haut du corps":["Pectoraux","Épaules","Triceps","Biceps","Dorsaux","Trapèzes"],
   "Tronc":["Abdominaux","Obliques","Transverse","Lombaires","Fléchisseurs de hanche"]
 };
 const MUSCLES = [].concat(...Object.values(ZONES));
@@ -953,47 +958,38 @@ function rendre(){
 function exFiltres(){
   const f=S.filtre, q=norm(f.q);
   return S.fiches.exercices.filter(e=>(S.prof||visibleEleve(e))
-    && (!q || norm(e.en+e.fr+e.prim.join("")+e.sec.join("")+e.niveaux.map(n=>n.nom).join("")).includes(q))
-    && (!f.theme || e.themes.includes(f.theme))
-    && (!f.famille || CTP.familleDe(e)===f.famille)
+    && (!q || norm(e.en+e.fr+e.prim.join("")+e.sec.join("")+e.niveaux.map(n=>n.nom).join("")+BIB.cible(e).t).includes(q))
+    && (!f.theme || (f.theme==="E" ? e.echauffement : e.themes.includes(f.theme)))
     && CTP.qualOk(e, CTP.opt("qual")&&f.qual)
     && (!f.materiel || materielDe(e)===f.materiel)
-    && (!f.zone || (f.zone==="Échauffement" ? e.echauffement : e.prim.some(m=>ZONES[f.zone].includes(m))))
-    && (!f.musc || !CORPS[f.musc] || e.prim.concat(e.sec||[]).some(m=>CORPS[f.musc][1].includes(m))));
+    && (!f.musc || BIB.cible(e).k===f.musc));
 }
-/* 🧍 recherche par zone du corps (2/12/2026, demande de l'enseignant) : silhouette face / dos, un appui sur une zone filtre les exercices (muscles principaux et secondaires) */
-const CORPS = {epaules:["Épaules",["Épaules"]], pecs:["Pectoraux",["Pectoraux"]], bras:["Bras",["Triceps","Biceps","Avant-bras"]], abdos:["Abdominaux",["Abdominaux","Obliques","Transverse"]],
-  dos:["Dos",["Dorsaux","Trapèzes"]], lombaires:["Bas du dos",["Lombaires"]], fessiers:["Fessiers",["Fessiers"]], quadri:["Avant des cuisses",["Quadriceps","Adducteurs","Fléchisseurs de hanche"]],
-  ischio:["Arrière des cuisses",["Ischio-jambiers"]], mollets:["Mollets",["Mollets"]]};
-function silhouette(sel){
-  const z=(k,shape)=>shape.replace("<r ",`<rect data-act="musc" data-val="${k}" class="${sel===k?"on":""}" `).replace("<e ",`<ellipse data-act="musc" data-val="${k}" class="${sel===k?"on":""}" `);
-  const corps=(x,dos)=>`<circle cx="${x}" cy="16" r="11" class="tete"/>`
-    +z("epaules",`<e cx="${x-23}" cy="44" rx="10" ry="8"><title>Épaules</title></ellipse>`)+z("epaules",`<e cx="${x+23}" cy="44" rx="10" ry="8"><title>Épaules</title></ellipse>`)
-    +z("bras",`<r x="${x-36}" y="54" width="10" height="44" rx="4"><title>Bras</title></rect>`)+z("bras",`<r x="${x+26}" y="54" width="10" height="44" rx="4"><title>Bras</title></rect>`)
-    +(dos? z("dos",`<r x="${x-16}" y="38" width="32" height="34" rx="4"><title>Dos</title></rect>`)+z("lombaires",`<r x="${x-14}" y="74" width="28" height="16" rx="3"><title>Bas du dos</title></rect>`)+z("fessiers",`<r x="${x-16}" y="92" width="32" height="18" rx="4"><title>Fessiers</title></rect>`)
-          +z("ischio",`<r x="${x-16}" y="113" width="14" height="42" rx="4"><title>Arrière des cuisses</title></rect>`)+z("ischio",`<r x="${x+2}" y="113" width="14" height="42" rx="4"><title>Arrière des cuisses</title></rect>`)
-         : z("pecs",`<r x="${x-16}" y="38" width="32" height="20" rx="4"><title>Pectoraux</title></rect>`)+z("abdos",`<r x="${x-14}" y="60" width="28" height="40" rx="4"><title>Abdominaux</title></rect>`)
-          +z("quadri",`<r x="${x-16}" y="104" width="14" height="50" rx="4"><title>Avant des cuisses</title></rect>`)+z("quadri",`<r x="${x+2}" y="104" width="14" height="50" rx="4"><title>Avant des cuisses</title></rect>`))
-    +z("mollets",`<r x="${x-15}" y="158" width="12" height="40" rx="4"><title>Mollets</title></rect>`)+z("mollets",`<r x="${x+3}" y="158" width="12" height="40" rx="4"><title>Mollets</title></rect>`)
-    +`<text x="${x}" y="216" text-anchor="middle">${dos?"Dos":"Face"}</text>`;
-  return `<div class="corps"><svg viewBox="0 0 240 222" role="img" aria-label="Choisir une zone du corps">${corps(60,false)}${corps(180,true)}</svg>
-    <div class="corps-l">${Object.entries(CORPS).map(([k,[t]])=>`<button class="puce ${sel===k?"on":""}" data-act="musc" data-val="${k}">${t}</button>`).join("")}</div></div>`;
-}
+/* Bibliothèque (08/12/2026, demande de l'enseignant : « des cases qui restent sélectionnées, je ne comprends pas ») :
+   trois rangées à choix unique, chacune avec « Tous » qui remet à zéro ; muscle principal d'après des bases d'exercices réelles (BIB.cible) ;
+   affichage Grille ou Liste gardé sur l'appareil (LS bib_vue). L'ancienne silhouette « par zone du corps » et les puces familles sont retirées. */
+const bibVue = () => LS.get("bib_vue","grille")==="liste" ? "liste" : "grille";
 function vueBiblio(){
-  const f=S.filtre, liste=exFiltres();
-  const puce=(cle,val,txt,cls="")=>`<button class="puce ${cls} ${f[cle]===val?"on":""}" data-filtre="${cle}" data-val="${val}">${txt}</button>`;
+  const f=S.filtre, liste=exFiltres(), base=(()=>{ const m=f.musc; f.musc=""; const L=exFiltres(); f.musc=m; return L; })();
+  const nb={}; base.forEach(e=>{ const k=BIB.cible(e).k; nb[k]=(nb[k]||0)+1; });
+  const seg=(cle,val,txt,n)=>`<button class="${(f[cle]||"")===val?"on":""}" data-filtre="${cle}" data-val="${val}" ${n===0?"disabled":""}>${txt}${n!=null&&n>0?` <small>${n}</small>`:""}</button>`;
+  const ligne=(t,html)=>`<div class="bb-seg bib-l"><span>${t}</span>${html}</div>`;
   $("#vue").innerHTML = BIB.nav() + carteHorsLigne() + `
-    <section class="bloc" style="padding:12px 12px 4px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
-    <div class="filtres">${puce("theme","R","Renforcement","R")}${puce("theme","M","Mental","M")}${puce("theme","C","Cardio","C")}</div>
-    <div class="filtres">${Object.keys(ZONES).map(z=>puce("zone",z,z)).join("")}${puce("zone","Échauffement","Échauffement")}${puce("famille","G","G · poids du corps")}${puce("famille","M","M · cardio")}${CTP.opt("charge")?puce("famille","H","H · charge"):""}</div>
-    <div class="filtres">${Object.entries(MATERIELS).map(([k,t])=>puce("materiel",k,t)).join("")}<button class="puce ${f.corps||f.musc?"on":""}" data-act="corps">🧍 Par zone du corps${f.musc&&CORPS[f.musc]?" : "+CORPS[f.musc][0]:""}</button></div>
-    ${f.corps?silhouette(f.musc||""):""}
-    ${CTP.opt("qual")?`<div class="filtres"><select data-cpqual aria-label="Qualité physique ou sport" style="width:auto;max-width:100%"><option value="">Qualité physique ou sport…</option><optgroup label="Qualité physique">${CTP.QUALITES.map(q=>`<option value="q:${q}" ${f.qual==="q:"+q?"selected":""}>${q}</option>`).join("")}</optgroup><optgroup label="Pour mon sport">${Object.keys(CTP.SPORTS).map(x=>`<option value="s:${h(x)}" ${f.qual==="s:"+x?"selected":""}>${h(x)}</option>`).join("")}</optgroup></select></div>`:""}</section>
+    <section class="bloc bib-f" style="padding:12px 12px 6px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
+    ${ligne("Muscle principal", seg("musc","","Tous",null)+BIB.GRP.map(([k,t])=>seg("musc",k,t,nb[k]||0)).join("")+(nb.autres?seg("musc","autres","Autres",nb.autres):""))}
+    ${ligne("Pour", seg("theme","","Tout",null)+Object.keys(THEMES).map(k=>seg("theme",k,THEMES[k].nom)).join("")+seg("theme","E","Échauffement"))}
+    ${ligne("Matériel", seg("materiel","","Tout",null)+Object.entries(MATERIELS).map(([k,t])=>seg("materiel",k,t)).join(""))}
+    ${CTP.opt("qual")?`<div class="filtres"><select data-cpqual aria-label="Qualité physique ou sport" style="width:auto;max-width:100%"><option value="">Qualité physique ou sport (sans source)…</option><optgroup label="Qualité physique">${CTP.QUALITES.map(q=>`<option value="q:${q}" ${f.qual==="q:"+q?"selected":""}>${q}</option>`).join("")}</optgroup><optgroup label="Pour mon sport">${Object.keys(CTP.SPORTS).map(x=>`<option value="s:${h(x)}" ${f.qual==="s:"+x?"selected":""}>${h(x)}</option>`).join("")}</optgroup></select></div>`:""}</section>
     ${(S.prof||aClasse())&&!verrou().wod?`<div class="ligne" style="margin:0 0 10px"><span class="petit" style="flex:1">WOD en préparation : <b>${S.lecon.items.length} exercice${S.lecon.items.length>1?"s":""}</b></span><button class="btn ct petit" data-act="addEx">Ajouter des exercices au WOD</button><button class="btn contour petit" data-onglet="lecon">Voir le WOD</button></div>`:""}
-    <p class="petit doux" style="margin:0 0 8px">${liste.length} exercice${liste.length>1?"s":""} · touche une carte pour voir les niveaux</p>
-    ${BIB.muscles(liste).map(([t,G])=>`<h3 style="margin:14px 0 6px">${h(t)} <small class="doux">${G.length}</small></h3><div class="grille">${G.map(carteEx).join("")}</div>`).join("") || `<p class="doux">Aucun exercice avec ces filtres.</p>`}`;
+    <div class="ligne" style="margin:0 0 6px;align-items:center"><p class="petit doux" style="margin:0;flex:1">${liste.length} exercice${liste.length>1?"s":""} · touche un exercice pour voir les niveaux</p>
+      <div class="bb-seg"><button class="${bibVue()==="grille"?"on":""}" data-act="bvue" data-val="grille">▦ Grille</button><button class="${bibVue()==="liste"?"on":""}" data-act="bvue" data-val="liste">☰ Liste</button></div></div>
+    ${BIB.muscles(liste).map(([t,G])=>`<h3 style="margin:14px 0 6px">${h(t)} <small class="doux">${G.length}</small></h3>${bibVue()==="liste"?`<div class="bib-liste">${G.map(carteExL).join("")}</div>`:`<div class="grille bib-g">${G.map(carteEx).join("")}</div>`}`).join("") || `<p class="doux">Aucun exercice avec ces choix. Touche « Tous » pour tout revoir.</p>`}
+    <p class="petit doux" style="margin:16px 0 0">Muscle principal d'après des bases d'exercices (Free Exercise DB, exercise.com, Muscle & Strength, ExRx, NASM) : la source est sur la fiche de chaque exercice.</p>`;
   const q=$("#q"); q.oninput=()=>{ f.q=q.value; const pos=q.selectionStart; vueBiblio(); const n=$("#q"); n.focus(); n.setSelectionRange(pos,pos); };
 }
+/* une ligne de la vue Liste */
+function carteExL(e){ const v=vignetteEx(e), c=BIB.cible(e);
+  return `<button class="exl" data-fiche="${e.id}"><i style="${v?`background-image:url('${v}')`:""}"></i><span class="t"><b>${h(e.en)}</b><small>${h(e.fr)}</small></span>
+    <span class="m">${h(c.t)}</span><span class="mt">${h(MATERIELS[materielDe(e)]||"")}</span><span class="th">${e.themes.map(t=>`<span class="dot ${t}" title="${THEMES[t].nom}">${t}</span>`).join("")}</span></button>`; }
 function carteEx(e){
   const v=vignetteEx(e), n=nbVideos(e);
   return `<button class="ex" data-fiche="${e.id}">
@@ -1022,6 +1018,7 @@ function rendreFiche(){
       </section><section class="bloc"><div class="bloc-t">Muscles sollicités</div>
       <div class="muscles">${e.prim.map(m=>`<span class="m p">${h(m)}</span>`).join("")}${e.sec.map(m=>`<span class="m s">${h(m)}</span>`).join("")}</div>
       <p class="petit doux" style="margin:6px 0 0">Plein : principaux · pointillés : secondaires</p>
+      ${(c=>`<p class="petit" style="margin:8px 0 0">Muscle principal (bibliothèque) : <b>${h(c.t)}</b> <span class="doux">· ${c.perso?"choisi par l'enseignant":c.src?"d'après "+h(c.src):"d'après le premier muscle principal de la fiche"}</span></p>`)(BIB.cible(e))}
       </section>
       ${e.secu&&e.secu!==(e.paser||{}).S?`<section class="bloc"><div class="bloc-t">Sécurité</div><div class="alerte">⚠ ${h(e.secu)}</div></section>`:""}
       <section class="bloc"><div class="bloc-t">Repères PASER</div>
@@ -1306,6 +1303,8 @@ function rendreEditeur(){
         <button class="puce ${e.echauffement?"on":""}" data-eechauff>Échauffement</button></div>
       <label class="champ">Muscles · 1 appui = principal · 2 = secondaire · 3 = retirer</label>
       ${Object.entries(ZONES).map(([z,ms])=>`<p class="petit doux" style="margin:8px 0 4px">${z}</p><div class="muscle-choix">${ms.map(m=>`<button class="${etat(m)}" data-muscle="${h(m)}">${h(m)}</button>`).join("")}</div>`).join("")}
+      <label class="champ">Muscle principal dans la bibliothèque</label>
+      <div class="bb-seg">${(c=>`<button class="${e.cible?"":"on"}" data-ecible="">D'après la source${!e.cible&&c.src?" ("+h(c.t)+")":""}</button>`)(BIB.cible(Object.assign({},e,{cible:""})))}${BIB.GRP.concat([["autres","Autres"]]).map(([k,t])=>`<button class="${e.cible===k?"on":""}" data-ecible="${k}">${t}</button>`).join("")}</div>
       <label class="champ">Sécurité</label><textarea data-e="secu">${h(e.secu)}</textarea>
       <label class="champ">PASER</label>
       ${[["P","Placement"],["A","Amplitude"],["S","Sécurité"],["E","Expiration"],["R","Rythme"]].map(([k,t])=>`<input type="text" data-paser="${k}" placeholder="${t}" value="${h(e.paser?.[k])}" style="margin-bottom:6px">`).join("")}
@@ -1396,9 +1395,8 @@ document.addEventListener("click", ev=>{
     if(!S.prof && V.forme && (w.theme!==S.lecon.theme || w.format!==S.lecon.format)) return toast("Ce WOD ne respecte pas la forme de travail imposée aujourd'hui");
     S.lecon=wodEnLecon(w); S.conseil=null; sauver(); aller("lecon"); toast("« "+w.nom+" » chargé : adapte les niveaux si besoin"); return; }
   if(d.onglet){ S.onglet=d.onglet; fermer(); rendre(); scrollTo(0,0); return; }
-  if(d.filtre){ S.filtre[d.filtre] = S.filtre[d.filtre]===d.val ? "" : d.val; vueBiblio(); return; }
-  if(d.act==="corps"){ const f=S.filtre; if(f.corps||f.musc){ f.corps=false; f.musc=""; } else f.corps=true; return vueBiblio(); }
-  if(d.act==="musc"){ const f=S.filtre; f.musc = f.musc===d.val ? "" : d.val; f.corps=true; return vueBiblio(); }
+  if(d.filtre){ S.filtre[d.filtre] = d.val; vueBiblio(); return; } /* choix unique : « Tous » remet à zéro (08/12/2026) */
+  if(d.act==="bvue"){ LS.set("bib_vue",d.val); return vueBiblio(); }
   if(d.exchr!=null&&d.id){ const e=exParId(d.id), [t,r,n,l]=EXCHR[+d.exchr]||EXCHR[0]; if(!e) return; fermer(); lancerGC({nom:(e.fr||e.en)+" · "+l, type:"int", travail:t, repos:r, tours:n, cycles:1, stations:1, recupTour:0, prep:10, ex:[e.fr||e.en]}); return; }
   if(d.fiche){ ouvrirFiche(d.fiche, +d.n||2); return; }
   if(d.mow){ S.filtreW={mat:"",theme:d.mow}; aller("wods"); return; }
@@ -1453,6 +1451,7 @@ document.addEventListener("click", ev=>{
   if(d.jedit){ const o=stLd().items[d.jedit]; if(o&&o.wod&&modeJour(o)==="impose") return ctsEnch(o.c,o.wod,o.date); S.jourPlus=true; S.formJour={c:o.c,date:o.date,titre:o.titre||"",consigne:o.consigne||"",theme:o.theme||"",format:o.format||"",mode:modeJour(o),params:Object.assign({},o.params||{}),blocs:Object.assign({},o.blocs||{}),adapt:Object.assign({},o.adapt||{}),suite:o.wod&&o.wod.suite||null}; if(o.wod) S.lecon=CTD.seul(o.wod); rendre(); scrollTo(0,0); return; }
   if(d.jdel){ if(confirm("Supprimer cette leçon programmée ?")){ stPut(d.jdel,{del:1}); rendre(); } return; }
   if(d.etheme){ const a=EDIT.themes; a.includes(d.etheme)? a.splice(a.indexOf(d.etheme),1) : a.push(d.etheme); t.classList.toggle("on"); return; }
+  if(d.ecible!==undefined){ EDIT.cible=d.ecible; t.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t)); return; }
   if(d.eechauff!==undefined){ EDIT.echauffement=!EDIT.echauffement; t.classList.toggle("on"); return; }
   if(d.muscle){ const m=d.muscle, P=EDIT.prim, Sc=EDIT.sec;
     if(P.includes(m)){ P.splice(P.indexOf(m),1); Sc.push(m); t.className="s"; }

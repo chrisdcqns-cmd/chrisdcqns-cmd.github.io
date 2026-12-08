@@ -272,10 +272,11 @@ const SPORTS = { "Volley-ball": ["puissance", "coordination"], "Badminton": ["ag
 const EXIGEANT = ["sautgroupe", "fentebulgare", "pompedeclinee", "doubleunder", "kbclean", "thruster", "boxjump", "hollow", "burpee", "hrpu"];
 const DUREES = [15, 15, 35, 15, 10], TEMPS = ["Échauffement", "Skill du jour", "Mobile et WOD", "Défi ou jeu", "Retour au calme et carnet"];
 const OPTS = [["charge", "Famille « H · charge »", "Filtre et pastille pour les exercices au kettlebell et au medicine ball"], ["diff", "Pastille de difficulté", "Point orange sur les exercices exigeants"],
- ["qual", "Qualités physiques et « pour mon sport »", "Étiquettes sur les fiches, filtre de la bibliothèque"], ["phrases", "Phrases de motivation", "Une phrase à la fin de chaque WOD"], ["plan", "Leçon en 5 temps", "Onglet « Leçon » de l'élève quand tu as rempli les temps de la leçon du jour"],
+ ["phrases", "Phrases de motivation", "Une phrase à la fin de chaque WOD"], ["plan", "Leçon en 5 temps", "Onglet « Leçon » de l'élève quand tu as rempli les temps de la leçon du jour"],
  ["reperes", "Repères chiffrés par niveau", "Sur la fiche de l'exercice ; quantité proposée quand l'élève ajoute l'exercice ou change de niveau"]];
 /* options à activer (2/12/2026, demande de l'enseignant : « en option ») : désactivées par défaut, liste cfg.on du magasin ct.v1 */
-const OPTS_ON = [["wodtemps", "⏱ WOD selon le temps disponible", "Dans 📚 WOD types : tu donnes la durée et le mobile, l'appli propose un WOD qui tient dans ce temps"],
+const OPTS_ON = [["qual", "Qualités physiques et « pour mon sport » (sans source)", "Étiquettes choisies à la main, sans base de données qui relie un exercice à une qualité physique ou à un sport : filtre de la bibliothèque, étiquettes des fiches, WOD pour mon sport. Coupé par défaut depuis le 08/12/2026"],
+ ["wodtemps", "⏱ WOD selon le temps disponible", "Dans 📚 WOD types : tu donnes la durée et le mobile, l'appli propose un WOD qui tient dans ce temps"],
  ["genwod", "Générer un WOD (élèves)", "Dans « Mon WOD » : l'élève peut faire proposer des exercices pour son thème et sa forme de travail (toi, tu l'as toujours)"],
  ["exchrono", "⏱ Chrono depuis la fiche d'un exercice", "Sur la fiche d'un exercice : Tabata, 30/30, 40/20… sur cet exercice seul"],
  ["paserobs", "🔍 Fiche d'observation PASER (multicompteur)", "Une fiche de l'appli dans 📊 J'observe avec les compteurs : répétition juste, erreurs P, A, S, E, R ; le nombre de fiches remplies par le coach apparaît dans l'évaluation (AFL3)"]];
@@ -298,7 +299,7 @@ function repQte(e, niv) { const v = repereDe(e); if (!v || v.length < 2 || !v[ni
   const u = (m[2] || "").toLowerCase(); if ((e.mesure === "temps") !== (u === "s")) return null; const q = Math.round(+m[1].replace(",", ".")); return q > 0 ? q : null; }
 function repereHtml(e, niv) { const v = repereDe(e); if (!v) return ""; return `<div class="petit" style="padding:6px 14px 0">📏 ${v.length < 2 ? h(v[0].charAt(0).toUpperCase() + v[0].slice(1)) : `Repère du niveau ${niv} : <b>${h(v[niv - 1] || v[v.length - 1])}</b> <span class="doux">(${v.map((x, i) => "N" + (i + 1) + " " + x).join(" · ")})</span>`}</div>`; }
 /* WOD « pour mon sport » : 5 exercices dont les qualités physiques (QUAL) sont celles du sport (SPORTS), d'abord ceux qui vont avec le thème ; au plus 2 par famille ; l'élève règle ensuite niveaux et quantités */
-function sportHtml() { if (isOff("opt:qual")) return ""; return `<div class="ligne" style="margin-bottom:10px"><select data-cpsport aria-label="Proposer un WOD pour mon sport" style="flex:1"><option value="">🎯 Proposer des exercices pour mon sport…</option>${Object.keys(SPORTS).map(x => `<option>${h(x)}</option>`).join("")}</select></div>`; }
+function sportHtml() { if (!optOn("qual")) return ""; return `<div class="ligne" style="margin-bottom:10px"><select data-cpsport aria-label="Proposer un WOD pour mon sport" style="flex:1"><option value="">🎯 Proposer des exercices pour mon sport…</option>${Object.keys(SPORTS).map(x => `<option>${h(x)}</option>`).join("")}</select></div>`; }
 function sportWod(l, sport) { const Qs = SPORTS[sport]; if (!Qs) return 0; const mat = S.filtre && S.filtre.materiel;
   const C = S.fiches.exercices.filter(e => (QUAL[e.id] || []).some(q => Qs.includes(q)) && ((e.materiel || "PC") === "PC" || (e.materiel === mat))).map(e => ({ e, s: (QUAL[e.id] || []).filter(q => Qs.includes(q)).length * 2 + ((e.themes || []).includes(l.theme) ? 1 : 0) + Math.random() * .9 })).sort((a, b) => b.s - a.s);
   const fam = {}, P = []; for (const c of C) { const f = c.e.famille || "?"; if ((fam[f] || 0) >= 2) continue; fam[f] = (fam[f] || 0) + 1; P.push(c.e); if (P.length >= 5) break; }
@@ -369,7 +370,7 @@ const cfg = () => { try { return stLd().items.cfg || {}; } catch (e) { return {}
 const offL = () => { const o = cfg().off; return Array.isArray(o) ? o : []; };
 const isOff = k => offL().includes(k);
 function setOff(k, v) { const c = Object.assign({}, cfg()), s = new Set(offL()); v ? s.add(k) : s.delete(k); c.off = [...s]; stPut("cfg", c); }
-const opt = k => !isOff("opt:" + k);
+const opt = k => k === "qual" ? optOn(k) : !isOff("opt:" + k); /* « qual » : option à activer (08/12/2026) */
 const durees = () => { const d = cfg().durees; return Array.isArray(d) && d.length === 5 && d.every(x => +x >= 0) ? d.map(Number) : DUREES; };
 const actifs = (L, pre) => L.filter(x => !isOff(pre + ":" + x.id));
 const src = s => !s ? "" : `<p class="petit doux" style="margin:6px 0 0">Source : ${s[1] ? `<a href="${h(s[1])}" target="_blank" rel="noopener">${h(s[0])}</a>` : h(s[0])}</p>`;

@@ -224,8 +224,40 @@ function pagePk(garder) {
 const grillePk = L => L.map(e => { const v = typeof vignetteEx === "function" ? vignetteEx(e) : ""; return `<button data-pkex="${esc(e.id)}"><span class="bb-v" style="${v ? `background-image:url('${v}')` : ""}"></span><b>${esc(e.en || e.fr)}</b><small>${esc(e.en)} · ${(e.themes || []).map(t => (THEMES[t] || {}).nom || t).join(", ")}</small></button>`; }).join("") || `<p class="bb-doux">Aucun exercice.</p>`;
 function finPk(id) { const P = BB.PK; BB.PK = null; if (id && P) P.cb(id); else if (S.onglet === "wods") pageEd(); else pageMe(); }
 
-/* exercices rangés par muscle principal : [[« Bas du dos », [exercices]], …] dans l'ordre du corps */
-function muscles(L) { const K = Object.keys(CORPS), g = e => { const m = (e.prim || [])[0]; return K.find(k => CORPS[k][1].includes(m)) || "z"; }, M = {}; L.forEach(e => { (M[g(e)] = M[g(e)] || []).push(e); }); return K.concat(["z"]).filter(k => M[k]).map(k => [k === "z" ? "Autres" : CORPS[k][0], M[k].sort((a, b) => (a.en || a.fr).localeCompare(b.en || b.fr))]); }
+/* ---------- muscle principal de chaque exercice (08/12/2026, demande de l'enseignant : « en fonction de données réelles ») ----------
+   12 groupes (sa liste + Fessiers, que les sources donnent comme cible du pont, du donkey kick et du soulevé de terre au kettlebell).
+   CIBLE[id] = [groupe, source]. Sources : Free Exercise DB (domaine public, github.com/yuhonas/free-exercise-db, champ primaryMuscles,
+   exercice de même nom ou même mouvement) ; à défaut exercise.com (« primarily targets »), Muscle & Strength (« Target Muscle Group »), ExRx, NASM.
+   Un groupe « autres » garde le vrai muscle quand la source en donne un hors de la liste (adducteurs, avant-bras). L'enseignant peut changer
+   le muscle principal d'un exercice dans sa fiche (champ cible) ; un exercice qu'il crée prend le groupe de son premier muscle principal. */
+const GRP = [["pecs", "Pectoraux"], ["dos", "Dos"], ["lombaires", "Lombaires"], ["abdos", "Abdominaux"], ["quadri", "Quadriceps"], ["ischio", "Ischio-jambiers"], ["fessiers", "Fessiers"],
+  ["mollets", "Mollets"], ["epaules", "Épaules"], ["triceps", "Triceps"], ["biceps", "Biceps"], ["trapezes", "Trapèzes"]];
+const GRPN = Object.fromEntries(GRP), DE_MUSC = { Pectoraux: "pecs", Dorsaux: "dos", Dos: "dos", Lombaires: "lombaires", Abdominaux: "abdos", Obliques: "abdos", Transverse: "abdos",
+  Quadriceps: "quadri", "Ischio-jambiers": "ischio", Fessiers: "fessiers", Mollets: "mollets", "Épaules": "epaules", Triceps: "triceps", Biceps: "biceps", "Trapèzes": "trapezes" };
+const FED = "Free Exercise DB · ", EXC = "exercise.com · ", MAS = "Muscle & Strength · ";
+const CIBLE = { squat: ["quadri", FED + "Bodyweight Squat"], fente: ["quadri", FED + "Dumbbell Lunges"], pompe: ["pecs", FED + "Pushups"], situp: ["abdos", FED + "Sit-Up"],
+  planche: ["abdos", FED + "Plank"], hollow: ["abdos", MAS + "Hollow Body Hold"], superman: ["lombaires", FED + "Superman"], pont: ["fessiers", FED + "Butt Lift (Bridge)"],
+  chaise: ["quadri", "NASM · Wall Sit"], ours: ["epaules", EXC + "Bear Crawl"], shouldertap: ["abdos", MAS + "Shoulder Taps"], chenille: ["ischio", FED + "Inchworm"],
+  russiantwist: ["abdos", FED + "Russian Twist"], jumpingjack: ["quadri", FED + "Jumping Jacks"], grimpeur: ["quadri", FED + "Mountain Climbers"], burpee: ["quadri", FED + "Burpees"],
+  montees: ["quadri", EXC + "High Knees in Place"], navette: ["quadri", EXC + "Shuttle Run"], patineur: ["autres", FED + "Lateral Bound", "Adducteurs"],
+  saut: ["quadri", FED + "Standing Long Jump"], wallball: ["quadri", MAS + "Wall Ball"], slam: ["dos", FED + "Overhead Slam"], mbclean: ["quadri", EXC + "Medicine Ball Clean"],
+  chestpass: ["pecs", FED + "Medicine Ball Chest Pass"], corde: ["quadri", FED + "Rope Jumping"], cordecourse: ["quadri", FED + "Rope Jumping"], doubleunder: ["quadri", FED + "Rope Jumping"],
+  kbdeadlift: ["fessiers", EXC + "Kettlebell Deadlift"], goblet: ["quadri", FED + "Goblet Squat"], swing: ["ischio", FED + "One-Arm Kettlebell Swings"],
+  kbclean: ["ischio", FED + "One-Arm Kettlebell Clean"], farmer: ["autres", FED + "Farmer's Walk", "Avant-bras"], gainagelat: ["abdos", FED + "Side Bridge"],
+  birddog: ["lombaires", "ExRx · Bird Dog (érecteurs du rachis)"], donkey: ["fessiers", FED + "Glute Kickback"], bicyclette: ["abdos", FED + "Air Bike"],
+  relevejambes: ["abdos", FED + "Flat Bench Lying Leg Raise"], mollets: ["mollets", FED + "Calf Raises"], hrpu: ["pecs", FED + "Pushups"], pompedeclinee: ["pecs", FED + "Decline Push-Up"],
+  fentemarchee: ["quadri", FED + "Bodyweight Walking Lunge"], talonsfesses: ["quadri", FED + "Butt Kick"], sautgroupe: ["ischio", FED + "Knee Tuck Jump"],
+  fentebulgare: ["quadri", FED + "Split Squat with Dumbbells"], echelle: ["mollets", EXC + "Agility Ladder Run Through"], boxjump: ["ischio", FED + "Front Box Jump"],
+  dips: ["triceps", FED + "Bench Dips"], tirageelas: ["dos", FED + "Seated Cable Rows (même tirage horizontal)"], ecarteelas: ["epaules", FED + "Band Pull Apart"],
+  thruster: ["epaules", FED + "Kettlebell Thruster"], pushpress: ["epaules", FED + "Push Press"], twistmb: ["abdos", FED + "Medicine Ball Full Twist"] };
+/* {k : groupe, t : nom affiché, src : source ou "", perso : choisi par l'enseignant} */
+function cible(e) { if (!e) return { k: "autres", t: "Autres", src: "" };
+  if (e.cible && (GRPN[e.cible] || e.cible === "autres")) return { k: e.cible, t: GRPN[e.cible] || "Autres", src: "", perso: 1 };
+  const c = CIBLE[e.id]; if (c) return { k: c[0], t: GRPN[c[0]] || c[2] || "Autres", src: c[1] };
+  const m = (e.prim || [])[0], k = DE_MUSC[m] || "autres"; return { k, t: GRPN[k] || m || "Autres", src: "" }; }
+/* exercices rangés par muscle principal : [[« Quadriceps », [exercices], clé], …] dans l'ordre de la liste de l'enseignant */
+function muscles(L) { const M = {}; L.forEach(e => { const k = cible(e).k; (M[k] = M[k] || []).push(e); });
+  return GRP.map(x => x[0]).concat(["autres"]).filter(k => M[k]).map(k => [GRPN[k] || "Autres", M[k].sort((a, b) => (a.en || a.fr).localeCompare(b.en || b.fr)), k]); }
 /* ---------- choisir des exercices pour le WOD en cours (08/12/2026 : « je ne peux pas modifier les exercices ») ----------
    fenêtre au-dessus de tout ; o = {titre, th (mobile proposé d'abord), un : un seul exercice, choisi d'un appui} ; cb([ids]) */
 function choisirExs(o, cb) { const P = { q: "", th: o.th || "", mat: "" }, sel = []; let z = document.getElementById("ctPx"); if (z) z.remove(); z = document.createElement("div"); z.id = "ctPx"; document.body.appendChild(z);
@@ -518,5 +550,5 @@ function vuePaser() {
 const OLD_S = {"squat": "Genoux dans l'axe des pieds, poids réparti sur tout le pied.", "fente": "Alterner les jambes, même amplitude des deux côtés.", "pompe": "Coudes à 45° du corps, des deux côtés pareil.", "situp": "Monter droit, sans tourner.", "planche": "Poids réparti sur les deux bras.", "hollow": "Corps en forme de banane, symétrique.", "superman": "Lever les deux côtés à la même hauteur.", "pont": "Bassin horizontal, genoux écartés largeur de hanches.", "chaise": "Poids égal sur les deux pieds.", "ours": "Main et pied opposés avancent ensemble.", "shouldertap": "Alterner gauche/droite.", "chenille": "Avancer une main puis l'autre.", "russiantwist": "Même amplitude à gauche et à droite.", "jumpingjack": "Bras et jambes ensemble.", "grimpeur": "Alterner gauche/droite.", "burpee": "Pieds qui partent et reviennent ensemble.", "montees": "Alterner, bras opposés qui accompagnent.", "navette": "Changer de pied d'appui au demi-tour.", "patineur": "Même distance des deux côtés.", "saut": "Décollage et réception pieds joints.", "wallball": "Pousser avec les deux mains.", "slam": "Deux mains, ballon devant les pieds.", "mbclean": "Mains de chaque côté du ballon.", "chestpass": "Deux mains.", "corde": "Deux poignets qui tournent.", "cordecourse": "Alterner droite et gauche.", "doubleunder": "Deux poignets ensemble.", "kbdeadlift": "Deux mains sur la poignée.", "goblet": "Genoux dans l'axe des pieds.", "swing": "Deux mains.", "kbclean": "Changer de bras à chaque série.", "farmer": "Même charge des deux côtés (sauf niveau 3).", "gainagelat": "Même durée des deux côtés.", "birddog": "Alterner droite et gauche.", "donkey": "Même nombre de chaque côté.", "bicyclette": "Alterner droite et gauche.", "relevejambes": "Les deux jambes ensemble.", "mollets": "Poids réparti sur les deux pieds.", "hrpu": "Pousser des deux bras en même temps.", "pompedeclinee": "Coudes à 45° du corps.", "fentemarchee": "Un pas à droite, un pas à gauche.", "talonsfesses": "Alterner droite et gauche.", "sautgroupe": "Décollage et réception sur les deux pieds.", "fentebulgare": "Même nombre de chaque côté.", "echelle": "Départ pied droit puis pied gauche.", "boxjump": "Décollage et réception sur les deux pieds.", "dips": "Descendre droit, coudes vers l'arrière.", "tirageelas": "Tirer des deux côtés pareil.", "ecarteelas": "Les deux bras s'écartent en même temps.", "thruster": "Pousser des deux bras.", "pushpress": "Pousser des deux bras.", "twistmb": "Tourner autant à droite qu'à gauche."};
 function migrerS(F) { let n = 0; (F.exercices || []).forEach(e => { if (e && e.paser && e.secu && OLD_S[e.id] && e.paser.S === OLD_S[e.id]) { e.paser.S = e.secu; n++; } }); return n; }
 
-window.BIB = { choisirExs, muscles, PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
+window.BIB = { choisirExs, muscles, cible, GRP, CIBLE, PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
 })();
