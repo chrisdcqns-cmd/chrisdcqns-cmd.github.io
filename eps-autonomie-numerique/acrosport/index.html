@@ -352,6 +352,11 @@ body.online .onlyOffline{display:none}
 @media(max-width:760px){.pathGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.pathGrid .ph0,.pathGrid .phd{display:none}.prow{grid-column:1/-1}}
 .rules{margin:0;padding-left:20px;line-height:1.5}
 .chips2{display:flex;flex-wrap:wrap;gap:6px}
+.obsStrip{display:flex;flex-wrap:wrap;border:1px solid var(--line);background:#fff;margin:0 0 12px}
+.obsStrip button{min-width:64px;min-height:64px;padding:4px 8px;border:0;border-right:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;border-radius:0}
+.obsStrip img{display:block;width:52px;height:44px;object-fit:contain;margin:0 auto}.obsStrip .done b{color:#1E6B3A}
+.obsStrip button.on{background:#232830;color:#fff}.obsStrip button.on b{color:#fff}.obsStrip button.on img{background:#fff}
+.obsPar{margin:6px 0}
 .goalP{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;display:flex;flex-wrap:wrap}
 .goalS{flex:1 1 300px;padding:10px 12px;border-right:1px solid var(--line)}
 .goalS:last-of-type{border-right:0}
@@ -661,7 +666,9 @@ function cleanForCloud(g){
   const o=JSON.parse(JSON.stringify(g)); ["online","dirty","pwh","obsDraft","obsLog","token","autoDirty","orphan","obsAboutCache"].forEach(k=>delete o[k]);
   (o.current&&o.current.mats||[]).forEach(m=>delete m.img); (o.sessions||[]).forEach(s=>(s.mats||[]).forEach(m=>delete m.img));
   /* 🎯 pyramides réalisées ce jour par position : lu par le Suivi (teacherProgress) */
-  if(o.favs){const d=dayOf(new Date().toISOString());o.progress=Object.assign({},o.progress,{fav:{day:d,c:favDay(o.favs,d)}})} /* pas todayKey : peut tourner avant la fin du script */
+  if(o.favs){const d=dayOf(new Date().toISOString());o.progress=Object.assign({},o.progress,{fav:{day:d,c:favDay(o.favs,d)}});
+    /* 👀 lu par le groupe observateur (getRoutine renvoie le tapis tel quel : rien à redéployer) */
+    o.current=o.current||{slots:[],mats:[]};o.current.dojo=Object.assign({strokes:[],items:[]},o.current.dojo,{favs:favList(o.favs,d),favDay:d})} /* pas todayKey : peut tourner avant la fin du script */
   return o;
 }
 function askPassword(title){
@@ -1949,16 +1956,23 @@ function hydrateObs(box,o){
 function obsBody(o,ro){
   const R=o.routine||{slots:[],mats:[],members:[]};
   const nObs=R.n||slotsN(R.classe||(G&&G.classe),R.slots);
-  const figs=(R.slots||[]).slice(0,nObs).map((s,i)=>({i,parts:partsOf(s)})).filter(x=>x.parts.length);
-  let h=`<details class="dojoObs" ${ro?"":"open"}><summary>🥋 Tapis et liaisons de ${esc(R.nom||"ce groupe")}</summary>
+  const figs=(R.slots||[]).slice(0,nObs).map((s,i)=>({i,parts:partsOf(s),fav:!!(s&&s.fav)})).filter(x=>x.parts.length);
+  const hasFav=figs.some(x=>x.fav), dj=R.dojo||{}, tapis=figs.some(x=>!x.fav)||(dj.items||[]).length||(dj.strokes||[]).length;
+  const noted=i=>Object.keys(o.marks||{}).some(k=>k.startsWith("f"+i+"p")||k.startsWith("f"+i+"|"));
+  /* une pyramide à la fois (bande de vignettes) dès qu'il y a des pyramides du jour ; « Toutes » = comme avant */
+  let one=ro||figs.length<2?null:o.fi===undefined?(hasFav?figs[0].i:null):o.fi; if(one!==null&&!figs.some(x=>x.i===one))one=null;
+  const shown=ro?(hasFav?figs.filter(x=>noted(x.i)):figs):one===null?figs:figs.filter(x=>x.i===one);
+  const strip=ro||figs.length<2?"":`<div class="obsStrip"><button data-ofi="" class="${one===null?"on":""}">Toutes</button>${figs.map(x=>`<button data-ofi="${x.i}" class="${one===x.i?"on":""}${noted(x.i)?" done":""}"><img src="${byId[x.parts[0].fig].img}" alt=""><b>${x.i+1}${noted(x.i)?" ✓":""}</b></button>`).join("")}</div>`;
+  let h=!tapis?"":`<details class="dojoObs" ${ro||hasFav?"":"open"}><summary>🥋 Tapis et liaisons de ${esc(R.nom||"ce groupe")}</summary>
     <div class="dojoObsIn"><div class="dojoStatic" data-dojo></div><div class="linkList"><b>Liaisons par élève</b>${linksHTML(R)}</div></div></details>`;
-  if(!figs.length) h+=`<p class="note">Ce groupe n'a pas encore choisi de pyramides dans son enchaînement.</p>`;
-  figs.forEach(({i,parts})=>{
+  if(!figs.length) h+=`<p class="note">Ce groupe n'a pas encore de pyramide : il doit en noter une « ${esc(FAV_DEG[1])} » (☆) ou construire son enchaînement, puis touche « ↻ Actualiser ».</p>`;
+  h+=strip;
+  shown.forEach(({i,parts,fav})=>{
     const par=(o.pareur||{})[i]||"";
-    const parSel=ro?"":`<select class="inp parSel" data-pareur="${i}"><option value="">— qui pare ? —</option>${(R.members||[]).map(m=>`<option ${par===m?"selected":""}>${esc(m)}</option>`).join("")}</select>`;
+    const parSel=ro?"":`<div class="chipsel obsPar">${(R.members||[]).map(m=>`<button data-pareur="${i}" data-pn="${esc(m)}" class="${par===m?"on":""}">${esc(String(m).split(" ")[0])}</button>`).join("")}</div>`;
     const sc=(()=>{let ok=0,t=0;for(const [kk,v] of Object.entries(o.marks||{}))if((kk.startsWith("f"+i+"p")||kk.startsWith("f"+i+"|"))&&v){t++;if(v===3)ok++}return t?`${ok}/${t} ✓`:""})();
     h+=`<div class="figObs" data-fi="${i}"><div class="figHead">${parts.map(p=>`<img src="${byId[p.fig].img}" alt="">`).join("")}
-      <div><b>Figure ${i+1}</b>${parts.length>1?` · ${parts.length} pyramides en même temps`:""}<br>
+      <div><b>${fav?"Pyramide":"Figure"} ${i+1}</b>${parts.length>1?` · ${parts.length} pyramides en même temps`:""}<br>
       <span class="muted">${parts.map(p=>{const f=byId[p.fig];return `${esc(f.code)} ${esc(T_SHORT[f.t])} <span class="fbadge ${f.f}">${f.f==="dyn"?"Dyn.":F_LABEL[f.f]}</span>`}).join(" + ")}</span></div><span class="sc">${sc}</span></div>`;
     parts.forEach((p,j)=>{
       const f=byId[p.fig], set=f.f==="dyn"?CRIT_DYN:CRIT, roles=rolesOf(f), who=r=>(p.roles&&p.roles[r])||"";
@@ -1989,13 +2003,27 @@ async function obsGroupsLoad(){
   try{obsGroupList=(await groupsOfClass(G.classe)).list.filter(g=>norm(g.nom)!==norm(G.name))}catch(e){obsGroupList=[]}
   if(curTab==="obs") renderObs();
 }
+/* 08/12/2026 (demande de l'enseignant : vérifier l'observation ; les groupes notent leurs pyramides en favoris sans construire d'enchaînement) :
+   les pyramides « Je la réalise » / « Je la maîtrise » du jour s'observent aussi, après les figures de l'enchaînement (fav:1) */
+function favList(favs,day){return Object.entries(favs||{}).filter(([id,x])=>x&&x.on&&+x.d>=2&&byId[id]&&x.at&&dayOf(x.at)===day).sort((a,b)=>String(a[1].at).localeCompare(String(b[1].at))).map(x=>x[0])}
+function withFavs(r,ids){const S=(r.slots||[]).slice(0,Math.min(r.n,usedN(r.slots))),has=new Set(S.flatMap(s=>partsOf(s).map(p=>String(p.fig))));
+  r.slots=S.concat((ids||[]).filter(id=>byId[id]&&!has.has(String(id))).map(id=>({fav:1,parts:[{fig:byId[id].id,roles:{}}]})));r.n=Math.max(1,r.slots.length);return r}
+/* enchaînement actualisé pendant une observation : les notes suivent leur pyramide (avant : elles restaient au même numéro) */
+function rebaseObs(o,R){const k=s=>partsOf(s).map(p=>p.fig).join("+"),old=((o.routine||{}).slots||[]),map={},used={};
+  const noted=i=>Object.keys(o.marks||{}).some(x=>x.startsWith("f"+i+"p")||x.startsWith("f"+i+"|"))||(o.pareur||{})[i]||(o.safety||[]).some(e=>e.moment==="Figure "+(i+1));
+  old.forEach((s,i)=>{if(!partsOf(s).length)return;let j=R.slots.findIndex((x,y)=>!used[y]&&partsOf(x).length&&k(x)===k(s));if(j<0&&noted(i)){R.slots.push(s);j=R.slots.length-1}if(j>=0){used[j]=1;map[i]=j}});
+  R.n=Math.max(1,R.slots.length);const M={},P={};
+  Object.entries(o.marks||{}).forEach(([x,v])=>{const m=x.match(/^f(\d+)(.*)$/);if(!m)M[x]=v;else if(map[m[1]]!==undefined)M["f"+map[m[1]]+m[2]]=v});
+  Object.entries(o.pareur||{}).forEach(([i,v])=>{if(map[i]!==undefined)P[map[i]]=v});
+  (o.safety||[]).forEach(e=>{const m=String(e.moment||"").match(/^Figure (\d+)$/);if(m&&map[m[1]-1]!==undefined)e.moment="Figure "+(map[m[1]-1]+1)});
+  o.marks=M;o.pareur=P;o.routine=R}
 async function fetchRoutine(nom){
   if(apiUrl()){
-    try{const r=(await apiC("getRoutine",{nom},G.classe)).routine;r.n=slotsN(G.classe,r.slots);return r}
+    try{const r=(await apiC("getRoutine",{nom},G.classe)).routine;r.n=slotsN(G.classe,r.slots);const dj=r.dojo||{};return withFavs(r,dj.favDay===todayKey()?dj.favs:[])}
     catch(e){if(!e.network) throw e}
   }
   const l=findLocal(G.classe,nom);
-  if(l) return {nom:l.name,classe:l.classe,members:l.members,slots:l.current.slots,mats:(l.current.mats||[]).map(m=>({text:m.text||""})),dojo:l.current.dojo||null,n:slotsN(G.classe,l.current.slots)};
+  if(l) return withFavs({nom:l.name,classe:l.classe,members:l.members,slots:l.current.slots,mats:(l.current.mats||[]).map(m=>({text:m.text||""})),dojo:l.current.dojo||null,n:slotsN(G.classe,l.current.slots)},favList(l.favs,todayKey()));
   throw new Error("Pas de connexion : chorégraphie indisponible");
 }
 async function loadHistory(){
@@ -2026,9 +2054,9 @@ function renderObs(){
   const tgt=rotTarget();
   if(tgt&&!o.observed&&!o.rotTried&&obsGroupList.some(g=>norm(g.nom)===norm(tgt))){o.rotTried=1;persist();root.innerHTML=`<p class="muted">🔄 Rotation du jour : chargement de l'enchaînement de ${esc(tgt)}…</p>`;rotAutoPick(o,tgt);return}
   obsEss=obsGridMode(o)==="ess";
-  const opts=obsGroupList.map(g=>`<option value="${esc(g.nom)}" ${o.observed&&norm(o.observed.nom)===norm(g.nom)?"selected":""}>${esc(g.nom)}${g.membres?" — "+esc(g.membres):""}</option>`).join("");
+  const opts=obsGroupList.map((g,k)=>`<button data-og="${k}" title="${esc(g.membres||"")}" class="${o.observed&&norm(o.observed.nom)===norm(g.nom)?"on":""}">${esc(g.nom)}</button>`).join("");
   let html=`<div class="obsTop">
-      <div class="field" style="flex:2;min-width:240px"><label>Groupe observé</label><select class="inp" id="obsGroup"><option value="">— choisir —</option>${opts}</select></div>
+      <div class="field" style="flex:2;min-width:240px"><label>Groupe observé</label><div class="chipsel" id="obsGroup">${opts||'<span class="muted">Aucun autre groupe dans la classe.</span>'}</div></div>
       <div class="field" style="flex:3;min-width:260px"><label>Observateur(s)</label><div class="chipsel">${G.members.map(m=>`<button data-obsr="${esc(m)}" class="${o.observers.includes(m)?"on":""}">${esc(m)}</button>`).join("")}</div></div>
       <div class="field" style="flex:none"><label>&nbsp;</label><button class="btn alt small" id="obsNew">+ Nouvelle observation</button></div>
     </div>
@@ -2048,19 +2076,21 @@ function renderObs(){
   root.innerHTML=html;
   hydrateObs(root,o);
   const rr=root.querySelector("#routineRefresh");
-  if(rr) rr.onclick=async()=>{rr.disabled=true;try{o.routine=await fetchRoutine(o.observed.nom);persist();toast("Enchaînement mis à jour")}catch(e){toast(e.message)}renderObs()};
+  if(rr) rr.onclick=async()=>{rr.disabled=true;try{rebaseObs(o,await fetchRoutine(o.observed.nom));persist();toast("Enchaînement mis à jour")}catch(e){toast(e.message)}renderObs()};
+  root.querySelectorAll("[data-ofi]").forEach(b=>b.onclick=()=>{o.fi=b.dataset.ofi===""?null:+b.dataset.ofi;persist();renderObs()});
   const sel=root.querySelector("#obsGroup");
-  sel.onchange=async()=>{
-    const nom=sel.value;
+  const ogPick=async nom=>{
+    if(o.observed&&norm(o.observed.nom)===norm(nom)&&o.routine)return;
     const go=async()=>{
       if(!nom){o.observed=null;o.routine=null;persist();renderObs();return}
-      sel.disabled=true;
+      sel.querySelectorAll("button").forEach(b=>b.disabled=true);
       try{const r=await fetchRoutine(nom);const keep=o.observers;G.obsDraft=Object.assign(newDraft(),{observers:keep,observed:{classe:G.classe,nom:r.nom||nom},routine:r});persist();toast("Enchaînement de "+(r.nom||nom)+" importé")}
       catch(e){toast(e.message)}
       renderObs();
     };
     if(o.routine&&Object.keys(o.marks).length) confirmBox("Changer de groupe observé ? Les notes en cours non enregistrées seront effacées.",go,()=>renderObs()); else go();
   };
+  sel.querySelectorAll("[data-og]").forEach(b=>b.onclick=()=>ogPick(obsGroupList[+b.dataset.og].nom));
   root.querySelectorAll("[data-obsr]").forEach(b=>b.onclick=()=>{const m=b.dataset.obsr;const i=o.observers.indexOf(m);if(i<0)o.observers.push(m);else o.observers.splice(i,1);b.classList.toggle("on",i<0);persist()});
   root.querySelector("#obsNew").onclick=()=>{
     const reset=()=>{G.obsDraft=Object.assign(newDraft(),{observers:o.observers});persist();renderObs()};
@@ -2070,7 +2100,7 @@ function renderObs(){
   root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>viewObs(obsHistory[+b.dataset.view].o));
   const note=root.querySelector("#obsNote"); if(note) note.oninput=e=>{o.note=e.target.value;persist()};
   root.querySelectorAll("[data-info]").forEach(b=>b.onclick=()=>{obsInfo=obsInfo===b.dataset.info?null:b.dataset.info;renderObs()});
-  root.querySelectorAll("[data-pareur]").forEach(s=>s.onchange=()=>{o.pareur[s.dataset.pareur]=s.value;persist();renderObs()});
+  root.querySelectorAll("[data-pareur]").forEach(s=>s.onclick=()=>{const i=s.dataset.pareur,n=s.dataset.pn;if(o.pareur[i]===n)delete o.pareur[i];else o.pareur[i]=n;persist();renderObs()});
   root.querySelectorAll(".mark[data-k]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.k, v=((o.marks[k]||0)+1)%4; if(v) o.marks[k]=v; else delete o.marks[k];
     b.className="mark m"+v; b.textContent=MARKS[v]||"·"; persist();
@@ -2718,12 +2748,11 @@ function stepGo(k){
    Gardés dans la fiche de leçon (l.prep.th, étape 2 « Thématiques » de l'écran Leçons : window.epsLecThema), envoyés au lancement dans les réglages de la
    classe (goals = o + day, theme, libre). Compte d'un groupe = ses favoris « Je la réalise » / « Je la maîtrise » notés AUJOURD'HUI dans la position. */
 const GOAL_L=EPSP.p({id:'objectif_titres',sec:'Objectif du jour',label:"Titres des deux parties de l'objectif",type:'list',fixed:2,def:["À l'échauffement, je valide","Thématique du jour, je réalise"],aide:"1re ligne : positions à revoir ; 2e ligne : nouvelle thématique."});
-const GOAL_M=EPSP.p({id:'objectif_main',sec:'Objectif du jour',label:'Nombre de pyramides proposé pour la thématique du jour',type:'number',def:4});
-const GOAL_R=EPSP.p({id:'objectif_revoir',sec:'Objectif du jour',label:'Nombre de pyramides proposé pour une position à revoir',type:'number',def:2});
+/* 08/12/2026, suite (« je veux la proposer moi-même ») : aucune position ni aucun nombre proposé d'office ; nr = nombre de thématiques anciennes à valider parmi celles à revoir (ancien « et » : 1 = toutes) */
 const gNum=(v,d)=>Math.max(1,Math.min(12,Math.round(Number(v))||d));
-function goalClean(o){const f=L=>(Array.isArray(L)?L:[]).filter(x=>x&&PATH_T.includes(x.t)).map(x=>({t:x.t,n:gNum(x.n,2)}));o=o||{};return {main:f(o.main),rev:f(o.rev),et:o.et?1:0,nb:Math.max(0,Math.min(12,+o.nb||0))}}
+function goalClean(o){const f=L=>(Array.isArray(L)?L:[]).filter(x=>x&&PATH_T.includes(x.t)).map(x=>({t:x.t,n:gNum(x.n,2)}));o=o||{};const rev=f(o.rev);return {main:f(o.main),rev,nr:Math.max(1,Math.min(rev.length||1,Math.round(+o.nr)||(o.et?rev.length:1))),nb:Math.max(0,Math.min(12,+o.nb||0))}}
 const goalHas=o=>!!(o&&((o.main||[]).length||(o.rev||[]).length));
-const GOAL_EX=()=>({main:[{t:"redresse",n:gNum(GOAL_M,4)}],rev:[{t:"equerre",n:gNum(GOAL_R,2)},{t:"horiz",n:gNum(GOAL_R,2)}],et:0,nb:0});
+const GOAL_EX=()=>goalClean({main:[{t:"redresse",n:4}],rev:[{t:"equerre",n:2},{t:"horiz",n:2}]}); /* exemple du groupe fictif seulement */
 /* objectifs du jour d'une classe : réglages reçus en ligne, sinon fiche de la leçon lancée (partage entre tablettes) ; groupe fictif : derniers objectifs réglés */
 function goalsOf(c){
   if(G&&G.demo&&(!c||norm(c)===norm(G.classe))){const l=store.get("acro.goals.last",null);return goalHas(l)?goalClean(l):GOAL_EX()}
@@ -2734,17 +2763,18 @@ function goalsOf(c){
 }
 function favDay(favs,day){const c={};Object.entries(favs||{}).forEach(([id,o])=>{const f=byId[id];if(f&&o&&o.on&&+o.d>=2&&o.at&&dayOf(o.at)===day)c[f.t]=(c[f.t]||0)+1});return c}
 function goalMainOk(o,c){return o.main.length>0&&o.main.every(x=>(c[x.t]||0)>=x.n)}
-function goalRevOk(o,c){return o.rev.length>0&&o.rev[o.et?"every":"some"](x=>(c[x.t]||0)>=x.n)}
+function goalRevOk(o,c){return o.rev.length>0&&o.rev.filter(x=>(c[x.t]||0)>=x.n).length>=o.nr}
+const revAll=o=>o.nr>=o.rev.length, revTitle=o=>GOAL_L[0]+(revAll(o)?"":" "+o.nr+" thématique"+(o.nr>1?"s":"")+" au choix");
 const pyr=n=>n+" pyramide"+(n>1?"s":"");
 const T_EN={horiz:"à l'horizontale",equerre:"à l'équerre",redresse:"en position redressée",atr:"à l'ATR"};
 function goalText(o){const j=(L,s)=>L.map(x=>pyr(x.n)+" "+T_EN[x.t]).join(s),R=[];
-  if(o.rev.length)R.push(GOAL_L[0]+" "+j(o.rev,o.et?" et ":" et / ou ")+".");if(o.main.length)R.push(GOAL_L[1]+" "+j(o.main," et ")+".");return R.join("\n")}
+  if(o.rev.length)R.push(revTitle(o)+(revAll(o)?" ":" : ")+j(o.rev,revAll(o)?" et ":" ou ")+".");if(o.main.length)R.push(GOAL_L[1]+" "+j(o.main," et ")+".");return R.join("\n")}
 /* bloc élève : en tête de la Vidéothèque et de Mes favoris ; un appui sur une position y mène */
 function goalPanel(){
   const o=G&&goalsOf(); if(!o) return null;
   const c=favDay(G.favs,todayKey()), d=document.createElement("div"); d.className="goalP"; d.dataset.goal=goalSig();
   const part=(L,tt,sep,ok,k)=>L.length?`<div class="goalS ${ok?"ok":""}"><h4>${ok?"✓ ":""}${esc(tt)}</h4><div class="goalR">${L.map(x=>{const v=c[x.t]||0;return `<button type="button" data-gk="${k}" data-gt="${x.t}" class="${v>=x.n?"ok":""}"><img src="${POS_IMG[x.t]}" alt=""><span><b>${esc(T_SHORT[x.t])}</b><small>${pyr(x.n)}</small></span><em>${v}/${x.n}</em></button>`}).join(`<i>${sep}</i>`)}</div></div>`:"";
-  d.innerHTML=part(o.rev,GOAL_L[0],o.et?"et":"et / ou",goalRevOk(o,c),"rev")+part(o.main,GOAL_L[1],"et",goalMainOk(o,c),"main")+
+  d.innerHTML=part(o.rev,revTitle(o),revAll(o)?"et":"ou",goalRevOk(o,c),"rev")+part(o.main,GOAL_L[1],"et",goalMainOk(o,c),"main")+
     `<p>Pyramide réussie : touche ☆ puis « ${esc(FAV_DEG[1])} » ou « ${esc(FAV_DEG[2])} ».</p>`;
   d.querySelectorAll("[data-gt]").forEach(b=>b.onclick=()=>{const t=b.dataset.gt;
     /* à revoir : d'abord les pyramides déjà réalisées par le groupe ; sinon la vidéothèque */
@@ -2761,16 +2791,14 @@ setInterval(()=>{if(!document.hidden)goalRefresh()},3000);
 /* réglage de l'enseignant : une ligne par position, tout en boutons */
 function goalEdHtml(o){o=goalClean(o);const at=t=>o.main.find(x=>x.t===t)?"main":o.rev.find(x=>x.t===t)?"rev":"",n=t=>((o.main.concat(o.rev)).find(x=>x.t===t)||{}).n;
   return `<div class="goalE"><table data-eps-nosort>${PATH_T.map(t=>{const k=at(t);return `<tr class="${k}"><td><img src="${POS_IMG[t]}" alt=""><b>${esc(T_SHORT[t])}</b></td><td><span class="gSeg">${[["","Non"],["rev","À revoir"],["main","Thématique du jour"]].map(([v,l])=>`<button type="button" data-ge="${t}|${v}" class="${k===v?"on":""}">${l}</button>`).join("")}</span></td><td>${k?`<span class="gSeg gNum"><button type="button" data-gn="${t}|-1" aria-label="Moins">−</button><output>${n(t)}</output><button type="button" data-gn="${t}|1" aria-label="Plus">+</button></span>`:""}</td></tr>`}).join("")}</table>
-   <div class="goalO">${o.rev.length>1?`<span><small>Positions à revoir</small><span class="gSeg"><button type="button" data-get="0" class="${o.et?"":"on"}">Et / ou</button><button type="button" data-get="1" class="${o.et?"on":""}">Toutes</button></span></span>`:""}
+   <div class="goalO">${o.rev.length>1?`<span><small>Anciennes thématiques à valider</small><span class="gSeg">${o.rev.map((x,i)=>`<button type="button" data-get="${i+1}" class="${o.nr===i+1?"on":""}">${i+1} sur ${o.rev.length}</button>`).join("")}</span></span>`:""}
    <span><small>Figures de l'enchaînement</small><span class="gSeg gNum"><button type="button" data-gb="0" class="${o.nb?"":"on"}">Sans limite</button><button type="button" data-gb="-1" aria-label="Moins">−</button><output>${o.nb||"∞"}</output><button type="button" data-gb="1" aria-label="Plus">+</button></span></span></div>
    ${goalHas(o)?`<p class="goalT">${esc(goalText(o)).replace(/\n/g,"<br>")}</p>`:""}</div>`}
 function goalEdBind(root,o,done){o=goalClean(o);const out=()=>done(o);
-  root.querySelectorAll("[data-ge]").forEach(b=>b.onclick=()=>{const [t,k]=b.dataset.ge.split("|"),vide=!goalHas(o);o.main=o.main.filter(x=>x.t!==t);o.rev=o.rev.filter(x=>x.t!==t);
-    if(k)o[k].push({t,n:gNum(k==="main"?GOAL_M:GOAL_R,2)});
-    if(k==="main"&&vide)o.rev=PATH_T.slice(Math.max(0,PATH_T.indexOf(t)-2),PATH_T.indexOf(t)).reverse().map(x=>({t:x,n:gNum(GOAL_R,2)})); /* 1er choix : les deux positions d'avant sont proposées à revoir */
-    out()});
+  root.querySelectorAll("[data-ge]").forEach(b=>b.onclick=()=>{const [t,k]=b.dataset.ge.split("|"),n0=(o.main.concat(o.rev).find(x=>x.t===t)||{}).n||1;o.main=o.main.filter(x=>x.t!==t);o.rev=o.rev.filter(x=>x.t!==t);
+    if(k)o[k].push({t,n:n0});o=goalClean(o);out()});
   root.querySelectorAll("[data-gn]").forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.gn.split("|"),x=o.main.concat(o.rev).find(x=>x.t===t);if(x)x.n=Math.max(1,Math.min(12,x.n+ +d));out()});
-  root.querySelectorAll("[data-get]").forEach(b=>b.onclick=()=>{o.et=+b.dataset.get;out()});
+  root.querySelectorAll("[data-get]").forEach(b=>b.onclick=()=>{o.nr=+b.dataset.get;out()});
   root.querySelectorAll("[data-gb]").forEach(b=>b.onclick=()=>{const d=+b.dataset.gb;o.nb=d?Math.max(0,Math.min(12,o.nb+d)):0;out()});}
 async function goalApply(classe,o){
   o=goalClean(o);store.set("acro.goals.last",o);
