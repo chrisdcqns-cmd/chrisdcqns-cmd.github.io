@@ -988,7 +988,7 @@ function vueBiblio(){
     ${CTP.opt("qual")?`<div class="filtres"><select data-cpqual aria-label="Qualité physique ou sport" style="width:auto;max-width:100%"><option value="">Qualité physique ou sport…</option><optgroup label="Qualité physique">${CTP.QUALITES.map(q=>`<option value="q:${q}" ${f.qual==="q:"+q?"selected":""}>${q}</option>`).join("")}</optgroup><optgroup label="Pour mon sport">${Object.keys(CTP.SPORTS).map(x=>`<option value="s:${h(x)}" ${f.qual==="s:"+x?"selected":""}>${h(x)}</option>`).join("")}</optgroup></select></div>`:""}</section>
     ${(S.prof||aClasse())&&!verrou().wod?`<div class="ligne" style="margin:0 0 10px"><span class="petit" style="flex:1">WOD en préparation : <b>${S.lecon.items.length} exercice${S.lecon.items.length>1?"s":""}</b></span><button class="btn ct petit" data-act="addEx">Ajouter des exercices au WOD</button><button class="btn contour petit" data-onglet="lecon">Voir le WOD</button></div>`:""}
     <p class="petit doux" style="margin:0 0 8px">${liste.length} exercice${liste.length>1?"s":""} · touche une carte pour voir les niveaux</p>
-    <div class="grille">${liste.map(carteEx).join("") || `<p class="doux">Aucun exercice avec ces filtres.</p>`}</div>`;
+    ${BIB.muscles(liste).map(([t,G])=>`<h3 style="margin:14px 0 6px">${h(t)} <small class="doux">${G.length}</small></h3><div class="grille">${G.map(carteEx).join("")}</div>`).join("") || `<p class="doux">Aucun exercice avec ces filtres.</p>`}`;
   const q=$("#q"); q.oninput=()=>{ f.q=q.value; const pos=q.selectionStart; vueBiblio(); const n=$("#q"); n.focus(); n.setSelectionRange(pos,pos); };
 }
 function carteEx(e){
@@ -1072,7 +1072,7 @@ function vueLecon(){
       ${nx?`<button class="btn ct plein" data-act="sitOk" style="padding:18px;font-size:19px">C'est fait : passer ${nx.l.sit?"à la situation suivante":nx.l.echauf?"à l'échauffement":"au WOD"}</button>`:`<p class="doux">C'est la fin de la leçon.</p>`}`; return; }
   const l=S.lecon, T=THEMES[l.theme], p=params(l);
   $("#vue").innerHTML = (S.prof?BIB.nav():"") + `
-    <h2>${S.prof?(CTD.modif()?"WOD de la leçon":"Créer un WOD"):"Mon WOD"}</h2>${jwHtml()}${S.prof&&CTD.modif()?wlBarre():""}
+    <h2>${S.prof?(CTD.modif()?"WOD de la leçon":"Créer un WOD"):"Mon WOD"}</h2>${!S.prof&&S.groupe&&personnes().length?`<p style="margin:0 0 10px"><button class="btn clair petit" data-act="groupeBin">${S.groupe.noms.length>1?"Changer de partenaire":"Je me mets en binôme avec quelqu'un"}</button></p>`:""}${jwHtml()}${S.prof&&CTD.modif()?wlBarre():""}
     ${J?`<div class="alerte" style="margin-bottom:12px"><b>📌 ${h(J.titre||"Leçon du jour")}</b>${J.consigne?`<br>${h(J.consigne)}`:""}${V.wod&&!S.lecon.echauf?"<br>"+h(SENS[S.lecon.format]||"")+"<br><b>"+h(decrire(S.lecon))+"</b>":""}${S.lecon.echauf?"<br><b>Échauffement</b> : "+h(decrire(S.lecon)):J.theme?`<br>Thème imposé : <b>${THEMES[V.wod?S.lecon.theme:J.theme].nom}</b>`:""}${J.format&&!S.lecon.echauf?` · format imposé : <b>${FORMATS[V.wod?S.lecon.format:J.format].nom}</b>`:""}
       <br><b>${V.wod?"🔒 Réalise le WOD de ton enseignant (tu peux adapter le niveau 1, 2 ou 3).":V.forme?"🧩 Forme de travail imposée : choisis tes exercices dans la bibliothèque.":"✏️ WOD libre : crée le WOD de ton choix."}</b></div>`:""}
     <section class="bloc"><div class="bloc-t"><span>1</span>Mon thème</div>
@@ -1423,6 +1423,8 @@ document.addEventListener("click", ev=>{
   if(d.edit){ editer(d.edit); return; }
   if(d.fmode){ S.formJour.mode=d.fmode; vueJour(); return; }
   if(d.gmode){ const c=S.choixGroupe; c.mode=d.gmode; if(d.gmode==="solo"&&c.noms[0]&&personnes().length){ c.noms=[c.noms[0]]; S.groupe={mode:"solo", noms:c.noms}; SS.set("groupe",JSON.stringify(S.groupe)); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); return; } vueGroupe(); return; }
+  /* seul au départ, en binôme plus tard : on garde où l'on en est dans la leçon */
+  if(d.act==="groupeBin"){ const v=jw(); S.choixGroupe={mode:"duo",noms:[S.groupe.noms[0]],garde:{i:v.i,t:v.t}}; S.groupe=null; SS.del("groupe"); rendre(); return; }
   if(d.act==="groupeMoi"){ S.choixGroupe={mode:"",noms:[]}; vueGroupe(); return; }
   if(d.refaire){ const o=stItems("w|").map(x=>x[1]).find(x=>String(x.u)===d.refaire); if(o){ S.lecon=JSON.parse(JSON.stringify(o.wod)); S.lecon.id=Date.now().toString(36); sauver(); aller("lecon"); } return; }
   if(d.jtel){ const o=stLd().items[d.jtel]; if(o&&o.wod) CTD.ouvrir(Object.assign({},o.wod,{titre:o.titre||o.wod.titre}), o.c); return; }
@@ -1452,7 +1454,7 @@ document.addEventListener("click", ev=>{
     case "tmSave": sauverResultat(); break;
     case "groupeOk": { const c=S.choixGroupe, n={solo:1,duo:2,trio:3}[c.mode]||1, noms=c.noms.slice(0,n).map(x=>(x||"").trim());
       if(noms.length<n||noms.some(x=>!x)) return toast("Choisis tous les noms"); if(new Set(noms).size<n) return toast("Deux fois le même nom");
-      S.groupe={mode:c.mode, noms}; SS.set("groupe",JSON.stringify(S.groupe)); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); break; }
+      S.groupe={mode:c.mode, noms}; SS.set("groupe",JSON.stringify(S.groupe)); if(c.garde) jwSet(c.garde.i,c.garde.t); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); break; }
     case "prendreWod": { const J=leconDuJour(); S.lecon=JSON.parse(JSON.stringify(J.wod)); S.lecon.id=Date.now().toString(36); sauver(); rendre(); toast("WOD de ton enseignant chargé"); break; }
     case "programmer": programmer(); break;
     case "iaWod": iaWod(t); break;
@@ -1507,7 +1509,7 @@ const KST="ct.v1";
 function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||!v.items) v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
 function stPut(id,obj){ const v=stLd(); obj.u=Date.now(); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){} try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
 const stItems = pre => Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del);
-function cfgCT(){ const c=stLd().items.cfg||{}; return {groupes:Object.assign({solo:true,duo:true,trio:true},c.groupes||{}), ia:!!c.ia, iaProf:c.iaProf!==false}; }
+function cfgCT(){ const c=stLd().items.cfg||{}; return {groupes:Object.assign({solo:true,duo:true,trio:false},c.groupes||{}), ia:!!c.ia, iaProf:c.iaProf!==false}; }
 (function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"ct|", key:KST, onChange:()=>{ if(!$("#calque").innerHTML) rendre(); else tmDirect(); }}); } else if(n<40) setTimeout(()=>brancher(n+1),250); })(0);
 const auj = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const dateFR = s => s ? new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}) : "";
@@ -2165,7 +2167,7 @@ WODS.push(...CTP.WODS); /* 27 WOD de ct-plus.js (échelles, Death by, à 2, adap
 function wodEnLecon(w){
   return Object.assign({id:Date.now().toString(36), titre:w.nom, theme:w.theme, format:w.format, params:Object.assign({},w.params),
     items:w.items.filter(([id])=>exParId(id)).map(([id,niv,q,x])=>Object.assign({exId:id, niv:Math.min(niv,(exParId(id).niveaux||[]).length||3), qte:q||exParId(id).qte}, x||{}))},
-    w.ech?{ech:w.ech}:{}, w.duo?{rep:w.duo}:{}, w.test?{test:w.id}:{});
+    w.ech?{ech:w.ech}:{}, w.duo?{rep:w.duo}:{}, w.test?{test:w.id}:{}, w.emode?{emode:w.emode,parEx:w.parEx||0}:{});
 }
 /* 📚 WOD de la bibliothèque : ct-biblio.js (liste par mobile, fiche, chrono sur place, modifier) */
 function vueWods(){ BIB.vueWods(); }
