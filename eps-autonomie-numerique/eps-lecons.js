@@ -541,7 +541,7 @@
     el.querySelectorAll("[data-ppnew]").forEach(function (b) { b.onclick = function () { if (!cls) { TAB = "lec"; draw(); return; }
       var n = fromModel(sq0), mx = 0; LS.forEach(function (x) { var v = parseInt(x.num, 10); if (v > mx) mx = v; }); n.cr = Date.now(); n.num = String(Math.max(mx, LS.length) + 1); if (hasSeq(cls)) n.cls = [cls]; put(KL, n);
       PREP.lec = n.id; PREP.step = 1; drawPrep(); var ti = OV && OV.querySelector('[data-ppf="titre"]'); if (ti) { try { ti.focus(); } catch (e) {} } toast("Leçon " + n.num + " créée : écris son titre et son but"); }; });
-    var pwc = el.querySelector("[data-jwc]"); if (pwc && l) pwc.onclick = function () { window.epsWodChoix(function (w) { P.wod = w; save(); drawPrep(); }); }; var pwx = el.querySelector("[data-jwx]"); if (pwx && l) pwx.onclick = function () { P.wod = null; save(); drawPrep(); };
+    var pwc = el.querySelector("[data-jwc]"); if (pwc && l) pwc.onclick = function () { window.epsWodChoix(function (w) { P.wod = w; save(); drawPrep(); }, P.wod && P.wod.l); }; var pwx = el.querySelector("[data-jwx]"); if (pwx && l) pwx.onclick = function () { P.wod = null; save(); drawPrep(); };
     var ed = el.querySelector("[data-ppedit]"); if (ed) ed.onclick = function () { TAB = "lec"; EDIT = l.id; draw(); };
     el.querySelectorAll("[data-ppf]").forEach(function (t) { t.oninput = function () { l[t.dataset.ppf] = t.value; clearTimeout(t._t); t._t = setTimeout(save, 600); }; t.onblur = save; });
     el.querySelectorAll("[data-ppsal]").forEach(function (b) { b.onclick = function () { P.salle = b.dataset.ppsal; save(); var x = sal.filter(function (s) { return s.nom === P.salle; })[0]; try { if (x && typeof window.epsSalleSet === "function") window.epsSalleSet(x.n, x.nom); } catch (e) {} drawPrep(); }; });
@@ -2199,6 +2199,10 @@
     if (opt && opt.ns) v.ns = 1; else delete v.ns; put(KV, v, true);
     /* 📡 07/12/2026 (demande de l'enseignant) : une fois la leçon lancée, on passe au Suivi (élèves, aperçu de ce qui se fait) */
     if (isT() && !VUE && !(opt && opt.stay)) setTimeout(function () { try { var v1 = live(cls); if (!v1 || !v1.on) return; /* arrêtée entre-temps : le bilan de fin reste */ document.querySelectorAll(".lc-ov").forEach(function (o) { if (o.id !== "lc-ctl" && o.style.display !== "none" && !o.classList.contains("lc-modal")) o.style.display = "none"; }); if (window.epsCtlOwn && epsCtlOwn.ready && !epsCtlOwn.ready()) return; if (window.EPST && EPST.cur && EPST.cur.go) EPST.cur.go("suivi"); } catch (e) {} }, 350); }
+  /* 🏋 WOD choisi ou modifié pendant la leçon : gardé dans la leçon lancée, la leçon préparée et sa fiche (un nouveau lancement le retrouve) ; déjà envoyé aux groupes → renvoyé */
+  function wodSet(cls, w) { var v = live(cls); if (!v) return; liveSet(cls, function (x) { var a = (x.wod || {}).at; x.wod = { nom: w.nom, txt: w.txt, fmt: w.fmt, min: w.min }; if (a) { x.wod.at = Date.now(); x.wod.go = 0; } });
+    var j = v.jid && get(KJ, v.jid); if (j) { j = JSON.parse(JSON.stringify(j)); j.p4 = Object.assign({}, j.p4, { wod: w }); put(KJ, j); }
+    var l = v.lec && get(KL, v.lec); if (l) { l = JSON.parse(JSON.stringify(l)); l.prep = Object.assign({}, l.prep, { wod: w }); put(KL, l); } }
   function liveSet(cls, f) { var v = live(cls); if (!v) return; f(v); put(KV, v, true); drawLive(); }
   /* ⏹ / ↩ arrêter et reprendre la leçon (30/11/2026, demande de l'enseignant) : une leçon arrêtée aujourd'hui (v.stopAt) se reprend telle quelle
      (fiche, étape, groupes, rôles) ; le lendemain, on repart d'une nouvelle leçon. EPSLC.liveBar(classe) : bandeau compact à poser en tête
@@ -2271,7 +2275,7 @@
         : '<p class="lc-mut">Aucune situation dans tes fiches de leçon pour l\'instant.</p>'),
       function (md) { var q = md.querySelector("[data-pq]"); if (q) q.oninput = function () { var f = tnorm(q.value); md.querySelectorAll("[data-pl]").forEach(function (b) { var n = 0; b.querySelectorAll("[data-ps]").forEach(function (r) { var ok = !f || r.dataset.ps.indexOf(f) >= 0; r.style.display = ok ? "" : "none"; if (ok) n++; }); b.style.display = n ? "" : "none"; }); };
         md.querySelectorAll("[data-pk]").forEach(function (b) { b.onclick = function () { var p = b.dataset.pk.split(":"), s = L[+p[0]].sits[+p[1]], o = {}; SF.forEach(function (f) { if (s[f[0]]) o[f[0]] = String(s[f[0]]); }); ["ap", "img", "th", "org", "secu"].forEach(function (k) { if (s[k]) o[k] = s[k]; }); md.remove(); onPick(o); }; }); }); }
-  function wodCarte(W, B) { var b = (B || "min-height:44px;padding:6px 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;") + "border:1.5px solid "; return W ? '<div style="border:1.5px solid #14171C;padding:8px 10px"><b>' + esc(W.nom || "WOD") + "</b> · " + esc(W.fmt || "") + (W.min ? " · " + W.min + " min" : "") + '<div style="white-space:pre-line;margin:4px 0 8px">' + esc(W.txt || "") + '</div><button type="button" data-jwc style="' + b + '#C9C3B6;background:#fff;color:#14171C">Changer de WOD</button> <button type="button" data-jwx style="' + b + '#C9C3B6;background:#fff;color:#14171C">Retirer</button></div>' : '<button type="button" data-jwc style="' + b + '#14171C;background:#14171C;color:#fff;width:100%">Choisir un WOD</button>'; }
+  function wodCarte(W, B) { var b = (B || "min-height:44px;padding:6px 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;") + "border:1.5px solid "; return W ? '<div style="border:1.5px solid #14171C;padding:8px 10px"><b>' + esc(W.nom || "WOD") + "</b> · " + esc(W.fmt || "") + (W.min ? " · " + W.min + " min" : "") + '<div style="white-space:pre-line;margin:4px 0 8px">' + esc(W.txt || "") + '</div><button type="button" data-jwc style="' + b + '#C9C3B6;background:#fff;color:#14171C">Modifier ou ajouter un WOD</button> <button type="button" data-jwx style="' + b + '#C9C3B6;background:#fff;color:#14171C">Retirer</button></div>' : '<button type="button" data-jwc style="' + b + '#14171C;background:#14171C;color:#fff;width:100%">Choisir un WOD</button>'; }
   function jEditor(cls, j0, op) { op = op || {}; if (!cls) return; css(); var wid = op.launch ? "lc-launch" : "lc-jed", old = document.getElementById(wid); if (old) old.remove();
     var F = lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }), np = nextProg(cls), MF = mFormes(), MT = mThemes(), MD = mDurees(), DY = jDays(cls), T0 = today();
     var J = j0 ? JSON.parse(JSON.stringify(j0)) : null, ns = !!(j0 && j0.ns);
@@ -2358,7 +2362,7 @@
       var jge = q("[data-jgedit]"); if (jge) jge.onclick = function () { J.grpEdit = 1; J.grpPrev = 0; draw(); };
       qa("[data-jg]").forEach(function (b) { b.onclick = function () { var x = b.dataset.jg; J.grpPrev = x === "prev" ? 1 : 0; J.grp = null; if (+x > 0) { if (!pratiquants(cls).length && !roster(cls).length) { alert("Aucune liste d'élèves pour cette classe."); return; } J.grp = makeWork(cls, +x, "hasard"); } draw(); }; });
       var jgr = q("[data-jgr]"); if (jgr) jgr.onclick = function () { J.grp = makeWork(cls, J.grp.g.length, "hasard"); draw(); };
-      var jwc = q("[data-jwc]"); if (jwc) jwc.onclick = function () { window.epsWodChoix(function (w) { J.p4 = J.p4 || {}; J.p4.wod = w; draw(); }); };
+      var jwc = q("[data-jwc]"); if (jwc) jwc.onclick = function () { window.epsWodChoix(function (w) { J.p4 = J.p4 || {}; J.p4.wod = w; draw(); }, J.p4 && J.p4.wod && J.p4.wod.l); };
       var jwx = q("[data-jwx]"); if (jwx) jwx.onclick = function () { J.p4.wod = null; draw(); }; var jwm = q("[data-jwm]"); if (jwm) jwm.onclick = function () { J.wodMain = 1; draw(); };
       var jwn = q("[data-jwn]"), jwt = q("[data-jwt]"); if (jwn && jwt) jwn.oninput = jwt.oninput = function () { J.p4 = J.p4 || {}; J.p4.wod = { nom: jwn.value, txt: jwt.value, fmt: "AMRAP", min: 10 }; };
       var jsn = q("[data-jp4n]"), jstt = q("[data-jp4t]"); if (jsn && jstt) jsn.oninput = jstt.oninput = function () { J.p4 = J.p4 || {}; J.p4.stp = { nom: jsn.value, txt: jstt.value, bpm: 125 }; };
@@ -3687,7 +3691,7 @@
   function wodBind(el, cls) { var q = function (s) { return el.querySelector(s); }, val = function () { return { nom: (q("[data-wn]") || {}).value || "", txt: (q("[data-wt]") || {}).value || "" }; };
     [].forEach.call(el.querySelectorAll("[data-wf]"), function (b) { b.onclick = function () { var o = val(); liveSet(cls, function (x) { x.wod = Object.assign(x.wod || {}, o, { fmt: b.dataset.wf }); }); }; });
     [].forEach.call(el.querySelectorAll("[data-wm]"), function (b) { b.onclick = function () { var o = val(); liveSet(cls, function (x) { x.wod = Object.assign(x.wod || {}, o, { min: +b.dataset.wm }); }); }; });
-    var wch = q("[data-wch]"); if (wch) wch.onclick = function () { window.epsWodChoix(function (w) { liveSet(cls, function (x) { x.wod = { nom: w.nom, txt: w.txt, fmt: w.fmt, min: w.min }; }); if (window.epsWodJour) window.epsWodJour(cls, w.l); }); };
+    var wch = q("[data-wch]"); if (wch) wch.onclick = function () { window.epsWodChoix(function (w) { if (window.epsWodLecon) window.epsWodLecon(w.l, cls); else wodSet(cls, w); }, cls); };
     var sd = q("[data-wsend]"); if (sd) sd.onclick = function () { var o = val(); if (!o.nom.trim() && !o.txt.trim()) { toast("Choisis ou écris d'abord le WOD"); return; } liveSet(cls, function (x) { x.wod = Object.assign({ fmt: "AMRAP", min: 10 }, x.wod || {}, o, { at: Date.now(), go: 0 }); }); toast("📤 WOD envoyé"); };
     var go = q("[data-wgo]"); if (go) go.onclick = function () { liveSet(cls, function (x) { x.wod.go = Date.now() + 5000; }); }; }
 
@@ -3771,7 +3775,7 @@
       if (o[c] === gi) popC("pa", "#B45309", "🎭 C'est à vous !", '<p style="text-align:center;font-size:1.3rem">' + esc(gNom(V, gi)) + " : en place, on passe maintenant.</p>", "👍 On y va");
       else if (o[c + 1] === gi) popC("pa", "#1F5F8B", "⏳ Préparez-vous", '<p style="text-align:center;font-size:1.3rem">Vous passez après <b>' + esc(gNom(V, o[c])) + "</b>.</p>", "👍 Compris"); }
     if (V.stp && V.stp.at) { var k2 = V.stp.go + "|" + V.stp.stop0 + "|" + V.stp.bpm; if (MET.key !== k2) { MET.key = k2; metro(V.stp.go && !(V.stp.stop0 > V.stp.go) ? +V.stp.bpm || 125 : 0, V.stp.go || 0); } }
-    if (V.wod && V.wod.at && !seen("wd" + V.id + V.wod.at)) { markSeen("wd" + V.id + V.wod.at); GTAB[V.id] = "p4"; popC("wd", "#B45309", "🏋 Séance du jour", '<h2 style="margin:10px 0">' + esc(V.wod.nom || "WOD") + " · " + esc(V.wod.fmt || "") + " " + (V.wod.min || "") + ' min</h2><p style="white-space:pre-line;font-size:1.2rem">' + esc(V.wod.txt || "") + "</p>", "👍 On y va", function () { var so = document.getElementById("lc-st"); if (so && so.style.display !== "none") showStudent(L, V); }); } }
+    if (V.wod && V.wod.at && !seen("wd" + V.id + V.wod.at)) { markSeen("wd" + V.id + V.wod.at); GTAB[V.id] = "p4"; popC("wd", "#B45309", "🏋 WOD de la leçon", '<h2 style="margin:10px 0">' + esc(V.wod.nom || "WOD") + " · " + esc(V.wod.fmt || "") + " " + (V.wod.min || "") + ' min</h2><p style="white-space:pre-line;font-size:1.2rem">' + esc(V.wod.txt || "") + "</p>", "👍 On y va", function () { var so = document.getElementById("lc-st"); if (so && so.style.display !== "none") showStudent(L, V); }); } }
   /* onglets de la tablette de groupe, posés sur la fiche de leçon élève (showStudent) */
   var WODR = {};
   function grpFrame(o, l, v) { phCss(); if (!v || !v.on || gtOwn()) return; var gi = myGi(v.cls); o.classList.toggle("lc-big", bigOn(gi)); var hd = o.querySelector(".hd");
@@ -4593,7 +4597,7 @@
     /* l'appui long qui a ouvert le menu ne déclenche pas en plus l'appui simple du bouton touché */
     document.addEventListener("click", function (e) { if (SW && Date.now() - SW < 900 && !(e.target.closest && e.target.closest("#lc-lp"))) { e.preventDefault(); e.stopPropagation(); SW = 0; } }, true);
   })();
-  window.EPSLC = {
+  window.EPSLC = { wodSet: wodSet,
     /* 🧹 fin de leçon depuis « Rangement du matériel » (07/12/2026, maquette validée) : qui range quoi (envoyé ou proposé) et envoi aux tablettes */
     grpWatch: function (o) { grpWatch(o); }, grpPend: function (cls) { return grpPend(cls); },
     rg: { on: function () { try { return all(KV).filter(function (v) { return v && v.on; }).map(function (v) { return v.cls; }); } catch (e) { return []; } }, rows: function (cls) { try { var v = live(cls); if (!v) return null; var G = (v.grp && v.grp.g) || [], IT = rgItems(), it = v.rg ? v.rg.it || {} : rgPropC(cls, v), GV = v.rg ? gvAll(cls).filter(function (x) { return x.k === "rg" && x.at0 === v.rg.at; }) : [];
