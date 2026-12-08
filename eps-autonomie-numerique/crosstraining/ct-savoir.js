@@ -44,17 +44,17 @@ const mel = A => { const a = A.slice(); for (let i = a.length - 1; i > 0; i--) {
 function generer(l0) {
   const th = l0.theme, f = THEMES[th].formats.includes(l0.format) || !formesDe(th).length ? l0.format : formesDe(th)[0], ex0 = CTP.EXIGEANT || [], dur = id => Array.isArray(ex0) ? ex0.includes(id) : !!(ex0.has ? ex0.has(id) : ex0[id]);
   const repSeul = ["echelle", "montante", "deathby"].includes(f), n = { circuit: 6, intervalles: 4, emom: 4, e2mom: 4, amrap: 4, fortime: 4, echelle: 2, montante: 3, deathby: 1 }[f] || 4;
-  let P = S.fiches.exercices.filter(e => visibleEleve(e) && (e.themes || []).includes(th) && (e.materiel || "PC") === "PC" && (e.niveaux || []).length && (!repSeul || e.mesure === "reps"));
+  let P = S.fiches.exercices.filter(e => visibleEleve(e) && (e.themes || []).includes(th) && (e.materiel || "PC") === "PC" && (e.niveaux || []).length && (!repSeul || e.mesure === "reps") && (!l0.zone || BIB.zoneDe(e) === l0.zone)); /* bloc ciblé : exercices de la zone seulement */
   const sage = P.filter(e => !dur(e.id)); if (sage.length >= n) P = sage;
   const zone = e => zonesDe(e)[0] || "", R = [], pris = new Set(); P = mel(P);
   const prend = e => { if (e && !pris.has(e.id)) { pris.add(e.id); R.push(e); } };
   if (th === "C") P.filter(e => e.famille === "M").slice(0, Math.ceil(n / 2)).forEach(prend); /* cardio : au moins la moitié d'exercices métaboliques */
-  ["Jambes", "Haut du corps", "Tronc"].forEach(z => { if (R.length < n && !R.some(e => zone(e) === z)) prend(P.find(e => zone(e) === z && !pris.has(e.id))); });
+  ["Bas du corps", "Haut du corps", "Sangle abdominale"].forEach(z => { if (R.length < n && !R.some(e => zone(e) === z)) prend(P.find(e => zone(e) === z && !pris.has(e.id))); });
   P.forEach(e => { if (R.length < n) prend(e); });
   /* ordre : jamais deux fois la même zone de suite quand c'est possible */
   const O = [], reste = R.slice(); while (reste.length) { const i = O.length ? reste.findIndex(e => zone(e) !== zone(O[O.length - 1])) : 0; O.push(reste.splice(i < 0 ? 0 : i, 1)[0]); }
   const q = e => { const b = +CTP.repQte(e, 2) || +e.qte || 10; if (e.mesure !== "reps") return b; if (f === "deathby" || f === "montante") return 3; if (f === "echelle") return 1; if (f === "emom") return th === "R" ? 12 : Math.min(12, Math.max(6, b)); return th === "R" ? Math.min(15, Math.max(12, b)) : b; };
-  return Object.assign(nouvelleLecon(), { theme: th, format: f, params: f === l0.format ? Object.assign({}, l0.params) : {}, gen: 1, titre: l0.titre && !l0.gen && !l0.test ? l0.titre : THEMES[th].nom + " · " + FORMATS[f].nom, items: O.map(e => ({ exId: e.id, niv: Math.min(2, e.niveaux.length), qte: q(e) })) }, f === "echelle" ? { ech: /^x/i.test(l0.ech || "") ? "21-15-9" : l0.ech || "21-15-9" } : {});
+  return Object.assign(nouvelleLecon(), { theme: th, format: f, ...(l0.zone ? { zone: l0.zone } : {}), params: f === l0.format ? Object.assign({}, l0.params) : {}, gen: 1, titre: l0.titre && !l0.gen && !l0.test ? l0.titre : THEMES[th].nom + " · " + FORMATS[f].nom, items: O.map(e => ({ exId: e.id, niv: Math.min(2, e.niveaux.length), qte: q(e) })) }, f === "echelle" ? { ech: /^x/i.test(l0.ech || "") ? "21-15-9" : l0.ech || "21-15-9" } : {});
 }
 /* WOD déjà enregistrés pour ce thème et cette forme (bibliothèque : documents de l'enseignant, WOD à lui) */
 function wodsDuTheme(l) { const L = WODS.filter(w => w.theme === l.theme && w.format === l.format && CTP.wodOn(w) && !w.adapt); return L.length ? `<label class="champ">WOD enregistrés en ${esc(THEMES[l.theme].nom)} · ${esc(FORMATS[l.format].nom)}</label><div class="mo-ex" style="margin-bottom:12px">${L.map(w => `<button data-prendrew="${esc(w.id)}">${esc(w.nom)}</button>`).join("")}</div>` : ""; }

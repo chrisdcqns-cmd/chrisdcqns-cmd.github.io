@@ -722,9 +722,9 @@ exercices: [
 
 /* Zones pour l'équilibre d'une leçon */
 const ZONES = {
-  "Jambes":["Quadriceps","Fessiers","Ischio-jambiers","Mollets","Adducteurs"],
+  "Bas du corps":["Quadriceps","Fessiers","Ischio-jambiers","Mollets","Adducteurs"],
   "Haut du corps":["Pectoraux","Épaules","Triceps","Biceps","Dorsaux","Trapèzes"],
-  "Tronc":["Abdominaux","Obliques","Transverse","Lombaires","Fléchisseurs de hanche"]
+  "Sangle abdominale":["Abdominaux","Obliques","Transverse","Lombaires","Fléchisseurs de hanche"]
 };
 const MUSCLES = [].concat(...Object.values(ZONES));
 
@@ -962,6 +962,7 @@ function exFiltres(){
     && (!f.theme || (f.theme==="E" ? e.echauffement : e.themes.includes(f.theme)))
     && CTP.qualOk(e, CTP.opt("qual")&&f.qual)
     && (!f.materiel || materielDe(e)===f.materiel)
+    && (!f.zn || BIB.zoneDe(e)===f.zn)
     && (!f.musc || BIB.cible(e).k===f.musc));
 }
 /* Bibliothèque (08/12/2026, demande de l'enseignant : « des cases qui restent sélectionnées, je ne comprends pas ») :
@@ -975,6 +976,7 @@ function vueBiblio(){
   const ligne=(t,html)=>`<div class="bb-seg bib-l"><span>${t}</span>${html}</div>`;
   $("#vue").innerHTML = BIB.nav() + carteHorsLigne() + `
     <section class="bloc bib-f" style="padding:12px 12px 6px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
+    ${ligne("Zone du corps", seg("zn","","Tout",null)+BIB.ZN.map(([k,t])=>seg("zn",k,t)).join(""))}
     ${ligne("Muscle principal", seg("musc","","Tous",null)+BIB.GRP.map(([k,t])=>seg("musc",k,t,nb[k]||0)).join("")+(nb.autres?seg("musc","autres","Autres",nb.autres):""))}
     ${ligne("Pour", seg("theme","","Tout",null)+Object.keys(THEMES).map(k=>seg("theme",k,THEMES[k].nom)).join("")+seg("theme","E","Échauffement"))}
     ${ligne("Matériel", seg("materiel","","Tout",null)+Object.entries(MATERIELS).map(([k,t])=>seg("materiel",k,t)).join(""))}
@@ -1138,6 +1140,12 @@ function dureeEstimee(l){
     default: return +p.minutes || +p.cap || 0;
   }
 }
+/* avis sur les zones du corps : bloc ciblé (l.zone) → exercices hors de la zone ; sinon deux exercices de suite sur la même zone (gardé à la demande de l'enseignant, 08/12/2026) */
+function zoneAvis(l){ const ex=l.items.map(it=>exParId(it.exId)).filter(Boolean), Z=BIB.ZNN, c=[];
+  if(l.zone&&Z[l.zone]){ const h2=[...new Set(ex.filter(e=>BIB.zoneDe(e)!==l.zone).map(e=>e.en))]; if(h2.length) c.push(`Bloc <b>${Z[l.zone].toLowerCase()}</b> : ${h2.join(", ")} ${h2.length>1?"travaillent":"travaille"} surtout une autre zone.`); return c; }
+  if(l.echauf) return c;
+  for(let i=1;i<ex.length;i++){ const a=BIB.zoneDe(ex[i-1]), b=BIB.zoneDe(ex[i]); if(a&&a===b){ c.push(`${ex[i-1].en} puis ${ex[i].en} travaillent la même zone (${Z[a].toLowerCase()}) : alterne pour mieux récupérer.`); break; } }
+  return c; }
 function analyse(l){
   const T=THEMES[l.theme], ex=l.items.map(it=>({it,e:exParId(it.exId)})).filter(x=>x.e);
   const cpt={}; Object.keys(ZONES).forEach(z=>cpt[z]=0); let cardio=0;
@@ -1145,12 +1153,11 @@ function analyse(l){
   const c=[];
   const hors = ex.filter(({e})=>!e.themes.includes(l.theme)).map(({e})=>e.en);
   if(hors.length) c.push(`<b>${[...new Set(hors)].join(", ")}</b> ${hors.length>1?"sont":"est"} plutôt conseillé${hors.length>1?"s":""} pour un autre thème que ${T.nom}.`);
-  if(ex.length>=3) Object.entries(cpt).filter(([,n])=>!n).forEach(([z])=>{
+  if(ex.length>=3&&!l.zone) Object.entries(cpt).filter(([,n])=>!n).forEach(([z])=>{
     const idees=S.fiches.exercices.filter(e=>visibleEleve(e)&&e.themes.includes(l.theme)&&zonesDe(e)[0]===z).slice(0,2).map(e=>e.en);
     c.push(`Aucun exercice pour <b>${z.toLowerCase()}</b>${idees.length?` : pense à ${idees.join(" ou ")}.`:"."}`); });
+  zoneAvis(l).forEach(x=>c.push(x));
   if(l.theme==="R"){
-    for(let i=1;i<ex.length;i++){ const a=zonesDe(ex[i-1].e)[0], b=zonesDe(ex[i].e)[0];
-      if(a&&a===b){ c.push(`${ex[i-1].e.en} puis ${ex[i].e.en} travaillent la même zone (${a.toLowerCase()}) : alterne pour mieux récupérer.`); break; } }
     if(l.format!=="intervalles"){ const peu=ex.filter(({e,it})=>e.mesure==="reps"&&it.qte<12).map(({e})=>e.en);
       if(peu.length) c.push(`Renforcement : vise 12 à 15 répétitions (${peu.join(", ")} en dessous). Si tu en as encore 3 en réserve, passe au niveau supérieur.`); }
   }
@@ -1397,7 +1404,7 @@ document.addEventListener("click", ev=>{
     if(!S.prof && V.forme && (w.theme!==S.lecon.theme || w.format!==S.lecon.format)) return toast("Ce WOD ne respecte pas la forme de travail imposée aujourd'hui");
     S.lecon=wodEnLecon(w); S.conseil=null; sauver(); aller("lecon"); toast("« "+w.nom+" » chargé : adapte les niveaux si besoin"); return; }
   if(d.onglet){ S.onglet=d.onglet; fermer(); rendre(); scrollTo(0,0); return; }
-  if(d.filtre){ S.filtre[d.filtre] = d.val; vueBiblio(); return; } /* choix unique : « Tous » remet à zéro (08/12/2026) */
+  if(d.filtre){ S.filtre[d.filtre] = d.val; if(d.filtre==="zn") S.filtre.musc=""; vueBiblio(); return; } /* choix unique : « Tous » remet à zéro (08/12/2026) */
   if(d.act==="bvue"){ LS.set("bib_vue",d.val); return vueBiblio(); }
   if(d.exchr!=null&&d.id){ const e=exParId(d.id), [t,r,n,l]=EXCHR[+d.exchr]||EXCHR[0]; if(!e) return; fermer(); lancerGC({nom:(e.fr||e.en)+" · "+l, type:"int", travail:t, repos:r, tours:n, cycles:1, stations:1, recupTour:0, prep:10, ex:[e.fr||e.en]}); return; }
   if(d.fiche){ ouvrirFiche(d.fiche, +d.n||2); return; }
@@ -1578,7 +1585,7 @@ const DUOSENS={"":"Chacun fait tout le WOD et compte pour lui. Exemple : 3 tours
 /* 👥 athlète / coach (tablette) */
 const COACHSENS="L'un fait tout le WOD, l'autre compte les REP et NO REP et estime son ressenti ; à la fin, on change de rôle et on refait le même WOD.";
 const CREQ={echauf:"ton échauffement", wod:"ton WOD", tout:"ton échauffement puis ton WOD"};
-const creTxt = (l,el) => (el?"Crée ":"Les élèves créent ")+(el?(CREQ[l.creQ]||CREQ.wod):(CREQ[l.creQ]||CREQ.wod).replace(/ton /g,"leur "))+(l.creT&&THEMES[l.creT]?" · "+THEMES[l.creT].nom:"")+(l.creMin?" · "+l.creMin+" min environ":"");
+const creTxt = (l,el) => (el?"Crée ":"Les élèves créent ")+(el?(CREQ[l.creQ]||CREQ.wod):(CREQ[l.creQ]||CREQ.wod).replace(/ton /g,"leur "))+(l.creT&&THEMES[l.creT]?" · "+THEMES[l.creT].nom:"")+(l.creZ&&BIB.ZNN[l.creZ]&&l.creQ!=="echauf"?" · "+BIB.ZNN[l.creZ]:"")+(l.creMin?" · "+l.creMin+" min environ":"");
 const grpLigne = () => !S.prof&&S.groupe&&personnes().length?`<p style="margin:0 0 10px"><button class="btn clair petit" data-act="groupeBin">${S.groupe.noms.length>1?"Changer de partenaire":"Je me mets en binôme avec quelqu'un"}</button></p>`:"";
 function vueLeconSimple(V,J){ const l=S.lecon, K=jwChaine(), i=Math.min(jw().i,Math.max(0,K.length-1)), nx=K[i+1], fait=K.length&&jwFaits().includes(i), T=THEMES[l.theme]||{};
   const nom=l.echauf?"Échauffement":K.length?"WOD "+jwNum(i)+(l.titre&&!/^WOD \d+$/.test(l.titre)&&!/^(Leçon|WOD du jour)/.test(l.titre)?" · "+l.titre:""):(l.titre||"WOD du jour");
@@ -1601,7 +1608,7 @@ const creSet = C => LS.set("cre",C);
 function creParams(f,cb){ const p={}; FORMATS[f].p.forEach(([k,,d])=>p[k]=d); if("minutes" in p) p.minutes=Math.max(4,Math.min(30,+cb.creMin||p.minutes)); if(f==="circuit"){ p.recupEx=0; p.recupTour=0; } return p; }
 function creNouveau(t,cb){ const E=t==="e", w=Object.assign(nouvelleLecon(),{id:Date.now().toString(36)+"c", titre:E?"Mon échauffement":"Mon WOD", items:[]});
   if(E) return Object.assign(w,{echauf:1,theme:"C",format:"circuit",params:{tours:1,recupEx:0,recupTour:0}});
-  const th=cb.creT&&THEMES[cb.creT]?cb.creT:"R"; w.theme=th; w.format=formesDe(th)[0]; w.params=creParams(w.format,cb); return w; }
+  const th=cb.creT&&THEMES[cb.creT]?cb.creT:"R"; w.theme=th; w.format=formesDe(th)[0]; w.params=creParams(w.format,cb); if(cb.creZ&&BIB.ZNN[cb.creZ]) w.zone=cb.creZ; return w; }
 function creReglage(w,p){ const f=w.format, st=(k,lab,u,n)=>`<div class="cre-p"><span>${lab}</span><span class="cre-s"><button data-act="creP" data-ck="${k}" data-cv="${-n}" aria-label="Moins">−</button><b>${p[k]}${u?" "+u:""}</b><button data-act="creP" data-ck="${k}" data-cv="${n}" aria-label="Plus">+</button></span></div>`;
   if(f==="intervalles") return `<div class="cre-p"><span>Effort / repos</span><span class="cre-s">${[[20,10],[30,30],[40,20]].map(([a,b])=>`<button class="${+p.travail===a&&+p.repos===b?"on":""}" data-act="creIv" data-cv="${a}:${b}">${a} s / ${b} s</button>`).join("")}</span></div>`+st("tours","Tours","",1);
   if("minutes" in p) return st("minutes","Durée","min",f==="e2mom"?2:1);
@@ -1613,16 +1620,22 @@ function vueCreation(){ const K=jwChaine(), i=jw().i, cb=K[i].l, C=creEtat(), pe
   if(C.ed>=0&&C.B[C.ed]) return vueCreaEdit(C,cb);
   const nW=C.B.filter(x=>!x.echauf).length; let n=0; const nm=w=>w.echauf?"Mon échauffement":"Mon WOD"+(nW>1?" "+(++n):"");
   $("#vue").innerHTML=`<h2>À toi de créer</h2>${grpLigne()}${jwHtml()}<div class="alerte" style="margin-bottom:12px"><b>${h(creTxt(cb,1))}</b><br>Bloc par bloc : crée-le, puis lance-le. Tu peux le modifier quand tu veux.</div>
-    ${C.B.map((w,j)=>`<section class="bloc"><div class="ligne"><b style="flex:1;font-size:18px">${h(nm(w))}</b>${w.fait?`<span class="m p">✓ fait</span>`:""}</div><p style="margin:6px 0">${w.items.length?h(decrire(w)):"Pas encore d'exercice"}</p><p class="petit doux" style="margin:0 0 10px">${h(w.items.map(it=>{ const e=exParId(it.exId); return e?it.qte+" "+(e.en||e.fr):""; }).filter(Boolean).join(" · "))}</p><div class="ligne"><button class="btn ct" data-act="creGo" data-cj="${j}" ${w.items.length?"":"disabled"} style="flex:2">▶ Lancer</button><button class="btn contour" data-act="creEd" data-cj="${j}" style="flex:1">Modifier</button><button class="btn clair" data-act="creDel" data-cj="${j}" aria-label="Retirer">✕</button></div></section>`).join("")}
+    ${C.B.map((w,j)=>`<section class="bloc"><div class="ligne"><b style="flex:1;font-size:18px">${h(nm(w))}</b>${w.fait?`<span class="m p">✓ fait</span>`:""}</div><p style="margin:6px 0">${w.items.length?h(decrire(w)):"Pas encore d'exercice"}</p>${creDuree(w,cb).map(x=>`<p class="petit alerte" style="margin:0 0 8px">${x}</p>`).join("")}<p class="petit doux" style="margin:0 0 10px">${h(w.items.map(it=>{ const e=exParId(it.exId); return e?it.qte+" "+(e.en||e.fr):""; }).filter(Boolean).join(" · "))}</p><div class="ligne"><button class="btn ct" data-act="creGo" data-cj="${j}" ${w.items.length?"":"disabled"} style="flex:2">▶ Lancer</button><button class="btn contour" data-act="creEd" data-cj="${j}" style="flex:1">Modifier</button><button class="btn clair" data-act="creDel" data-cj="${j}" aria-label="Retirer">✕</button></div></section>`).join("")}
     ${peutE&&!C.B.some(w=>w.echauf)?`<button class="btn ${C.B.length?"contour":"ct"} plein" data-act="creNew" data-cty="e" style="padding:16px;margin-bottom:8px">＋ Créer mon échauffement</button>`:""}${peutW?`<button class="btn ${nW||(peutE&&!C.B.length)?"contour":"ct"} plein" data-act="creNew" data-cty="w" style="padding:16px">＋ Créer ${nW?"un autre WOD":"mon WOD"}</button>`:""}
     ${K[i+1]?`<button class="btn clair plein" data-act="sitOk" style="margin-top:12px">Passer à la suite</button>`:""}`; }
+/* ⏱ durée du WOD de l'élève comparée à la durée demandée par l'enseignant (creMin) : message pour ajuster (08/12/2026) */
+function creDuree(w,cb){ const v=+cb.creMin||0; if(!v||w.echauf||!w.items.length) return []; const d=dureeEstimee(w), ec=d-v, tol=Math.max(1.5,v*.15); if(Math.abs(ec)<=tol) return [];
+  const f=w.format, dm=Math.round(d), fixe=("minutes" in params(w))||f==="echelle"||f==="deathby";
+  const quoi = fixe ? (ec>0?"baisse la durée":"augmente la durée") : f==="intervalles" ? (ec>0?"retire un exercice ou un tour":"ajoute un exercice ou un tour") : (ec>0?"tu as mis trop d'exercices, trop de répétitions ou trop de tours : retires-en":"ajoute un exercice, des répétitions ou un tour");
+  return [`⏱ Ton WOD dure environ <b>${dm} min</b>, ton enseignant demande <b>${v} min</b> : ${quoi} pour t'en approcher.`]; }
 function vueCreaEdit(C,cb){ const w=C.B[C.ed], E=!!w.echauf, p=params(w), f=w.format;
   $("#vue").innerHTML=CRE_CSS+`<h2>${E?"Mon échauffement":"Mon WOD"}</h2>
     ${E?`<p class="doux">La liste, une fois, à ton rythme. Choisis 3 à 6 exercices faciles pour te préparer.</p>`:`<section class="bloc"><div class="bloc-t"><span>1</span>Mon mobile</div>${cb.creT&&THEMES[cb.creT]?`<p style="margin:0"><b>${THEMES[w.theme].nom}</b> · ${h(THEMES[w.theme].accroche)}</p>`:`<div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="theme ${k} ${w.theme===k?"on":""}" data-act="creTh" data-cv="${k}"><b>${t.nom}</b><small>${t.accroche}</small></button>`).join("")}</div>`}</section>
     <section class="bloc"><div class="bloc-t"><span>2</span>Ma méthode</div><div class="formats">${formesDe(w.theme).map(k=>`<button class="puce ${f===k?"on":""}" data-act="creFm" data-cv="${k}">${FORMATS[k].nom} <small>${FORMATS[k].fr}</small></button>`).join("")}</div>${creReglage(w,p)}<p class="petit" style="margin:10px 0 0"><b>${h(decrire(w))}</b></p></section>`}
     <section class="bloc"><div class="bloc-t"><span>${E?1:3}</span>Mes exercices <small>${w.items.length}</small></div>${w.items.map((it,k)=>{ const e=exParId(it.exId); if(!e) return ""; const nv=(e.niveaux||[]).length||1;
       return `<div class="cre-x"><span><b>${h(e.en||e.fr)}</b><small>${h((e.niveaux[it.niv-1]||{}).nom||"")}</small></span>${nv>1?`<span class="cre-s">${Array.from({length:nv},(_,j)=>`<button class="${it.niv===j+1?"on":""}" data-act="creNv" data-cj="${k}" data-cv="${j+1}">N${j+1}</button>`).join("")}</span>`:""}${f==="intervalles"&&!E?"":`<span class="cre-s"><button data-act="creQ" data-cj="${k}" data-cv="-1" aria-label="Moins">−</button><b>${it.qte} ${MESURE[e.mesure]||""}</b><button data-act="creQ" data-cj="${k}" data-cv="1" aria-label="Plus">+</button></span>`}<button class="cre-r" data-act="creX" data-cj="${k}" aria-label="Retirer">✕</button></div>`; }).join("")||`<p class="doux">Aucun exercice pour l'instant.</p>`}
-      <button class="btn contour plein" data-act="creAdd" style="margin-top:10px;padding:14px">＋ Ajouter des exercices</button></section>
+      ${w.prop?`<p class="petit alerte" style="margin:8px 0 0">💡 Ce n'est qu'une <b>proposition</b> : change les exercices, les niveaux et les quantités pour en faire <b>ton</b> WOD.</p>`:""}
+      <div class="ligne" style="margin-top:10px"><button class="btn contour" data-act="creAdd" style="flex:1;padding:14px">＋ Ajouter des exercices</button>${E?"":`<button class="btn clair" data-act="creProp" style="flex:1;padding:14px">💡 ${w.items.length?"Autre proposition":"Me proposer des exercices"}</button>`}</div>${creDuree(w,cb).map(x=>`<p class="petit alerte" style="margin:8px 0 0">${x}</p>`).join("")}${zoneAvis(w).map(x=>`<p class="petit alerte" style="margin:8px 0 0">${x}</p>`).join("")}</section>
     <button class="btn ct plein" data-act="creOk" style="padding:16px;font-size:18px" ${w.items.length?"":"disabled"}>✓ C'est prêt</button>`; }
 function creAct(d){ const K=jwChaine(), i=jw().i, cb=(K[i]||{l:{}}).l; if(!cb.cre) return; const C=creEtat(), j=+d.cj, w=C.ed>=0?C.B[C.ed]:null, a=d.act, y0=scrollY, reste=()=>{ creSet(C); rendre(); scrollTo(0,y0); }; /* 08/12/2026 : un réglage ne fait plus remonter l'écran */
   if(a==="creNew"){ C.B.push(creNouveau(d.cty,cb)); C.ed=C.B.length-1; scrollTo(0,0); }
@@ -1638,7 +1651,8 @@ function creAct(d){ const K=jwChaine(), i=jw().i, cb=(K[i]||{l:{}}).l; if(!cb.cr
     else if(a==="creNv"){ const it=w.items[j]; if(it) it.niv=+d.cv; }
     else if(a==="creQ"){ const it=w.items[j], e=it&&exParId(it.exId); if(it) it.qte=Math.max(1,(+it.qte||0)+(+d.cv)*(e&&e.mesure!=="reps"?5:1)); }
     else if(a==="creX"){ w.items.splice(j,1); }
-    else if(a==="creAdd"){ creSet(C); return BIB.choisirExs({titre:"Ajouter des exercices", th:w.echauf?"":w.theme}, L=>{ const C2=creEtat(), w2=C2.B[C2.ed]; if(!w2) return; L.forEach(id=>{ const e=exParId(id); if(!e) return; const niv=Math.min(w2.echauf?1:2,(e.niveaux||[]).length||1); w2.items.push({exId:id, niv, qte:qteDe(e,niv,w2)}); }); creSet(C2); rendre(); scrollTo(0,y0); }); }
+    else if(a==="creProp"){ const g=SAV.generer(w); w.items=g.items; if(g.ech) w.ech=g.ech; w.prop=1; }
+    else if(a==="creAdd"){ creSet(C); return BIB.choisirExs({titre:"Ajouter des exercices"+(w.zone?" · "+BIB.ZNN[w.zone]:""), th:w.echauf?"":w.theme, zn:w.zone||""}, L=>{ const C2=creEtat(), w2=C2.B[C2.ed]; if(!w2) return; L.forEach(id=>{ const e=exParId(id); if(!e) return; const niv=Math.min(w2.echauf?1:2,(e.niveaux||[]).length||1); w2.items.push({exId:id, niv, qte:qteDe(e,niv,w2)}); }); creSet(C2); rendre(); scrollTo(0,y0); }); }
     return reste();
   }
   creSet(C); aller("lecon"); }
@@ -2326,7 +2340,7 @@ WODS.push(...CTP.WODS); /* 27 WOD de ct-plus.js (échelles, Death by, à 2, adap
 function wodEnLecon(w){
   return Object.assign({id:Date.now().toString(36), titre:w.nom, theme:w.theme, format:w.format, params:Object.assign({},w.params),
     items:w.items.filter(([id])=>exParId(id)).map(([id,niv,q,x])=>Object.assign({exId:id, niv:Math.min(niv,(exParId(id).niveaux||[]).length||3), qte:q||exParId(id).qte}, x||{}))},
-    w.ech?{ech:w.ech}:{}, w.duo?{rep:w.duo}:{}, w.test?{test:w.id}:{}, w.emode?{emode:w.emode,parEx:w.parEx||0}:{});
+    w.ech?{ech:w.ech}:{}, w.zone?{zone:w.zone}:{}, w.duo?{rep:w.duo}:{}, w.test?{test:w.id}:{}, w.emode?{emode:w.emode,parEx:w.parEx||0}:{});
 }
 /* 📚 WOD de la bibliothèque : ct-biblio.js (liste par mobile, fiche, chrono sur place, modifier) */
 function vueWods(){ BIB.vueWods(); }

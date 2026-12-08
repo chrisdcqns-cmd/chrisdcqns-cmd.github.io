@@ -60,7 +60,7 @@ async def main():
         await p.evaluate(CLIC("[data-cp='xadd:wod']")); await p.wait_for_timeout(200)
         t = await p.evaluate("""(function(){var w=WODS.find(function(x){return x.perso});S.hub='savoir';S.cpOutil=null;aller('etir');var s=document.querySelector('#vue').innerText;aller('wods');var lw=document.querySelector('#vue').innerText;
           var l=w?wodEnLecon(w):null;return {nw:WODS.length, w:w&&[w.nom,w.format,w.duo,w.items.length,w.mat.join('+')], rep:l&&l.rep, tete:l&&texteWod(l).tete, reg:s.indexOf('Je range mon matériel')>=0, lex:s.indexOf('Pompe puis saut')>=0, wods:lw.indexOf('Mon duo du mardi')>=0, phr:CTP.phrase.length===0}})()""")
-        ok("Contenus : règle d'or, mot du lexique, phrase et WOD type ajoutés (le WOD garde sa répartition à 2)", t["nw"] == 44 and t["w"] == ["Mon duo du mardi", "fortime", "moitie", 5, "MB+BANC"] and t["rep"] == "moitie" and "moitié" in t["tete"] and t["reg"] and t["lex"] and t["wods"], t)
+        ok("Contenus : règle d'or, mot du lexique, phrase et WOD type ajoutés (le WOD garde sa répartition à 2)", t["nw"] == 51 and t["w"] == ["Mon duo du mardi", "fortime", "moitie", 5, "MB+BANC"] and t["rep"] == "moitie" and "moitié" in t["tete"] and t["reg"] and t["lex"] and t["wods"], t)
         # suppression : corbeille commune
         await p.evaluate("aller('contenus')"); await p.wait_for_timeout(150)
         await p.evaluate(CLIC("[data-cp='xdel:ech:" + n["id"] + "']")); await p.wait_for_timeout(600)
