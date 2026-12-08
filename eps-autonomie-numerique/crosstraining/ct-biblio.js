@@ -35,11 +35,11 @@ function nav() { const L = navListe(); return L.length ? `<div class="bb-nav">${
 function peindre(cle, html, garder) {
   const v = $("#vue"); if (!v) return;
   if (garder) { const p = v.querySelector("[data-bbpage]"); if (p && p.dataset.bbpage === cle) return; } /* page en cours de saisie : un redessin de l'appli ne l'efface pas */
-  v.innerHTML = nav() + `<div class="bb-page" data-bbpage="${esc(cle)}">${html}</div>`; basBarres();
+  v.innerHTML = nav() + `<div class="bb-page" data-bbpage="${esc(cle)}">${html}</div>`; basBarres(); setTimeout(basBarres, 80); setTimeout(basBarres, 600); /* icônes posées après coup : la hauteur des onglets change (08/12/2026) */
 }
 function basBarres() { const n = document.querySelector("nav.onglets"); let b = 0;
   if (n && getComputedStyle(n).display !== "none" && getComputedStyle(n).position === "fixed") b = n.getBoundingClientRect().height;
-  document.documentElement.style.setProperty("--bbBas", b + "px"); }
+  document.documentElement.style.setProperty("--bbBas", b + "px");  }
 window.addEventListener("resize", basBarres);
 
 /* ======================= WOD → chrono (le même que l'échauffement) ======================= */

@@ -87,7 +87,7 @@ async def main():
         await p.goto(U); await p.wait_for_timeout(6500)
         SEL = "(function(){var s=document.querySelector('[data-ses]');return s?[s.options.length,s.options[0].text]:null})()"
         s0 = await p.evaluate(SEL)
-        ok("lien direct : Acrosport → Évaluation finale de la classe fictive", s0 is not None and await p.evaluate("(function(){var s=document.querySelector('[data-cls]');return s?s.value:''})()") == CL, s0)
+        ok("lien direct : Acrosport → Évaluation finale de la classe fictive", s0 is not None and await p.evaluate("(function(){var s=document.querySelector('select[data-cls]');return s?s.value:''})()") == CL, s0)
         if s0:
             await p.click("[data-sesnew]"); await p.wait_for_timeout(300); await p.fill("#epse-sesd [data-n]", "Erreur"); await p.click("#epse-sesd [data-ok]"); await p.wait_for_timeout(600)
             s1 = await p.evaluate(SEL)

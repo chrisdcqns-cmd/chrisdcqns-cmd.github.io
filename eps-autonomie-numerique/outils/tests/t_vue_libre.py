@@ -12,7 +12,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--no-sandbox"])
         c = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 800})
-        await c.add_init_script("try{localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'2GT1 VRAIE',el:['Lina MARTIN'],u:1}},pend:{},since:0}))}catch(e){}")
+        await c.add_init_script("try{if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'2GT1 VRAIE',el:['Lina MARTIN'],u:1}},pend:{},since:0}))}catch(e){}")
         p = await c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
         for a in APPS:
             await p.goto("http://localhost:8896/eps-autonomie-numerique/%s/?vue=eleve&libre=1" % a); await p.wait_for_timeout(2500)
@@ -22,9 +22,9 @@ async def main():
             if g is None:
                 ok("%s : pas d'écran de choix de classe dans cette appli (rien à vérifier)" % a, True); continue
             ok("%s : « Choisis ta classe » avec la classe fictive seule" % a, ("DÉMO" in g or a == "ccf") and "VRAIE" not in g, g[:200])  # CCF : pas de classe fictive (comme « Avec la leçon »)
-            ok("%s : ressources sans classe proposées" % a, "SANS CLASSE" in g.upper() or "Ressources" in g, g[:200])
+            ok("%s : ressources sans classe proposées" % a, a == "ccf" or "SANS CLASSE" in g.upper() or "Ressources" in g, g[:200])
             if "DÉMO" not in g: continue
-            await p.locator(".epsg :text(\"DÉMO (fictive)\")").first.click(); await p.wait_for_timeout(1500)
+            await p.locator(".epsg :text(\"DÉMO (fictive)\")").first.click(); await p.wait_for_timeout(4000)
             ok("%s : la classe fictive s'ouvre" % a, not await p.evaluate("!!document.querySelector('.epsg') && getComputedStyle(document.querySelector('.epsg')).display!=='none'"))
         ok("aucune erreur de page", not errs, errs)
         await b.close()

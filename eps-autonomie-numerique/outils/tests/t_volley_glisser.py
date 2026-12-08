@@ -32,7 +32,7 @@ async def main():
     p=await c.new_page(); p.on("pageerror",lambda e:errs.append(str(e)[:200])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept())); await p.add_init_script(TEACH)
     await p.goto(B2); await p.wait_for_timeout(5000)
     await p.evaluate("(function(){try{epsSelectClass('%s')}catch(e){}})()"%CL); await p.wait_for_timeout(600)
-    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;EQT=null;STP='ech';renderEquipes()"); await p.wait_for_timeout(800)
+    await p.evaluate(MK); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("DBV=true;EQT=null;STP=VOLV='ech';renderEquipes()"); await p.wait_for_timeout(800)
     # installation : glisser Aigles et Lynx sur le terrain 1, toucher Requins puis terrain 2
     await drag(p,".plan [data-vdrag='q0']",".plan [data-vdrop='i:1']"); await drag(p,".plan [data-vdrag='q1']",".plan [data-vdrop='i:1']")
     await p.click(".plan [data-vdrag='q2']"); await p.click(".plan [data-vdrop='i:2'] .vth")
@@ -41,7 +41,7 @@ async def main():
     await p.click(".plan [data-vdrop='i:1'] .vmat button:has-text('Antennes')",timeout=4000)
     m=await p.evaluate("JSON.stringify(affOf(C(),C().equipes[0]))"); R.append(("tablette : terrain 1 avec Les Lynx, matériel sans antennes", '"mode":"site","k":1' in m and "Antennes" not in m and "Filet" in m, m))
     await p.evaluate("scrollTo(0,0)")
-    await p.evaluate("STP='mt';renderEquipes()"); await p.wait_for_timeout(200)
+    await p.evaluate("STP=VOLV='mt';renderEquipes()"); await p.wait_for_timeout(200)
     # matchs : Aigles contre Lynx terrain 1, Faucons arbitrent ; Requins contre Tigres terrain 2, auto-arbitrage
     await drag(p,".vmb [data-vdrag='q0']",".vmb [data-vdrop='m:1:0']"); await drag(p,".vmb [data-vdrag='q1']",".vmb [data-vdrop='m:1:1']"); await drag(p,".vmb [data-vdrag='q4']",".vmb [data-vdrop='m:1:a']")
     await drag(p,".vmb [data-vdrag='q2']",".vmb [data-vdrop='m:2:0']"); await drag(p,".vmb [data-vdrag='q3']",".vmb [data-vdrop='m:2:1']")
@@ -57,7 +57,7 @@ async def main():
     await p.click(".vmb button:has-text('Fin des matchs')"); await p.wait_for_timeout(300)
     m=await p.evaluate("affOf(C(),C().equipes[0]).mode"); R.append(("fin des matchs : retour au terrain d'installation", m=="site", m))
     # 👥 appel et équipes : absent d'un appui, élève glissé vers une autre équipe
-    await p.evaluate("STP='appel';renderEquipes()"); await p.wait_for_timeout(300)
+    await p.evaluate("STP=VOLV='appel';renderEquipes()"); await p.wait_for_timeout(300)
     e0=await p.evaluate("C().equipes[0].el[0]")
     await p.click(".eql [data-vab='%s']"%e0); await p.wait_for_timeout(300)
     ab=await p.evaluate("(function(){var c=C(),e=elOf(c,'%s');return eAbs(c,e)})()"%e0); R.append(("appel : absent d'un appui (appel commun)", ab, ab))
@@ -88,7 +88,7 @@ async def main():
     u=await p.evaluate("(function(){var x=planOf(C()).mv.filter(function(y){return y.m==='mercato'})[0];mvUndo(x.id);var o=document.getElementById('vmod');if(o)o.remove();return C().equipes[1].el.indexOf('%s')>=0})()"%e1)
     R.append(("historique : ↩ annuler remet l'élève", u, u))
     # ▶ situation en direct : à toutes, puis une autre à une équipe
-    await p.evaluate("STP='sit';renderEquipes()"); await p.wait_for_timeout(200)
+    await p.evaluate("STP=VOLV='sit';renderEquipes()"); await p.wait_for_timeout(200)
     await p.click(".snb .snchip >> nth=0"); await p.click("#vsnm [data-snsend]"); await p.wait_for_timeout(300)
     await drag(p,".snb .snchip >> nth=1",".snb [data-vdrop='s:q1']")
     sn=await p.evaluate("(function(){var c=C();return [snOf(c,c.equipes[0]),snOf(c,c.equipes[1])].map(function(x){return x&&x.t+'|'+(x.moi||0)}).join(' / ')})()")
@@ -96,17 +96,17 @@ async def main():
     await p.wait_for_timeout(150); await p.evaluate("(function(){var o=document.getElementById('vsnp');if(o)o.remove()})()")
     R.append(("situation envoyée à toutes, autre à une équipe", sn.count("|")==2 and sn.split(" / ")[0].endswith("|0") and sn.split(" / ")[1].endswith("|1") and sn.split(" / ")[0]!=sn.split(" / ")[1] and "pour votre équipe" in one, sn))
     # ↩ annuler juste après un geste, ⚖ équipes équilibrées, dépôt sur le grand dessin d'un terrain
-    await p.evaluate("STP='appel';renderEquipes()"); before=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
+    await p.evaluate("STP=VOLV='appel';renderEquipes()"); before=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
     await p.click(".eql .vseg button:has-text('3 équipes')"); await p.wait_for_timeout(300)
     n3=await p.evaluate("C().equipes.filter(function(t){return t.el.length}).length"); vis=await p.evaluate("document.getElementById('vundo').className")
     await p.click("#vundo button"); await p.wait_for_timeout(300); after=await p.evaluate("JSON.stringify(C().equipes.map(function(t){return t.el}))")
     R.append(("équipes équilibrées en un appui puis ↩ Annuler", n3==3 and vis=='on' and before==after, (n3,vis,before==after)))
-    await p.evaluate("STP='mt';mbClear()"); await p.wait_for_timeout(300)
+    await p.evaluate("STP=VOLV='mt';mbClear()"); await p.wait_for_timeout(300)
     await drag(p,".vmb [data-vdrag='q4']",".vmb .vth[data-vdrop='m:3:x']"); await drag(p,".vmb [data-vdrag='q3']",".vmb .vth[data-vdrop='m:3:x']")
     t3=await p.evaluate("JSON.stringify(planOf(C()).ter[3])"); R.append(("équipes déposées sur le cadre du terrain 3", t3=='["q4","q3"]', t3))
     # 🏦 situations de la banque proposées dans ▶ Situations
     await p.evaluate("(function(){var K='eps.lecons.volley.v1',V=JSON.parse(localStorage.getItem(K)||'{\"items\":{},\"pend\":{}}');V.items=V.items||{};V.items.bq1={id:'bq1',titre:'Service flottant',seq:'Mes situations',banque:1,statut:'valide',u:Date.now(),sits:[{t:'Service flottant',cons:'Servir sans rotation',crQ:'4 services sur 5'}]};V.items.bq2={id:'bq2',titre:'Brouillon scanné',seq:'Mes situations',statut:'brouillon',u:Date.now(),sits:[{t:'Relance du passeur',cons:'Passe haute vers l\\'attaquant'}]};localStorage.setItem(K,JSON.stringify(V))})()")
-    await p.evaluate("STP='sit';SNF='bq';renderEquipes()"); await p.wait_for_timeout(300)
+    await p.evaluate("STP=VOLV='sit';SNF='bq';renderEquipes()"); await p.wait_for_timeout(300)
     txt=await p.evaluate("document.querySelector('.snb .snv').innerText")
     R.append(("situations de la banque (brouillons compris) dans ▶ Situations", "Service flottant" in txt and "Relance du passeur" in txt, txt[:200]))
     await drag(p,".snb .snchip:has-text('Service flottant')",".snb [data-vdrop='s:q0']")
@@ -119,7 +119,7 @@ async def main():
     R.append(("tablette du coach : fenêtre plein écran avec la consigne", "Nouvelle situation" in pop and "Servir sans rotation" in pop and "4 services sur 5" in pop, pop[:150]))
     await p.evaluate("SNF=''")
     # ⏭ situation passée pour aujourd'hui depuis le Suivi
-    await p.evaluate("(function(){S.seq.situations.unshift({id:'zz1',nom:'Passe à dix',type:'app',lec:nextLesson(),but:'10 passes'});save();STP='sit';renderEquipes()})()"); await p.wait_for_timeout(200)
+    await p.evaluate("(function(){S.seq.situations.unshift({id:'zz1',nom:'Passe à dix',type:'app',lec:nextLesson(),but:'10 passes'});save();STP=VOLV='sit';renderEquipes()})()"); await p.wait_for_timeout(200)
     await p.click(".snb .snchip:has-text('Passe à dix')"); await p.wait_for_timeout(200)
     pr=await p.evaluate("(document.querySelector('#vsnm')||{}).innerText||''")
     await p.click("#vsnm .prvr button:has-text('Pas aujourd')"); await p.wait_for_timeout(200)
@@ -131,7 +131,7 @@ async def main():
     PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
     sch=await p.evaluate("(function(png){S.seq.situations.unshift({id:'im1',nom:'Situation avec schéma',type:'app',lec:nextLesson(),but:'Passer',img:png});save();var c=C(),L=snSources(c),i=L.findIndex(function(x){return x.t==='Situation avec schéma'});snDrop('s:q1',String(i));var x=snOf(c,c.equipes[1]);return [x.img,snFiche(x,1,c).indexOf('<img')>=0]})(arguments[0])".replace("arguments[0]","'"+PNG+"'"))
     R.append(("schéma envoyé avec la situation (référence) et affiché", sch[0]=="seq:im1" and sch[1], sch))
-    await p.evaluate("STP='mt';mbClear()"); await p.wait_for_timeout(200)
+    await p.evaluate("STP=VOLV='mt';mbClear()"); await p.wait_for_timeout(200)
     await p.evaluate("dmSplit('q0')"); await p.wait_for_timeout(200)
     un=await p.evaluate("JSON.stringify(mUnits(C()))"); R.append(("✂ équipe coupée : étiquettes A et B", '"q0:a"' in un and '"q0:b"' in un and '"q0"' not in un, un))
     await drag(p,".vmb [data-vdrag='q0:a']",".vmb [data-vdrop='m:1:0']"); await drag(p,".vmb [data-vdrag='q1']",".vmb [data-vdrop='m:1:1']")
@@ -146,7 +146,7 @@ async def main():
     R.append(("résumé du jour", "Résumé du jour" in rc and "Les Aigles" in rc and "Changements d'équipe" in rc, rc[:200]))
     await p.evaluate("(function(){var c=C();planEditD(c,today(),function(p){p.mt=(p.mt||[]).concat({id:'x1',eid:c.equipes[2].el[0],de:'q1',a:'q2',at:Date.now()})})})()")
     nw=await p.evaluate("(function(){var c=C(),t=c.equipes[2];return coNew(c,t,jour(t))})()"); R.append(("tablette du coach : 🆕 nouveau joueur + rôles", "Nouveau" in nw and "vient de Les Lynx" in nw, nw[:200]))
-    await p.evaluate("STP='sit';renderEquipes()"); await p.wait_for_timeout(200)
+    await p.evaluate("STP=VOLV='sit';renderEquipes()"); await p.wait_for_timeout(200)
     await drag(p,".snb .snchip >> nth=2",".sntg [data-vdrop='s:#3']")
     s3=await p.evaluate("(function(){var c=C(),p=planOf(c);return JSON.stringify(Object.keys(p.sn.eq||{}).sort())})()"); R.append(("situation déposée sur le terrain 3 → ses équipes", '"q3"' in s3 and '"q4"' in s3, s3))
     import os

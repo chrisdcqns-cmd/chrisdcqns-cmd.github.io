@@ -17,7 +17,7 @@ async def main():
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(r.request.url).query)); await r.fulfill(status=200, content_type="application/javascript", body=q.get("callback", "x") + "(" + json.dumps({"keyOk": True}) + ")")
         await c.route("https://script.google.com/**", route)
         p = await c.new_page(); p.on("pageerror", lambda x: errs.append(str(x)[:240])); p.set_default_timeout(9000)
-        for app in APPS:   # mode élève : ressource de « Choisis ta classe », et texte de l'activité
+        for app in [a for a in APPS if a != 'orientation']:   # (orientation : en mode élève, la page ouvre CO Course) mode élève : ressource de « Choisis ta classe », et texte de l'activité
             await p.goto(B + app + "/"); await p.wait_for_timeout(3800)
             r = await p.evaluate("(function(){var d=window.EPSCULT&&EPSCULT.data[location.pathname.split('/').filter(Boolean).pop()];return {data:!!d&&d.l.length>=5,api:!!window.EPSD_CULT,html:window.EPSD_CULT?EPSD_CULT.html().length:0,res:/Culture et lexique/.test(document.body.innerText),plein:!!document.getElementById('eps-cult')}})()")
             ok(app + " : repères de culture présents, rien d'ouvert d'office", r["data"] and r["api"] and r["html"] > 600 and not r["plein"], r)

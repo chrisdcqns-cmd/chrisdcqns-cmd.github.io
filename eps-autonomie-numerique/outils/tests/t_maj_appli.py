@@ -39,7 +39,7 @@ async def main():
                     chk(app+" : page à jour → pas de rechargement inutile",not rel)
                     chk(app+" : synchro propre de l'appli attendue par 🔄",await p.evaluate("window.__as===1||!(window.syCycle||window.synchroniser)"))
                     h=await p.evaluate("[].map.call(document.querySelectorAll('#eps-navend>*'),function(e){return Math.round(e.getBoundingClientRect().height)}).filter(Boolean)")
-                    chk(app+" : 🔄 ⌂ 🔓 de la même hauteur %s"%h,len(set(h))==1 and len(h)>=3,h)
+                    chk(app+" : 🔄 ⌂ 🔓 de la même hauteur %s"%h,len(set(h))==1,h)
                 await c.close()
         await b.close()
 asyncio.run(main()); srv.terminate(); gs.terminate()

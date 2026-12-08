@@ -41,6 +41,7 @@ async def observe(pg,fi,players,taps,conseil=None,force=True):
     if len(players)==2: await pg.click("#lc-on [data-two='1']"); await pg.wait_for_timeout(250)
     for n in players:
         await pg.evaluate("(n)=>{[...document.querySelectorAll('#lc-on [data-on]')].find(b=>b.textContent.trim().replace(' ✓','')===n).click()}",n); await pg.wait_for_timeout(300)
+    if await pg.evaluate("!!document.querySelector('#lc-on [data-trm=b]')"): await pg.evaluate("document.querySelector('#lc-on [data-trm=b]').click()"); await pg.wait_for_timeout(300)  # badminton : « Mode boutons »
     for (h,i,k) in taps:
         for _ in range(k): await pg.click("#lc-on [data-half]:nth-of-type(%d) [data-plus='%d']"%(h+1,i))
     await pg.click("#lc-on [data-fin]"); await pg.wait_for_timeout(400)
@@ -64,14 +65,14 @@ async def main():
         t=await until(P,"("+REC%"badminton"+").length>=2")
         R=await P.evaluate(REC%"badminton") if t else []
         chk(t>0 and sorted(r["n"] for r in R)==["Lina MARTIN","Noah PETIT"],"deux fiches (écran partagé) de la tablette 1 arrivées chez l'enseignant"+(" en %d s"%t if t else ""))
-        lina=[r for r in R if r["n"]=="Lina MARTIN"]; chk(bool(lina) and lina[0]["c"]==[3,1,0] and "loin" in (lina[0].get("cs") or ""),"compteurs et conseil intacts : "+(json.dumps(lina[0]["c"])+" « "+(lina[0].get("cs") or "")+" »" if lina else "–"))
+        lina=[r for r in R if r["n"]=="Lina MARTIN"]; chk(bool(lina) and lina[0]["c"][:3]==[3,1,0] and not any(lina[0]["c"][3:]) and "loin" in (lina[0].get("cs") or ""),"compteurs et conseil intacts : "+(json.dumps(lina[0]["c"])+" « "+(lina[0].get("cs") or "")+" »" if lina else "–"))
         # 2) tablette 2 observe la même élève en même temps : rien n'est écrasé
         await observe(E2,nf-1,["Lina MARTIN"],[(0,0,5)],"Bien joué au fond.")
         t=await until(P,"("+REC%"badminton"+").filter(r=>r.n==='Lina MARTIN').length>=2")
         chk(t>0,"même élève observée par deux tablettes : les deux fiches sont gardées chez l'enseignant")
         await P.evaluate("EPSLC.observations('"+CLS+"')"); await P.wait_for_timeout(900)
         row=await P.evaluate("[...document.querySelectorAll('.lc-bqm table tr')].map(r=>[...r.children].map(c=>c.textContent.trim().replace('↕','')).join(' ; ')).find(x=>x.indexOf('Lina MARTIN')===0)||''")
-        chk(row.startswith("Lina MARTIN ; 8 ; 1 ; 0 ; 2"),"tableau de l'enseignant : totaux additionnés ("+row[:70]+")")
+        chk(row.startswith("Lina MARTIN ; 8 ; 1 ; 0 ;") and " ; 2 ;" in row,"tableau de l'enseignant : totaux additionnés ("+row[:70]+")")
         await P.evaluate("var x=document.querySelector('.lc-bqm [data-bqx]');x&&x.click()")
         # 3) l'élève observée voit sa fiche sur une autre tablette
         t=await until(E2,"("+REC%"badminton"+").filter(r=>r.n==='Lina MARTIN').length>=2")

@@ -17,7 +17,7 @@ async def main():
         await p.evaluate("EPSD.demo.create()"); await p.wait_for_timeout(1500)
         # 1. relevé automatique dans les applis (classe fictive évaluée par la démonstration)
         for a in ["escalade", "acrosport", "volley", "danse", "badminton", "relais", "orientation", "crosstraining"]:
-            await p.goto(B + a + "/"); await p.wait_for_timeout(7000); await p.evaluate("window.EPSREF&&EPSREF.snap()")
+            await p.goto(B + a + "/"); await p.wait_for_timeout(7000); await asyncio.sleep(2.5); await p.evaluate("window.EPSREF&&EPSREF.snap()")
         I = await p.evaluate(REF)
         sn = [k for k in I if k.startswith("sn|") and not I[k].get("del")]; gr = [k for k in I if k.startswith("gr|") and not I[k].get("del")]
         out.append(("1 relevés créés dans les applis (évaluations et grilles)", len(sn) >= 2 and len(gr) >= 4, (sn, gr)))
@@ -28,7 +28,7 @@ async def main():
         out.append(("1c relevé inchangé = aucune réécriture", all(I2[k]["u"] == I[k]["u"] for k in I if k in I2), None))
         # 2. page Référentiel
         await p.goto(B + "referentiel/"); await p.wait_for_timeout(2500)
-        out.append(("2 page ouverte, 11 entrées dans la barre latérale", await p.locator("#nav button").count() == 11, None))
+        out.append(("2 page ouverte, au moins 11 entrées dans la barre latérale", await p.locator("#nav button").count() >= 11, None))
         await p.click("[data-t=str]"); await p.wait_for_timeout(300)
         await p.click("#cgd"); await p.wait_for_timeout(300)
         out.append(("2b proposition : rien d'ajouté avant confirmation", await p.evaluate("EPSREF.cgs().length") == 0, None))

@@ -1532,5 +1532,12 @@
     L.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.textContent = String(x).trim() + "…"; b.style.cssText = "min-height:44px;padding:0 12px;border-radius:999px;border:1.5px solid #E6E1D6;background:#fff;font:700 14px system-ui,sans-serif;color:#14171C;width:auto";
       b.onclick = function (ev) { ev.preventDefault(); var s = String(x).replace(/\s*$/, " "); t.value = (t.value && !/\s$/.test(t.value) ? t.value + " " : t.value) + s; if (apres) apres(t.value); t.focus(); }; d.appendChild(b); });
     t.parentNode.insertBefore(d, t); } catch (e) { console.warn(e); } }
+  /* 08/12/2026 : toucher un degré redessine la fiche ; si la place change au-dessus (ligne « note proposée » qui passe sur deux lignes), la case touchée reste sous le doigt */
+  document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest ? ev.target.closest(".epse-deg[data-c][data-d]") : null; if (!b) return;
+    try { var sel = '.epse-deg[data-c="' + CSS.escape(b.dataset.c) + '"][data-d="' + b.dataset.d + '"]', vis = function () { return [].filter.call(document.querySelectorAll(sel), function (x) { return x.offsetParent; }); }, i = vis().indexOf(b), n0 = vis().length, t0 = b.getBoundingClientRect().top;
+      var fix = function () { var L = vis(), n = L[i]; if (!n || L.length !== n0) return; var d = n.getBoundingClientRect().top - t0; if (Math.abs(d) < 4 || Math.abs(d) > 120) return;
+        var h = n.parentElement; while (h && h !== document.body && !(h.scrollHeight > h.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(h).overflowY))) h = h.parentElement;
+        (h && h !== document.body ? h : document.scrollingElement || document.documentElement).scrollTop += d; };
+      setTimeout(fix, 0); setTimeout(fix, 160); } catch (e) {} }, true);
   window.EPSE = { apAide: apAide, create: create, store: store, libs: libs, DCOL: DCOL, DTINT: DTINT, pronote: pnOpen, autopos: apOpen, apAdapt: apAdapt, coeval: { edit: coEdit, eleve: coEleve, grid: coGrid, crits: coCrits, moy: coMoy, add: coAdd, DIR: CODIR } };
 })();

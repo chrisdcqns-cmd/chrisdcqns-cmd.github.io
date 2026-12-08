@@ -23,8 +23,8 @@ async def main():
     q=await cc.new_page(); q.on("pageerror",lambda e:E.append("coach "+str(e)[:150])); await q.goto(B); await q.wait_for_timeout(9000)
     st=await q.evaluate("JSON.stringify({on:coachOn(),tid:CO.tid,cls:(coC()||{}).nom})"); R.append(("la tablette de l'équipe s'ouvre sur Les Aigles",'"tid":"q0"' in st,st))
     # l'enseignant envoie une situation à toutes les équipes
-    await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(500); await p.evaluate("DBV=true;EQT=null;STP='sit';renderEquipes()"); await p.wait_for_timeout(300)
-    await p.click(".snb .snchip >> nth=0"); await p.wait_for_timeout(200)
+    await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(500); await p.evaluate("DBV=true;EQT=null;STP=VOLV='sit';renderEquipes()"); await p.wait_for_timeout(300)
+    await p.click(".snv .snchip >> nth=0"); await p.wait_for_timeout(200)
     btn=await p.evaluate("[].map.call(document.querySelectorAll('.snsel button'),function(b){return b.innerText}).join(' | ')"); print("boutons:",btn)
     await p.click(".snsel [data-snsend]"); await p.wait_for_timeout(500)
     sent=await p.evaluate("JSON.stringify((planOf(C())||{}).sn)"); R.append(("enregistré côté enseignant",'"all"' in sent,sent[:120]))

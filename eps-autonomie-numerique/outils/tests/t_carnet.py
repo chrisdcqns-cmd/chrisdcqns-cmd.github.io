@@ -6,6 +6,8 @@ ROOT = sys.argv[1]; SHOTS = sys.argv[2] if len(sys.argv) > 2 else ""
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8837", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8837/eps-autonomie-numerique/"
 IT = lambda k: "(JSON.parse(localStorage.getItem('" + k + "')||'{\"items\":{}}').items)"
+async def case(p, i, j):  # case de la colonne j (créée par l'enseignant), i-ième élève du tableau
+    await p.evaluate("([i,j])=>{const c=EPSREF.cdc.cols('DÉMO (fictive)')[j].id;[...document.querySelectorAll('[data-cm]')].filter(b=>b.dataset.cm.startsWith('c|'+c+'|'))[i].click()}", [i, j]); await p.wait_for_timeout(300)
 async def main():
     out = []; errs = []
     async def shot(p, name, full=True):
@@ -19,7 +21,7 @@ async def main():
         CL = "DÉMO (fictive)"
         # ---------- 1. carnet de classe ----------
         await p.goto(B + "referentiel/"); await p.wait_for_timeout(2500)
-        await p.evaluate("EPSREF.DEPART.forEach(function(d,n){EPSREF.cgPut({nom:d[0],og:d[1],o:n})})"); await p.click("[data-t=cdc]"); await p.wait_for_timeout(300)
+        await p.evaluate("EPSREF.DEPART.forEach(function(d,n){EPSREF.cgPut({nom:d[0],og:d[1],o:n})})"); await p.click("[data-t=cn]"); await p.wait_for_timeout(300)
         await p.locator("[data-c]", has_text="fictive").first.click(); await p.wait_for_timeout(300)
         await p.click("#cadd"); await p.fill("#cn", "Service"); await p.fill("#cmax", "abc"); await p.click("#cok"); await p.wait_for_timeout(150)
         out.append(("1 colonne : « notée sur » non numérique refusé", await p.locator("#ov").count() == 1 and "nombre" in await p.inner_text("#cm"), None))
@@ -27,29 +29,29 @@ async def main():
         await p.click("#cadd"); await p.fill("#cn", "Règles"); await p.click("[data-ty=deg]"); await p.locator("#ov [data-cg]").nth(7).check(); await p.click("#cok"); await p.wait_for_timeout(300)
         await p.click("#cadd"); await p.fill("#cn", "Tenue"); await p.click("[data-ty=ico]"); await p.click("#cok"); await p.wait_for_timeout(300)
         await p.click("#cadd"); await p.fill("#cn", "VMA"); await p.click("[data-ty=perf]"); await p.fill("#cunit", "km/h"); await p.click("#cok"); await p.wait_for_timeout(300)
-        nc = await p.locator("[data-col]").count(); out.append(("1b quatre colonnes créées (note, degré, icône, performance)", nc == 4, nc))
+        nc = await p.evaluate("EPSREF.cdc.cols('" + CL + "').length"); out.append(("1b quatre colonnes créées (note, degré, icône, performance)", nc == 4, nc))
         # saisie en série : note avec virgule, refus hors barème
-        await p.locator("[data-v='0|0']").click(); await p.fill("#sv", "12"); await p.click("#sok"); await p.wait_for_timeout(150)
+        await case(p, 0, 0); await p.fill("#sv", "12"); await p.click("#sok"); await p.wait_for_timeout(150)
         out.append(("1c note au-dessus du barème refusée", "entre 0 et 10" in await p.inner_text("#sm"), None))
         for v in ["7,5", "9", "4", "10", "6,5", "8", "3", "5"]:
             await p.fill("#sv", v); await p.click("#sok"); await p.wait_for_timeout(120)
         await p.wait_for_timeout(200)
         vals = await p.evaluate("(()=>{var c=EPSREF.cdc.cols('" + CL + "')[0];return Object.values(EPSREF.cdc.vals(c.id))})()")
         out.append(("1d huit notes saisies à la suite (virgule acceptée)", sorted(vals) == sorted([7.5, 9, 4, 10, 6.5, 8, 3, 5]), vals))
-        await p.locator("[data-v='0|1']").click()
+        await case(p, 0, 1)
         for d in [3, 2, 4, 1, 3, 3, 2, 4]:
             await p.locator("#ov [data-set='%d']" % d).click(); await p.wait_for_timeout(100)
-        await p.locator("[data-v='0|2']").click(); await p.locator("#ov [data-set]").nth(2).click(); await p.wait_for_timeout(100); await p.click("#sx"); await p.wait_for_timeout(200)
-        await p.locator("[data-v='1|3']").click(); await p.fill("#sv", "13,5"); await p.click("#sok"); await p.wait_for_timeout(100); await p.click("#sx"); await p.wait_for_timeout(300)
+        await case(p, 0, 2); await p.locator("#ov [data-set]").nth(2).click(); await p.wait_for_timeout(100); await p.click("#sx"); await p.wait_for_timeout(200)
+        await case(p, 1, 3); await p.fill("#sv", "13,5"); await p.click("#sok"); await p.wait_for_timeout(100); await p.click("#sx"); await p.wait_for_timeout(300)
         k0 = await p.evaluate("EPSREF.eleves('" + CL + "')[0].k")
         moy = await p.evaluate("(k)=>EPSREF.cdc.moy('" + CL + "',k)", k0); out.append(("1e moyenne /20 calculée (7,5 sur 10 → 15)", moy == 15, moy))
         pr = await p.evaluate("(k)=>{var P=EPSREF.profil(k,{}),a=P.acts.filter(function(x){return x.sn.app==='_cb'})[0];return a?a.rows.map(function(r){return [r.cr.nom,Math.round(r.p*100)/100,r.cg.length,r.og.length]}):null}", k0)
         out.append(("1f colonnes rattachées dans le profil de l'élève (note → 3/4, degré 3 → 2,5)", pr is not None and len(pr) == 2 and pr[0][1] == 3 and pr[1][1] == 2.5 and pr[0][2] == 1 and pr[0][3] >= 1, pr))
         await shot(p, "1-carnet-de-classe")
-        await p.locator("[data-v='2|0']").click(); await p.wait_for_timeout(200); await shot(p, "2-saisie-d-une-case", False); await p.click("#sx"); await p.wait_for_timeout(200)
+        await case(p, 2, 0); await p.wait_for_timeout(200); await shot(p, "2-saisie-d-une-case", False); await p.click("#sx"); await p.wait_for_timeout(200)
         # ---------- 5a. corbeille : colonne supprimée puis restaurée ----------
-        await p.locator("[data-col]").nth(3).click(); await p.click("#cdel"); await p.wait_for_timeout(400)
-        out.append(("5 colonne supprimée", await p.locator("[data-col]").count() == 3, None))
+        await p.evaluate("document.querySelector('[data-col=\"'+EPSREF.cdc.cols('" + CL + "')[3].id+'\"]').click()"); await p.wait_for_timeout(300); await p.click("#cdel"); await p.wait_for_timeout(400)
+        out.append(("5 colonne supprimée", await p.evaluate("EPSREF.cdc.cols('" + CL + "').length") == 3, None))
         await p.click("#ctr"); await p.wait_for_timeout(400); nt = await p.locator("[data-tr]").count(); await shot(p, "7-corbeille", False)
         await p.locator("[data-tr]").first.click(); await p.wait_for_timeout(600)
         back = await p.evaluate("(()=>{var C=EPSREF.cdc.cols('" + CL + "').filter(function(c){return c.nom==='VMA'});return C.length===1?Object.values(EPSREF.cdc.vals(C[0].id)):null})()")
@@ -72,7 +74,7 @@ async def main():
         # ---------- 4. plan de terrain ----------
         await p.locator("#lc-ctl [data-terr]").click(); await p.wait_for_timeout(600)
         nz = await p.locator(".tz-z").count(); nbanc = await p.locator(".tz-banc [data-n]").count(); out.append(("4 plan de terrain : 4 zones, élèves sur le banc", nz == 4 and nbanc >= 6, (nz, nbanc)))
-        bv = await p.evaluate("(function(){var b=document.querySelector('.tz-banc [data-n]').getBoundingClientRect(),s=document.querySelector('.tz-banc select');return [b.top>=0&&b.bottom<=innerHeight,getComputedStyle(document.querySelector('[data-cls]')).color]})()")
+        bv = await p.evaluate("(function(){var b=document.querySelector('.tz-banc [data-n]').getBoundingClientRect(),s=document.querySelector('.tz-banc select');return [b.top>=0&&b.bottom<=innerHeight,getComputedStyle(document.querySelector('select[data-cls]')).color]})()")
         out.append(("4a le banc est à l'écran sans faire défiler, la classe se lit dans le bandeau", bv[0] and bv[1] == "rgb(20, 23, 28)", bv))
         await p.locator(".tz-banc [data-n]").first.click(); await p.locator(".tz-z").nth(1).click(); await p.wait_for_timeout(200)
         out.append(("4b toucher l'élève puis la zone", await p.locator(".tz-z").nth(1).locator("[data-n]").count() == 1, None))

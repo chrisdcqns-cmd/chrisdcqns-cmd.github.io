@@ -92,7 +92,7 @@ async def main():
 
             # ---- 2/12/2026 : barre du bas, fiche PASER, minuteurs (barre fixe, sons programmés, bip repère), thème sombre, Accueil, ← Retour ----
             bar = await p.evaluate("[...document.querySelectorAll('#onglets button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
-            ok("barre du bas enseignant : Exercices · WOD · Leçon du jour · Échauffement · Minuteurs (plus de « WOD types », « jeux », « Vidéos »)", [x.split(" ")[-1] if False else x for x in bar] == ["▦ Exercices", "🏋 WOD", "📌 Leçon du jour", "🤸 Échauffement", "⏱ Minuteurs"], bar)
+            ok("barre du bas enseignant : Exercices · WOD · Leçon du jour · Échauffement · Minuteurs · Connaissances (plus de « WOD types », « jeux », « Vidéos »)", [x.split(" ")[-1] if False else x for x in bar] == ["▦ Exercices", "🏋 WOD", "📌 Leçon du jour", "🤸 Échauffement", "⏱ Minuteurs", "📖 Connaissances"], bar)
             await p.evaluate("aller('lecon')"); await p.wait_for_timeout(250)
             w = await p.evaluate("[[...document.querySelectorAll('#vue .bb-nav button')].map(b=>b.dataset.onglet), (document.querySelector('#onglets .actif')||{}).dataset]")
             await p.evaluate("document.querySelector('#vue .bb-nav [data-onglet=wods]').click()"); await p.wait_for_timeout(250)
@@ -103,7 +103,7 @@ async def main():
             await p.evaluate("document.querySelector('#vue [data-pxex=pompe]').click()"); await p.wait_for_timeout(200)
             px2 = await p.evaluate("[document.querySelector('#vue [data-pxex].on').dataset.pxex, document.querySelector('#vue .bb-t').innerText.indexOf(exParId('pompe').paser.A)>=0]")
             ok("fiche PASER : 5 repères (Placement, Amplitude, Sécurité, Expiration, Rythme), comment observer, PASER de chaque exercice", px["l"] == 5 and all(m.lower() in px["t"].lower() for m in ["Placement", "Amplitude", "Sécurité", "Expiration", "Rythme", "Comment observer"]) and px["n"] >= 40 and px2 == ["pompe", True], [px["n"], px2])
-            await p.evaluate("BIB.BB.mn='mes';aller('chrono')"); await p.wait_for_timeout(300)
+            await p.evaluate("BIB.BB.mn='mes';aller('chrono')"); await p.wait_for_timeout(1200)
             tb = await p.evaluate("(function(){var t=document.querySelector('.bb-tabbar').getBoundingClientRect(),n=document.querySelector('nav.onglets').getBoundingClientRect();return [Math.round(n.top-t.bottom), getComputedStyle(document.body).backgroundColor]})()")
             ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond sombre (pas de blanc)", abs(tb[0]) <= 1 and tb[1] == "rgb(28, 29, 33)", tb)
             await p.evaluate("document.querySelector('[data-mtab=cree]').click()"); await p.wait_for_timeout(200)
@@ -119,7 +119,7 @@ async def main():
               clearInterval(GC.iv);gcAnnule();GC=null;fermer();window.bip=o;return {a,b,c,d,e,f}})()""")
             ok("sons programmés : 3-2-1 à 3, 2 et 1 s de la fin, changement de phase à 0 ; rien en double ; pause = sons annulés puis reprogrammés", snd["a"][1:] == [[660, 2.0], [660, 3.0], [660, 4.0], [990, 5.0]] and snd["d"][1:] == [[660, 7.0], [660, 8.0], [660, 9.0], [990, 10.0]] and snd["e"] == 0 and len(snd["f"]) == 4, snd)
             ok("bip repère : un double bip à chaque minute du chrono, une seule fois", len(snd["b"]) == 2 and snd["b"][0][0] == 1180 and snd["c"] == 0, snd)
-            await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)
+            await p.add_style_tag(content=".lc-ov.epst-dock{display:none!important}"); await p.evaluate("epsAppHome()"); await p.wait_for_timeout(300)
             for sel in ["#onglets [data-onglet=lecon]", "#vue .bb-nav [data-onglet=wods]", "#vue [data-bw]", ".epst-nav [data-t=bib]"]:
                 await p.click(sel); await p.wait_for_timeout(350)
             await p.locator(".epst-panel .epst-card", has_text="Minuteurs").first.click(); await p.wait_for_timeout(400)

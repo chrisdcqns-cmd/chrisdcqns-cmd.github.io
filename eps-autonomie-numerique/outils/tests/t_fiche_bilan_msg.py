@@ -43,6 +43,7 @@ async def main():
     ok("appréciation proposée (Lina, très bon / excellent, ≤160)", ap and ("Très bon" in ap[0] or "Excellent" in ap[0]), " | ".join(ap)[:200])
     ok("bouton copier", await p.locator("[data-apcp]").count()>=1)
     await p.evaluate("document.querySelectorAll('.epsd-ov').forEach(function(o){o.remove()})")
+    await p.evaluate("EPST.cur.go('seq')"); await p.wait_for_timeout(900); await p.evaluate("[...document.querySelectorAll('[data-eps-lpanel]')].filter(x=>x.offsetParent)[0]?.click()"); await p.wait_for_timeout(900)
     ok("appel : « Tout le monde est là » en premier", "Tout le monde est là" in await p.evaluate("(function(){var a=document.querySelector('[data-appel] [data-abok]');return a?a.textContent:''})()"))
     await p.evaluate("EPSLC.ctl.start('2GT6','L1')"); await p.wait_for_timeout(300)
     await p.evaluate("""(function(K){var V=JSON.parse(localStorage.getItem(K)),v=Object.values(V.items)[0];v.grp={g:[['Lina MARTIN','Noah PETIT'],['Emma DURAND','Hugo LEROY']]};v.gtab={tabB:1};v.u=Date.now()+5;localStorage.setItem(K,JSON.stringify(V))})('%s')"""%K)

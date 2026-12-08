@@ -16,7 +16,7 @@ SEED_EL = "try{if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('ep
 # appli, texte attendu dans la vue élève (l'élève peut avancer : groupe, équipe, leçon…)
 APPS = [("escalade", "Forme ton groupe"), ("relais", "Leçon en cours"), ("volley", "quipe"), ("badminton", "groupe"), ("danse", "Groupe 1"), ("acrosport", "Mon enchaînement"),
         ("ccf", "Équipe 1"), ("crosstraining", "Avec qui travailles-tu"), ("basket", "Rouges"), ("step", "Qui est dans ton groupe")]
-REEL = "JSON.stringify([localStorage.getItem('ccf.e'),localStorage.getItem('eps_bad_terrain'),localStorage.getItem('eps_volley_coach_v1'),((JSON.parse(localStorage.getItem('escalade.cf')||'{}').sea||{}).cl)||null,Object.keys(sessionStorage).filter(function(k){return /^(step_|ct_|acro\\.class|eps\\.lcwho)/.test(k)||k==='bk_eq'}).join(','),Object.keys(localStorage).filter(function(k){return /gate\\.last/.test(k)}).join(',')])"
+REEL = "JSON.stringify([localStorage.getItem('ccf.e'),localStorage.getItem('eps_bad_terrain'),localStorage.getItem('eps_volley_coach_v1'),((JSON.parse(localStorage.getItem('escalade.cf')||'{}').sea||{}).cl)||null,Object.keys(sessionStorage).filter(function(k){return (/^(step_|ct_|acro\\.class|eps\\.lcwho)/.test(k)||k==='bk_eq')&&(!/^(ct_classe|acro\\.class)$/.test(k)||/D[ÉE]MO/i.test(sessionStorage[k]))}).join(','),Object.keys(localStorage).filter(function(k){return /gate\\.last/.test(k)}).join(',')])"
 async def main():
     out = []; errs = []
     async with async_playwright() as pw:

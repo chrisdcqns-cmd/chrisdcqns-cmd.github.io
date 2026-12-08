@@ -13,14 +13,14 @@ async def main():
         E=[]
         for i in range(6):
             ce=await b.new_context(service_workers="block",viewport={"width":390,"height":844}); e=await ce.new_page(); await e.goto(link); E.append(e)
-        await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('Nos règles')",timeout=20000)
+        await E[0].wait_for_function("document.querySelector('#pm').innerText.includes('Notre cadre')",timeout=20000)
         urllib.request.urlopen("http://127.0.0.1:8899/ctl?delay=0.8").read()
         await p.click("[data-s=quiz1]"); await p.click("[data-a=go]"); await E[0].wait_for_selector("[data-ans='0']",timeout=20000); await p.wait_for_timeout(1500)
         aller=[]; retour=[]
         for k in range(5):
             # élève → enseignant : réponse au quiz
-            n0=await p.evaluate("(document.querySelector('#body .mut')||{}).innerText||''"); t=time.time(); await E[k%6].click("[data-ans='%d']"%(k%4))
-            await p.wait_for_function("((document.querySelector('#body .mut')||{}).innerText||'')!==%r"%n0,timeout=20000) if k<1 or True else None; retour.append(time.time()-t)
+            n0=await p.evaluate("([].map.call(document.querySelectorAll('#body .mut'),x=>x.innerText).filter(t=>/^Question/.test(t))[0]||'')"); t=time.time(); await E[k%6].click("[data-ans='%d']"%(k%4))
+            await p.wait_for_function("([].map.call(document.querySelectorAll('#body .mut'),x=>x.innerText).filter(t=>/^Question/.test(t))[0]||'')!==%r"%n0,timeout=20000) if k<1 or True else None; retour.append(time.time()-t)
             # enseignant → élèves : question suivante
             t=time.time(); await p.click("[data-qz=next]"); await E[(k+3)%6].wait_for_function("document.querySelector('#pm').innerText.includes('Question %d sur')"%(k+2),timeout=20000); aller.append(time.time()-t); await p.wait_for_timeout(700)
         # question anonyme

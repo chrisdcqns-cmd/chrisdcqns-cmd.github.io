@@ -35,7 +35,7 @@ async def main():
         t0 = await p.evaluate("(document.querySelector('[data-oinfo=\"0\"]')||{}).innerText||''"); ok("3 situation : 7 comptés au multicompteur (observé par Léa)", "7 compté" in t0 and "Léa" in t0, t0)
         t1 = await p.evaluate("(document.querySelector('[data-oinfo=\"1\"]')||{}).innerText||''"); ok("3b critère quantitatif « 8 services réussis » : 5 comptés, proposition 🟠", "5 compté" in t1 and "🟠" in t1, t1)
         ti = await p.evaluate("(document.querySelector('[data-oind]')||{}).innerText||''"); ok("3c indicateurs de performance : Fautes directes 2", "Fautes directes" in ti and "2" in ti, ti)
-        await p.locator('[data-oinfo="0"] [data-otake]').click(); await p.wait_for_timeout(400)
+        await p.locator('[data-oinfo="0"] [data-otake]').first.dispatch_event("click"); await p.wait_for_timeout(400)
         v = await p.evaluate("""([c,n])=>{const T=EPSLC._test;return T.all(T.KS).filter(x=>x.r&&x.r['tob:s0']!=null).map(x=>x.r['tob:s0'])}""", [cls, str(nom)])
         ok("4 « Reprendre » : 7 ≥ 6 → ✅ enregistré pour l'élève", v == [2], v)
         ok("5 aucune erreur de page", not errs, errs[:3])

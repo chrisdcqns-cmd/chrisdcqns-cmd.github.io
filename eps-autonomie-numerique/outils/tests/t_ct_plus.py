@@ -38,7 +38,7 @@ async def main():
         for hk in ["echauf", "defis", "calme", "savoir"]:
             await p.evaluate("S.hub='" + hk + "';aller('etir')"); await p.wait_for_timeout(200); deb["hub " + hk] = await p.evaluate(DEB)
         ok("enseignant : aucun débordement horizontal sur les onglets et les 4 bases", all(v <= 1 for v in deb.values()), deb)
-        hub = await p.evaluate("(function(){var r={};['echauf','defis','calme','savoir'].forEach(function(k){S.hub=k;S.cpOutil=null;rendre();r[k]=document.querySelectorAll('#vue section.bloc').length});r.txt=document.querySelector('#vue').innerText;return r})()")
+        hub = await p.evaluate("(function(){var r={};['echauf','defis','calme','savoir'].forEach(function(k){S.hub=k;S.cpOutil=null;aller('etir');r[k]=document.querySelectorAll('#vue section.bloc').length});r.txt=document.querySelector('#vue').innerText;return r})()")
         ok("enseignant : 12 échauffements, 7 défis, 6 routines + étirements, savoir avec idées reçues et tableau des AFL", hub["echauf"] == 12 and hub["defis"] == 7 and hub["calme"] >= 8 and "Idées reçues" in hub["txt"] and "AFL1 · Analyser" in hub["txt"], {k: v for k, v in hub.items() if k != "txt"})
         # formes de travail : timer
         r = await p.evaluate("""(function(){var R={};function go(id){S.lecon=wodEnLecon(WODS.find(function(w){return w.id===id}));lancerTimer();suivante()}
@@ -60,7 +60,7 @@ async def main():
         await p.evaluate("aller('contenus')"); await p.wait_for_timeout(200)
         await p.evaluate("document.querySelector(\"[data-cp='off:wod:p5']\").click()"); await p.evaluate("document.querySelector(\"[data-cp='off:ech:roxanne']\").click()"); await p.evaluate("document.querySelector(\"[data-cp='off:fmt:deathby']\").click()"); await p.evaluate("document.querySelector(\"[data-cp='exoff:hrpu']\").click()"); await p.wait_for_timeout(300)
         s = await p.evaluate("""(function(){var R={off:(stLd().items.cfg||{}).off,ex:!!exParId('hrpu'),np:S.nonPublie};aller('wods');R.w=document.querySelector('#vue').innerText;S.hub='echauf';aller('etir');R.e=document.querySelector('#vue').innerText;S.lecon=nouvelleLecon();aller('lecon');R.f=[].map.call(document.querySelectorAll('[data-format]'),function(b){return b.dataset.format});return R})()""")
-        ok("Contenus : WOD, échauffement, forme et exercice supprimés disparaissent partout", "Death by burpees" not in s["w"] and "Death by trio" not in s["w"] and "21-15-9 lycée" in s["w"] and "Roxanne" not in s["e"] and "Sally up" in s["e"] and "deathby" not in s["f"] and "echelle" in s["f"] and not s["ex"] and s["np"], {k: v for k, v in s.items() if k not in ("w", "e")})
+        ok("Contenus : WOD, échauffement, forme et exercice supprimés disparaissent partout", "Death by burpees" not in s["w"] and "Death by trio" not in s["w"] and "21-15-9 lycée" in s["w"] and "Roxanne" not in s["e"] and "Sally up" in s["e"] and "deathby" not in s["f"] and "emom" in s["f"] and not s["ex"] and s["np"], {k: v for k, v in s.items() if k not in ("w", "e")})
         await p.evaluate("aller('contenus')"); await p.evaluate("document.querySelector(\"[data-cp='toutremettre']\").click()"); await p.wait_for_timeout(300)
         s = await p.evaluate("({off:(stLd().items.cfg||{}).off, ex:!!exParId('hrpu'), n:S.fiches.exercices.length, g:cfgCT().groupes})")
         ok("Contenus : « Tout remettre » rétablit tout, sans toucher aux autres réglages", s["off"] == [] and s["ex"] and s["n"] == 52 and s["g"]["solo"], s)

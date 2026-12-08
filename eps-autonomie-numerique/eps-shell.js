@@ -210,7 +210,7 @@
       var on = H.classList.contains("epst-on") && !NODOCK;
       if (on && M.cur !== "vue") Array.prototype.forEach.call(document.body.querySelectorAll(AUTO), function (el) { if (el.parentNode === document.body && !el.classList.contains("epst-dock") && big(el)) { el.classList.add("epst-dock"); if (!ROOT || !shown(ROOT)) ROOT = el; } });
       var D = docked(), V = D.filter(shown);
-      if (!on) { if (D.length) undock(false); return; }
+      if (!on) { if (D.length) undock(!NODOCK); /* 08/12/2026 : sortie du mode enseignant (ou groupe Acrosport ouvert) → l'écran Leçons ne reste plus par-dessus */ return; }
       if (ROOT && !shown(ROOT)) ROOT = null; if (!ROOT && V.length) ROOT = V[0];
       D.forEach(function (el) { if (!shown(el) && !el.matches(AUTO)) el.classList.remove("epst-dock", "epst-dock-m"); });
       H.classList.toggle("epst-docked", V.length > 0);

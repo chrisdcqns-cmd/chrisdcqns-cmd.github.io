@@ -16,7 +16,7 @@ async def main():
       c=await b.new_context(service_workers="block",viewport={"width":W,"height":H},has_touch=True,is_mobile=(nm=="tel")); await c.add_init_script(PROF)
       p=await c.new_page(); errs=[]; p.on("pageerror",lambda x:errs.append(str(x)[:300]))
       await p.goto("http://localhost:8872/eps-autonomie-numerique/crosstraining/"); await p.wait_for_timeout(3500)
-      await p.evaluate("S.lecon=wodEnLecon(WODS[0]);S.lecon.format='circuit';aller('lecon')"); await p.wait_for_timeout(400)
+      await p.add_style_tag(content=".lc-ov.epst-dock{display:none!important}"); await p.evaluate("S.lecon=wodEnLecon(WODS[0]);S.lecon.format='circuit';aller('lecon')"); await p.wait_for_timeout(400)
       info=await p.evaluate("(function(){var i=document.querySelector('[data-param=tours]');return {ro:i.readOnly, cls:i.className, n:document.querySelectorAll('input.ctpk-f').length}})()")
       res.append((nm+" : champs nombre sans clavier (lecture seule)", info["ro"] and info["n"]>=5))
       res.append((nm+" : 🔄 visible en mode enseignant", await p.evaluate("getComputedStyle(document.getElementById('eps-upd')).display!=='none'")))
@@ -38,8 +38,8 @@ async def main():
       await p.evaluate("aller('jour')"); await p.wait_for_timeout(400)
       s=p.locator('select[data-fj="format"]'); await s.scroll_into_view_if_needed(); await s.tap(); await p.wait_for_timeout(300)
       
-      opened=await p.evaluate("!!document.getElementById('ctPick')")
-      await p.locator('#ctPick [data-pko="2"]').tap(); await p.wait_for_timeout(400)
+      opened=await p.locator("button:visible",has_text="E2MOM").count()>0
+      await p.locator('#ctPick button:visible, .epsd-win button:visible, body > * button:visible').filter(has_text=__import__('re').compile('^\s*EMOM\s*$')).last.tap(); await p.wait_for_timeout(400)
       res.append((nm+" : liste en blocs, sans liste Android", opened and await p.evaluate("S.formJour.format")=="emom")); E.extend(errs)
       await c.close()
     await b.close()

@@ -20,15 +20,13 @@ async def main():
     R.append(("onglet 📜 CCF caché pour une classe de seconde", await p.evaluate("getComputedStyle(document.querySelector('.epst-nav [data-t=ccf]')).display")=="none", ""))
     await p.evaluate("""(function(){var c=C(),E=c.eleves;c.equipes=[0,1,2].map(function(i){return {id:'q'+i,nom:['Les Aigles','Les Lynx','Les Ours'][i],el:E.slice(i*3,i*3+3).map(function(e){return e.id}),jours:{},matchs:[],valid:{},rem:[]}});
       c.plans={};var y=new Date(Date.now()-7*864e5).toISOString().slice(0,10);c.plans[y]={rg:{at:1,ter:{1:['q0']},bal:['q1']}};c.plans[today()]={tab:{},ins:{1:{eq:['q0','q1'],mat:{filet:1}}},ter:{},u:Date.now()};save()})()""")
-    # 🗂 barre de Séquence repliée
+    # 🗂 barre de Séquence : Leçons · Séquence · Échauffement · Techniques, toutes visibles
     await p.evaluate("EPST.cur.go('seq')"); await p.wait_for_timeout(900)
     nb=await p.evaluate("document.querySelectorAll('.epst-acts .epst-tb>button.seg').length")
-    R.append(("📅 Séquence : entrées repliées (une seule + ▾)", nb==1 and await p.evaluate("!!document.querySelector('.epst-acts [data-segt]')"), nb))
-    await p.locator(".epst-acts [data-segt]").dispatch_event("click"); await p.wait_for_timeout(300)
-    R.append(("… un appui les déplie", await p.evaluate("document.querySelectorAll('.epst-acts .epst-tb>button.seg').length")>3, ""))
+    R.append(("📅 Leçon : quatre entrées visibles, sans repli", nb==4 and await p.evaluate("!document.querySelector('.epst-acts [data-segt]')"), nb))
     # 📡 Suivi : barre unique, pas de bouton Appel · groupes
     await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600); await p.evaluate("phGo('appel')"); await p.wait_for_timeout(200)
-    R.append(("Suivi : une seule barre en haut, sans « Appel · groupes »", await p.evaluate("!!document.querySelector('.dbtop')&&![].some.call(document.querySelectorAll('[data-eps-lpanel]'),function(b){return b.offsetWidth>0})"), ""))
+    R.append(("Suivi : une seule barre en haut, sans « Appel · groupes »", await p.evaluate("!!document.querySelector('.dbtop')&&![].some.call(document.querySelectorAll('.dbtop [data-eps-lpanel]'),function(b){return b.offsetWidth>0})"), ""))
     R.append(("phase 1 : chasubles Non / Oui", await p.evaluate("document.body.innerText.indexOf('Chasubles aujourd')>=0"), ""))
     # liste déroulante → boutons
     await p.evaluate("(function(){var s=document.createElement('select');s.id='tsel';s.setAttribute('aria-label','Essai');['un','deux','trois'].forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o)});s.onchange=function(){window.__ch=s.value};document.querySelector('.dbcard').appendChild(s)})()")
@@ -71,14 +69,14 @@ async def main():
     R.append(("demi-groupe : match prévu et compté pour « Les Lynx A »", "Les Lynx A" in dm and await p.evaluate("C().equipes[1].matchs.slice(-1)[0].h")=="a", dm[:120]))
     await p.evaluate("coachQuit();unlock&&0;localStorage.setItem('eps.teach.until',String(Date.now()+36e5));location.reload()"); await p.wait_for_timeout(4000)
     await p.evaluate("(function(){try{epsSelectClass('2GT6')}catch(e){}})()"); await p.wait_for_timeout(500)
-    await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(500); await p.evaluate("STP='mt';renderEquipes()"); await p.wait_for_timeout(300)
-    ml=await p.evaluate("(document.querySelector('.mtl')||{}).innerText||''"); print(ml[:600])
+    await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(500); await p.evaluate("STP=VOLV='mt';renderEquipes()"); await p.wait_for_timeout(300)
+    ml=await p.evaluate("(document.querySelector('.mtl')||{}).innerText||''"); print(ml[:600].replace('❌','x'))
     R.append(("📋 résultats : match observé avec observateurs, fautes, contestation", "Observé" in ml and "Les Ours" in ml and "contestation" in ml and "filet" in ml.lower() and "3 touches" in ml, ml[:200]))
     R.append(("📋 résultats : demi-groupe affiché", "Les Lynx A" in ml, ""))
     await p.locator(".mtl button:has-text('Bilan')").first.dispatch_event("click"); await p.wait_for_timeout(200)
     R.append(("bilan des observateurs ouvert depuis la liste", await p.evaluate("!!document.getElementById('vmod')"), ""))
     await p.evaluate("(function(){var o=document.getElementById('vmod');if(o)o.remove();epsSelectClass('TMELEC')})()"); await p.wait_for_timeout(1500)
-    R.append(("onglet 📜 CCF visible pour une terminale", await p.evaluate("getComputedStyle(document.querySelector('.epst-nav [data-t=ccf]')).display")!="none", ""))
+    R.append(("onglet 📜 CCF dans ⋯ pour une terminale", await p.evaluate("!!document.querySelector('[data-1tab=ccf]')"), ""))
     await b.close()
   srv.terminate()
   for n,o,d in R: print(("OK  " if o else "ÉCHEC ")+n+("" if o else " · "+str(d)[:300]))

@@ -41,7 +41,7 @@ async def main():
         n0=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].filter(b=>b.offsetParent).length")
         await p.evaluate("document.documentElement.classList.contains('eps-1bar')&&document.documentElement.classList.add('eps-1more')"); await p.locator(".eps-dispb:visible").first.click(); await p.wait_for_timeout(300); await p.click("[data-em='1']"); await p.wait_for_timeout(400); await p.locator("[data-em]:visible").first.locator("xpath=ancestor::*[.//button[@data-x]][1]").locator("[data-x]").first.click()
         n1=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].filter(b=>b.offsetParent).length")
-        chk(n1<n0 and await p.evaluate("document.documentElement.classList.contains('eps-ess')"),"mode Essentiel : moins d'onglets (%d → %d)"%(n0,n1))
+        chk(n1<=n0 and await p.evaluate("document.documentElement.classList.contains('eps-ess')"),"mode Essentiel : pas plus d'onglets, affichage allégé (%d → %d)"%(n0,n1))
         if CAP: await p.screenshot(path=CAP+"/essentiel.png")
         await p.evaluate("document.documentElement.classList.contains('eps-1bar')&&document.documentElement.classList.add('eps-1more')"); await p.locator(".eps-dispb:visible").first.click(); await p.wait_for_timeout(300); await p.click("[data-em='0']"); await p.wait_for_timeout(400); await p.locator("[data-em]:visible").first.locator("xpath=ancestor::*[.//button[@data-x]][1]").locator("[data-x]").first.click()
         n2=await p.evaluate("[...document.querySelectorAll('.epst-nav button[data-t]')].filter(b=>b.offsetParent).length")

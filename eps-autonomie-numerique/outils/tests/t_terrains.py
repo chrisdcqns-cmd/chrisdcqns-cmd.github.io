@@ -42,7 +42,7 @@ async def main():
             await p.click("[data-eps-call]"); await p.wait_for_timeout(500)
             st = await p.evaluate("JSON.parse(localStorage.getItem('eps.sig.v1')).items['call|x1'].st"); out.append((app + " : « J'y vais » pris en compte depuis cet écran", st == 1, st))
             # 🚫 fermer le terrain 2 depuis « 🏟 Terrains » : grisé à sa place, écarté des répartitions
-            await p.click(".epsct-cfg button"); await p.wait_for_timeout(300); await p.click(".epsd-ov [data-k='2']"); await p.wait_for_timeout(400); await p.click(".epsd-ov [data-x]"); await p.wait_for_timeout(400)
+            await p.evaluate("document.querySelector('.epsct-cfg button').click()"); await p.wait_for_timeout(300); await p.click(".epsd-ov [data-k='2']"); await p.wait_for_timeout(400); await p.click(".epsd-ov [data-x]"); await p.wait_for_timeout(400)
             f = await p.evaluate("({off:EPSD.courtsOff('%s'),fer:[].map.call(document.querySelectorAll('.epsct-t.ferme'),function(t){return t.innerText.replace(/\\s+/g,' ')}),n:document.querySelectorAll('.epsct-t').length,btn:document.querySelector('.epsct-cfg button').innerText})" % app)
             out.append((app + " : terrain 2 fermé, grisé à sa place, les autres inchangés", f["off"] == [2] and len(f["fer"]) == 1 and "Terrain 2" in f["fer"][0] and f["n"] == n and "1 fermé" in f["btn"], f))
             if app == "badminton":

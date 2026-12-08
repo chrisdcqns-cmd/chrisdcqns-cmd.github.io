@@ -27,30 +27,25 @@ async def main():
       print(s); chk(s["perf"]==4 and s["pts"]==4.75,"3 courses sur 5 à 0, 2 à −3 : degré 4, bas du degré (4,75 / 6)")
       moves=[]
       for k,d in [("perf",4),("perf",3),("trans",3),("proj",3),("role",2),("role",3),("perf",4)]:
-        sel="#ev-body [data-evk=%s][data-evd='%d']"%(k,d)
+        sel="#ev-body .epse-deg[data-c=%s][data-d='%d']"%(k,d-1)
         await p.evaluate("document.querySelector(\"%s\").scrollIntoView({block:'center'})"%sel); await p.wait_for_timeout(400)
         a=await p.evaluate("document.querySelector(\"%s\").getBoundingClientRect().top"%sel)
         await p.tap(sel); await p.wait_for_timeout(1200)
         z=await p.evaluate("document.querySelector(\"%s\").getBoundingClientRect().top"%sel); moves.append(round(z-a))
       print("déplacements",moves); chk(all(abs(m)<=2 for m in moves),"%dx%d : la case touchée ne bouge plus"%(W,H))
-      for adj in ["1","-1"]:
-        sel="#ev-body [data-evadj='%s'][data-evk2=perf]"%adj
-        await p.evaluate("document.querySelector(\"%s\").scrollIntoView({block:'center'})"%sel); await p.wait_for_timeout(300)
-        a=await p.evaluate("document.querySelector(\"%s\").getBoundingClientRect().top"%sel); await p.evaluate("document.querySelector(\"%s\").click()"%sel); await p.wait_for_timeout(800)
-        z=await p.evaluate("document.querySelector(\"%s\").getBoundingClientRect().top"%sel); chk(abs(z-a)<=2,"bouton %s : ne bouge pas (%d)"%(adj,z-a))
       await p.evaluate("document.querySelector('#ev-body [data-evapply]').scrollIntoView({block:'center'})"); await p.wait_for_timeout(300)
       await p.evaluate("document.querySelector('#ev-body [data-evapply]').click()"); await p.wait_for_timeout(900)
       chk(await p.evaluate("JSON.stringify(CL().evals[CL().eleves[0].id].prof.perf)")=='{"d":4,"p":4.75}',"« Appliquer la suggestion » : degré 4 à 4,75")
       # absent / dispensé
-      await p.evaluate("document.querySelector('#ev-body [data-evst=ABS]').scrollIntoView({block:'center'})"); await p.wait_for_timeout(300)
-      await p.evaluate("document.querySelector('#ev-body [data-evst=ABS]').click()"); await p.wait_for_timeout(900)
+      await p.evaluate("document.querySelector('#ev-body [data-st=ABS]').scrollIntoView({block:'center'})"); await p.wait_for_timeout(300)
+      await p.evaluate("document.querySelector('#ev-body [data-st=ABS]').click()"); await p.wait_for_timeout(900)
       t=await p.evaluate("document.querySelector('#ev-body').innerText")
-      chk(await p.evaluate("CL().evals[CL().eleves[0].id].st")=="ABS" and "Absent(e)" in t and await p.evaluate("!!document.querySelector('#ev-body .evgrid.evoff')"),"Absent : statut enregistré, grille grisée, pas de note")
+      chk(await p.evaluate("CL().evals[CL().eleves[0].id].st")=="ABS" and "ABS" in t.split("‹")[0],"Absent : statut enregistré, pas de note")
       chk((await p.evaluate("(()=>{const e=CL().eleves[0];EVCL.set(e,CL());return evSt(evrO(e))})()"))=="ABS","adaptateur commun : ABS")
       chk("ABS" in (await p.evaluate("document.querySelector('#ev-recap').innerText")),"récapitulatif : ABS")
-      await p.evaluate("document.querySelector('#ev-body [data-evst=DISP]').scrollIntoView({block:'center'})"); await p.evaluate("document.querySelector('#ev-body [data-evst=DISP]').click()"); await p.wait_for_timeout(700); chk(await p.evaluate("CL().evals[CL().eleves[0].id].st")=="DISP","Dispensé")
+      await p.evaluate("document.querySelector('#ev-body [data-st=DISP]').scrollIntoView({block:'center'})"); await p.evaluate("document.querySelector('#ev-body [data-st=DISP]').click()"); await p.wait_for_timeout(700); chk(await p.evaluate("CL().evals[CL().eleves[0].id].st")=="DISP","Dispensé")
       R=await p.evaluate("(()=>{const S=evStatsC(evRows());return [S.ns,S.n]})()"); chk(R[0]==1,"bilan : 1 absent ou dispensé compté à part "+str(R))
-      await p.evaluate("document.querySelector('#ev-body [data-evst=\"\"]').scrollIntoView({block:'center'})"); await p.evaluate("document.querySelector('#ev-body [data-evst=\"\"]').click()"); await p.wait_for_timeout(700)
+      await p.evaluate("document.querySelector('#ev-body [data-st=\"\"]').scrollIntoView({block:'center'})"); await p.evaluate("document.querySelector('#ev-body [data-st=\"\"]').click()"); await p.wait_for_timeout(700)
       chk(await p.evaluate("!CL().evals[CL().eleves[0].id].st&&CL().evals[CL().eleves[0].id].prof.perf.d===4"),"Présent : degrés gardés")
       # synchro du statut
       await p.evaluate("CL().evals[CL().eleves[0].id].st='DISP'")

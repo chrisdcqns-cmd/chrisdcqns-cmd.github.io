@@ -35,7 +35,7 @@ async def main():
     ok("3 / 4" in t and "75 %" in t and "Parcours réussi sans erreur" in t,"résultat, réussite et balises de chaque élève")
     ok("📊 Bilan de la leçon" in await p.evaluate("[...document.querySelectorAll('[data-coe-tab]')].map(b=>b.textContent)"),"onglet « Bilan de la leçon » dans Course d'orientation")
     ok(await f.evaluate("coRel()")==0,"leçon : rien relevé dans le carnet de notes")
-    await p.evaluate("coeAct('newlec')"); await p.wait_for_timeout(1500); await p.screenshot(path=__import__("tempfile").gettempdir()+"/L2_nouvelle_lecon.png")
+    await p.add_style_tag(content=".lc-ov.epst-dock{display:none!important}"); await p.evaluate("coeAct('newlec')"); await p.wait_for_timeout(1500); await p.screenshot(path=__import__("tempfile").gettempdir()+"/L2_nouvelle_lecon.png")
     await f.evaluate("document.querySelector('[data-nk=eval]').click()"); await p.wait_for_timeout(500); await p.screenshot(path=__import__("tempfile").gettempdir()+"/L3_nouvelle_eval.png")
     await f.evaluate("document.querySelector('[data-nk=lecon]').click()"); await p.wait_for_timeout(300)
     await f.fill("#neT","Orienter sa carte"); await f.click("#neOk"); await p.wait_for_timeout(2500)
