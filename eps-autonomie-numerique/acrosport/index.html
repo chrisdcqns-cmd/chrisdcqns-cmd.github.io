@@ -352,6 +352,26 @@ body.online .onlyOffline{display:none}
 @media(max-width:760px){.pathGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.pathGrid .ph0,.pathGrid .phd{display:none}.prow{grid-column:1/-1}}
 .rules{margin:0;padding-left:20px;line-height:1.5}
 .chips2{display:flex;flex-wrap:wrap;gap:6px}
+.goalP{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;display:flex;flex-wrap:wrap}
+.goalS{flex:1 1 300px;padding:10px 12px;border-right:1px solid var(--line)}
+.goalS:last-of-type{border-right:0}
+.goalS h4{margin:0 0 8px;font-size:1rem}.goalS.ok h4{color:#1E6B3A}
+.goalR{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.goalR>i{font-style:normal;color:var(--ink2);font-weight:700}
+.goalR button{flex:1 1 180px;display:flex;align-items:center;gap:8px;text-align:left;background:#F5F3EE;border:1px solid var(--line);border-radius:4px;padding:6px 10px 6px 6px;min-height:56px;color:var(--ink)}
+.goalR button.ok{background:#DDF0E2;border-color:#2E7D4F}
+.goalR img,.goalE img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:4px;flex:none}
+.goalR span{flex:1;min-width:0}.goalR span b,.goalR span small{display:block;line-height:1.2}.goalR small{color:var(--ink2)}
+.goalR em{font-style:normal;font-weight:800;font-size:1.35rem}
+.goalP>p{flex:1 0 100%;margin:0;padding:7px 12px;border-top:1px solid var(--line);color:var(--ink2);font-size:.9rem}
+.goalE{padding:10px;color:#14171C}.goalE table{border-collapse:collapse;width:100%}.goalE td{padding:6px 8px;border-bottom:1px solid #E6E1D6}
+.goalE td:first-child img{vertical-align:middle;margin-right:8px}.goalE tr.main td{background:#EAF0FA}
+.gSeg{display:inline-flex;border:1px solid #C9CCD2;border-radius:4px;overflow:hidden;background:#fff}
+.gSeg button{min-height:44px;min-width:44px;padding:0 12px;border:0;border-right:1px solid #D9DBE0;border-radius:0;background:#fff;color:#14171C;font-weight:700;font-size:15px;cursor:pointer}
+.gSeg button:last-child{border-right:0}.gSeg button.on{background:#232830;color:#fff}
+.gNum output{min-width:44px;align-self:center;text-align:center;font-weight:800;font-size:20px}
+.goalO{display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 0}.goalO small{display:block;margin-bottom:4px;color:#5A6270;font-weight:700}
+.goalT{margin:12px 0 0;padding:10px 12px;background:#F5F3EE;border-left:4px solid #1F4FA3}
+@media(max-width:640px){.goalS{border-right:0;border-bottom:1px solid var(--line)}.goalE tr{display:flex;flex-wrap:wrap;border-bottom:1px solid #E6E1D6}.goalE td{border:0}.goalE td:first-child{flex:1 0 100%}.gSeg button{padding:0 9px;font-size:14px}}
 .dayTheme{background:var(--sun);color:var(--ink);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:1.05rem}
 .fig.locked{opacity:.55}
 .fig .favB{position:absolute;top:6px;left:6px;z-index:2;width:44px;height:44px;display:grid;place-items:center;border-radius:4px;background:#ffffffe6;color:#6A6F78;font-size:1.5rem;line-height:1;box-shadow:0 1px 3px #0002}
@@ -640,6 +660,8 @@ async function api(action,payload={}){
 function cleanForCloud(g){
   const o=JSON.parse(JSON.stringify(g)); ["online","dirty","pwh","obsDraft","obsLog","token","autoDirty","orphan","obsAboutCache"].forEach(k=>delete o[k]);
   (o.current&&o.current.mats||[]).forEach(m=>delete m.img); (o.sessions||[]).forEach(s=>(s.mats||[]).forEach(m=>delete m.img));
+  /* 🎯 pyramides réalisées ce jour par position : lu par le Suivi (teacherProgress) */
+  if(o.favs){const d=dayOf(new Date().toISOString());o.progress=Object.assign({},o.progress,{fav:{day:d,c:favDay(o.favs,d)}})} /* pas todayKey : peut tourner avant la fin du script */
   return o;
 }
 function askPassword(title){
@@ -791,10 +813,10 @@ async function apiC(action,payload,classe){
 let serverClasses=(store.get(K_CACHE,{})["__classes"]||[]);
 async function refreshClasses(){
   if(!apiUrl()) return;
-  const before=G?lessonN():null, beforeSet=G?JSON.stringify(classSettings()):null;
+  const nKey=()=>libreOf()?0:lessonN(), before=G?nKey():null, beforeSet=G?JSON.stringify(classSettings()):null, beforeTh=G?classSettings().theme:"";
   try{const r=await api("listClasses");serverClasses=r.classes||[];const c=store.get(K_CACHE,{});c["__classes"]=serverClasses;store.set(K_CACHE,c);renderClassPick()}catch(e){return}
-  if(G&&beforeSet!==JSON.stringify(classSettings())){const t=classSettings().theme;if(t&&T_LABEL[t]){vFilter.t=t;toast("🎯 Thématique du jour : "+T_SHORT[t])}if(curTab==="videos"||curTab==="path")showTab(curTab)}
-  if(G&&before!==lessonN()){toast("Leçon du jour : "+lessonN()+" figure"+(lessonN()>1?"s":"")+" (réglé par l'enseignant)");if(!modalStack.length&&!document.querySelector(".dojoWrap.full"))showTab(curTab)}
+  if(G&&beforeSet!==JSON.stringify(classSettings())){const t=classSettings().theme;if(t&&T_LABEL[t]&&t!==beforeTh){vFilter.t=t;toast("🎯 Thématique du jour : "+T_SHORT[t])}if(!modalStack.length&&(curTab==="videos"||curTab==="path"||curTab==="carnet"))showTab(curTab)}
+  if(G&&before!==null&&before!==nKey()){toast(libreOf()?"Enchaînement : sans limite de figures":"Leçon du jour : "+lessonN()+" figure"+(lessonN()>1?"s":"")+" (réglé par l'enseignant)");if(!modalStack.length&&!document.querySelector(".dojoWrap.full"))showTab(curTab)}
 }
 function splitName(full){
   const t=String(full||"").trim().split(/\s+/).filter(Boolean);
@@ -846,7 +868,15 @@ const curSnap={};
 function curSig(g){try{const c=g.current||{};const sl=(c.slots||[]).slice();while(sl.length&&!sl[sl.length-1])sl.pop();return JSON.stringify({...c,slots:sl})}catch(e){return ""}}
 const curTime=g=>g.curAt||"";
 
+/* nombre de figures sans limite (réglage de classe libre:true) : toutes les figures choisies + une case vide à remplir */
+function libreOf(c){c=c||(G&&G.classe)||homeClass;if(/^#pyramides-\d/.test(location.hash||""))return false;if(G&&G.demo&&norm(c)===norm(G.classe)){const o=goalsOf();return !o||!o.nb}return !!classSettings(c).libre}
+function usedN(slots){let k=0;(slots||[]).forEach((s,i)=>{if(partsOf(s).length)k=i+1});return k}
+function slotsN(classe,slots){return libreOf(classe)?Math.max(1,usedN(slots)):lessonN(classe)}
 function lessonN(classe){
+  if(libreOf(classe)) return G&&G.current?usedN(G.current.slots)+1:99;
+  return lessonFix(classe);
+}
+function lessonFix(classe){
   const m=(location.hash||"").match(/^#pyramides-(\d{1,2})$/);
   if(m) return Math.max(1,Math.min(12,+m[1]));
   const c=classe||(G&&G.classe)||homeClass;
@@ -1129,7 +1159,7 @@ document.getElementById("backHome").onclick=()=>{try{acroCmpReset()}catch(e){}
   draftMembers=[];renderMembers();
   if(homeClass) loadGroupList();
 };
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{CARN_T="";showTab(t.dataset.tab)});
 function showTab(name){
   curTab=name;
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===name));
@@ -1209,7 +1239,7 @@ function dayThemeBanner(){
 const FAV_DEG = EPSP.p({id:'fav_choix',sec:'Mes favoris (élèves)',label:'Les trois choix pour ajouter une figure aux favoris',type:'list',def:["M'intéresse","Je la réalise","Je la maîtrise"],fixed:3,aide:"Trois choix, dans cet ordre : intéressé, réalisé, maîtrisé."});
 const FAV_COL=["#B7791F","#2E7D4F","#1F4FA3"], FAV_IC=["👀","🤸","🏆"];
 function favD(id){const o=G&&G.favs&&G.favs[id];return o&&o.on?Math.min(3,+o.d||0):0}
-let CARN_F=0;
+let CARN_F=0, CARN_T=""; /* CARN_T : position affichée seule (venue de l'objectif « à revoir ») */
 function favSet(id,d){if(!G)return;G.favs=G.favs&&typeof G.favs==="object"?G.favs:{};G.favs[id]={on:d?1:0,d:d||0,at:new Date().toISOString()};favTouch()}
 function favPick(id,done){const f=byId[id];if(!f)return;const cur=favD(id),fav=isFav(id);
   const m=openModal(`<div class="sheet" style="max-width:560px"><button class="close" data-close>×</button><h2 style="font-size:1.5rem">⭐ Ajouter aux favoris</h2>
@@ -1220,30 +1250,32 @@ function favPick(id,done){const f=byId[id];if(!f)return;const cur=favD(id),fav=i
 function favRefresh(id){document.querySelectorAll(`.fig[data-id="${id}"] [data-fav]`).forEach(s=>{s.classList.toggle("on",isFav(id));s.textContent=favBadge(id)});if(curTab==="carnet")try{renderCarnet()}catch(e){}}
 function favBadge(id){const d=favD(id);return d?FAV_IC[d-1]:isFav(id)?"★":"☆"}
 function isFav(id){return !!(G&&G.favs&&G.favs[id]&&G.favs[id].on)}
-function favTouch(){G.favAt=new Date().toISOString();G.autoDirty=true;persist()}
+function favTouch(){G.favAt=new Date().toISOString();G.autoDirty=true;persist();setTimeout(goalRefresh,30)}
 function toggleFav(id){if(!G)return;G.favs=G.favs&&typeof G.favs==="object"?G.favs:{};const o=G.favs[id]||{d:0};o.on=o.on?0:1;o.at=new Date().toISOString();G.favs[id]=o;favTouch();toast(o.on?"⭐ Ajoutée à mon carnet":"Retirée de mon carnet")}
 function renderCarnet(){
   const root=document.getElementById("tab-carnet");if(!root||!G)return;
   const F=Object.entries(G.favs||{}).filter(([id,o])=>o&&o.on&&byId[id]).map(([id,o])=>({f:byId[id],o})).sort((a,b)=>String(a.f.code).localeCompare(String(b.f.code),"fr",{numeric:true}));
   const lab=FAV_DEG.length===3?FAV_DEG:["M'intéresse","Je la réalise","Je la maîtrise"];
   F.forEach(x=>{x.o.d=Math.min(3,+x.o.d||0)});
-  const nb=[1,2,3].map(d=>F.filter(x=>x.o.d===d).length), FV=CARN_F?F.filter(x=>x.o.d===CARN_F):F;
+  const nb=[1,2,3].map(d=>F.filter(x=>x.o.d===d).length), FV=F.filter(x=>(!CARN_F||x.o.d===CARN_F)&&(!CARN_T||x.f.t===CARN_T)), GO=goalsOf(), RV=GO?GO.rev.map(x=>x.t):[], TD=todayKey();
   root.innerHTML=`<div class="themeHead"><h3>⭐ Mes favoris</h3><span>${F.length} figure${F.length>1?"s":""} · ${G.name}</span></div>`+
     (F.length?`<div class="carnetF"><button data-cf="0" class="${CARN_F?"":"on"}" style="--c:#14171C">Toutes (${F.length})</button>${lab.map((l,i)=>`<button data-cf="${i+1}" class="${CARN_F===i+1?"on":""}" style="--c:${FAV_COL[i]}">${FAV_IC[i]} ${esc(l)} (${nb[i]})</button>`).join("")}</div>
-    <div class="carnetL">${FV.length?"":`<div class="empty">Aucune figure avec ce choix.</div>`}${FV.map(({f,o})=>`<div class="carnetI" data-cid="${f.id}"><button class="carnetPh" data-cview title="Voir la figure"><img loading="lazy" src="${f.img}" alt=""></button>
+    ${CARN_T?`<p style="margin:0 0 10px"><b>${esc(T_LABEL[CARN_T])}</b> <button class="btn small alt" data-cta>Toutes les positions</button></p>`:""}<div class="carnetL">${FV.length?"":`<div class="empty">Aucune figure avec ce choix.</div>`}${FV.map(({f,o})=>`<div class="carnetI" data-cid="${f.id}"><button class="carnetPh" data-cview title="Voir la figure"><img loading="lazy" src="${f.img}" alt=""></button>
       <div class="carnetM"><b>${esc(figTitle(f))}</b><small class="muted">${f.f==="dyn"?"Figure dynamique":esc(T_LABEL[f.t]||"")} · ${lvlDots(f.lv)}${o.d&&o.at?` · ${new Date(o.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}`:""}</small>
-      <div class="carnetD">${lab.map((l,i)=>`<button data-cd="${i+1}" class="${o.d===i+1?"on":""}" style="--c:${FAV_COL[i]}">${FAV_IC[i]} ${esc(l)}</button>`).join("")}</div></div>
+      <div class="carnetD">${lab.map((l,i)=>`<button data-cd="${i+1}" class="${o.d===i+1?"on":""}" style="--c:${FAV_COL[i]}">${FAV_IC[i]} ${esc(l)}</button>`).join("")}</div>${RV.includes(f.t)&&o.d>=2?(dayOf(o.at)===TD?`<p style="margin:8px 0 0;color:#1E6B3A;font-weight:700">✓ Validée aujourd'hui</p>`:`<button class="btn small" data-cv style="margin-top:8px">✓ On l'a validée aujourd'hui</button>`):""}</div>
       <button class="carnetX" data-cx title="Retirer de mes favoris">✕</button></div>`).join("")}</div>`
     :`<div class="empty">Aucun favori. Dans la <b>Vidéothèque</b>, touche ☆ sur une figure (ou ouvre-la) et choisis : 👀 M'intéresse, 🤸 Je la réalise ou 🏆 Je la maîtrise.</div>`);
+  {const g=goalPanel();if(g)root.prepend(g);const a=root.querySelector("[data-cta]");if(a)a.onclick=()=>{CARN_T="";renderCarnet()}}
   root.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{CARN_F=+b.dataset.cf;renderCarnet()});
   root.querySelectorAll(".carnetI").forEach(r=>{const id=r.dataset.cid;
     r.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const o=G.favs[id];o.d=+b.dataset.cd;o.at=new Date().toISOString();favTouch();renderCarnet()});
+    {const v=r.querySelector("[data-cv]");if(v)v.onclick=()=>{G.favs[id].at=new Date().toISOString();favTouch();renderCarnet()}}
     r.querySelector("[data-cview]").onclick=()=>openDetail(byId[id]);
     r.querySelector("[data-cx]").onclick=async()=>{if(window.epsConfirm&&!(await epsConfirm("Retirer cette figure de tes favoris ?",{oui:"Retirer",non:"Garder"})))return;G.favs[id]={on:0,d:0,at:new Date().toISOString()};favTouch();renderCarnet()};});
 }
 function renderVideos(){
   const root=document.getElementById("tab-videos");root.innerHTML="";
-  const ban=dayThemeBanner(); if(ban) root.appendChild(ban);
+  const ban=goalPanel()||dayThemeBanner(); if(ban) root.appendChild(ban);
   root.appendChild(filterBar(vFilter,renderVideos));
   const g=document.createElement("div");root.appendChild(g);
   renderGrid(g,vFilter,f=>openDetail(f));
@@ -1554,8 +1586,8 @@ function renderRoutine(){
   const root=document.getElementById("tab-routine");
   const filled=c.slots.slice(0,n).filter(s=>partsOf(s).length).length;
   const hiddenCount=c.slots.slice(n).filter(s=>partsOf(s).length).length;
-  let html=`<div class="lessonHead"><h2>Mon enchaînement</h2><span class="pill">Leçon du jour : ${n} figure${n>1?"s":""}</span>
-     <span class="muted">${filled}/${n} choisie${n>1?"s":""}</span>${filled?`<button class="btn sun small" id="repBtn" style="margin-left:auto">▶ Mode répétition</button>`:""}</div>
+  let html=`<div class="lessonHead"><h2>Mon enchaînement</h2><span class="pill">${libreOf()?"Sans limite de figures":`Leçon du jour : ${n} figure${n>1?"s":""}`}</span>
+     <span class="muted">${filled}${libreOf()?"":"/"+n} choisie${(libreOf()?filled:n)>1?"s":""}</span>${filled?`<button class="btn sun small" id="repBtn" style="margin-left:auto">▶ Mode répétition</button>`:""}</div>
      <p class="muted" style="margin:-6px 0 12px">Une figure peut réunir plusieurs pyramides faites <b>en même temps</b> (ex. un duo + un trio) : elles comptent pour une seule figure.</p>`;
   if(hiddenCount) html+=`<div class="note">${hiddenCount} figure(s) de ta dernière leçon sont gardées en réserve (aujourd'hui l'enseignant demande ${n} figure${n>1?"s":""}).</div>`;
   html+=`<div class="flow">`;
@@ -1912,11 +1944,11 @@ function linksHTML(R){
 }
 function hydrateObs(box,o){
   const R=o.routine||{};
-  box.querySelectorAll("[data-dojo]").forEach(b=>renderDojoStatic(b,R.dojo,R.members||[],R.n||lessonN(R.classe)));
+  box.querySelectorAll("[data-dojo]").forEach(b=>renderDojoStatic(b,R.dojo,R.members||[],R.n||slotsN(R.classe,R.slots)));
 }
 function obsBody(o,ro){
   const R=o.routine||{slots:[],mats:[],members:[]};
-  const nObs=R.n||lessonN(R.classe||(G&&G.classe));
+  const nObs=R.n||slotsN(R.classe||(G&&G.classe),R.slots);
   const figs=(R.slots||[]).slice(0,nObs).map((s,i)=>({i,parts:partsOf(s)})).filter(x=>x.parts.length);
   let h=`<details class="dojoObs" ${ro?"":"open"}><summary>🥋 Tapis et liaisons de ${esc(R.nom||"ce groupe")}</summary>
     <div class="dojoObsIn"><div class="dojoStatic" data-dojo></div><div class="linkList"><b>Liaisons par élève</b>${linksHTML(R)}</div></div></details>`;
@@ -1959,11 +1991,11 @@ async function obsGroupsLoad(){
 }
 async function fetchRoutine(nom){
   if(apiUrl()){
-    try{const r=(await apiC("getRoutine",{nom},G.classe)).routine;r.n=lessonN(G.classe);return r}
+    try{const r=(await apiC("getRoutine",{nom},G.classe)).routine;r.n=slotsN(G.classe,r.slots);return r}
     catch(e){if(!e.network) throw e}
   }
   const l=findLocal(G.classe,nom);
-  if(l) return {nom:l.name,classe:l.classe,members:l.members,slots:l.current.slots,mats:(l.current.mats||[]).map(m=>({text:m.text||""})),dojo:l.current.dojo||null,n:lessonN(G.classe)};
+  if(l) return {nom:l.name,classe:l.classe,members:l.members,slots:l.current.slots,mats:(l.current.mats||[]).map(m=>({text:m.text||""})),dojo:l.current.dojo||null,n:slotsN(G.classe,l.current.slots)};
   throw new Error("Pas de connexion : chorégraphie indisponible");
 }
 async function loadHistory(){
@@ -2070,7 +2102,7 @@ async function saveProgress(){
   if(saving) return; saving=true;
   try{
     const snap=JSON.parse(JSON.stringify(G.current));
-    snap.date=new Date().toISOString(); snap.n=lessonN();
+    snap.date=new Date().toISOString(); snap.n=slotsN(G.classe,G.current.slots);
     G.sessions=oneADay([...G.sessions.filter(x=>dayOf(x.date)!==dayOf(snap.date)),snap]); G.updated=snap.date;
     const online=!!(G.online&&apiUrl());
     if(online){G.dirty=true;if(!G.online.teacherKey)rememberPending(G.id,PW[G.id])}
@@ -2160,16 +2192,16 @@ function teacherLand(){
 }
 function profPanel(){
   const lessonClass=(G&&G.classe)||homeClass||classes()[0];
-  let n=lessonN(lessonClass);
+  const nLab=v=>v?String(v):"∞", nOf=c=>libreOf(c)?0:lessonFix(c); let n=nOf(lessonClass); /* 0 = sans limite */
   const hashN=(location.hash||"").match(/^#pyramides-(\d{1,2})$/);
   const m=openModal(`<div class="sheet" style="max-width:720px"><button class="close" data-close>×</button>
     <h2>Espace enseignant</h2>
     <div class="profTools"><button class="btn sun small" id="ptWiz">🚀 Démarrer une séquence</button><button class="btn small" id="ptDash">📊 Tableau de bord de la leçon</button><button class="btn alt small" id="ptNames">🔗 Noms à rattacher</button><button class="btn alt small" id="ptBelts">🥋 Ceintures de la classe</button></div>
     <div class="panel"><h2 style="font-size:1.3rem">Leçon du jour</h2>
-      <p class="muted" style="margin-top:0">Nombre de figures à construire aujourd'hui. Plusieurs pyramides faites en même temps comptent pour une figure.</p>
+      <p class="muted" style="margin-top:0">Nombre de figures à construire aujourd'hui (∞ = sans limite). Plusieurs pyramides faites en même temps comptent pour une figure.</p>
       <div class="row" style="gap:16px;align-items:center">
         <div class="field" style="margin:0;min-width:150px"><label>Classe</label><select class="inp" id="nClasse">${classes().map(c=>`<option ${norm(c)===norm(lessonClass)?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
-        <div class="stepper"><button id="nMinus">−</button><output id="nOut">${n}</output><button id="nPlus">+</button></div>
+        <div class="stepper"><button id="nMinus">−</button><output id="nOut">${nLab(n)}</output><button id="nPlus">+</button></div>
         <button class="btn sun small" id="nApply">Appliquer à toutes les tablettes</button>
       </div>
       ${hashN?`<p class="note">Le lien ouvert impose actuellement ${hashN[1]} figures (#pyramides-${hashN[1]}).</p>`:""}
@@ -2218,9 +2250,9 @@ function profPanel(){
   m.querySelector("#ptDash").onclick=()=>{closeModal();lessonDashboard()};
   m.querySelector("#ptNames").onclick=()=>{closeModal();fixNames()};
   m.querySelector("#ptBelts").onclick=()=>{closeModal();beltsClass()};
-  m.querySelector("#nMinus").onclick=()=>{n=Math.max(1,n-1);out.textContent=n};
+  m.querySelector("#nMinus").onclick=()=>{n=Math.max(0,n-1);out.textContent=nLab(n)};
   m.querySelector("#tPwB").onclick=async()=>{const v=await epsPin({title:"🔒 Mot de passe enseignant",text:"Touche ABC pour les lettres.",min:1,letters:true});if(v===null)return;teacherPw=v;m.querySelector("#tPw").value=v;m.querySelector("#tPwS").textContent="●●●●"};
-  m.querySelector("#nClasse").onchange=e=>{n=lessonN(e.target.value);out.textContent=n};
+  m.querySelector("#nClasse").onchange=e=>{n=nOf(e.target.value);out.textContent=nLab(n)};
   const pSync=()=>{const cs=classSettings(m.querySelector("#pClasse").value);m.querySelector("#pTheme").value=cs.theme||"";m.querySelector("#pProg").checked=!!cs.progressif};
   pSync(); m.querySelector("#pClasse").onchange=pSync;
   const tpw=()=>teacherPw||m.querySelector("#tPw").value;
@@ -2236,17 +2268,19 @@ function profPanel(){
   m.querySelector("#pBelts").onclick=()=>{closeModal();beltsClass()};
   m.querySelector("#nApply").onclick=async()=>{
     const classe=m.querySelector("#nClasse").value;
-    prof.n=n;store.set(K_PROF,prof);
+    if(n){prof.n=n;store.set(K_PROF,prof)}
     if(!apiUrl()){toast("Réglé sur cette tablette ("+n+" figures)");if(G){ensureSlots();showTab(curTab)}return}
     try{
-      await api("teacherSetLesson",{teacher:teacherPw||m.querySelector("#tPw").value,classe,n});
-      const sc=serverClasses.find(x=>norm(x.nom)===norm(classe));if(sc)sc.pyramides=n;else serverClasses.push({nom:classe,pyramides:n});
-      toast(`${classe} : ${n} figure${n>1?"s":""} pour toutes les tablettes ✓`);
+      const pw=teacherPw||m.querySelector("#tPw").value;
+      if(n){await api("teacherSetLesson",{teacher:pw,classe,n});
+      const sc=serverClasses.find(x=>norm(x.nom)===norm(classe));if(sc)sc.pyramides=n;else serverClasses.push({nom:classe,pyramides:n});}
+      if(libreOf(classe)!==!n){await refreshClasses();await saveClassSettings(classe,{libre:!n},pw)}
+      toast(n?`${classe} : ${n} figure${n>1?"s":""} pour toutes les tablettes ✓`:`${classe} : sans limite de figures ✓`);
       if(G){ensureSlots();showTab(curTab)}
       refreshClasses();
     }catch(e){toast(e.message)}
   };
-  m.querySelector("#nPlus").onclick=()=>{n=Math.min(12,n+1);out.textContent=n};
+  m.querySelector("#nPlus").onclick=()=>{n=Math.min(12,n+1);out.textContent=nLab(n)};
   m.querySelector("#pasteOk").onclick=()=>{
     try{const g=JSON.parse(m.querySelector("#pasteCode").value);if(!g.id||!Array.isArray(g.members))throw 0;
       groups[g.id]=g;saveGroups();if(homeClass)loadGroupList();toast("Groupe importé")}catch(e){toast("Code non reconnu")}
@@ -2654,7 +2688,7 @@ function stepsOn(){return !!G&&classSettings(G.classe).steps!==false}
 function stepMark(k){if(!G)return;const d=todayKey();if(!G.steps||G.steps.day!==d)G.steps={day:d,v:{}};if(!G.steps.v[k]){G.steps.v[k]=1;persist()}}
 function stepDone(k){
   if(!G)return false;const d=todayKey(),v=(G.steps&&G.steps.day===d&&G.steps.v)||{};
-  if(k==="figs"){const n=lessonN();return G.current.slots.slice(0,n).filter(s=>partsOf(s).length).length>=n}
+  if(k==="figs"){if(libreOf()){const o=goalsOf();return o&&o.main.length?goalMainOk(o,favDay(G.favs,d)):usedN(G.current.slots)>0}const n=lessonN();return G.current.slots.slice(0,n).filter(s=>partsOf(s).length).length>=n}
   if(k==="obs")return (G.obsLog||[]).some(o=>o&&o.date&&dayOf(o.date)===d);
   if(k==="save")return (G.sessions||[]).some(s=>s&&s.date&&dayOf(s.date)===d);
   return !!v[k];
@@ -2676,6 +2710,92 @@ function stepGo(k){
   else{if(curTab==="obs")showTab("routine");saveProgress()}
   window.scrollTo(0,0);
 }
+
+
+/* ---------- 🎯 objectifs du jour par position du voltigeur (08/12/2026, demande de l'enseignant : « je travaille surtout sur des thématiques liées
+   aux figures », ex. 4 pyramides en position redressée + valider 2 à l'équerre et / ou 2 à l'horizontale ; pas de limite du nombre de figures) ----------
+   Objectifs o = {main:[{t,n}], rev:[{t,n}], et (1 = toutes les positions à revoir, 0 = et / ou), nb (0 = sans limite de figures, sinon 1 à 12)}.
+   Gardés dans la fiche de leçon (l.prep.th, étape 2 « Thématiques » de l'écran Leçons : window.epsLecThema), envoyés au lancement dans les réglages de la
+   classe (goals = o + day, theme, libre). Compte d'un groupe = ses favoris « Je la réalise » / « Je la maîtrise » notés AUJOURD'HUI dans la position. */
+const GOAL_L=EPSP.p({id:'objectif_titres',sec:'Objectif du jour',label:"Titres des deux parties de l'objectif",type:'list',fixed:2,def:["À l'échauffement, je valide","Thématique du jour, je réalise"],aide:"1re ligne : positions à revoir ; 2e ligne : nouvelle thématique."});
+const GOAL_M=EPSP.p({id:'objectif_main',sec:'Objectif du jour',label:'Nombre de pyramides proposé pour la thématique du jour',type:'number',def:4});
+const GOAL_R=EPSP.p({id:'objectif_revoir',sec:'Objectif du jour',label:'Nombre de pyramides proposé pour une position à revoir',type:'number',def:2});
+const gNum=(v,d)=>Math.max(1,Math.min(12,Math.round(Number(v))||d));
+function goalClean(o){const f=L=>(Array.isArray(L)?L:[]).filter(x=>x&&PATH_T.includes(x.t)).map(x=>({t:x.t,n:gNum(x.n,2)}));o=o||{};return {main:f(o.main),rev:f(o.rev),et:o.et?1:0,nb:Math.max(0,Math.min(12,+o.nb||0))}}
+const goalHas=o=>!!(o&&((o.main||[]).length||(o.rev||[]).length));
+const GOAL_EX=()=>({main:[{t:"redresse",n:gNum(GOAL_M,4)}],rev:[{t:"equerre",n:gNum(GOAL_R,2)},{t:"horiz",n:gNum(GOAL_R,2)}],et:0,nb:0});
+/* objectifs du jour d'une classe : réglages reçus en ligne, sinon fiche de la leçon lancée (partage entre tablettes) ; groupe fictif : derniers objectifs réglés */
+function goalsOf(c){
+  if(G&&G.demo&&(!c||norm(c)===norm(G.classe))){const l=store.get("acro.goals.last",null);return goalHas(l)?goalClean(l):GOAL_EX()}
+  const cs=classSettings(c), g=cs.goals;
+  if(g&&g.day===todayKey())return goalHas(g)?goalClean(g):null;
+  try{const L=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c||(G&&G.classe)||homeClass);if(L&&goalHas(L.th))return goalClean(L.th)}catch(e){}
+  return null;
+}
+function favDay(favs,day){const c={};Object.entries(favs||{}).forEach(([id,o])=>{const f=byId[id];if(f&&o&&o.on&&+o.d>=2&&o.at&&dayOf(o.at)===day)c[f.t]=(c[f.t]||0)+1});return c}
+function goalMainOk(o,c){return o.main.length>0&&o.main.every(x=>(c[x.t]||0)>=x.n)}
+function goalRevOk(o,c){return o.rev.length>0&&o.rev[o.et?"every":"some"](x=>(c[x.t]||0)>=x.n)}
+const pyr=n=>n+" pyramide"+(n>1?"s":"");
+const T_EN={horiz:"à l'horizontale",equerre:"à l'équerre",redresse:"en position redressée",atr:"à l'ATR"};
+function goalText(o){const j=(L,s)=>L.map(x=>pyr(x.n)+" "+T_EN[x.t]).join(s),R=[];
+  if(o.rev.length)R.push(GOAL_L[0]+" "+j(o.rev,o.et?" et ":" et / ou ")+".");if(o.main.length)R.push(GOAL_L[1]+" "+j(o.main," et ")+".");return R.join("\n")}
+/* bloc élève : en tête de la Vidéothèque et de Mes favoris ; un appui sur une position y mène */
+function goalPanel(){
+  const o=G&&goalsOf(); if(!o) return null;
+  const c=favDay(G.favs,todayKey()), d=document.createElement("div"); d.className="goalP"; d.dataset.goal=goalSig();
+  const part=(L,tt,sep,ok,k)=>L.length?`<div class="goalS ${ok?"ok":""}"><h4>${ok?"✓ ":""}${esc(tt)}</h4><div class="goalR">${L.map(x=>{const v=c[x.t]||0;return `<button type="button" data-gk="${k}" data-gt="${x.t}" class="${v>=x.n?"ok":""}"><img src="${POS_IMG[x.t]}" alt=""><span><b>${esc(T_SHORT[x.t])}</b><small>${pyr(x.n)}</small></span><em>${v}/${x.n}</em></button>`}).join(`<i>${sep}</i>`)}</div></div>`:"";
+  d.innerHTML=part(o.rev,GOAL_L[0],o.et?"et":"et / ou",goalRevOk(o,c),"rev")+part(o.main,GOAL_L[1],"et",goalMainOk(o,c),"main")+
+    `<p>Pyramide réussie : touche ☆ puis « ${esc(FAV_DEG[1])} » ou « ${esc(FAV_DEG[2])} ».</p>`;
+  d.querySelectorAll("[data-gt]").forEach(b=>b.onclick=()=>{const t=b.dataset.gt;
+    /* à revoir : d'abord les pyramides déjà réalisées par le groupe ; sinon la vidéothèque */
+    if(b.dataset.gk==="rev"&&Object.entries(G.favs||{}).some(([id,x])=>x&&x.on&&+x.d>=2&&byId[id]&&byId[id].t===t&&dayOf(x.at)!==todayKey())&&!(curTab==="carnet"&&CARN_T===t)){CARN_T=t;CARN_F=0;showTab("carnet");return}
+    const need=[...o.rev,...o.main].find(x=>x.t===t).n;
+    vFilter.t=t;vFilter.lv=null;if(vFilter.f&&FIGS.filter(f=>f.t===t&&f.f===vFilter.f).length<need)vFilter.f=null;showTab("videos")});
+  return d;
+}
+function goalSig(){try{return JSON.stringify([goalsOf(),favDay(G.favs,todayKey())])}catch(e){return ""}}
+function goalRefresh(){ if(!G||modalStack.length||(curTab!=="videos"&&curTab!=="carnet"))return;
+  const root=document.getElementById("tab-"+curTab),old=root&&root.querySelector(".goalP");if(!root||(old?old.dataset.goal:"null")===(goalsOf()?goalSig():"null"))return;
+  const n=goalPanel(),th=root.querySelector(".dayTheme");if(th&&n)th.remove();if(old&&n)old.replaceWith(n);else if(old)old.remove();else if(n)root.prepend(n);renderSteps()}
+setInterval(()=>{if(!document.hidden)goalRefresh()},3000);
+/* réglage de l'enseignant : une ligne par position, tout en boutons */
+function goalEdHtml(o){o=goalClean(o);const at=t=>o.main.find(x=>x.t===t)?"main":o.rev.find(x=>x.t===t)?"rev":"",n=t=>((o.main.concat(o.rev)).find(x=>x.t===t)||{}).n;
+  return `<div class="goalE"><table data-eps-nosort>${PATH_T.map(t=>{const k=at(t);return `<tr class="${k}"><td><img src="${POS_IMG[t]}" alt=""><b>${esc(T_SHORT[t])}</b></td><td><span class="gSeg">${[["","Non"],["rev","À revoir"],["main","Thématique du jour"]].map(([v,l])=>`<button type="button" data-ge="${t}|${v}" class="${k===v?"on":""}">${l}</button>`).join("")}</span></td><td>${k?`<span class="gSeg gNum"><button type="button" data-gn="${t}|-1" aria-label="Moins">−</button><output>${n(t)}</output><button type="button" data-gn="${t}|1" aria-label="Plus">+</button></span>`:""}</td></tr>`}).join("")}</table>
+   <div class="goalO">${o.rev.length>1?`<span><small>Positions à revoir</small><span class="gSeg"><button type="button" data-get="0" class="${o.et?"":"on"}">Et / ou</button><button type="button" data-get="1" class="${o.et?"on":""}">Toutes</button></span></span>`:""}
+   <span><small>Figures de l'enchaînement</small><span class="gSeg gNum"><button type="button" data-gb="0" class="${o.nb?"":"on"}">Sans limite</button><button type="button" data-gb="-1" aria-label="Moins">−</button><output>${o.nb||"∞"}</output><button type="button" data-gb="1" aria-label="Plus">+</button></span></span></div>
+   ${goalHas(o)?`<p class="goalT">${esc(goalText(o)).replace(/\n/g,"<br>")}</p>`:""}</div>`}
+function goalEdBind(root,o,done){o=goalClean(o);const out=()=>done(o);
+  root.querySelectorAll("[data-ge]").forEach(b=>b.onclick=()=>{const [t,k]=b.dataset.ge.split("|"),vide=!goalHas(o);o.main=o.main.filter(x=>x.t!==t);o.rev=o.rev.filter(x=>x.t!==t);
+    if(k)o[k].push({t,n:gNum(k==="main"?GOAL_M:GOAL_R,2)});
+    if(k==="main"&&vide)o.rev=PATH_T.slice(Math.max(0,PATH_T.indexOf(t)-2),PATH_T.indexOf(t)).reverse().map(x=>({t:x,n:gNum(GOAL_R,2)})); /* 1er choix : les deux positions d'avant sont proposées à revoir */
+    out()});
+  root.querySelectorAll("[data-gn]").forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.gn.split("|"),x=o.main.concat(o.rev).find(x=>x.t===t);if(x)x.n=Math.max(1,Math.min(12,x.n+ +d));out()});
+  root.querySelectorAll("[data-get]").forEach(b=>b.onclick=()=>{o.et=+b.dataset.get;out()});
+  root.querySelectorAll("[data-gb]").forEach(b=>b.onclick=()=>{const d=+b.dataset.gb;o.nb=d?Math.max(0,Math.min(12,o.nb+d)):0;out()});}
+async function goalApply(classe,o){
+  o=goalClean(o);store.set("acro.goals.last",o);
+  if(!apiUrl()||/fictive/i.test(classe))return false;
+  const pw=await needTpw();if(pw===null)return false;
+  await refreshClasses();
+  await saveClassSettings(classe,{goals:Object.assign({day:todayKey()},o),theme:(o.main[0]||o.rev[0]||{}).t||"",libre:!o.nb},pw);
+  if(o.nb){await api("teacherSetLesson",{teacher:pw,classe,n:o.nb});const sc=serverClasses.find(x=>norm(x.nom)===norm(classe));if(sc)sc.pyramides=o.nb}
+  return true;
+}
+function goalModal(classe,done){let o=goalsOf(classe)||Object.assign(goalClean(null),{nb:libreOf(classe)?0:lessonFix(classe)});
+  const m=openModal(`<div class="sheet" style="max-width:760px"><button class="close" data-close>×</button><h2>🎯 Objectif du jour · ${esc(classe)}</h2><div data-gbox></div><div class="row" style="margin-top:12px"><button class="btn sun" data-gok>✓ Envoyer aux groupes</button></div></div>`),bx=m.querySelector("[data-gbox]");
+  const draw=()=>{bx.innerHTML=goalEdHtml(o);goalEdBind(bx,o,x=>{o=x;draw()})};draw();
+  m.querySelector("[data-gok]").onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{if(await goalApply(classe,o)){closeModal();toast("🎯 Objectif envoyé aux groupes");done&&done()}}catch(err){toast(oldScript(err))}finally{b.disabled=false}};}
+/* étape 2 de l'écran Leçons (eps-lecons.js) */
+window.epsLecThema={nom:"Thématiques",
+  res:l=>{const o=goalClean(l&&l.prep&&l.prep.th);return goalHas(o)?o.main.concat(o.rev).map(x=>x.n+" "+T_SHORT[x.t].replace("Position ","").toLowerCase()).join(" · "):""},
+  html:l=>goalEdHtml(l.prep&&l.prep.th),
+  bind:(root,l,save)=>goalEdBind(root,l.prep&&l.prep.th,o=>{const av=goalClean(l.prep&&l.prep.th),a0=goalHas(av)?goalText(av):"",t0=av.main.map(x=>T_SHORT[x.t]).join(" · ");
+    l.prep=l.prep||{};l.prep.th=o;store.set("acro.goals.last",o);
+    /* but et titre écrits tout seuls tant que l'enseignant ne les a pas rédigés lui-même */
+    if(!String(l.but||"").trim()||l.but===a0)l.but=goalHas(o)?goalText(o):"";
+    if(!String(l.titre||"").trim()||l.titre===t0)l.titre=o.main.map(x=>T_SHORT[x.t]).join(" · ");
+    save()})};
+window.epsOnLiveStart=(classe,l)=>{const o=l&&l.prep&&l.prep.th;if(!goalHas(o))return;goalApply(classe,o).then(ok=>{if(ok)toast("🎯 Objectif du jour envoyé aux groupes")}).catch(e=>toast("🎯 Objectif non envoyé : "+oldScript(e)))};
 
 /* ---------- 4 · mode répétition ---------- */
 let repI=0, repTm=null;
@@ -2804,7 +2924,7 @@ async function seqWizard(){
     <div class="wz">
       <div class="wzRow"><span class="wzN">1</span><div class="field"><label>Classe</label><select class="inp" id="wCl">${clsOpts(classe)}</select></div></div>
       <div class="wzRow"><span class="wzN">2</span><div class="field"><label>Dates de la séquence</label><div class="row" style="gap:10px"><label class="muted">du <input class="inp" type="date" id="wD1"></label><label class="muted">au <input class="inp" type="date" id="wD2"></label></div></div></div>
-      <div class="wzRow"><span class="wzN">3</span><div class="field"><label>Figures à construire par leçon</label><div class="stepper"><button id="wM" aria-label="Moins">−</button><output id="wN"></output><button id="wP" aria-label="Plus">+</button></div><small class="muted">Plusieurs pyramides faites en même temps comptent pour une figure.</small></div></div>
+      <div class="wzRow"><span class="wzN">3</span><div class="field"><label>Figures à construire par leçon</label><div class="stepper"><button id="wM" aria-label="Moins">−</button><output id="wN"></output><button id="wP" aria-label="Plus">+</button></div><small class="muted">∞ = sans limite. Plusieurs pyramides faites en même temps comptent pour une figure.</small></div></div>
       <div class="wzRow"><span class="wzN">4</span><div class="field"><label>Thématique du jour (position du voltigeur)</label><select class="inp" id="wTh"><option value="">— aucune —</option>${PATH_T.map(t=>`<option value="${t}">${esc(T_LABEL[t])}</option>`).join("")}</select></div></div>
       <div class="wzRow"><span class="wzN">5</span><div class="field"><label>Ceintures</label><label class="chk"><input type="checkbox" id="wPr"> Activer les ceintures (difficultés A → D débloquées par position)</label></div></div>
       <div class="wzRow"><span class="wzN">6</span><div class="field"><label>Grille d'observation des élèves</label><select class="inp" id="wGr"><option value="auto">Automatique : essentielle à la 1re observation, complète ensuite</option><option value="ess">Toujours la grille essentielle (2 ou 3 critères par rôle)</option><option value="full">Toujours la grille complète</option></select></div></div>
@@ -2812,20 +2932,20 @@ async function seqWizard(){
     </div>
     <div class="row" style="margin-top:12px"><button class="btn sun" id="wGo">✓ Appliquer à toute la classe</button><button class="btn alt" data-close>Annuler</button></div><div id="wOut"></div></div>`);
   const q=s=>m.querySelector(s);
-  const fill=()=>{const cs=classSettings(classe),sq=cs.seq||{};n=lessonN(classe);q("#wN").textContent=n;q("#wD1").value=sq.debut||"";q("#wD2").value=sq.fin||"";
+  const fill=()=>{const cs=classSettings(classe),sq=cs.seq||{};n=libreOf(classe)?0:lessonFix(classe);q("#wN").textContent=n||"∞";q("#wD1").value=sq.debut||"";q("#wD2").value=sq.fin||"";
     q("#wTh").value=cs.theme||"";q("#wPr").checked=!!cs.progressif;q("#wGr").value=cs.obsGrid||"auto";q("#wSt").checked=cs.steps!==false};
   fill();
   q("#wCl").onchange=e=>{classe=e.target.value;fill()};
-  q("#wM").onclick=()=>{n=Math.max(1,n-1);q("#wN").textContent=n};
+  q("#wM").onclick=()=>{n=Math.max(0,n-1);q("#wN").textContent=n||"∞"};
   q("#wP").onclick=()=>{n=Math.min(12,n+1);q("#wN").textContent=n};
   q("#wGo").onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;b.textContent="Envoi…";
     try{
-      const s=await saveClassSettings(classe,{theme:q("#wTh").value||"",progressif:q("#wPr").checked,obsGrid:q("#wGr").value,steps:q("#wSt").checked,seq:{debut:q("#wD1").value,fin:q("#wD2").value}},pw);
-      await api("teacherSetLesson",{teacher:pw,classe,n});
+      const s=await saveClassSettings(classe,{theme:q("#wTh").value||"",progressif:q("#wPr").checked,obsGrid:q("#wGr").value,steps:q("#wSt").checked,libre:!n,seq:{debut:q("#wD1").value,fin:q("#wD2").value}},pw);
+      if(n){await api("teacherSetLesson",{teacher:pw,classe,n});
       const sc=serverClasses.find(x=>norm(x.nom)===norm(classe));if(sc)sc.pyramides=n;
-      prof.n=n;store.set(K_PROF,prof);
-      q("#wOut").innerHTML=`<p class="note okNote">✓ ${esc(classe)} : ${n} figure${n>1?"s":""} par leçon${s.theme?" · thématique "+esc(T_SHORT[s.theme]):""} · ceintures ${s.progressif?"activées":"désactivées"} · grille ${s.obsGrid==="ess"?"essentielle":s.obsGrid==="full"?"complète":"automatique"} · étapes ${s.steps?"affichées":"masquées"}. Les tablettes le reçoivent en quelques instants.</p>`;
+      prof.n=n;store.set(K_PROF,prof)}
+      q("#wOut").innerHTML=`<p class="note okNote">✓ ${esc(classe)} : ${n?`${n} figure${n>1?"s":""} par leçon`:"sans limite de figures"}${s.theme?" · thématique "+esc(T_SHORT[s.theme]):""} · ceintures ${s.progressif?"activées":"désactivées"} · grille ${s.obsGrid==="ess"?"essentielle":s.obsGrid==="full"?"complète":"automatique"} · étapes ${s.steps?"affichées":"masquées"}. Les tablettes le reçoivent en quelques instants.</p>`;
       refreshClasses();if(G){ensureSlots();showTab(curTab)}
     }catch(err){toast(oldScript(err))}finally{b.disabled=false;b.textContent="✓ Appliquer à toute la classe"}
   };
@@ -2852,13 +2972,13 @@ async function lessonDashboard(){
   const load=async()=>{
     if(!document.body.contains(m)){clearInterval(tm);return}
     if(busy)return;busy=true;
-    try{await refreshClasses();data=await api("teacherDashboard",{teacher:pw,classe});draw();q("#dWhen").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · actualisation automatique"}
+    try{await refreshClasses();{const dd=await api("teacherDashboard",{teacher:pw,classe});if(goalsOf(classe))try{const P={};((await api("teacherProgress",{teacher:pw,classe})).groups||[]).forEach(g=>P[g.key]=(g.progress||{}).fav||null);dd.fav=P}catch(e){}data=dd}draw();q("#dWhen").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · actualisation automatique"}
     catch(e){q("#dBody").innerHTML=`<p class="note">${esc(oldScript(e))}</p>`}
     finally{busy=false}
   };
   const draw=()=>{
     try{q("#dCalls").innerHTML=(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(classe):'')+(window.EPSD&&EPSD.appels?EPSD.appels.html("acrosport"):"")}catch(e){}
-    const d=todayKey(),n=lessonN(classe),cs=classSettings(classe);
+    const d=todayKey(),lib=libreOf(classe),n=lib?99:lessonFix(classe),cs=classSettings(classe),GO=goalsOf(classe);
     const gs=(data.groups||[]).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr",{numeric:true}));
     const obsT=(data.observations||[]).filter(o=>o.date&&dayOf(o.date)===d);
     const rot=cs.rot&&cs.rot.day===d?cs.rot.pairs||{}:null;
@@ -2866,16 +2986,17 @@ async function lessonDashboard(){
     const local=Object.values(groups).filter(g=>norm(g.classe)===norm(classe)&&(g.dirty||getBox().some(it=>it.gid===g.id)));
     const sq=cs.seq||{};
     const dOnly=x=>{const t=new Date(x+"T12:00");return isNaN(t)?x:t.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})};
-    let h=`<div class="dashSum"><span>Leçon enregistrée aujourd'hui : <b>${saved.length}/${gs.length}</b> groupe${gs.length>1?"s":""}</span><span><b>${obsT.length}</b> observation${obsT.length>1?"s":""} aujourd'hui</span><span>Leçon du jour : <b>${n}</b> figure${n>1?"s":""}${cs.theme?" · "+esc(T_SHORT[cs.theme]):""}</span>${sq.debut||sq.fin?`<span>Séquence ${sq.debut?"du "+dOnly(sq.debut):""} ${sq.fin?"au "+dOnly(sq.fin):""}</span>`:""}</div>`;
+    let h=`<div class="dashSum"><span>Leçon enregistrée aujourd'hui : <b>${saved.length}/${gs.length}</b> groupe${gs.length>1?"s":""}</span><span><b>${obsT.length}</b> observation${obsT.length>1?"s":""} aujourd'hui</span><span>${lib?"Sans limite de figures":`Leçon du jour : <b>${n}</b> figure${n>1?"s":""}`}${cs.theme?" · "+esc(T_SHORT[cs.theme]):""}</span><button class="btn small" id="dGoal">🎯 Objectif du jour</button>${sq.debut||sq.fin?`<span>Séquence ${sq.debut?"du "+dOnly(sq.debut):""} ${sq.fin?"au "+dOnly(sq.fin):""}</span>`:""}</div>`;
     if(local.length) h+=`<p class="note">⏳ Sur cette tablette, en attente d'envoi en ligne : ${local.map(g=>esc(g.name)).join(", ")}.</p>`;
-    h+=gs.length?`<div class="gList"><table class="tObs dash"><thead><tr><th>Groupe</th><th>Figures choisies</th><th>Leçon du jour</th><th>A observé</th><th>Observé par</th><th></th></tr></thead><tbody>${gs.map((g,k)=>{
+    h+=gs.length?`<div class="gList"><table class="tObs dash"><thead><tr><th>Groupe</th>${GO?"<th>Objectif du jour</th>":""}<th>Figures choisies</th><th>Leçon du jour</th><th>A observé</th><th>Observé par</th><th></th></tr></thead><tbody>${gs.map((g,k)=>{
       const sl=(g.slots||[]).slice(0,n),figs=sl.filter(s=>partsOf(s).length);
       const thumbs=figs.map(s=>partsOf(s).map(p=>byId[p.fig]?`<img src="${byId[p.fig].img}" alt="${esc(byId[p.fig].code)}" title="${esc(byId[p.fig].code)}">`:"").join("")).join('<i class="sep"></i>');
       const did=obsT.filter(o=>norm(o.observateur)===norm(g.nom)),got=obsT.filter(o=>norm(o.observe)===norm(g.nom));
       const tg=rot&&rot[norm(g.nom)];
       const sv=g.derniere&&dayOf(g.derniere)===d;
       return `<tr><td><b>${esc(g.nom)}</b><br><small class="muted">${esc(g.membres)}</small></td>
-        <td><span class="${figs.length>=n?"okS":"badS"}">${figs.length}/${n}</span><div class="dThumbs">${thumbs}</div></td>
+        ${GO?`<td style="white-space:nowrap">${(()=>{const f=(data.fav||{})[g.key],c=f&&f.day===d?f.c||{}:{};return GO.rev.concat(GO.main).map(x=>`<span class="${(c[x.t]||0)>=x.n?"okS":"muted"}">${esc(T_SHORT[x.t])} <b>${c[x.t]||0}/${x.n}</b></span>`).join("<br>")})()}</td>`:""}
+        <td><span class="${lib?(figs.length?"okS":"muted"):figs.length>=n?"okS":"badS"}">${figs.length}${lib?"":"/"+n}</span><div class="dThumbs">${thumbs}</div></td>
         <td>${sv?`<span class="okS">✓ ${new Date(g.derniere).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span>`:'<span class="muted">pas encore</span>'}${g.maj?`<br><small class="muted">activité ${new Date(g.maj).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</td>
         <td>${tg?`🔄 ${esc(tg)} ${did.some(o=>norm(o.observe)===norm(tg))?'<span class="okS">✓</span>':'<span class="muted">à faire</span>'}<br>`:""}${did.filter(o=>!tg||norm(o.observe)!==norm(tg)).map(o=>`${esc(o.observe)} <span class="okS">✓</span>`).join("<br>")||(tg?"":'<span class="muted">—</span>')}</td>
         <td>${got.map(o=>`${esc(o.observateur||o.observateurs)} <small>${o.reussis}/${o.total} ✓${o.securite?` · <span class="badS">⚠ ${o.securite}</span>`:""}</small>`).join("<br>")||'<span class="muted">—</span>'}</td>
@@ -2889,6 +3010,7 @@ async function lessonDashboard(){
     q("#dBody").querySelectorAll("[data-open]").forEach(b=>b.onclick=async()=>{const g=gs[+b.dataset.open];try{await teacherOpenGroup({key:g.key,classe,nom:g.nom,membres:g.membres},pw)}catch(e){toast(e.message)}});
     q("#dBody").querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.pw];
       confirmBox(`Donner un nouveau mot de passe au groupe « ${g.nom} » ? Ses tablettes devront se reconnecter.`,async()=>{try{const np=await resetGroupPw(classe,g.nom,g.key);if(np)showNewPw(g.nom,np)}catch(e){toast(e.message)}})});
+    q("#dGoal").onclick=()=>goalModal(classe,load);
     const rg=q("#rGen");if(rg)rg.onclick=async()=>{rg.disabled=true;try{await saveClassSettings(classe,{rot:{day:d,pairs:makeRotation(gs.map(g=>g.nom))}},pw);toast("Rotation enregistrée : les tablettes la reçoivent en quelques instants");draw()}catch(e){toast(oldScript(e))}finally{rg.disabled=false}};
     const rd=q("#rDel");if(rd)rd.onclick=async()=>{try{await saveClassSettings(classe,{rot:null},pw);draw()}catch(e){toast(oldScript(e))}};
   };
