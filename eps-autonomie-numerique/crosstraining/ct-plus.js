@@ -243,7 +243,10 @@ const CALME = [
 const LEXIQUE = [["WOD", "L'entraînement du jour"], ["Warm-up", "L'échauffement"], ["Skill", "L'habileté : le temps de travail technique"], ["Metcon", "La partie intense de la leçon"],
  ["AMRAP", "Le plus de tours possible dans le temps donné"], ["EMOM", "Chaque minute, au début de la minute"], ["For Time", "Le plus vite possible"], ["Tabata", "8 fois 20 s d'effort et 10 s de repos"],
  ["Death by", "Une répétition de plus chaque minute"], ["Time cap", "Le temps limite"], ["Round, set, rep", "Tour, série, répétition"], ["No rep", "Répétition non valable"],
- ["Scaler", "Adapter : choisir son niveau"], ["Benchmark", "Un WOD de référence, refait pour mesurer ses progrès"], ["PR", "Record personnel"], ["BW", "Poids du corps"], ["Team", "En équipe"], ["Box", "La salle"]];
+ ["Scaler", "Adapter : choisir son niveau"], ["Benchmark", "Un WOD de référence, refait pour mesurer ses progrès"], ["PR", "Record personnel"], ["BW", "Poids du corps"], ["Team", "En équipe"], ["Box", "La salle"],
+ /* 08/12/2026 (demande de l'enseignant : « rajoute le buy-in et le cash-out ») : toujours ajouter à la fin, le rang sert d'identifiant (lex:<i>) */
+ ["Buy-in", "Un travail imposé AVANT le WOD, chrono lancé : je le termine, puis je commence le WOD"], ["Cash-out", "Un travail imposé À LA FIN du WOD, avant d'arrêter le chrono"],
+ ["Chipper", "Une longue liste d'exercices, faite une seule fois, dans l'ordre"], ["E2MOM", "Toutes les 2 minutes, au début des 2 minutes"], ["21-15-9", "Une échelle : 21 répétitions de chaque exercice, puis 15, puis 9"]];
 const REGLES = ["La technique passe avant la vitesse : si mon geste se dégrade, je ralentis ou je baisse d'un niveau.", "Je choisis mon niveau ; adapter n'est pas tricher.", "Pas de mouvement difficile quand je suis très fatigué.",
  "Dos droit, genoux dans l'axe des pieds, talons au sol.", "Je descends aussi bas que je contrôle, pas plus.", "Je souffle pendant l'effort et je ne travaille jamais à charge maximale."];
 const IDEES = [

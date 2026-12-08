@@ -19,6 +19,9 @@ const FORME = {
   echelle: ["Les répétitions changent à chaque tour, par exemple 21, puis 15, puis 9.", "Temps"],
   montante: ["J'ajoute des répétitions à chaque tour.", "Paliers terminés"],
   deathby: ["J'ajoute des répétitions chaque minute, jusqu'à ne plus finir dans la minute.", "Minutes réussies"] };
+const ADD = [
+  ["Buy-in", "avant le WOD, compris dans le chrono", "Je fais d'abord le travail imposé, puis je commence le WOD. Le temps du buy-in compte.", ["Renforcement : 1 min de gainage, puis l'EMOM", "Mental : 30 squats, puis l'AMRAP de 10 min", "Cardio : 200 m de course, puis les intervalles"]],
+  ["Cash-out", "à la fin du WOD, avant d'arrêter le chrono", "Quand le WOD est fini, je fais encore le travail imposé ; le chrono s'arrête après.", ["Renforcement : 20 relevés de buste", "Mental : 10 burpees pour finir le For Time", "Cardio : 50 sauts à la corde"]]];
 const formesOn = () => Object.keys(FORMATS).filter(f => CTP.fmtOn(f));
 const themesDe = f => Object.keys(THEMES).filter(k => THEMES[k].formats.includes(f));
 const regl = f => FORMATS[f].p.map(([, l, v]) => l.replace(/ \((s|min|tours)\)/, "") + " : " + v + (/\((s|min)\)/.exec(l) ? " " + /\((s|min)\)/.exec(l)[1] : "")).join(" · ");
@@ -29,6 +32,9 @@ function vueFormes() {
   $("#vue").innerHTML = tete("⏱ Formes de travail", "formes") + Object.keys(THEMES).map(k => { const T = THEMES[k], L = formesDe(k);
     return `<section class="bloc" style="border-left:6px solid var(--${k})"><div class="mo-t"><b class="m" style="background:var(--${k}-c);color:var(--${k})">${esc(T.nom)}</b><b>${esc(T.fc)}</b></div>
       <div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th>Forme</th><th>Ce que je fais</th><th>Durée</th><th>Réglages de départ</th></tr></thead><tbody>${L.map(f => `<tr><td><b>${esc(FORMATS[f].nom)}</b><div class="bb-doux">${esc(FORMATS[f].fr)}</div></td><td>${esc((FORME[f] || [""])[0])}</td><td><b>${esc(duree(k, f) || "—")}</b></td><td class="bb-doux">${esc(regl(f))}</td></tr>`).join("")}</tbody></table></div></section>`; }).join("") +
+    /* ➕ Buy-in et cash-out (08/12/2026, demande de l'enseignant) : ce ne sont pas des formes, ils s'ajoutent à n'importe laquelle */
+    `<section class="bloc" style="border-left:6px solid var(--ligne)"><div class="mo-t"><b>➕ À ajouter à n'importe quelle forme</b></div>
+      <div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th>Ajout</th><th>Ce que je fais</th><th>Exemples par mobile</th></tr></thead><tbody>${ADD.map(a => `<tr><td><b>${esc(a[0])}</b><div class="bb-doux">${esc(a[1])}</div></td><td>${esc(a[2])}</td><td class="bb-doux">${a[3].map(x => esc(x)).join("<br>")}</td></tr>`).join("")}</tbody></table></div></section>` +
     `<p class="petit doux">Les formes et les durées de chaque thème se modifient dans Réglages → Paramètres → Thèmes et formes de travail.</p>`;
 }
 function vueLexique() { S.hub = "savoir"; CTP.vueHub(); const v = $("#vue"), t = v.querySelector("h2"); while (v.firstChild && v.firstChild !== t) v.firstChild.remove(); if (t) t.remove(); v.insertAdjacentHTML("afterbegin", tete("📖 Lexique et règles", "lexique")); }
