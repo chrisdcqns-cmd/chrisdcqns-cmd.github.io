@@ -19,7 +19,7 @@ async def main():
         await p.evaluate("ctsOpen('TGT')"); await p.wait_for_timeout(500); await p.locator("[data-cts=wod]").click(); await p.locator("#ctEn [data-k=add]").click(); await p.locator("#ctCh .l button", has_text="Alpha").click(); await p.locator("#ctEn [data-k=add]").click(); await p.locator("#ctCh .l button", has_text="Beta").click()
         ok("repos proposé : 3 min", "3:00" in await p.inner_text("#ctEn .r")); await p.locator("#ctEn [data-m='1']").click(); await shot(p, "en"); ok("− 30 s", "2:30" in await p.inner_text("#ctEn .r"))
         for _ in range(4): await p.locator("#ctEn [data-m='1']").click()
-        await p.locator("#ctEn [data-k=ok]").click(); await p.wait_for_timeout(500); t = await p.inner_text(".cts-j"); ok("Suivi : les deux WOD et le repos", "Alpha" in t and "Repos 0:30" in t and "Beta" in t, t); await shot(p, "suivi")
+        await p.locator("#ctEn [data-pz='0']").click(); await p.locator("#ctEn [data-k=ok]").click(); await p.wait_for_timeout(1500); t = await p.inner_text("#ctSuivi .cts-dr"); ok("Suivi : les deux WOD et le repos (déroulé de la leçon)", "Alpha" in t and "repos 0:30" in t.lower() and "Beta" in t, t); await shot(p, "suivi")
         v = await p.evaluate("Object.keys(localStorage).filter(k=>k!=='ct.v1'&&(localStorage[k]||'').includes('Alpha + Beta')).join()"); ok("gardé dans la leçon lancée et dans sa fiche", len(v.split(",")) >= 2, v)
         J = await p.evaluate("localStorage['ct.v1']")
         # tablette élève
