@@ -1968,7 +1968,7 @@
     all().forEach(function (x) { if (x.classe && norm(x.classe) === norm(old)) { x.classe = nom; put(x); } });
     try { await shareList(nom, old, { esc: 1, rel: 1, ori: 1, vol: 1, bad: 1, dan: 1 }); } catch (e) {}
   }
-  window.EPSD = { masque: masque, demasque: demasque, refresh: function () { try { draw(); } catch (e) {} },
+  window.EPSD = { inaptes: function () { showList(); }, masque: masque, demasque: demasque, refresh: function () { try { draw(); } catch (e) {} },
     boite: boite, renameClass: renameClass, partage: function (t) { return partageDepuisLien(String(t || "")); },
     reformuler: function (t, o) { return reformuler(t, o); },
     shareSettings: function () { return shareSettings(); }, devId: function () { return devInfo().id; }, devName: function () { return devInfo().nom || ""; },

@@ -487,6 +487,7 @@
       lecons().forEach(function (x) { (x.prog || []).forEach(function (p) { if (!same(p.c, cls)) return; var d = dayOf(p.at); if (!dOf[x.id] || (d >= t0 && (dOf[x.id] < t0 || d < dOf[x.id]))) dOf[x.id] = d; }); }); }
     var LS0 = lecons().filter(function (x) { return x.statut !== "brouillon" && (!cls || forCls(x, cls)); }), sq0 = l && l.seq || "";
     if (!sq0) LS0.forEach(function (x) { if (!sq0 && dOf[x.id] && x.seq) sq0 = x.seq; }); if (!sq0 && LS0.length) sq0 = LS0[0].seq || "";
+    if (/démonstration/i.test(sq0) && !/fictive/i.test(cls)) sq0 = ""; /* 08/12/2026 : les leçons d'une vraie classe ne vont plus dans la séquence de démonstration */
     var LS = LS0.filter(function (x) { return !sq0 || (x.seq || "") === sq0; });
     LS.sort(function (a, b) { var na = parseFloat(a.num), nb = parseFloat(b.num); if (isFinite(na) && isFinite(nb) && na !== nb) return na - nb; return String(dOf[a.id] || "9").localeCompare(String(dOf[b.id] || "9")); });
     var etat = function (x) { var d = dOf[x.id]; if (d === t0) return ["Aujourd'hui", "a"]; if (d && d < t0 || luOf[x.id] && !(d >= t0)) return ["Faite", "f"]; if (d) return ["Prête", "p"]; return ["À préparer", "n"]; };
