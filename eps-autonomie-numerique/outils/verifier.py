@@ -132,6 +132,9 @@ for pg in pages:
     for k, v in VEND.items():
         if v and v in t: pb.append("rapidité : %s contient une copie de vendor/%s : la charger au premier export" % (rel(pg), k))
 # 6. code des boutons (attributs on…) : JavaScript valide une fois la page affichée (apostrophe non protégée, etc.)
+# guide : une virgule oubliée entre deux entrées cassait la fiche d'utilisation de toutes les applis (08/12/2026)
+r = subprocess.run(["node", "-e", "global.window={};require(process.argv[1]);const G=window.EPS_GUIDES;for(const k in G)[...(Array.isArray(G[k])?G[k]:G[k].items||[])].forEach((x,i)=>{if(!Array.isArray(x)||x.length<2)console.log(k+' '+i)})", str(B / "eps-guides.js")], capture_output=True, text=True)
+if r.returncode or r.stdout.strip(): pb.append("eps-guides.js : entrée invalide (" + (r.stdout.strip() or r.stderr[-200:]) + ")")
 r = subprocess.run(["node", str(B / "outils" / "boutons.js")] + [str(p) for p in list(B.glob("*.js")) + pages], capture_output=True, text=True)
 if r.returncode: pb += ["bouton : " + l for l in r.stdout.strip().split("\n")[:-1] if l.strip()]
 for x in av: print("⚠ ", x)

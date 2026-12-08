@@ -79,7 +79,7 @@ async function lire() { var r = await jsonp({ bil: sid }); if (!r || !Array.isAr
     if (S.k && S.on && (!ME.R || ME.R.k !== S.k)) { ranger(); if (ME.O && !S.lib) { ME.O = null; ME.n = null; } deux(S.k); und = []; lastNo = -1; if (ME.n) step = ""; sav(); }
     if (premier) plan(true); tic(); } catch (e) {} return true; }
 var gap = 1000, lT = 0;
-async function boucle() { clearTimeout(lT); if (document.hidden) { lT = setTimeout(boucle, 3000); return; } if (S && S.x) return; var ok = await lire(); gap = !ok ? Math.min(8000, gap * 1.6 + 400) : S && S.on === 1 && !phase().fin ? 5500 : 2200; lT = setTimeout(boucle, gap + Math.random() * 900); }
+async function boucle() { clearTimeout(lT); if (document.hidden) { lT = setTimeout(boucle, 3000); return; } if (S && S.x) return; var ok = await lire(); gap = !ok ? Math.min(8000, gap * 1.6 + 400) : S && S.lib ? (E().on === 1 && !phase().fin ? 15000 : 5000) /* chacun son chrono : rien à suivre pendant l'effort */ : S && S.on === 1 && !phase().fin ? 5500 : 2200; lT = setTimeout(boucle, gap + Math.random() * 900); }
 document.addEventListener("visibilitychange", function () { if (!document.hidden) { veille(); boucle(); } });
 function veille() { try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {} }
 
