@@ -1070,7 +1070,7 @@ function vueLecon(){
   const l=S.lecon, T=THEMES[l.theme], p=params(l);
   $("#vue").innerHTML = (S.prof?BIB.nav():"") + `
     <h2>${S.prof?(CTD.modif()?"WOD de la leçon":"Créer un WOD"):"Mon WOD"}</h2>${jwHtml()}${S.prof&&CTD.modif()?wlBarre():""}
-    ${J?`<div class="alerte" style="margin-bottom:12px"><b>📌 ${h(J.titre||"Leçon du jour")}</b>${J.consigne?`<br>${h(J.consigne)}`:""}${S.lecon.echauf?"<br><b>Échauffement</b> : "+h(decrire(S.lecon)):J.theme?`<br>Thème imposé : <b>${THEMES[V.wod?S.lecon.theme:J.theme].nom}</b>`:""}${J.format&&!S.lecon.echauf?` · format imposé : <b>${FORMATS[V.wod?S.lecon.format:J.format].nom}</b>`:""}
+    ${J?`<div class="alerte" style="margin-bottom:12px"><b>📌 ${h(J.titre||"Leçon du jour")}</b>${J.consigne?`<br>${h(J.consigne)}`:""}${V.wod&&!S.lecon.echauf?"<br>"+h(SENS[S.lecon.format]||"")+"<br><b>"+h(decrire(S.lecon))+"</b>":""}${S.lecon.echauf?"<br><b>Échauffement</b> : "+h(decrire(S.lecon)):J.theme?`<br>Thème imposé : <b>${THEMES[V.wod?S.lecon.theme:J.theme].nom}</b>`:""}${J.format&&!S.lecon.echauf?` · format imposé : <b>${FORMATS[V.wod?S.lecon.format:J.format].nom}</b>`:""}
       <br><b>${V.wod?"🔒 Réalise le WOD de ton enseignant (tu peux adapter le niveau 1, 2 ou 3).":V.forme?"🧩 Forme de travail imposée : choisis tes exercices dans la bibliothèque.":"✏️ WOD libre : crée le WOD de ton choix."}</b></div>`:""}
     <section class="bloc"><div class="bloc-t"><span>1</span>Mon thème</div>
     <input type="text" id="titre" placeholder="Nom de mon WOD (ex. WOD du mardi)" value="${h(l.titre)}" style="margin-bottom:12px">
@@ -1082,7 +1082,7 @@ function vueLecon(){
     <div class="formats">${formesDe(l.theme,l.format).map(k=>[k,FORMATS[k]]).map(([k,f])=>`<button class="puce ${l.format===k?"on":""}" data-format="${k}" ${V.forme&&l.format!==k?"disabled style='opacity:.35'":""}>${f.nom} <small>${f.fr}${T.formats.includes(k)?"":" · hors thème"}</small></button>`).join("")}</div>
     <div class="params">${FORMATS[l.format].p.map(([k,t])=>`<div><label>${t}</label><input type="number" min="0" data-param="${k}" value="${p[k]}" ${V.forme?"disabled":""}></div>`).join("")}</div>
     ${/^e2?mom$/.test(l.format)?`<label class="champ">Comment se passe chaque ${l.format==="emom"?"minute":"bloc de 2 min"} ?</label><div class="formats">${EMODES.map(([k,t])=>`<button class="puce ${emode(l)===k?"on":""}" data-emode="${k}" ${V.forme?"disabled":""}>${t.replace("minute",l.format==="emom"?"minute":"bloc de 2 min")}</button>`).join("")}</div>${emode(l)==="blocs"?`<label class="champ">Combien de fois de suite le même exercice ?</label><div class="formats">${[[0,"Réparti également"],[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]].map(([k,t])=>`<button class="puce ${(+l.parEx||0)===k?"on":""}" data-parex="${k}" ${V.forme?"disabled":""}>${t}</button>`).join("")}</div>`:""}`:""}
-    <div class="alerte" style="margin-top:10px"><b>Ce que fait l'élève</b><br>${h(decrire(l))}</div>
+    <div class="alerte" style="margin-top:10px"><span class="petit">${h(SENS[l.format]||"")}</span><br><b>Ce que fait l'élève</b><br>${h(decrire(l))}</div>
     ${SAV.duree(l.theme,l.format)?`<p class="petit doux">Durée conseillée en ${T.nom} : <b>${h(SAV.duree(l.theme,l.format))}</b></p>`:""}
     ${l.format==="echelle"?`<label class="champ">Échelle : répétitions par tour (21-15-9) ou multiplicateurs (x1-x2-x3)</label><input type="text" data-cpech value="${h(l.ech||"21-15-9")}" ${V.forme?"disabled":""}>`:""}
     ${S.prof||l.rep||(S.groupe&&S.groupe.noms.length>1)?`<label class="champ">À plusieurs</label><select data-cprep ${V.wod?"disabled":""}><option value="">chacun fait tout le WOD</option>${Object.entries(CTP.DUO).map(([k,t])=>`<option value="${k}" ${l.rep===k?"selected":""}>${t}</option>`).join("")}</select>`:""}
@@ -1160,6 +1160,26 @@ function analyse(l){
 /* ---------- méthodes de travail : dire clairement ce que fait l'élève (08/12/2026) ----------
    EMOM / E2MOM : l.emode = liste (toute la liste à chaque minute) | tour (un exercice par minute, à tour de rôle) | blocs (l.parEx minutes de suite par exercice, 0 = réparti) ;
    sans emode : anciens WOD (groupes `g`, sinon à tour de rôle). */
+/* ce que veut dire chaque méthode (08/12/2026, « rappeler ce que veut dire E2MOM ») : builder, Créer un WOD, écran de l'élève, téléphone */
+const SENS={circuit:"Circuit : les exercices s'enchaînent dans l'ordre, puis on recommence la liste.",
+  emom:"EMOM = Every Minute On the Minute, « chaque minute, à la minute » : un départ au début de chaque minute, le temps qui reste sert de repos.",
+  e2mom:"E2MOM = Every 2 Minutes On the Minute : comme l'EMOM, mais un départ toutes les 2 minutes.",
+  amrap:"AMRAP = As Many Rounds As Possible : le plus de tours possible dans le temps donné.",
+  fortime:"For Time = contre la montre : finir le travail demandé le plus vite possible.",
+  intervalles:"Intervalles : un effort court et intense, puis un repos, répétés plusieurs fois (ex. 40 s / 20 s).",
+  echelle:"Échelle 21-15-9 : de moins en moins de répétitions à chaque tour, le plus vite possible.",
+  montante:"Échelle montante : une répétition de plus à chaque tour.",
+  deathby:"Death by = jusqu'à l'échec : une répétition de plus chaque minute, jusqu'à ne plus tenir dans la minute."};
+/* ⚙ ce qui apparaît sur le chrono des élèves (08/12/2026, « décider de comptabiliser le REP ou le NO REP, de valider ou non PASER ») : `aff` du premier bloc de la leçon du jour */
+const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","de 0 à 10"],["fc","Fréquence cardiaque à la fin","tablettes"],["ana","Analyse « si… alors… »","tablettes"]];
+const AF0=Object.fromEntries(AFF.map(x=>[x[0],1]));
+function AF(){ if(S.prof) return AF0; const J=leconDuJour(); return Object.assign({},AF0,(J&&J.wod&&J.wod.aff)||{}); }
+/* 📋 encadré « Leçon du jour » en tête de l'écran Leçons (eps-lecons.js : window.epsLeconTop) */
+function ctLeconSimple(c){ c=c||nomClasse(); if(!c) return toast("Choisis d'abord la classe (en haut)"); const J=stLd().items["j|"+c+"|"+auj()]; ctsEnch(c,J&&!J.del&&J.mode!=="libre"?J.wod:null); }
+window.epsLeconTop = c => { if(!c) return ""; const J=stLd().items["j|"+c+"|"+auj()], w=J&&!J.del&&J.wod&&(J.wod.items||[]).length?J.wod:null, K=w?CTD.chaine(w):[]; let n=0;
+  return `<div class="pp-box" id="ctLj" style="margin-bottom:12px"><h3>Leçon du jour, sans fiche<span>${h(c)}</span></h3><div style="margin:10px">${K.length?K.map(x=>`<div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.3)">${x.r?`<small>Repos ${mmss(x.r)}</small><br>`:""}<b>${x.l.echauf?"Échauffement":"WOD "+(++n)+(x.l.titre&&!/^WOD \d+$/.test(x.l.titre)?" · "+h(x.l.titre):"")}</b>${x.l.echauf?"":" · "+h(texteWod(x.l).tete)}<br><small>${h(decrire(x.l))}</small></div>`).join(""):'<p class="lc-mut" style="margin:0">Rien pour aujourd\'hui. Compose-la en quelques touches : échauffement, WOD, repos.</p>'}
+    <p style="margin:10px 0 0"><button type="button" class="lc-b p" onclick="ctLeconSimple('${h(c).replace(/'/g,"\\'")}')">${K.length?"Modifier la leçon du jour":"Composer la leçon du jour"}</button>${K.length?` <button type="button" class="lc-b" onclick="CTD.ouvrir(null,'${h(c).replace(/'/g,"\\'")}')">Sur les téléphones (QR code)</button>`:""}</p>
+    <p class="lc-mut" style="margin:8px 0 0">Avec des situations : « Nouvelle leçon » ci-dessous. La même fenêtre s'y ouvre pour le WOD.</p></div></div>`; };
 const EMODES=[["liste","Toute la liste à chaque minute"],["tour","Un exercice par minute, à tour de rôle"],["blocs","Le même exercice plusieurs fois de suite"]];
 const emode = l => l.emode || (l.items.some(x=>x.g) ? "g" : "tour");
 function emomPlan(l,n,it){ const N=it.length, md=emode(l), A=f=>Array.from({length:n},(_,m)=>N?f(m):[]);
@@ -1623,18 +1643,19 @@ function aSuivre(){
 }
 const qteTxt = x => x.dureeFixe ? `${x.dureeFixe} s` : `${TM&&TM.P[TM.i]?cible(x):x.qte} ${x.e.mesure==="reps"?"rép.":MESURE[x.e.mesure]}`;
 function zoneHtml(){
-  const ph=TM.P[TM.i], x=exCourant(), rep = x && x.e.mesure!=="temps";
+  const A=AF(), ph=TM.P[TM.i], x=exCourant(), rep = x && x.e.mesure!=="temps" && (A.rep||ph.libre);
   let info="";
   if(x){
     if(ph.libre) info=`<div class="tm-reste"><b>${TM.fait}</b> répétition${TM.fait>1?"s":""} valide${TM.fait>1?"s":""}</div>`;
     else if(x.e.mesure==="temps") info=`<div class="tm-reste">Tiens <b>${x.qte} s</b> puis valide</div>`;
+    else if(!rep) info=`<div class="tm-reste">Fais <b>${qteTxt(x)}</b> puis valide</div>`;
     else { const r=Math.max(0,cibleTot(x)-TM.fait), aq=TM.eq?` <small>(${eqPara()?"chacun son exercice, puis on échange":TM.eqm==="moitie"?"moitié chacun":eqPart()?cible(x)+" chacun":"à vous "+TM.eq.length})</small>`:""; info = r ? `<div class="tm-reste">Il reste <b>${r}</b> ${x.e.mesure==="distance"?"aller-retour"+(r>1?"s":""):"répétition"+(r>1?"s":"")}${aq}</div>` : `<div class="tm-reste ok">✓ Terminé${ph.emom?" · repos jusqu'à la minute suivante":""}</div>`; }
   }
   if(ph.mn&&TM.mnOk) info=`<div class="tm-reste ok">✓ Minute réussie · repos jusqu'à la minute suivante</div>`;
   const c=x?(TM.cpt[x.exId+"|"+x.niv]||{rep:0,no:0}):null;
-  const btns = !x ? "" : TM.eq ? `<div class="tm-eq">${TM.eq.map((n,j)=>{ const para=eqPara(), xj=exDe(j), rep=xj.e.mesure!=="temps", cj=cibleDe(xj,j), ind=eqPart()&&!ph.libre, fini=ind&&TM.pf[j]>=cj;
-      return `<div class="tm-eqr ${fini?"fini":""}"><span class="tm-eqn">${h(prenomEq(j))}<small>${para?h(xj.e.en)+" · ":""}${fini?"✓ terminé":!rep?"tiens "+xj.qte+" s":ind?"sur "+cj:"✓ "+TM.par[j].rep+" en tout"}</small></span><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}" data-pj="${j}"><span class="nb">${rep?TM.pf[j]:TM.pf[j]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no" data-pj="${j}"><span class="nb">${TM.par[j].no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`; }).join("")}</div>`
-    : `<div class="tm-btns"><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}"><span class="nb">${c.rep}</span><span class="lab">✓ ${rep?"REP":"Tenu"}</span></button><button class="tm-no" data-cpt="no"><span class="nb">${c.no}</span><span class="lab">✗ ${rep?"NO REP":"Lâché"}</span></button></div>`;
+  const btns = !x ? "" : TM.eq ? `<div class="tm-eq">${TM.eq.map((n,j)=>{ const para=eqPara(), xj=exDe(j), tp=xj.e.mesure==="temps", rep=!tp&&(A.rep||ph.libre), cj=cibleDe(xj,j), ind=eqPart()&&!ph.libre, fini=ind&&TM.pf[j]>=cj;
+      return `<div class="tm-eqr ${fini?"fini":""}"><span class="tm-eqn">${h(prenomEq(j))}<small>${para?h(xj.e.en)+" · ":""}${fini?"✓ terminé":!rep?"tiens "+xj.qte+" s":ind?"sur "+cj:"✓ "+TM.par[j].rep+" en tout"}</small></span><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}" data-pj="${j}"><span class="nb">${rep?TM.pf[j]:TM.pf[j]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":tp?"Tenu":"Fait"}</span></button>${A.norep?`<button class="tm-no" data-cpt="no" data-pj="${j}"><span class="nb">${TM.par[j].no}</span><span class="lab">✗ ${tp?"Lâché":"NO REP"}</span></button>`:""}</div>`; }).join("")}</div>`
+    : `<div class="tm-btns"><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}"><span class="nb">${c.rep}</span><span class="lab">✓ ${rep?"REP":x.e.mesure==="temps"?"Tenu":"Fait"}</span></button>${A.norep?`<button class="tm-no" data-cpt="no"><span class="nb">${c.no}</span><span class="lab">✗ ${x.e.mesure==="temps"?"Lâché":"NO REP"}</span></button>`:""}</div>`;
   const und = x&&TM.und&&!TM.duo ? `<button class="btn contour petit tm-und" data-act="tmUndo">↶ Annuler le dernier appui</button>` : "";
   const tours = ph.t==="bloc"&&!ph.mn ? `<div class="tm-tours">Tour ${TM.tours+1}${ph.tours?" / "+ph.tours:""}${ph.cible?` · cible ${ph.cible} tours`:""}<span id="tmAllure"></span></div>` : "";
   const L=aSuivre();
@@ -1692,7 +1713,7 @@ function compter0(type, pj){
     if(ind&&TM.pf[j]>=cj){ bip(220,.08); return; } /* ce partenaire a déjà fait sa part */
     const add = type==="tenu"&&!ph.libre ? Math.max(0, ind?cj-TM.pf[j]:tot-TM.fait) : 1;
     if(type!=="tenu"){ c.rep++; TM.par[j].rep++; } TM.pf[j]+=add; TM.fait+=add; }
-  else { c.rep += type==="tenu" ? 0 : 1; TM.fait += type==="tenu" ? cible(x) : 1; }
+  else { c.rep += type==="tenu" ? (x.e.mesure==="temps"?0:cible(x)) : 1; TM.fait += type==="tenu" ? cible(x) : 1; }
   bip(1320,.06); try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){}
   if(ph.libre || TM.fait < tot){ TM.und=snap; livePub("",1); return majZone("rep",j); }
   /* objectif atteint */
@@ -1752,11 +1773,11 @@ function finTimer(fini,av){
       ${paserResume().length?`<div class="petit">Erreurs vues : ${paserResume().map(x=>`${h(x.ex)} ${x.l}×${x.n}`).join(" · ")}</div>`:`<div class="petit doux">Aucune erreur PASER notée.</div>`}
       <label class="champ">Ressenti estimé de ${h(roles().ath)} (avant sa réponse)</label><input type="range" min="0" max="10" value="6" id="rpeC" style="width:100%"><div class="petit" id="rpeCTxt">6</div></section>
       <div class="bloc-t" style="margin-top:6px">Athlète · ${h(roles().ath)}</div>`:""}
-    <label class="champ">Mon ressenti (0 à 10)</label><input type="range" min="0" max="10" value="6" id="rpe" style="width:100%"><div class="petit" id="rpeTxt">6 · Dur</div>
+    <div ${AF().rpe?"":"hidden"}><label class="champ">Mon ressenti (0 à 10)</label><input type="range" min="0" max="10" value="6" id="rpe" style="width:100%"><div class="petit" id="rpeTxt">6 · Dur</div></div><div ${AF().fc?"":"hidden"}>
     <label class="champ">Ma FC en fin de bloc (battements / min, facultatif)</label><input type="number" id="fc" placeholder="ex. 165" data-cpfc><div id="fcZone">${CTP.zoneMsg("", S.lecon.theme)}</div>
     <button class="btn clair plein" data-act="fcMesure" style="margin-top:8px">⏱ Mesurer ma FC (30 s × 2)</button>
-    <label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
-    <p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
+    </div><div ${AF().ana?"":"hidden"}><label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
+    </div><p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
     <div class="barre-action"><div class="in">${av?`<button class="btn contour" data-act="tmRep">Reprendre le WOD</button>`:""}<button class="btn ct" data-act="tmSave">Enregistrer dans mon carnet</button></div></div>`;
   $("#rpe").oninput=e=>{ const v=+e.target.value; $("#rpeTxt").textContent=v+" · "+(OMNI[v]||OMNI[v-1]); };
   const rc=$("#rpeC"); if(rc) rc.oninput=e=>{ $("#rpeCTxt").textContent=e.target.value; };
@@ -1764,7 +1785,7 @@ function finTimer(fini,av){
 function sauverResultat(){
   const l=S.lecon, g=S.groupe||{noms:[]};
   stPut("w|"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), {c:nomClasse(), date:auj(), noms:g.noms, wod:JSON.parse(JSON.stringify(l)), texte:texteWod(l),
-    res:{...TM.res, rpe:+$("#rpe").value, fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
+    res:{...TM.res, rpe:AF().rpe?+$("#rpe").value:null, fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
       ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
       ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:+$("#rpeC").value}}:{})}});
   const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
@@ -1841,7 +1862,7 @@ function liveDessin(){
    (résultat, durée, rep, no rep, ressenti). À droite : « Sur les tablettes » (leçon, phases) et « À regarder ». Un appui sur une carte ouvre l'écran miroir. */
 let CTS=null;
 /* fenêtre « WOD de la leçon » d'une classe (Suivi, Créer un WOD) */
-function ctsEnch(c,l0){ CTD.enchainer(l0, l=>{ CTD.wodLecon(l,c); toast((CTD.chaine(l).length>1?CTD.chaine(l).length+" WOD":"« "+(l.titre||"WOD")+" »")+" pour la leçon de "+c); if(CTS) ctsDraw(true); }, {cls:c}); }
+function ctsEnch(c,l0){ CTD.enchainer(l0, l=>{ CTD.wodLecon(l,c); toast((CTD.chaine(l).length>1?CTD.chaine(l).length+" WOD":"« "+(l.titre||"WOD")+" »")+" pour la leçon de "+c); if(CTS) ctsDraw(true); ; const b=document.getElementById("ctLj"); if(b) b.outerHTML=window.epsLeconTop(c); }, {cls:c}); }
 function ctsOn(){ const o=document.getElementById("ctSuivi"); return !!(o&&o.style.display!=="none"); }
 function ctsFermer(){ const o=document.getElementById("ctSuivi"); if(o) o.style.display="none"; if(CTS){ clearInterval(CTS.iv); CTS=null; } }
 function ctsOpen(cls){ let o=document.getElementById("ctSuivi"); if(!o){ o=document.createElement("div"); o.id="ctSuivi"; document.body.appendChild(o);
