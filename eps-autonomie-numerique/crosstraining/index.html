@@ -173,6 +173,7 @@ label.champ{display:block;font-size:12px;font-weight:700;color:var(--doux);margi
 .alerte{background:var(--jaune-c);border:1px solid var(--j-l);border-radius:12px;padding:10px;font-size:14px}
 /* 08/12/2026 : #calque = un seul étage, la barre (« Ajouter », « Enregistrer dans mon carnet ») toujours au-dessus de la fiche ; elle était cachée dessous */
 #calque{position:relative;z-index:2147483000}
+html:has(#calque .barre-action) #eps-net{bottom:78px!important}
 .barre-action{position:fixed;left:0;right:0;bottom:0;z-index:2147483001;display:flex;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fond) 30%)}
 .barre-action .in{width:100%;max-width:592px;display:flex;gap:8px}
 .barre-action .btn{flex:1;padding:14px}
@@ -938,7 +939,7 @@ function rendre(){
   if(!S.prof&&S.onglet==="formes") S.onglet="mobiles"; if(S.prof&&S.onglet==="etir"&&S.hub==="savoir") S.onglet="lexique"; if(!S.prof&&S.onglet==="lexique"){ S.onglet="etir"; S.hub="savoir"; }
   const parent = o => S.prof&&SAV.PAGES.some(x=>x[0]===o) ? "formes" : ong.some(x=>x[0]===o) ? o : o==="wods"&&ong.some(x=>x[0]==="lecon")&&S.prof ? "lecon" : ["mobiles","paser","wods","chrono"].includes(o) ? "biblio" : o;
   $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${parent(S.onglet)===k?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
-  $("#bandeau").innerHTML = S.prof && S.nonPublie ? `<div class="bandeau-maj">● Modifications non publiées pour les élèves<button class="btn ct petit" data-act="publier" style="padding:6px 10px">Publier</button></div>` : "";
+  $("#bandeau").innerHTML = S.prof && S.nonPublie ? `<div class="bandeau-maj">● Modifications non publiées pour les élèves<button class="btn ct petit" data-act="publier" style="padding:6px 10px">Publier</button></div>` : S.prof ? "" : tmBandeau();
   if(typeof navTrace==="function"&&!navRest) setTimeout(navTrace,0);
   ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), paser:()=>BIB.vuePaser(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, formes:()=>SAV.vueFormes(), lexique:()=>SAV.vueLexique(), fc:vueFCtab, jour:vueJour, param:vueParam})[S.onglet]();
 }
@@ -1377,14 +1378,20 @@ document.addEventListener("click", ev=>{
     else if(Sc.includes(m)){ Sc.splice(Sc.indexOf(m),1); t.className=""; }
     else { P.push(m); t.className="p"; } return; }
   switch(d.act){
-    case "fermer": if(TM){ clearInterval(TM.iv); if(!TM.res) livePub("stop"); TM=null; } fermer(); break;
+    case "fermer": { const t=!!TM; if(TM){ clearInterval(TM.iv); if(!TM.res) livePub("stop"); else if(TM.sf) tmGarder(Object.assign({},TM.sf,{fin:1,av:TM.av||null,finAt:TM.finAt})); TM=null; } fermer(); if(t) rendre(); break; }
+    /* ↩ WOD arrêté par erreur (08/12/2026) : voir tmSnap */
+    case "tmRep": { const s=TM?TM.av:tmGarde(); if(s) tmReprendre(s); break; }
+    case "tmOubli": tmGarder(null); rendre(); break;
+    case "tmCont": if(TM){ TM.debut+=Date.now()-TM.pause; TM.enPause=false; dessinerTimer(); } break;
+    case "tmNoter": if(TM){ const s=tmSnap(); finTimer(0,s); } break;
+    case "tmQuitter": if(TM){ clearInterval(TM.iv); tmGarder(tmSnap()); livePub("stop"); TM=null; fermer(); rendre(); } break;
     case "timer": lancerTimer(); break;
     case "affichage": { const o=["auto","tel","tab"], m=LS.get("affichage","auto"); LS.set("affichage", o[(o.indexOf(m)+1)%3]); appliquerAffichage(); toast({auto:"Affichage automatique",tel:"Affichage téléphone",tab:"Affichage tablette"}[LS.get("affichage")]); rendre(); break; }
     case "tmPause": if(TM.enPause){ TM.debut+=Date.now()-TM.pause; TM.enPause=false; } else { TM.pause=Date.now(); TM.enPause=true; } dessinerTimer(); break;
-    case "tmSuiv": suivante(); break;
+    case "tmSuiv": { TM.avN=tmSnap(); suivante(); if(TM) delete TM.avN; break; }
     case "tmUndo": annulerAppui(); break;
-    case "tmFini": finTimer(); break;
-    case "tmStop": if(confirm("Arrêter le WOD ?")){ clearInterval(TM.iv); livePub("stop"); TM=null; fermer(); } break;
+    case "tmFini": finTimer(0,tmSnap()); break;
+    case "tmStop": tmArret(); break;
     case "tmSave": sauverResultat(); break;
     case "groupeOk": { const c=S.choixGroupe, n={solo:1,duo:2,trio:3}[c.mode]||1, noms=c.noms.slice(0,n).map(x=>(x||"").trim());
       if(noms.length<n||noms.some(x=>!x)) return toast("Choisis tous les noms"); if(new Set(noms).size<n) return toast("Deux fois le même nom");
@@ -1548,6 +1555,7 @@ function livePub(st, doux){
 function ecoule(){ return (TM.enPause?TM.pause:Date.now())-TM.debut; }
 function tick(){
   if(!TM||TM.enPause) return; const ph=TM.P[TM.i]; if(!ph) return;
+  if(!S.prof&&Date.now()-(TM.gdAt||0)>5000){ TM.gdAt=Date.now(); tmGarder(tmSnap()); }
   const e=ecoule()/1000, rest=ph.s?Math.ceil(ph.s-e):null;
   if(ph.s&&rest!==TM.dern){ TM.dern=rest; if(rest<=3&&rest>0) bip(660,.12); }
   if(ph.s&&e>=ph.s){ if(ph.t==="bloc"&&ph.up) TM.capAtteint=1;
@@ -1633,15 +1641,17 @@ function dessinerTimer(){
     <div class="tm-barre"><div id="tmBarre" style="background:${col}"></div></div></div>
     ${ph.t==="pret"?`<div class="tm-tours">❤️ ${FCT.age?`Ma zone ${THEMES[S.lecon.theme].nom} : ${zoneTxt(S.lecon.theme)}`:`Zone visée : ${THEMES[S.lecon.theme].fc}`}</div>`:""}
     <div id="tmZone">${zoneHtml()}</div>
-    ${TM.duo?"":`<div class="tm-bas"><button class="btn contour" data-act="tmPause">${TM.enPause?"▶ Reprendre":"⏸ Pause"}</button>${ph.up?`<button class="btn ct" data-act="tmFini">🏁 Terminé</button>`:`<button class="btn contour" data-act="tmSuiv">⏭ Passer</button>`}</div>`}`;
+    ${TM.duo?"":`<div class="tm-bas"><button class="btn contour" data-act="tmPause">${TM.enPause?"▶ Reprendre":"⏸ Pause"}</button>${ph.up?`<button class="btn ct" data-act="tmFini">🏁 Terminé</button>`:`<button class="btn contour" data-act="tmSuiv">${TM.i===TM.P.length-1?"🏁 Terminer":"⏭ Passer"}</button>`}</div>`}`;
   $("#calque").innerHTML = TM.duo
     ? `<div class="voile" style="align-items:stretch"><div class="feuille tm tm-duo ${TM.flip?"face":""}"><div class="pane-ath tm tm-${ph.t}">${ath}</div><div class="pane-coach ${TM.flip?"retourne":""}" id="tmCoach">${coachHtml()}</div></div></div>`
     : `<div class="voile" style="align-items:stretch"><div class="feuille tm tm-${ph.t}">${ath}</div></div>`;
-  majChrono(); animerClips(); livePub();
+  majChrono(); animerClips(); livePub(); if(!S.prof){ TM.gdAt=Date.now(); tmGarder(tmSnap()); }
 }
 /* appui REP / NO REP / Tenu ; pj = numéro du partenaire quand le WOD se fait à plusieurs (TM.eq).
    TM.und = état d'avant le dernier appui, tant qu'on est sur le même exercice (« ↶ Annuler le dernier appui »). */
-function compter(type, pj){
+/* dernier appui compté trop tôt : la photo d'avant permet de reprendre */
+function compter(type, pj){ if(!TM||TM.res) return; TM.avN=tmSnap(); compter0(type, pj); if(TM&&TM.avN) delete TM.avN; }
+function compter0(type, pj){
   const ph=TM.P[TM.i], E=TM.eq, j=E?Math.max(0,Math.min(E.length-1,+pj||0)):-1; if(!exCourant()) return;
   const x=E?exDe(j):exCourant(), k=x.exId+"|"+x.niv, c=TM.cpt[k]=TM.cpt[k]||{rep:0,no:0};
   const snap={sig:[TM.i,TM.k,TM.tours,TM.mnOk||0].join("|"), k, rep:c.rep, no:c.no, fait:TM.fait, pf:TM.pf?TM.pf.slice():null, par:TM.par?TM.par.map(p=>({rep:p.rep,no:p.no})):null};
@@ -1664,7 +1674,25 @@ function compter(type, pj){
 }
 function annulerAppui(){ const u=TM&&TM.und; if(!u||u.sig!==[TM.i,TM.k,TM.tours,TM.mnOk||0].join("|")) return; const c=TM.cpt[u.k]; if(c){ c.rep=u.rep; c.no=u.no; }
   TM.fait=u.fait; if(u.pf) TM.pf=u.pf; if(u.par) TM.par=u.par; TM.und=null; bip(440,.08); livePub("",1); majZone(); }
-function finTimer(fini){
+/* ---------- ↩ reprendre un WOD arrêté par erreur (08/12/2026, « des fois les élèves arrêtent le WOD par erreur et ils voudraient le reprendre ») ----------
+   tmSnap() = photo du WOD {t (TM sans les phases), e (ms écoulées dans la phase), at, l, c, g}. Gardée toutes les 5 s (tablette rechargée), à l'arrêt, et dans TM.av quand on termine à la main.
+   ✕ met en pause et demande ; l'écran « Bravo » propose « Reprendre le WOD » ; sinon le bandeau le propose pendant 45 min au même groupe. Le temps d'arrêt ne compte pas. */
+const tmG = () => ((S.groupe&&S.groupe.noms)||[]).slice().sort().join(",");
+function tmSnap(){ const t={}; Object.keys(TM).forEach(k=>{ if(!["iv","lock","und","P","av","avN","sf","res","finAt"].includes(k)) t[k]=TM[k]; }); return JSON.parse(JSON.stringify({t, e:ecoule(), at:Date.now(), l:S.lecon, c:nomClasse(), g:tmG()})); }
+function tmGarder(s){ LS.set("tmRep"+BOX, s); }
+function tmGarde(){ if(S.prof||window.EPS_VUE_ELEVE) return null; const s=LS.get("tmRep"+BOX,null); return s&&s.l&&s.c===nomClasse()&&s.g===tmG()&&Date.now()-s.at<45*6e4?s:null; }
+function tmReprendre(s){ const n=Date.now(), l=s.l; if(S.lecon.id!==l.id||S.lecon.jour!==l.jour){ S.lecon=JSON.parse(JSON.stringify(l)); sauver(); } if(TM) clearInterval(TM.iv);
+  TM=JSON.parse(JSON.stringify(s.t)); TM.P=phases(S.lecon); if(TM.rp0) TM.P[0]={t:"rest",s:TM.rp0,lab:"Repos avant le WOD "+(jw().i+1)};
+  TM.total0+=n-s.at; TM.debut=n-s.e; TM.enPause=false; TM.dern=null; TM.und=null;
+  if(s.fin){ TM.finAt=s.finAt; return finTimer(0,s.av); }
+  try{ navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>{ if(TM) TM.lock=w; }).catch(()=>{}); }catch(e){}
+  bip(880,.15); dessinerTimer(); TM.iv=setInterval(tick,200); }
+function tmArret(){ if(!TM.enPause){ TM.pause=Date.now(); TM.enPause=true; } livePub(); $("#calque").innerHTML=`<div class="voile"><div class="feuille"><div class="tete"><div class="t"><div class="en">WOD en pause</div><div class="doux">${h(S.lecon.titre||"Mon WOD")}</div></div></div><div class="corps">
+  <button class="btn ct plein" data-act="tmCont" style="padding:22px;font-size:22px">Reprendre le WOD</button><button class="btn contour plein" data-act="tmNoter" style="margin-top:12px;padding:16px">J'ai terminé : noter mon résultat</button><button class="btn contour plein" data-act="tmQuitter" style="margin-top:12px;padding:16px">Arrêter sans enregistrer</button></div></div></div>`; }
+function tmBandeau(){ const s=!TM&&tmGarde(); return s?`<div class="bandeau-maj">${s.fin?"Résultat pas encore enregistré":"WOD arrêté"} : ${h(s.l.titre||"Mon WOD")}<span style="margin-left:auto"></span><button class="btn clair petit" data-act="tmOubli" style="padding:6px 10px">Ignorer</button><button class="btn ct petit" data-act="tmRep" style="padding:10px 14px">${s.fin?"Noter mon résultat":"Reprendre le WOD"}</button></div>`:""; }
+/* av : photo d'avant, si l'élève a terminé lui-même (« Reprendre le WOD » sur l'écran de fin) */
+function finTimer(fini,av){
+  av=av||TM.avN||null; TM.sf=tmSnap(); TM.av=av; delete TM.avN; tmGarder(Object.assign({},TM.sf,{fin:1,av,finAt:TM.finAt||Date.now()}));
   clearInterval(TM.iv); try{ TM.lock&&TM.lock.release(); }catch(e){} bip(1200,.6);
   const l=S.lecon, duree=Math.round((Date.now()-TM.total0)/1000), ph=TM.P.find(x=>x.t==="bloc");
   const cpt=Object.entries(TM.cpt).map(([k,c])=>{ const [id,n]=k.split("|"), e=exParId(id); return {ex:e?e.en:id, niv:+n, rep:c.rep, no:c.no}; }).filter(x=>x.rep||x.no);
@@ -1673,7 +1701,7 @@ function finTimer(fini){
     : l.format==="montante"?`${TM.tours} palier(s) terminé(s) + ${TM.k} exercice(s)`: l.format==="deathby"?`${TM.dbMin||0} minute(s) réussie(s)`:"WOD terminé", duree};
   if(chrono&&!TM.capAtteint) TM.res.sec=Math.round(ecoule()/1000); /* temps en secondes : progrès du WOD test */
   if(TM.eq) TM.res.par=TM.eq.map((n,j)=>({nom:n, rep:TM.par[j].rep, no:TM.par[j].no})); /* à plusieurs : ✓ / ✗ de chaque partenaire (carnet, évaluation) */
-  TM.finAt=Date.now(); livePub("fin");
+  TM.finAt=TM.finAt||Date.now(); livePub("fin");
   const OMNI=["Très très facile","","Facile","","Plutôt dur","","Dur","","Très dur","","Extrêmement dur"];
   $("#calque").innerHTML = `<div class="voile"><div class="feuille"><div class="tete"><div class="t"><div class="en">🏁 Bravo !</div><div class="doux">${h(TM.res.score)} · ${mmss(duree)}</div>${CTP.phrase()}</div><button class="fermer" data-act="fermer">✕</button></div>
     <div class="corps">${TM.res.cpt.length?`<label class="champ">Comptage de l'observateur</label><table class="rapport"><tr><th>Exercice</th><th class="c">Rep</th><th class="c">No rep</th><th class="c">Validité</th></tr>${TM.res.cpt.map(x=>`<tr><td>${h(x.ex)} · niveau ${x.niv}</td><td class="c ok">${x.rep}</td><td class="c ko">${x.no}</td><td class="c">${Math.round(x.rep/(x.rep+x.no)*100)} %</td></tr>`).join("")}</table>${CTP.parHtml(TM.res)}${TM.res.cpt.some(x=>x.no/(x.rep+x.no)>.2)?`<p class="petit alerte" style="margin-top:6px">Plus de 20 % de No rep sur un exercice : si… alors je baisse d'un niveau ou je ralentis pour garder l'amplitude.</p>`:""}`:""}
@@ -1686,7 +1714,7 @@ function finTimer(fini){
     <button class="btn clair plein" data-act="fcMesure" style="margin-top:8px">⏱ Mesurer ma FC (30 s × 2)</button>
     <label class="champ">Mon analyse : si… alors… (facultatif)</label><textarea id="comm" placeholder="ex. j'avais 3 répétitions en réserve → la prochaine fois je passe au niveau 3"></textarea>
     <p class="petit doux">Repère du thème ${THEMES[l.theme].nom} : ${THEMES[l.theme].fc} · ${THEMES[l.theme].indic}</p></div></div></div>
-    <div class="barre-action"><div class="in"><button class="btn ct" data-act="tmSave">Enregistrer dans mon carnet</button></div></div>`;
+    <div class="barre-action"><div class="in">${av?`<button class="btn contour" data-act="tmRep">Reprendre le WOD</button>`:""}<button class="btn ct" data-act="tmSave">Enregistrer dans mon carnet</button></div></div>`;
   $("#rpe").oninput=e=>{ const v=+e.target.value; $("#rpeTxt").textContent=v+" · "+(OMNI[v]||OMNI[v-1]); };
   const rc=$("#rpeC"); if(rc) rc.oninput=e=>{ $("#rpeCTxt").textContent=e.target.value; };
 }
@@ -1696,7 +1724,7 @@ function sauverResultat(){
     res:{...TM.res, rpe:+$("#rpe").value, fc:+$("#fc").value||null, comm:$("#comm").value.trim(),
       ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
       ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:+$("#rpeC").value}}:{})}});
-  const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; fermer(); toast("Enregistré dans ton carnet ✓");
+  const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
   if(duo && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
   else if(nx){ jwSet(i+1,finAt); aller("lecon"); lancerTimer(); } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
   else aller("carnet");
@@ -2530,7 +2558,7 @@ function coachHtml(){
     <div class="petit doux" style="text-align:left">Ce que je vois : un appui à chaque erreur</div>
     <div class="co-paser">${PASER_L.map(([l,t])=>`<button class="${pz[l]?"on":""}" data-ptap="${l}" title="${h(x.e.paser?.[l]||"")}"><b>${l}${pz[l]?` · ${pz[l]}`:""}</b><small>${t}</small></button>`).join("")}</div>
     ${(()=>{ const top=Object.entries(pz).sort((a,b)=>b[1]-a[1])[0]; return top&&x.e.paser?.[top[0]]?`<div class="co-conseil">À rappeler : ${h(x.e.paser[top[0]])}</div>`:""; })()}
-    <div class="tm-bas" style="margin:0"><button class="btn contour" data-act="tmPause">${TM.enPause?"▶ Reprendre":"⏸ Pause"}</button>${ph.up?`<button class="btn ct" data-act="tmFini">🏁 Terminé</button>`:`<button class="btn contour" data-act="tmSuiv">⏭ Passer</button>`}</div>`;
+    <div class="tm-bas" style="margin:0"><button class="btn contour" data-act="tmPause">${TM.enPause?"▶ Reprendre":"⏸ Pause"}</button>${ph.up?`<button class="btn ct" data-act="tmFini">🏁 Terminé</button>`:`<button class="btn contour" data-act="tmSuiv">${TM.i===TM.P.length-1?"🏁 Terminer":"⏭ Passer"}</button>`}</div>`;
 }
 function majCoach(){ const z=$("#tmCoach"); if(z) z.innerHTML=coachHtml(); }
 function paserResume(){ const t={}; Object.entries(TM.paser||{}).forEach(([k,o])=>{ const id=k.split("|")[0], e=exParId(id); Object.entries(o).forEach(([l,n])=>{ const key=(e?e.en:id)+"|"+l; t[key]=(t[key]||0)+n; }); });
