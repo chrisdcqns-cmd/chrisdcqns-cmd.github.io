@@ -171,7 +171,9 @@ label.champ{display:block;font-size:12px;font-weight:700;color:var(--doux);margi
 .paser .secu{border-color:#E0A800;background:var(--jaune-c)}.paser .secu b{background:#C98A00}
 .paser em{font-style:normal;font-weight:700;display:block;font-size:12px;color:var(--doux)}
 .alerte{background:var(--jaune-c);border:1px solid var(--j-l);border-radius:12px;padding:10px;font-size:14px}
-.barre-action{position:fixed;left:0;right:0;bottom:0;z-index:1005;display:flex;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fond) 30%)}
+/* 08/12/2026 : #calque = un seul étage, la barre (« Ajouter », « Enregistrer dans mon carnet ») toujours au-dessus de la fiche ; elle était cachée dessous */
+#calque{position:relative;z-index:2147483000}
+.barre-action{position:fixed;left:0;right:0;bottom:0;z-index:2147483001;display:flex;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fond) 30%)}
 .barre-action .in{width:100%;max-width:592px;display:flex;gap:8px}
 .barre-action .btn{flex:1;padding:14px}
 
