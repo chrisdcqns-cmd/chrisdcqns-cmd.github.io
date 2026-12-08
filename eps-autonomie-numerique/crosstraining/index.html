@@ -1106,7 +1106,7 @@ function vueLecon(){
     ${S.conseil?`<div class="alerte" style="margin-top:10px;white-space:pre-line"><b>✨ Conseils du coach</b>\n${h(S.conseil)}</div>`:""}
     <button class="btn ct plein" data-act="timer" style="margin-top:10px;padding:16px;font-size:18px">▶ Lancer le timer</button>
     ${!S.prof&&S.groupe&&S.groupe.noms.length>1?`<button class="btn contour plein" data-act="timerDuo" style="margin-top:8px;padding:14px">👥 Lancer en athlète / coach <span class="petit doux">· athlète ${h(roles().ath)}, coach ${h(roles().coach)}</span></button>
-    <button class="btn clair plein petit" data-act="changerRole" style="margin-top:6px">🔁 Changer de rôle</button>`:""}
+    <button class="btn clair plein petit" data-act="changerRole" style="margin-top:6px">🔁 Changer de rôle</button>`:""}${altBtn()}
     ${S.prof?`<button class="btn plein contour" data-act="telWod" style="margin-top:8px;padding:14px">Partager sur les téléphones des élèves</button>`:""}
     ${!S.prof&&cfgCT().ia?`<button class="btn clair plein" data-act="iaConseil" style="margin-top:8px">✨ Conseils du coach</button>`:""}
     ${S.prof&&!CTD.modif()?`<button class="btn plein contour" data-act="wodLecon" style="margin-top:8px;padding:14px">Mettre dans la leçon du jour${nomClasse()?" · "+h(nomClasse()):""}</button>`:""}${S.prof&&CTD.modif()?wlBarre():""}
@@ -1365,6 +1365,7 @@ document.addEventListener("click", ev=>{
   if(d.ptap&&TM){ const x=exCourant(); if(!x) return; const k=x.exId+"|"+x.niv; TM.paser[k]=TM.paser[k]||{}; TM.paser[k][d.ptap]=(TM.paser[k][d.ptap]||0)+1; bip(520,.05); majCoach(); return; }
   if(d.act==="fcEffacer"){ MEMFC.age=0; MEMFC.repos=0; MEMFC.sexe=""; PULS=null; vueFCtab(); return; }
   if(d.act==="timerDuo"){ S.duoNext=true; lancerTimer(); S.duoNext=false; return; }
+  if(d.act==="timerAlt"){ S.altNext=true; lancerTimer(); S.altNext=false; return; }
   if(d.act==="changerRole"){ changerRole(); rendre(); toast("Athlète : "+roles().ath+" · coach : "+roles().coach); return; }
   if(d.act==="tmFlip"){ TM.flip=!TM.flip; LS.set("flip",TM.flip); dessinerTimer(); return; }
   if(d.act==="gcExVider"){ S.gcForm.ex=""; vueChrono(); return; }
@@ -1586,7 +1587,14 @@ function vueLeconSimple(V,J){ const l=S.lecon, K=jwChaine(), i=Math.min(jw().i,M
     <button class="btn ct plein" data-act="timer" style="padding:18px;font-size:19px">▶ Commencer</button>
     ${l.rep&&DUOSENS[l.rep]?`<p class="petit" style="margin:8px 2px 0"><b>${h(CTP.DUO[l.rep]||"")}</b> : ${h(DUOSENS[l.rep])}</p>`:""}
     ${S.groupe&&S.groupe.noms.length>1?`<button class="btn contour plein" data-act="timerDuo" style="margin-top:8px;padding:14px">👥 En athlète / coach <span class="petit doux">· athlète ${h(roles().ath)}, coach ${h(roles().coach)}</span></button><p class="petit doux" style="margin:6px 2px 0">${h(COACHSENS)}</p>`:""}
+    ${altBtn()}
     ${fait&&nx?`<button class="btn contour plein" data-act="sitOk" style="margin-top:8px">Passer à la suite</button>`:""}`}`; }
+/* 🔁 à deux en alternant sur la tablette (08/12/2026, comme « à deux sur ce téléphone ») : intervalles effort = repos, binôme ; le repos de l'un est l'effort de l'autre,
+   chacun fait tout le WOD et a son compte (TM.eq, TM.eqm = "alt", phases marquées ath : 0 ou 1). */
+const altOk = l => !S.prof && S.groupe && (S.groupe.noms||[]).filter(Boolean).length===2 && l && l.format==="intervalles" && (()=>{ const p=params(l); return +p.travail>0 && +p.travail===+p.repos; })();
+function altBtn(){ if(!altOk(S.lecon)) return ""; const N=S.groupe.noms.filter(Boolean).map(n=>String(n).trim().split(/\s+/)[0]), p=params(S.lecon);
+  return `<button class="btn contour plein" data-act="timerAlt" style="margin-top:8px;padding:14px">🔁 À deux en alternant : ${h(N[0])} fait, ${h(N[1])} compte, puis on échange</button><p class="petit doux" style="margin:6px 2px 0">Exemple, ${p.travail} s / ${p.repos} s : ${h(N[0])} fait ${p.travail} s pendant que ${h(N[1])} compte, puis ${h(N[1])} fait ${p.travail} s pendant que ${h(N[0])} compte. Chacun fait tout le WOD.</p>`; }
+function altPhases(P){ const Q=[P[0]]; P.slice(1).forEach(x=>{ if(x.t==="work"){ Q.push(Object.assign({},x,{ath:0}), Object.assign({},x,{ath:1})); } }); return Q; }
 /* 🛠 mode création des élèves (bloc « Création des élèves » lancé par l'enseignant) : leurs blocs, chacun en trois réglages (mobile, méthode, durée) et leurs exercices */
 function creEtat(){ const v0=jw(), k=v0.k+"|"+v0.i, v=LS.get("cre",null); return v&&v.k===k&&Array.isArray(v.B)?v:{k,B:[],ed:-1}; }
 const creSet = C => LS.set("cre",C);
@@ -1693,6 +1701,7 @@ function lancerTimer(){
   /* WOD « à plusieurs » (l.rep) réalisé par un groupe, hors mode athlète / coach : chaque partenaire a ses boutons et son compte (TM.par), voir compter() */
   const eqN=((S.groupe&&S.groupe.noms)||[]).filter(Boolean).slice(0,4);
   if(!TM.duo && l.rep && CTP.DUO[l.rep] && eqN.length>1){ TM.eq=eqN; TM.eqm=l.rep; TM.par=eqN.map(()=>({rep:0,no:0})); TM.pf=eqN.map(()=>0); }
+  if(S.altNext && altOk(l)){ TM.duo=false; TM.eq=eqN.slice(0,2); TM.eqm="alt"; TM.par=TM.eq.map(()=>({rep:0,no:0})); TM.pf=TM.eq.map(()=>0); TM.P=altPhases(TM.P); }
   try{ navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>TM.lock=w); }catch(e){}
   TM.fcs={}; if(!S.prof&&AF().fcav&&jw().i>0&&!S.lecon.echauf&&!TM.rp0) fcDemande("av",1);
   bip(880,.15); dessinerTimer(); TM.iv=setInterval(tick,200);
@@ -1762,7 +1771,7 @@ function cible(x){ if(!x) return 0; const ph=TM&&TM.P[TM.i];
     if(ph.plus) return +x.qte+(ph.db!=null?ph.db:TM.tours)*ph.plus; }
   return +x.qte; }
 /* à plusieurs : « en même temps » et « en parallèle » = chacun fait toute la quantité ; « moitié-moitié » = chacun sa part ; « à tour de rôle » et « libre » = un total à se répartir */
-const eqPart = () => !!TM.eq && TM.eqm!=="tour" && TM.eqm!=="libre";
+const eqPart = () => !!TM.eq && TM.eqm!=="tour" && TM.eqm!=="libre" && TM.eqm!=="alt";
 function cibleDe(x,j){ const c=cible(x), n=TM.eq.length; return TM.eqm==="moitie" ? Math.floor(c/n)+(j<c%n?1:0) : c; }
 /* « en parallèle puis on échange » : pendant que le premier fait l'exercice k, le deuxième fait le suivant, et ainsi de suite ; à l'étape suivante tout le monde avance d'un exercice */
 const eqPara = () => { const ph=TM&&TM.P[TM.i]; return !!(TM&&TM.eq&&TM.eqm==="para"&&ph&&ph.t==="bloc"&&!ph.mn&&ph.it.length>1); };
@@ -1775,7 +1784,7 @@ function aSuivre(){
   const ph=TM.P[TM.i], L=[];
   if(ph.t==="bloc"&&ph.mn){ if(!TM.mnOk) ph.it.slice(TM.k+1).forEach(x=>L.push(x)); }
   else if(ph.t==="bloc"){ ph.it.slice(TM.k+1).forEach(x=>L.push(x)); L.push({tourSuiv:1}); ph.it.slice(0,Math.max(0,4-L.length)).forEach(x=>L.push(x)); }
-  else TM.P.slice(TM.i+1).filter(x=>x.t==="work").slice(0,4).forEach(x=>L.push({...x.ex, dureeFixe: x.libre?x.s:0}));
+  else TM.P.slice(TM.i+1).filter(x=>x.t==="work").slice(0,4).forEach(x=>L.push({...x.ex, dureeFixe: x.libre?x.s:0, qui: TM.eqm==="alt"&&x.ath!=null?prenomEq(x.ath):""}));
   return L.slice(0, document.documentElement.classList.contains("tel") ? 3 : 5);
 }
 const qteTxt = x => x.dureeFixe ? `${x.dureeFixe} s` : `${TM&&TM.P[TM.i]?cible(x):x.qte} ${x.e.mesure==="reps"?"rép.":MESURE[x.e.mesure]}`;
@@ -1790,13 +1799,13 @@ function zoneHtml(){
   }
   if(ph.mn&&TM.mnOk) info=`<div class="tm-reste ok">✓ Minute réussie · repos jusqu'à la minute suivante</div>`;
   const c=x?(TM.cpt[x.exId+"|"+x.niv]||{rep:0,no:0}):null;
-  const btns = !x ? "" : TM.eq ? `<div class="tm-eq">${TM.eq.map((n,j)=>{ const para=eqPara(), xj=exDe(j), tp=xj.e.mesure==="temps", rep=!tp&&(A.rep||ph.libre), cj=cibleDe(xj,j), ind=eqPart()&&!ph.libre, fini=ind&&TM.pf[j]>=cj;
+  const btns = !x ? "" : TM.eq ? `<div class="tm-eq">${TM.eq.map((n,j)=>{ if(TM.eqm==="alt"&&ph.ath!==j) return ""; const para=eqPara(), xj=exDe(j), tp=xj.e.mesure==="temps", rep=!tp&&(A.rep||ph.libre), cj=cibleDe(xj,j), ind=eqPart()&&!ph.libre, fini=ind&&TM.pf[j]>=cj;
       return `<div class="tm-eqr ${fini?"fini":""}"><span class="tm-eqn">${h(prenomEq(j))}<small>${para?h(xj.e.en)+" · ":""}${fini?"✓ terminé":!rep?"tiens "+xj.qte+" s":ind?"sur "+cj:"✓ "+TM.par[j].rep+" en tout"}</small></span><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}" data-pj="${j}"><span class="nb">${rep?TM.pf[j]:TM.pf[j]?"✓":"–"}</span><span class="lab">✓ ${rep?"REP":tp?"Tenu":"Fait"}</span></button>${A.norep?`<button class="tm-no" data-cpt="no" data-pj="${j}"><span class="nb">${TM.par[j].no}</span><span class="lab">✗ ${tp?"Lâché":"NO REP"}</span></button>`:""}</div>`; }).join("")}</div>`
     : `<div class="tm-btns"><button class="tm-rep" data-cpt="${rep?"rep":"tenu"}"><span class="nb">${c.rep}</span><span class="lab">✓ ${rep?"REP":x.e.mesure==="temps"?"Tenu":"Fait"}</span></button>${A.norep?`<button class="tm-no" data-cpt="no"><span class="nb">${c.no}</span><span class="lab">✗ ${x.e.mesure==="temps"?"Lâché":"NO REP"}</span></button>`:""}</div>`;
   const und = x&&TM.und&&!TM.duo ? `<button class="btn contour petit tm-und" data-act="tmUndo">↶ Annuler le dernier appui</button>` : "";
   const tours = ph.t==="bloc"&&!ph.mn ? `<div class="tm-tours">Tour ${TM.tours+1}${ph.tours?" / "+ph.tours:""}${ph.cible?` · cible ${ph.cible} tours`:""}<span id="tmAllure"></span></div>` : "";
   const L=aSuivre();
-  return tours + info + (TM.duo?"":btns) + und + (L.length?`<div class="tm-suite"><div class="tm-st">À suivre</div>${L.map(y=>y.tourSuiv?`<div class="tm-l tour">↻ Tour suivant</div>`:`<div class="tm-l"><b>${qteTxt(y)}</b><span>${h(y.e.en)}</span><small>${NIV(y.niv)}</small></div>`).join("")}</div>`:"");
+  return tours + info + (TM.duo?"":btns) + und + (L.length?`<div class="tm-suite"><div class="tm-st">À suivre</div>${L.map(y=>y.tourSuiv?`<div class="tm-l tour">↻ Tour suivant</div>`:`<div class="tm-l"><b>${qteTxt(y)}</b><span>${h(y.e.en)}</span><small>${y.qui?h(y.qui)+" · ":""}${NIV(y.niv)}</small></div>`).join("")}</div>`:"");
 }
 function majZone(type, j){ const z=$("#tmZone"); if(z) z.innerHTML=zoneHtml(); if(TM.duo){ majCoach(); if(type){ const b=document.querySelector("#tmCoach "+(type==="no"?".tm-no":".tm-rep")); if(b) b.classList.add("pulse"); } } if(type){ const b=z&&z.querySelector((TM.eq&&j>=0?`.tm-eqr:nth-child(${j+1}) `:"")+(type==="no"?".tm-no":".tm-rep")); if(b) b.classList.add("pulse"); } majChrono(); }
 function majChrono(){
@@ -1824,7 +1833,7 @@ function dessinerTimer(){
   const montre = x || (prochain && (prochain.ex || prochain.it&&prochain.it[0]));
   const titre = x ? `${h(nomExos(x))}` : h(ph.lab);
   const ath = `
-    <div class="tm-haut" style="background:${col}"><span>${{pret:"PRÊT",work:"TRAVAIL",rest:"REPOS",bloc:ph.lab}[ph.t]}${ph.tour?` · ${ph.emom?"minute":"tour"} ${ph.tour}`:""}</span><button class="tm-x" data-act="tmStop" aria-label="Arrêter">✕</button></div>
+    <div class="tm-haut" style="background:${col}"><span>${{pret:"PRÊT",work:"TRAVAIL",rest:"REPOS",bloc:ph.lab}[ph.t]}${ph.tour?` · ${ph.emom?"minute":"tour"} ${ph.tour}`:""}${TM.eqm==="alt"&&ph.ath!=null?` · ${h(prenomEq(ph.ath))} fait, ${h(prenomEq(1-ph.ath))} compte`:""}</span><button class="tm-x" data-act="tmStop" aria-label="Arrêter">✕</button></div>
     <div class="tm-ex"><div id="tmVid">${clipHtml(montre)}</div><div class="tm-txt"><div class="tm-nom">${titre}</div>${x?`<div class="tm-niv">${NIV(x.niv)} · ${h(x.e.niveaux[x.niv-1]?.nom||"")} · ${ph.libre?ph.s+" s":qteTxt(x)}</div>`:prochain?`<div class="tm-niv">Ensuite : ${h(montre.e.en)} · ${NIV(montre.niv)}</div>`:""}</div></div>
     <div class="tm-chrono"><div id="tmTemps" class="tm-temps">0:00</div>
     <div class="tm-barre"><div id="tmBarre" style="background:${col}"></div></div></div>
@@ -2139,7 +2148,7 @@ function vueParam(){
     <div class="carte"><b>📲 Tablette partagée</b>
       <p class="petit doux">À ouvrir sur la tablette qui reste en salle (pensez à la mettre en plein écran).</p>
       <a class="btn ct plein" href="scinde.html" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">Tablette scindée · 2 boxes</a>
-      <p class="petit doux">Chaque moitié a sa classe, son groupe, son WOD, son timer (bip aigu à gauche, grave à droite) et son carnet. Dans « Mon WOD », un groupe de 2 peut aussi lancer le mode athlète / coach sur toute la tablette.</p>
+      <p class="petit doux">Chaque moitié a sa classe, son groupe, son WOD, son timer (bip aigu pour la box 1, grave pour la box 2) et son carnet. En haut : « Côte à côte » (les deux groupes du même côté) ou « Face à face » (tablette à plat entre eux, la moitié du haut retournée). Dans « Mon WOD », un binôme peut aussi lancer le mode athlète / coach ou, en intervalles effort = repos, « à deux en alternant ».</p>
       <a class="btn contour plein" href="./?mode=ressource" style="display:block;text-align:center;text-decoration:none">Tablette ressource</a>
       <p class="petit doux">Exercices, WOD types, zones et pouls (rien n'est enregistré), grand chrono. Pas de carnet.</p></div>
     <button class="btn ct plein" data-onglet="contenus" style="margin-bottom:8px">🗂 Contenus : supprimer ou remettre exercices, WOD, échauffements, jeux…</button>
