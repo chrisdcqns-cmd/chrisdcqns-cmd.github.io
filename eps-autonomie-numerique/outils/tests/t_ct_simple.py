@@ -1,0 +1,37 @@
+# Cross-training (08/12/2026) : leçon simple sans fiche (échauffement + WOD créés en touchant), méthodes de travail claires, EMOM en trois variantes
+import asyncio, sys, subprocess, time, os
+from playwright.async_api import async_playwright
+ROOT = sys.argv[1]; SH = os.environ.get("SHOTS", "")
+srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8853", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+B = "http://localhost:8853/eps-autonomie-numerique/crosstraining/"
+LST = "if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'TGT',el:['MARTIN Léa','DURAND Hugo'],u:1}},pend:{},since:0}));"
+res = []; errs = []
+def ok(t, c, x=""): res.append(bool(c)); print("✅" if c else "❌", t, "" if c else x, flush=True)
+async def shot(p, n):
+    if SH: await p.screenshot(path=SH + n + ".png")
+async def main():
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(args=["--no-sandbox"]); c = await b.new_context(service_workers="block", viewport={"width": 686, "height": 1000}); await c.add_init_script("try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
+        p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append(str(x)[:300])); await p.goto(B); await p.wait_for_timeout(3500); await p.evaluate("epsSelectClass('TGT');EPST.cur.go('seq')"); await p.wait_for_timeout(1200)
+        await p.locator(".epst-tb button", has_text="Leçon simple").first.click(); await p.wait_for_selector("#ctEn"); await shot(p, "0"); ok("leçon simple : fenêtre vide, sans fiche", "Compose ta leçon" in await p.inner_text("#ctEn") and await p.locator("#ctEn textarea").count() == 0)
+        await p.locator("#ctEn [data-k=ech]").click(); await p.fill("#ctPx input", "jumping"); await p.locator("#ctPx .g button").first.click(); await p.fill("#ctPx input", "pompe"); await p.locator("#ctPx .g button").first.click(); await p.locator("#ctPx [data-k=ok]").click()
+        for _ in range(3): await p.locator("#ctEn [data-qi='0:0:1']").click()
+        await shot(p, "1"); t = await p.inner_text("#ctEn .w.ou"); ok("échauffement : exercices touchés, quantités au + / −", "Jumping" in t and "sans arrêt" in t, t[:300])
+        await p.locator("#ctEn [data-k=new]").click(); await p.locator("#ctEn [data-fm=emom]").click(); t = await p.inner_text("#ctEn .dc"); ok("EMOM : toute la liste à chaque minute, par défaut", "chaque minute : toute la liste" in t and "Le temps qui reste = repos" in t, t)
+        await p.locator("#ctEn [data-xa='1']").click()
+        for i in range(3): await p.locator("#ctPx .g button").nth(i).click()
+        await p.locator("#ctPx [data-k=ok]").click(); await p.locator("#ctEn [data-em=blocs]").click(); t = await p.inner_text("#ctEn .dc"); await shot(p, "2"); ok("EMOM par blocs : 12 min, 3 exercices → 4 min chacun", "4 fois de suite (4 min)" in t, t)
+        pl = await p.evaluate("(()=>{const l=CTD.chaine(Object.assign(nouvelleLecon(),{format:'emom',emode:'blocs',items:[1,2,3].map(()=>({exId:'squat',niv:1,qte:5}))}))[0].l;return [emomPlan(l,12,l.items).map(x=>x[0]).join(''),emomPlan(Object.assign(l,{emode:'liste'}),2,l.items)[1].length,emomPlan(Object.assign(l,{emode:'tour'}),4,l.items).map(x=>x[0]).join(''),CTD.contenu(Object.assign(l,{emode:'blocs',params:{minutes:6}})).P.filter(x=>x.t==='work').map(x=>x.it[0][0]).join('')]})()")
+        ok("plan des minutes (tablette et téléphone)", pl == ["000011112222", 3, "0120", "001122"], pl)
+        await p.locator("#ctEn [data-th=M]").click(); t = await p.inner_text("#ctEn .dc"); ok("mobile Mental : ses méthodes, phrase claire", "Le plus de tours possible" in t and await p.locator("#ctEn [data-fm=circuit]").count() == 0, t)
+        await p.locator("#ctEn [data-k=new]").click(); t = await p.inner_text("#ctEn .w.ou .dc"); ok("circuit : aucune récupération par défaut", "Aucune récupération imposée" in t, t); await p.locator("#ctEn [data-k=ok]").click(); await p.wait_for_timeout(300); ok("bloc sans exercice : signalé, rien de perdu", await p.locator("#ctEn").count() == 1)
+        await p.locator("#ctEn [data-xa='2']").click(); await p.locator("#ctPx .g button").nth(2).click(); await p.locator("#ctPx [data-k=ok]").click(); await p.locator("#ctEn [data-k=ok]").click(); await p.wait_for_timeout(500)
+        J = await p.evaluate("stLd().items['j|TGT|'+auj()]"); ok("leçon du jour : échauffement puis 2 WOD", J["wod"].get("echauf") == 1 and len(J["wod"]["suite"]) == 2 and J["wod"]["suite"][0]["l"]["format"] == "amrap", str(J)[:300])
+        ce = await b.new_context(service_workers="block", viewport={"width": 900, "height": 760}); await ce.add_init_script("try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300])); await e.goto(B); await e.wait_for_timeout(2500)
+        await e.evaluate("o=>{document.querySelectorAll('.epsg').forEach(x=>x.remove());S.classe='c1';S.groupe={noms:['DURAND Hugo']};stPut('j|TGT|'+auj(),o);aller('lecon')}", J); await shot(e, "el"); ok("élève : l'échauffement d'abord", await e.evaluate("S.lecon.echauf") == 1 and "Début" in await e.inner_text(".jw"))
+        await e.evaluate("lancerTimer();suivante();finTimer()"); await e.wait_for_timeout(400); r = await e.evaluate("[S.lecon.format,!!TM,TM&&TM.P[0].lab,stItems('w|').length]"); ok("échauffement fini : pas de résultat à noter, le WOD 1 s'enchaîne", r[0] == "amrap" and r[1] and r[3] == 0, r)
+        await b.close()
+    ok("aucune erreur de page", not errs, errs)
+try: asyncio.run(main())
+finally: srv.terminate(); print(f"{sum(res)}/{len(res)}")
+sys.exit(0 if res and all(res) else 1)
