@@ -1598,11 +1598,12 @@ window.rpeT=rpeT; window.ctEch=ech;
 const simpleOn = () => { try{ return +EPSP.p({id:"ct_eleve_simple", sec:"Élèves", label:"Leçon imposée : écran simple pour les élèves (1 = seulement le bloc lancé et « Commencer », 0 = écran complet de création)", type:"number", def:1})!==0; }catch(e){ return true; } };
 /* 👥 façons de faire à plusieurs (08/12/2026, « mets au clair les façons de faire ») */
 const DUOSENS={"":"Chacun fait tout le WOD et compte pour lui. Exemple : 3 tours chacun, chacun son score.",
-  meme:"Côte à côte, en même temps : chacun fait toute la quantité. Exemple : 10 squats chacun, puis on passe ensemble à l'exercice suivant.",
+  meme:"Synchronisation : côte à côte, on fait ensemble chaque exercice et chaque répétition. Il faut se parler pour s'accorder sur le rythme. Exemple : 10 squats chacun, en même temps, puis on passe ensemble à l'exercice suivant.",
   moitie:"Chacun fait la moitié de chaque exercice. Exemple : 20 squats à faire → 10 pour moi, 10 pour mon partenaire.",
-  tour:"Un total à se partager en alternant : pendant que l'un travaille, l'autre récupère. Exemple : 20 squats → je fais 5, tu fais 5, je refais 5, tu refais 5.",
+  tour:"Relais (« You go, I go ») : pendant que l'un travaille, l'autre récupère, puis on change. Chacun a autant de temps d'effort que de récupération. Exemple : 20 squats → je fais 5, tu fais 5, je refais 5, tu refais 5.",
   para:"Chacun fait un exercice différent en même temps, puis on tourne. Exemple : je fais les squats pendant que tu fais les pompes, puis on échange.",
-  libre:"Le groupe (2 ou 3) se partage le travail comme il veut. Exemple : 30 burpees à trois → 12 + 10 + 8."};
+  libre:"Répartition libre : un total à finir ensemble. On choisit une stratégie avant, et on l'ajuste en route selon la fatigue de chacun. Exemple : 30 burpees à trois → 12 + 10 + 8. Hybride : plusieurs formats dans le même WOD (voir le WOD type « Team · hybride »)."};
+/* définitions des trois formats reprises (reformulées) de Quidu et Tourneur, Enseigner l'EPS n° 297, 2025 */
 /* 👥 athlète / coach (tablette) */
 const COACHSENS="L'un fait tout le WOD, l'autre compte les REP et NO REP et estime son ressenti ; à la fin, on change de rôle et on refait le même WOD.";
 const CREQ={echauf:"ton échauffement", wod:"ton WOD", tout:"ton échauffement puis ton WOD"};

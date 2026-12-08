@@ -36,7 +36,7 @@ async def main():
         n = await p.evaluate("""(function(){var o=CTP.ECHAUF.find(function(x){return x.nom==="Béret d'échauffement"})||{};S.hub='echauf';S.cpOutil=null;rendre();var t=document.querySelector('#vue').innerText;aller('contenus');
           return {n:CTP.ECHAUF.length, perso:o.perso, d:o.duree, type:o.type, reg:(o.regles||[]).length, et:o.chrono&&o.chrono.etapes.length, tours:o.chrono&&o.chrono.tours, t0:o.chrono&&o.chrono.etapes[1].travail+'|'+o.chrono.etapes[1].repos, hub:t.indexOf("Béret d'échauffement")>=0, id:o.id,
             ligne:!!document.querySelector("[data-cp='xed:ech:"+o.id+"']")&&!!document.querySelector("[data-cp='xdel:ech:"+o.id+"']"), deb:""" + DEB + """}})()""")
-        ok("Contenus : un échauffement ajouté par le formulaire (durée à virgule, règles, chrono guidé) apparaît dans la base", garde == "Béret d'échauffement" and n["n"] == 13 and n["perso"] == 1 and n["d"] == 6.5 and n["type"] == "jeu" and n["reg"] == 2 and n["et"] == 2 and n["tours"] == 2 and n["t0"] == "20|0" and n["hub"] and n["ligne"] and n["deb"] <= 1, [garde, n])
+        ok("Contenus : un échauffement ajouté par le formulaire (durée à virgule, règles, chrono guidé) apparaît dans la base", garde == "Béret d'échauffement" and n["n"] == 16 and n["perso"] == 1 and n["d"] == 6.5 and n["type"] == "jeu" and n["reg"] == 2 and n["et"] == 2 and n["tours"] == 2 and n["t0"] == "20|0" and n["hub"] and n["ligne"] and n["deb"] <= 1, [garde, n])
         # champ invalide refusé
         await p.evaluate(CLIC("[data-cp='xnew:def']")); await p.wait_for_timeout(150); await p.fill("#cpfNom", "Essai"); await p.fill("#cpfDur", "abc"); await p.evaluate(CLIC("[data-cp='xsave']")); await p.wait_for_timeout(150)
         refus = await p.evaluate("({form:!!document.querySelector('#cpForm'), n:CTP.DEFIS.length})")
@@ -60,13 +60,13 @@ async def main():
         await p.evaluate(CLIC("[data-cp='xadd:wod']")); await p.wait_for_timeout(200)
         t = await p.evaluate("""(function(){var w=WODS.find(function(x){return x.perso});S.hub='savoir';S.cpOutil=null;aller('etir');var s=document.querySelector('#vue').innerText;aller('wods');var lw=document.querySelector('#vue').innerText;
           var l=w?wodEnLecon(w):null;return {nw:WODS.length, w:w&&[w.nom,w.format,w.duo,w.items.length,w.mat.join('+')], rep:l&&l.rep, tete:l&&texteWod(l).tete, reg:s.indexOf('Je range mon matériel')>=0, lex:s.indexOf('Pompe puis saut')>=0, wods:lw.indexOf('Mon duo du mardi')>=0, phr:CTP.phrase.length===0}})()""")
-        ok("Contenus : règle d'or, mot du lexique, phrase et WOD type ajoutés (le WOD garde sa répartition à 2)", t["nw"] == 51 and t["w"] == ["Mon duo du mardi", "fortime", "moitie", 5, "MB+BANC"] and t["rep"] == "moitie" and "moitié" in t["tete"] and t["reg"] and t["lex"] and t["wods"], t)
+        ok("Contenus : règle d'or, mot du lexique, phrase et WOD type ajoutés (le WOD garde sa répartition à 2)", t["nw"] == 55 and t["w"] == ["Mon duo du mardi", "fortime", "moitie", 5, "MB+BANC"] and t["rep"] == "moitie" and "moitié" in t["tete"] and t["reg"] and t["lex"] and t["wods"], t)
         # suppression : corbeille commune
         await p.evaluate("aller('contenus')"); await p.wait_for_timeout(150)
         await p.evaluate(CLIC("[data-cp='xdel:ech:" + n["id"] + "']")); await p.wait_for_timeout(600)
         s = await p.evaluate("""(function(){var T=JSON.parse(localStorage.getItem('eps.trash.v1')||'{"items":{}}').items, L=Object.keys(T).map(function(k){return T[k]}).filter(function(o){return o&&!o.del});
           return {n:CTP.ECHAUF.length, la:CTP.ECHAUF.some(function(x){return x.perso}), tr:L.length, lab:L.map(function(o){return o.label}), type:(L[0]||{}).type, deb:""" + DEB + """}})()""")
-        ok("Contenus : supprimer un échauffement à soi le retire et en garde une copie dans la corbeille commune", s["n"] == 12 and not s["la"] and s["tr"] == 2 and "Béret d'échauffement" in s["lab"] and "Réveil articulaire long" in s["lab"] and s["deb"] <= 1, s)
+        ok("Contenus : supprimer un échauffement à soi le retire et en garde une copie dans la corbeille commune", s["n"] == 15 and not s["la"] and s["tr"] == 2 and "Béret d'échauffement" in s["lab"] and "Réveil articulaire long" in s["lab"] and s["deb"] <= 1, s)
         if SHOTS:
             await p.evaluate("aller('contenus');document.querySelector('details[data-cpdet=ech]').open=true;document.querySelector('details[data-cpdet=reg]').open=true"); await p.wait_for_timeout(300); await p.screenshot(path=SHOTS + "/ct_contenus_perso.png", full_page=True)
         store = await p.evaluate("localStorage.getItem('ct.v1')")
