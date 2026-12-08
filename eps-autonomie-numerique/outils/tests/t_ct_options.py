@@ -15,7 +15,7 @@ async def main():
         b = await pw.chromium.launch(args=["--no-sandbox"]); c = await b.new_context(service_workers="block", viewport={"width": 686, "height": 1000}); await c.add_init_script("try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
         p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append(str(x)[:300])); await p.goto(B); await p.wait_for_timeout(3500); await p.evaluate("epsSelectClass('TGT');EPSP.set('ct_tel_prep',10);LS.set('telLib',1);EPST.cur.go('seq')"); await p.wait_for_timeout(1200)
         await shot(p, "0"); ok("écran Leçons : encadré « Leçon du jour », sans fiche", "Composer la leçon du jour" in await p.inner_text("#ctLj")); await p.locator("#ctLj button").first.click()
-        await p.locator("#ctEn [data-k=new]").click(); await p.locator("#ctEn [data-th=C]").click(); await p.locator("#ctEn [data-fm=e2mom]").click(); t = await p.inner_text("#ctEn .sn"); ok("E2MOM expliqué", "Every 2 Minutes On the Minute" in t, t)
+        await p.locator("#ctEn [data-k=new]").first.click(); await p.locator("#ctEn [data-th=C]").click(); await p.locator("#ctEn [data-fm=e2mom]").click(); t = await p.inner_text("#ctEn .sn"); ok("E2MOM expliqué", "Every 2 Minutes On the Minute" in t, t)
         await p.locator("#ctEn [data-xa='0']").click(); await p.locator("#ctPx input").fill("squat"); await p.locator("#ctPx .g button").first.click(); await p.locator("#ctPx [data-k=ok]").click()
         for k in ["rep", "norep", "rpe"]: await p.locator(f"#ctEn [data-af={k}]").click()
         await shot(p, "1"); ok("PASER grisé sans NO REP", await p.locator("#ctEn [data-af=paser]").is_disabled()); await p.locator("#ctEn [data-k=ok]").click(); await p.wait_for_timeout(500)

@@ -1417,7 +1417,8 @@ document.addEventListener("click", ev=>{
   if(d.cpt&&TM){ compter(d.cpt, d.pj); return; }
   if(d.edit){ editer(d.edit); return; }
   if(d.fmode){ S.formJour.mode=d.fmode; vueJour(); return; }
-  if(d.gmode){ S.choixGroupe.mode=d.gmode; vueGroupe(); return; }
+  if(d.gmode){ const c=S.choixGroupe; c.mode=d.gmode; if(d.gmode==="solo"&&c.noms[0]&&personnes().length){ c.noms=[c.noms[0]]; S.groupe={mode:"solo", noms:c.noms}; SS.set("groupe",JSON.stringify(S.groupe)); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); return; } vueGroupe(); return; }
+  if(d.act==="groupeMoi"){ S.choixGroupe={mode:"",noms:[]}; vueGroupe(); return; }
   if(d.refaire){ const o=stItems("w|").map(x=>x[1]).find(x=>String(x.u)===d.refaire); if(o){ S.lecon=JSON.parse(JSON.stringify(o.wod)); S.lecon.id=Date.now().toString(36); sauver(); aller("lecon"); } return; }
   if(d.jtel){ const o=stLd().items[d.jtel]; if(o&&o.wod) CTD.ouvrir(Object.assign({},o.wod,{titre:o.titre||o.wod.titre}), o.c); return; }
   if(d.jedit){ const o=stLd().items[d.jedit]; S.formJour={c:o.c,date:o.date,titre:o.titre||"",consigne:o.consigne||"",theme:o.theme||"",format:o.format||"",mode:modeJour(o),params:Object.assign({},o.params||{}),blocs:Object.assign({},o.blocs||{}),adapt:Object.assign({},o.adapt||{}),suite:o.wod&&o.wod.suite||null}; if(o.wod) S.lecon=CTD.seul(o.wod); rendre(); scrollTo(0,0); return; }
@@ -1501,7 +1502,7 @@ const KST="ct.v1";
 function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||!v.items) v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
 function stPut(id,obj){ const v=stLd(); obj.u=Date.now(); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){} try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
 const stItems = pre => Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del);
-function cfgCT(){ const c=stLd().items.cfg||{}; return {groupes:Object.assign({solo:true,duo:true,trio:false},c.groupes||{}), ia:!!c.ia, iaProf:c.iaProf!==false}; }
+function cfgCT(){ const c=stLd().items.cfg||{}; return {groupes:Object.assign({solo:true,duo:true,trio:true},c.groupes||{}), ia:!!c.ia, iaProf:c.iaProf!==false}; }
 (function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"ct|", key:KST, onChange:()=>{ if(!$("#calque").innerHTML) rendre(); else tmDirect(); }}); } else if(n<40) setTimeout(()=>brancher(n+1),250); })(0);
 const auj = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const dateFR = s => s ? new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}) : "";
@@ -1530,17 +1531,21 @@ S.groupe = JSON.parse(SS.get("groupe")||"null");
 const aClasse = () => S.classe && S.classe!=="-";
 
 /* ======================= ÉLÈVE : groupe ======================= */
-function gnTap(x,n){ const c=S.choixGroupe, k=c.noms.indexOf(x), y=scrollY; if(k>=0) c.noms.splice(k,1); else { if(c.noms.length>=n) c.noms.pop(); c.noms.push(x); } vueGroupe(); scrollTo(0,y); }
+/* 08/12/2026 (« ils pourraient simplement rentrer leur nom et choisir s'ils sont en binôme ou trinôme ») : 1. mon prénom, 2. seul / binôme / trinôme, 3. mes partenaires.
+   Le premier nom = moi. Seul(e) : on entre tout de suite. */
+function gnTap(x){ const c=S.choixGroupe, k=c.noms.indexOf(x), y=scrollY; if(!c.noms.length) c.noms=[x]; else if(k>0) c.noms.splice(k,1); else if(k<0&&c.noms.length<c.n) c.noms.push(x); vueGroupe(); scrollTo(0,c.noms.length===1?0:y); }
 function vueGroupe(){
-  const g=cfgCT().groupes, P=personnes().filter(x=>!(window.epsAbsJour&&epsAbsJour(x,nomClasse()))) /* 🙋 absents de l'appel commun retirés */, modes=[["solo","Seul(e)",1],["duo","Avec 1 partenaire",2],["trio","Avec 2 partenaires",3]].filter(m=>g[m[0]]);
-  const ch=S.choixGroupe||{mode:modes[0]&&modes[0][0], noms:[]}; S.choixGroupe=ch; const n=(modes.find(m=>m[0]===ch.mode)||[0,0,1])[2];
-  /* 07/12/2026 : prénoms à toucher, plus de liste déroulante (le 1er touché = moi, puis les partenaires ; retoucher = retirer) */
-  ch.noms=(ch.noms||[]).filter(Boolean).slice(0,n);
-  const noms=`<p class="doux" style="margin:0">${n===1?"Touche ton prénom.":ch.noms.length?"Touche "+(ch.noms.length<n?"ton partenaire":"« C'est parti »")+".":"Touche ton prénom, puis "+(n===2?"celui de ton partenaire":"ceux de tes partenaires")+"."}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--ligne);border:1px solid var(--ligne)">${P.map(x=>{const k=ch.noms.indexOf(x);return `<button type="button" data-gn="${h(x)}" aria-pressed="${k>=0}" onclick="gnTap(this.dataset.gn,${n})" style="min-height:52px;border:0;border-radius:0;padding:4px 10px;text-align:left;font:600 15px inherit;font-family:inherit;background:${k>=0?"var(--ct)":"var(--carte)"};color:${k>=0?"#14171C":"inherit"}">${h(x)}${k>=0&&n>1?`<br><small>${k?"Partenaire":"Moi"}</small>`:""}</button>`}).join("")}</div>`;
-  $("#vue").innerHTML = `<h2>Avec qui travailles-tu ?</h2><p class="doux petit">${h(nomClasse())}</p>
-    <div class="themes" style="grid-template-columns:repeat(${modes.length||1},1fr)">${modes.map(([k,t])=>`<button class="theme G ${ch.mode===k?"on":""}" data-gmode="${k}"><b>${t}</b></button>`).join("")}</div>
-    <div style="display:grid;gap:8px;margin-top:14px">${P.length?noms:`<p class="doux">Pas de liste pour cette classe : écris vos prénoms.</p>${Array.from({length:n},(_,i)=>`<input type="text" data-gnom="${i}" placeholder="${i?"Partenaire "+i:"Mon prénom"}" value="${h(ch.noms[i]||"")}">`).join("")}`}</div>
-    <button class="btn ct plein" data-act="groupeOk" style="margin-top:14px">C'est parti</button>`;
+  const g=cfgCT().groupes, P=personnes().filter(x=>!(window.epsAbsJour&&epsAbsJour(x,nomClasse()))) /* 🙋 absents de l'appel commun retirés */, modes=[["solo","Seul(e)",1,"je fais le WOD et je compte pour moi"],["duo","En binôme",2,"une tablette pour nous deux"],["trio","En trinôme",3,"une tablette pour nous trois"]].filter(m=>g[m[0]]);
+  const ch=S.choixGroupe||{mode:"", noms:[]}; S.choixGroupe=ch; ch.noms=(ch.noms||[]).filter(Boolean); if(modes.length===1) ch.mode=modes[0][0]; const n=ch.n=(modes.find(m=>m[0]===ch.mode)||[0,0,1])[2]; ch.noms=ch.noms.slice(0,n);
+  const moi=ch.noms[0], grille=(L,t)=>`<p class="doux" style="margin:0 0 8px">${t}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--ligne);border:1px solid var(--ligne)">${L.map(x=>{const k=ch.noms.indexOf(x);return `<button type="button" data-gn="${h(x)}" aria-pressed="${k>=0}" onclick="gnTap(this.dataset.gn)" style="min-height:52px;border:0;border-radius:0;padding:4px 10px;text-align:left;font:600 15px inherit;font-family:inherit;background:${k>=0?"var(--ct)":"var(--carte)"};color:${k>=0?"#14171C":"inherit"}">${h(x)}</button>`}).join("")}</div>`;
+  let corps;
+  if(!P.length) corps=`<div class="themes" style="grid-template-columns:repeat(${modes.length||1},1fr)">${modes.map(([k,t])=>`<button class="theme G ${ch.mode===k?"on":""}" data-gmode="${k}"><b>${t}</b></button>`).join("")}</div><div style="display:grid;gap:8px;margin-top:14px"><p class="doux">Pas de liste pour cette classe : écris vos prénoms.</p>${Array.from({length:n},(_,i)=>`<input type="text" data-gnom="${i}" placeholder="${i?"Partenaire "+i:"Mon prénom"}" value="${h(ch.noms[i]||"")}">`).join("")}</div><button class="btn ct plein" data-act="groupeOk" style="margin-top:14px">C'est parti</button>`;
+  else if(!moi) corps=grille(P,"Touche ton prénom.");
+  else { const reste=n-ch.noms.length;
+    corps=`<div class="ligne" style="margin-bottom:12px"><b style="flex:1;font-size:20px">${h(moi)}</b><button class="btn clair petit" data-act="groupeMoi">Ce n'est pas moi</button></div>
+      <p class="doux" style="margin:0 0 8px">Aujourd'hui, tu travailles :</p><div class="themes" style="grid-template-columns:repeat(${modes.length||1},1fr)">${modes.map(([k,t,,d])=>`<button class="theme G ${ch.mode===k?"on":""}" data-gmode="${k}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>
+      ${ch.mode?`${n<2?"":`<div style="margin-top:14px">${grille(P.filter(x=>x!==moi),reste>0?"Touche "+(n===2?"ton partenaire":reste===2?"tes deux partenaires":"ton autre partenaire")+".":"Vérifie, puis « C'est parti ».")}</div>`}<button class="btn ct plein" data-act="groupeOk" style="margin-top:14px" ${reste>0?"disabled":""}>C'est parti${reste>0?"":" : "+h(ch.noms.join(", "))}</button>`:""}`; }
+  $("#vue").innerHTML = `<h2>${moi&&P.length?"Avec qui travailles-tu ?":"Qui es-tu ?"}</h2><p class="doux petit">${h(nomClasse())}</p>${corps}`;
 }
 /* ======================= TIMER =======================
    Écran : phase · exercice et niveau · petite boucle vidéo (2 s au milieu, sans appui) · chrono · REP / NO REP · « il reste … » · à suivre.
