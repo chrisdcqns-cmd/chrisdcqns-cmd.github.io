@@ -1067,6 +1067,9 @@ function qteAffichee(it,e,l){
 }
 function vueLecon(){
   appliquerJour(); const V=verrou(), J=V.J;
+  if(S.lecon.sit&&V.wod&&!S.prof){ /* 🎯 situation de la leçon : la consigne, puis « C'est fait » */ const K=jwChaine(), i=jw().i, nx=K[i+1];
+    $("#vue").innerHTML=`<h2>${h(S.lecon.titre||"Situation")}</h2>${jwHtml()}<section class="bloc"><div class="bloc-t">Ce qu'il y a à faire</div><p style="white-space:pre-line;font-size:18px;margin:0">${h(S.lecon.cons||"Écoute la consigne de ton enseignant.")}</p>${S.lecon.crQ?`<div class="alerte" style="margin-top:12px"><b>Je réussis si</b><br>${h(S.lecon.crQ)}</div>`:""}</section>
+      ${nx?`<button class="btn ct plein" data-act="sitOk" style="padding:18px;font-size:19px">C'est fait : passer ${nx.l.sit?"à la situation suivante":nx.l.echauf?"à l'échauffement":"au WOD"}</button>`:`<p class="doux">C'est la fin de la leçon.</p>`}`; return; }
   const l=S.lecon, T=THEMES[l.theme], p=params(l);
   $("#vue").innerHTML = (S.prof?BIB.nav():"") + `
     <h2>${S.prof?(CTD.modif()?"WOD de la leçon":"Créer un WOD"):"Mon WOD"}</h2>${jwHtml()}${S.prof&&CTD.modif()?wlBarre():""}
@@ -1176,10 +1179,11 @@ const AF0=Object.fromEntries(AFF.map(x=>[x[0],1]));
 function AF(){ if(S.prof) return AF0; const J=leconDuJour(); return Object.assign({},AF0,(J&&J.wod&&J.wod.aff)||{}); }
 /* 📋 encadré « Leçon du jour » en tête de l'écran Leçons (eps-lecons.js : window.epsLeconTop) */
 function ctLeconSimple(c){ c=c||nomClasse(); if(!c) return toast("Choisis d'abord la classe (en haut)"); const J=stLd().items["j|"+c+"|"+auj()]; ctsEnch(c,J&&!J.del&&J.mode!=="libre"?J.wod:null); }
-window.epsLeconTop = c => { if(!c) return ""; const J=stLd().items["j|"+c+"|"+auj()], w=J&&!J.del&&J.wod&&(J.wod.items||[]).length?J.wod:null, K=w?CTD.chaine(w):[]; let n=0;
-  return `<div class="pp-box" id="ctLj" style="margin-bottom:12px"><h3>Leçon du jour, sans fiche<span>${h(c)}</span></h3><div style="margin:10px">${K.length?K.map(x=>`<div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.3)">${x.r?`<small>Repos ${mmss(x.r)}</small><br>`:""}<b>${x.l.echauf?"Échauffement":"WOD "+(++n)+(x.l.titre&&!/^WOD \d+$/.test(x.l.titre)?" · "+h(x.l.titre):"")}</b>${x.l.echauf?"":" · "+h(texteWod(x.l).tete)}<br><small>${h(decrire(x.l))}</small></div>`).join(""):'<p class="lc-mut" style="margin:0">Rien pour aujourd\'hui. Compose-la en quelques touches : échauffement, WOD, repos.</p>'}
+window.epsLeconTop = c => { if(!c) return ""; const J=stLd().items["j|"+c+"|"+auj()], w=J&&!J.del&&aLecon(J.wod)?J.wod:null, K=w?CTD.chaine(w):[]; let n=0;
+  return `<div class="pp-box" id="ctLj" style="margin-bottom:12px"><h3>Leçon du jour, sans fiche<span>${h(c)}</span></h3><div style="margin:10px">${K.length?K.map(x=>`<div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.3)">${x.r?`<small>Repos ${mmss(x.r)}</small><br>`:""}<b>${x.l.sit?"Situation · "+h(x.l.titre||""):x.l.echauf?"Échauffement":"WOD "+(++n)+(x.l.titre&&!/^WOD \d+$/.test(x.l.titre)?" · "+h(x.l.titre):"")}</b>${x.l.echauf||x.l.sit?"":" · "+h(texteWod(x.l).tete)}<br><small>${h(x.l.sit?x.l.cons||"":decrire(x.l))}</small></div>`).join(""):'<p class="lc-mut" style="margin:0">Rien pour aujourd\'hui. Compose-la en quelques touches : échauffement, WOD, repos.</p>'}
     <p style="margin:10px 0 0"><button type="button" class="lc-b p" onclick="ctLeconSimple('${h(c).replace(/'/g,"\\'")}')">${K.length?"Modifier la leçon du jour":"Composer la leçon du jour"}</button>${K.length?` <button type="button" class="lc-b" onclick="CTD.ouvrir(null,'${h(c).replace(/'/g,"\\'")}')">Sur les téléphones (QR code)</button>`:""}</p>
     <p class="lc-mut" style="margin:8px 0 0">Avec des situations : « Nouvelle leçon » ci-dessous. La même fenêtre s'y ouvre pour le WOD.</p></div></div>`; };
+const aLecon = w => !!(w && ((w.items||[]).length || w.sit));
 const EMODES=[["liste","Toute la liste à chaque minute"],["tour","Un exercice par minute, à tour de rôle"],["blocs","Le même exercice plusieurs fois de suite"]];
 const emode = l => l.emode || (l.items.some(x=>x.g) ? "g" : "tour");
 function emomPlan(l,n,it){ const N=it.length, md=emode(l), A=f=>Array.from({length:n},(_,m)=>N?f(m):[]);
@@ -1406,6 +1410,7 @@ document.addEventListener("click", ev=>{
   if(d.format){ l.format=d.format; if(/^e2?mom$/.test(l.format)&&!l.emode&&!l.items.some(x=>x.g)) l.emode="liste"; sauver(); rendre(); return; }
   if(d.emode){ l.emode=d.emode; l.items.forEach(x=>{ delete x.g; }); sauver(); rendre(); return; }
   if(d.parex!=null){ l.parEx=+d.parex; sauver(); rendre(); return; }
+  if(d.act==="sitOk"){ const K=jwChaine(), i=jw().i; if(K[i+1]){ jwSet(i+1,0); aller("lecon"); scrollTo(0,0); } return; }
   if(d.act==="leconSimple"){ const c=nomClasse()||(S.formJour&&S.formJour.c)||""; if(!c) return toast("Choisis d'abord la classe (en haut)"); const J=stLd().items["j|"+c+"|"+auj()]; ctsEnch(c,J&&!J.del&&J.mode!=="libre"?J.wod:null); return; }
   if(d.setniv){ const it=l.items[d.item], e0=exParId(it.exId), qa=e0?CTP.repQte(e0,it.niv):null, qb=e0?CTP.repQte(e0,+d.setniv):null; if(qb!=null&&(+it.qte===qa||+it.qte===+e0.qte)) it.qte=qb; /* repère chiffré du niveau, si la quantité n'a pas été réglée à la main */
     it.niv=+d.setniv; sauver(); rendre(); return; }
@@ -1516,9 +1521,9 @@ function jw(){ const J=leconDuJour(), k=J?J.c+"|"+J.date+"|"+((S.groupe&&S.group
 function jwSet(i,t){ LS.set("jw",{k:jw().k,i,t:t||0}); appliquerJour(); }
 const jwChaine = () => { const V=verrou(); return V.wod&&!V.ad&&V.J&&V.J.wod?CTD.chaine(V.J.wod):[]; };
 /* repos restant avant le WOD en cours (s) */
-const jwRepos = () => { const K=jwChaine(), v=jw(), x=K[v.i]; return x&&v.i&&v.t?Math.max(0,Math.round(x.r-(Date.now()-v.t)/1000)):0; };
-const jwNum = i => jwChaine().slice(0,i+1).filter(x=>!x.l.echauf).length;
-function jwHtml(){ const K=jwChaine(), v=jw(); return K.length<2?"":`<div class="jw">${K.map((x,i)=>(i&&x.r?`<i>repos ${mmss(x.r)}</i>`:"")+`<button type="button" data-jw="${i}" class="${i===v.i?"on":""}"><small>${x.l.echauf?"Début":"WOD "+jwNum(i)}</small>${h(x.l.titre||FORMATS[x.l.format].nom)}</button>`).join("")}</div>`; }
+const jwRepos = () => { const K=jwChaine(), v=jw(), x=K[v.i]; return x&&!x.l.sit&&v.i&&v.t?Math.max(0,Math.round(x.r-(Date.now()-v.t)/1000)):0; };
+const jwNum = i => jwChaine().slice(0,i+1).filter(x=>!x.l.echauf&&!x.l.sit).length;
+function jwHtml(){ const K=jwChaine(), v=jw(); return K.length<2?"":`<div class="jw">${K.map((x,i)=>(i&&x.r?`<i>repos ${mmss(x.r)}</i>`:"")+`<button type="button" data-jw="${i}" class="${i===v.i?"on":""}"><small>${x.l.sit?"Situation":x.l.echauf?"Début":"WOD "+jwNum(i)}</small>${h(x.l.titre||FORMATS[x.l.format].nom)}</button>`).join("")}</div>`; }
 function appliquerJour(){
   const V=verrou(), J=V.J; if(!J) return; const cle=J.c+"|"+J.date;
   if(V.ad){ if(S.lecon.jour!==cle+"|a"){ S.lecon=wodEnLecon(V.ad); S.lecon.jour=cle+"|a"; sauver(); } return; } /* ♿ WOD adapté attribué à un élève du groupe */
@@ -1760,7 +1765,7 @@ function tmArret(){ if(!TM.enPause){ TM.pause=Date.now(); TM.enPause=true; } liv
 function tmBandeau(){ const s=!TM&&tmGarde(); return s?`<div class="bandeau-maj">${s.fin?"Résultat pas encore enregistré":"WOD arrêté"} : ${h(s.l.titre||"Mon WOD")}<span style="margin-left:auto"></span><button class="btn clair petit" data-act="tmOubli" style="padding:6px 10px">Ignorer</button><button class="btn ct petit" data-act="tmRep" style="padding:10px 14px">${s.fin?"Noter mon résultat":"Reprendre le WOD"}</button></div>`:""; }
 /* av : photo d'avant, si l'élève a terminé lui-même (« Reprendre le WOD » sur l'écran de fin) */
 function finTimer(fini,av){
-  if(S.lecon.echauf&&!S.prof){ /* échauffement de la leçon : pas de résultat à noter, la suite s'enchaîne */ clearInterval(TM.iv); try{ TM.lock&&TM.lock.release(); }catch(e){} bip(1200,.6); livePub("fin"); const K=jwChaine(), i=jw().i, nx=K[i+1], t=Date.now(); TM=null; tmGarder(null); fermer(); toast("Échauffement terminé"); if(nx){ jwSet(i+1,t); aller("lecon"); lancerTimer(); } else aller("lecon"); return; }
+  if(S.lecon.echauf&&!S.prof){ /* échauffement de la leçon : pas de résultat à noter, la suite s'enchaîne */ clearInterval(TM.iv); try{ TM.lock&&TM.lock.release(); }catch(e){} bip(1200,.6); livePub("fin"); const K=jwChaine(), i=jw().i, nx=K[i+1], t=Date.now(); TM=null; tmGarder(null); fermer(); toast("Échauffement terminé"); if(nx){ jwSet(i+1,t); aller("lecon"); if(!nx.l.sit) lancerTimer(); } else aller("lecon"); return; }
   av=av||TM.avN||null; TM.sf=tmSnap(); TM.av=av; delete TM.avN; tmGarder(Object.assign({},TM.sf,{fin:1,av,finAt:TM.finAt||Date.now()}));
   clearInterval(TM.iv); try{ TM.lock&&TM.lock.release(); }catch(e){} bip(1200,.6);
   const l=S.lecon, duree=Math.round((Date.now()-TM.total0)/1000), ph=TM.P.find(x=>x.t==="bloc");
@@ -1795,7 +1800,7 @@ function sauverResultat(){
       ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:+$("#rpeC").value}}:{})}});
   const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
   if(duo && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
-  else if(nx){ jwSet(i+1,finAt); aller("lecon"); lancerTimer(); } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
+  else if(nx){ jwSet(i+1,finAt); aller("lecon"); if(!nx.l.sit) lancerTimer(); } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
   else aller("carnet");
 }
 /* 🧭 Pilotage de leçon : sous le nom de chaque élève, le timer de son WOD (tm, tenu à la seconde par eps-lecons.js) et ce qu'il fait (t).
@@ -1895,8 +1900,8 @@ function ctsDraw(force){ const o=document.getElementById("ctSuivi"); if(!o||!CTS
   const main = CTS.v==="t" ? `<table class="cts-tab"><tr><th>Élève</th><th>WOD</th><th>Résultat</th><th>Durée</th><th>Rep</th><th>No rep</th><th>Ressenti</th></tr>${rows.length?rows.map(r=>`<tr><td><b>${h(r.n)}</b></td><td>${h(r.w)}</td><td>${h(r.sc||"—")}</td><td>${r.du?mmssL(r.du):"—"}</td><td>${r.rep===""?"—":r.rep}</td><td>${r.no===""?"—":r.no}</td><td>${r.rpe!=null?r.rpe+" / 10":"—"}</td></tr>`).join(""):'<tr><td colspan="7" class="cts-v">Pas encore de WOD aujourd\'hui pour cette classe.</td></tr>'}</table>`
     : (enc.length?`<div class="cts-g">${enc.map(card).join("")}</div>`:'<div class="cts-v">Aucun WOD en cours : les écrans des élèves apparaissent ici dès qu\'ils lancent leur WOD.</div>')+(fini.length?`<div class="cts-f">Terminés : ${fini.map(x=>h(prenL(x.noms[0]))+(x.score?" ("+h(x.score)+")":"")).join(", ")}</div>`:"");
   const side=`<div class="cts-sh">Sur les tablettes</div><div class="cts-lb">${window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(CTS.cls):""}</div><div class="cts-sh">À regarder<b>${al.length}</b></div>${al.length?al.map(a=>`<button type="button" class="cts-al" data-cts="n:${h(a.n)}"><b>${h(prenL(a.n))}</b><span>${h(a.t)}</span><i>Voir</i></button>`).join(""):'<div class="cts-v2">Rien à signaler</div>'}<div class="cts-sh">Fin des WOD<b>${fin} / ${Math.max(fin,L.length)}</b></div>`;
-  const J0=stLd().items["j|"+CTS.cls+"|"+d], JW=J0&&!J0.del&&J0.wod&&(J0.wod.items||[]).length?J0.wod:null;
-  const jour=`<div class="cts-j"><span>WOD de la leçon${JW?CTD.chaine(JW).map((x,i,K)=>(i?`<i>Repos ${mmss(x.r)}</i>`:"")+`<b>${K.length>1?i+1+". ":""}${h(x.l.titre||"Sans nom")} · ${h(THEMES[x.l.theme].nom)} · ${h(texteWod(x.l).tete)}</b>`).join(""):"<b>aucun</b>"}</span><button type="button" data-cts="wod" class="${JW?"":"p"}">${JW?"Modifier ou ajouter un WOD":"Choisir un WOD"}</button></div>`;
+  const J0=stLd().items["j|"+CTS.cls+"|"+d], JW=J0&&!J0.del&&aLecon(J0.wod)?J0.wod:null;
+  const jour=`<div class="cts-j"><span>WOD de la leçon${JW?CTD.chaine(JW).map((x,i,K)=>(i?`<i>Repos ${mmss(x.r)}</i>`:"")+`<b>${K.length>1?i+1+". ":""}${x.l.sit?"Situation · ":""}${h(x.l.titre||"Sans nom")}${x.l.sit?"":" · "+h(x.l.echauf?decrire(x.l):THEMES[x.l.theme].nom+" · "+texteWod(x.l).tete)}</b>`).join(""):"<b>aucun</b>"}</span><button type="button" data-cts="wod" class="${JW?"":"p"}">${JW?"Modifier ou ajouter un WOD":"Choisir un WOD"}</button></div>`;
   const html=`<div class="cts-w"><div class="cts-mn"><div class="cts-tb"><span class="cts-seg"><button type="button" data-cts="t" class="${CTS.v==="t"?"on":""}">WOD imposé · tableau</button><button type="button" data-cts="c" class="${CTS.v==="c"?"on":""}">WOD libres · écrans des élèves</button></span><span class="cts-sp" style="flex:1"></span><span class="cts-seg"><button type="button" data-cts="tel" class="${CTD.actif()?"on":""}">${CTD.actif()?"WOD en direct sur les téléphones":"WOD sur les téléphones"}</button></span></div>${jour}${main}</div><aside class="cts-sd">${side}</aside></div>`;
   if(!force&&html===CTS.h) return; CTS.h=html; const y=o.scrollTop; o.innerHTML=html; o.scrollTop=y; }
 window.epsCtlOwn={on:()=>ctsOn(),open:cls=>ctsOpen(cls),close:()=>ctsFermer()};
