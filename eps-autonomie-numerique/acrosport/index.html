@@ -358,7 +358,7 @@ body.online .onlyOffline{display:none}
 .obsStrip button.on{background:#232830;color:#fff}.obsStrip button.on b{color:#fff}.obsStrip button.on img{background:#fff}
 .obsPar{margin:6px 0}
 .modal.dashM{z-index:2147481100;background:#F5F3EE;padding:0;align-items:stretch}.dashM>.sheet{max-width:none;max-height:none;border-radius:0;background:transparent;padding:12px 16px 24px}
-.dfT{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}@media(max-width:760px){.dfT{grid-template-columns:1fr}}.dfT h3{margin:14px 0 6px;font-size:1.05rem}
+.dfT{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}@media(max-width:760px){.dfT{grid-template-columns:1fr}}.dfT h3{margin:14px 0 6px;font-size:1.05rem}
 .dfL{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.dfF{margin:0;background:#fff;border:1px solid var(--line);border-radius:4px;padding:4px;text-align:center}.dfF img{width:100%;height:76px;object-fit:contain}.dfF figcaption{font-size:.8rem;color:var(--ink2)}
 .goalP{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;display:flex;flex-wrap:wrap}
 .goalS{flex:1 1 300px;padding:10px 12px;border-right:1px solid var(--line)}
@@ -3011,6 +3011,16 @@ async function dashFavs(g,F,classe,pw){
     renderDojoStatic(box,dj,r.members||[],Math.max(1,usedN(r.slots)));box.insertAdjacentHTML("beforeend",`<div class="linkList">${linksHTML(Object.assign({n:usedN(r.slots)},r))}</div>`)}
   catch(e){m.querySelector("[data-dt]").innerHTML=`<p class="note">${esc(oldScript(e))}</p>`}
 }
+/* 🥋 09/12/2026 (demande de l'enseignant : « un vrai aperçu du tapis », en lecture seule) : un appui sur l'enchaînement d'un groupe dans le Suivi */
+async function dashTapis(g,classe,pw){
+  const m=openModal(`<div class="sheet" style="max-width:1100px"><button class="close" data-close>×</button><h2>🥋 Tapis · ${esc(g.nom)}</h2><p class="muted" style="margin-top:-6px">${esc(g.membres||"")} · aperçu, rien ne peut être déplacé</p><div data-dt><p class="muted">Chargement…</p></div></div>`),box=m.querySelector("[data-dt]");
+  try{const r=(await api("getRoutine",{teacher:pw,classe,nom:g.nom})).routine||{},dj=r.dojo||{},n=Math.max(1,usedN(r.slots));
+    const figs=(r.slots||[]).slice(0,n).map((s,i)=>({i,p:partsOf(s)})).filter(x=>x.p.length).map(x=>`<figure class="dfF"><img src="${byId[x.p[0].fig]?byId[x.p[0].fig].img:""}" alt=""><figcaption><b>${x.i+1}</b> · ${x.p.map(p=>esc((byId[p.fig]||{}).code||"")).join(" + ")}</figcaption></figure>`).join("");
+    const vide=!(dj.items||[]).length&&!(dj.strokes||[]).length;
+    box.innerHTML=`<div class="dfT"><div data-dj>${vide?'<p class="note">Le groupe n\'a encore rien placé sur le tapis.</p>':""}</div><div><h3>Figures de l'enchaînement</h3><div class="dfL">${figs||'<p class="muted">Aucune.</p>'}</div>${vide?"":`<div class="linkList" style="margin-top:10px"><b>Liaisons par élève</b>${linksHTML(Object.assign({},r,{n}))}</div>`}</div></div>`;
+    if(!vide)renderDojoStatic(box.querySelector("[data-dj]"),dj,r.members||[],n)}
+  catch(e){box.innerHTML=`<p class="note">${esc(oldScript(e))}</p>`}
+}
 async function lessonDashboard(){
   /* 02/12/2026 : hors ligne (pas d'enregistrement en ligne), 📡 Suivi ouvre le pilotage commun (appel, lancer / arrêter, élèves) au lieu de ne rien faire */
   if(!apiUrl()){if(window.EPSLC&&EPSLC.pilotage){EPSLC.pilotage({cls:((window.epsCurrentClass&&epsCurrentClass())||{}).nom||"",dock:1});return}toast("Il faut l'enregistrement en ligne pour suivre les groupes");return}
@@ -3052,7 +3062,7 @@ async function lessonDashboard(){
       return `<tr><td><b>${esc(g.nom)}</b><br><small class="muted">${esc(g.membres)}</small></td>
         ${GO?`<td style="white-space:nowrap">${(()=>{const f=(data.fav||{})[g.key],c=f&&f.day===d?f.c||{}:{};return GO.rev.concat(GO.main).map(x=>`<span class="${(c[x.t]||0)>=x.n?"okS":"muted"}">${esc(T_SHORT[x.t])} <b>${c[x.t]||0}/${x.n}</b></span>`).join("<br>")})()}</td>`:""}
         <td>${(()=>{const F=(data.favs||{})[g.key];if(!F)return '<span class="muted">—</span>';const c=[0,0,0];F.forEach(x=>c[Math.max(1,Math.min(3,x[1]))-1]++);return `<button class="btn small alt" data-fv="${k}" style="text-align:left;line-height:1.35">${FAV_IC.map((ic,i)=>`${ic} <b>${c[i]}</b>`).join(" · ")}<br><small>Voir favoris et tapis</small></button>`})()}</td>
-        <td><span class="${lib?(figs.length?"okS":"muted"):figs.length>=n?"okS":"badS"}">${figs.length}${lib?"":"/"+n}</span><div class="dThumbs">${thumbs}</div></td>
+        <td><span class="${lib?(figs.length?"okS":"muted"):figs.length>=n?"okS":"badS"}">${figs.length}${lib?"":"/"+n}</span><div class="dThumbs">${thumbs}</div>${figs.length?`<button class="btn small alt" data-tp="${k}" style="margin-top:6px">🥋 Voir le tapis</button>`:""}</td>
         <td>${sv?`<span class="okS">✓ ${new Date(g.derniere).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span>`:'<span class="muted">pas encore</span>'}${g.maj?`<br><small class="muted">activité ${new Date(g.maj).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</td>
         <td>${tg?`🔄 ${esc(tg)} ${did.some(o=>norm(o.observe)===norm(tg))?'<span class="okS">✓</span>':'<span class="muted">à faire</span>'}<br>`:""}${did.filter(o=>!tg||norm(o.observe)!==norm(tg)).map(o=>`${esc(o.observe)} <span class="okS">✓</span>`).join("<br>")||(tg?"":'<span class="muted">—</span>')}</td>
         <td>${got.map(o=>`${esc(o.observateur||o.observateurs)} <small>${o.reussis}/${o.total} ✓${o.securite?` · <span class="badS">⚠ ${o.securite}</span>`:""}</small>`).join("<br>")||'<span class="muted">—</span>'}</td>
@@ -3063,6 +3073,7 @@ async function lessonDashboard(){
         :`<p class="muted" style="margin-top:0">Pas de rotation aujourd'hui : les groupes choisissent eux-mêmes le groupe observé.</p>`}
       <div class="row"><button class="btn sun small" id="rGen" ${gs.length<2?"disabled":""}>🔄 ${rot?"Nouvelle rotation":"Générer la rotation du jour"}</button>${rot?`<button class="btn alt small" id="rDel">Retirer la rotation</button>`:""}</div></div>`;
     q("#dBody").innerHTML=h;
+    q("#dBody").querySelectorAll("[data-tp]").forEach(b=>{const g=gs[+b.dataset.tp],go=()=>dashTapis(g,classe,pw);b.onclick=go;const c=b.closest("td");c.style.cursor="pointer";c.onclick=e=>{if(!e.target.closest("button"))go()}});
     q("#dBody").querySelectorAll("[data-fv]").forEach(b=>b.onclick=()=>dashFavs(gs[+b.dataset.fv],(data.favs||{})[gs[+b.dataset.fv].key]||[],classe,pw));
     q("#dBody").querySelectorAll("[data-open]").forEach(b=>b.onclick=async()=>{const g=gs[+b.dataset.open];try{await teacherOpenGroup({key:g.key,classe,nom:g.nom,membres:g.membres},pw)}catch(e){toast(e.message)}});
     q("#dBody").querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.pw];
