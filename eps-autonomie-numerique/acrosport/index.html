@@ -3093,6 +3093,8 @@ async function groupesEdit(classe,done){
   draw();
 }
 window.epsGroupesEdit=(c,d)=>groupesEdit(c,d);
+/* 💬 tablette d'un groupe : classe et groupe (messages à un groupe, ✋ appels) */
+window.epsTabInfo=()=>G&&G.id!==GDEMO?{cls:G.classe,eq:G.name,who:(G.members||[]).slice()}:{};
 async function lessonDashboard(){
   /* 02/12/2026 : hors ligne (pas d'enregistrement en ligne), 📡 Suivi ouvre le pilotage commun (appel, lancer / arrêter, élèves) au lieu de ne rien faire */
   if(!apiUrl()){if(window.EPSLC&&EPSLC.pilotage){EPSLC.pilotage({cls:((window.epsCurrentClass&&epsCurrentClass())||{}).nom||"",dock:1});return}toast("Il faut l'enregistrement en ligne pour suivre les groupes");return}
@@ -3138,13 +3140,14 @@ async function lessonDashboard(){
         <td>${sv?`<span class="okS">✓ ${new Date(g.derniere).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span>`:'<span class="muted">pas encore</span>'}${g.maj?`<br><small class="muted">activité ${new Date(g.maj).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</td>
         <td>${tg?`🔄 ${esc(tg)} ${did.some(o=>norm(o.observe)===norm(tg))?'<span class="okS">✓</span>':'<span class="muted">à faire</span>'}<br>`:""}${did.filter(o=>!tg||norm(o.observe)!==norm(tg)).map(o=>`${esc(o.observe)} <span class="okS">✓</span>`).join("<br>")||(tg?"":'<span class="muted">—</span>')}</td>
         <td>${got.map(o=>`${esc(o.observateur||o.observateurs)} <small>${o.reussis}/${o.total} ✓${o.securite?` · <span class="badS">⚠ ${o.securite}</span>`:""}</small>`).join("<br>")||'<span class="muted">—</span>'}</td>
-        <td class="dAct"><button class="btn small" data-open="${k}">Ouvrir</button><button class="btn small alt" data-pw="${k}" title="Nouveau mot de passe">🔑</button></td></tr>`}).join("")}</tbody></table></div>`
+        <td class="dAct"><button class="btn small" data-open="${k}">Ouvrir</button><button class="btn small alt" data-gmsg="${k}">💬 Message</button><button class="btn small alt" data-pw="${k}" title="Nouveau mot de passe">🔑</button></td></tr>`}).join("")}</tbody></table></div>`
       :`<p class="muted">Aucun groupe en ligne dans cette classe.</p>`;
     h+=`<div class="panel" style="margin-top:14px"><h2 style="font-size:1.25rem">🔄 Rotation d'observation</h2>
       ${rot&&Object.keys(rot).length?`<p class="muted" style="margin-top:0">Aujourd'hui, chaque groupe voit directement le groupe qu'il observe (onglet Observation) :</p><div class="rotList">${gs.filter(g=>rot[norm(g.nom)]).map(g=>`<span><b>${esc(g.nom)}</b> → ${esc(rot[norm(g.nom)])}</span>`).join("")}</div>`
         :`<p class="muted" style="margin-top:0">Pas de rotation aujourd'hui : les groupes choisissent eux-mêmes le groupe observé.</p>`}
       <div class="row"><button class="btn sun small" id="rGen" ${gs.length<2?"disabled":""}>🔄 ${rot?"Nouvelle rotation":"Générer la rotation du jour"}</button>${rot?`<button class="btn alt small" id="rDel">Retirer la rotation</button>`:""}</div></div>`;
     q("#dBody").innerHTML=h;
+    q("#dBody").querySelectorAll("[data-gmsg]").forEach(b=>b.onclick=()=>{try{EPSD.msgGroupe(classe,gs[+b.dataset.gmsg].nom)}catch(e){toast("Message indisponible : mets à jour l'appli")}});
     q("#dBody").querySelectorAll("[data-tp]").forEach(b=>{const g=gs[+b.dataset.tp],go=()=>dashTapis(g,classe,pw);b.onclick=go;const c=b.closest("td");c.style.cursor="pointer";c.onclick=e=>{if(!e.target.closest("button"))go()}});
     q("#dBody").querySelectorAll("[data-fv]").forEach(b=>b.onclick=()=>dashFavs(gs[+b.dataset.fv],(data.favs||{})[gs[+b.dataset.fv].key]||[],classe,pw));
     q("#dBody").querySelectorAll("[data-open]").forEach(b=>b.onclick=async()=>{const g=gs[+b.dataset.open];try{await teacherOpenGroup({key:g.key,classe,nom:g.nom,membres:g.membres},pw)}catch(e){toast(e.message)}});
