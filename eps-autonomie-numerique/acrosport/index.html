@@ -361,6 +361,10 @@ body.online .onlyOffline{display:none}
 .dfT{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}@media(max-width:760px){.dfT{grid-template-columns:1fr}}.dfT h3{margin:14px 0 6px;font-size:1.05rem}
 .dfL{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.dfD{border-top:1px solid var(--line);padding:6px 0}.dfD summary{font-weight:800;font-size:1.05rem;min-height:44px;display:flex;align-items:center;cursor:pointer}.dfD h4{margin:10px 0 6px;font-size:.95rem;color:var(--ink2)}.dfR{width:auto;margin:6px 0 10px}.dfR td,.dfR th{text-align:center;padding:4px 12px}.dfR td:first-child{text-align:left}
 .dfF{margin:0;color:var(--ink);font:inherit;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:4px;padding:4px;text-align:center}.dfF img{width:100%;height:76px;object-fit:contain}.dfF figcaption{font-size:.8rem;color:var(--ink2)}
+.geG{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.geCol{background:#fff;border:1px solid var(--line);border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px}.geX{background:#F5F3EE}
+.geH{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:2px}.geH span{color:var(--ink2);font-weight:700}
+.geE{min-height:44px;text-align:left;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:inherit}.geE.on{background:#232830;color:#fff;border-color:#232830}
+.geTo{min-height:44px;border:2px dashed #1F4FA3;border-radius:4px;background:#EAF0FA;color:#1F4FA3;font:inherit;font-weight:800}
 .goalP{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;display:flex;flex-wrap:wrap}
 .goalS{flex:1 1 300px;padding:10px 12px;border-right:1px solid var(--line)}
 .goalS:last-of-type{border-right:0}
@@ -3026,6 +3030,38 @@ async function dashTapis(g,classe,pw){
     if(!vide)renderDojoStatic(box.querySelector("[data-dj]"),dj,r.members||[],n)}
   catch(e){box.innerHTML=`<p class="note">${esc(oldScript(e))}</p>`}
 }
+/* 👥 09/12/2026 (demande de l'enseignant : « envoyer des élèves dans un groupe ou un autre ») : un appui sur un élève, puis sur le groupe où l'envoyer ;
+   « Enregistrer » écrit les groupes modifiés (teacherUpdateGroup : rien à redéployer). Les tablettes des groupes reprennent les membres du serveur à leur prochain envoi. */
+async function groupesEdit(classe,done){
+  const pw=await needTpw();if(pw===null)return;
+  const m=openModal(`<div class="sheet" style="max-width:1200px"><button class="close" data-close>×</button><h2>👥 Groupes · ${esc(classe)}</h2><p class="muted" style="margin-top:-6px">Touche un élève, puis le groupe où l'envoyer.</p><div data-gb><p class="muted">Chargement…</p></div></div>`),bx=m.querySelector("[data-gb]");
+  let G,R=[],sel=null;
+  try{G=((await api("teacherList",{teacher:pw})).groups||[]).filter(g=>norm(g.classe)===norm(classe)).map(g=>({key:g.key,nom:g.nom,m0:String(g.membres||"").split(",").map(x=>x.trim()).filter(Boolean)})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr",{numeric:true}));
+    try{R=((await api("listStudents",{classe,teacher:pw})).students||[]).map(displayName)}catch(e){}}
+  catch(e){bx.innerHTML=`<p class="note">${esc(oldScript(e))}</p>`;return}
+  if(!G.length){bx.innerHTML='<p class="note">Aucun groupe formé par les élèves dans cette classe.</p>';return}
+  G.forEach(g=>g.m=g.m0.slice());
+  const libres=()=>R.filter(n=>!G.some(g=>g.m.some(x=>norm(x)===norm(n))));
+  const draw=()=>{const col=(i,nom,L,cl)=>`<div class="geCol ${cl||""}" data-gc="${i}"><div class="geH"><b>${esc(nom)}</b><span>${L.length}</span></div>${L.map(n=>`<button class="geE ${sel&&sel.n===n?"on":""}" data-ge="${i}" data-n="${esc(n)}">${esc(n)}</button>`).join("")||'<p class="muted" style="margin:6px">Vide</p>'}${sel&&String(sel.g)!==String(i)?`<button class="geTo" data-to="${i}">→ Envoyer ici</button>`:""}</div>`;
+    const ch=G.filter(g=>g.m.join("|")!==g.m0.join("|")).length;
+    bx.innerHTML=`<div class="geG">${G.map((g,i)=>col(i,g.nom,g.m)).join("")}${col("x","Sans groupe",libres(),"geX")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn sun" data-gsv ${ch?"":"disabled"}>✓ Enregistrer${ch?` (${ch} groupe${ch>1?"s":""})`:""}</button><button class="btn alt" data-close>Annuler</button></div>`;
+    bx.querySelectorAll("[data-ge]").forEach(b=>b.onclick=()=>{const n=b.dataset.n;sel=sel&&sel.n===n?null:{n,g:b.dataset.ge};draw()});
+    bx.querySelectorAll("[data-to]").forEach(b=>b.onclick=e=>{e.stopPropagation();go(b.dataset.to)});
+    bx.querySelectorAll("[data-gc]").forEach(c=>c.onclick=e=>{if(sel&&!e.target.closest("[data-ge]")&&String(sel.g)!==c.dataset.gc)go(c.dataset.gc)});
+    bx.querySelector("[data-gsv]").onclick=save;
+    m.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal());};
+  const go=to=>{const s=sel.g==="x"?null:G[+sel.g];if(s&&s.m.length<=1){toast("Un groupe ne peut pas rester vide");return}
+    if(s)s.m=s.m.filter(x=>x!==sel.n);if(to!=="x")G[+to].m.push(sel.n);sel=null;draw()};
+  const save=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Enregistrement…";
+    try{for(const g of G.filter(g=>g.m.join("|")!==g.m0.join("|"))){await api("teacherUpdateGroup",{teacher:pw,key:g.key,nom:g.nom,classe,members:g.m});
+        Object.values(groups).filter(x=>norm(x.classe)===norm(classe)&&norm(x.name)===norm(g.nom)).forEach(x=>{x.members=g.m.slice()});g.m0=g.m.slice()}
+      saveGroups();const c=store.get(K_CACHE,{});c[norm(classe)]=G.map(g=>({nom:g.nom,membres:g.m.join(", "),key:g.key}));store.set(K_CACHE,c);
+      try{EVACRO.changed()}catch(x){}dispatchEvent(new Event("eps-groupes"));closeModal();toast("Groupes enregistrés ✓");done&&done()}
+    catch(err){toast(oldScript(err));draw()}};
+  draw();
+}
+window.epsGroupesEdit=(c,d)=>groupesEdit(c,d);
 async function lessonDashboard(){
   /* 02/12/2026 : hors ligne (pas d'enregistrement en ligne), 📡 Suivi ouvre le pilotage commun (appel, lancer / arrêter, élèves) au lieu de ne rien faire */
   if(!apiUrl()){if(window.EPSLC&&EPSLC.pilotage){EPSLC.pilotage({cls:((window.epsCurrentClass&&epsCurrentClass())||{}).nom||"",dock:1});return}toast("Il faut l'enregistrement en ligne pour suivre les groupes");return}
@@ -3056,7 +3092,7 @@ async function lessonDashboard(){
     const local=Object.values(groups).filter(g=>norm(g.classe)===norm(classe)&&(g.dirty||getBox().some(it=>it.gid===g.id)));
     const sq=cs.seq||{};
     const dOnly=x=>{const t=new Date(x+"T12:00");return isNaN(t)?x:t.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})};
-    let h=`<div class="dashSum"><span>Leçon enregistrée aujourd'hui : <b>${saved.length}/${gs.length}</b> groupe${gs.length>1?"s":""}</span><span><b>${obsT.length}</b> observation${obsT.length>1?"s":""} aujourd'hui</span><span>${lib?"Sans limite de figures":`Leçon du jour : <b>${n}</b> figure${n>1?"s":""}`}${cs.theme?" · "+esc(T_SHORT[cs.theme]):""}</span><button class="btn small" id="dGoal">🎯 Objectif du jour</button>${sq.debut||sq.fin?`<span>Séquence ${sq.debut?"du "+dOnly(sq.debut):""} ${sq.fin?"au "+dOnly(sq.fin):""}</span>`:""}</div>`;
+    let h=`<div class="dashSum"><span>Leçon enregistrée aujourd'hui : <b>${saved.length}/${gs.length}</b> groupe${gs.length>1?"s":""}</span><span><b>${obsT.length}</b> observation${obsT.length>1?"s":""} aujourd'hui</span><span>${lib?"Sans limite de figures":`Leçon du jour : <b>${n}</b> figure${n>1?"s":""}`}${cs.theme?" · "+esc(T_SHORT[cs.theme]):""}</span><button class="btn small" id="dGoal">🎯 Objectif du jour</button><button class="btn small alt" id="dGrp">✏️ Changer des élèves de groupe</button>${sq.debut||sq.fin?`<span>Séquence ${sq.debut?"du "+dOnly(sq.debut):""} ${sq.fin?"au "+dOnly(sq.fin):""}</span>`:""}</div>`;
     if(local.length) h+=`<p class="note">⏳ Sur cette tablette, en attente d'envoi en ligne : ${local.map(g=>esc(g.name)).join(", ")}.</p>`;
     h+=gs.length?`<div class="gList"><table class="tObs dash"><thead><tr><th>Groupe</th>${GO?"<th>Objectif du jour</th>":""}<th>Favoris</th><th>Enchaînement</th><th>Leçon du jour</th><th>A observé</th><th>Observé par</th><th></th></tr></thead><tbody>${gs.map((g,k)=>{
       const sl=(g.slots||[]).slice(0,n),figs=sl.filter(s=>partsOf(s).length);
@@ -3084,6 +3120,7 @@ async function lessonDashboard(){
     q("#dBody").querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.pw];
       confirmBox(`Donner un nouveau mot de passe au groupe « ${g.nom} » ? Ses tablettes devront se reconnecter.`,async()=>{try{const np=await resetGroupPw(classe,g.nom,g.key);if(np)showNewPw(g.nom,np)}catch(e){toast(e.message)}})});
     q("#dGoal").onclick=()=>goalModal(classe,load);
+    q("#dGrp").onclick=()=>groupesEdit(classe,()=>{data=null;load()});
     const rg=q("#rGen");if(rg)rg.onclick=async()=>{rg.disabled=true;try{await saveClassSettings(classe,{rot:{day:d,pairs:makeRotation(gs.map(g=>g.nom))}},pw);toast("Rotation enregistrée : les tablettes la reçoivent en quelques instants");draw()}catch(e){toast(oldScript(e))}finally{rg.disabled=false}};
     const rd=q("#rDel");if(rd)rd.onclick=async()=>{try{await saveClassSettings(classe,{rot:null},pw);draw()}catch(e){toast(oldScript(e))}};
   };
