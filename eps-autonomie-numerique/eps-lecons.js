@@ -1213,6 +1213,10 @@
 
 
   /* ---- programmation d'après l'emploi du temps (appli EDT, EPSD.edtSlots) ---- */
+  /* 09/12/2026 (« fin dans 2 minutes alors que mon cours dure 2 heures ») : la fin de la leçon = la fin du cours de l'emploi du temps qui contient
+     le moment présent (leçon lancée en avance, le matin ou au cours d'avant) ; sinon la durée réglée, comptée depuis le lancement */
+  function finCours(c, st) { try { var S = window.EPSD && EPSD.edtSlots ? EPSD.edtSlots(c, null, +st - 6 * 3600e3, 8) : null, best = 0;
+      (S || []).forEach(function (x) { var a = +x.at, e = +(x.end || (x.dur ? a + x.dur : 0)); var n = Date.now(); if (!best && e && dayOf(a) === dayOf(st) && a <= Math.max(+st, n) + 3600e3 && e > Math.max(+st, n)) best = e; }); return best; } catch (e) { return 0; } }
   function edtSlots(c, n) { try { return window.EPSD && EPSD.edtSlots ? EPSD.edtSlots(c, CODE, Date.now(), n || 40) : null; } catch (e) { return null; } }
   function progPlan(c) {
     var S = edtSlots(c, 60); if (S === null) return null;
@@ -4706,7 +4710,7 @@
        un seul onglet, sans aller-retour). state(classe) → {on, since, titre, part, tim, parts[[id, libellé]], fiches[{id, t}], msgs[]} ;
        start / stop / part / timer / timerStop / msg : les mêmes effets que les boutons de 📡 Leçon en cours (mêmes données, rien en double). */
     ctl: { sitSend: function (cls) { sitSendPick(cls); }, state: function (cls) { var v = live(cls), on = !!(v && v.on), l = on ? lecOf(v) : null;
-        return { on: on, end: on && v.st ? +v.st + Math.max(20, Math.min(240, +phP("lecon_duree", "Durée d'une leçon (minutes) : « fin dans … min » dans la barre du haut", "number", 110) || 110)) * 60000 : 0, ns: !!(on && v.ns), stopped: stoppedAt(v) ? v.stopAt : 0, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
+        return { on: on, end: on && v.st ? finCours(cls, v.st) || +v.st + Math.max(20, Math.min(240, +phP("lecon_duree", "Durée d'une leçon (minutes) : « fin dans … min » dans la barre du haut", "number", 110) || 110)) * 60000 : 0, ns: !!(on && v.ns), stopped: stoppedAt(v) ? v.stopAt : 0, since: on ? v.st : 0, titre: l ? titreL(l) : "", part: on ? v.part || "" : "", tim: on && v.tim && v.tim.end > Date.now() ? v.tim : null,
           parts: [["ech", "🔥 Échauffement"]].concat(((l && l.sits) || [{}, {}]).map(function (s, i) { return ["s" + i, "🏃 Situation " + (i + 1)]; })).concat([["rem", "🏆 Remise en action"], ["bilan", "💬 Bilan"]]),
           fiches: lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }).map(function (x) { return { id: x.id, t: (x.seq ? x.seq + " · " : "") + titreL(x) }; }), msgs: qmsgs() }; },
       start: function (cls, lec, opt) { startLive(cls, lec || "", opt); liveEvt(cls); }, stop: function (cls) { var v0 = live(cls); setTimeout(function () { try { recapOpen(cls, v0); } catch (e) {} }, 300); liveSet(cls, function (x) { x.on = 0; x.tim = null; x.stopAt = Date.now(); }); liveEvt(cls); },
