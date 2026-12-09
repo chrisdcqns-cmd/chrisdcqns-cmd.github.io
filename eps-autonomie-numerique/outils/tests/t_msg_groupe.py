@@ -10,7 +10,7 @@ async def main():
     U="http://localhost:8879/eps-autonomie-numerique/acrosport/"
     T=await c.new_page(); await T.add_init_script("localStorage.setItem('eps.teach.until',String(Date.now()+36e5))"); await T.goto(U); await T.wait_for_timeout(4000)
     await T.evaluate("EPSD.msgGroupe('2GT4','Tigres')"); await T.wait_for_timeout(300); await T.locator("[data-i='4']").click(); await T.wait_for_timeout(300)
-    sg=await T.evaluate("localStorage['eps.sig.v1']")
+    sg=await T.evaluate("(()=>{const v=JSON.parse(localStorage['eps.sig.v1']);Object.values(v.items).forEach(x=>{x.from='autre'});return JSON.stringify(v)})()")  # même appareil simulé : l'envoyeur ne voit pas son message
     R=[]
     for g,attendu in (("Tigres",True),("Aigles",False)):
         p=await c.new_page(); p.on("pageerror",lambda x:errs.append(str(x)[:200])); await p.add_init_script("localStorage.setItem('eps.teach.until','0');localStorage.setItem('eps.sig.v1',"+json.dumps(sg)+")")

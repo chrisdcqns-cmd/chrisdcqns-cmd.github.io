@@ -359,7 +359,8 @@ body.online .onlyOffline{display:none}
 .obsPar{margin:6px 0}
 .modal.dashM{z-index:2147481100;background:#F5F3EE;padding:0;align-items:stretch}.dashM>.sheet{max-width:none;max-height:none;border-radius:0;background:transparent;padding:12px 16px 24px}
 .dfT{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}@media(max-width:760px){.dfT{grid-template-columns:1fr}}.dfT h3{margin:14px 0 6px;font-size:1.05rem}
-.dfL{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.dfD{border-top:1px solid var(--line);padding:6px 0}.dfD summary{font-weight:800;font-size:1.05rem;min-height:44px;display:flex;align-items:center;cursor:pointer}.dfD h4{margin:10px 0 6px;font-size:.95rem;color:var(--ink2)}.dfR{width:auto;margin:6px 0 10px}.dfR td,.dfR th{text-align:center;padding:4px 12px}.dfR td:first-child{text-align:left}
+.dfL{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.dfFs{display:flex;flex-wrap:wrap;gap:8px 16px;margin:4px 0 10px}.dfFl small{display:block;font-weight:700;color:var(--ink2);margin-bottom:3px}.dfFl .gSeg{flex-wrap:wrap}
+.dfD{border-top:1px solid var(--line);padding:6px 0}.dfD summary{font-weight:800;font-size:1.05rem;min-height:44px;display:flex;align-items:center;cursor:pointer}.dfD h4{margin:10px 0 6px;font-size:.95rem;color:var(--ink2)}.dfR{width:auto;margin:6px 0 10px}.dfR td,.dfR th{text-align:center;padding:4px 12px}.dfR td:first-child{text-align:left}
 .dfF{margin:0;color:var(--ink);font:inherit;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:4px;padding:4px;text-align:center}.dfF img{width:100%;height:76px;object-fit:contain}.dfF figcaption{font-size:.8rem;color:var(--ink2)}
 .geG{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.geCol{background:#fff;border:1px solid var(--line);border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px}.geX{background:#F5F3EE}
 .geH{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:2px}.geH span{color:var(--ink2);font-weight:700}
@@ -3041,11 +3042,18 @@ async function dashFavs(g,F,classe,pw){
   /* 09/12/2026 : favoris dépliables par degré, rangés par thématique (position du voltigeur), avec le format et la difficulté ; un appui = fiche de la figure */
   const td=todayKey(),TH=STATIC_T.concat(DYN_T),L=F.filter(x=>byId[x[0]]).map(x=>({f:byId[x[0]],d:Math.max(1,Math.min(3,+x[1]||1)),j:x[2]}));
   const card=x=>`<button class="dfF" data-fid="${esc(x.f.id)}"><img src="${x.f.img}" alt=""><figcaption><b>${esc(x.f.code)}</b> · ${esc(F_LABEL[x.f.f]||"")}<br>Niveau ${esc(x.f.lv)} ${lvlDots(x.f.lv)}${x.j===td?"<br><b style=\"color:#1E6B3A\">aujourd'hui</b>":""}</figcaption></button>`;
-  const recap=`<table class="tObs dfR" data-eps-nosort><tr><th>Thématique</th>${[3,2,1].map(d=>`<th>${FAV_IC[d-1]}</th>`).join("")}</tr>${TH.filter(t=>L.some(x=>x.f.t===t)).map(t=>`<tr><td>${esc(T_SHORT[t])}</td>${[3,2,1].map(d=>{const n=L.filter(x=>x.f.t===t&&x.d===d).length;return `<td>${n||"·"}</td>`}).join("")}</tr>`).join("")}</table>`;
-  const parts=(L.length?recap:"")+[3,2,1].map(d=>{const D=L.filter(x=>x.d===d);return `<details class="dfD" ${d>1&&D.length?"open":""}><summary>${FAV_IC[d-1]} ${esc(FAV_DEG[d-1])} · ${D.length}</summary>${D.length?TH.filter(t=>D.some(x=>x.f.t===t)).map(t=>{const T=D.filter(x=>x.f.t===t).sort((a,b)=>a.f.lv.localeCompare(b.f.lv)||String(b.j).localeCompare(String(a.j)));return `<h4>${esc(T_LABEL[t])} · ${T.length}</h4><div class="dfL">${T.map(card).join("")}</div>`}).join(""):'<p class="muted">Aucune.</p>'}</details>`}).join("");
+  /* 🔎 filtres (09/12/2026) : difficulté et position du voltigeur, en segments */
+  const FL={lv:"",t:""};
+  const fseg=(k,L,lab)=>`<div class="dfFl"><small>${lab}</small><span class="gSeg">${[["","Toutes"]].concat(L).map(([v,l])=>`<button type="button" data-fl="${k}|${v}" class="${FL[k]===v?"on":""}">${esc(l)}</button>`).join("")}</span></div>`;
+  const filt=()=>`<div class="dfFs">${fseg("lv",LV.filter(v=>L.some(x=>x.f.lv===v)).map(v=>[v,"Niveau "+v]),"Difficulté")}${fseg("t",TH.filter(t=>L.some(x=>x.f.t===t)).map(t=>[t,T_SHORT[t]]),"Position du voltigeur")}</div>`;
+  const L0=L.slice();
+  const recapF=()=>`<table class="tObs dfR" data-eps-nosort><tr><th>Thématique</th>${[3,2,1].map(d=>`<th>${FAV_IC[d-1]}</th>`).join("")}</tr>${TH.filter(t=>L.some(x=>x.f.t===t)).map(t=>`<tr><td>${esc(T_SHORT[t])}</td>${[3,2,1].map(d=>{const n=L.filter(x=>x.f.t===t&&x.d===d).length;return `<td>${n||"·"}</td>`}).join("")}</tr>`).join("")}</table>`;
+  const partsF=()=>(L.length?recapF():"")+[3,2,1].map(d=>{const D=L.filter(x=>x.d===d);return `<details class="dfD" ${d>1&&D.length?"open":""}><summary>${FAV_IC[d-1]} ${esc(FAV_DEG[d-1])} · ${D.length}</summary>${D.length?TH.filter(t=>D.some(x=>x.f.t===t)).map(t=>{const T=D.filter(x=>x.f.t===t).sort((a,b)=>a.f.lv.localeCompare(b.f.lv)||String(b.j).localeCompare(String(a.j)));return `<h4>${esc(T_LABEL[t])} · ${T.length}</h4><div class="dfL">${T.map(card).join("")}</div>`}).join(""):'<p class="muted">Aucune.</p>'}</details>`}).join("");
+  const body=()=>{L.length=0;L0.filter(x=>(!FL.lv||x.f.lv===FL.lv)&&(!FL.t||x.f.t===FL.t)).forEach(x=>L.push(x));return partsF()};
   const m=openModal(`<div class="sheet" style="max-width:980px"><button class="close" data-close>×</button><h2>⭐ ${esc(g.nom)}</h2><p class="muted" style="margin-top:-6px">${esc(g.membres||"")}</p>
-    <div class="dfT"><div>${parts}</div><div><h3>🥋 Tapis</h3><div data-dt><p class="muted">Chargement…</p></div></div></div></div>`);
-  m.querySelectorAll("[data-fid]").forEach(b=>b.onclick=()=>openDetail(byId[b.dataset.fid]));
+    <div class="dfT"><div>${L0.length?filt():""}<div data-fb>${partsF()}</div></div><div><h3>🥋 Tapis</h3><div data-dt><p class="muted">Chargement…</p></div></div></div></div>`);
+  const bindF=()=>m.querySelectorAll("[data-fid]").forEach(b=>b.onclick=()=>openDetail(byId[b.dataset.fid]));bindF();
+  m.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.fl.split("|");FL[k]=v;m.querySelectorAll(`[data-fl^="${k}|"]`).forEach(x=>x.classList.toggle("on",x===b));m.querySelector("[data-fb]").innerHTML=body();bindF()});
   try{const r=(await api("getRoutine",{teacher:pw,classe,nom:g.nom})).routine||{},dj=r.dojo||{},box=m.querySelector("[data-dt]");
     if(!(dj.items||[]).length&&!(dj.strokes||[]).length){box.innerHTML='<p class="muted">Le groupe n\'a encore rien posé sur le tapis.</p>';return}
     renderDojoStatic(box,dj,r.members||[],Math.max(1,usedN(r.slots)));box.insertAdjacentHTML("beforeend",`<div class="linkList">${linksHTML(Object.assign({n:usedN(r.slots)},r))}</div>`)}
@@ -3094,6 +3102,12 @@ async function groupesEdit(classe,done){
 }
 window.epsGroupesEdit=(c,d)=>groupesEdit(c,d);
 /* 💬 tablette d'un groupe : classe et groupe (messages à un groupe, ✋ appels) */
+/* 💬 2e chemin du message : réglages de la classe dans le script d'Acrosport (relus toutes les 15 s par la tablette d'un groupe ouvert), au cas où la
+   tablette n'a pas le partage commun ; l'affichage est le même (EPSD, epsShowMsg), un seul affichage par message (même heure d'envoi). */
+window.epsMsgGroupeHook=async(cls,eq,txt,at)=>{try{const pw=await needTpw();if(pw===null)return;await refreshClasses();const M=Object.assign({},classSettings(cls).msgs||{});
+  Object.keys(M).forEach(k=>{if(Date.now()-(+M[k].at||0)>10*60000)delete M[k]});M[norm(eq)]={t:txt,at};await saveClassSettings(cls,{msgs:M},pw)}catch(e){toast("Message : "+oldScript(e))}};
+function grpMsgCheck(){try{if(!G||G.id===GDEMO||window.EPS_VUE_ELEVE)return;const x=(classSettings(G.classe).msgs||{})[norm(G.name)];if(x&&x.at&&Date.now()-x.at<10*60000&&window.epsShowMsg)epsShowMsg(x.t,x.at)}catch(e){}}
+setInterval(()=>{if(G&&G.id!==GDEMO&&!document.hidden&&navigator.onLine!==false&&!(window.epsIsTeacher&&epsIsTeacher()))refreshClasses().then(grpMsgCheck,()=>{})},15000);setInterval(grpMsgCheck,3000);
 window.epsTabInfo=()=>G&&G.id!==GDEMO?{cls:G.classe,eq:G.name,who:(G.members||[]).slice()}:{};
 async function lessonDashboard(){
   /* 02/12/2026 : hors ligne (pas d'enregistrement en ligne), 📡 Suivi ouvre le pilotage commun (appel, lancer / arrêter, élèves) au lieu de ne rien faire */
