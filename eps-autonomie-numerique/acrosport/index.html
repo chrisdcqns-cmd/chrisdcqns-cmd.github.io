@@ -677,7 +677,7 @@ async function api(action,payload={}){
   }finally{clearTimeout(tm)}
 }
 function cleanForCloud(g){
-  const o=JSON.parse(JSON.stringify(g)); ["online","dirty","pwh","obsDraft","obsLog","token","autoDirty","orphan","obsAboutCache"].forEach(k=>delete o[k]);
+  const o=JSON.parse(JSON.stringify(g)); ["online","dirty","pwh","obsDraft","obsLog","token","autoDirty","orphan","obsAboutCache","curBase"].forEach(k=>delete o[k]);
   (o.current&&o.current.mats||[]).forEach(m=>delete m.img); (o.sessions||[]).forEach(s=>(s.mats||[]).forEach(m=>delete m.img));
   /* 🎯 pyramides réalisées ce jour par position : lu par le Suivi (teacherProgress) */
   if(o.favs){const d=dayOf(new Date().toISOString());o.progress=Object.assign({},o.progress,{fav:{day:d,c:favDay(o.favs,d)},favs:Object.entries(o.favs).filter(([,x])=>x&&x.on).map(([id,x])=>[id,+x.d||1,x.at?dayOf(x.at):""])});
@@ -712,13 +712,44 @@ function credFor(g){
 /* une seule leçon par jour : le dernier enregistrement du jour remplace les précédents */
 function dayOf(iso){const d=new Date(iso);return isNaN(d)?String(iso||"").slice(0,10):d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function oneADay(list){const last={};(list||[]).forEach(x=>{if(!x||!x.date)return;const k=dayOf(x.date);if(!last[k]||String(x.date)>=String(last[k].date))last[k]=x});return Object.values(last).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+/* 🧩 09/12/2026 (deux tablettes pour un groupe : « superpose les modifications ») : au lieu de garder l'enchaînement le plus récent en entier,
+   on part du dernier état partagé (curBase) et on reprend ce que CHAQUE tablette a changé : figures, matériel, pièces du tapis, traits.
+   Même case changée des deux côtés avec deux figures différentes : les deux sont gardées (celle de l'autre tablette va dans la 1re case libre). */
+function mergeCur(base,loc,srv,locNewer){
+  const J=x=>JSON.stringify(x===undefined?null:x),em=s=>!s||!partsOf(s).length,cp=x=>JSON.parse(J(x));
+  base=cp(base||{});loc=cp(loc||{});srv=cp(srv||{});const out=cp(loc);
+  const bs=base.slots||[],ls=loc.slots||[],ss=srv.slots||[],R=[],moved={};
+  const n=Math.max(bs.length,ls.length,ss.length);
+  for(let i=0;i<n;i++){const b=bs[i],l=ls[i],s=ss[i];
+    if(J(l)===J(b))R[i]=s===undefined?b:s;else if(J(s)===J(b))R[i]=l;else if(em(l))R[i]=s;else if(em(s))R[i]=l;
+    else{R[i]=l;moved[i]=s}}
+  Object.keys(moved).forEach(i=>{let j=R.findIndex(x=>em(x));if(j<0)j=R.length;R[j]=moved[i];moved[i]={j,s:moved[i]}});
+  out.slots=R.map(x=>x||{parts:[]});
+  const ms=(a,b,c)=>{const M=[],k=Math.max((a||[]).length,(b||[]).length,(c||[]).length);for(let i=0;i<k;i++){const x=(a||[])[i],y=(b||[])[i],z=(c||[])[i];M[i]=J(y)===J(x)?(z===undefined?x:z):J(z)===J(x)?y:(locNewer?y:z)}return M.filter(Boolean)};
+  out.mats=ms(base.mats,loc.mats,srv.mats);
+  const D=x=>x||{items:[],strokes:[]},bd=D(base.dojo),ld=D(loc.dojo),sd=cp(D(srv.dojo));
+  (sd.items||[]).forEach(it=>{if(it&&it.fig!==undefined&&moved[it.slot])it.slot=moved[it.slot].j});
+  const key=it=>it.fig!==undefined?"f|"+it.slot+"|"+(it.part||0):"e|"+(it.kind||"")+"|"+(it.text||"")+"|"+(it.m===undefined?"":it.m);
+  const mp=L=>{const m={};(L||[]).forEach(it=>{if(it)m[key(it)]=it});return m},B=mp(bd.items),Lm=mp(ld.items),S=mp(sd.items),I=[];
+  new Set([...Object.keys(Lm),...Object.keys(S),...Object.keys(B)]).forEach(k=>{const b=B[k],l=Lm[k],s=S[k];
+    if(!l&&!s)return; if(b&&!l&&J(s)===J(b))return; if(b&&!s&&J(l)===J(b))return;
+    I.push(!l?s:!s?l:J(l)===J(b)?s:J(s)===J(b)?l:(locNewer?l:s))});
+  const bk=new Set((bd.strokes||[]).map(J)),lk=new Set((ld.strokes||[]).map(J)),sk=new Set((sd.strokes||[]).map(J)),T=[],tk=new Set();
+  [...(ld.strokes||[]),...(sd.strokes||[])].forEach(x=>{const k=J(x);if(tk.has(k))return;if(bk.has(k)&&(!lk.has(k)||!sk.has(k)))return;tk.add(k);T.push(x)});
+  out.dojo=Object.assign({},ld,{items:I,strokes:T});
+  return out;
+}
 function mergeGroups(local,server){
   // leçons : on garde celles des deux tablettes ; enchaînement : la modification la plus récente gagne
   const seen={};const all=[...(server.sessions||[]),...(local.sessions||[])].filter(x=>{const k=x&&x.date;if(!k||seen[k])return false;seen[k]=1;return true});
   all.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   local.sessions=oneADay(all);
   // l'enchaînement modifié en dernier gagne ; une tablette qui n'y a pas touché reprend celui du serveur
-  if((server.curAt||server.editedAt||"")>curTime(local)){local.current=server.current||local.current;local.curAt=server.curAt||server.editedAt||"";local.fromServer=true}
+  {const sAt=server.curAt||server.editedAt||"",lAt=curTime(local),sc=server.current;
+   if(local.curBase&&sc&&JSON.stringify(sc)!==JSON.stringify(local.curBase)&&JSON.stringify(local.current)!==JSON.stringify(local.curBase)){
+     local.current=mergeCur(local.curBase,local.current,sc,lAt>=sAt);local.curAt=new Date().toISOString();local.fromServer=true}
+   else if(sAt>lAt){local.current=sc||local.current;local.curAt=sAt;local.fromServer=true}
+   if(sc)local.curBase=JSON.parse(JSON.stringify(sc))}
   // validations de l'enseignant (ceintures) : la plus récente gagne (ovAt)
   {const so=server.progress||{},lo=local.progress||{};
    if((so.ovAt||"")>(lo.ovAt||"")||(!so.ovAt&&!lo.ovAt&&server.progress&&!(lo.ov&&Object.keys(lo.ov).length))) local.progress=Object.assign({},lo,{ov:so.ov||{},ovAt:so.ovAt||""});}
@@ -740,7 +771,7 @@ async function pushGroup(g){
       delete g.online.pendingCreate; if(r.token) g.token=r.token;
     }
     else r=await api("save",{classe:g.online.classe,nom:g.online.nom,...cred,data,...base});
-    if(r&&typeof r.rev==="number") g.rev=r.rev;
+    if(r&&typeof r.rev==="number"){g.rev=r.rev;g.curBase=JSON.parse(JSON.stringify(data.current||null))}
   };
   try{await send()}
   catch(e){
@@ -1080,7 +1111,7 @@ document.getElementById("enterBtn").onclick=async e=>{
   try{
     const r=await api("load",{classe:homeClass,nom:it.nom,password:pw});
     const g=normGroup(r.data,{classe:homeClass,nom:it.nom});
-    g.token=r.token||null; g.rev=Number(r.data&&r.data.rev)||0;
+    g.token=r.token||null; g.rev=Number(r.data&&r.data.rev)||0; g.curBase=JSON.parse(JSON.stringify((r.data&&r.data.current)||null));
     const loc=groups[g.id];   // même groupe déjà ouvert sur cette tablette (même s'il a été renommé)
     if(loc){
       const srvDates=new Set((g.sessions||[]).map(x=>dayOf(x.date)));
