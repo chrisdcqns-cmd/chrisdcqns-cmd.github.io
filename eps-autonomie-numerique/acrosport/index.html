@@ -3102,12 +3102,12 @@ async function groupesEdit(classe,done){
 }
 window.epsGroupesEdit=(c,d)=>groupesEdit(c,d);
 /* 💬 tablette d'un groupe : classe et groupe (messages à un groupe, ✋ appels) */
-/* 💬 2e chemin du message : réglages de la classe dans le script d'Acrosport (relus toutes les 15 s par la tablette d'un groupe ouvert), au cas où la
+/* 💬 2e chemin du message : réglages de la classe dans le script d'Acrosport (relus toutes les 6 s par la tablette d'un groupe ouvert), au cas où la
    tablette n'a pas le partage commun ; l'affichage est le même (EPSD, epsShowMsg), un seul affichage par message (même heure d'envoi). */
 window.epsMsgGroupeHook=async(cls,eq,txt,at)=>{try{const pw=await needTpw();if(pw===null)return;await refreshClasses();const M=Object.assign({},classSettings(cls).msgs||{});
   Object.keys(M).forEach(k=>{if(Date.now()-(+M[k].at||0)>10*60000)delete M[k]});M[norm(eq)]={t:txt,at};await saveClassSettings(cls,{msgs:M},pw)}catch(e){toast("Message : "+oldScript(e))}};
 function grpMsgCheck(){try{if(!G||G.id===GDEMO||window.EPS_VUE_ELEVE)return;const x=(classSettings(G.classe).msgs||{})[norm(G.name)];if(x&&x.at&&Date.now()-x.at<10*60000&&window.epsShowMsg)epsShowMsg(x.t,x.at)}catch(e){}}
-setInterval(()=>{if(G&&G.id!==GDEMO&&!document.hidden&&navigator.onLine!==false&&!(window.epsIsTeacher&&epsIsTeacher()))refreshClasses().then(grpMsgCheck,()=>{})},15000);setInterval(grpMsgCheck,3000);
+setInterval(()=>{if(G&&G.id!==GDEMO&&!document.hidden&&navigator.onLine!==false&&!(window.epsIsTeacher&&epsIsTeacher()))refreshClasses().then(grpMsgCheck,()=>{})},6000); /* 10/12 : moins de 10 s demandé */setInterval(grpMsgCheck,3000);
 window.epsTabInfo=()=>G&&G.id!==GDEMO?{cls:G.classe,eq:G.name,who:(G.members||[]).slice()}:{};
 async function lessonDashboard(){
   /* 02/12/2026 : hors ligne (pas d'enregistrement en ligne), 📡 Suivi ouvre le pilotage commun (appel, lancer / arrêter, élèves) au lieu de ne rien faire */

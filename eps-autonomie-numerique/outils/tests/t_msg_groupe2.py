@@ -18,8 +18,8 @@ async def main():
     T=await dev(1); E=await dev(0)
     await E.evaluate("groups.g1={id:'g1',classe:'%s',name:'Tigres',members:['A B'],current:{slots:[],mats:[]},sessions:[],online:{classe:'%s',nom:'Tigres'},token:'t'};G=groups.g1;selectClass('%s');document.querySelectorAll('.epsg').forEach(x=>x.remove());openApp()"%(CL,CL,CL))
     await T.evaluate("EPSD.msgGroupe('%s','Tigres')"%CL); await T.locator("[data-i='4']").click(); await T.wait_for_timeout(1500)
-    await E.wait_for_timeout(17000); vu=await E.evaluate("!!document.getElementById('eps-dm')&&document.getElementById('eps-dm').innerText")
-    ok=bool(vu) and "Venez me voir" in vu; print("✅" if ok else "❌","message reçu par la tablette du groupe en moins de 20 s", vu)
+    await E.wait_for_timeout(9000); vu=await E.evaluate("!!document.getElementById('eps-dm')&&document.getElementById('eps-dm').innerText")
+    ok=bool(vu) and "Venez me voir" in vu; print("✅" if ok else "❌","message reçu par la tablette du groupe en moins de 10 s", vu)
     await E.click("#eps-dm button"); await E.wait_for_timeout(4000); ok2=not await E.evaluate("!!document.getElementById('eps-dm')"); print("✅" if ok2 else "❌","« J'ai compris » : il ne revient pas")
     print("erreurs :",errs or "aucune"); await br.close(); return ok and ok2 and not errs
 try: r=asyncio.run(main())
