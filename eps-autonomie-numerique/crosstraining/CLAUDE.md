@@ -122,3 +122,5 @@
   - **« FAIT » seul** (NO REP coupé) : `.bt.un`, toute la largeur et 44 % de la hauteur. **« Terminer »** : fenêtre de confirmation (`dlg = "ter"`, `terok`), plus de double appui. **« Consigne »** dans la barre du haut (`dlg = "cons"`) : méthode, ce qui compte / no rep de l'exercice en cours, liste.
   - **Hors ligne** (« des pertes de connexion et des remises à zéro ») : la leçon reçue et le catalogue sont gardés (`<KM>.s`, `<KM>.k`, `garderSC`, `reprise()` au chargement) ; `sw-tel.js` (portée `direct.html` seulement, réseau d'abord 4 s puis copie) rouvre la page sans réseau ; la tablette qui repose la **même** leçon (nouveau `S.k`, même `sigA()`) ne remet plus à zéro un élève en plein WOD (clé de son départ migrée). Test : `t_ct_tel_horsligne`.
   - Bogue corrigé : le ressenti Borg (6 à 20) venant des téléphones était ramené à 10 (`propre`).
+
+- 10/12/2026 : burpee niveau 2, critère de réussite sans « claquement des mains » (« saut bras tendus au-dessus de la tête ») : l'enseignant ne veut pas de tape des mains, ni dans le critère ni dans la vidéo.
