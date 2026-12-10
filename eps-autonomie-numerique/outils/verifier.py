@@ -120,6 +120,16 @@ for k in ga[1:]:
     elif '["aide", "%s"]' % k not in gc: pb.append("guide : le niveau détaillé de « %s » ne reprend pas eps-guides.js" % k)
 for mot in ("séance", "Séance", " cycle ", "ce qui manque", "pas encore disponible", "à venir"):
     if mot in gc.split("window.EPS_GUIDE")[1]: pb.append("guide : mot à éviter « %s » (leçon / séquence ; ne jamais lister ce qui manque)" % mot.strip())
+# 3 bis. ressources hors ligne (hors-ligne.json, 10/12/2026) : fichiers présents ; toutes les vidéos de l'Acrosport y sont
+try:
+    HL = json.loads((B / "hors-ligne.json").read_text(encoding="utf-8"))
+    for lot in HL["lots"]:
+        for f in lot["files"]:
+            if not (B / lot["dir"] / f).exists(): pb.append("hors-ligne.json : fichier introuvable : " + lot["dir"] + f)
+    acv = set(re.findall(r'"v":"(v/[^"]+\.mp4)"', (B / "acrosport" / "index.html").read_text(encoding="utf-8")))
+    hv = set(f for lot in HL["lots"] if lot["dir"] == "acrosport/" for f in lot["files"])
+    for f in sorted(acv - hv): pb.append("hors-ligne.json : vidéo de l'Acrosport absente de la liste : " + f)
+except Exception as e: pb.append("hors-ligne.json illisible : %s" % e)
 # 5 bis. rapidité (29/11/2026) : pas d'images en masse écrites dans une page, pas de bibliothèque de vendor/ recopiée dans une page
 VEND = {}
 for k in ("pdf-lib.min.js", "jszip.min.js"):

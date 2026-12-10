@@ -4768,6 +4768,41 @@
       ["acrosport", "escalade", "orientation", "co-eval", "terrain"].forEach(function (a, i) { setTimeout(function () { try { navigator.serviceWorker.register(BASE + a + "/sw.js", { scope: BASE + a + "/" }).catch(function () {}); } catch (e) {} }, 4000 + i * 2500); });
       try { localStorage.setItem(k, d); } catch (e) {} };
     if (document.readyState === "complete") setTimeout(go, 1500); else addEventListener("load", function () { setTimeout(go, 1500); }); } catch (e) {} })();
+  /* 📥 Ressources hors ligne en Wi-Fi (10/12/2026, demande de l'enseignant : « dès qu'il y a du wifi, les ressources se téléchargent sur la
+     tablette, et pas que pour l'acrosport », pour un vrai mode hors ligne). Sur toute page de la suite, tablette élève comprise :
+     1. les applis à service worker propre (Acrosport, Escalade, Course d'orientation, CO Course, Terrain) sont installées si elles ne le sont
+        pas encore (elles gardent alors leurs fichiers et images) ;
+     2. les ressources lourdes listées dans hors-ligne.json (vidéos de l'Acrosport…) qui manquent sur la tablette sont téléchargées une par une,
+        sans rien bloquer. Seulement en Wi-Fi : jamais en données mobiles, ni en « économie de données », ni sur un téléphone quand le type de
+        réseau est inconnu ; arrêt dès que le réseau change. Relancé à chaque ouverture et au retour du réseau ; une seule page à la fois. */
+  (function () { try {
+    if (location.protocol !== "https:" && location.hostname !== "localhost") return;
+    if (!("caches" in window) || window.EPS_VUE_ELEVE || window.EPS_SIM || /[?&](vue=eleve|sim=1)\b/.test(location.search)) return;
+    var busy = 0, LK = "eps.hl.lock";
+    function wifi() { if (navigator.onLine === false) return false; var c = navigator.connection;
+      if (c && (c.saveData || c.type === "cellular")) return false;
+      if ((!c || !c.type) && Math.min(screen.width, screen.height) < 600) return false; return true; }
+    function lock() { try { var t = +(localStorage.getItem(LK) || 0); if (Date.now() - t < 90000 && !busy) return false; localStorage.setItem(LK, String(Date.now())); } catch (e) {} return true; }
+    function run() {
+      if (busy || !wifi() || !lock()) return; busy = 1;
+      if (navigator.serviceWorker) ["acrosport", "escalade", "orientation", "co-eval", "terrain"].forEach(function (a, i) { setTimeout(function () { try {
+        navigator.serviceWorker.getRegistration(BASE + a + "/").then(function (r) { if (!r || r.scope.indexOf(BASE + a + "/") < 0) return navigator.serviceWorker.register(BASE + a + "/sw.js", { scope: BASE + a + "/" }); }).catch(function () {}); } catch (e) {} }, i * 2000); });
+      var todo = [], fait = 0, err = 0, fin = function () { busy = 0; try { localStorage.removeItem(LK); } catch (e) {}
+        if (fait && !err) try { toastHub("📥 Ressources enregistrées sur la tablette : prêtes hors ligne ✓"); } catch (e) {} };
+      fetch(BASE + "hors-ligne.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (j) {
+        return Promise.all((j.lots || []).map(function (lot) { return caches.open(lot.cache).then(function (c) {
+          return Promise.all((lot.files || []).map(function (f) { var u = new URL(BASE + lot.dir + f, location.origin).href;
+            return c.match(u).then(function (h) { if (!h) todo.push([c, u]); }); })); }); }));
+      }).then(function next() {
+        if (!todo.length || !wifi()) return fin(); lock(); var x = todo.shift();
+        return fetch(x[1], { cache: "no-store" }).then(function (r) { if (!r.ok || r.redirected) throw 0; return x[0].put(x[1], r); })
+          .then(function () { fait++; }, function () { err++; }).then(next);
+      }).catch(fin);
+    }
+    addEventListener("online", function () { setTimeout(run, 8000); });
+    try { if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", function () { setTimeout(run, 8000); }); } catch (e) {}
+    var go = function () { setTimeout(run, 20000); }; if (document.readyState === "complete") go(); else addEventListener("load", go);
+  } catch (e) {} })();
   if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
   (function () { function barGo() { barNow(); setTimeout(barNow, 150); setTimeout(barNow, 600); }   /* 🔘 icônes de la barre tout de suite (voir barReg) */
     if (document.readyState !== "loading") barGo(); else document.addEventListener("DOMContentLoaded", barGo); addEventListener("load", barNow);
