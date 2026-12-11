@@ -11,6 +11,7 @@
 <script src="ct-biblio.js"></script>
 <script src="ct-savoir.js"></script>
 <script src="ct-direct.js"></script>
+<script src="ct-carnet.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14171C">
 <title>Cross-training · EPS Autonomie et Numérique</title>
@@ -951,7 +952,7 @@ function rendre(){
   $("#onglets").innerHTML = ong.map(([k,i,t])=>`<button class="${parent(S.onglet)===k?"actif":""}" data-onglet="${k}"><b>${i}</b><span>${t}${k==="lecon"&&S.lecon.items.length?`<span class="compteur">${S.lecon.items.length}</span>`:""}</span></button>`).join("");
   $("#bandeau").innerHTML = S.prof && S.nonPublie ? `<div class="bandeau-maj">● Modifications non publiées pour les élèves<button class="btn ct petit" data-act="publier" style="padding:6px 10px">Publier</button></div>` : S.prof ? "" : tmBandeau();
   if(typeof navTrace==="function"&&!navRest) setTimeout(navTrace,0);
-  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:vueCarnet, wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), paser:()=>BIB.vuePaser(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, formes:()=>SAV.vueFormes(), lexique:()=>SAV.vueLexique(), fc:vueFCtab, jour:vueJour, param:vueParam, wodel:vueWodEleves})[S.onglet]();
+  ({biblio:vueBiblio, lecon:vueLecon, mes:vueMesLecons, gerer:vueGerer, groupe:vueGroupe, carnet:()=>S.prof?vueCarnet():CARN.vue(), wods:vueWods, mobiles:vueMobiles, chrono:()=>BIB.vueMinuteurs(), paser:()=>BIB.vuePaser(), etir:CTP.vueHub, plan:CTP.vuePlan, contenus:CTP.vueContenus, formes:()=>SAV.vueFormes(), lexique:()=>SAV.vueLexique(), fc:vueFCtab, jour:vueJour, param:vueParam, wodel:vueWodEleves})[S.onglet]();
 }
 
 /* ---------- Bibliothèque ---------- */
@@ -1473,7 +1474,7 @@ document.addEventListener("click", ev=>{
   if(d.gmode){ const c=S.choixGroupe; c.mode=d.gmode; if(d.gmode==="solo"&&c.noms[0]&&personnes().length){ c.noms=[c.noms[0]]; S.groupe={mode:"solo", noms:c.noms}; SS.set("groupe",JSON.stringify(S.groupe)); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); return; } vueGroupe(); return; }
   /* seul au départ, en binôme plus tard : on garde où l'on en est dans la leçon */
   if(d.act==="groupeBin"){ const v=jw(); S.choixGroupe={mode:"duo",noms:[S.groupe.noms[0]],garde:{i:v.i,t:v.t}}; S.groupe=null; SS.del("groupe"); rendre(); return; }
-  if(d.act==="groupeMoi"){ S.choixGroupe={mode:"",noms:[]}; vueGroupe(); return; }
+  if(d.act==="groupeMoi"){ CARN.pasMoi(vueGroupe); return; } /* 11/12/2026 : confirmation avant de changer de prénom */
   if(d.refaire){ const o=stItems("w|").map(x=>x[1]).find(x=>String(x.u)===d.refaire); if(o){ S.lecon=JSON.parse(JSON.stringify(o.wod)); S.lecon.id=Date.now().toString(36); sauver(); aller("lecon"); } return; }
   if(d.jtel){ const o=stLd().items[d.jtel]; if(o&&o.wod) CTD.ouvrir(Object.assign({},o.wod,{titre:o.titre||o.wod.titre}), o.c); return; }
   if(d.act==="leconDate"){ ctLeconSimple(nomClasse()||"",S.formJour.date); return; }

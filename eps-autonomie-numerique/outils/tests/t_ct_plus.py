@@ -95,7 +95,7 @@ async def main():
         # WOD test : deux essais → progrès dans le carnet
         t = await p.evaluate("""(function(){function essai(sec){S.lecon=wodEnLecon(WODS.find(function(w){return w.id==='p1'}));lancerTimer();suivante();for(var k=0;k<3;k++){var n=TM.P[TM.i].it.length;for(var i=0;i<n;i++){var c=cible(exCourant());if(k===2&&i===n-1)TM.debut=Date.now()-sec*1000;for(var j=0;j<c;j++)compter('rep')}}
             var ph=document.querySelector('#calque').innerText;sauverResultat();return ph}
-          var a=essai(300);var b=essai(240);aller('carnet');return {a:a.length>0, t:document.querySelector('#vue').innerText}})()""")
+          var a=essai(300);var b=essai(240);S.cn='bilan';aller('carnet');return {a:a.length>0, t:document.querySelector('#vue').innerText}})()""")
         ok("WOD test : deux essais, progrès affiché dans le carnet de l'élève", "Mon WOD test" in t["t"] and "progrès : − 1:00" in t["t"], t["t"][:260])
         # WOD adapté : Ines
         a = await p.evaluate("""(function(){S.groupe={mode:'solo',noms:["Ines O'BRIEN"]};SS.set('groupe',JSON.stringify(S.groupe));S.lecon=nouvelleLecon();aller('lecon');return {titre:S.lecon.titre, v:verrou().wod, f:S.lecon.format, n:S.lecon.items.length}})()""")
