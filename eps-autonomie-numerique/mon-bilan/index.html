@@ -29,7 +29,15 @@
   button.s { background: #fff; color: #14171C; border: 2px solid var(--line); min-height: 46px; font-size: 15px; }
   button[disabled] { opacity: .5; }
   .err { color: var(--no); font-weight: 700; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  /* 🎒 Mes notes (11/12/2026) */
+  .nt-p { background: #fff; border: 2px solid var(--line); border-radius: 4px; padding: 12px 14px; margin: 0 0 10px; }
+  .nt-p h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: 19px; }
+  .nt-p h2 .m { margin-left: auto; font-size: 22px; font-weight: 900; }
+  .nt-a { font: 800 14px system-ui; color: var(--muted); margin: 10px 0 2px; text-transform: uppercase; letter-spacing: .03em; }
+  .nt-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+  .nt-i .q { flex: 1; font-weight: 700; } .nt-i .q small { display: block; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .nt-i .v { font-weight: 900; white-space: nowrap; }
   .tabs button { margin: 0; background: #fff; color: #14171C; border: 2px solid var(--line); }
   .tabs button.on { background: #14171C; border-color: #14171C; color: #fff; }
   .tk { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; color: #14171C; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 8px; min-height: 64px; font-weight: 700; }
@@ -56,6 +64,7 @@
     #res:has(.tabs) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: start; }
     #res:has(.tabs) .tabs { grid-column: 1 / -1; margin: 0 0 4px; }
     #res:has(.tabs) > .card { grid-column: 1 / -1; }
+    #res:has(.tabs) > .nt-p, #res:has(.tabs) > p { grid-column: 1 / -1; }
     #res:has(.tabs) .tk, #res:has(.tabs) .act { margin: 0; }
   }
 </style>
@@ -159,16 +168,25 @@
     var h = '<button type="button" class="s" id="cb" style="margin:0 0 12px">← Retour</button><div class="card"><h2 style="margin:0 0 4px">📖 Culture des activités</h2><p class="mut" style="margin:0">Quelques repères sur chaque activité : d\'où elle vient, ses règles, où la pratiquer.</p></div>' +
       L.map(function (d, i) { return '<details class="card"' + (i === 0 && A.length ? " open" : "") + '><summary style="cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center">' + esc(EPSCULT.data[d].nom) + (A.indexOf(d) >= 0 ? ' <small class="mut" style="font-weight:600;margin-left:8px">une de mes activités</small>' : "") + '</summary><div style="margin-top:10px">' + EPSCULT.html(d) + "</div></details>"; }).join("");
     res.innerHTML = h; var b = document.getElementById("cb"); if (b) b.onclick = function () { CUL = false; draw(); window.scrollTo(0, 0); }; }
+  /* 🎒 « Mes notes » (11/12/2026) : publié par l'enseignant depuis le carnet de notes (ESP.notes, déjà filtré : note, détail, moyenne, périodes) */
+  function NOTES() { var n = ESP && ESP.notes; return n && Array.isArray(n.pers) && n.pers.length ? n : null; }
+  function notesHtml() { var n = NOTES(), jf = function (d) { return d ? String(d).slice(5).split("-").reverse().join("/") : ""; }, fr = function (v) { return String(Math.round(v * 100) / 100).replace(".", ","); };
+    return n.pers.slice().reverse().map(function (p) { var G = [], by = {}; p.notes.forEach(function (x) { var a = x.act || "EPS"; if (!by[a]) { by[a] = []; G.push(a); } by[a].push(x); });
+      return '<div class="nt-p"><h2>' + esc(p.nom) + (p.moy != null ? '<span class="m">' + fr(p.moy) + ' <small style="font-size:14px;color:var(--muted)">/ 20</small></span>' : "") + "</h2>" + (p.moy != null ? '<p class="mut" style="margin:0">Moyenne de la période en EPS</p>' : "") +
+        G.map(function (a) { return '<div class="nt-a">' + esc(a) + "</div>" + by[a].map(function (x) { return '<div class="nt-i"><span class="q">' + esc(x.quoi) + (x.det ? "<small>" + esc(x.det) + "</small>" : "") + (x.co ? "<small>Coefficient " + esc(String(x.co).replace(".", ",")) + "</small>" : "") + "</span>" + (x.t ? '<span class="v">' + esc(x.t) + "</span>" : "") + "</div>"; }).join(""); }).join("") + "</div>"; }).join("") +
+      (n.maj ? '<p class="mut" style="text-align:center">Mis à jour le ' + esc(jf(n.maj)) + "</p>" : ""); }
   function draw() { var cu = document.getElementById("cult"); if (cu) { cu.hidden = !window.EPSCULT; cu.onclick = function () { CUL = true; RUN = null; ACT = null; MIS = null; draw(); window.scrollTo(0, 0); }; }
     if (CUL && window.EPSCULT) return culture();
     if (RUN) return quiz(); if (ACT) return fiche(); if (MIS) return mission();
     var AU = autos(), MI = (ESP && Array.isArray(ESP.mis)) ? ESP.mis : [], T = (ESP && ESP.todo) || [], reste = AU.filter(function (a) { return !ME.fait["auto|" + a.app]; }).length + T.filter(function (t) { return !fait(t); }).length + MI.filter(function (m) { return !ME.obs[m.id]; }).length;
-    var h = '<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="todo" class="' + (TAB === "todo" ? "on" : "") + '" aria-selected="' + (TAB === "todo") + '">À faire' + (reste ? " (" + reste + ")" : "") + '</button><button type="button" role="tab" data-tab="acts" class="' + (TAB === "acts" ? "on" : "") + '" aria-selected="' + (TAB === "acts") + '">Mes activités</button></div>';
+    var h = '<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="todo" class="' + (TAB === "todo" ? "on" : "") + '" aria-selected="' + (TAB === "todo") + '">À faire' + (reste ? " (" + reste + ")" : "") + '</button><button type="button" role="tab" data-tab="acts" class="' + (TAB === "acts" ? "on" : "") + '" aria-selected="' + (TAB === "acts") + '">Mes activités</button>' + (NOTES() ? '<button type="button" role="tab" data-tab="notes" class="' + (TAB === "notes" ? "on" : "") + '" aria-selected="' + (TAB === "notes") + '">Mes notes</button>' : "") + "</div>";
+    if (TAB === "notes" && !NOTES()) TAB = "todo";
     if (TAB === "todo") { MI.forEach(function (m, i) { var d = !!ME.obs[m.id]; h += '<button type="button" class="tk' + (d ? " done" : "") + '" data-mi="' + i + '"><span class="i" aria-hidden="true">' + (d ? "✅" : "🎯") + '</span><span class="t">' + esc(m.t) + "<small>Ma mission du jour · " + (m.ty === "cpt" ? "j'observe et je compte" : "ma fiche de rôle") + (d ? " · envoyée" : "") + "</small></span></button>"; });
       AU.forEach(function (a, i) { var d = !!ME.fait["auto|" + a.app]; h += '<button type="button" class="tk' + (d ? " done" : "") + '" data-au="' + i + '"><span class="i" aria-hidden="true">' + (d ? "✅" : "🎯") + '</span><span class="t">M\'auto-positionner en ' + esc(a.act || a.app) + "<small>" + (d ? "Ouvert · rouvrir ma grille" : "Ouvrir ma grille") + (a.jusqua ? " · jusqu'au " + esc(a.jusqua.split("-").reverse().join("/")) : "") + "</small></span></button>"; });
       if (!T.length && !MI.length && !AU.length) h += '<div class="card"><p class="mut">Rien à faire pour l\'instant. Reviens quand ton enseignant te le dira.</p></div>';
       T.forEach(function (t, i) { var d = fait(t), q = t.ty === "quiz" ? ME.quiz[t.qz] : null;
         h += '<button type="button" class="tk' + (d ? " done" : "") + '" data-k="' + i + '"><span class="i" aria-hidden="true">' + (d ? "✅" : t.ty === "quiz" ? "❓" : t.ty === "lien" ? "▶️" : "✏️") + '</span><span class="t">' + esc(t.t || "") + "<small>" + (t.ty === "quiz" ? (q ? "Mon score : " + q.s + " / " + q.n + " · recommencer" : "Répondre au quiz") : t.ty === "lien" ? (d ? "Vu · revoir" : "Ouvrir") : (d ? "Fait · toucher pour annuler" : "Toucher quand c'est fait")) + "</small></span></button>"; }); }
+    else if (TAB === "notes") h += notesHtml();
     else { var A = acts(); if (!A.length) h += '<div class="card"><p class="mut">Tes activités apparaîtront ici après tes premières leçons.</p></div>';
       A.forEach(function (a, i) { h += '<button type="button" class="act" data-a="' + i + '"><span style="flex:1"><b>' + esc(a.nom) + "</b><small>" + (a.pc != null ? "Réussite : " + a.pc + " %" : a.lec ? a.lec + " leçon" + (a.lec > 1 ? "s" : "") : PDF.some(function (p) { return flat(p.app) === flat(a.nom); }) ? "Bilan disponible" : a.soon ? "À venir" : "") + '</small></span><span aria-hidden="true" style="font-weight:900;color:var(--app)">›</span></button>'; }); }
     res.innerHTML = h;
@@ -251,6 +269,9 @@
           { nom: "Badminton", lec: 3, pc: null, n: 0, comm: "" },
           { nom: "Relais-vitesse", lec: 2, pc: 85, n: 2, comm: "" }
         ],
+        notes: { maj: "2026-12-10", cfg: { note: 1, det: 1, moy: 1 }, pers: [{ nom: "T1", moy: 14.25, notes: [
+          { d: "2026-11-20", act: "Volley-ball", quoi: "Leçon du 20/11 · thème : la passe haute", t: "7,5 / 10", det: "Participation : 4 / 5 · Sérieux : 3 / 5 · Thème du jour : 4 / 5 · Moteur : 4 / 5" },
+          { d: "2026-11-27", act: "Volley-ball", quoi: "Évaluation finale", t: "13,5 / 20", det: "", co: 2 } ] }] },
         quiz: { q1: { nom: "Règles du volley", q: [
           { t: "Combien de touches de balle maximum par équipe ?", c: ["2", "3", "4"], ok: 1, exp: "3 touches avant de renvoyer." },
           { t: "Le ballon touche la ligne de fond : que se passe-t-il ?", c: ["Point pour l'adversaire", "La balle est bonne"], ok: 1, exp: "La ligne fait partie du terrain." }
