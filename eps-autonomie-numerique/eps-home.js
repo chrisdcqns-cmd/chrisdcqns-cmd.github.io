@@ -2661,11 +2661,15 @@
         var sp = 0, sm = 0, G = {}; (s.crit || []).forEach(function (cr) { var v = e.p && e.p[cr.id], mx = +cr.max > 0 ? +cr.max : 1; if (!Array.isArray(v) || !isFinite(+v[0])) return; var m = Math.min(4, +v[0] + (isFinite(+v[1]) ? +v[1] : .5)); sp += mx * m / 4; sm += mx;
           var g = G[cr.afl || "AFL1"] || (G[cr.afl || "AFL1"] = [0, 0]); g[0] += mx * m; g[1] += mx; });
         if (!sm) return; nt = sp / sm * 20; af = Object.keys(G).map(function (a) { return [a, G[a][0] / G[a][1]]; }); }
+      /* ✎ note modifiée dans le carnet de notes (11/12/2026) : « cx|<année>|<classe>|f|<appli>[|<éval>]|<élève> » {f:1, n20} l'emporte */
+      try { var cz = function (t) { return norm(t).replace(/[^a-z0-9]/gi, "").toLowerCase(); }, col = "f|" + s.app + (s.ev ? "|" + s.ev : ""), kk = cz(k.split(" ").sort().join(" "));
+        Object.keys(I).forEach(function (cid) { var o = I[cid]; if (!o || o.del || o.k !== "cx" || !o.f || o.n20 == null) return; var p = String(cid).split("|"); if (p.length < 5 || p[1] !== s.an || cz(p[2]) !== cz(s.cls) || p.slice(3, -1).join("|") !== col || cz(p[p.length - 1]) !== kk) return; nt = +o.n20; }); } catch (e) {}
       if (best[s.app] && (best[s.app].d || "") >= (s.d || "")) return; best[s.app] = { app: s.app, ca: s.ca || CA_APP[s.app] || "", nom: String(s.nom || s.app), nt: Math.round(+nt * 4) / 4, af: af || [], d: s.d || "" }; }); } catch (e) {}
     var lv = function (m) { return m >= 3.25 ? "très bon niveau" : m >= 2.5 ? "bon niveau" : m >= 1.75 ? "niveau correct" : "niveau en construction"; };
     return Object.keys(best).map(function (a) { var x = best[a], R = [], M = []; x.af.forEach(function (z) { if (!z || !isFinite(+z[1])) return; (/^AFLP?1$|^AFLP2$/i.test(String(z[0]).replace(/\s+/g, "")) ? R : M).push(+z[1]); });
       var avg = function (L) { return L.reduce(function (a, b) { return a + b; }, 0) / L.length; };
       x.rep = [R.length ? "résultats : " + lv(avg(R)) : "", M.length ? "attitude et implication : " + lv(avg(M)) : ""].filter(Boolean).join(" ; "); return x; }); }
+  try { if (window.EPSD) EPSD.notesOf = notesOf; } catch (e) {} /* lecture seule (contrôles) */
   function reperesOf(full, cls, from, to) { var k = nkey(full), c = cmp(cls), C = {}; try { var I = stLd("eps.ico.v1").items; Object.keys(I).forEach(function (id) { var r = I[id]; if (!r || r.del || !r.el || cmp(r.cls) !== c || (from && r.day < from) || (to && r.day > to)) return; (Array.isArray(r.el[k]) ? r.el[k] : []).forEach(function (x) { if (x && x.i) C[x.i] = (C[x.i] || 0) + 1; }); }); } catch (e) {}
     return Object.keys(C).map(function (i) { return { i: i, n: C[i] }; }).sort(function (a, b) { return b.n - a.n; }); }
   function absOf(full, cls, from, to) { var k = nkey(full), c = cmp(cls), n = 0, a = 0; try { var I = stLd("eps.appel.v1").items; Object.keys(I).forEach(function (id) { var o = I[id]; if (!o || o.del || cmp(o.cls) !== c || (from && o.day < from) || (to && o.day > to)) return; n++; if ((o.abs || []).some(function (x) { return nkey(x) === k; })) a++; }); } catch (e) {} return { n: n, a: a }; }

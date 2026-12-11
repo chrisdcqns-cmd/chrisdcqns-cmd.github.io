@@ -628,6 +628,8 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   function ccGrp(c) { return c.src === "lec" ? (c.q ? "crit:" + c.q : "lec") : c.src; }
   function ccKeys(c) { var g = ccGrp(c); return ["g|*|" + g, "g|" + (c.app || "") + "|" + g, c.id]; }
   function ccOf(c) { var C = cnCfg().cc, r = {}; ccKeys(c).forEach(function (k) { var o = C[k]; if (o) Object.keys(o).forEach(function (z) { if (o[z] != null) r[z] = o[z]; }); }); return r; }
+  /* note en points d'une case reliée (exports Pronote / tableur) : d'après n20 et le barème de la colonne, aussi quand elle s'affiche en degrés */
+  function ptsOf(c, x) { if (!x) return null; if (x.n20 != null) return Math.round(x.n20 / 20 * (c.sc || 20) * 100) / 100; var t = String(x.t == null ? "" : x.t).replace(",", "."); return isNum(t) ? +t : null; }
   function degT(n20, n) { var k = Math.max(1, Math.min(n, Math.ceil(n20 / 20 * n - 1e-9))); return "D" + k; }
   function ccApply(c) { if (c.src === "man") return; var r = ccOf(c); c.cw = +r.coef >= 0 && r.coef !== "" && r.coef != null ? +r.coef : 1;
     if (+r.sur > 0 && +r.sur !== +c.sc) { var sur = +r.sur; c.sc = sur; c.sub = String(c.sub || "").replace(/\/\s?[\d,.]+/, "/" + fr(sur)); Object.keys(c.v).forEach(function (k) { var x = c.v[k]; if (x && x.n20 != null) x.t = fr(Math.round(x.n20 / 20 * sur * 4) / 4); }); }
@@ -636,6 +638,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   /* moyenne /20 d'un élève sur des colonnes : moyenne de chaque source, puis moyenne pondérée par les coefficients des sources */
   function cnMoy(C, k) { var cf = cnCfg().coef, S = {}; C.forEach(function (c) { var x = c.v[k]; if (!x || x.n20 == null || c.hn) return; var w = c.src === "man" ? (x.w || 1) : (c.cw != null ? c.cw : 1), o = S[c.src] || (S[c.src] = { s: 0, w: 0 }); o.s += x.n20 * w; o.w += w; });
     var s = 0, w = 0, det = {}; Object.keys(S).forEach(function (src) { var m = S[src].s / S[src].w; det[src] = m; var cw = +cf[src] || 0; if (cw > 0) { s += m * cw; w += cw; } }); return { m: w ? s / w : null, det: det }; }
+  window.EPSCN = { cols: function (cls, an) { return cnCols(cls, an || R.annee()); }, moy: function (C, k) { return cnMoy(C, k); }, cfg: function () { return cnCfg(); }, ptsOf: function (c, x) { return ptsOf(c, x); } };
   function nivCol(n) { if (n == null) return ""; var T = cnCfg().seuils, i = 0; while (i < T.length && n >= T[i]) i++; return NIVC[i]; }
   var QK = false; function DESK() { try { return matchMedia("(pointer: fine)").matches; } catch (e) { return false; } }
   function cnCell(c, x, k, mk) { if (QK && c.src === "man" && /^(note|perf|deg)$/.test(c.col.ty)) { var rv = x ? x.raw : null, v0 = rv == null || rv === "" ? "" : fr(+rv);
@@ -659,8 +662,8 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
      Réglage « une moyenne par activité » : les leçons de l'activité dans la période sont réunies en une colonne. */
   function perCols(all, P, i) { var C = all.filter(function (c) { return perOfDay(P, c.d) === i; }), act = cnCfg().lec === "act";
     if (act) { var keep = [], agg = {}; C.forEach(function (c) { if (c.src !== "lec") { keep.push(c); return; } var g = agg[c.app]; if (!g) { g = agg[c.app] = { src: "lec", app: c.app, nom: "Leçons", n: 0, d: c.d, d1: c.d, color: c.color, id: "la|" + c.app + "|" + i, V: {}, sur: c.sub }; keep.push(g); }
-        g.n++; if (c.d < g.d) g.d = c.d; if (c.d > g.d1) g.d1 = c.d; Object.keys(c.v).forEach(function (k) { if (c.v[k].n20 == null || c.hn) return; var o = g.V[k] || (g.V[k] = { s: 0, n: 0, L: [] }); o.s += c.v[k].n20; o.n++; o.L.push(jf(c.d) + " : " + c.v[k].t); }); });
-      Object.keys(agg).forEach(function (a) { var g = agg[a], sur = leSur(R.DIRS[a]); g.v = {}; g.sub = g.n + " leçon" + (g.n > 1 ? "s" : "") + " · moy. /" + sur; Object.keys(g.V).forEach(function (k) { var m = g.V[k].s / g.V[k].n; g.v[k] = { n20: m, t: fr(Math.round(m / 20 * sur * 4) / 4), det: g.V[k].L.join(" · ") }; }); g.nom = jf(g.d) + " → " + jf(g.d1); });
+        g.n++; if (c.d < g.d) g.d = c.d; if (c.d > g.d1) g.d1 = c.d; Object.keys(c.v).forEach(function (k) { if (c.v[k].n20 == null || c.hn) return; var w = c.cw != null ? c.cw : 1, o = g.V[k] || (g.V[k] = { s: 0, n: 0, w: 0, L: [] }); o.s += c.v[k].n20 * w; o.w += w; o.n++; o.L.push(jf(c.d) + " : " + c.v[k].t); }); });
+      Object.keys(agg).forEach(function (a) { var g = agg[a], sur = leSur(R.DIRS[a]); g.v = {}; g.sub = g.n + " leçon" + (g.n > 1 ? "s" : "") + " · moy. /" + sur; Object.keys(g.V).forEach(function (k) { if (!g.V[k].w) return; var m = g.V[k].s / g.V[k].w; g.v[k] = { n20: m, t: fr(Math.round(m / 20 * sur * 4) / 4), det: g.V[k].L.join(" · ") }; }); g.nom = jf(g.d) + " → " + jf(g.d1); });
       C = keep; }
     var gk = function (c) { return c.src === "man" && !c.app ? "~man" : c.app || "~"; };
     var first = {}; C.forEach(function (c) { var g = gk(c); if (!first[g] || c.d < first[g]) first[g] = c.d || "9999"; });
@@ -816,7 +819,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
     $("#cpn").onclick = function () { if (!(window.EPSR && EPSR.pronote)) { alert("Export Pronote indisponible : recharge la page."); return; }
       var isAn = UI.per === "an", C = isAn ? all : shown || [], NC = C.filter(function (c) { return c.src !== "man" || c.col.ty === "note"; }), lab = isAn ? "Année" : P[+UI.per].nom;
       var rows = E.map(function (e) { var mm; if (!isAn) C = all.filter(function (c) { return perOfDay(P, c.d) === +UI.per; }); if (isAn) { var M = []; P.forEach(function (p, i) { var r = cnMoy(all.filter(function (c) { return perOfDay(P, c.d) === i; }), e.k); if (r.m != null) M.push(r.m); }); mm = M.length ? M.reduce(function (a, b) { return a + b; }, 0) / M.length : null; } else mm = cnMoy(C, e.k).m;
-        return { nom: e.nom, prenom: e.prenom, st: "", v: [mm == null ? null : Math.round(mm * 100) / 100].concat(isAn ? P.map(function (p, i) { var r = cnMoy(all.filter(function (c) { return perOfDay(P, c.d) === i; }), e.k).m; return r == null ? null : Math.round(r * 100) / 100; }) : NC.map(function (c) { var x = c.v[e.k]; return !x ? null : c.src === "man" ? (isNum(x.raw) ? +x.raw : null) : (isNum(String(x.t).replace(",", ".")) ? +String(x.t).replace(",", ".") : null); })) }; });
+        return { nom: e.nom, prenom: e.prenom, st: "", v: [mm == null ? null : Math.round(mm * 100) / 100].concat(isAn ? P.map(function (p, i) { var r = cnMoy(all.filter(function (c) { return perOfDay(P, c.d) === i; }), e.k).m; return r == null ? null : Math.round(r * 100) / 100; }) : NC.map(function (c) { var x = c.v[e.k]; return !x ? null : c.src === "man" ? (isNum(x.raw) ? +x.raw : null) : ptsOf(c, x); })) }; });
       EPSR.pronote({ app: "Carnet de notes", classe: cur.nom + " · " + lab, color: "#86198F", cols: [{ t: "Moyenne " + lab + " /20" }].concat(isAn ? P.map(function (p) { return { t: "Moyenne " + p.nom + " /20" }; }) : NC.map(function (c) { return { t: colPn(c) }; })), rows: rows }); };
     if (!all) return;
     $$("[data-fe]").forEach(function (b) { b.onclick = function () { var e = E.filter(function (z) { return z.k === b.dataset.fe; })[0]; if (e) fiche(cur, all, P, E, e); }; });
@@ -854,7 +857,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
       '<div class="chips" style="margin:0 0 8px">' + ["abs", "disp", "nn"].map(function (k) { return '<button type="button" class="chip" data-nex="' + k + '">' + CXT[k] + "</button>"; }).join("") + "</div>" +
       '<p class="mut">Gardée dans le carnet : elle compte à la place de celle de l\'activité (bilans, moyennes, appréciations du carnet).</p>' +
       '<div class="row">' + (F ? '<button type="button" class="btn" id="ne0">↩ Revenir à la note de l\'activité</button>' : "") + (R.DIRS[c.app] ? '<button type="button" class="btn" data-goapp="' + esc(c.app) + '" data-q="' + esc(evQ(c, cur.nom)) + '">↗ Ouvrir l\'évaluation</button>' : "") + '<button type="button" class="btn" id="necc">⚖ Coefficient, points, degrés</button><button type="button" class="btn" data-x>✕ Fermer</button></div>',
-      function (ov) { var val = cur0, fin = function () { shut(); var y = window.scrollY; render(); window.scrollTo(0, y); }, put = function (v) { R.put({ id: id, k: "cx", v: v, f: 1 }); fin(); };
+      function (ov) { var val = cur0, fin = function () { shut(); var y = window.scrollY; render(); window.scrollTo(0, y); }, put = function (v) { var o2 = { id: id, k: "cx", v: v, f: 1 }; if (isNum(v)) o2.n20 = Math.round(Math.max(0, Math.min(20, +v / sc * 20)) * 100) / 100; R.put(o2); fin(); }; /* n20 : lu aussi par les appréciations des activités (eps-home.js notesOf) */
         var show = function () { $("#nev", ov).textContent = val == null ? "—" : c.deg ? degT(val / sc * 20, c.deg) : fr(val); $$("[data-nev]", ov).forEach(function (b) { b.classList.toggle("on", val != null && Math.abs(+b.dataset.nev - val) < 1e-6); }); };
         $$("[data-nev]", ov).forEach(function (b) { b.onclick = function () { val = +b.dataset.nev; if (c.deg) put(val); else show(); }; });
         $$("[data-ned]", ov).forEach(function (b) { b.onclick = function () { val = Math.max(0, Math.min(sc, Math.round(((val == null ? 0 : val) + +b.dataset.ned) * 100) / 100)); show(); }; });
@@ -992,7 +995,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
     if (c.src === "lec") return a + " – " + (/^la\|/.test(c.id) ? "Leçons " + c.nom : cnCfg().lec === "crit" ? c.nom + " " + jf(c.d) : "Leçon du " + jf(c.d)) + " " + sb;
     if (c.src === "mod") return a + " – " + c.nom + " " + sb;
     return (a ? a + " – " : "") + c.nom + (c.d ? " " + jf(c.d) : "") + (c.col && c.col.ty === "note" ? " /" + fr(c.col.max) : ""); }
-  function valOut(c, x) { if (!x) return null; if (c.src === "man") return isNum(x.raw) ? +x.raw : x.raw == null ? null : String(x.raw); var t = String(x.t == null ? "" : x.t).replace(",", "."); return isNum(t) ? +t : x.t; }
+  function valOut(c, x) { if (!x) return null; if (c.src === "man") return isNum(x.raw) ? +x.raw : x.raw == null ? null : String(x.raw); if (c.deg && x.n20 != null) return ptsOf(c, x); var t = String(x.t == null ? "" : x.t).replace(",", "."); return isNum(t) ? +t : x.t; }
   /* 👤 fiche d'une page : notes par activité, courbe, absences, dispense, repères ; imprimable */
   function fiche(cur, all, P, E, e) { var an = R.annee(), AB = absMap(cur.nom), dsp = dispOf(cur.nom, e.full), T = R.today();
     var C = all.filter(function (c) { var x = c.v[e.k]; return x && (x.n20 != null || (x.raw != null && x.raw !== "")); }).sort(function (a, b) { return String(a.d || "").localeCompare(String(b.d || "")); });
