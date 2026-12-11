@@ -152,7 +152,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   <div id="navBk" aria-hidden="true"></div>
   <main>
     <div class="top"><button class="tb" id="navT" type="button" aria-label="Replier le menu" title="Replier / déplier le menu">☰</button><h1 id="ttl">Accueil</h1><span id="tact" style="display:flex;gap:6px"></span><span data-eps-bar></span><button class="tb" id="aiBtn" type="button" aria-label="Assistant Claude">🤖<span class="lb2"> Claude</span></button></div>
-    <div id="pg" class="pg"></div>
+    <div id="pg" class="pg"></div><div id="pgk" class="pg full" style="display:none"></div>
   </main>
   <aside id="ai" aria-label="Assistant Claude">
     <div class="hd"><b>🤖 Assistant Claude</b><select class="sel" id="aiCtx" aria-label="Sujet de la demande" style="max-width:170px"></select><button class="b" id="aiX" type="button" aria-label="Fermer l'assistant">✕</button></div>
@@ -303,11 +303,18 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     /* « app:<dossier>?ouvrir=… » (29/11/2026, demande de l'enseignant) : une page ouverte dans la console (carnet de notes de Suivi et compétences)
        envoie vers une appli avec un lien direct ; l'appli s'ouvre DANS la console (mode enseignant), à l'écran demandé. */
     var m = /^app:([^?]+)(?:\?(.*))?$/.exec(s), qx = m && m[2] ? "&" + m[2] : ""; cur.s = m ? "app" : s; cur.app = m ? m[1] : null; if (m) s = "app:" + m[1]; if (location.hash.slice(1) !== s) history.replaceState(null, "", "#" + s);
-    var pg = $("#pg"); pg.className = "pg"; pg.style.flexDirection = ""; $("#tact").innerHTML = ""; $("#app").classList.remove("inapp", "wait"); menu();
-    if (m) { pg.className = "pg full"; $("#ttl").textContent = NAMES[cur.app] || cur.app; pg.innerHTML = '<iframe title="' + esc(NAMES[cur.app]) + '" src="../' + cur.app + '/?console=1' + esc(qx) + '" allow="clipboard-write; microphone; camera; geolocation"></iframe>';
+    var pg = $("#pg"), pk = $("#pgk"); pg.className = "pg"; pg.style.flexDirection = ""; pg.style.display = ""; pk.style.display = "none"; $("#tact").innerHTML = ""; $("#app").classList.remove("inapp", "wait"); menu();
+    /* ⚡ 11/12/2026 (« le chargement est long, environ 1 seconde ») : les applis ouvertes restent chargées, cachées (4 au plus) ; y revenir est immédiat */
+    if (m) { pg.style.display = "none"; pg.innerHTML = ""; pk.style.display = ""; $("#ttl").textContent = NAMES[cur.app] || cur.app;
+      var KF = $$("iframe", pk), fr0 = KF.filter(function (f) { return f.dataset.app === cur.app; })[0], src = "../" + cur.app + "/?console=1" + qx;
+      KF.forEach(function (f) { f.style.display = "none"; });
+      if (fr0 && qx && fr0.dataset.src !== src) { fr0.remove(); fr0 = null; }
+      if (!fr0) { fr0 = document.createElement("iframe"); fr0.title = NAMES[cur.app] || cur.app; fr0.dataset.app = cur.app; fr0.dataset.src = src; fr0.setAttribute("allow", "clipboard-write; microphone; camera; geolocation"); fr0.src = src; pk.appendChild(fr0);
+        KF = $$("iframe", pk); if (KF.length > 4) KF.slice(0, KF.length - 4).forEach(function (f) { f.remove(); }); }
+      fr0.style.display = "";
       $("#tact").innerHTML = '<a class="tb" style="display:inline-flex;align-items:center;text-decoration:none" href="../' + cur.app + '/' + (cur.app === "mon-bilan" ? "?apercu=1" : "") + '" target="_blank" rel="noopener">↗ Ouvrir dans un onglet</a><button class="tb" type="button" data-rl aria-label="Recharger l\'appli">↻ Recharger</button>'; $("#app").classList.add("inapp", "wait"); clearTimeout(window.__cwT); window.__cwT = setTimeout(function () { $("#app").classList.remove("wait"); }, 6000); /* secours : appli qui ne se fond pas dans la console en 6 s → la barre de la console revient */
-      $("[data-rl]").onclick = function () { pg.querySelector("iframe").src = pg.querySelector("iframe").src; };
-      merge(pg.querySelector("iframe"));
+      $("[data-rl]").onclick = function () { fr0.src = fr0.src; };
+      merge(fr0);
       return; }
     var S = SECTIONS.filter(function (x) { return x[0] === s; })[0] || SECTIONS[0]; $("#ttl").textContent = S[1] + " " + S[2];
     ({ accueil: pAccueil, journee: pJournee, annee: pAnnee, mesclasses: pMesClasses, lecons: pLecons, classes: pClasses, groupes: pGroupes, params: pParams, transfert: pTransfert, tablettes: pTablettes, demandes: pDemandes, perso: pPerso }[S[0]] || pAccueil)(pg);
@@ -324,10 +331,10 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     clearInterval(MT); $("#app").classList.remove("merged");
     var lum = function (el, w) { for (; el && el.nodeType === 1; el = el.parentElement) { var c = w.getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if (c && (c.length < 4 || +c[3] > 0.5)) return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; } return 1; };
     function tick() {
-      if (!fr.isConnected || !cur.app) { clearInterval(MT); $("#app").classList.remove("merged"); return; }
+      if (!fr.isConnected || !cur.app || fr.style.display === "none") { clearInterval(MT); $("#app").classList.remove("merged"); return; }
       var d, w; try { d = fr.contentDocument; w = fr.contentWindow; } catch (e) { return; } if (!d || !d.body) return;
       /* l'appli a ouvert une autre page dans le cadre (29/11/2026 : l'emploi du temps ouvert depuis Escalade gardait le titre « Escalade ») : titre et menu suivent la page affichée */
-      try { var dm = /\/eps-autonomie-numerique\/([^\/]+)\//.exec(w.location.pathname), dir = dm ? dm[1] : ""; if (dir && dir !== cur.app) { cur.app = dir; $("#ttl").textContent = NAMES[dir] || d.title || dir; if (location.hash.slice(1) !== "app:" + dir) history.replaceState(null, "", "#app:" + dir); menu(); var ta = $("#tact a"); if (ta) ta.href = "../" + dir + "/"; } } catch (e) {}
+      try { var dm = /\/eps-autonomie-numerique\/([^\/]+)\//.exec(w.location.pathname), dir = dm ? dm[1] : ""; if (dir && dir !== cur.app) { cur.app = dir; fr.dataset.app = dir; fr.dataset.src = ""; $("#ttl").textContent = NAMES[dir] || d.title || dir; if (location.hash.slice(1) !== "app:" + dir) history.replaceState(null, "", "#app:" + dir); menu(); var ta = $("#tact a"); if (ta) ta.href = "../" + dir + "/"; } } catch (e) {}
       var vis = function (e) { if (!e || !e.isConnected) return false; var r = e.getBoundingClientRect(), st = w.getComputedStyle(e); return r.bottom > 0 && r.top < 140 && st.visibility !== "hidden" && !!(e.offsetParent || st.position === "fixed"); };
       var x = d.getElementById("epsc-x");
       if (!(x && vis(x.parentElement) && x.parentElement.getBoundingClientRect().height > 0 && x.getBoundingClientRect().width > 0)) {
@@ -359,7 +366,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
       if (x) { var ai = x.querySelector('[data-c="ai"]'); ai.classList.toggle("on", $("#app").classList.contains("ai-on")); }
       $("#app").classList.toggle("merged", !!x); if (x) { $("#app").classList.remove("wait"); clearTimeout(window.__cwT); }
     }
-    MT = setInterval(tick, 200); fr.addEventListener("load", tick);
+    MT = setInterval(tick, 200); if (!fr._mg) { fr._mg = 1; fr.addEventListener("load", function () { if (fr.style.display !== "none") tick(); }); } tick();
   }
   window.addEventListener("hashchange", function () { var s = location.hash.slice(1); if (s && s !== (cur.app ? "app:" + cur.app : cur.s)) go(s); });
 
@@ -674,11 +681,16 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
   function pval(app, d) { var o = (ld("eps.param.v1").items || {})[app + "|" + d.id]; if (!o || o.del || o.v == null) return d.def; if (Array.isArray(d.def) && !Array.isArray(o.v)) return d.def; return o.v; }
   function pset(app, id, val) { var K = "eps.param.v1", V = ld(K), k = app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); try { EPSD.syncSoon(); } catch (e) {} }
   function txt(v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); }
+  /* 🎯 11/12/2026 (demande de l'enseignant : « des paramètres témoignent de critères : à regrouper dans un bouton Critères ; sinon, que des
+     paramètres techniques ») : chaque réglage est rangé en « Critères » (critères, degrés, échelles, observables, barèmes, banques de phrases…)
+     ou « Réglages techniques » (affichage, tablettes, durées, messages…). d.kind = "crit" | "tech" force le rangement. La recherche cherche partout. */
+  var PCRIT = /crit[eè]re|réussi|réalisation|degr[ée]|barème|bareme|observable|observation|à observer|niveaux? de maîtrise|niveaux proposés|apprentissages à valider|indicateurs? de performance|procédés|échelle|intention lisible|catégories de situations|thèmes pour classer|thèmes de travail|banque de (commentaires|phrases)|débuts de phrase|ce qui peut bloquer|objectifs proposés|part des points|performance :|points à observer|positionnement|validations?\b|coévaluation|évaluation/i;
+  function pKind(d) { return d.kind === "crit" || d.kind === "tech" ? d.kind : PCRIT.test((d.sec || "") + " · " + (d.label || "")) ? "crit" : "tech"; }
   function pParams(pg) {
     var A = defsAll(), apps = PDIRS.filter(function (a) { return A[a] && A[a].defs && A[a].defs.length; }), app = cur.pApp && apps.indexOf(cur.pApp) >= 0 ? cur.pApp : apps[0], miss = PDIRS.filter(function (a) { return !A[a]; });
     var h = '<h2>🎛 Paramètres des applis</h2><p class="mut">Tout ce qui est modifiable dans chaque appli (messages, rôles, durées, seuils…). Listes : ＋ pour ajouter, ✕ pour retirer, ↑ ↓ pour ranger. Les changements valent sur toutes les tablettes.</p>' +
       '<div class="row">' + (apps.length ? '<select class="sel" data-app aria-label="Appli">' + apps.map(function (a) { return '<option value="' + a + '"' + (a === app ? " selected" : "") + ">" + esc(NAMES[a] || a) + " (" + A[a].defs.length + ")</option>"; }).join("") + "</select>" : "") +
-      '<button class="b" data-scan>🔎 Recenser les paramètres des applis</button><span class="mut" data-sm>' + (miss.length ? "Pas encore vus ici : " + miss.map(function (a) { return NAMES[a] || a; }).join(", ") + "." : "") + "</span></div>" +
+      '<button class="b" data-scan>🔎 Recenser les paramètres des applis</button>' + (app ? '<span style="display:inline-flex" role="group" aria-label="Type de réglages">' + [["tech", "⚙ Réglages techniques"], ["crit", "🎯 Critères"]].map(function (x) { var n = A[app].defs.filter(function (d) { return pKind(d) === x[0]; }).length, on = (cur.pK || "tech") === x[0]; return '<button class="b' + (on ? " p" : "") + '" data-pk="' + x[0] + '" aria-pressed="' + on + '" style="margin-right:-1px;border-radius:0">' + x[1] + " (" + n + ")</button>"; }).join("") + "</span>" : "") + '<span class="mut" data-sm>' + (miss.length ? "Pas encore vus ici : " + miss.map(function (a) { return NAMES[a] || a; }).join(", ") + "." : "") + "</span></div>" +
       (apps.length ? '<div class="row"><input class="in" type="search" data-pq value="' + esc(cur.pQ || "") + '" placeholder="🔎 Chercher un réglage dans toutes les applis (ex. coefficient, seuil, rôles)…" aria-label="Chercher un réglage" style="flex:1;min-width:260px"></div><div class="row" data-pqr style="gap:6px"></div>' : "");
     if (app) { var D = A[app].defs, secs = []; D.forEach(function (d) { var x = d.sec || "Général"; if (secs.indexOf(x) < 0) secs.push(x); });
       h += secs.map(function (x) { return "<h3>" + esc(x) + '</h3><div class="pgrid">' + D.filter(function (d) { return (d.sec || "Général") === x; }).map(function (d) { var v = pval(app, d), mod = JSON.stringify(v) !== JSON.stringify(d.def);
@@ -691,13 +703,14 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     /* 🔎 recherche d'un réglage dans toutes les applis (28/11/2026) : filtre l'appli affichée, et propose les autres applis qui ont des réglages correspondants */
     var pq = $("[data-pq]", pg), nz = function (t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
     var pfilt = function () { var W = nz(pq.value).split(/\s+/).filter(Boolean), hit = function (a, d) { var k = nz(d.label + " " + (d.sec || "") + " " + (d.aide || "") + " " + txt(pval(a, d))); return W.every(function (w) { return k.indexOf(w) >= 0; }); }, n = 0;
-      if (app) A[app].defs.forEach(function (d) { var c = $('[data-pc="' + CSS.escape(d.id) + '"]', pg); if (!c) return; var ok = hit(app, d); c.style.display = ok ? "" : "none"; if (ok) n++; });
+      if (app) A[app].defs.forEach(function (d) { var c = $('[data-pc="' + CSS.escape(d.id) + '"]', pg); if (!c) return; var ok = hit(app, d) && (W.length || pKind(d) === (cur.pK || "tech")); c.style.display = ok ? "" : "none"; if (ok) n++; });
       $$(".pgrid", pg).forEach(function (g) { var v = $$("[data-pc]", g).some(function (c) { return c.style.display !== "none"; }); g.style.display = v ? "" : "none"; var h3 = g.previousElementSibling; if (h3 && h3.tagName === "H3") h3.style.display = v ? "" : "none"; });
       var r = $("[data-pqr]", pg); if (!r) return; if (!W.length) { r.innerHTML = ""; return; }
       var O = apps.filter(function (a) { return a !== app; }).map(function (a) { return [a, A[a].defs.filter(function (d) { return hit(a, d); }).length]; }).filter(function (x) { return x[1]; });
       r.innerHTML = '<span class="mut">' + (n ? n + " ici" : "Rien dans " + esc(NAMES[app] || app)) + (O.length ? " · aussi dans :" : " · rien ailleurs.") + "</span>" + O.map(function (x) { return '<button class="b" data-pqa="' + x[0] + '" style="min-height:34px">' + esc(NAMES[x[0]] || x[0]) + " (" + x[1] + ")</button>"; }).join("");
       $$("[data-pqa]", r).forEach(function (b) { b.onclick = function () { cur.pApp = b.dataset.pqa; pParams(pg); }; }); };
-    if (pq) { pq.oninput = function () { cur.pQ = pq.value; pfilt(); }; if (cur.pQ) pfilt(); }
+    if (pq) { pq.oninput = function () { cur.pQ = pq.value; pfilt(); }; pfilt(); }
+    $$("[data-pk]", pg).forEach(function (b) { b.onclick = function () { cur.pK = b.dataset.pk; pParams(pg); }; });
     $("[data-scan]", pg).onclick = function () { var b = this; b.disabled = true; scan(function (t) { var sm = $("[data-sm]", pg); if (sm) sm.textContent = t; /* page quittée pendant le recensement : plus rien à écrire */ }).then(function () { if (cur.s === "params") pParams(pg); }); };
     if (!app) return; var D2 = A[app].defs;
     try { if (window.EPSLE) EPSLE.all(pg, D2); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */

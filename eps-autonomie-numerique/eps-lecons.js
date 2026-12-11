@@ -135,6 +135,22 @@
     C.forEach(function (c) { cur0 = cur0.filter(function (x) { return !same(x, c); }); if (on) cur0.push(c); });
     l.cls = cur0.sort(function (a, b) { return a.localeCompare(b, "fr", { numeric: true }); }); }
   var SELC = null;
+  /* ⇄ Fusionner deux séquences (11/12/2026, demande de l'enseignant : un projet importé donnait « Escalade » et « Escalade-CA2 ») :
+     les leçons de l'une passent dans l'autre, à la suite ; numéros refaits s'ils sont de simples nombres. Séquences au nom presque identique : proposé d'office. */
+  function seqKey(s) { return nn(s).replace(/[^a-z0-9]/g, "").replace(/ca[1-5]$/, ""); }
+  function seqTwins() { var S = seqs().filter(function (x) { return x !== "Sans séquence"; }), P = []; S.forEach(function (a, i) { S.slice(i + 1).forEach(function (b) { if (seqKey(a) && seqKey(a) === seqKey(b)) P.push([a, b]); }); }); return P; }
+  function seqTwinsHtml() { return seqTwins().map(function (p) { return '<div class="lc-box" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-left:6px solid #E67E22"><span style="flex:1;min-width:200px">« ' + esc(p[0]) + " » et « " + esc(p[1]) + ' » semblent être la même séquence.</span><button type="button" class="lc-b s p" data-sqmg="' + esc(p[1]) + '" data-sqto="' + esc(p[0]) + '">⇄ Fusionner</button></div>'; }).join(""); }
+  function seqMerge(from, to) { if (!from || from === to) return; var A = lecons().filter(function (x) { return (x.seq || "") === to; }), B = lecons().filter(function (x) { return (x.seq || "") === from; }), T = A.concat(B);
+    var simple = T.every(function (x) { return !x.num || /^\d+$/.test(String(x.num).trim()); }); T.forEach(function (x, i) { x.seq = to; if (simple) x.num = String(i + 1); put(KL, x); }); }
+  function seqMergeDlg(from, to) { var redo = function () { try { if (OV && OV.style.display !== "none") draw(); } catch (e) {} }, go = function (a, b) { seqMerge(a, b); toast("⇄ « " + a + " » fusionnée dans « " + b + " »"); redo(); };
+    var S = seqs().filter(function (x) { return x !== "Sans séquence" && x !== from; }); if (!S.length) { toast("Aucune autre séquence"); return; } css();
+    var m = document.createElement("div"); m.style.cssText = "position:fixed;inset:0;z-index:2147483150;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:12px";
+    var bt = function (a, b, t, p) { return '<button type="button" data-mga="' + esc(a) + '" data-mgb="' + esc(b) + '" style="display:block;width:100%;text-align:left;min-height:48px;margin:0 0 -2px;padding:6px 12px;border:2px solid ' + (p ? "#14171C" : "#E6E1D6") + ";border-radius:0;background:" + (p ? "#14171C;color:#fff" : "#fff;color:#14171C") + ';font:700 15px system-ui;cursor:pointer">' + t + "</button>"; };
+    m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Fusionner des séquences" style="background:#fff;border-radius:6px;padding:16px 18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;font-family:system-ui,sans-serif;color:#14171C"><h2 style="margin:0 0 6px;font:800 20px system-ui">Fusionner « ' + esc(from) + ' »</h2><p class="lc-mut" style="margin:0 0 10px">Les leçons des deux séquences n\'en font plus qu\'une. Rien n\'est supprimé.</p>' +
+      (to ? bt(from, to, "Garder le nom « " + esc(to) + " »", 1) + bt(to, from, "Garder le nom « " + esc(from) + " »") : S.map(function (x) { return bt(from, x, "Dans « " + esc(x) + " »"); }).join("")) +
+      '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="lc-b" data-x>Annuler</button></div></div>';
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-x]")) { m.remove(); return; } var b = e.target.closest("[data-mga]"); if (!b) return; m.remove(); go(b.dataset.mga, b.dataset.mgb); }); document.body.appendChild(m); }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-sqmg]"); if (!b) return; e.preventDefault(); e.stopPropagation(); seqMergeDlg(b.dataset.sqmg, b.dataset.sqto || ""); }, true);
   function seqs() { var S = []; lecons().forEach(function (l) { var s = l.seq || "Sans séquence"; if (S.indexOf(s) < 0) S.push(s); }); return S; }
   /* 06/12/2026 : « Mes situations » et « Remédiations » sont des banques, pas des séquences : hors du choix de séquence (🗂 Séquence, période de Ma classe) */
   function isBankSeq(s) { return /^(mes situations|r[ée]m[ée]diations)$/i.test(String(s || "").trim()); }
@@ -601,7 +617,7 @@
     OV.classList.add("lc-studio");
     var L = lecons(), S = [], ls = document.createElement("div"), toc = document.createElement("div"); ls.className = "lc-st-l"; toc.className = "lc-st-r"; toc.setAttribute("role", "navigation"); toc.setAttribute("aria-label", "Sommaire de la fiche");
     L.forEach(function (l) { var q = l.seq || "Sans séquence"; if (S.indexOf(q) < 0) S.push(q); });
-    ls.innerHTML = '<div class="lc-row" style="margin:0 0 8px"><button type="button" class="lc-b s p" data-stnew>＋ Nouvelle leçon</button></div>' + S.map(function (q) { var sv = q === "Sans séquence" ? "" : q; return '<div data-dnd-s="' + esc(sv) + '"><div class="lc-st-h">' + esc(q) + "</div>" + L.filter(function (l) { return (l.seq || "Sans séquence") === q; }).map(function (l) {
+    ls.innerHTML = '<div class="lc-row" style="margin:0 0 8px"><button type="button" class="lc-b s p" data-stnew>＋ Nouvelle leçon</button></div>' + seqTwinsHtml() + S.map(function (q) { var sv = q === "Sans séquence" ? "" : q; return '<div data-dnd-s="' + esc(sv) + '"><div class="lc-st-h" style="display:flex;align-items:center;gap:6px"><span style="flex:1">' + esc(q) + "</span>" + (sv && S.length > 1 ? '<button type="button" class="lc-b s" data-sqmg="' + esc(sv) + '" title="Fusionner avec une autre séquence" style="min-height:30px;padding:0 8px;font-size:12px">⇄</button>' : "") + "</div>" + L.filter(function (l) { return (l.seq || "Sans séquence") === q; }).map(function (l) {
       return '<button type="button" class="lc-st-i' + (l.id === EDIT ? " lc-cur" : "") + '" data-stl="' + esc(l.id) + '" data-dnd-l="' + esc(l.id) + '" data-dnd-seq="' + esc(sv) + '"><span class="lc-grip" title="Glisser dans une séquence">⠿</span><b>' + esc(l.num || "·") + "</b><span>" + esc(l.titre || motL(l) + " sans titre") + "</span>" + (l.statut === "brouillon" ? '<i title="brouillon">✨</i>' : "") + "</button>"; }).join("") + "</div>"; }).join("") + '<div data-dnd-new>＋ Nouvelle séquence</div>';
     var boxes = Array.prototype.filter.call(inn.querySelectorAll(".lc-box"), function (b) { return b.querySelector("h3") || b === inn.querySelector(".lc-box"); });
     toc.innerHTML = '<div class="lc-st-h">Sommaire</div>' + boxes.map(function (b, i) { var h = b.querySelector("h3"); return '<button type="button" class="lc-st-t" data-sto="' + i + '">' + esc(h ? h.textContent.replace(/✕ Retirer/, "").trim() : "📋 En-tête") + "</button>"; }).join("") +
@@ -1280,12 +1296,13 @@
       return '<div class="lc-card" data-id="' + l.id + '"' + (SELC.length ? "" : ' data-dnd-l="' + esc(l.id) + '" data-dnd-seq="' + esc(sv) + '"') + '>' + (SELC.length ? "" : '<span class="lc-grip" title="Glisser dans une séquence">⠿</span>') + '<div class="t"><b>' + (k ? '<span class="lc-tag pg">' + k + "</span> " : "") + esc(titreL(l)) + (l.statut === "brouillon" ? '<span class="lc-tag br">✨ brouillon à relire</span>' : '<span class="lc-tag ok">✓ validée</span>') + (l.voie ? '<span class="lc-tag">' + (l.voie === "pro" ? "🛠 voie pro" : "🎓 voie GT") + "</span>" : "") + (pg ? '<span class="lc-tag pg">📅 ' + esc(pg.c) + " · " + esc(hm(pg.at)) + "</span>" : "") + "</b><small>" + esc(l.but || l.objM || "") + '</small><small style="display:block">👥 ' + esc(clsTxt(l)) + "</small></div>" +
         (SELC.length ? '<button type="button" class="lc-b s' + (all0 ? " on" : "") + '" data-att="' + l.id + '"' + (!all0 && !n && k == null ? ' hidden' : "") + '>' + (all0 ? "✓ Attribuée" : n ? "◐ " + n + "/" + SELC.length + " · compléter" : "＋ Attribuer") + "</button>" + (!all0 && !n && k == null ? "<span>›</span>" : "") : "<span>›</span>") + "</div>";
     }
+    h += seqTwinsHtml(); /* ⇄ séquences au nom presque identique (11/12/2026) */
     if (SELC.length) {
       var A = L.filter(function (l) { return SELC.every(function (c) { return expl(l, c); }); }), O = L.filter(function (l) { return A.indexOf(l) < 0; });
       h += '<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📚 Séquence de ' + esc(SELC.join(" + ")) + " (" + A.length + " leçon" + (A.length > 1 ? "s" : "") + ")" + (A.length ? ' <button type="button" class="lc-b s" data-sqdup="@cls:' + esc(SELC.join("|")) + '" style="font-size:13px">⧉ Pour une autre classe</button>' : "") + "</h3>" + (A.length ? '<div class="lc-cards">' + A.map(function (l, i) { return card(l, "L" + (i + 1)); }).join("") + "</div>" : '<div class="lc-box">Aucune leçon attribuée : touche « ＋ Attribuer » sur les leçons ci-dessous.</div>');
       if (O.length) h += '<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Autres leçons <button type="button" class="lc-b s p" data-attm>＋ Attribuer des leçons à ' + esc(SELC.join(" + ")) + "</button></h3>" + '<div class="lc-cards">' + O.map(function (l) { return card(l); }).join("") + "</div>";
     } else { S.forEach(function (s) { var sv = s === "Sans séquence" ? "" : s;
-      h += '<div data-dnd-s="' + esc(sv) + '"><h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📚 ' + esc(s) + (sv ? ' <button type="button" class="lc-b s" data-sqdup="' + esc(sv) + '" style="font-size:13px">⧉ Pour une autre classe</button>' : "") + "</h3>";
+      h += '<div data-dnd-s="' + esc(sv) + '"><h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📚 ' + esc(s) + (sv ? ' <button type="button" class="lc-b s" data-sqdup="' + esc(sv) + '" style="font-size:13px">⧉ Pour une autre classe</button> <button type="button" class="lc-b s" data-sqmg="' + esc(sv) + '" style="font-size:13px">⇄ Fusionner</button>' : "") + "</h3>";
       h += '<div class="lc-cards">'; L.filter(function (l) { return (l.seq || "Sans séquence") === s; }).forEach(function (l) { h += card(l); }); h += "</div></div>";
     }); if (L.length) h += '<div data-dnd-new>＋ Nouvelle séquence</div>'; }
     var el = shell(h);
@@ -2332,6 +2349,9 @@
     J.sits = J.sits || []; J.m = J.m || {}; if (!J.m.forme && MF.length) J.m.forme = MF[0]; if (J.mode === "matchs" && !MF.length) J.mode = "libre";
     if (!J.h) { var dx = DY.filter(function (y) { return y.d === J.d; })[0]; if (dx) J.h = dx.h; }
     var PR = op.launch ? jRows(cls).filter(function (r) { return r.d === T0; }) : [];
+    /* 👥 11/12/2026 (demande de l'enseignant : « pouvoir créer la leçon du jour pour toutes les classes ») : une nouvelle leçon peut être enregistrée
+       pour plusieurs classes à la fois (une leçon préparée par classe, groupes non repris) */
+    var CL = op.launch || J.id ? [] : classes(), XC = (op.xc && op.xc.length ? op.xc : [cls]).filter(function (c) { return CL.some(function (x) { return same(x, c); }); }); if (!XC.length) XC = [cls];
     var m = document.createElement("div"); m.id = wid; m.style.cssText = "position:fixed;inset:0;z-index:2147483150;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:12px";
     var B = "min-height:44px;padding:6px 12px;border-radius:4px;font:800 14px system-ui,sans-serif;cursor:pointer;";
     var seg = function (on, attr, val, txt, w) { return '<button type="button" ' + attr + '="' + esc(val) + '" aria-pressed="' + on + '" style="' + B + (w ? "flex:1;min-width:" + w + "px;" : "") + "border:2px solid " + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#14171C" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ';margin:0 -2px 0 0">' + txt + "</button>"; };
@@ -2387,7 +2407,8 @@
       return h + "</div>"; }
     function draw() { var box = m.querySelector("[role=dialog]"), y = box ? box.scrollTop : 0, isT0 = J.d === T0;
       m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + (op.launch ? "Lancer la leçon" : "Préparer une leçon") + '" style="background:#fff;border-radius:6px;padding:16px 18px;max-width:640px;width:100%;max-height:94vh;overflow:auto;font-family:system-ui,sans-serif;color:#14171C">' +
-        '<h2 style="margin:0 0 10px;font:800 20px system-ui">' + (op.launch ? "▶ Lancer la leçon · " : J.id ? "✎ Leçon préparée · " : "📅 Préparer une leçon · ") + esc(cls) + "</h2>" +
+        '<h2 style="margin:0 0 10px;font:800 20px system-ui">' + (op.launch ? "▶ Lancer la leçon · " : J.id ? "✎ Leçon préparée · " : "📅 Préparer une leçon · ") + esc(XC.length > 1 ? XC.length + " classes" : XC[0] || cls) + "</h2>" +
+        (CL.length > 1 ? '<div style="font:800 14px system-ui;margin:0 0 4px">Pour</div><div style="display:flex;flex-wrap:wrap;margin:0 0 10px">' + CL.map(function (c) { return seg(XC.some(function (x) { return same(x, c); }), "data-jxc", c, esc(c)); }).join("") + seg(XC.length === CL.length, "data-jxa", "1", "Toutes les classes") + "</div>" : "") +
         (PR.length ? '<div style="margin:0 0 10px"><div style="font:800 14px system-ui;margin:0 0 4px">Préparée pour aujourd\'hui</div>' + PR.map(function (r, i) { var on = (r.id && r.id === J.id) || (r.virt && J.mode === "fiche" && J.lec === r.lec && !J.id); return '<button type="button" data-jpick="' + i + '" aria-pressed="' + on + '" style="display:block;width:100%;text-align:left;margin:0 0 -2px;' + B + "border:2px solid " + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#F4F2EC" : "#fff") + ';color:#14171C">' + (on ? "✓ " : "") + (r.h ? r.h + " · " : "") + esc(jLabel(r)) + "</button>"; }).join("") + "</div>" : "") +
         (!op.launch ? '<div style="font:800 14px system-ui;margin:0 0 4px">Jour</div><div style="display:flex;flex-wrap:wrap;gap:0;margin:0 0 6px">' + DY.map(function (y) { return seg(J.d === y.d, "data-jd", y.d, esc(jFrDay(y.d)) + (y.h ? " · " + y.h : "")); }).join("") + "</div>" +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><label style="display:flex;gap:6px;align-items:center;font-weight:700">Autre jour <input type="date" data-jdi value="' + esc(J.d) + '" style="' + IN + 'width:auto"></label><label style="display:flex;gap:6px;align-items:center;font-weight:700">Heure <input type="time" data-jh value="' + esc(J.h || "") + '" style="' + IN + 'width:auto"></label></div>' : "") +
@@ -2433,9 +2454,13 @@
       var th = q("[data-jth]"); if (th) th.oninput = function () { J.m.theme = th.value; };
       qa("[data-su]").forEach(function (b) { b.onclick = function () { ns = b.dataset.su === "1"; draw(); }; });
       q("[data-x]").onclick = function () { m.remove(); };
+      qa("[data-jxc]").forEach(function (b) { b.onclick = function () { var c = b.dataset.jxc; XC = XC.some(function (x) { return same(x, c); }) ? XC.filter(function (x) { return !same(x, c); }) : XC.concat([c]); draw(); }; });
+      qa("[data-jxa]").forEach(function (b) { b.onclick = function () { XC = XC.length === CL.length ? [cls] : CL.slice(); draw(); }; });
       var dl = q("[data-jdel]"); if (dl) dl.onclick = function () { if (!confirm("Supprimer cette leçon préparée (" + jFrDay(J.d) + ") ?")) return; var ol = get(KJ, J.id); if (ol && ol.mode === "fiche") jProg(ol, true); del(KJ, J.id); m.remove(); try { drawLive(); } catch (e) {} try { if (ovTab() === "prep") drawPrep(); } catch (e) {} };
       q("[data-jsave]").onclick = function () { if (J.mode === "fiche" && !J.lec) { alert("Choisis la fiche de leçon."); return; } if (J.mode !== "fiche" && !jHas(J) && !jMatch(J) && !(J.p4 && J.p4.wod)) { alert("Donne au moins un objectif ou une situation."); return; }
-        if (op.launch) J.d = J.d || T0; J.ns = ns ? 1 : 0; var s = jSave(J); m.remove(); toast("💾 Leçon " + (s.d === T0 ? "d'aujourd'hui" : "du " + jFrDay(s.d).toLowerCase()) + " enregistrée pour " + cls); try { drawLive(); } catch (e) {} try { if (ovTab() === "prep") drawPrep(); } catch (e) {} };
+        if (op.launch) J.d = J.d || T0; J.ns = ns ? 1 : 0; if (!XC.length) { alert("Choisis au moins une classe."); return; }
+        var s = null; XC.forEach(function (c) { var o = J; if (!same(c, cls)) { o = JSON.parse(JSON.stringify(J)); o.id = ""; o.cls = c; delete o.grp; delete o.grpEdit; } var r = jSave(o); if (!s) s = r; });
+        m.remove(); toast("💾 Leçon " + (s.d === T0 ? "d'aujourd'hui" : "du " + jFrDay(s.d).toLowerCase()) + " enregistrée pour " + XC.join(", ")); try { drawLive(); } catch (e) {} try { if (ovTab() === "prep") drawPrep(); } catch (e) {} };
       q("[data-go]").onclick = function () { if (J.d !== T0 && !confirm("Cette leçon est prévue " + jFrDay(J.d).toLowerCase() + " : la lancer maintenant ?")) return; if (jLaunch(J, ns)) m.remove(); }; }
     draw(); m.addEventListener("click", function (e) { if (e.target === m) m.remove(); }); document.body.appendChild(m); }
   function jPrev(cls, lec) { var r = null, T0 = today(); if (!lec) { r = jRows(cls)[0]; if (r && r.mode === "fiche") lec = get(KL, r.lec); }
@@ -2455,7 +2480,8 @@
   function lecTop(cls) {
     if (window.epsLeconTop) { try { return window.epsLeconTop(cls) || ""; } catch (e) { return ""; } }
     var T0 = today(), H = '<div class="pp-box" data-ltop style="margin-bottom:12px"><h3>Leçon du jour<span>' + esc(cls || "Choisis une classe") + "</span></h3><div style=\"margin:10px\">";
-    if (!cls) return H + '<p class="lc-mut" style="margin:0">Choisis la classe dans le bandeau du haut pour composer sa leçon du jour.</p></div></div>';
+    var FB = '<button type="button" class="lc-b" data-ltf>Reprendre une fiche déjà créée</button><button type="button" class="lc-b" data-ltn>＋ Nouvelle fiche de leçon</button>';
+    if (!cls) return H + '<p class="lc-mut" style="margin:0 0 6px">Pour toutes les classes de l\'activité : la leçon est enregistrée pour chacune (tu peux en retirer).</p><div class="lc-row" style="margin-top:10px"><button type="button" class="lc-b p" data-ltall>Composer la leçon du jour pour toutes les classes</button>' + FB + "</div></div></div>";
     var R = jRows(cls), J = R.filter(function (r) { return r.d === T0; })[0], up = R.filter(function (r) { return r.d > T0; }), last = jDone(cls)[0], b = "";
     if (J) { b += '<p style="margin:0 0 6px"><b>' + esc(jLabel(J)) + "</b>" + (J.h ? " · " + esc(J.h) : "") + "</p>";
       (J.sits || []).forEach(function (x, i) { if (x && (x.t || x.cons)) b += '<div style="padding:4px 0;border-top:1px solid rgba(128,128,128,.3)"><b>' + (i + 1) + ". " + esc(x.t || "Situation") + "</b>" + (x.cons ? '<br><small class="lc-mut">' + esc(cut(x.cons, 140)) + "</small>" : "") + "</div>"; });
@@ -2463,14 +2489,30 @@
     else b += '<p class="lc-mut" style="margin:0 0 6px">Rien pour aujourd\'hui. Compose-la en quelques touches : une fiche de ta séquence, ou un objectif et des situations, ou des matchs.</p>';
     b += '<div class="lc-row" style="margin-top:10px"><button type="button" class="lc-b p" data-ltc="' + (J ? R.indexOf(J) : -1) + '">' + (J ? "Modifier la leçon du jour" : "Composer la leçon du jour") + "</button>" +
       (last && !J ? '<button type="button" class="lc-b" data-ltl>Comme la dernière leçon</button>' : "") +
-      (window.epsLecThema ? '<button type="button" class="lc-b" data-ltth>Thématique du jour</button>' : "") +
+      (window.epsLecThema ? '<button type="button" class="lc-b" data-ltth>Thématique du jour</button>' : "") + FB +
       '<button type="button" class="lc-b" data-ltaj>' + (window.__ltAJ ? "Fermer" : "Préparer un autre jour") + "</button></div>";
     if (window.__ltAJ) { var DY = jDays(cls).filter(function (y) { return y.d > T0 && !up.some(function (r) { return r.d === y.d; }); }).slice(0, 5), dm = new Date(Date.now() + 864e5), d1 = dayOf(dm.getTime());
       if (!DY.length) DY = [{ d: d1, h: "" }];
       b += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.3)"><b>Un autre jour</b><div class="lc-row" style="margin-top:6px">' + DY.map(function (y) { return '<button type="button" class="lc-b" data-ltd="' + esc(y.d) + '">' + esc(jFrDay(y.d)) + (y.h ? " · " + esc(y.h) : "") + "</button>"; }).join("") + '<button type="button" class="lc-b" data-ltdx>Autre date…</button></div>' +
         up.map(function (r) { return '<div class="lc-row" style="align-items:center;padding:6px 0;border-top:1px solid rgba(128,128,128,.3)"><span style="flex:1"><b>' + esc(jFrDay(r.d)) + "</b>" + (r.h ? " · " + esc(r.h) : "") + "<br><small>" + esc(jLabel(r)) + '</small></span><button type="button" class="lc-b s" data-lte="' + R.indexOf(r) + '">Modifier</button>' + (r.virt ? "" : '<button type="button" class="lc-b s" data-ltx="' + R.indexOf(r) + '" aria-label="Supprimer">🗑</button>') + "</div>"; }).join("") + "</div>"; }
     return H + b + "</div></div>"; }
-  function lecTopBind(el, cls) { if (!el || !cls || window.epsLeconTop) return; var R = jRows(cls), q = function (s) { return el.querySelectorAll(s); }, T0 = today();
+  /* 📄 11/12/2026 (demande de l'enseignant) : depuis 🧭 Leçons de l'activité, rattacher une fiche déjà créée à la leçon du jour, ou créer une fiche
+     complète comme dans l'atelier (éditeur de fiche ; sur grand écran : liste, fiche, sommaire) */
+  function fichePick(cls, cb) { css(); var F = lecons().filter(function (x) { return x.statut !== "brouillon" && forCls(x, cls); }), S = [];
+    F.forEach(function (l) { var q = l.seq || "Sans séquence"; if (S.indexOf(q) < 0) S.push(q); });
+    var m = document.createElement("div"); m.style.cssText = "position:fixed;inset:0;z-index:2147483150;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:12px";
+    m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Reprendre une fiche" style="background:#fff;border-radius:6px;padding:16px 18px;max-width:640px;width:100%;max-height:90vh;overflow:auto;font-family:system-ui,sans-serif;color:#14171C"><h2 style="margin:0 0 10px;font:800 20px system-ui">Reprendre une fiche' + (cls ? " · " + esc(cls) : "") + "</h2>" +
+      (F.length ? S.map(function (q) { return '<div style="font:800 14px system-ui;margin:10px 0 4px">' + esc(q) + "</div>" + F.filter(function (l) { return (l.seq || "Sans séquence") === q; }).map(function (l) { return '<button type="button" data-fp="' + esc(l.id) + '" style="display:block;width:100%;text-align:left;min-height:44px;margin:0 0 -2px;padding:6px 12px;border:2px solid #E6E1D6;border-radius:0;background:#fff;color:#14171C;font:700 15px system-ui;cursor:pointer">' + esc((l.num ? l.num + ". " : "") + titreL(l)) + "</button>"; }).join(""); }).join("") : '<p class="lc-mut">Aucune fiche pour l\'instant : « ＋ Nouvelle fiche de leçon ».</p>') +
+      '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="lc-b" data-x>Annuler</button></div></div>';
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-x]")) m.remove(); var b = e.target.closest("[data-fp]"); if (b) { m.remove(); cb(b.dataset.fp); } }); document.body.appendChild(m); }
+  function ficheNew(cls) { var L = lecons().filter(function (x) { return x.statut !== "brouillon" && (!cls || forCls(x, cls)); }), sq = L.length ? L[L.length - 1].seq || "" : "";
+    var n = fromModel(sq); n.cr = Date.now(); n.num = String(L.filter(function (x) { return (x.seq || "") === sq; }).length + 1); if (cls && hasSeq(cls)) n.cls = [cls]; put(KL, n);
+    TAB = "lec"; EDIT = n.id; draw(); toast("Fiche " + n.num + " créée" + (sq ? " dans « " + sq + " »" : "") + " : écris son titre"); }
+  function lecTopBind(el, cls) { if (!el || window.epsLeconTop) return; var q = function (s) { return el.querySelectorAll(s); }, T0 = today(), C = classes();
+    q("[data-ltn]").forEach(function (x) { x.onclick = function () { ficheNew(cls); }; });
+    q("[data-ltf]").forEach(function (x) { x.onclick = function () { fichePick(cls, function (id) { var c = cls || C[0]; if (!c) { toast("Aucune classe : ajoute tes classes d'abord"); return; } var j = jBlank(c, T0); j.mode = "fiche"; j.lec = id; jEditor(c, j, cls ? {} : { xc: C }); }); }; });
+    q("[data-ltall]").forEach(function (x) { x.onclick = function () { if (!C.length) { toast("Aucune classe : ajoute tes classes d'abord"); return; } jEditor(C[0], jBlank(C[0], T0), { xc: C }); }; });
+    if (!cls) return; var R = jRows(cls);
     q("[data-ltc]").forEach(function (x) { x.onclick = function () { var i = +x.dataset.ltc; jEditor(cls, i >= 0 ? R[i] : null); }; });
     q("[data-ltl]").forEach(function (x) { x.onclick = function () { var l = jDone(cls)[0]; if (!l) return; var o = JSON.parse(JSON.stringify(l)); o.id = ""; o.lu = 0; o.d = T0; o.h = ""; delete o.ns; jEditor(cls, o); }; });
     q("[data-ltaj]").forEach(function (x) { x.onclick = function () { window.__ltAJ = !window.__ltAJ; drawPrep(); }; });
