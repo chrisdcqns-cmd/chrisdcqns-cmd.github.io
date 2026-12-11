@@ -30,7 +30,7 @@ async def main():
             ok(nom + " : leçons passées listées, pas de débordement", "Leçon 1" in t and "Leçon 2" in t and await large())
             await e.locator("[data-cn^='recx:']").click(); await e.wait_for_timeout(200); t = await e.inner_text("#vue"); ok(nom + " : récapitulatif fermé, il ne revient pas", "La dernière fois" not in t and await e.evaluate("(aller('carnet'),document.querySelector('#vue').innerText.indexOf('La dernière fois'))") == -1)
             await e.locator("[data-cn='jour:" + hier + "']").click(); await e.wait_for_timeout(300); t = await e.inner_text("#calque")
-            ok(nom + " : un appui sur une leçon passée rouvre le récapitulatif et toute la leçon", "Méthode : EMOM" in t and "Temps de travail" in t and "Pour la fois suivante" in t, t[:400]); await e.locator("#calque [data-act=fermer]").click()
+            ok(nom + " : un appui sur une leçon passée rouvre le récapitulatif et toute la leçon", "Méthode : EMOM" in t and "Temps de travail" in t and "La prochaine fois, je change un seul réglage" in t and await e.locator("#calque .cn-seg button.on", has_text="Récupération").count() == 1, t[:400]); await e.locator("#calque [data-act=fermer]").click()
             # un WOD aujourd'hui, puis retour et projection
             await e.evaluate("(()=>{ const E=S.fiches.exercices, sq=E.find(x=>x.id==='squat')||E[0]; S.lecon=Object.assign(nouvelleLecon(),{titre:'Test',theme:'M',format:'amrap',params:{minutes:1,cible:2},items:[{exId:sq.id,niv:3,qte:5}]}); sauver(); aller('lecon'); lancerTimer(); finTimer(); sauverResultat(); aller('carnet'); })()"); await e.wait_for_timeout(500)
             t = await e.inner_text("#vue"); ok(nom + " : le WOD du jour apparaît avec le retour à donner", "Ce que j'ai fait aujourd'hui" in t and "Mon retour" in t and "La prochaine fois, je change un seul réglage" in t, t[:500])
@@ -52,11 +52,36 @@ async def main():
             # Bilan
             await e.evaluate("S.cn='bilan';aller('carnet')"); await e.wait_for_timeout(200); await e.locator("[data-cn='q:0']").click(); await e.fill("#cnQ", "AMRAP, je gère mon allure"); await e.locator("[data-cn='qok:0']").click(); await e.wait_for_timeout(200); t = await e.inner_text("#vue"); await shot(e, "bilan-" + nom)
             ok(nom + " : bilan de séquence, réponse gardée", "AMRAP, je gère mon allure" in t and "WOD terminés" in t and await large(), t[:300])
+            # entrée unique : deux entrées dans la barre du bas
+            bar = await e.evaluate("[...document.querySelectorAll('#onglets button')].map(b=>b.dataset.onglet)"); ok(nom + " : barre de l'élève réduite à Carnet et Mon WOD", bar == ["carnet", "lecon"], bar)
+            # leçon reconstruite par l'enseignant → l'élève reporte son carnet papier
+            d3 = await e.evaluate("(()=>{ const E=S.fiches.exercices, sq=E.find(x=>x.id==='squat')||E[0], d=new Date(Date.now()-3*864e5), j=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); stPut('j|TGT|'+j,{c:'TGT',date:j,mode:'impose',fait:1,wod:Object.assign(nouvelleLecon(),{titre:'Circuit papier',theme:'R',format:'circuit',params:{tours:3},items:[{exId:sq.id,niv:1,qte:10}]})}); S.cn='lecons'; aller('carnet'); return j; })()"); await e.wait_for_timeout(300)
+            t = await e.inner_text("#vue"); ok(nom + " : la leçon reconstruite apparaît, à reporter", "à reporter depuis ton carnet papier" in t and "Prévu : Circuit" in t, t[-500:])
+            await e.locator("[data-cn='jour:" + d3 + "']").click(); await e.locator("[data-cn='rep:" + d3 + ":0']").click(); await e.locator("[data-cn='rpn:0:2']").click(); await e.fill("#cnRs", "4 tours"); await e.evaluate("document.getElementById('cnRf').value='150'"); await e.locator("[data-cn='rpr:14']").click()
+            ok(nom + " : la saisie tient quand on touche un autre bouton", await e.input_value("#cnRs") == "4 tours" and await e.input_value("#cnRf") == "150" and await e.locator("[data-cn='rpn:0:2'].on").count() == 1)
+            await e.locator("[data-cn=rpok]").click(); await e.wait_for_timeout(300); r = await e.evaluate("(()=>{ const o=stItems('w|rp').map(x=>x[1])[0]; return o&&[o.date,o.wod.items[0].niv,o.res.score,o.res.fc,o.res.rpe,o.res.report,o.noms[0]]; })()")
+            ok(nom + " : report du carnet papier enregistré à la bonne date", r == [d3, 2, "4 tours", 150, 14, 1, "MARTIN Léa"], r)
+            t = await e.inner_text("#calque"); ok(nom + " : la leçon reportée s'ouvre avec son retour à donner", "Mobile : Renforcement" in t and "Mon retour" in t, t[:300])
+            await e.locator("#calque [data-cn='ret:1']").click(); await e.wait_for_timeout(200); r = await e.evaluate("stItems('cr|TGT|" + d3 + "|').map(x=>x[1].ret)[0]"); ok(nom + " : retour donné sur une leçon passée", r == ["Technique tenue"], r)
+            await e.locator("#calque [data-act=fermer]").click(); await e.evaluate("S.cn='niveaux';aller('carnet')"); c = await e.evaluate("[...document.querySelectorAll('.cn-t thead th')].length"); ok(nom + " : la leçon reportée compte dans les niveaux", c == 5, c); await e.evaluate("S.cn='bilan';aller('carnet')")
             # « Ce n'est pas moi » : confirmation
             await e.locator("[data-cn=pasmoi]").click(); await e.wait_for_timeout(200); ok(nom + " : « Ce n'est pas moi » demande une confirmation", await e.locator("#eps-conf").count() == 1)
             await e.locator("#eps-conf [data-n]").click(); await e.wait_for_timeout(200); ok(nom + " : « Non, je reste » : rien ne change", await e.evaluate("!!S.groupe && S.onglet") == "carnet")
             await e.locator("[data-cn=pasmoi]").click(); await e.locator("#eps-conf [data-y]").click(); await e.wait_for_timeout(400); t = await e.inner_text("#vue"); ok(nom + " : confirmé : retour à « Qui es-tu ? »", "Qui es-tu" in t and await e.evaluate("S.groupe") is None, t[:120])
+            # prénom déjà pris sur un autre appareil, prénom hors liste
+            pr = await e.evaluate("(()=>{ const libre=!stItems('p|TGT|'+auj()+'|').some(x=>x[1].n==='MARTIN Léa'); stPut('p|TGT|'+auj()+'|DURAND Hugo',{c:'TGT',date:auj(),n:'DURAND Hugo',dev:'autre'}); vueGroupe(); const b=[...document.querySelectorAll('#vue [data-gn]')].find(x=>x.dataset.gn==='DURAND Hugo'); return [libre, b.disabled, b.innerText.indexOf('déjà pris')>0]; })()")
+            ok(nom + " : mon prénom est libéré, un prénom pris ailleurs est grisé", pr == [True, True, True], pr)
+            await e.locator("[data-cn=hl]").click(); await e.fill("#cnHl", "PETIT Zoé"); await e.locator("[data-cn=hlok]").click(); await e.wait_for_timeout(200); t = await e.inner_text("#vue")
+            ok(nom + " : « Mon prénom n'est pas dans la liste » : prénom pris en compte et signalé", "PETIT Zoé" in t and await e.evaluate("stItems('hl|TGT|').length") == 1, t[:160])
             await ce.close()
+        # enseignant : leçon déjà faite, carnet à imprimer
+        c = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 900}); await c.add_init_script("try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
+        p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("prof " + str(x)[:300])); await p.goto(B); await p.wait_for_timeout(3500); await p.evaluate("epsSelectClass('TGT');aller('wodel')"); await p.wait_for_timeout(600)
+        t = await p.inner_text("#vue"); ok("enseignant : « Leçon déjà faite » et « Carnet à imprimer » dans WOD des élèves", "Leçon déjà faite" in t and "Carnet à imprimer" in t, t[:300])
+        await p.evaluate("window.print=()=>{}"); await p.evaluate("document.querySelector('[data-cn=vierge]').click()"); await p.wait_for_timeout(500); d = await p.evaluate("(()=>{ const f=document.getElementById('cnImp'); f.contentWindow.print=()=>{}; const x=f.contentDocument.body.innerText; return [x.indexOf('Leçon 8')>0, x.indexOf('Les exercices, niveau par niveau')>0, x.indexOf('Mon niveau par exercice')>0, f.contentDocument.querySelectorAll('table.ex tr').length]; })()")
+        ok("carnet à imprimer : 8 leçons, niveaux, exercices décomposés", d[:3] == [True, True, True] and d[3] > 40, d)
+        await p.evaluate("document.querySelector('[data-cn=faite]').click()"); n = await p.locator("#calque [data-cn^='fj:']").count(); await p.evaluate("document.querySelector('#calque [data-cn^=\"fj:\"]').click()"); await p.wait_for_timeout(400)
+        ok("leçon déjà faite : choix du jour puis fenêtre de composition des WOD", n == 40 and await p.locator("#ctEn").count() == 1, n)
         await b.close()
     ok("aucune erreur de page", not errs, errs)
 try: asyncio.run(main())

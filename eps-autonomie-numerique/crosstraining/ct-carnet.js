@@ -19,7 +19,7 @@
   const mesW = () => stItems("w|").map(x => x[1]).filter(o => o && o.res && o.wod && o.c === nomClasse() && aMoi(o)).sort((a, b) => a.u - b.u);
   /* les leçons de la classe, dans l'ordre : jours où une leçon du jour a été posée ou un WOD terminé (jusqu'à aujourd'hui) */
   const jours = () => { const c = nomClasse(), t = auj(), D = new Set(); Object.entries(stLd().items).forEach(([k, o]) => { if (!o || o.del) return;
-    if (k.startsWith("j|" + c + "|") && o.date && o.date <= t) D.add(o.date); if (k.startsWith("w|") && o.c === c && o.date) D.add(o.date); }); return [...D].sort(); };
+    if ((k.startsWith("j|" + c + "|") || k.startsWith("j|*|")) && o.date && o.date <= t) D.add(o.date); if (k.startsWith("w|") && o.c === c && o.date) D.add(o.date); }); return [...D].sort(); };
   const num = d => { const i = jours().indexOf(d); return i < 0 ? "" : i + 1; };
   const crId = d => "cr|" + nomClasse() + "|" + d + "|" + cle();
   const cr = d => { const a = stLd().items[crId(d)]; if (a && !a.del) return a; const L = stItems("cr|" + nomClasse() + "|" + d + "|").map(x => x[1]).filter(aMoi); return L[0] || null; };
@@ -27,6 +27,16 @@
   const cbId = () => "cb|" + nomClasse() + "|" + cle();
   const cb = () => { const a = stLd().items[cbId()]; return a && !a.del ? a : { q: [] }; };
   const uniq = L => [...new Set(L.filter(Boolean))];
+  /* WOD prévus (ou reconstruits par l'enseignant) pour un jour de la classe : sans échauffement, situation ni bloc de création */
+  const blocsDe = d => { try { const J = jourJ(nomClasse(), d); return J && J.wod ? CTD.chaine(J.wod).map(x => x.l).filter(l => l && !l.sit && !l.echauf && !l.cre && (l.items || []).length) : []; } catch (e) { return []; } };
+  const dejaFait = (l, i, X) => X.some(o => o.res.rpi === i || ((o.wod.titre || "") === (l.titre || "") && o.wod.format === l.format));
+  const entree = () => { try { return +EPSP.p({ id: "ct_carnet_entree", sec: "Carnet d'entraînement", label: "Le carnet est l'entrée unique de l'élève (1 = oui, 0 = tous les onglets comme avant)", type: "number", def: 1 }) !== 0; } catch (e) { return true; } };
+  const nbLecons = () => { try { return Math.max(1, Math.min(20, +EPSP.p({ id: "ct_carnet_lecons", sec: "Carnet d'entraînement", label: "Nombre de leçons du carnet à imprimer", type: "number", def: 8 }) || 8)); } catch (e) { return 8; } };
+  /* 🙋 prénoms déjà pris aujourd'hui sur un autre appareil : p|<classe>|<jour>|<nom> = {dev} ; hors liste : hl|<classe>|<jour>|<nom> */
+  const moiDev = () => { try { return LIVE_K(); } catch (e) { return ""; } }, pKey = n => "p|" + nomClasse() + "|" + auj() + "|" + n;
+  const pris = n => { const o = stLd().items[pKey(n)]; return !!(o && !o.del && o.dev && o.dev !== moiDev()); };
+  const presence = (L, on) => (L || []).forEach(n => { if (!n || !nomClasse()) return; const o = stLd().items[pKey(n)]; if (on) { if (!o || o.del || o.dev !== moiDev()) stPut(pKey(n), { c: nomClasse(), date: auj(), n, dev: moiDev() }); } else if (o && !o.del && o.dev === moiDev()) stPut(pKey(n), Object.assign({}, o, { del: 1 })); });
+  let EDJ = "", RP = null;
   const total = o => { let r = 0, n = 0; (o.res.par || o.res.cpt || []).forEach(x => { r += +x.rep || 0; n += +x.no || 0; }); return r || n ? r + " / " + n : "—"; };
   const recap = W => ({ mob: uniq(W.map(o => (THEMES[o.wod.theme] || {}).nom)), met: uniq(W.map(o => (FORMATS[o.wod.format] || {}).nom)),
     ex: uniq([].concat(...W.map(o => (o.wod.items || []).map(i => { const e = exParId(i.exId); return e ? (e.en || e.fr) : ""; })))) });
@@ -68,7 +78,7 @@
   const retourHtml = (d, lecture) => { const r = cr(d) || { ret: [] }; if (lecture) return r.ret.length || r.reg ? `<div class="cn-rec">${r.ret.length ? `<div><b>Mon retour :</b> ${h(r.ret.join(", "))}</div>` : ""}${r.reg ? `<div><b>Pour la fois suivante :</b> ${h(projTxt(r))}</div>` : ""}</div>` : "";
     return `<b>Mon retour</b>${seg(RET(), r.ret || [], "ret")}<b>La prochaine fois, je change un seul réglage</b>${seg(REG, r.reg || "", "reg")}${r.reg ? seg(SENSR, r.sens || "", "sens") + "<b>Parce que</b>" + seg(PQ(), r.pq || "", "pq") : ""}`; };
 
-  function vLecons() { const t = auj(), W = mesW(), auJ = W.filter(o => o.date === t), D = uniq(W.map(o => o.date)).filter(d => d < t), prec = D[D.length - 1], rp = prec ? cr(prec) : null;
+  function vLecons() { const t = auj(), W = mesW(), auJ = W.filter(o => o.date === t), D = uniq(W.map(o => o.date)).filter(d => d < t).sort(), prec = D[D.length - 1], rp = prec ? cr(prec) : null, DJ = jours().filter(d => d < t && (D.includes(d) || blocsDe(d).length));
     let V = {}, K = []; try { V = verrou(); K = jwChaine(); } catch (e) {} const faits = (() => { try { return jwFaits(); } catch (e) { return []; } })();
     const blocs = K.filter(x => x.l && !x.l.sit), plan = blocs.length ? `<b>Prévu par l'enseignant</b><div class="cn-l">${blocs.map(x => `<div><span><b>${h(x.l.echauf ? "Échauffement" : x.l.cre ? "Je crée mon WOD" : (x.l.titre || "WOD"))}</b><small>${h((FORMATS[x.l.format] || {}).nom || "")}${faits.includes(K.indexOf(x)) ? " · fait" : ""}</small></span>${x.l.echauf || x.l.cre ? "" : badge(x.l.theme)}</div>`).join("")}</div><button type="button" class="btn ct plein" data-cn="go:lecon">Ouvrir ma leçon</button>`
       : `<small>${V.forme && V.J ? "Aujourd'hui, tu construis ton WOD avec la forme demandée par l'enseignant." : "Pas de WOD envoyé par l'enseignant pour l'instant."}</small><button type="button" class="btn ct plein" data-cn="go:lecon">Créer mon WOD</button>`;
@@ -76,7 +86,8 @@
       ${rp && rp.reg ? `<div class="cn-proj"><b>Ma projection de la leçon ${num(prec)} :</b> ${h(projTxt(rp))}.</div>` : ""}
       ${prec && LS.get("cnrec", "") !== prec ? `<b>La dernière fois</b>${recapHtml(prec, W.filter(o => o.date === prec), 1)}` : ""}
       ${plan}${auJ.length ? `<b>Ce que j'ai fait aujourd'hui</b>${auJ.map(wodCarte).join("")}${retourHtml(t)}` : ""}</div>
-      <div class="cn-h">Mes leçons passées</div>${D.length ? `<div class="cn-l">${D.slice().reverse().map(d => { const X = W.filter(o => o.date === d), r = recap(X), k = cr(d); return `<button type="button" data-cn="jour:${d}"><span><b>Leçon ${num(d)}</b> <span class="petit doux">· ${h(dateFR(d))} · ${h(avec(X))}</span><small>${h(r.met.join(", "))} · ${h(r.mob.join(", "))}${k && k.reg ? " · projection notée" : ""}</small></span><span class="cn-lk" style="display:flex;align-items:center">Ouvrir</span></button>`; }).join("")}</div>` : `<p class="cn-p" style="margin-top:0">Pas encore de leçon terminée. Elles se rangeront ici.</p>`}${S.lecons && S.lecons.length ? `<div class="cn-h">Mes WOD enregistrés</div><div id="cnMesL"></div>` : ""}`; }
+      <div class="cn-h">Mes leçons passées</div>${DJ.length ? `<div class="cn-l">${DJ.slice().reverse().map(d => { const X = W.filter(o => o.date === d), B = blocsDe(d), r = recap(X), k = cr(d), manque = B.some((l, i) => !dejaFait(l, i, X));
+        return `<button type="button" data-cn="jour:${d}"><span><b>Leçon ${num(d)}</b> <span class="petit doux">· ${h(dateFR(d))}${X.length ? " · " + h(avec(X)) : ""}</span><small>${X.length ? h(r.met.join(", ")) + " · " + h(r.mob.join(", ")) + (k && k.reg ? " · projection notée" : "") : "Prévu : " + h(uniq(B.map(l => (FORMATS[l.format] || {}).nom)).join(", "))}${manque ? " · à reporter depuis ton carnet papier" : ""}</small></span><span class="cn-lk" style="display:flex;align-items:center">${manque ? "Reporter" : "Ouvrir"}</span></button>`; }).join("")}</div>` : `<p class="cn-p" style="margin-top:0">Pas encore de leçon terminée. Elles se rangeront ici.</p>`}${S.lecons && S.lecons.length ? `<div class="cn-h">Mes WOD enregistrés</div><div id="cnMesL"></div>` : ""}`; }
 
   function grille() { const W = mesW(), J = jours().slice(-10), E = uniq([].concat(...W.map(o => (o.wod.items || []).map(i => i.exId)))).map(exParId).filter(Boolean), ch = [];
     const L = E.map(e => { let p = null; return { e, c: J.map(d => { let v = null; W.filter(o => o.date === d).forEach(o => (o.wod.items || []).forEach(i => { if (i.exId === e.id) v = Math.max(v || 0, +i.niv || 1); })); const up = v != null && p != null && v > p; if (up) ch.push([e, p, v, d]); if (v != null) p = v; return { v, up }; }), der: p }; });
@@ -101,7 +112,7 @@
       <div class="cn-h">Mon bilan de séquence</div><p class="cn-p">Trois réponses courtes, en fin de séquence.</p><div class="cn-l">${QUEST().map((q, i) => `<button type="button" data-cn="q:${i}"><span><b>${h(q)}</b><small>${h((B.q || [])[i] || "Pas encore répondu")}</small></span><span class="cn-lk" style="display:flex;align-items:center">${(B.q || [])[i] ? "Modifier" : "Répondre"}</span></button>`).join("")}</div>
       <button type="button" class="btn clair plein" data-cn="print" style="margin-top:14px">Imprimer mon carnet (A4)</button>`; }
 
-  function vue() { css(); const o = S.cn && TABS.some(x => x[0] === S.cn) ? S.cn : (S.cn = "lecons"), N = noms();
+  function vue() { css(); EDJ = auj(); const o = S.cn && TABS.some(x => x[0] === S.cn) ? S.cn : (S.cn = "lecons"), N = noms();
     $("#vue").innerHTML = `<div class="cn-tete"><div><div class="petit doux">Carnet d'entraînement · ${h(nomClasse())}</div><b>${h(N[0] || "")}</b>${N.length > 1 ? `<div class="petit doux">avec ${h(N.slice(1).join(", "))}</div>` : ""}</div><button type="button" class="cn-lk" data-cn="pasmoi">Ce n'est pas moi</button></div>
       <div class="cn-tabs" role="tablist">${TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === o}" class="${k === o ? "on" : ""}" data-cn="tab:${k}">${t}</button>`).join("")}</div>
       <div id="cnCorps">${({ lecons: vLecons, niveaux: vNiveaux, reperes: vReperes, bilan: vBilan })[o]()}</div>`;
@@ -111,7 +122,50 @@
   /* fenêtre (au-dessus de tout : .voile de la page) */
   const fen = (titre, sous, corps) => { $("#calque").innerHTML = `<div class="voile" data-act="fermer-fond"><div class="feuille"><div class="tete"><div class="t"><div class="en">${h(titre)}</div><div class="doux">${h(sous || "")}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">✕</button></div><div class="cn-f">${corps}</div></div></div>`; };
   const ligne = (t, v) => v ? `<div><b>${t}</b><br>${h(v)}</div>` : "";
-  function fenJour(d) { const W = mesW().filter(o => o.date === d); fen("Leçon " + num(d), dateFR(d), recapHtml(d, W) + W.map(wodCarte).join("") + retourHtml(d, 1)); }
+  function fenJour(d) { const W = mesW().filter(o => o.date === d), B = blocsDe(d), reste = B.map((l, i) => [l, i]).filter(([l, i]) => !dejaFait(l, i, W)); EDJ = d;
+    fen("Leçon " + num(d), dateFR(d), (W.length ? recapHtml(d, W) + W.map(wodCarte).join("") : "")
+      + (reste.length ? `<b>Prévu par l'enseignant${W.length ? ", pas encore dans mon carnet" : ""}</b><div class="cn-l">${reste.map(([l, i]) => `<div><span><b>${h(l.titre || "WOD")} · ${h((FORMATS[l.format] || {}).nom || "")}</b><small>${h((l.items || []).map(it => { const e = exParId(it.exId); return e ? (e.en || e.fr) : ""; }).filter(Boolean).join(", "))}</small></span><button type="button" class="btn ct petit" data-cn="rep:${d}:${i}">Reporter ce que j'ai fait</button></div>`).join("")}</div><small>Tu avais un carnet papier ? Recopie ici ce que tu avais noté.</small>` : "")
+      + (W.length ? retourHtml(d) : "")); }
+  /* ✍ report du carnet papier : niveau par exercice, résultat, temps, FC, ressenti d'une leçon passée */
+  function lireRep() { if (!RP) return; const g = id => { const x = document.getElementById(id); return x ? x.value : ""; }; if (document.getElementById("cnRs")) { RP.sc = g("cnRs").trim(); RP.du = +String(g("cnRd")).replace(",", ".") || 0; RP.fc = +g("cnRf") || 0; } }
+  function fenRep() { const l = RP && blocsDe(RP.d)[RP.i]; if (!l) return fermer(); const E = ech() === "borg", V = E ? Array.from({ length: 15 }, (_, k) => k + 6) : Array.from({ length: 11 }, (_, k) => k);
+    fen("Reporter mon carnet papier", "Leçon " + num(RP.d) + " · " + (l.titre || "WOD") + " · " + ((FORMATS[l.format] || {}).nom || ""),
+      `<b>Mon niveau sur chaque exercice</b>` + l.items.map((it, k) => { const e = exParId(it.exId); if (!e) return ""; const n = (e.niveaux || []).length || 1; return `<div><small>${h(e.en || e.fr)}</small><div class="cn-seg" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({ length: n }, (_, j) => `<button type="button" class="${(RP.niv[k] || it.niv) === j + 1 ? "on" : ""}" data-cn="rpn:${k}:${j + 1}">N${j + 1}</button>`).join("")}</div></div>`; }).join("")
+      + `<b>Mon résultat</b><input type="text" id="cnRs" data-clavier maxlength="40" placeholder="ex. 4 tours + 12, ou 6:30" value="${h(RP.sc || "")}">
+      <div class="cn-g"><div><span>Temps de travail (min)</span><input type="number" id="cnRd" min="0" max="90" value="${RP.du || ""}"></div><div><span>FC de fin</span><input type="number" id="cnRf" min="40" max="230" value="${RP.fc || ""}"></div></div>
+      <b>Mon ressenti (${E ? "Borg, 6 à 20" : "0 à 10"})</b><div class="cn-seg" style="grid-template-columns:repeat(${E ? 5 : 6},minmax(0,1fr))">${V.map(v => `<button type="button" class="${RP.rpe === v ? "on" : ""}" data-cn="rpr:${v}">${v}</button>`).join("")}</div>
+      <button type="button" class="btn ct plein" data-cn="rpok">Enregistrer dans mon carnet</button>`); }
+  function repOk() { lireRep(); const l0 = blocsDe(RP.d)[RP.i]; if (!l0) return fermer(); const l = JSON.parse(JSON.stringify(l0)); delete l.suite; l.items.forEach((it, k) => { if (RP.niv[k]) it.niv = RP.niv[k]; });
+    stPut("w|rp" + RP.d.replace(/-/g, "") + RP.i + cle(), { c: nomClasse(), date: RP.d, noms: noms(), wod: l, texte: texteWod(l), res: { cpt: [], score: RP.sc || "reporté du carnet papier", duree: RP.du ? Math.round(RP.du * 60) : null, rpe: RP.rpe, ech: ech(), fc: RP.fc || null, comm: "", report: 1, rpi: RP.i } });
+    const d = RP.d; RP = null; toast("Reporté dans ton carnet"); vue(); fenJour(d); }
+
+  /* ===== enseignant : leçon déjà faite (reconstruire le carnet), prénoms pris, carnet à imprimer ===== */
+  function profHtml() { const c = nomClasse(); if (!c) return `<p class="cn-p">Choisis une classe pour reconstruire une leçon ou imprimer le carnet.</p>`; const P = stItems("p|" + c + "|" + auj() + "|").map(x => x[1]), H = stItems("hl|" + c + "|" + auj() + "|").map(x => x[1]);
+    css(); return `<div class="cn-seg" style="margin:0 0 12px"><button type="button" data-cn="faite" style="font-weight:700">＋ Leçon déjà faite (carnet des élèves)</button><button type="button" data-cn="vierge" style="font-weight:700">🖨 Carnet à imprimer</button></div>
+      ${P.length ? `<div class="cn-h" style="margin-top:0">Prénoms pris aujourd'hui (un appui libère le prénom)</div><div class="cn-seg t3" style="margin-bottom:12px">${P.map((o, i) => `<button type="button" data-cn="lib:${i}">${h(o.n)} ✕</button>`).join("")}</div>` : ""}
+      ${H.length ? `<p class="cn-p" style="margin:0 0 12px"><b>Hors liste aujourd'hui :</b> ${h(H.map(o => o.n).join(", "))}</p>` : ""}`; }
+  function faite() { const c = nomClasse(), t = Date.now(), J = []; for (let i = 1; J.length < 40; i++) { const d = new Date(t - i * 864e5); if (d.getDay() % 6 === 0) continue; J.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")); }
+    css(); fen("Leçon déjà faite", c + " · elle apparaîtra dans le carnet de chaque élève", `<b>Quel jour ?</b><div class="cn-seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${J.map(d => `<button type="button" data-cn="fj:${d}">${h(dateFR(d))}${stLd().items["j|" + c + "|" + d] && !stLd().items["j|" + c + "|" + d].del ? " ✓" : ""}</button>`).join("")}</div><small>✓ : une leçon est déjà enregistrée ce jour-là. Ensuite, tu composes le ou les WOD faits ce jour-là : les élèves pourront y reporter leur carnet papier.</small>`); }
+  function faiteJour(d) { const c = nomClasse(), id = "j|" + c + "|" + d, a = stLd().items[id], go = () => { fermer(); CTD.enchainer(a && !a.del && a.wod ? a.wod : null, r => { stPut(id, Object.assign({}, a && !a.del ? a : {}, { c, date: d, mode: "impose", wod: r, fait: 1 })); toast("Leçon du " + dateFR(d) + " enregistrée dans le carnet des élèves"); rendre(); }, { titre: "Leçon du " + dateFR(d) }); }; go(); }
+  const lignes = n => `<div style="border-bottom:1px dotted #777;height:22px"></div>`.repeat(n), cases = L => L.map(x => `<span style="white-space:nowrap;margin-right:12px">☐ ${h(x)}</span>`).join(" ");
+  function vierge() { const c = nomClasse(), N = nbLecons(), t = auj(), E = S.fiches.exercices.filter(visibleEleve), JP = c ? jours().filter(d => d <= t && blocsDe(d).length) : [], nx = Math.max(3, ...E.map(e => (e.niveaux || []).length));
+    const used = uniq([].concat(...JP.map(d => [].concat(...blocsDe(d).map(l => l.items.map(i => i.exId)))))).map(exParId).filter(Boolean), EN = (used.length ? used : E.filter(e => !e.materiel).slice(0, 12));
+    const lecon = i => { const d = JP[i], B = d ? blocsDe(d) : [], R0 = B.length ? B.map(l => `<tr><td>${h(l.titre || "WOD")}<br>${h((FORMATS[l.format] || {}).nom || "")} · ${h((THEMES[l.theme] || {}).nom || "")}</td><td>${l.items.map(it => { const e = exParId(it.exId); return e ? h(e.en || e.fr) + " · niveau ____" : ""; }).join("<br>")}</td><td></td><td></td><td></td><td></td></tr>`).join("") : `<tr style="height:70px"><td></td><td></td><td></td><td></td><td></td><td></td></tr>`.repeat(2);
+      return `<section class="lec"><h2>Leçon ${i + 1}${d ? " · " + h(dateFR(d)) : " · date : ____________"}</h2><div>Avec : ______________________ &nbsp; Mes rôles : ${cases(["Athlète", "Coach", "Juge"])}</div>
+        <table><tr><th style="width:20%">WOD · méthode · mobile</th><th>Exercices et niveau</th><th style="width:13%">Résultat</th><th style="width:9%">Temps</th><th style="width:8%">FC</th><th style="width:10%">Ressenti</th></tr>${R0}</table>
+        <div><b>Mon retour :</b> ${cases(RET())}</div><div><b>La prochaine fois, je change un seul réglage :</b> ${cases(REG)} — ${cases(SENSR)}</div><div><b>Parce que :</b> ${cases(PQ())}</div>${lignes(1)}</section>`; };
+    const corps = `<h1>Mon carnet d'entraînement · cross-training</h1><div>Nom, prénom : __________________________ &nbsp; Classe : ${h(c || "________")} &nbsp; Âge : ____ &nbsp; Binôme : ______________</div>
+      <h2>Mes trois mobiles et mes zones</h2><table><tr><th>Mobile</th><th>Ce que je cherche</th><th>Zone</th><th>Mes battements</th><th>Mon repère</th></tr>${Object.keys(THEMES).map(k => `<tr><td><b>${h(THEMES[k].nom)}</b></td><td>${h(THEMES[k].accroche)}</td><td>${h(THEMES[k].fc)}</td><td>de ____ à ____</td><td>${h(THEMES[k].repere)}</td></tr>`).join("")}</table>
+      <h2>Observer mon partenaire : PASER</h2><table>${BIB.PASER_F.map(p => `<tr><th style="width:16%">${p[0]} · ${h(p[1])}</th><td>${h(p[3])} ${h(p[4])}</td></tr>`).join("")}</table>
+      <h2>Les méthodes</h2><table>${fmts().map(k => `<tr><th style="width:16%">${h(FORMATS[k].nom)}</th><td>${h(SENS[k] || FORMATS[k].fr)}</td></tr>`).join("")}</table>
+      <h2 class="np">Mon niveau par exercice</h2><div>Je note le niveau tenu à chaque leçon.</div><table><tr><th style="width:28%">Exercice</th>${Array.from({ length: N }, (_, i) => `<th>L${i + 1}</th>`).join("")}</tr>${EN.map(e => `<tr><td>${h(e.en || e.fr)}</td>${"<td></td>".repeat(N)}</tr>`).join("")}${`<tr><td>&nbsp;</td>${"<td></td>".repeat(N)}</tr>`.repeat(3)}</table>
+      ${Array.from({ length: N }, (_, i) => lecon(i)).join("")}
+      <h2 class="np">Mon bilan de séquence</h2>${QUEST().map(q => `<div><b>${h(q)}</b></div>${lignes(3)}`).join("")}
+      <h2 class="np">Les exercices, niveau par niveau</h2><table class="ex"><tr><th style="width:16%">Exercice</th>${Array.from({ length: nx }, (_, i) => `<th>Niveau ${i + 1}</th>`).join("")}</tr>${E.map(e => `<tr><td><b>${h(e.en || e.fr)}</b>${e.fr && e.fr !== e.en ? "<br>" + h(e.fr) : ""}</td>${Array.from({ length: nx }, (_, i) => { const n = (e.niveaux || [])[i]; return n ? `<td><b>${h(n.nom || "")}</b><br>${h(n.consigne || "")}<br>✓ ${h(n.rep || "")}</td>` : "<td></td>"; }).join("")}</tr>`).join("")}</table>`;
+    cadre(corps, "Carnet d'entraînement à imprimer", "h2.np{break-before:page}.lec{break-inside:avoid;margin-bottom:10px}table.ex{font-size:10px}"); }
+  function cadre(corps, titre, plus) { let f = document.getElementById("cnImp"); if (f) f.remove(); f = document.createElement("iframe"); f.id = "cnImp"; f.setAttribute("aria-hidden", "true"); f.style.cssText = "position:fixed;left:-9999px;top:0;width:10px;height:10px;border:0"; document.body.appendChild(f);
+    const d = f.contentDocument; d.open(); d.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${h(titre)}</title><style>@page{size:A4;margin:12mm}body{font:12px/1.4 system-ui,sans-serif;color:#000;margin:0}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px}${plus || ""}</style></head><body>${corps}</body></html>`); d.close();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast("Impression impossible sur cet appareil"); } }, 300); }
   function fenMob(k) { const T = THEMES[k]; fen(T.nom, T.accroche, ligne("Zone de fréquence cardiaque", T.fc + (FCT.age ? " · " + zoneTxt(k) : "")) + ligne("Mon repère", T.repere) + ligne("Ce que je surveille", T.indic) + ligne("Méthodes conseillées", (T.formats || []).filter(f => FORMATS[f]).map(f => FORMATS[f].nom).join(", ")) + `<button type="button" class="btn clair plein" data-cn="go:mobiles">Voir la fiche complète des mobiles</button>`); }
   function fenPas(i) { const p = BIB.PASER_F[i]; fen(p[0] + " · " + p[1], p[3], ligne("Ce que je regarde", p[4]) + ligne("Les erreurs à repérer", p[5]) + ligne("Ce que je peux dire", p[6])); }
   function fenFmt(k) { const F = FORMATS[k]; fen(F.nom, F.fr, ligne("Ce que ça veut dire", SENS[k]) + ligne("Réglages de départ", (F.p || []).map(([, l, v]) => l.replace(/ \(.*\)/, "") + " " + v).join(" · ")) + ligne("Pour quel mobile", Object.keys(THEMES).filter(t => (THEMES[t].formats || []).includes(k)).map(t => THEMES[t].nom).join(", "))); }
@@ -120,25 +174,30 @@
     const corps = `<h1>Carnet d'entraînement · cross-training</h1><div>${h(noms().join(", "))} · ${h(nomClasse())}</div><h2>Mes leçons</h2><table><tr><th>Leçon</th><th>WOD</th><th>Résultat</th><th>Temps</th><th>Ressenti</th><th>FC</th><th>Retour et projection</th></tr>${D.map(d => { const X = W.filter(o => o.date === d), r = cr(d); return X.map((o, i) => `<tr>${i ? "" : `<td rowspan="${X.length}">${num(d)} · ${h(dateFR(d))}<br>${h(avec(X))}</td>`}<td>${h(o.wod.titre || "WOD")} · ${h((FORMATS[o.wod.format] || {}).nom || "")} · ${h((THEMES[o.wod.theme] || {}).nom || "")}</td><td>${h(o.res.score || "")}<br>${total(o)}</td><td>${o.res.duree ? mmssL(o.res.duree) : ""}</td><td>${o.res.rpe != null ? h(rpeT(o.res.rpe, o.res.ech)) : ""}</td><td>${o.res.fc || ""}</td>${i ? "" : `<td rowspan="${X.length}">${r ? h((r.ret || []).join(", ")) + (r.reg ? "<br>Prochaine fois : " + h(projTxt(r)) : "") : ""}</td>`}</tr>`).join(""); }).join("")}</table>
       <h2>Mes niveaux</h2><table><tr><th>Exercice</th>${G.J.map(d => `<th>L${num(d)}</th>`).join("")}</tr>${G.L.map(x => `<tr><td>${h(x.e.en || x.e.fr)}</td>${x.c.map(c => `<td>${c.v == null ? "" : "N" + c.v}</td>`).join("")}</tr>`).join("")}</table>
       <h2>Mon bilan</h2><table>${QUEST().map((q, i) => `<tr><th>${h(q)}</th><td>${h((B.q || [])[i] || "")}</td></tr>`).join("")}</table>`;
-    /* page à part dans un cadre : jamais window.print() sur l'écran de l'appli */
-    let f = document.getElementById("cnImp"); if (f) f.remove(); f = document.createElement("iframe"); f.id = "cnImp"; f.setAttribute("aria-hidden", "true"); f.style.cssText = "position:fixed;left:-9999px;top:0;width:10px;height:10px;border:0"; document.body.appendChild(f);
-    const d = f.contentDocument; d.open(); d.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Carnet d'entraînement</title><style>@page{size:A4;margin:12mm}body{font:12px/1.4 system-ui,sans-serif;color:#000;margin:0}table{width:100%;border-collapse:collapse;margin:6px 0 14px}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:12px 0 4px}</style></head><body>${corps}</body></html>`); d.close();
-    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast("Impression impossible sur cet appareil"); } }, 300); }
+    cadre(corps, "Carnet d'entraînement"); /* page à part dans un cadre : jamais window.print() sur l'écran de l'appli */ }
 
   /* « Ce n'est pas moi » : toujours une confirmation (demande de l'enseignant, pour éviter les erreurs) */
-  function pasMoi(apres) { const ok = () => { S.choixGroupe = { mode: "", noms: [] }; if (S.groupe) { S.groupe = null; SS.del("groupe"); } apres ? apres() : aller("groupe"); };
+  function pasMoi(apres) { const ok = () => { presence(noms(), 0); S.choixGroupe = { mode: "", noms: [] }; if (S.groupe) { S.groupe = null; SS.del("groupe"); } apres ? apres() : aller("groupe"); };
     (window.epsConfirm ? epsConfirm("Tu vas revenir à la liste des prénoms.", { titre: "Ce n'est pas toi ?", oui: "Oui, changer de prénom", non: "Non, je reste" }) : Promise.resolve(confirm("Revenir à la liste des prénoms ?"))).then(v => { if (v) ok(); }); }
 
-  document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-cn]"); if (!b) return; const [a, v, w] = b.dataset.cn.split(":"), t = auj();
+  document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-cn]"); if (!b) return; const [a, v, w] = b.dataset.cn.split(":"), t = EDJ || auj(), redess = () => { vue(); if (t !== auj()) fenJour(t); };
     if (a === "tab") { S.cn = v; vue(); scrollTo(0, 0); }
     else if (a === "pasmoi") pasMoi();
     else if (a === "go") { fermer(); if (v === "etir") S.hub = S.hub || "echauf"; aller(v); }
     else if (a === "recx") { LS.set("cnrec", b.dataset.cn.slice(5)); vue(); }
     else if (a === "jour") fenJour(b.dataset.cn.slice(5));
-    else if (a === "ret") { crSet(t, o => { const x = RET()[+v], i = (o.ret = o.ret || []).indexOf(x); i < 0 ? o.ret.push(x) : o.ret.splice(i, 1); }); vue(); }
-    else if (a === "reg") { crSet(t, o => { o.reg = o.reg === REG[+v] ? "" : REG[+v]; }); vue(); }
-    else if (a === "sens") { crSet(t, o => { o.sens = SENSR[+v]; }); vue(); }
-    else if (a === "pq") { crSet(t, o => { o.pq = PQ()[+v]; }); vue(); toast("Projection notée : tu la retrouveras à la prochaine leçon"); }
+    else if (a === "rep") { RP = { d: v, i: +w, niv: [], rpe: null }; fenRep(); }
+    else if (a === "rpn") { lireRep(); RP.niv[+v] = +w; fenRep(); }
+    else if (a === "rpr") { lireRep(); RP.rpe = +v; fenRep(); }
+    else if (a === "rpok") repOk();
+    else if (a === "faite") faite(); else if (a === "fj") faiteJour(v); else if (a === "vierge") vierge();
+    else if (a === "lib") { const o = stItems("p|" + nomClasse() + "|" + auj() + "|")[+v]; if (o) { stPut(o[0], Object.assign({}, o[1], { del: 1 })); rendre(); } }
+    else if (a === "hl") { css(); fen("Mon prénom n'est pas dans la liste", "Ton enseignant sera prévenu", `<input type="text" id="cnHl" data-clavier maxlength="30" placeholder="Ton prénom et ton nom"><button type="button" class="btn ct plein" data-cn="hlok">Valider</button>`); }
+    else if (a === "hlok") { const n = ($("#cnHl").value || "").trim(); if (n.length < 2) return toast("Écris ton prénom"); stPut("hl|" + nomClasse() + "|" + auj() + "|" + n, { c: nomClasse(), date: auj(), n }); S.choixGroupe = { mode: "", noms: [n] }; fermer(); vueGroupe(); }
+    else if (a === "ret") { crSet(t, o => { const x = RET()[+v], i = (o.ret = o.ret || []).indexOf(x); i < 0 ? o.ret.push(x) : o.ret.splice(i, 1); }); redess(); }
+    else if (a === "reg") { crSet(t, o => { o.reg = o.reg === REG[+v] ? "" : REG[+v]; }); redess(); }
+    else if (a === "sens") { crSet(t, o => { o.sens = SENSR[+v]; }); redess(); }
+    else if (a === "pq") { crSet(t, o => { o.pq = PQ()[+v]; }); redess(); toast("Projection notée : tu la retrouveras à la prochaine leçon"); }
     else if (a === "mob") fenMob(v); else if (a === "pas") fenPas(+v); else if (a === "fmt") fenFmt(v);
     else if (a === "fiche") ouvrirFiche(v, +w || 1);
     else if (a === "age") { try { ouvrirFC(); } catch (e) {} }
@@ -146,5 +205,5 @@
     else if (a === "qok") { const B = Object.assign({ c: nomClasse(), noms: noms(), q: [] }, cb()); B.q = (B.q || []).slice(); B.q[+v] = ($("#cnQ").value || "").trim(); B.noms = noms(); stPut(cbId(), B); fermer(); vue(); }
     else if (a === "print") imprimer();
   });
-  window.CARN = { vue, pasMoi };
+  window.CARN = { vue, pasMoi, pris, presence, entree, profHtml, faite, vierge };
 })();

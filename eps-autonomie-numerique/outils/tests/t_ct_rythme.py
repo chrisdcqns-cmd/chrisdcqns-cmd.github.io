@@ -34,7 +34,7 @@ async def main():
         await e.get_by_text("TGT", exact=True).first.click(); await e.wait_for_timeout(1200); await e.locator("#vue button", has_text="Léa").first.click(); await e.wait_for_timeout(300); await e.locator("#vue button", has_text="Seul").first.click(); await e.wait_for_timeout(800)
         await pousse(); await shot(e, "el0")
         t = await e.inner_text("#vue"); nav = await e.evaluate("[...document.querySelectorAll('#onglets button')].map(b=>b.innerText.trim())")
-        ok("élève, rien de lancé : il attend, trois onglets", "va envoyer la suite" in t and len(nav) == 3, [t[:120], nav])
+        ok("élève, rien de lancé : il attend, deux onglets (Carnet, Ma leçon : le carnet est l'entrée unique depuis le 11/12/2026)", "va envoyer la suite" in t and len(nav) == 2, [t[:120], nav])
         await p.locator("#ctSuivi .cts-go").click(); await p.wait_for_timeout(600); await pousse(); await shot(e, "el1"); t = await e.inner_text("#vue")
         ok("échauffement lancé : l'élève ne voit que l'échauffement et « Commencer »", t.startswith("Échauffement") and "Commencer" in t and "Mon thème" not in t and "Ma forme de travail" not in t, t[:300])
         await e.evaluate("lancerTimer()"); await e.wait_for_timeout(300); await e.evaluate("finTimer()"); await e.wait_for_timeout(500); t = await e.inner_text("#vue"); await shot(e, "el2")
