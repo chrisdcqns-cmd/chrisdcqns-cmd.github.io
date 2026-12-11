@@ -133,7 +133,7 @@ X("pushpress", "Push press", "Push press", "Développé avec élan des jambes", 
    ["2 kg", "Avec un ballon de 2 kg.", "Bras tendus au-dessus de la tête.", "Bras devant la tête."],
    ["3 kg", "Avec un ballon de 3 kg.", "Bras tendus, oreilles dégagées.", "Dos cambré."],
    ["4 kg", "Avec un ballon de 4 kg.", "Bras tendus, ventre serré.", "Dos cambré, bras pliés."]]),
-X("twistmb", "Twist russe ballon", "Weighted Russian twist", "Rotation russe avec ballon", { materiel: "MB", qte: 20, prim: ["Obliques", "Abdominaux"], sec: ["Fléchisseurs de hanche"] },
+X("twistmb", "Twist russe ballon", "Weighted Russian twist", "Rotation du buste, assis, avec ballon", { materiel: "MB", qte: 20, prim: ["Obliques", "Abdominaux"], sec: ["Fléchisseurs de hanche"] },
   ["Assis, buste incliné, dos droit, ballon devant la poitrine.", "Ballon posé au sol de chaque côté.", "Tourner autant à droite qu'à gauche.", "Souffler à chaque rotation.", "Rotation contrôlée, sans lancer."],
   "Dos droit : ce sont les épaules qui tournent, pas seulement les bras.",
   [["Pieds au sol, 2 kg", "Talons posés, ballon au sol de chaque côté.", "Ballon qui touche le sol de chaque côté.", "Seuls les bras bougent."],
@@ -200,7 +200,7 @@ const ECHAUF = [
    chrono: { type: "seq", nom: "Trois tours", tours: 3, recupTour: 15, ex: [], etapes: [E("30 jumping jacks", 35, 5), E("5 flexions de buste, dos plat", 20, 5), E("5 squats", 15, 5), E("5 pompes", 15, 5), E("5 fentes par jambe", 20, 0)] } },
  { id: "tabata", nom: "Tabata d'échauffement", type: "guide", eleve: 1, duree: 4, mat: "Aucun", texte: "8 fois 20 s d'effort et 10 s de repos, en changeant d'exercice : jumping jacks, superman, montées de genoux, gainage creux. Intensité modérée : c'est un échauffement.",
    src: ["Routine de l'académie de Bordeaux", "https://ent2d.ac-bordeaux.fr/disciplines/eps/wp-content/uploads/sites/33/2020/03/Carnet-crossfit-home-routine-échauffement-1.pdf"],
-   chrono: { type: "int", nom: "Tabata d'échauffement", travail: 20, repos: 10, stations: 1, tours: 8, recupTour: 0, ex: ["Jumping jacks", "Superman", "Montées de genoux", "Gainage creux"] } },
+   chrono: { type: "int", nom: "Tabata d'échauffement", travail: 20, repos: 10, stations: 1, tours: 8, recupTour: 0, ex: ["Jumping jack", "Superman", "High knees", "Hollow"] } },
  { id: "elastique", nom: "Échauffement à l'élastique", type: "guide", eleve: 1, duree: 5, mat: "Élastiques", texte: "2 tours de 10 répétitions : tirages, écartés, rotations d'épaules, pas latéraux élastique au-dessus des genoux.",
    chrono: { type: "seq", nom: "Échauffement à l'élastique", tours: 2, recupTour: 20, ex: [], etapes: [E("10 tirages à l'élastique", 35, 5), E("10 écartés", 35, 5), E("10 rotations d'épaules, coudes au corps", 35, 5), E("10 pas latéraux, élastique au-dessus des genoux", 35, 0)] } },
  { id: "skill", nom: "Skill du jour décomposé", type: "spec", eleve: 1, duree: 8, mat: "Selon le skill", texte: "Le mouvement du jour, étape par étape : niveau 1, puis 2, puis 3. Par 2 : un athlète, un juge qui regarde les critères ✓ REP / ✗ NO REP de la fiche, puis on change. Exemples : burpee en 4 temps ; squat en quart, puis demi, puis complet." },
@@ -633,6 +633,8 @@ function vueContenus() { styles(); if (S.cpEd) return vueForm(); S.cpOpen = S.cp
   v.querySelectorAll("details[data-cpdet]").forEach(d => d.addEventListener("toggle", () => { S.cpOpen[d.dataset.cpdet] = d.open; }));
 }
 /* kettlebells de 6 kg au plus (demande de l'enseignant) : les deux niveaux d'origine qui dépassaient sont réécrits une seule fois, sauf s'ils ont été modifiés */
+/* 11/12/2026 : sous-titres français qui décrivent le geste (« chenille, ça ne parle à personne ») : [ancien, nouveau] ; l'ancien nom reste reconnu pour les dossiers de vidéos */
+const FR0 = {"chenille": ["Chenille", "Marche des mains jusqu'en planche"], "ours": ["Marche de l'ours", "Marche à quatre appuis, genoux décollés"], "patineur": ["Pas du patineur", "Bonds latéraux d'un pied sur l'autre"], "farmer": ["Marche du fermier", "Marche avec une charge dans chaque main"], "grimpeur": ["Grimpeur", "Montées de genoux en planche"], "russiantwist": ["Rotation russe", "Rotation du buste, assis"], "swing": ["Swing russe", "Balancé du kettlebell à hauteur d'épaules"], "hollow": ["Gainage creux", "Gainage sur le dos, épaules et jambes décollées"], "twistmb": ["Rotation russe avec ballon", "Rotation du buste, assis, avec ballon"]};
 function migrer(F) { if (!F) return 0; let n = 0; const fix = (id, i, avant, apres, cons) => { const e = (F.exercices || []).find(x => x.id === id), N = e && e.niveaux && e.niveaux[i]; if (N && N.nom === avant) { N.nom = apres; if (cons) N.consigne = cons; n++; } };
   if (!F.kb6) { fix("kbdeadlift", 2, "Kettlebell 8 à 12 kg", "Kettlebell 6 kg, 2 s de pause en bas", "Kettlebell de 6 kg : marquer 2 s de pause en bas, dos plat, puis se relever."); fix("farmer", 1, "Deux kettlebells 8 kg", "Deux kettlebells 6 kg"); F.kb6 = 1; }
   /* 11/12/2026 : un banc ou une marche ne compte plus comme matériel ; burpee sans claquement des mains (critère réécrit une seule fois, sauf s'il a été modifié) */
@@ -640,6 +642,7 @@ function migrer(F) { if (!F) return 0; let n = 0; const fix = (id, i, avant, apr
     const b = (F.exercices || []).find(x => x.id === "burpee"), N = b && b.niveaux && b.niveaux[1];
     if (N && N.rep === "Poitrine au sol ET saut avec claquement des mains au-dessus de la tête.") { N.rep = "Poitrine au sol ET saut bras tendus au-dessus de la tête."; n++; }
     F.m1211 = 1; }
+  if (!F.fr1211) { (F.exercices || []).forEach(e => { const a = e && FR0[e.id]; if (a && e.fr === a[0]) { e.fr = a[1]; n++; } }); fix("chenille", 0, "Chenille genoux pliés", "Inchworm genoux pliés"); fix("patineur", 0, "Pas du patineur sans saut", "Skater sans saut"); F.fr1211 = 1; }
   return n; }
 
 /* ======================= ÉVÉNEMENTS ======================= */
@@ -686,5 +689,5 @@ document.addEventListener("input", ev => { if (ev.target.dataset && ev.target.da
 function echelle(l) { const E2 = String((l && l.ech) || "21-15-9").split(/[-\s,;/]+/).map(x => x.trim().toLowerCase()).filter(Boolean).map(x => /^x\d+([.,]\d+)?$/.test(x) ? { m: +x.slice(1).replace(",", ".") } : /^\d+$/.test(x) ? { n: +x } : null).filter(Boolean); return E2.length ? E2 : [{ n: 21 }, { n: 15 }, { n: 9 }]; }
 const echTxt = l => echelle(l).map(v => v.m ? "×" + v.m : v.n).join("-");
 
-window.CTP = { LEXIQUE, REGLES, optOn, paserObs, paserFaites, xItems, xPut, xDel, styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
+window.CTP = { FR0, LEXIQUE, REGLES, optOn, paserObs, paserFaites, xItems, xPut, xDel, styles, EXOS, WODS, DUO, ECHAUF, DEFIS, CALME, QUAL, QUALITES, SPORTS, EXIGEANT, isOff, opt, familleDe, qualOk, vueHub, vueOutil, vuePlan, vueContenus, jourBlocsHtml, jourPoser, jourResume, aPlan, adaptPour, testHtml, testEleve, phrase, migrer, echelle, echTxt, perso, parHtml, parTxt, evResultats, evResultat, zoneMsg, repereHtml, repQte, sportHtml, sportWod, quizDe, fmtOn: k => !isOff("fmt:" + k), wodOn: w => !isOff("wod:" + w.id) };
 })();
