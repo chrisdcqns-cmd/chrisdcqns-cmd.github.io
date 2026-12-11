@@ -1210,7 +1210,7 @@ const SENS={circuit:"Circuit : les exercices s'enchaînent dans l'ordre, puis on
   montante:"Échelle montante : une répétition de plus à chaque tour.",
   deathby:"Death by = jusqu'à l'échec : une répétition de plus chaque minute, jusqu'à ne plus tenir dans la minute."};
 /* ⚙ ce qui apparaît sur le chrono des élèves (08/12/2026, « décider de comptabiliser le REP ou le NO REP, de valider ou non PASER ») : `aff` du premier bloc de la leçon du jour */
-const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","échelle de Borg (6 à 20)"],["fc","FC à la fin du WOD","après le dernier exercice, avec l'outil de mesure du pouls"],["fcmi","FC à la moitié du WOD","le chrono s'arrête : chacun prend son pouls, puis reprend",0],["fcav","FC avant le WOD suivant","à la fin de la récupération, avant de reprendre",0],["ana","Analyse « si… alors… »","tablettes"]];
+const AFF=[["rep","Compter chaque répétition (REP)","sinon : un appui « Fait » par exercice"],["norep","Bouton NO REP","répétitions non valables"],["paser","Erreur PASER après un NO REP","placement, amplitude, sécurité…"],["rpe","Ressenti à la fin","échelle de Borg (6 à 20)"],["fc","FC à la fin du WOD","après le dernier exercice, avec l'outil de mesure du pouls"],["fcmi","FC à la moitié du WOD","le chrono s'arrête : chacun prend son pouls, puis reprend",0],["fcav","FC avant le WOD suivant","à la fin de la récupération, avant de reprendre",0],["ana","Analyse « si… alors… »","tablettes"],["avis","Retour du coach après le WOD","téléphones : le coach dit ce qui a posé problème et propose un réglage, l'athlète accepte ou refuse",0]];
 const AF0=Object.fromEntries(AFF.map(x=>[x[0],x[3]===0?0:1])); /* fcmi, fcav : à cocher (08/12/2026) */
 function AF(){ if(S.prof) return AF0; const J=leconDuJour(); return Object.assign({},AF0,(J&&J.wod&&J.wod.aff)||{}); }
 /* 📋 encadré « Leçon du jour » en tête de l'écran Leçons (eps-lecons.js : window.epsLeconTop) */
@@ -1390,6 +1390,7 @@ document.addEventListener("click", ev=>{
   if(d.gcwod){ BIB.lancerWod(d.gcwod); return; }
   if(d.gctype){ S.gcForm.type=d.gctype; vueChrono(); return; }
   if(d.etirtenue){ S.etirTenue=+d.etirtenue; LS.set("etirTenue",+d.etirtenue); vueEtir(); return; }
+  if(d.etz!=null){ S.etZ=d.etz; S.etM=""; vueEtir(); return; } if(d.etm!=null){ S.etM=S.etM===d.etm?"":d.etm; vueEtir(); return; }
   if(d.etirun){ const r=etirRoutine(false); r.etapes=r.etapes.filter(e=>e.img===d.etirun); r.etapes[r.etapes.length-1].repos=0; r.nom="Étirement"; lancerGC(r); return; }
   if(d.act==="etirTout"||d.act==="etirCourt"){ lancerGC(etirRoutine(d.act==="etirCourt")); return; }
   if(d.gcxp){ S.gcForm.xp=d.gcxp; vueChrono(); return; }
@@ -2791,6 +2792,7 @@ const ETIRS = [
   dessin:{t:[150,58], l:[["m",174,20,174,192],["a",60,186,80,156,100,124],["b",100,124,128,150,124,186],["a",100,124,140,72],["a",138,76,156,84,170,76],["h",64,180,78,158]]}}
 ];
 const ETIR_COURTE = ["nuque","epaules","flancs","dos","psoas","quadri","ischios","mollets"];
+const ETIR_MG = {nuque:"Nuque et trapèzes",epaules:"Épaules",triceps:"Triceps",pecto:"Pectoraux",flancs:"Grand dorsal",avbras:"Avant-bras",dos:"Dos",rotation:"Lombaires",fessiers:"Fessiers",psoas:"Fléchisseurs de hanche",quadri:"Quadriceps",ischios:"Ischio-jambiers",adduc:"Adducteurs",mollets:"Mollets"};
 function etirRoutine(courte){
   const tenue=+(S.etirTenue||LS.get("etirTenue",20)), L=ETIRS.filter(e=>!courte||ETIR_COURTE.includes(e.id)), E=[];
   L.forEach((e,i)=>{ const dernier=i===L.length-1;
@@ -2802,7 +2804,8 @@ function etirRoutine(courte){
 const etirImg = (id,flip) => { const e=ETIRS.find(x=>x.id===id); return e?`<div class="etir-img${flip?" flip":""}">${etirSvg(e.dessin)}</div>`:""; };
 function vueEtir(){
   const tenue=+(S.etirTenue||LS.get("etirTenue",20)), dur=c=>mmss(gcTot(etirRoutine(c)));
-  const zones=[...new Set(ETIRS.map(e=>e.zone))];
+  /* 🗂 Banque d'étirements rangée comme la bibliothèque d'exercices (11/12/2026, demande de l'enseignant : « une banque d'étirement par muscle ») : zone du corps, puis muscle */
+  const zones=[...new Set(ETIRS.map(e=>e.zone))], zs=zones.includes(S.etZ)?S.etZ:"", MU=ETIRS.filter(e=>!zs||e.zone===zs).map(e=>ETIR_MG[e.id]||e.nom), ms=MU.includes(S.etM)?S.etM:"", vus=ETIRS.filter(e=>(!zs||e.zone===zs)&&(!ms||(ETIR_MG[e.id]||e.nom)===ms));
   $("#vue").innerHTML = `<h2>🧘 Étirements</h2>
     <section class="bloc"><div class="bloc-t"><span>▶</span>Routine guidée, de la tête aux pieds</div>
       <p class="petit doux">Au retour au calme : l'appli enchaîne les étirements avec l'image, le chrono et un bip. Les étirements d'un seul côté se font à droite puis à gauche.</p>
@@ -2812,9 +2815,12 @@ function vueEtir(){
     <section class="bloc etir-regles"><div class="bloc-t"><span>!</span>Les règles</div>
       <ul class="petit"><li><b>Doux et sans douleur</b> : va jusqu'à sentir une tension, jamais une douleur.</li><li><b>Sans à-coups</b> : tiens la position, immobile, 15 à 30 s.</li><li><b>Respire</b> lentement : souffle en allant un peu plus loin.</li><li>Après un effort très intense, fais des étirements <b>courts et légers</b> (ou marche et respire).</li></ul>
     </section>
-    ${zones.map(z=>`<h3 class="etir-z">${z}</h3><div class="etir-grille">${ETIRS.filter(e=>e.zone===z).map(e=>`
+    <section class="bloc"><div class="bloc-t"><span>▦</span>Banque d'étirements · ${vus.length} sur ${ETIRS.length}</div>
+      <div class="petit doux" style="margin:2px 0 4px">Zone du corps</div><div class="formats">${[""].concat(zones).map(z=>`<button class="puce ${zs===z?"on":""}" data-etz="${h(z)}">${z||"Tout"}</button>`).join("")}</div>
+      <div class="petit doux" style="margin:8px 0 4px">Muscle étiré</div><div class="formats">${MU.map(m=>`<button class="puce ${ms===m?"on":""}" data-etm="${h(m)}">${h(m)}</button>`).join("")}</div></section>
+    ${zones.filter(z=>vus.some(e=>e.zone===z)).map(z=>`<h3 class="etir-z">${z}</h3><div class="etir-grille">${vus.filter(e=>e.zone===z).map(e=>`
       <article class="etir-carte">${etirImg(e.id)}<div class="etir-txt"><b>${h(e.nom)}</b>${e.cotes?` <span class="m">2 côtés</span>`:""}
-        <div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle">👉 ${h(e.cles)}</p>
+        <div class="petit"><b>${h(ETIR_MG[e.id]||"")}</b></div><div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle">👉 ${h(e.cles)}</p>
         <button class="btn clair petit" data-etirun="${e.id}" style="padding:6px 10px">▶ ${tenue} s${e.cotes?" × 2":""}</button></div></article>`).join("")}</div>`).join("")}
     <p class="petit doux" style="margin-top:14px">Dessins : silhouette, muscle étiré en orange. Durées : 10 à 30 s par étirement (recommandations de l'ACSM). Postures tirées des routines courantes de retour au calme (NHS, Décathlon Conseil Sport, mobilesport.ch).</p>`;
 }
