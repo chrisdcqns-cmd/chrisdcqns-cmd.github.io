@@ -63,17 +63,31 @@ async def main():
             ok("✕ alerte refermée, elle ne revient pas", await p.locator(".cn-al").count() == 0)
         else: print("(pas d'alerte de leçons sans évaluation pour la classe fictive : test de la croix sauté)")
         # double appui sur le titre de la colonne : va à l'évaluation dans l'activité
+        # ✎ double appui sur une case notée : la note se modifie dans le carnet (11/12/2026)
+        k0 = await p.evaluate("EPSREF.nk(" + json.dumps(names[0]) + ")"); cs = "[data-cd=\"" + cid + "|" + k0 + "\"],[data-ce=\"" + cid + "|" + k0 + "\"]"
+        await p.locator(cs).first.click(); await p.locator(cs).first.click(); await p.wait_for_timeout(500)
+        ok("double appui sur une note : fenêtre de modification dans le carnet", await p.locator("#ov [data-nev]").count() > 3, await p.locator("#ov").inner_text() if await p.locator("#ov").count() else "")
+        await p.click("#ov [data-nev='4']"); await p.click("#neok"); await p.wait_for_timeout(500)
+        t0 = await p.locator(cs).first.inner_text()
+        ok("note modifiée dans le carnet (4)", t0.strip().startswith("4"), t0)
+        # ⚖ double appui sur le titre : coefficient, points, degrés
         h = p.locator("th[data-evc=\"" + cid + "\"]")
-        await h.click(); await h.click(); await p.wait_for_timeout(1200)
+        await h.click(); await h.click(); await p.wait_for_timeout(500)
+        ok("double appui sur le titre : réglages de la colonne", await p.locator("#ov [data-ccg=coef]").count() == 1)
+        await p.click("#ov [data-ccg=deg] [data-v='4']"); await p.click("#ov [data-ccg=coef] [data-v='2']"); await p.click("#ccok"); await p.wait_for_timeout(500)
+        t1 = await p.locator(cs).first.inner_text(); sub = await h.inner_text()
+        ok("colonne en 4 degrés, coefficient 2", t1.strip().startswith("D") and "×2" in sub, [t1, sub])
+        await h.click(); await h.click(); await p.wait_for_timeout(500); await p.click("#cc0"); await p.wait_for_timeout(400)
+        await h.click(); await h.click(); await p.wait_for_timeout(500); await p.click("#ov [data-goapp]"); await p.wait_for_timeout(1200)
         ok("double appui sur l'évaluation : Acrosport ouvert (hors console)", "/acrosport/" in p.url, p.url)
         # dans la console : le carnet envoie vers l'activité DANS la console, sur Leçons du jour, date dépliée
         await p.goto(B + "console/#app:referentiel"); await p.wait_for_timeout(3500)
-        f = p.frame_locator("#pg iframe")
+        f = p.frame_locator("#pgk iframe[data-app=referentiel]")
         await f.locator("[data-t=cn]").click(); await p.wait_for_timeout(300); await f.locator("[data-c]", has_text="fictive").first.click(); await p.wait_for_timeout(800)
-        cid2 = await p.evaluate("(function(){var d=document.querySelector('#pg iframe').contentDocument,h=[].slice.call(d.querySelectorAll('th[data-evc]')).filter(function(t){return t.dataset.evc.indexOf('2026-11-20')>0})[0];return h?h.dataset.evc:''})()")
+        cid2 = await p.evaluate("(function(){var d=document.querySelector('#pgk iframe[data-app=referentiel]').contentDocument,h=[].slice.call(d.querySelectorAll('th[data-evc]')).filter(function(t){return t.dataset.evc.indexOf('2026-11-20')>0})[0];return h?h.dataset.evc:''})()")
         ok("colonne Acrosport dans le carnet de la console", cid2, cid2)
-        h = f.locator("th[data-evc=\"" + cid2 + "\"]"); await h.click(); await h.click(); await p.wait_for_timeout(6000)
-        src = await p.evaluate("document.querySelector('#pg iframe').getAttribute('src')")
+        h = f.locator("th[data-evc=\"" + cid2 + "\"]"); await h.click(); await h.click(); await p.wait_for_timeout(600); await f.locator("#ov [data-goapp]").click(); await p.wait_for_timeout(6000)
+        src = await p.evaluate("document.querySelector('#pgk iframe[data-app=acrosport]').getAttribute('src')")
         ok("console : Acrosport ouvert dans la console (" + src + ")", src.startswith("../acrosport/?console=1&ouvrir=eval") and p.url.endswith("#app:acrosport"), [src, p.url])
         fr = p.frames[-1]
         for fx in p.frames:
