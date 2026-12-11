@@ -2019,7 +2019,7 @@ function openPose() {
    ouvert (pas rechargé d'un onglet à l'autre) et posé sur l'emplacement [data-coe-slot] de l'écran affiché.
    L'onglet du cadre est choisi par message {coeTab} ; actions {coeAct: chk | qr | sim | up}. */
 const COE = { host: null, f: null, tab: "", ready: false, want: "" };
-const COE_TABS = { lecons: "📘 Mes leçons", suivi: "📍 Suivi en direct", res: "📋 Résultats", note: "🎓 Note", lbil: "📊 Bilan de la leçon", corr: "🔤 Correction", conf: "⚙ Paramètres", eleves: "👥 Listes des élèves", dev: "📱 Cet appareil" };
+const COE_TABS = { lecons: "🏃 Toutes les courses", suivi: "📍 Suivi en direct", res: "📋 Résultats", note: "🎓 Note", lbil: "📊 Bilan de la leçon", corr: "🔤 Correction", conf: "⚙ Paramètres", eleves: "👥 Listes des élèves", dev: "📱 Cet appareil" };
 function coeHost(tab) {
   if (COE.host) return COE.host;
   const h = document.createElement("div"); h.id = "coeHost";
@@ -2066,9 +2066,10 @@ window.epsCtlOwn = { on: () => { try { return typeof ptab !== "undefined" && pta
 /* ⚙ Réglages → Paramètres de CO Course / Cet appareil : écran « coreg » de l'espace enseignant */
 let COEREG = { t: "conf", tabs: ["conf", "dev"], x: null, seq: 0 };
 function coeReg(t) { COEREG = { t, tabs: ["conf", "dev"], x: null, seq: 0 }; setPTab("coreg"); scrollTo(0, 0); }
-/* 📅 Séquence → « 🏃 Leçon CO Course » : résultats et bilan de la leçon (retour sur la pratique, sans note) ; « 🆕 Nouvelle leçon » */
-/* 11/12/2026 (demande de l'enseignant) : arrivée sur « 📘 Mes leçons » (ce qui a été fait leçon par leçon), plus sur Résultats comme 📋 Évaluer */
-function coeLecon(t) { COEREG = { t: t || "lecons", tabs: ["lecons", "note", "res", "corr"], seq: 1, x: [{ label: "🆕 Nouvelle leçon", go: () => coeAct("newlec") }, { label: "📅 Programmer", go: () => coeAct("proglec") }, { label: "⚙ Thème et consigne", go: () => coeTab("conf") }] }; setPTab("coreg"); scrollTo(0, 0); }
+/* 🧭 Préparation → « 🏃 Résultats CO Course » : toutes les courses (leçons et évaluations), bilans des élèves ; « ▶ Nouvelle course (leçon) » */
+/* 11/12/2026 (demandes de l'enseignant) : « 🏃 Résultats CO Course » arrive sur « Toutes les courses » (leçons et évaluations, bilans des élèves) ;
+   📋 Évaluer = créer l'évaluation et voir ses résultats seulement ; la leçon ordinaire = fiche rédigée de 🧭 Leçons */
+function coeLecon(t) { COEREG = { t: t || "lecons", tabs: ["lecons", "note", "res", "corr"], seq: 1, x: [{ label: "▶ Nouvelle course (leçon)", go: () => coeAct("newlec") }, { label: "📅 Programmer", go: () => coeAct("proglec") }] }; setPTab("coreg"); scrollTo(0, 0); }
 function viewCoReg(v) { v.innerHTML = `<div class="pmain" style="padding:8px 10px 0"></div>`; coeSlot(v.firstChild, COEREG.tabs, COEREG.t, COEREG.x); }
 /* 📅 leçons et évaluations programmées : CO Course les démarre à l'heure tant que son cadre est ouvert → cadre chargé (caché) dès l'entrée dans l'espace enseignant */
 setInterval(() => { try { const P0 = document.getElementById("prof"); if (!COE.host && P0 && !P0.classList.contains("hidden") && window.EPSTORI) coeHost("res"); } catch (e) {} }, 2000);
@@ -3318,7 +3319,7 @@ window.EPSTORI=window.EPST?EPST.init({app:'ori',nom:'Course d\'orientation',vueU
      à la place de « 🚀 Créer une séquence » (doublon de 🗂 Séquence, retiré). */
   seq:{go:function(){setPTab('vide');setTimeout(function(){try{if(ptab==='vide'&&!(window.EPSLC&&EPSLC.ovTab&&EPSLC.ovTab()))setPTab('carte')}catch(e){}},2500)},on:function(){return ['vide','carte','balises','parcours'].indexOf(ptab)>=0||(ptab==='coreg'&&COEREG.seq)},
    actions:[{main:1,ord:0.1,ico:'🗺',label:'Création de carte',sub:'Le logiciel de la carte : fond, balises, parcours',go:function(){try{if(window.EPSLC&&EPSLC.close)EPSLC.close()}catch(e){}setPTab(['balises','parcours'].indexOf(ptab)>=0?ptab:'carte')}},
-    {main:1,ord:0.2,ico:'🏃',label:'Leçon CO Course',sub:'Ce qui a été fait à chaque leçon : bilan de la leçon, résultats ; nouvelle leçon',go:function(){coeLecon()}},{ico:'🚩',label:'Balises',go:function(){setPTab('balises')}},{ico:'〰',label:'Parcours',go:function(){setPTab('parcours')}},{ico:'🆕',label:'Nouvelle carte',sub:'Même fond de carte, sans balise',go:function(){newMapDialog()}}]},
+    {main:1,ord:0.2,ico:'🏃',label:'Résultats CO Course',sub:'Toutes les courses des élèves (leçons et évaluations) : bilans, ce qui a été travaillé',go:function(){coeLecon()}},{ico:'🚩',label:'Balises',go:function(){setPTab('balises')}},{ico:'〰',label:'Parcours',go:function(){setPTab('parcours')}},{ico:'🆕',label:'Nouvelle carte',sub:'Même fond de carte, sans balise',go:function(){newMapDialog()}}]},
   /* 🧭 01/12/2026 : évaluation, résultats, note, listes, paramètres = ceux de CO Course (les élèves courent avec CO Course), dans un cadre gardé ouvert (src/coeval.js) */
   eval:{panel:function(el){el.innerHTML='';coeAct('evlive');coeSlot(el,['res','note','corr'],(COE.tab==='note'||COE.tab==='corr')?COE.tab:'res',[{label:'🆕 Nouvelle évaluation',go:function(){coeAct('neweval')}},{label:'📅 Programmer',go:function(){coeAct('progeval')}},{label:'✅ Prêt ?',go:function(){coeAct('chk')}},{label:'📱 QR code d\'accès',go:function(){coeAct('qr')}}])},
    bilan:{panel:function(el){el.innerHTML='';coeSlot(el,['note','res'],'note')}},

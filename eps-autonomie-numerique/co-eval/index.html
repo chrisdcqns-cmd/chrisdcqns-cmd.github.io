@@ -827,7 +827,7 @@ function locate(info, s) {
 // ======================= ÉCRANS ÉLÈVE =======================
 let PTAB = "suivi"; /* dernier onglet de l'espace enseignant (⌂ Accueil y ramène) */
 function go(v, ...a) {
-  if (VIEW && !(v === "full" || (v === "prof" && ((a[0] || "res") === "res" || (a[0] === "note" && lecK(VIEW) === "lecon"))))) archOff(); /* 11/12/2026 : 📊 Bilan d'une leçon sauvegardée (📘 Mes leçons) consultable */
+  if (VIEW && !(v === "full" || (v === "prof" && ["res", "note", "corr"].includes(a[0] || "res")))) archOff(); /* 11/12/2026 : la session sauvegardée affichée (leçon ou évaluation) reste ouverte sur Résultats, Note / Bilan, Correction ; « ← Revenir » de la carte la referme */
   CTXC = ["prep", "run", "follow", "bilan", "end"].includes(v) && a[0] != null ? carteOf(RUNS[a[0]]) : null;
   wakeLock(!TPW && ["prep", "run", "follow"].includes(v));
   if (SW && v !== "full") { ME = SW.ME; RUNS = SW.RUNS; SW = null; }
@@ -2643,11 +2643,12 @@ function lecPrat(x) { const D = x.runs.map((r, k) => r && r.fin && !isDeleted(r)
   const ai = D.reduce((n, d) => n + (d.r.aide || 0), 0); if (ai) ret.push(["or", `🧭 ${ai} aide${ai > 1 ? "s" : ""} utilisée${ai > 1 ? "s" : ""}`]);
   if (Object.keys(pe).length) ret.push(["", "Ressenti : " + Object.keys(pe).join(", ").toLowerCase()]);
   return { D, vis, tr, pc: vis ? Math.round(tr / vis * 100) : null, faux, pas, ret }; }
-/* 📘 Mes leçons (11/12/2026, demandes de l'enseignant : « Leçon CO Course » doit montrer ce qui a été fait leçon par leçon, pas l'onglet Résultats
-   de l'évaluation ; « sous forme de tuiles à déplier ») : la leçon en cours puis les leçons sauvegardées (archives k = "lecon"), la plus récente d'abord.
-   Chaque tuile : résumé (élèves, réussite moyenne, sans erreur) ; dépliée : résultats de chaque élève par classe (parcours et temps, balises trouvées,
-   réussite, erreurs, retour sur la pratique) et balises à retravailler. Calcul dans le contexte de la leçon (lecCtx : échange synchrone de C, VIEW,
-   STAT, puis remise en place), rien n'est modifié. « 📊 Bilan complet » (archOn + note) et « 📋 Résultats » restent. Les évaluations restent dans 📋 Évaluer. */
+/* 🏃 Résultats CO Course (11/12/2026, demandes de l'enseignant : « voir les bilans des élèves, ce qu'ils ont fait, avec éventuellement les évaluations »,
+   en tuiles à déplier ; 📋 Évaluer ne sert qu'à créer l'évaluation et à voir ses résultats ; la leçon ordinaire = la fiche rédigée de 🧭 Leçons) :
+   toutes les sessions (leçons 📘 et évaluations 📋), la session en cours puis les sauvegardes, la plus récente d'abord. Tuile repliée : élèves, réussite,
+   sans erreur ; dépliée : contenu travaillé (thème et fiche de la leçon, ou 📎 leçon liée à une évaluation = sur quel contenu elle a porté, jamais montrée
+   aux élèves : C.ev.lien / a.lien), résultats de chaque élève par classe (+ note retenue d'une évaluation), balises à retravailler. Calcul dans le
+   contexte de la session (lecCtx : échange synchrone de C, VIEW, STAT, puis remise en place), rien n'est modifié. */
 const lecK = a => a.k || a.conf?.ev?.k || (a.conf?.mode === "exo" ? "lecon" : "eval");
 const LECOPEN = new Set();
 async function statFor(cf) { const T = {}; if (!TPW || !cf) return T;
@@ -2659,43 +2660,60 @@ function lecCtx(a, T, fn) { const sv = { C, VIEW, C_LIVE, STAT, ME, RUNS }, live
     else { C = live; VIEW = null; C_LIVE = null; }
     STAT = T; return fn(); }
   finally { C = sv.C; VIEW = sv.VIEW; C_LIVE = sv.C_LIVE; STAT = sv.STAT; ME = sv.ME; RUNS = sv.RUNS; } }
-function lecSum() { const f = PF(), L = allStudents().filter(x => !x.abs && pfOk(x.me.prof, f)).map(x => ({ x, p: lecPrat(x), pk: x.runs.map((r, k) => r && P(k) ? P(k).nom : "") })), done = L.filter(o => o.p.D.length);
+function lecSum() { const f = PF(), N = LS.get(NK(), {}), L = allStudents().filter(x => !x.abs && pfOk(x.me.prof, f)).map(x => ({ x, p: lecPrat(x), pk: x.runs.map((r, k) => r && P(k) ? P(k).nom : ""), nt: N[x.me.id] && N[x.me.id].note != null ? N[x.me.id].note : null })), done = L.filter(o => o.p.D.length);
   const pcs = done.map(o => o.p.pc).filter(v => v != null), dur = recapBal().filter(o => o.vis >= 2).map(o => ({ ...o, t: o.ok / o.vis })).sort((a, b) => a.t - b.t).slice(0, 5).filter(o => o.t < 1);
-  return { L, done: done.length, moy: pcs.length ? Math.round(pcs.reduce((a, b) => a + b, 0) / pcs.length) : null, sans: done.filter(o => o.p.ret.some(r => r[1] === "Parcours réussi sans erreur")).length, dur, nom: k => P(k).nom }; }
+  return { L, done: done.length, moy: pcs.length ? Math.round(pcs.reduce((a, b) => a + b, 0) / pcs.length) : null, sans: done.filter(o => o.p.ret.some(r => r[1] === "Parcours réussi sans erreur")).length, dur, notes: L.some(o => o.nt != null) }; }
+/* 📎 leçon liée à une évaluation : choisie parmi les fiches de leçon de course d'orientation (boutons, pas de liste déroulante) */
+function lienPick(o, after) { const F = lecOrien();
+  const m = modal(`<div class="row" style="margin-bottom:6px"><h2 style="margin:0" class="grow">📎 Leçon évaluée</h2><button class="btn sm gh" id="lkX">Fermer</button></div>
+   <p class="small muted" style="margin-top:0">Sur quel contenu « ${esc(o.nom)} » a porté. Visible ici seulement, jamais par les élèves.</p>
+   <div class="pick">${F.map((l, i) => `<button data-lk="${i}" style="text-align:left">${esc((l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "sans titre"))}</button>`).join("") || '<p class="small muted">Aucune fiche de leçon de course d\'orientation : rédige-la dans 🧭 Préparation → Leçons.</p>'}</div>
+   ${o.lien ? '<button class="btn sm gh" id="lkN" style="margin-top:8px;color:var(--ko)">✕ Retirer le lien</button>' : ""}`);
+  const put = async v => { m.close(); if (o.a) { const L = await archList(), x = L.find(z => z.id === o.a.id); if (x) { if (v) x.lien = v; else delete x.lien; o.a.lien = x.lien; const e = await saveArchList(L); if (e) flash("⚠ " + e); } }
+    else { const lv = VIEW ? C_LIVE : C; if (lv.ev) { if (v) lv.ev.lien = v; else delete lv.ev.lien; } if (!VIEW) confChanged(); else { LS.set("conf", lv); publish(); } } flash(v ? "📎 Leçon liée" : "Lien retiré"); after(); };
+  $("#lkX", m).onclick = m.close; if ($("#lkN", m)) $("#lkN", m).onclick = () => put(null);
+  $$("[data-lk]", m).forEach(b => b.onclick = () => { const l = F[+b.dataset.lk]; put({ id: l.id, num: l.num || "", titre: l.titre || "" }); }); }
 async function profLecons(box) {
-  box.innerHTML = '<div class="card"><p class="muted">⏳ Chargement des leçons…</p></div>';
-  let A = []; try { await pullResults(); A = (await archList()).filter(a => lecK(a) === "lecon"); } catch (e) {}
+  box.innerHTML = '<div class="card"><p class="muted">⏳ Chargement des courses…</p></div>';
+  let A = []; try { await pullResults(); A = await archList(); } catch (e) {}
   if (CUR.v !== "prof" || CUR.a[0] !== "lecons") return;
-  const live = (VIEW ? C_LIVE : C) || {}, liveLec = live.ev ? live.ev.k === "lecon" : live.mode === "exo", th = cf => (cf && cf.lecon && cf.lecon.titre) || "";
+  const live = (VIEW ? C_LIVE : C) || {}, kOf = cf => (cf.ev && cf.ev.k) || (cf.mode === "exo" ? "lecon" : "eval");
   const O = [];
-  if (liveLec) O.push({ id: "~live", a: null, cf: live, live: 1, nom: (live.ev && live.ev.nom) || "Leçon en cours", d: "depuis le " + dShort(live.ev && live.ev.date), cls: (live.ev && live.ev.cls) || [], th: th(live) });
-  A.forEach(a => O.push({ id: a.id, a, cf: a.conf || {}, nom: a.nom || "Leçon", d: dShort(a.from) + (a.to ? " → " + dShort(a.to) : ""), cls: a.cls || [], th: th(a.conf) }));
+  if (live.ev || countRes()) O.push({ id: "~live", a: null, cf: live, live: 1, k: kOf(live), nom: (live.ev && live.ev.nom) || "Session en cours", d: "depuis le " + dShort(live.ev && live.ev.date), cls: (live.ev && live.ev.cls) || [], lien: live.ev && live.ev.lien });
+  A.forEach(a => O.push({ id: a.id, a, cf: a.conf || {}, k: lecK(a), nom: a.nom || "Course", d: dShort(a.from) + (a.to ? " → " + dShort(a.to) : ""), cls: a.cls || [], lien: a.lien || a.conf?.ev?.lien }));
   for (const o of O) { try { const T = o.a ? await statFor(o.cf) : (VIEW ? await statFor(live) : STAT || await statFor(live)); o.s = lecCtx(o.a, T, lecSum); } catch (e) { console.warn(e); o.s = null; } }
   if (CUR.v !== "prof" || CUR.a[0] !== "lecons") return;
   if (!LECOPEN.size && O.length) LECOPEN.add(O[0].id); /* la plus récente dépliée */
-  const col = v => v == null ? "" : v >= 80 ? "var(--gr,#1b7a3a)" : v >= 50 ? "var(--or)" : "var(--ko)";
-  const detail = o => { const s = o.s; if (!s) return '<p class="small muted">Résultats illisibles pour cette leçon.</p>'; const cls = {};
+  const col = v => v == null ? "" : v >= 80 ? "var(--gr,#1b7a3a)" : v >= 50 ? "var(--or)" : "var(--ko)", lines = t => esc(t || "").replace(/\n/g, "<br>");
+  const contenu = o => { if (o.k === "lecon") { const l = o.cf.lecon || {}; if (!l.titre && !l.but && !l.reussite && !l.consigne) return "";
+      return `<div class="small" style="margin:8px 0;padding:8px 10px;background:#f6f7f9;border-left:4px solid var(--vi)"><b>🎯 Contenu travaillé${l.titre ? " : " + esc(l.titre) : ""}</b>${l.but ? `<br>But : ${lines(l.but)}` : ""}${l.consigne ? `<br>Consigne : ${lines(l.consigne)}` : ""}${l.reussite ? `<br>✅ Critères de réussite : ${lines(l.reussite)}` : ""}</div>`; }
+    const f = o.lien ? lecOrien().find(l => l.id === o.lien.id) : null, l = f ? lecFrom(f) : null;
+    return `<div class="small" style="margin:8px 0;padding:8px 10px;background:#f6f7f9;border-left:4px solid var(--or)">${o.lien ? `<b>📎 Contenu évalué : ${esc((o.lien.num ? "Leçon " + o.lien.num + " · " : "") + (o.lien.titre || ""))}</b>${l && l.but ? `<br>But : ${lines(l.but)}` : ""}${l && l.reussite ? `<br>✅ Critères de réussite : ${lines(l.reussite)}` : ""}${!f ? '<br><span class="muted">(fiche supprimée depuis)</span>' : ""}` : '<span class="muted">Aucune leçon liée à cette évaluation.</span>'}
+      <button class="btn sm gh" data-lk="${O.indexOf(o)}" style="margin-left:8px">📎 ${o.lien ? "Changer" : "Lier une leçon"}</button></div>`; };
+  const detail = o => { const s = o.s; if (!s) return '<p class="small muted">Résultats illisibles pour cette session.</p>'; const cls = {}, ev = o.k !== "lecon" && s.notes;
     s.L.forEach(q => (cls[q.x.me.classe || "Sans classe"] = cls[q.x.me.classe || "Sans classe"] || []).push(q));
-    return `${s.dur.length ? `<p class="small" style="margin:6px 0">🚩 Balises à retravailler : ${s.dur.map(b => `<b>${b.n}</b> (${b.ok}/${b.vis})`).join(" · ")}</p>` : ""}
-     ${Object.keys(cls).sort(byFr).map(c => `<div style="overflow:auto;margin-top:8px"><h3 style="margin:0 0 4px;font-size:15px">🏫 ${esc(c)}</h3><table class="t small"><thead><tr><th>Élève</th><th>Parcours</th><th class="n">Balises trouvées</th><th class="n">Réussite</th><th class="n">Erreurs</th><th>Retour sur la pratique</th></tr></thead><tbody>
-      ${cls[c].sort((a, b) => byFr(a.x.me.nom, b.x.me.nom) || byFr(a.x.me.prenom || "", b.x.me.prenom || "")).map(({ x, p, pk }) => `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom || "")}</td>
+    return `${contenu(o)}${s.dur.length ? `<p class="small" style="margin:6px 0">🚩 Balises à retravailler : ${s.dur.map(b => `<b>${b.n}</b> (${b.ok}/${b.vis})`).join(" · ")}</p>` : ""}
+     ${Object.keys(cls).sort(byFr).map(c => `<div style="overflow:auto;margin-top:8px"><h3 style="margin:0 0 4px;font-size:15px">🏫 ${esc(c)}</h3><table class="t small"><thead><tr><th>Élève</th><th>Parcours</th><th class="n">Balises trouvées</th><th class="n">Réussite</th><th class="n">Erreurs</th>${ev ? '<th class="n">Note /20</th>' : ""}<th>Retour sur la pratique</th></tr></thead><tbody>
+      ${cls[c].sort((a, b) => byFr(a.x.me.nom, b.x.me.nom) || byFr(a.x.me.prenom || "", b.x.me.prenom || "")).map(({ x, p, pk, nt }) => `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom || "")}</td>
        <td>${p.D.length ? p.D.map(d => `${esc(pk[d.k] || "")} : <b>${fmt(d.a.final)}</b>`).join("<br>") : '<span class="muted">pas de parcours terminé</span>'}</td>
-       <td class="n">${p.D.length ? p.tr + " / " + p.vis : "–"}</td><td class="n"><b style="color:${col(p.pc)}">${p.pc != null ? p.pc + " %" : "–"}</b></td><td class="n">${p.D.length ? (p.faux + p.pas || "0") : "–"}</td>
-       <td>${p.ret.map(([k, t]) => `<div style="color:${k === "ok" ? "var(--gr,#1b7a3a)" : k === "ko" ? "var(--ko)" : k === "or" ? "var(--or)" : "inherit"}">${esc(t)}</div>`).join("")}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<p class="small muted">Aucun élève dans cette leçon.</p>'}`; };
-  const tile = (o, i) => { const s = o.s, op = LECOPEN.has(o.id);
-    return `<div class="card lt-t" style="margin:0 0 8px;padding:0;border:2px solid ${op ? "var(--vi)" : "var(--li)"}">
+       <td class="n">${p.D.length ? p.tr + " / " + p.vis : "–"}</td><td class="n"><b style="color:${col(p.pc)}">${p.pc != null ? p.pc + " %" : "–"}</b></td><td class="n">${p.D.length ? (p.faux + p.pas || "0") : "–"}</td>${ev ? `<td class="n"><b>${nt != null ? String(nt).replace(".", ",") : "–"}</b></td>` : ""}
+       <td>${p.ret.map(([k, t]) => `<div style="color:${k === "ok" ? "var(--gr,#1b7a3a)" : k === "ko" ? "var(--ko)" : k === "or" ? "var(--or)" : "inherit"}">${esc(t)}</div>`).join("")}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<p class="small muted">Aucun élève dans cette session.</p>'}`; };
+  const tile = (o, i) => { const s = o.s, op = LECOPEN.has(o.id), lec = o.k === "lecon", th = lec ? (o.cf.lecon && o.cf.lecon.titre) || "" : o.lien ? "📎 " + ((o.lien.num ? "Leçon " + o.lien.num + " · " : "") + (o.lien.titre || "")) : "";
+    return `<div class="card lt-t" data-k="${lec ? "lecon" : "eval"}" style="margin:0 0 8px;padding:0;border:2px solid ${op ? (lec ? "var(--vi)" : "var(--or)") : "var(--li)"};border-left:8px solid ${lec ? "var(--vi)" : "var(--or)"}">
      <div data-lt="${i}" role="button" aria-expanded="${op}" style="cursor:pointer;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:18px;width:18px">${op ? "▾" : "▸"}</b>
-      <div class="grow" style="min-width:200px"><b>📘 ${esc(o.nom)}</b>${o.live ? ' <span class="chip" style="background:var(--vi);color:#fff">en cours</span>' : ""}<br><small class="muted">${o.d} · ${esc(clsTxt(o.cls))}</small>${o.th ? `<br><small>🎯 ${esc(o.th)}</small>` : ""}</div>
+      <div class="grow" style="min-width:200px"><b>${lec ? "📘" : "📋"} ${esc(o.nom)}</b> <small class="muted">${lec ? "leçon" : "évaluation"}</small>${o.live ? ' <span class="chip" style="background:var(--vi);color:#fff">en cours</span>' : ""}<br><small class="muted">${o.d} · ${esc(clsTxt(o.cls))}</small>${th ? `<br><small>${lec ? "🎯 " : ""}${esc(th)}</small>` : ""}</div>
       ${s ? `<span class="chip">🏃 <b>${s.done}</b> / ${s.L.length} élève(s)</span>${s.moy != null ? `<span class="chip">🎯 réussite <b style="color:${col(s.moy)}">${s.moy} %</b></span>` : ""}<span class="chip">✅ <b>${s.sans}</b> sans erreur</span>` : ""}</div>
-     ${op ? `<div style="padding:0 12px 12px;border-top:1px solid var(--li)">${detail(o)}<div class="row" style="margin-top:10px"><button class="btn sm vi" data-lb="${i}">📊 Bilan complet</button><button class="btn sm gh" data-lr="${i}">📋 Résultats détaillés</button></div></div>` : ""}</div>`; };
-  const draw = () => { box.innerHTML = `<div class="card" style="border:2px solid var(--vi)"><h2 style="margin:0 0 4px">📘 Mes leçons de course d'orientation</h2>
-     <p class="small muted" style="margin:0">Une tuile par leçon : touche-la pour déplier les résultats de chaque élève (balises trouvées, erreurs, retour sur la pratique), sans note. Les évaluations sont dans 📋 Évaluer.</p></div>
+     ${op ? `<div style="padding:0 12px 12px;border-top:1px solid var(--li)">${detail(o)}<div class="row" style="margin-top:10px"><button class="btn sm vi" data-lb="${i}">${lec ? "📊 Bilan complet" : "🎓 Notes"}</button><button class="btn sm gh" data-lr="${i}">📋 Résultats détaillés</button></div></div>` : ""}</div>`; };
+  const nl = O.filter(o => o.k === "lecon").length, ne = O.length - nl;
+  const draw = () => { box.innerHTML = `<div class="card" style="border:2px solid var(--vi)"><h2 style="margin:0 0 4px">🏃 Résultats CO Course</h2>
+     <p class="small muted" style="margin:0">Toutes les courses de tes élèves : ${nl} leçon(s) 📘 et ${ne} évaluation(s) 📋. Touche une tuile pour déplier ce qui a été travaillé et les résultats de chaque élève. Pour créer une évaluation : 📋 Évaluer ; pour rédiger une leçon : 🧭 Préparation → Leçons.</p></div>
     ${ARCH_ERR ? `<p class="small" style="color:var(--ko)">⚠ ${esc(ARCH_ERR)}</p>` : ""}
-    ${O.length ? O.map(tile).join("") : '<div class="card"><p class="muted">Aucune leçon pour l\'instant. « 🆕 Nouvelle leçon » en démarre une ; elle sera rangée ici quand tu en commenceras une autre.</p></div>'}`;
+    ${O.length ? O.map(tile).join("") : '<div class="card"><p class="muted">Aucune course pour l\'instant.</p></div>'}`;
     $$("[data-lt]", box).forEach(h => h.onclick = () => { const id = O[+h.dataset.lt].id; if (LECOPEN.has(id)) LECOPEN.delete(id); else LECOPEN.add(id); const y = scrollY; draw(); scrollTo(0, y); });
     const open = (i, t) => { const o = O[i]; if (o.live) { if (VIEW) archOff(); go("prof", t); } else { archOn(o.a); go("prof", t); } };
     $$("[data-lb]", box).forEach(b => b.onclick = () => open(+b.dataset.lb, "note"));
-    $$("[data-lr]", box).forEach(b => b.onclick = () => open(+b.dataset.lr, "res")); };
+    $$("[data-lr]", box).forEach(b => b.onclick = () => open(+b.dataset.lr, "res"));
+    $$("button[data-lk]", box).forEach(b => b.onclick = e => { e.stopPropagation(); const o = O[+b.dataset.lk]; lienPick(o, () => { o.lien = o.a ? o.a.lien : ((VIEW ? C_LIVE : C).ev || {}).lien; draw(); }); }); };
   draw();
 }
 function profLbil(box) {
@@ -3616,7 +3634,11 @@ if (EMBED) addEventListener("message", e => { if (e.origin !== location.origin |
   if (d.coeAct) { if (CUR.v !== "prof") return; if (d.coeAct === "proglec" || d.coeAct === "progeval") { if (VIEW) archOff(); go("prof", "res"); return progDialog(d.coeAct === "proglec" ? "lecon" : "eval"); }
     if (d.coeAct === "newlec" || d.coeAct === "neweval") { if (VIEW) archOff(); go("prof", "res"); return newEvalDialog(d.coeAct === "newlec" ? "lecon" : "eval"); }
     /* 📋 Évaluer de la page parente : une leçon sauvegardée ouverte depuis « 📘 Mes leçons » est refermée (retour à la session en cours) */
-    if (d.coeAct === "evlive") { if (VIEW && lecK(VIEW) === "lecon") { archOff(); go("prof", CUR.a[0] || "res"); } return; }
+    /* 📋 Évaluer = les évaluations seulement (11/12/2026, demande de l'enseignant) : une leçon affichée est refermée ; si la session en cours est une
+       leçon, la dernière évaluation sauvegardée est affichée (consultation) ; toutes les courses sont dans 🏃 Résultats CO Course */
+    if (d.coeAct === "evlive") { (async () => { if (VIEW && lecK(VIEW) === "lecon") archOff(); const lv = VIEW ? C_LIVE : C, lvEval = lv.ev ? lv.ev.k !== "lecon" : lv.mode !== "exo";
+      if (!VIEW && !lvEval) { let L = []; try { L = (await archList()).filter(a => lecK(a) !== "lecon"); } catch (e) {} if (L.length) { archOn(L[0]); flash("📋 Dernière évaluation affichée : « " + L[0].nom + " » · la leçon en cours est dans 🏃 Résultats CO Course"); } else flash("Pas encore d'évaluation : « 🆕 Nouvelle évaluation »"); }
+      go("prof", ["res", "note", "corr"].includes(CUR.a[0]) ? CUR.a[0] : "res"); })(); return; }
     const b = { chk: "#pChk", qr: "#pQr", sim: "#pSim", up: "#pUp" }[d.coeAct]; if (b && $(b)) $(b).click(); } });
 $("#hProf").onclick = openProf; /* 11/12/2026 (audit g19) : pas de 🔒 visible des élèves ; accès enseignant par appui long (2 s) sur le logo, comme dans les autres applis */ (() => { const hp = $("#hProf"), lg = document.querySelector("header img"), tOn = () => { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }; const vis = () => { if (hp && hp.isConnected) hp.style.display = tOn() ? "" : "none"; }; vis(); setInterval(vis, 2000); if (lg) { let t = 0; const st = e => { clearTimeout(t); t = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(60); } catch (er) {} openProf(); }, 2000); }, en = () => clearTimeout(t); lg.addEventListener("pointerdown", st); ["pointerup", "pointerleave", "pointercancel"].forEach(k => lg.addEventListener(k, en)); lg.addEventListener("contextmenu", e => e.preventDefault()); lg.style.webkitTouchCallout = "none"; } })(); document.body.classList.toggle("sun", !!LS.get("sun", false)); if (SIM) $("#hProf").remove();
 (async () => {

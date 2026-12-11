@@ -1,5 +1,5 @@
 # Course d'orientation (11/12/2026) : Préparation sans carte dessinée puis recouverte, bouton « 🗺 Création de carte » (à la place de « Créer une séquence »),
-# « Leçon CO Course » = 📘 Mes leçons (leçon par leçon), pas Résultats. python3 t_ori_prep_lecons.py <racine du dépôt>
+# « 🏃 Résultats CO Course » = toutes les courses en tuiles (leçons et évaluations, 📎 leçon liée) ; 📋 Évaluer = évaluations seulement. python3 t_ori_prep_lecons.py <racine du dépôt>
 import asyncio,sys,subprocess,time,json
 KO=[]
 def ok(c,m): print(("OK  " if c else "KO  ")+m,flush=True); c or KO.append(m)
@@ -11,13 +11,15 @@ B="http://localhost:%d/eps-autonomie-numerique/"%PORT
 src=open(R+"/eps-autonomie-numerique/outils/tests/t_coeval_notes2.py",encoding="utf-8").read()
 SEED=src[src.index('SEED="""')+8:src.index('"""',src.index('SEED="""')+8)].replace('C.solo=1; ','')
 SEED=SEED.replace('LS.set("res",res);','LS.set("res",res); C.ev={id:"e1",k:"lecon",nom:"Leçon 3",date:Date.now()-7200e3,cls:[]}; C.mode="exo"; C.lecon={titre:"Choisir un itinéraire",reussite:"4 balises trouvées sur 4\\nmoins de 20 min"};')
+STORE={}
 async def fake(route):
     try: b=json.loads(route.request.post_data or "{}")
     except Exception: b={}
     a=b.get("action"); out={"ok":True}
     if a=="coeAllStates": out.update(states=[],now=int(time.time()*1000))
     elif a=="coeResults": out.update(rows=[],since=1)
-    elif a=="coeSave": out["v"]="1"
+    elif a=="coeSave": out["v"]="1"; STORE[b.get("cle")]=b.get("data")
+    elif a=="coeLoad" and b.get("cle") in STORE: out["data"]=STORE[b.get("cle")]
     await route.fulfill(status=200,content_type="application/json",body=json.dumps(out))
 async def main():
   async with async_playwright() as pw:
@@ -44,18 +46,28 @@ async def main():
     ok(await p.evaluate("EPSLC.ovTab()")=="plan","🗂 Séquence s'ouvre par-dessus")
     await p.evaluate("[...document.querySelectorAll('.epst-tb button')].find(b=>b.title==='Création de carte').click()"); await p.wait_for_timeout(800)
     ok(await p.evaluate("EPSLC.ovTab()")=="" and await p.evaluate("!!document.querySelector('#pview .editor')"),"retour à la carte depuis Séquence")
-    await p.evaluate("[...document.querySelectorAll('.epst-tb button')].find(b=>b.title==='Leçon CO Course').click()"); await p.wait_for_timeout(4500)
+    await p.evaluate("[...document.querySelectorAll('.epst-tb button')].find(b=>b.title==='Résultats CO Course').click()"); await p.wait_for_timeout(4500)
     f=[x for x in p.frames if "co-eval" in x.url][0]
     t=await f.evaluate("document.querySelector('#pv').innerText")
-    ok("Mes leçons" in t and "Leçon 3" in t and "Leçon 2 : orienter sa carte" in t and "Évaluation blanche" not in t and "en cours" in t,"Leçon CO Course : liste des leçons (en cours + sauvegardées, sans les évaluations)")
-    ok(await p.evaluate("document.querySelector('[data-coe-tab].on').dataset.coeTab")=="lecons","sous-onglet « 📘 Mes leçons » allumé")
-    ok(await f.evaluate("document.querySelectorAll('[data-lt]').length")==3 and await f.evaluate("document.querySelectorAll('[data-lb]').length")==1,"une tuile par leçon, la plus récente dépliée")
-    ok("3 / 4" in t and "75 %" in t and "Parcours réussi sans erreur" in t and "réussite" in t,"tuile dépliée : résultats de chaque élève de la leçon")
+    ok("Résultats CO Course" in t and "Leçon 3" in t and "Leçon 2 : orienter sa carte" in t and "Évaluation blanche" in t and "en cours" in t,"Résultats CO Course : toutes les courses (leçons et évaluations)")
+    ok(await p.evaluate("document.querySelector('[data-coe-tab].on').dataset.coeTab")=="lecons","sous-onglet « Toutes les courses » allumé")
+    ok(await f.evaluate("[...document.querySelectorAll('.lt-t')].map(x=>x.dataset.k).join()")=="lecon,lecon,lecon,eval" and await f.evaluate("document.querySelectorAll('[data-lb]').length")==1,"une tuile par course (📘 / 📋), la plus récente dépliée")
+    ok("3 / 4" in t and "75 %" in t and "Parcours réussi sans erreur" in t and "Choisir un itinéraire" in t,"tuile dépliée : contenu travaillé et résultats de chaque élève")
     await f.evaluate("document.querySelectorAll('[data-lt]')[1].click()"); await p.wait_for_timeout(400)
     t2=await f.evaluate("document.querySelectorAll('.lt-t')[1].innerText")
     ok("Leçon 2bis copie" in t2 and "3 / 4" in t2 and "75 %" in t2 and "Bilan complet" in t2,"leçon sauvegardée dépliée : résultats de ses élèves")
     await f.evaluate("document.querySelectorAll('[data-lt]')[1].click()"); await p.wait_for_timeout(300)
     await f.evaluate("document.querySelectorAll('[data-lt]')[2].click()"); await p.wait_for_timeout(400)
+    await f.evaluate("document.querySelectorAll('[data-lt]')[3].click()"); await p.wait_for_timeout(400)
+    t4=await f.evaluate("document.querySelectorAll('.lt-t')[3].innerText")
+    ok("Aucune leçon liée" in t4 and "Notes" in t4,"évaluation dépliée : lien vers une leçon possible, bouton Notes")
+    await f.evaluate("localStorage.setItem('eps.lecons.orientation.v1',JSON.stringify({items:{f1:{id:'f1',num:4,titre:'Lire les lignes directrices',but:'Suivre une ligne directrice',sits:[{t:'Parcours ligne',crQ:'8 balises sur 10'}]}}}))")
+    await f.evaluate("document.querySelector('.lt-t[data-k=eval] button[data-lk]').click()"); await p.wait_for_timeout(400)
+    await f.evaluate("document.querySelector('.modal [data-lk], [data-lk]:not(.lt-t [data-lk])').click()"); await p.wait_for_timeout(1500)
+    t4=await f.evaluate("document.querySelectorAll('.lt-t')[3].innerText")
+    ok("Contenu évalué : Leçon 4 · Lire les lignes directrices" in t4 and "8 balises sur 10" in t4,"📎 leçon liée : contenu évalué affiché")
+    ok(await f.evaluate("LS.get('arch',[]).find(a=>a.id==='a0').lien.id")=="f1","lien gardé dans la sauvegarde")
+    await f.evaluate("document.querySelectorAll('[data-lt]')[3].click()"); await p.wait_for_timeout(300)
     await f.evaluate("document.querySelectorAll('[data-lt]')[0].click()"); await p.wait_for_timeout(400)
     ok(await f.evaluate("document.querySelectorAll('[data-lb]').length")==1 and await f.evaluate("!VIEW"),"repli d'une tuile ; rien d'ouvert en consultation")
     await p.screenshot(path=__import__("tempfile").gettempdir()+"/P2_mes_lecons.png")
@@ -64,7 +76,7 @@ async def main():
     ok("Bilan de la leçon · Leçon 2 : orienter sa carte" in t and "Orienter sa carte" in t,"bilan d'une leçon sauvegardée, on reste sur le bilan")
     await p.screenshot(path=__import__("tempfile").gettempdir()+"/P3_bilan_l2.png")
     await p.evaluate("EPSTORI.go('eval')"); await p.wait_for_timeout(2500)
-    ok(await f.evaluate("!VIEW"),"📋 Évaluer : retour à la session en cours (la leçon consultée est refermée)")
+    ok(await f.evaluate("!!VIEW && VIEW.id==='a0'"),"📋 Évaluer (leçon en cours) : la dernière évaluation est affichée, jamais une leçon")
     ok(not errs,"aucune erreur "+str(errs))
     await b.close()
   srv.terminate()
