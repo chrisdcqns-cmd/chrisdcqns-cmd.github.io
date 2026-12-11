@@ -16,6 +16,7 @@ const FORME = {
   amrap: ["Je fais le plus de tours possible dans le temps donné, à une allure que je peux tenir.", "Tours et répétitions"],
   fortime: ["Je termine tous les tours le plus vite possible, avant le temps limite (time cap).", "Temps"],
   intervalles: ["Je travaille puis je récupère, au signal : 30/30, 40/20, Tabata 20/10.", "Répétitions justes"],
+  ctraining: ["Je fais un exercice pendant 30 s, je récupère 30 s, puis je passe à l'exercice suivant. Les deux durées se règlent.", "Répétitions justes"],
   echelle: ["Les répétitions changent à chaque tour, par exemple 21, puis 15, puis 9.", "Temps"],
   montante: ["J'ajoute des répétitions à chaque tour.", "Paliers terminés"],
   deathby: ["J'ajoute des répétitions chaque minute, jusqu'à ne plus finir dans la minute.", "Minutes réussies"] };
@@ -43,7 +44,7 @@ function vueLexique() { S.hub = "savoir"; CTP.vueHub(); const v = $("#vue"), t =
 const mel = A => { const a = A.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function generer(l0) {
   const th = l0.theme, f = THEMES[th].formats.includes(l0.format) || !formesDe(th).length ? l0.format : formesDe(th)[0], ex0 = CTP.EXIGEANT || [], dur = id => Array.isArray(ex0) ? ex0.includes(id) : !!(ex0.has ? ex0.has(id) : ex0[id]);
-  const repSeul = ["echelle", "montante", "deathby"].includes(f), n = { circuit: 6, intervalles: 4, emom: 4, e2mom: 4, amrap: 4, fortime: 4, echelle: 2, montante: 3, deathby: 1 }[f] || 4;
+  const repSeul = ["echelle", "montante", "deathby"].includes(f), n = { circuit: 6, ctraining: 5, intervalles: 4, emom: 4, e2mom: 4, amrap: 4, fortime: 4, echelle: 2, montante: 3, deathby: 1 }[f] || 4;
   let P = S.fiches.exercices.filter(e => visibleEleve(e) && (e.themes || []).includes(th) && (e.materiel || "PC") === "PC" && (e.niveaux || []).length && (!repSeul || e.mesure === "reps") && (!l0.zone || BIB.zoneDe(e) === l0.zone)); /* bloc ciblé : exercices de la zone seulement */
   const sage = P.filter(e => !dur(e.id)); if (sage.length >= n) P = sage;
   const zone = e => zonesDe(e)[0] || "", R = [], pris = new Set(); P = mel(P);
@@ -77,7 +78,7 @@ const MOB = {
     pj: "Tenir tout un match de handball sans être essoufflé", f: "Plus vite, moins de récupération (45 s / 15 s), exercice plus explosif.", d: "Plus de récupération (30 s / 30 s), exercice moins intense, mais je garde le rythme." } };
 /* durées par mobile et par forme (07/12/2026) : fiches du collègue (EMOM 12 min, AMRAP 12 à 20 min, time cap 18 min, 12 min et plus en cardio, 3 Tabatas = 14 min) et WOD enregistrés dans l'appli.
    Les formes restent celles de l'appli (choix de l'enseignant). Modifiables : paramètres ct_duree_R / M / C, « Forme : durée ». Le carnet d'origine de l'établissement n'est pas dans le dépôt. */
-const DUR = { R: { circuit: "15 à 20 min", emom: "8 à 12 min" }, M: { amrap: "12 à 20 min", fortime: "12 à 18 min max", echelle: "10 à 12 min max", montante: "10 min", deathby: "10 à 12 min max" }, C: { intervalles: "12 à 15 min", emom: "12 min", e2mom: "12 à 16 min" } };
+const DUR = { R: { circuit: "15 à 20 min", ctraining: "12 à 18 min", emom: "8 à 12 min" }, M: { amrap: "12 à 20 min", fortime: "12 à 18 min max", echelle: "10 à 12 min max", montante: "10 min", deathby: "10 à 12 min max" }, C: { intervalles: "12 à 15 min", emom: "12 min", e2mom: "12 à 16 min" } };
 const nzD = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function duree(k, f) { const d = DUR[k] || {}; let L = null; try { L = window.EPSP ? EPSP.p({ id: "ct_duree_" + k, sec: "Thèmes et formes de travail", label: "Durée conseillée en " + THEMES[k].nom + " (Forme : durée, une par ligne)", type: "list", def: Object.keys(d).map(x => FORMATS[x].nom + " : " + d[x]) }) : null; } catch (e) {}
   const x = (Array.isArray(L) ? L : []).map(y => String(y).split(":")).find(y => nzD(y[0]) === nzD(FORMATS[f].nom)); return x ? x.slice(1).join(":").trim() : L ? "" : d[f] || ""; }

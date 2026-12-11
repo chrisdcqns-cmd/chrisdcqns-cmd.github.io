@@ -732,14 +732,18 @@ const MUSCLES = [].concat(...Object.values(ZONES));
 
 const THEMES = {
   R:{nom:"Renforcement", accroche:"Je renforce mes muscles", fc:"60-70 % FCM", indic:"Ressenti musculaire",
-     formats:["circuit","emom"], repere:"12 à 15 répétitions, récupération de 30 s maximum"},
+     formats:["circuit","ctraining","emom"], repere:"12 à 15 répétitions, récupération de 30 s maximum"},
   M:{nom:"Mental", accroche:"Je me dépasse et je tiens", fc:"70-80 % FCM", indic:"Tenir l'allure fixée",
      formats:["amrap","fortime","echelle","montante","deathby"], repere:"AMRAP à allure imposée (score cible) ou For Time avec time cap"},
   C:{nom:"Cardio", accroche:"Je développe mon souffle", fc:"80-90 % FCM", indic:"FC relevée en fin de bloc",
      formats:["intervalles","emom","e2mom"], repere:"Intervalles 30/30 ou 40/20, EMOM, E2MOM"}
 };
+/* formes « au chrono, exercice après exercice » : même moteur (effort / repos / tours). 11/12/2026 : « Circuit training » ajouté à la demande de l'enseignant
+   (30 s d'exercice, 30 s de repos, les deux réglables), en plus du Circuit « à son rythme » qui reste. */
+const IVF = f => f==="intervalles" || f==="ctraining";
 const FORMATS = {
   circuit:    {nom:"Circuit", fr:"la liste, plusieurs tours, à son rythme", p:[["tours","Tours",3],["recupEx","Récup entre exercices (s)",0],["recupTour","Récup entre tours (s)",0]]},
+  ctraining:  {nom:"Circuit training", fr:"30 s d'exercice, 30 s de repos, puis on change", p:[["travail","Exercice (s)",30],["repos","Repos (s)",30],["tours","Tours",3]]},
   emom:       {nom:"EMOM", fr:"un départ chaque minute, le reste = repos", p:[["minutes","Durée (min)",12]]},
   e2mom:      {nom:"E2MOM", fr:"un départ toutes les 2 min, le reste = repos", p:[["minutes","Durée (min)",16]]},
   amrap:      {nom:"AMRAP", fr:"le plus de tours dans le temps", p:[["minutes","Durée (min)",12],["cible","Score cible (tours)",4]]},
@@ -1065,7 +1069,7 @@ function fermer(){ $("#calque").innerHTML=""; }
 /* ---------- Ma leçon ---------- */
 function params(l){ const f=FORMATS[l.format], p={}; f.p.forEach(([k,,d])=>p[k]= l.params[k]??d); return p; }
 function qteAffichee(it,e,l){
-  if(l.format==="intervalles") return params(l).travail+" s";
+  if(IVF(l.format)) return params(l).travail+" s";
   return `${it.qte} ${MESURE[e.mesure]}`;
 }
 function vueLecon(){
@@ -1122,7 +1126,7 @@ const qteDe = (e,niv,l) => CTP.repQte(e,niv) ?? (l.theme==="R"&&e.mesure==="reps
 function ligneItem(it,i,l,fige){
   const e=exParId(it.exId); if(!e) return "";
   const v=videos(e,it.niv)[0], vg=v?vignette(v):"";
-  const fixe = l.format==="intervalles";
+  const fixe = IVF(l.format);
   return `<div class="item">
     <button class="mini" data-fiche="${e.id}" data-n="${it.niv}" style="${vg?`background-image:url('${vg}')`:""}">${vg?"":"Niv. "+it.niv}</button>
     <div class="nom"><b>${i+1}. ${h(e.en)}</b><span class="petit doux">${h(e.niveaux[it.niv-1]?.nom||"")}</span>
@@ -1136,7 +1140,7 @@ function dureeEstimee(l){
   const t1 = ([it,e]) => e.mesure==="temps"? +it.qte : e.mesure==="distance"? it.qte*15 : it.qte*3;
   switch(l.format){
     case "circuit": return (ex.reduce((a,x)=>a+t1(x)+ +p.recupEx,0)*p.tours + p.recupTour*(p.tours-1))/60;
-    case "intervalles": return (+p.travail + +p.repos)*ex.length*p.tours/60;
+    case "ctraining": case "intervalles": return (+p.travail + +p.repos)*ex.length*p.tours/60;
     case "fortime": return Math.min(+p.cap, ex.reduce((a,x)=>a+t1(x),0)*p.tours/60);
     default: return +p.minutes || +p.cap || 0;
   }
@@ -1179,7 +1183,7 @@ function analyse(l){
     c.push(`Aucun exercice pour <b>${z.toLowerCase()}</b>${idees.length?` : pense à ${idees.join(" ou ")}.`:"."}`); });
   zoneAvis(l).forEach(x=>c.push(x));
   if(l.theme==="R"){
-    if(l.format!=="intervalles"){ const peu=ex.filter(({e,it})=>e.mesure==="reps"&&it.qte<12).map(({e})=>e.en);
+    if(!IVF(l.format)){ const peu=ex.filter(({e,it})=>e.mesure==="reps"&&it.qte<12).map(({e})=>e.en);
       if(peu.length) c.push(`Renforcement : vise 12 à 15 répétitions (${peu.join(", ")} en dessous). Si tu en as encore 3 en réserve, passe au niveau supérieur.`); }
   }
   if(l.theme==="C" && cardio < Math.ceil(ex.length/2)) c.push(`Cardio : moins de la moitié des exercices sont métaboliques (M). Ajoute par exemple Burpee ou Jumping jack.`);
@@ -1196,6 +1200,7 @@ function analyse(l){
    sans emode : anciens WOD (groupes `g`, sinon à tour de rôle). */
 /* ce que veut dire chaque méthode (08/12/2026, « rappeler ce que veut dire E2MOM ») : builder, Créer un WOD, écran de l'élève, téléphone */
 const SENS={circuit:"Circuit : les exercices s'enchaînent dans l'ordre, puis on recommence la liste.",
+  ctraining:"Circuit training : un temps d'exercice puis un temps de repos (souvent 30 s / 30 s), et on passe à l'exercice suivant. Les deux durées se règlent.",
   emom:"EMOM = Every Minute On the Minute, « chaque minute, à la minute » : un départ au début de chaque minute, le temps qui reste sert de repos.",
   e2mom:"E2MOM = Every 2 Minutes On the Minute : comme l'EMOM, mais un départ toutes les 2 minutes.",
   amrap:"AMRAP = As Many Rounds As Possible : le plus de tours possible dans le temps donné.",
@@ -1239,7 +1244,7 @@ function decrire(l){ const p=params(l), n=l.items.filter(x=>exParId(x.exId)).len
       return (md==="liste"?`Un départ ${u} : toute la liste.`:md==="blocs"?`Un départ ${u} : le même exercice ${b} fois de suite (${b*U} min), puis le suivant.`:md==="g"?`Un départ ${u} : un groupe d'exercices, à tour de rôle.`:`Un départ ${u} : un seul exercice, à tour de rôle (1, 2, 3, puis 1…).`)+fin; }
     case "amrap": return `Le plus de tours possible de la liste en ${p.minutes} min, sans repos imposé. Objectif : ${pl(p.cible,"tour")}.`;
     case "fortime": return `${pl(p.tours,"tour")} de la liste le plus vite possible. Arrêt au bout de ${p.cap} min.`;
-    case "intervalles": return `${p.travail} s d'effort puis ${+p.repos?p.repos+" s de repos":"pas de repos"}, exercice après exercice. ${pl(p.tours,"tour")} de la liste.`;
+    case "ctraining": case "intervalles": return `${p.travail} s d'effort puis ${+p.repos?p.repos+" s de repos":"pas de repos"}, exercice après exercice. ${pl(p.tours,"tour")} de la liste.`;
     case "echelle": return `La liste avec ${CTP.echTxt(l)} répétitions, le plus vite possible. Arrêt au bout de ${p.cap} min.`;
     case "montante": return `Des tours de la liste pendant ${p.minutes} min : ${p.pas} répétition${p.pas>1?"s":""} de plus à chaque tour.`;
     case "deathby": return `Chaque minute, ${p.pas} répétition${p.pas>1?"s":""} de plus. Fini quand la minute ne suffit plus (${p.minutes} min au plus).`;
@@ -1249,11 +1254,11 @@ function texteWod(l){
   const eb=Math.max(1,+l.parEx||Math.floor(p.minutes/(l.format==="e2mom"?2:1)/Math.max(1,l.items.length))||1), em={liste:" · toute la liste à chaque départ",blocs:` · ${eb} fois de suite par exercice`,tour:" · un exercice par départ",g:""}[emode(l)];
   let tete = {circuit:`Circuit · ${p.tours} tour${p.tours>1?"s":""}`+(+p.recupEx||+p.recupTour?` · récup ${p.recupEx} s / ${p.recupTour} s`:" · sans récup"), emom:`EMOM ${p.minutes} min`+em, e2mom:`E2MOM ${p.minutes} min`+em,
     amrap:`AMRAP ${p.minutes} min · cible ${p.cible} tours`, fortime:`For Time · ${p.tours} tours · time cap ${p.cap} min`,
-    intervalles:`Intervalles ${p.travail}/${p.repos} · ${p.tours} tours`, echelle:`Échelle ${CTP.echTxt(l)} · le plus vite · time cap ${p.cap} min`,
+    intervalles:`Intervalles ${p.travail}/${p.repos} · ${p.tours} tours`, ctraining:`Circuit training ${p.travail}/${p.repos} · ${p.tours} tour${p.tours>1?"s":""}`, echelle:`Échelle ${CTP.echTxt(l)} · le plus vite · time cap ${p.cap} min`,
     montante:`Échelle montante · ${p.minutes} min · +${p.pas} par tour`, deathby:`Death by · +${p.pas} chaque minute · plafond ${p.minutes} min`}[l.format];
   if(l.rep&&CTP.DUO[l.rep]) tete+=" · "+CTP.DUO[l.rep];
   const lignes = l.items.map((it,i)=>{ const e=exParId(it.exId); if(!e) return "";
-    const q = l.format==="intervalles" ? `${p.travail} s` : l.format==="echelle"&&!it.fixe ? CTP.echelle(l).map(v=>v.m?Math.max(1,Math.round(it.qte*v.m)):v.n).join("-")+" "+MESURE[e.mesure]
+    const q = IVF(l.format) ? `${p.travail} s` : l.format==="echelle"&&!it.fixe ? CTP.echelle(l).map(v=>v.m?Math.max(1,Math.round(it.qte*v.m)):v.n).join("-")+" "+MESURE[e.mesure]
       : `${it.qte} ${MESURE[e.mesure]}`+((l.format==="montante"||l.format==="deathby")&&!it.fixe?`, puis +${p.pas}`:"");
     const md=emode(l), pre = !/^e2?mom$/.test(l.format)||md==="liste"?"•": md==="blocs"?`${eb} fois` : l.format==="emom"?`Min ${it.g||i+1}`:`${i*2}-${i*2+2} min`;
     return `${pre}  ${q}  ${e.en} (niveau ${it.niv} · ${e.niveaux[it.niv-1]?.nom||""})`; });
@@ -1621,7 +1626,7 @@ function vueLeconSimple(V,J){ const l=S.lecon, K=jwChaine(), i=Math.min(jw().i,M
     ${fait&&nx?`<button class="btn contour plein" data-act="sitOk" style="margin-top:8px">Passer à la suite</button>`:""}`}`; }
 /* 🔁 à deux en alternant sur la tablette (08/12/2026, comme « à deux sur ce téléphone ») : intervalles effort = repos, binôme ; le repos de l'un est l'effort de l'autre,
    chacun fait tout le WOD et a son compte (TM.eq, TM.eqm = "alt", phases marquées ath : 0 ou 1). */
-const altOk = l => !S.prof && S.groupe && (S.groupe.noms||[]).filter(Boolean).length===2 && l && l.format==="intervalles" && (()=>{ const p=params(l); return +p.travail>0 && +p.travail===+p.repos; })();
+const altOk = l => !S.prof && S.groupe && (S.groupe.noms||[]).filter(Boolean).length===2 && l && IVF(l.format) && (()=>{ const p=params(l); return +p.travail>0 && +p.travail===+p.repos; })();
 function altBtn(){ if(!altOk(S.lecon)) return ""; const N=S.groupe.noms.filter(Boolean).map(n=>String(n).trim().split(/\s+/)[0]), p=params(S.lecon);
   return `<button class="btn contour plein" data-act="timerAlt" style="margin-top:8px;padding:14px">🔁 À deux en alternant : ${h(N[0])} fait, ${h(N[1])} compte, puis on échange</button><p class="petit doux" style="margin:6px 2px 0">Exemple, ${p.travail} s / ${p.repos} s : ${h(N[0])} fait ${p.travail} s pendant que ${h(N[1])} compte, puis ${h(N[1])} fait ${p.travail} s pendant que ${h(N[0])} compte. Chacun fait tout le WOD.</p>`; }
 function altPhases(P){ const Q=[P[0]]; P.slice(1).forEach(x=>{ if(x.t==="work"){ Q.push(Object.assign({},x,{ath:0}), Object.assign({},x,{ath:1})); } }); return Q; }
@@ -1633,7 +1638,7 @@ function creNouveau(t,cb){ const E=t==="e", w=Object.assign(nouvelleLecon(),{id:
   if(E) return Object.assign(w,{echauf:1,theme:"C",format:"circuit",params:{tours:1,recupEx:0,recupTour:0}});
   const th=cb.creT&&THEMES[cb.creT]?cb.creT:"R"; w.theme=th; w.format=formesDe(th)[0]; w.params=creParams(w.format,cb); if(cb.creZ&&BIB.ZNN[cb.creZ]) w.zone=cb.creZ; return w; }
 function creReglage(w,p){ const f=w.format, st=(k,lab,u,n)=>`<div class="cre-p"><span>${lab}</span><span class="cre-s"><button data-act="creP" data-ck="${k}" data-cv="${-n}" aria-label="Moins">−</button><b>${p[k]}${u?" "+u:""}</b><button data-act="creP" data-ck="${k}" data-cv="${n}" aria-label="Plus">+</button></span></div>`;
-  if(f==="intervalles") return `<div class="cre-p"><span>Effort / repos</span><span class="cre-s">${[[20,10],[30,30],[40,20]].map(([a,b])=>`<button class="${+p.travail===a&&+p.repos===b?"on":""}" data-act="creIv" data-cv="${a}:${b}">${a} s / ${b} s</button>`).join("")}</span></div>`+st("tours","Tours","",1);
+  if(IVF(f)) return `<div class="cre-p"><span>Effort / repos</span><span class="cre-s">${(f==="ctraining"?[[30,30],[40,20],[45,15]]:[[20,10],[30,30],[40,20]]).map(([a,b])=>`<button class="${+p.travail===a&&+p.repos===b?"on":""}" data-act="creIv" data-cv="${a}:${b}">${a} s / ${b} s</button>`).join("")}</span></div>`+st("tours","Tours","",1);
   if("minutes" in p) return st("minutes","Durée","min",f==="e2mom"?2:1);
   if("tours" in p) return st("tours","Tours","",1);
   if("cap" in p) return st("cap","Temps limite","min",1);
@@ -1649,14 +1654,14 @@ function vueCreation(){ const K=jwChaine(), i=jw().i, cb=K[i].l, C=creEtat(), pe
 /* ⏱ durée du WOD de l'élève comparée à la durée demandée par l'enseignant (creMin) : message pour ajuster (08/12/2026) */
 function creDuree(w,cb){ const v=+cb.creMin||0; if(!v||w.echauf||!w.items.length) return []; const d=dureeEstimee(w), ec=d-v, tol=Math.max(1.5,v*.15); if(Math.abs(ec)<=tol) return [];
   const f=w.format, dm=Math.round(d), fixe=("minutes" in params(w))||f==="echelle"||f==="deathby";
-  const quoi = fixe ? (ec>0?"baisse la durée":"augmente la durée") : f==="intervalles" ? (ec>0?"retire un exercice ou un tour":"ajoute un exercice ou un tour") : (ec>0?"tu as mis trop d'exercices, trop de répétitions ou trop de tours : retires-en":"ajoute un exercice, des répétitions ou un tour");
+  const quoi = fixe ? (ec>0?"baisse la durée":"augmente la durée") : IVF(f) ? (ec>0?"retire un exercice ou un tour":"ajoute un exercice ou un tour") : (ec>0?"tu as mis trop d'exercices, trop de répétitions ou trop de tours : retires-en":"ajoute un exercice, des répétitions ou un tour");
   return [`⏱ Ton WOD dure environ <b>${dm} min</b>, ton enseignant demande <b>${v} min</b> : ${quoi} pour t'en approcher.`]; }
 function vueCreaEdit(C,cb){ const w=C.B[C.ed], E=!!w.echauf, p=params(w), f=w.format;
   $("#vue").innerHTML=CRE_CSS+`<h2>${E?"Mon échauffement":"Mon WOD"}</h2>
     ${E?`<p class="doux">La liste, une fois, à ton rythme. Choisis 3 à 6 exercices faciles pour te préparer.</p>`:`<section class="bloc"><div class="bloc-t"><span>1</span>Mon mobile</div>${cb.creT&&THEMES[cb.creT]?`<p style="margin:0"><b>${THEMES[w.theme].nom}</b> · ${h(THEMES[w.theme].accroche)}</p>`:`<div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="theme ${k} ${w.theme===k?"on":""}" data-act="creTh" data-cv="${k}"><b>${t.nom}</b><small>${t.accroche}</small></button>`).join("")}</div>`}</section>
     <section class="bloc"><div class="bloc-t"><span>2</span>Ma méthode</div><div class="formats">${formesDe(w.theme).map(k=>`<button class="puce ${f===k?"on":""}" data-act="creFm" data-cv="${k}">${FORMATS[k].nom} <small>${FORMATS[k].fr}</small></button>`).join("")}</div>${creReglage(w,p)}<p class="petit" style="margin:10px 0 0"><b>${h(decrire(w))}</b></p></section>`}
     <section class="bloc"><div class="bloc-t"><span>${E?1:3}</span>Mes exercices <small>${w.items.length}</small></div>${w.items.map((it,k)=>{ const e=exParId(it.exId); if(!e) return ""; const nv=(e.niveaux||[]).length||1;
-      return `<div class="cre-x"><span><b>${h(e.en||e.fr)}</b><small>${h((e.niveaux[it.niv-1]||{}).nom||"")}</small></span>${nv>1?`<span class="cre-s">${Array.from({length:nv},(_,j)=>`<button class="${it.niv===j+1?"on":""}" data-act="creNv" data-cj="${k}" data-cv="${j+1}">N${j+1}</button>`).join("")}</span>`:""}${f==="intervalles"&&!E?"":`<span class="cre-s"><button data-act="creQ" data-cj="${k}" data-cv="-1" aria-label="Moins">−</button><b>${it.qte} ${MESURE[e.mesure]||""}</b><button data-act="creQ" data-cj="${k}" data-cv="1" aria-label="Plus">+</button></span>`}<button class="cre-r" data-act="creX" data-cj="${k}" aria-label="Retirer">✕</button></div>`; }).join("")||`<p class="doux">Aucun exercice pour l'instant.</p>`}
+      return `<div class="cre-x"><span><b>${h(e.en||e.fr)}</b><small>${h((e.niveaux[it.niv-1]||{}).nom||"")}</small></span>${nv>1?`<span class="cre-s">${Array.from({length:nv},(_,j)=>`<button class="${it.niv===j+1?"on":""}" data-act="creNv" data-cj="${k}" data-cv="${j+1}">N${j+1}</button>`).join("")}</span>`:""}${IVF(f)&&!E?"":`<span class="cre-s"><button data-act="creQ" data-cj="${k}" data-cv="-1" aria-label="Moins">−</button><b>${it.qte} ${MESURE[e.mesure]||""}</b><button data-act="creQ" data-cj="${k}" data-cv="1" aria-label="Plus">+</button></span>`}<button class="cre-r" data-act="creX" data-cj="${k}" aria-label="Retirer">✕</button></div>`; }).join("")||`<p class="doux">Aucun exercice pour l'instant.</p>`}
       ${w.prop?`<p class="petit alerte" style="margin:8px 0 0">💡 Ce n'est qu'une <b>proposition</b> : change les exercices, les niveaux et les quantités pour en faire <b>ton</b> WOD.</p>`:""}
       <div class="ligne" style="margin-top:10px"><button class="btn contour" data-act="creAdd" style="flex:1;padding:14px">＋ Ajouter des exercices</button>${E?"":`<button class="btn clair" data-act="creProp" style="flex:1;padding:14px">💡 ${w.items.length?"Autre proposition":"Me proposer des exercices"}</button>`}</div>${creDuree(w,cb).map(x=>`<p class="petit alerte" style="margin:8px 0 0">${x}</p>`).join("")}${zoneAvis(w).map(x=>`<p class="petit alerte" style="margin:8px 0 0">${x}</p>`).join("")}</section>
     <button class="btn ct plein" data-act="creOk" style="padding:16px;font-size:18px" ${w.items.length?"":"disabled"}>✓ C'est prêt</button>`; }
@@ -1719,7 +1724,7 @@ function phases(l){
   const p=params(l), it=l.items.map(x=>({...x, e:exParId(x.exId)})).filter(x=>x.e), P=[{t:"pret",s:10,lab:"Prêt ?"}];
   const W=(x,s,extra)=>({t:"work",s,lab:x.e.en,niv:x.niv,ex:x,...extra});
   const R_=(s,lab)=>({t:"rest",s,lab:lab||"Récupération"});
-  if(l.format==="intervalles") for(let t=0;t<p.tours;t++) it.forEach((x,i)=>{ P.push(W(x,+p.travail,{tour:t+1,libre:1})); if(!(t===p.tours-1&&i===it.length-1)&&+p.repos) P.push(R_(+p.repos)); });
+  if(IVF(l.format)) for(let t=0;t<p.tours;t++) it.forEach((x,i)=>{ P.push(W(x,+p.travail,{tour:t+1,libre:1})); if(!(t===p.tours-1&&i===it.length-1)&&+p.repos) P.push(R_(+p.repos)); });
   else if(l.format==="emom"||l.format==="e2mom"){ const d=l.format==="emom"?60:120, n=Math.max(1,Math.floor(p.minutes*60/d)), lab=l.format==="emom"?"EMOM":"E2MOM";
     /* emomPlan : toute la liste à chaque minute, un exercice par minute, ou plusieurs minutes de suite par exercice ; repos = le temps qui reste */
     emomPlan(l,n,it).forEach((I,m)=>{ if(I.length>1) P.push({t:"bloc",s:d,lab,it:I.map(i=>it[i]),tours:1,mn:1,tour:m+1,emom:1}); else P.push(W(it[I[0]],d,{tour:m+1,emom:1})); }); }
@@ -2707,7 +2712,7 @@ function chronoDeWod(w){ const c=chronoDeWod0(w), fmt=w.format;
   c.ex=w.items.filter(([id])=>exParId(id)).map(([id,niv,q])=>{ const e=exParId(id); return (e.en||e.fr)+(q&&["amrap","fortime","emom","e2mom","echelle","montante","deathby"].includes(fmt)?" × "+q:""); });
   return c; }
 function chronoDeWod0(w){ const p=w.params;
-  if(w.format==="intervalles") return {nom:w.nom, type:"int", travail:p.travail, repos:p.repos, stations:w.items.length, tours:p.tours, recupTour:0};
+  if(IVF(w.format)) return {nom:w.nom, type:"int", travail:p.travail, repos:p.repos, stations:w.items.length, tours:p.tours, recupTour:0};
   if(w.format==="emom"||w.format==="e2mom") return {nom:w.nom, type:"emom", minutes:p.minutes, every:w.format==="emom"?60:120};
   if(w.format==="amrap") return {nom:w.nom, type:"amrap", minutes:p.minutes};
   if(w.format==="fortime"||w.format==="echelle") return {nom:w.nom, type:"fortime", cap:p.cap};

@@ -23,7 +23,7 @@ async def main():
         p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("enseignant " + str(x)[:300])); p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await p.goto(B); await p.wait_for_timeout(3500)
         n = await p.evaluate("({ex:S.fiches.exercices.length, w:WODS.length, f:Object.keys(FORMATS).length, m:Object.keys(MATERIELS).length, ids:new Set(S.fiches.exercices.map(e=>e.id)).size, wid:new Set(WODS.map(w=>w.id)).size})")
-        ok("52 exercices, 54 WOD, 9 formes de travail, 5 matériels (le banc n'en est plus un), identifiants uniques", n == {"ex": 52, "w": 54, "f": 9, "m": 5, "ids": 52, "wid": 54}, n)
+        ok("52 exercices, 54 WOD, 10 formes de travail (avec le circuit training), 5 matériels (le banc n'en est plus un), identifiants uniques", n == {"ex": 52, "w": 54, "f": 10, "m": 5, "ids": 52, "wid": 54}, n)
         bad = await p.evaluate("""(function(){var B=[];CTP.EXOS.forEach(function(e){if(!e.prim.concat(e.sec).every(function(m){return MUSCLES.includes(m)}))B.push('muscle '+e.id);if(!e.niveaux.length||e.niveaux.some(function(n){return !n.nom||!n.consigne||!n.rep||!n.norep}))B.push('niveau '+e.id);if(!CTP.QUAL[e.id])B.push('qual '+e.id);if(!MATERIELS[e.materiel||'PC'])B.push('mat '+e.id)});
           S.fiches.exercices.forEach(function(e){if(!CTP.QUAL[e.id])B.push('qual '+e.id)});
           WODS.forEach(function(w){w.items.forEach(function(i){var e=exParId(i[0]);if(!e)B.push(w.id+' : exercice inconnu '+i[0]);else if(i[1]>e.niveaux.length)B.push(w.id+' : niveau '+i[0])});w.mat.forEach(function(m){if(!MATERIELS[m])B.push(w.id+' mat '+m)});

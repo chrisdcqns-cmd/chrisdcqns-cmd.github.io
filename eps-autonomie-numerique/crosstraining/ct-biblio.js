@@ -52,7 +52,7 @@ function chronoWod(w) {
   const lig = ([id, , q]) => (nomEx(id) + " " + unite(exParId(id), q)).trim();
   const base = { nom: w.nom, col, wod: w.id };
   switch (w.format) {
-    case "intervalles": return Object.assign(base, { type: "int", travail: +p.travail, repos: +p.repos, stations: Math.max(1, it.length), tours: +p.tours, recupTour: 0, ex: it.map(([id]) => nomEx(id)) });
+    case "ctraining": case "intervalles": return Object.assign(base, { type: "int", travail: +p.travail, repos: +p.repos, stations: Math.max(1, it.length), tours: +p.tours, recupTour: 0, ex: it.map(([id]) => nomEx(id)) });
     case "emom": case "e2mom": { const every = w.format === "emom" ? 60 : 120, n = Math.max(1, Math.floor(p.minutes * 60 / every)); let L;
       if (it.some(x => x[3] && x[3].g)) { const G = new Map(); it.forEach((x, i) => { const k = x[3] && x[3].g ? "g" + x[3].g : "i" + i; if (!G.has(k)) G.set(k, []); G.get(k).push(lig(x)); }); L = [...G.values()].map(g => g.join(" + ")); }
       else L = it.map(lig);
@@ -74,7 +74,7 @@ function chronoWod(w) {
 const dureeW = w => { try { const c = chronoWod(w); if (c.type === "seq" && (c.etapes || []).some(e => e.man)) return "libre"; const t = gcTot(c); return t ? M2(t) : "--:--"; } catch (e) { return ""; } };
 const formeTxt = w => { const F = FORMATS[w.format], p = parW(w); if (!F) return "";
   const d = { circuit: `${p.tours} tours`, emom: `${p.minutes} min`, e2mom: `${p.minutes} min`, amrap: `${p.minutes} min`, fortime: `${p.tours} tours · cap ${p.cap} min`,
-    intervalles: `${p.travail}/${p.repos} · ${p.tours} tours`, echelle: `${echW(w)} · cap ${p.cap} min`, montante: `${p.minutes} min`, deathby: `${p.minutes} min max` }[w.format] || "";
+    intervalles: `${p.travail}/${p.repos} · ${p.tours} tours`, ctraining: `${p.travail}/${p.repos} · ${p.tours} tours`, echelle: `${echW(w)} · cap ${p.cap} min`, montante: `${p.minutes} min`, deathby: `${p.minutes} min max` }[w.format] || "";
   return F.nom + (d ? " · " + d : ""); };
 function lancerWod(id) { const w = WODS.find(x => x.id === id); if (!w) return; const c = chronoWod(w); if (!c.etapes && !(c.ex || []).length && w.format !== "fortime") return toast("Ce WOD n'a pas d'exercice"); lancerGC(c); }
 
@@ -134,7 +134,7 @@ function genTemps(T) {
   let pool = S.fiches.exercices.filter(e => vis(e) && (e.themes || []).includes(T.th) && (!T.mat || (e.materiel || "PC") === T.mat) && (e.niveaux || []).length);
   if (pool.length < 3) pool = S.fiches.exercices.filter(e => vis(e) && (!T.mat || (e.materiel || "PC") === T.mat) && (e.niveaux || []).length);
   const formes = formesDe(T.th).filter(f => ["emom", "amrap", "intervalles"].includes(f)); /* formes du thème dont la durée se règle à la minute */ const format = (formes.length ? melange(formes) : ["emom"])[0];
-  const n = format === "intervalles" ? Math.min(6, Math.max(3, Math.round(min / 3))) : min >= 12 ? 4 : 3;
+  const n = IVF(format) ? Math.min(6, Math.max(3, Math.round(min / 3))) : min >= 12 ? 4 : 3;
   const ex = melange(pool).slice(0, n), qte = e => (CTP.repQte && CTP.repQte(e, 2)) || e.qte || (e.mesure === "temps" ? 30 : e.mesure === "distance" ? 2 : format === "emom" ? 8 : 10);
   const w = { id: "t" + Date.now().toString(36), nom: (THEMES[T.th] || {}).nom + " · " + min + " min", theme: T.th, format, params: {}, items: ex.map(e => [e.id, Math.min(2, (e.niveaux || []).length || 2), qte(e)]), mat: [T.mat || "PC"], note: "Proposé pour " + min + " min." };
   if (format === "emom") w.params = { minutes: min };
