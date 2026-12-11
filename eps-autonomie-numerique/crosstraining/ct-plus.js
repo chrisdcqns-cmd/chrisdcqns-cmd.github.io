@@ -535,7 +535,7 @@ const prm = i => { const d = PRM[i]; let v = d[2]; try { if (window.EPSP) v = EP
 try { PRM.forEach((x, i) => prm(i)); } catch (e) {}
 function wodsDe(E, cls) { const k = cle((E.prenom || "") + " " + (E.nom || "")), c = nz(cls); if (!k) return [];
   let L = []; try { L = stItems("w|").map(x => x[1]); } catch (e) {}
-  return L.filter(o => o && o.res && o.wod && o.date && nz(o.c) === c && Array.isArray(o.noms) && o.noms.some(n => cle(n) === k)).map(o => [o, mesure(o, k)]).sort((a, b) => (a[0].u || 0) - (b[0].u || 0)); }
+  return L.filter(o => o && o.res && o.wod && o.date && !o.res.report /* un report du carnet papier n'entre pas dans les propositions de l'évaluation (11/12/2026) */ && nz(o.c) === c && Array.isArray(o.noms) && o.noms.some(n => cle(n) === k)).map(o => [o, mesure(o, k)]).sort((a, b) => (a[0].u || 0) - (b[0].u || 0)); }
 function mesure(o, k) { const r = o.res, d = r.duo, P = (Array.isArray(r.par) ? r.par : []).find(p => cle(p.nom) === k);
   const role = d ? (cle(d.ath) === k ? "ath" : cle(d.coach) === k ? "coach" : "autre") : "ath"; let rep = 0, no = 0;
   if (P) { rep = +P.rep || 0; no = +P.no || 0; } else if (role === "ath" && !r.par) (r.cpt || []).forEach(c => { rep += +c.rep || 0; no += +c.no || 0; });

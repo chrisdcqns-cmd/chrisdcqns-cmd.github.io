@@ -88,6 +88,22 @@ th{background:#FAF8F3;font-size:13px}
       if (on) { get(DIRS[d]).obs = { n: on, f: Object.keys(OF).slice(0, 6).map(function (x) { var g = OF[x]; return { t: String(g.t || "Observation").slice(0, 80), x: g.l.map(function (lab, i) { return lab + " : " + Math.round(g.c[i] * 100) / 100; }).join(" · ").slice(0, 400) }; }), cs: OC.sort(function (a, b) { return b.t - a.t; }).slice(0, 4).map(function (x) { return x.s; }) }; } });
     var E = []; try { E = (window.EPSD && EPSD.evalsOf && EPSD.evalsOf(full, cls)) || []; } catch (e) {}
     E.forEach(function (e) { if (!e || !e.app) return; var a = get(e.app); a.n = Math.max(a.n, +e.n || 0); if (e.comm) a.comm = String(e.comm).slice(0, 600); if (e.apr) a.apr = String(e.apr).slice(0, 300); if (e.apm) a.apm = String(e.apm).slice(0, 300); });
+    /* Cross-training : le carnet d'entraînement de l'élève (leçons, WOD, ressenti, FC, retour, projection, niveau par exercice) part dans son espace,
+       en lecture (11/12/2026, demande de l'enseignant : « que le carnet numérique soit disponible depuis l'espace élève ») */
+    try { var CT = (jget("ct.v1", {}) || {}).items || {}, CW = [], CD = {}, CR = {}, CF = {}, TH = { R: "Renforcement", M: "Mental", C: "Cardio" }, tj = new Date(), auj = tj.getFullYear() + "-" + ("0" + (tj.getMonth() + 1)).slice(-2) + "-" + ("0" + tj.getDate()).slice(-2);
+      ((jget("ct_fiches", {}) || {}).exercices || []).forEach(function (e) { if (e && e.id) CF[e.id] = e.en || e.fr || e.id; });
+      var aMoi = function (o) { return Array.isArray(o.noms) && o.noms.some(function (n) { return nk(n) === k; }); };
+      Object.keys(CT).forEach(function (id) { var o = CT[id]; if (!o || o.del || !o.date) return;
+        if (id.indexOf("w|") === 0 && o.res && o.wod && ck(o.c) === ck(cls)) { CD[o.date] = 1; if (aMoi(o)) CW.push(o); }
+        else if (id.indexOf("j|") === 0 && o.date <= auj && (o.c === "*" || ck(o.c) === ck(cls))) CD[o.date] = 1;
+        else if (id.indexOf("cr|") === 0 && ck(o.c) === ck(cls) && aMoi(o)) CR[o.date] = o; });
+      if (CW.length) { var JR = Object.keys(CD).sort(), LD = {}; CW.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.u || 0) - (b.u || 0); });
+        CW.forEach(function (o) { var L = LD[o.date] || (LD[o.date] = { d: o.date, n: JR.indexOf(o.date) + 1, w: [] }), r = 0, x = 0; (o.res.par || o.res.cpt || []).forEach(function (c) { r += +c.rep || 0; x += +c.no || 0; });
+          L.nb = Math.max(L.nb || 0, (o.noms || []).length); /* jamais le nom d'un partenaire dans l'espace d'un élève : seulement « en binôme » */
+          L.w.push({ t: String(o.wod.titre || "WOD").slice(0, 60), th: TH[o.wod.theme] || "", te: String((o.texte || {}).tete || "").slice(0, 80), sc: String(o.res.score || "").slice(0, 60), du: +o.res.duree || 0, rp: o.res.rpe != null ? o.res.rpe + (o.res.ech === "borg" ? " (Borg)" : "/10") : "", fc: +o.res.fc || 0, rn: r || x ? r + " / " + x : "", pp: o.res.report ? 1 : 0,
+            ex: (o.wod.items || []).slice(0, 12).map(function (it) { return [String(CF[it.exId] || it.exId).slice(0, 40), +it.niv || 1]; }) }); });
+        get(DIRS.crosstraining).ct = { l: Object.keys(LD).sort().slice(-12).map(function (d) { var L = LD[d], c = CR[d]; if (c) { L.ret = (c.ret || []).slice(0, 6).map(function (s) { return String(s).slice(0, 40); }); if (c.reg) L.pj = String((c.sens ? c.sens + " de " : "") + c.reg + (c.pq ? ", parce que " + c.pq : "")).toLowerCase().slice(0, 120); } return L; }) }; }
+    } catch (e) {}
     /* Step : la chorégraphie du groupe de l'élève (blocs + pas utilisés) part dans son espace : il la revoit animée et l'exporte en PDF ou en vidéo (step/export.js) */
     try { var SP = (jget("step.v1", {}) || {}).items || {}, BL = [], PS = {}, NG = [];
       Object.keys(SP).forEach(function (id) { var b = SP[id]; if (id.indexOf("b|") !== 0 || !b || b.del || ck(b.c) !== ck(cls) || !Array.isArray(b.noms) || !Array.isArray(b.items) || !b.items.length || !b.noms.some(function (n) { return nk(n) === k; })) return; BL.push(b); });
