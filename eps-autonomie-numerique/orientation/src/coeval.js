@@ -4,7 +4,7 @@
    ouvert (pas rechargé d'un onglet à l'autre) et posé sur l'emplacement [data-coe-slot] de l'écran affiché.
    L'onglet du cadre est choisi par message {coeTab} ; actions {coeAct: chk | qr | sim | up}. */
 const COE = { host: null, f: null, tab: "", ready: false, want: "" };
-const COE_TABS = { suivi: "📍 Suivi en direct", res: "📋 Résultats", note: "🎓 Note", lbil: "📊 Bilan de la leçon", corr: "🔤 Correction", conf: "⚙ Paramètres", eleves: "👥 Listes des élèves", dev: "📱 Cet appareil" };
+const COE_TABS = { lecons: "📘 Mes leçons", suivi: "📍 Suivi en direct", res: "📋 Résultats", note: "🎓 Note", lbil: "📊 Bilan de la leçon", corr: "🔤 Correction", conf: "⚙ Paramètres", eleves: "👥 Listes des élèves", dev: "📱 Cet appareil" };
 function coeHost(tab) {
   if (COE.host) return COE.host;
   const h = document.createElement("div"); h.id = "coeHost";
@@ -52,7 +52,8 @@ window.epsCtlOwn = { on: () => { try { return typeof ptab !== "undefined" && pta
 let COEREG = { t: "conf", tabs: ["conf", "dev"], x: null, seq: 0 };
 function coeReg(t) { COEREG = { t, tabs: ["conf", "dev"], x: null, seq: 0 }; setPTab("coreg"); scrollTo(0, 0); }
 /* 📅 Séquence → « 🏃 Leçon CO Course » : résultats et bilan de la leçon (retour sur la pratique, sans note) ; « 🆕 Nouvelle leçon » */
-function coeLecon(t) { COEREG = { t: t || (COE.lec ? "note" : "res"), tabs: ["res", "note", "corr"], seq: 1, x: [{ label: "🆕 Nouvelle leçon", go: () => coeAct("newlec") }, { label: "📅 Programmer", go: () => coeAct("proglec") }, { label: "⚙ Thème et consigne", go: () => coeTab("conf") }] }; setPTab("coreg"); scrollTo(0, 0); }
+/* 11/12/2026 (demande de l'enseignant) : arrivée sur « 📘 Mes leçons » (ce qui a été fait leçon par leçon), plus sur Résultats comme 📋 Évaluer */
+function coeLecon(t) { COEREG = { t: t || "lecons", tabs: ["lecons", "note", "res", "corr"], seq: 1, x: [{ label: "🆕 Nouvelle leçon", go: () => coeAct("newlec") }, { label: "📅 Programmer", go: () => coeAct("proglec") }, { label: "⚙ Thème et consigne", go: () => coeTab("conf") }] }; setPTab("coreg"); scrollTo(0, 0); }
 function viewCoReg(v) { v.innerHTML = `<div class="pmain" style="padding:8px 10px 0"></div>`; coeSlot(v.firstChild, COEREG.tabs, COEREG.t, COEREG.x); }
 /* 📅 leçons et évaluations programmées : CO Course les démarre à l'heure tant que son cadre est ouvert → cadre chargé (caché) dès l'entrée dans l'espace enseignant */
 setInterval(() => { try { const P0 = document.getElementById("prof"); if (!COE.host && P0 && !P0.classList.contains("hidden") && window.EPSTORI) coeHost("res"); } catch (e) {} }, 2000);

@@ -827,7 +827,7 @@ function locate(info, s) {
 // ======================= ÉCRANS ÉLÈVE =======================
 let PTAB = "suivi"; /* dernier onglet de l'espace enseignant (⌂ Accueil y ramène) */
 function go(v, ...a) {
-  if (VIEW && !(v === "full" || (v === "prof" && (a[0] || "res") === "res"))) archOff();
+  if (VIEW && !(v === "full" || (v === "prof" && ((a[0] || "res") === "res" || (a[0] === "note" && lecK(VIEW) === "lecon"))))) archOff(); /* 11/12/2026 : 📊 Bilan d'une leçon sauvegardée (📘 Mes leçons) consultable */
   CTXC = ["prep", "run", "follow", "bilan", "end"].includes(v) && a[0] != null ? carteOf(RUNS[a[0]]) : null;
   wakeLock(!TPW && ["prep", "run", "follow"].includes(v));
   if (SW && v !== "full") { ME = SW.ME; RUNS = SW.RUNS; SW = null; }
@@ -1839,7 +1839,7 @@ function vProf(tab = "res") {
   $$("[data-tb]").forEach(b => b.onclick = () => go("prof", b.dataset.tb)); $("#pX").onclick = () => go("home"); $("#pSim").onclick = openSimView; $("#pQr").onclick = qrAccess; $("#pChk").onclick = checklist;
   $("#pUp").onclick = async () => { const b = $("#pUp"); b.disabled = true; b.textContent = "⏳ Mise à jour…"; clearTimeout(pubTimer); if (PUB.st === "wait") await publish(); VC = ""; VM = ""; LS.set("vc", ""); LS.set("vm", ""); LS.set("reopen", CUR.a[0] || "res"); location.replace(location.pathname + (EMBED ? location.search.replace(/[?&]maj=\d+/, "") + "&" : "?") + "maj=" + Date.now()); };
   pubUI();
-  ({ suivi: profSuivi, res: profRes, note: isLec() ? profLbil : profNote, corr: profCorr, conf: profConf, eleves: profEleves, carte: profCarte, dev: profDev })[tab]($("#pv"));
+  ({ suivi: profSuivi, res: profRes, note: isLec() ? profLbil : profNote, corr: profCorr, conf: profConf, eleves: profEleves, carte: profCarte, dev: profDev, lecons: profLecons })[tab]($("#pv"));
   if (EMBED) try { parent.postMessage({ coeCur: tab, lec: isLec() ? 1 : 0 }, location.origin); } catch (e) {}
   if (tab === "conf") foldCards($("#pv"));
 }
@@ -2200,7 +2200,7 @@ function archOn(a) {
   if (VIEW) archOff(); C_LIVE = C; VIEW = a;
   C = fixConf(Object.assign(clone(DEF), clone(a.conf || {}), { listes: C_LIVE.listes, tels: C_LIVE.tels, evEnd: a.to || now() }));
   if (!a.conf || !a.conf.ev) C.ev = a.from ? { id: a.id, nom: a.nom, date: a.from, cls: a.cls || [] } : null;
-  statP = null; STAT = null; ensureStat().then(() => { if (VIEW === a && CUR.v === "prof") go("prof", "res"); coRelSoon(); });
+  statP = null; STAT = null; ensureStat().then(() => { if (VIEW === a && CUR.v === "prof") go("prof", CUR.a[0] && CUR.a[0] !== "lecons" ? CUR.a[0] : "res"); /* 11/12/2026 : reste sur l'onglet demandé (📊 Bilan de la leçon depuis 📘 Mes leçons) */ coRelSoon(); });
 }
 function archOff() { if (!VIEW) return; C = C_LIVE; C_LIVE = null; VIEW = null; statP = null; STAT = null; ensureStat(); }
 const countRes = () => allStudents().reduce((n, x) => n + x.runs.filter(r => r?.fin).length, 0);
@@ -2643,6 +2643,30 @@ function lecPrat(x) { const D = x.runs.map((r, k) => r && r.fin && !isDeleted(r)
   const ai = D.reduce((n, d) => n + (d.r.aide || 0), 0); if (ai) ret.push(["or", `🧭 ${ai} aide${ai > 1 ? "s" : ""} utilisée${ai > 1 ? "s" : ""}`]);
   if (Object.keys(pe).length) ret.push(["", "Ressenti : " + Object.keys(pe).join(", ").toLowerCase()]);
   return { D, vis, tr, pc: vis ? Math.round(tr / vis * 100) : null, faux, pas, ret }; }
+/* 📘 Mes leçons (11/12/2026, demande de l'enseignant : « Leçon CO Course » doit montrer ce qui a été fait leçon par leçon, pas l'onglet Résultats
+   de l'évaluation) : la leçon en cours puis les leçons sauvegardées (archives k = "lecon"), la plus récente d'abord ; un appui = 📊 Bilan de la leçon
+   (archOn : consultation, rien n'est modifié), « 📋 Résultats » = parcours détaillés de cette leçon. Les évaluations restent dans 📋 Évaluer. */
+const lecK = a => a.k || a.conf?.ev?.k || (a.conf?.mode === "exo" ? "lecon" : "eval");
+async function profLecons(box) {
+  box.innerHTML = '<div class="card"><p class="muted">⏳ Chargement des leçons…</p></div>';
+  let L = []; try { await pullResults(); L = (await archList()).filter(a => lecK(a) === "lecon"); } catch (e) {}
+  if (CUR.v !== "prof" || CUR.a[0] !== "lecons") return;
+  const liveLec = C_LIVE ? (C_LIVE.ev && C_LIVE.ev.k === "lecon") || (!(C_LIVE.ev && C_LIVE.ev.k) && C_LIVE.mode === "exo") : isLec();
+  const cur = (VIEW ? C_LIVE : C) || {}, th = a => (a && a.lecon && a.lecon.titre) || "";
+  const row = (o, i) => `<div class="card" style="margin:0 0 8px;padding:10px;${o.on ? "border:2px solid var(--vi)" : ""}"><div class="row"><div class="grow" style="min-width:200px"><b>📘 ${esc(o.nom)}</b>${o.live ? ' <span class="chip" style="background:var(--vi);color:#fff">en cours</span>' : ""}${o.on && !o.live ? ' <span class="chip">affichée</span>' : ""}<br>
+     <small class="muted">${o.d} · ${esc(clsTxt(o.cls))} · ${o.n || 0} parcours terminé(s)</small>${o.th ? `<br><small>🎯 ${esc(o.th)}</small>` : ""}</div>
+     <button class="btn sm vi" data-lb="${i}">📊 Bilan de la leçon</button><button class="btn sm gh" data-lr="${i}">📋 Résultats</button></div></div>`;
+  const O = [];
+  if (liveLec) O.push({ live: 1, on: !VIEW, nom: (cur.ev && cur.ev.nom) || "Leçon en cours", d: "depuis le " + dShort(cur.ev && cur.ev.date), cls: (cur.ev && cur.ev.cls) || [], n: VIEW ? "" : countRes(), th: th(cur) });
+  L.forEach(a => O.push({ a, on: !!VIEW && VIEW.id === a.id, nom: a.nom || "Leçon", d: dShort(a.from) + (a.to ? " → " + dShort(a.to) : ""), cls: a.cls || [], n: a.n, th: th(a.conf) }));
+  box.innerHTML = `<div class="card" style="border:2px solid var(--vi)"><h2 style="margin:0 0 4px">📘 Mes leçons de course d'orientation</h2>
+    <p class="small muted" style="margin:0">Ce qui a été fait à chaque leçon : un appui sur « 📊 Bilan de la leçon » montre la réussite de chaque élève (balises trouvées, erreurs, retour sur la pratique), sans note. Les évaluations sont dans 📋 Évaluer.</p></div>
+   ${ARCH_ERR ? `<p class="small" style="color:var(--ko)">⚠ ${esc(ARCH_ERR)}</p>` : ""}
+   ${O.length ? O.map(row).join("") : '<div class="card"><p class="muted">Aucune leçon pour l\'instant. « 🆕 Nouvelle leçon » en démarre une ; elle sera rangée ici quand tu en commenceras une autre.</p></div>'}`;
+  const open = (i, t) => { const o = O[i]; if (o.live) { if (VIEW) archOff(); go("prof", t); } else { archOn(o.a); go("prof", t); } };
+  $$("[data-lb]", box).forEach(b => b.onclick = () => open(+b.dataset.lb, "note"));
+  $$("[data-lr]", box).forEach(b => b.onclick = () => open(+b.dataset.lr, "res"));
+}
 function profLbil(box) {
   const f = PF(), all = allStudents(), L = all.filter(x => !x.abs && pfOk(x.me.prof, f)).map(x => ({ x, p: lecPrat(x) })), done = L.filter(o => o.p.D.length), cls = {};
   L.forEach(o => (cls[o.x.me.classe || "Sans classe"] = cls[o.x.me.classe || "Sans classe"] || []).push(o));
@@ -3560,6 +3584,8 @@ if (EMBED) addEventListener("message", e => { if (e.origin !== location.origin |
   if (d.coeTab) { if (TPW) go("prof", d.coeTab); else openProf(d.coeTab); }
   if (d.coeAct) { if (CUR.v !== "prof") return; if (d.coeAct === "proglec" || d.coeAct === "progeval") { if (VIEW) archOff(); go("prof", "res"); return progDialog(d.coeAct === "proglec" ? "lecon" : "eval"); }
     if (d.coeAct === "newlec" || d.coeAct === "neweval") { if (VIEW) archOff(); go("prof", "res"); return newEvalDialog(d.coeAct === "newlec" ? "lecon" : "eval"); }
+    /* 📋 Évaluer de la page parente : une leçon sauvegardée ouverte depuis « 📘 Mes leçons » est refermée (retour à la session en cours) */
+    if (d.coeAct === "evlive") { if (VIEW && lecK(VIEW) === "lecon") { archOff(); go("prof", CUR.a[0] || "res"); } return; }
     const b = { chk: "#pChk", qr: "#pQr", sim: "#pSim", up: "#pUp" }[d.coeAct]; if (b && $(b)) $(b).click(); } });
 $("#hProf").onclick = openProf; /* 11/12/2026 (audit g19) : pas de 🔒 visible des élèves ; accès enseignant par appui long (2 s) sur le logo, comme dans les autres applis */ (() => { const hp = $("#hProf"), lg = document.querySelector("header img"), tOn = () => { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }; const vis = () => { if (hp && hp.isConnected) hp.style.display = tOn() ? "" : "none"; }; vis(); setInterval(vis, 2000); if (lg) { let t = 0; const st = e => { clearTimeout(t); t = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(60); } catch (er) {} openProf(); }, 2000); }, en = () => clearTimeout(t); lg.addEventListener("pointerdown", st); ["pointerup", "pointerleave", "pointercancel"].forEach(k => lg.addEventListener(k, en)); lg.addEventListener("contextmenu", e => e.preventDefault()); lg.style.webkitTouchCallout = "none"; } })(); document.body.classList.toggle("sun", !!LS.get("sun", false)); if (SIM) $("#hProf").remove();
 (async () => {
