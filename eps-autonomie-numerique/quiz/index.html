@@ -113,7 +113,7 @@ th{background:#FAF8F3;font-size:13px}
 
   /* ---------- élève ---------- */
   function liste() { var Q = quizzes(false), h = "";
-    h += '<div class="card"><h2>Qui es-tu ?</h2>' + (UI.who ? '<p style="margin:6px 0"><b>' + esc(UI.who.full) + "</b> · " + esc(UI.who.cls) + '</p><div class="row"><button class="btn" id="chg" type="button">Changer</button></div>' : qui()) + "</div>";
+    h += '<div class="card">' + (UI.who ? '<h2>Qui es-tu ?</h2><p style="margin:6px 0"><b>' + esc(UI.who.full) + "</b> · " + esc(UI.who.cls) + '</p><div class="row"><button class="btn" id="chg" type="button">Changer</button></div>' : qui()) + "</div>";
     if (!Q.length) h += '<div class="card"><p class="mut">Aucun quiz pour l\'instant.' + (teach() ? " Crée-en un dans « ✏ Mes quiz »." : " Ton enseignant n'en a pas encore ouvert.") + "</p></div>";
     else { var last = null; Q.forEach(function (q, i) { if (q.act !== last) { h += '<p class="mut" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 6px">' + esc(q.act || "Toutes activités") + "</p>"; last = q.act; }
         var n = q.q.filter(okQ).length, r = UI.who ? ld().items["r|" + q.id + "|" + norm(UI.who.cls) + "|" + UI.who.k] : null;
@@ -122,11 +122,13 @@ th{background:#FAF8F3;font-size:13px}
     var c = $("#chg"); if (c) c.onclick = function () { UI.who = null; render(); }; bindQui();
     $$(".qz").forEach(function (b) { b.onclick = function () { var q = Q[+b.dataset.q]; UI.run = { q: q, L: q.q.filter(okQ), i: 0, a: [], pick: -1, done: false }; render(); window.scrollTo(0, 0); }; }); }
   function qui() { var C = classes(); if (!C.length) return '<p class="mut">Pas de liste de classe sur cette tablette : tu peux faire les quiz, ton score ne sera pas gardé.</p>';
-    var h = '<p class="mut">Choisis ta classe puis ton nom pour garder ton score. Sinon, fais le quiz sans nom.</p><div class="chips">' + C.map(function (o, i) { return '<button type="button" class="chip' + (UI.cls === o.nom ? " on" : "") + '" data-c="' + i + '">' + esc(o.nom) + "</button>"; }).join("") + "</div>";
+    /* 👤 11/12/2026 : « Qui es-tu ? » commun (EPSWHO, eps-lists.js) : classes en tuiles, puis initiale du prénom et grandes tuiles ; jamais la classe DÉMO côté élève */
+    if (window.EPSWHO) return '<div id="qwho"></div>';
+    var h = '<div class="chips">' + C.map(function (o, i) { return '<button type="button" class="chip' + (UI.cls === o.nom ? " on" : "") + '" data-c="' + i + '">' + esc(o.nom) + "</button>"; }).join("") + "</div>";
     var o = C.filter(function (x) { return x.nom === UI.cls; })[0];
     if (o) h += '<div class="chips" style="margin-top:10px">' + eleves(o).map(function (e, i) { return '<button type="button" class="chip" data-e="' + i + '">' + esc(e.full) + "</button>"; }).join("") + "</div>";
     return h; }
-  function bindQui() { var C = classes(); $$("#pg [data-c]").forEach(function (b) { b.onclick = function () { UI.cls = C[+b.dataset.c].nom; render(); }; });
+  function bindQui() { var C = classes(); var qw = document.getElementById("qwho"); if (qw && window.EPSWHO) { EPSWHO.mount(qw, { classes: C.map(function (c) { return { nom: c.nom, n: (c.el || []).length }; }), cls: UI.cls || "", anon: "Fais le quiz sans garder ton score", eleves: function (nom) { var o = C.filter(function (x) { return x.nom === nom; })[0]; return o ? eleves(o) : []; } }, function (r) { if (!r) return; if (r.anon) { UI.who = null; UI.cls = ""; UI.anon = true; var g = document.querySelector(".qz"); if (g) g.scrollIntoView({ block: "center" }); return; } UI.cls = r.cls; UI.who = { k: r.e.k, full: r.e.full, cls: r.cls }; render(); }); return; } $$("#pg [data-c]").forEach(function (b) { b.onclick = function () { UI.cls = C[+b.dataset.c].nom; render(); }; });
     var o = C.filter(function (x) { return x.nom === UI.cls; })[0]; if (o) { var E = eleves(o); $$("#pg [data-e]").forEach(function (b) { b.onclick = function () { var e = E[+b.dataset.e]; UI.who = { k: e.k, full: e.full, cls: o.nom }; render(); }; }); } }
   function question() { var R = UI.run, q = R.L[R.i], ans = R.pick >= 0;
     var h = '<div class="card"><p class="mut" style="margin:0 0 6px">' + esc(R.q.nom) + " · question " + (R.i + 1) + " / " + R.L.length + '</p><div class="bar"><i style="width:' + Math.round((R.i + (ans ? 1 : 0)) / R.L.length * 100) + '%"></i></div><p class="qt">' + esc(q.t) + "</p>" +
