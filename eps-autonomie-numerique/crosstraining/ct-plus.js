@@ -441,7 +441,7 @@ function vueHub() { styles(); if (S.cpOutil) return vueOutil(S.cpOutil); S.hub =
 /* ---------- outils : dé du WOD, jeu de l'oie ---------- */
 const exJeu = () => S.fiches.exercices.filter(e => visibleEleve(e) && !e.materiel && e.mesure !== "distance");
 const tirage = () => { const Ls = exJeu(), e = Ls[Math.floor(Math.random() * Ls.length)]; return e ? { id: e.id, q: e.mesure === "temps" ? e.qte : Math.max(4, Math.round(e.qte * [0.5, 0.75, 1][Math.floor(Math.random() * 3)])) } : null; };
-const caseTxt = c => { const e = exParId(c.id); return e ? `${c.q} ${e.mesure === "temps" ? "s" : "×"} ${e.fr || e.en}` : ""; };
+const caseTxt = c => { const e = exParId(c.id); return e ? `${c.q} ${e.mesure === "temps" ? "s" : "×"} ${e.en || e.fr}` : ""; };
 function vueOutil(k) { styles(); const v = $("#vue"), retour = `<button class="btn clair petit" data-cp="retour" style="margin-bottom:10px">← Retour</button>`;
   if (k === "de") { const d = S.cpDe = S.cpDe || { n: 0, c: null }; const e = d.c && exParId(d.c.id);
     v.innerHTML = retour + `<h2>🎲 Dé du WOD</h2><section class="bloc" style="text-align:center">${e ? `<div class="petit doux">Tirage ${d.n}</div><div style="font-size:26px;font-weight:800;margin:8px 0">${h(caseTxt(d.c))}</div><button class="btn clair petit" data-fiche="${e.id}">Voir les niveaux</button>` : `<p class="doux">Par 2 ou 3 : on lance, on fait l'exercice, on relance.</p>`}

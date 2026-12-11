@@ -107,7 +107,7 @@ function ficheWod(id) {
   const T = THEMES[w.theme] || {}, F = FORMATS[w.format] || { p: [] }, p = parW(w), c = THC[w.theme] || "#8EE54A", ch = chronoWod(w);
   const it = (w.items || []).filter(([x]) => exParId(x));
   const lignes = it.map(([x, niv, q, o], i) => { const e = exParId(x), N = (e.niveaux || [])[Math.max(0, Math.min((e.niveaux || []).length, niv) - 1)] || {};
-    return `<tr><td class="bb-i">${i + 1}</td><td><button class="bb-lk" data-fiche="${esc(x)}" data-n="${niv}">${esc(e.en || e.fr)}</button><div class="bb-doux">${esc(e.en)}</div></td>
+    return `<tr><td class="bb-i">${i + 1}</td><td><button class="bb-lk" data-fiche="${esc(x)}" data-n="${niv}">${esc(e.en || e.fr)}</button><div class="bb-doux">${esc(e.en && e.fr !== e.en ? e.fr : "")}</div></td>
       <td><b>N${niv}</b> <span class="bb-doux">${esc(N.nom || "")}</span></td><td class="bb-q">${esc(unite(e, q) || "—")}${o && o.fixe ? " <small>fixe</small>" : ""}${o && o.g ? ` <small>minute ${o.g}</small>` : ""}</td></tr>`; }).join("");
   const mats = (w.mat || []).filter(m => m !== "BANC").map(m => MATERIELS[m] || m).join(", ") || "Poids du corps";
   peindre("fiche:" + id, `<div class="bb-top"><button class="bb-b" data-bwback="1">← Retour</button><span class="bb-tt" style="color:${c}">${esc(T.nom || "")}</span><span></span></div>
@@ -210,7 +210,7 @@ function sauverEd() {
 /* ---------- grille d'exercices (remplacer / ajouter), dans la page, jamais une liste déroulante ---------- */
 function choisirEx(titre, cb) { BB.PK = { titre, cb, q: "", th: "", mat: "" }; pagePk(); }
 const nz = s => (typeof norm === "function" ? norm(s) : String(s).toLowerCase());
-const listePk = P => { const q = nz(P.q || ""); return S.fiches.exercices.filter(e => (!P.th || (e.themes || []).includes(P.th)) && (!P.mat || (e.materiel || "PC") === P.mat) && (!P.mu || cible(e).k === P.mu) && (!P.zn || zoneDe(e) === P.zn) && (!q || nz((e.fr || "") + " " + (e.en || "")).includes(q))).sort((a, b) => (a.fr || a.en).localeCompare(b.fr || b.en)); };
+const listePk = P => { const q = nz(P.q || ""); return S.fiches.exercices.filter(e => (!P.th || (e.themes || []).includes(P.th)) && (!P.mat || (e.materiel || "PC") === P.mat) && (!P.mu || cible(e).k === P.mu) && (!P.zn || zoneDe(e) === P.zn) && (!q || nz((e.fr || "") + " " + (e.en || "")).includes(q))).sort((a, b) => (a.en || a.fr).localeCompare(b.en || b.fr)); };
 function pagePk(garder) {
   const P = BB.PK; if (!P) return;
   const seg = (k, v, t) => `<button class="${P[k] === v ? "on" : ""}" data-pkf="${k}:${v}">${t}</button>`;
@@ -544,7 +544,7 @@ function vuePaser() {
     <div class="bb-kv"><div><span>1 · Se placer</span><b>De côté, à 2-3 m, pour voir tout le corps.</b></div><div><span>2 · Une lettre à la fois</span><b>Une répétition pour P, la suivante pour A… puis on recommence.</b></div>
       <div><span>3 · Compter juste</span><b>Une répétition qui ne respecte pas P, A ou S = No rep.</b></div><div><span>4 · Un conseil</span><b>Un seul conseil à la fois, court, pendant le repos.</b></div><div><span>5 · Encourager</span><b>Dire ce qui est réussi avant ce qui est à corriger.</b></div></div>
     <h3 class="bb-h">PASER de chaque exercice <small>${L.length} exercices · touche un exercice</small></h3>
-    <div class="bb-seg bb-pxex">${L.map(x => `<button class="${x.id === BB.px ? "on" : ""}" data-pxex="${esc(x.id)}">${esc(x.fr || x.en)}</button>`).join("")}</div>
+    <div class="bb-seg bb-pxex">${L.map(x => `<button class="${x.id === BB.px ? "on" : ""}" data-pxex="${esc(x.id)}">${esc(x.en || x.fr)}</button>`).join("")}</div>
     ${e ? `<div class="bb-tw" style="margin-top:10px"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th></th><th>${esc(e.en || e.fr)}</th></tr></thead><tbody>${PASER_F.map(([l, m, c]) => `<tr><td class="bb-i" style="color:${c}">${l}</td><td><b>${m}</b><div>${esc(p[l] || "—")}</div></td></tr>`).join("")}</tbody></table></div>
       <button class="bb-b plein" data-fiche="${esc(e.id)}" data-n="1">Voir la fiche de l'exercice</button>` : ""}
     <p class="bb-doux" style="margin-top:14px">Pendant le WOD, le coach touche P, A, S, E ou R sous le chrono pour noter un repère ; le bilan les reprend.</p>`);
