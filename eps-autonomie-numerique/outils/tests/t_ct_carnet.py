@@ -52,8 +52,8 @@ async def main():
             # Bilan
             await e.evaluate("S.cn='bilan';aller('carnet')"); await e.wait_for_timeout(200); await e.locator("[data-cn='q:0']").click(); await e.fill("#cnQ", "AMRAP, je gère mon allure"); await e.locator("[data-cn='qok:0']").click(); await e.wait_for_timeout(200); t = await e.inner_text("#vue"); await shot(e, "bilan-" + nom)
             ok(nom + " : bilan de séquence, réponse gardée", "AMRAP, je gère mon allure" in t and "WOD terminés" in t and await large(), t[:300])
-            # entrée unique : deux entrées dans la barre du bas
-            bar = await e.evaluate("[...document.querySelectorAll('#onglets button')].map(b=>b.dataset.onglet)"); ok(nom + " : barre de l'élève réduite à Carnet et Mon WOD", bar == ["carnet", "lecon"], bar)
+            # entrée unique : trois entrées dans la barre du bas (la bibliothèque d'exercices doit rester visible)
+            bar = await e.evaluate("[...document.querySelectorAll('#onglets button')].map(b=>b.dataset.onglet)"); ok(nom + " : barre de l'élève : Carnet, Exercices, Mon WOD", bar == ["carnet", "biblio", "lecon"], bar)
             # leçon reconstruite par l'enseignant → l'élève reporte son carnet papier
             d3 = await e.evaluate("(()=>{ const E=S.fiches.exercices, sq=E.find(x=>x.id==='squat')||E[0], d=new Date(Date.now()-3*864e5), j=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); stPut('j|TGT|'+j,{c:'TGT',date:j,mode:'impose',fait:1,wod:Object.assign(nouvelleLecon(),{titre:'Circuit papier',theme:'R',format:'circuit',params:{tours:3},items:[{exId:sq.id,niv:1,qte:10}]})}); S.cn='lecons'; aller('carnet'); return j; })()"); await e.wait_for_timeout(300)
             t = await e.inner_text("#vue"); ok(nom + " : la leçon reconstruite apparaît, à reporter", "à reporter depuis ton carnet papier" in t and "Prévu : Circuit" in t, t[-500:])
