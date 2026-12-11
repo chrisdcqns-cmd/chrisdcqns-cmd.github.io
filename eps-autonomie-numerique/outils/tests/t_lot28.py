@@ -33,6 +33,8 @@ async def main():
         up = await p.evaluate("(function(){var b=document.getElementById('eps-upd');return b?{dot:!!b.querySelector('.eps-dot')}:null})()")
         ok("bouton de mise à jour : plus de pastille", up and not up["dot"], up)
         # ---- évaluation de leçon : 4 degrés, milieu, − / +, sur 10, écran fixe
+        # ancien mode (4 degrés ajustables, 3 critères) gardé en réglage depuis le 11/12/2026
+        await p.evaluate("(function(){EPSP.set('leceval_deg',4);EPSP.set('leceval_ajust',1);EPSP.set('leceval_n',3)})()")
         await p.evaluate("EPSLC.open('eval')"); await p.wait_for_timeout(1500)
         await p.set_viewport_size({"width": 1024, "height": 420})
         nb = await p.evaluate("document.querySelectorAll('.lc-ov [data-d]').length")

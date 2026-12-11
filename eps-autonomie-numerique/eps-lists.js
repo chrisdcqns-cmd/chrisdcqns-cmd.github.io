@@ -1110,3 +1110,27 @@ window.epsLoadXLSX = function () { if (window.XLSX) return Promise.resolve(windo
   var tq = 0; function scan() { tq = 0; [].forEach.call(document.querySelectorAll(".lc-who,[data-eps-who]"), function (b) { try { bar(b); } catch (e) {} }); }
   try { new MutationObserver(function () { if (!tq) tq = setTimeout(scan, 150); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} if (document.readyState !== "loading") scan(); else document.addEventListener("DOMContentLoaded", scan);
 })();
+
+/* 📊 Évaluation de leçon : critères et degrés, communs à toutes les pages (11/12/2026, demande de l'enseignant : « participation = engagement, y compris
+   dans le groupe ; sérieux = attitude ; thème du jour = prise en compte de l'objectif de la leçon ; un 4e critère moteur ; 5 degrés à note fixe 1 à 5,
+   soit une note sur 20 rapportée sur 5 ou 10 selon ma configuration »). Valeurs toujours rangées sur l'échelle 0 à 3 lue partout (fraction × 3) :
+   degré d (0 à N−1) à note fixe = 3 × (d + 1) / N ; ancien mode ajustable (« leceval_ajust » = 1) = 3 × (d + position) / N.
+   Clés des critères : p, s, t, m (EPS_LEQ). Réglages de l'appli (le plus récent, toutes applis confondues) : leceval (noms), leceval_n (3 ou 4),
+   leceval_deg (2 à 6, 5 par défaut), leceval_ajust (0 par défaut). */
+(function () { try {
+  window.EPS_LEQ = ["p", "s", "t", "m"];
+  var DEFN = ["Participation", "Sérieux", "Thème du jour", "Moteur"];
+  window.EPS_LE_SENS = { "Participation": "engagement dans l'activité et dans le groupe", "Sérieux": "attitude", "Sérieux / tenue": "attitude", "Thème du jour": "prise en compte de l'objectif de la leçon", "Moteur": "réalisation motrice : efficacité de l'action et progrès dans les situations de la leçon" };
+  function last(id) { var I = {}, b = null; try { I = (JSON.parse(localStorage.getItem("eps.param.v1") || "null") || {}).items || {}; } catch (e) {} var re = new RegExp("\\|" + id + "$");
+    Object.keys(I).forEach(function (k) { var o = I[k]; if (!o || o.del || !re.test(k) || o.v == null) return; if (!b || (o.u || 0) > (b.u || 0)) b = o; }); return b ? b.v : null; }
+  window.epsLeCfg = function (app) { var get = function (id, def) { var v = null; try { if (window.EPSP && EPSP.get && app) v = EPSP.get(id); } catch (e) {} if (v == null) v = last(id); return v == null ? def : v; };
+    var n = parseInt(get("leceval_n", 4), 10); n = n === 3 ? 3 : 4; var L = get("leceval", null), noms = DEFN.slice(); if (Array.isArray(L)) L.forEach(function (x, i) { if (i < 4 && String(x || "").trim()) noms[i] = String(x).trim(); });
+    var N = parseInt(get("leceval_deg", 5), 10); if (!(N >= 2 && N <= 6)) N = 5; var aj = +get("leceval_ajust", 0) ? 1 : 0;
+    return { n: n, noms: noms.slice(0, n), q: window.EPS_LEQ.slice(0, n), N: N, ajust: aj }; };
+  /* degré (0 à N−1) d'une valeur 0-3, et valeur d'un degré */
+  window.epsLeDeg = function (v, c) { if (v == null || v === "" || !isFinite(+v)) return null; c = c || epsLeCfg(); var N = c.N, x = +v / 3 * N;
+    return c.ajust ? Math.max(0, Math.min(N - 1, Math.floor(x + 1e-9))) : Math.max(0, Math.min(N - 1, Math.round(x) - 1)); };
+  window.epsLeVal = function (d, pos, c) { c = c || epsLeCfg(); var N = c.N; return Math.round(3 * (c.ajust ? d + Math.max(0, Math.min(1, pos == null ? .5 : pos)) : d + 1) / N * 10000) / 10000; };
+  /* couleurs des degrés : rouge, orange, (jaune), vert clair, vert foncé (demande du 06/12/2026) */
+  window.epsLeCol = function (d, N) { var T = { 2: ["#C0392B", "#1E8449"], 3: ["#C0392B", "#E67E22", "#1E8449"], 4: ["#C0392B", "#E67E22", "#6DBE45", "#1E8449"], 5: ["#C0392B", "#E67E22", "#D4AC0D", "#6DBE45", "#1E8449"], 6: ["#C0392B", "#E67E22", "#D4AC0D", "#A3C83B", "#6DBE45", "#1E8449"] }; return (T[N] || T[5])[Math.max(0, Math.min((T[N] || T[5]).length - 1, d))]; };
+} catch (e) {} })();

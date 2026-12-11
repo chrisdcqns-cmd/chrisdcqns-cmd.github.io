@@ -252,7 +252,7 @@ function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
   function dayOfU(u) { var d = new Date(+u > 1e11 ? +u : Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function num(x) { return x != null && x !== "" && isFinite(+x); }
   function people() { var M = { n: {}, c: {} }; try { arr(window.EPSL && EPSL.items()).forEach(function (o) { if (!o || !o.nom) return; M.c[ck(o.nom)] = o.nom; arr(EPSL.people(o)).forEach(function (p) { var f = p.full || ((p.prenom || "") + " " + (p.nom || "")).trim(); if (f) M.n[nk(f)] = f; }); }); } catch (e) {} return M; }
-  function leNoms() { var d = ["Participation", "Sérieux", "Thème du jour"], I = sItems("eps.param.v1"), r = null; Object.keys(DIRS).some(function (a) { var o = I[DIRS[a] + "|leceval"]; if (o && !o.del && Array.isArray(o.v) && o.v.length === 3) { r = o.v.map(String); return true; } return false; }); return r || d; }
+  function leNoms() { try { if (window.epsLeCfg) { var c = epsLeCfg(); return c.noms; } } catch (e) {} var d = ["Participation", "Sérieux", "Thème du jour"], I = sItems("eps.param.v1"), r = null; Object.keys(DIRS).some(function (a) { var o = I[DIRS[a] + "|leceval"]; if (o && !o.del && Array.isArray(o.v) && o.v.length >= 3) { r = o.v.map(String); return true; } return false; }); return r || d; }
   /* fiches de leçon d'une activité : critères de grille travaillés par chaque leçon et par chaque situation */
   function lecMap(dir) { var I = sItems("eps.lecons." + dir + ".v1"), L = {}, S = {}; Object.keys(I).forEach(function (id) { var l = I[id]; if (!l || l.del || !Array.isArray(l.sits)) return; var lid = l.id || id, u = [];
       l.sits.forEach(function (x, i) { var c = arr(x && x.crit).map(String); S[lid + ":s" + i] = c; c.forEach(function (z) { if (u.indexOf(z) < 0) u.push(z); }); }); L[lid] = u; }); return { lec: L, sit: S }; }
@@ -266,7 +266,7 @@ function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
     var year = function (day, cls) { var an = anOf(day), o = out[an] || (out[an] = { cls: "", first: day, days: {}, mods: [] }); if (day < o.first) o.first = day; if (cls && !o.cls) o.cls = cls; return o; };
     var slot = function (day, cls) { var o = year(day, cls); return o.days[day] || (o.days[day] = { T: {}, E: {}, le: {} }); };
     var IE = sItems("eps.leceval." + dir + ".v1"); Object.keys(IE).forEach(function (id) { var r = IE[id]; if (!r || r.del || !isDay(r.day)) return; var x = elOf(r.el, key); if (!x) return; var D = null;
-      ["p", "s"].forEach(function (q) { if (num(x[q])) { D = D || slot(r.day, r.cls); D.le[q] = Math.max(0, Math.min(3, +x[q])) + .5; } });
+      ["p", "s", "m"].forEach(function (q) { if (num(x[q])) { D = D || slot(r.day, r.cls); D.le[q] = Math.max(0, Math.min(3, +x[q])) + .5; } });
       if (num(x.t)) { D = D || slot(r.day, r.cls); var v = Math.max(0, Math.min(3, +x.t)) + .5, cr = LC.lec[r.lec] || []; if (cr.length) cr.forEach(function (c) { accu(D.T, c, v); }); else D.le.t = v; } });
     var IR = sItems("eps.lecres." + dir + ".v1"); Object.keys(IR).forEach(function (id) { var r = IR[id], p = String(id).split("|"); if (!r || r.del || p.length < 3 || !isDay(p[1]) || !r.r || typeof r.r !== "object" || nk(p.slice(2).join(" ")) !== key) return;
       var D = null; Object.keys(r.r).forEach(function (k) { if (/@auto$/.test(k)) return; var v = +r.r[k]; if (!(v >= 0 && v <= 2)) return; var cr = LC.sit[k] || []; if (!cr.length) return; if (!D) { P = P || people(); D = slot(p[1], P.c[ck(p[0])] || p[0]); } cr.forEach(function (c) { accu(D.E, c, Math.min(3.99, v * 2)); }); }); });
@@ -356,7 +356,7 @@ function one(id) { var o = ld().items[id]; return o && !o.del ? o : null; }
       /* 📒 colonnes du carnet de classe rattachées à une compétence générale */
       arr(u.cols).forEach(function (c) { var pt = colPart(c, colVals(c.id)[key]); if (pt != null) push({ app: "_cb", gv: "x", ca: "" }, { id: c.id, nom: c.nom, afl: "", max: c.coef }, Math.min(3.99, pt * 4), null, { kind: "col", cg0: arr(c.cg), tl: [{ d: c.d, t: Math.min(3.99, pt * 4), e: null }] }); });
       /* évaluation de leçon : critères communs à toutes les activités */
-      if (days.length) { var N = leNoms(); ["p", "s", "t"].forEach(function (q, i) { var tl = []; days.forEach(function (d) { var v = u.tr.days[d].le[q]; if (v != null) tl.push({ d: d, t: v, e: null }); }); if (!tl.length) return;
+      if (days.length) { var N = leNoms(); ["p", "s", "t", "m"].forEach(function (q, i) { if (!N[i]) return; var tl = []; days.forEach(function (d) { var v = u.tr.days[d].le[q]; if (v != null) tl.push({ d: d, t: v, e: null }); }); if (!tl.length) return;
         push({ app: "_le", gv: "x", ca: "" }, { id: q, nom: N[i], afl: "", max: 1 }, moy(tl.map(function (z) { return z.t; })), null, { fp: false, kind: "le", tl: tl }); }); }
       /* modalités d'évaluation */
       if (u.tr) u.tr.mods.forEach(function (m) { m.rows.forEach(function (x) { push({ app: u.app, gv: "m", ca: u.ca }, x.cr, x.v, null, { kind: "mod", mod: m.nom, tl: [{ d: m.d, t: x.v, e: null }] }); }); });

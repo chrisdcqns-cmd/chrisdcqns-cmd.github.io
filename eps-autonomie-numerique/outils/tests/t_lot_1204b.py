@@ -15,7 +15,7 @@ async def main():
     b=await pw.chromium.launch(args=["--no-sandbox"])
     t=await b.new_context(service_workers="block",viewport={"width":1280,"height":900}); await t.add_init_script("try{if(!sessionStorage.getItem('i')){sessionStorage.setItem('i','1');"+LST+LEC+"}localStorage.setItem('eps.teach.until',String(Date.now()+36e5))}catch(e){}")
     p=await t.new_page(); p.on("pageerror",lambda e:E.append(str(e)[:150])); p.on("dialog",lambda d:asyncio.ensure_future(d.accept()))
-    await p.goto(B+"danse/?ouvrir=lec"); await p.wait_for_timeout(4500)
+    await p.goto(B+"danse/?ouvrir=lec"); await p.wait_for_timeout(4500); await p.evaluate("EPSLC.open('lec')"); await p.wait_for_timeout(600)  # ?ouvrir=lec ouvre 🧭 Leçons depuis le 11/12/2026 : liste des fiches ouverte ici
     n=await p.locator("[data-sqdup]").count(); ok("⧉ bouton sur la séquence", n>=1, str(n))
     if n:
       await p.locator("[data-sqdup]").first.dispatch_event("click"); await p.wait_for_timeout(200)
@@ -59,10 +59,10 @@ async def main():
     ok("🚶 bouton Évaluer en marchant", n>=1, str(n))
     if n:
       await p.locator("[data-walk]").first.dispatch_event("click"); await p.wait_for_timeout(300)
-      for q in "pst": await p.locator("[data-wd='%s|3']"%q).dispatch_event("click"); await p.wait_for_timeout(150)
+      for q in "pstm": await p.locator("[data-wd='%s|3']"%q).dispatch_event("click"); await p.wait_for_timeout(150)
       await p.wait_for_timeout(1200)
       st=await p.evaluate("(function(){var V=JSON.parse(localStorage.getItem('eps.leceval.danse.v1')||'{\"items\":{}}');var r=Object.values(V.items)[0];return r?JSON.stringify(r.el):''})()")
-      ok("🚶 trois critères posés pour le 1er élève", st.count('"p"')==1 and '"t"' in st, st[:120])
+      ok("🚶 quatre critères posés (4e : moteur, 11/12/2026) pour le 1er élève", st.count('"p"')==1 and '"t"' in st, st[:120])
       nm=await p.evaluate("(function(){var d=[].filter.call(document.querySelectorAll('div'),function(x){return getComputedStyle(x).position==='fixed'&&/Précédent/.test(x.innerText)})[0];return d?d.innerText:''})()")
       ok("🚶 passage tout seul à l'élève suivant", "2 /" in nm, nm[:60])
     # 🖨 conseil / bilan
