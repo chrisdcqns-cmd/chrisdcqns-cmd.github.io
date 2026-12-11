@@ -83,6 +83,16 @@ async def main():
               EPSREF.put({id:'cx|'+an+'|'+EPSREF.ck(cl)+'|f|acro|'+k,k:'cx',v:16,f:1,n20:16});return EPSD.notesOf(N,cl).map(function(x){return x.app+':'+x.nt})}""", [CL, an, k0, N[0]])
             ok("note finale modifiée dans le carnet (16) lue par les appréciations des activités", "acro:16" in sid, sid)
         else: print("(EPSD.notesOf non exposé : contrôle par lecture du code)")
+        # 📊 tendances critère par critère pour l'appréciation : thème toujours respecté, jamais sérieux
+        await p.evaluate("""([cl,N,y])=>{var put=function(k,id,it){var V=JSON.parse(localStorage.getItem(k)||'null')||{items:{},pend:{},since:0};it.id=id;it.u=Date.now();V.items[id]=it;localStorage.setItem(k,JSON.stringify(V))};
+          ['10-02','10-09','10-16','10-23'].forEach(function(d,i){var e={};e['Zoé TESTUNIQUE']={p:2,s:i<2?1:0,t:3};put('eps.leceval.danse.v1',cl+'|'+y+'-'+d,{cls:cl,day:y+'-'+d,el:e});});}""", [CL, N, y[0]])
+        T = await p.evaluate("([n,cl])=>EPSD.leTrend(n,cl).le", ["Zoé TESTUNIQUE", CL])
+        ok("appréciation : Sérieux « jamais satisfaisant », Thème « toujours très bien », point fort / point à travailler", "jamais satisfaisant" in T and "toujours très bien" in T and "point fort" in T and "point à travailler" in T, T)
+        # note de leçon modifiée dans le carnet prise en compte (Sérieux du 02/10 → 20/20)
+        await p.evaluate("([cl,an,k,y])=>EPSREF.put({id:'cx|'+an+'|'+EPSREF.ck(cl)+'|l|'+cl+'|'+y+'-10-02|s|'+k,k:'cx',v:3,f:1,n20:20})", [CL, an, await p.evaluate("EPSREF.nk('Zoé TESTUNIQUE')"), y[0]])
+        T2 = await p.evaluate("([n,cl])=>EPSD.leTrend(n,cl).crit.filter(function(x){return x.q==='s'})[0].m", ["Zoé TESTUNIQUE", CL])
+        ok("note de leçon modifiée dans le carnet comptée dans la tendance", abs(T2 - (3 + 1 + 0 + 0) / 4) < 0.01, T2)
+        print("   texte transmis :", T.strip()[:400])
         await b.close()
     srv.terminate()
     ok("aucune erreur JavaScript", not errs, errs)
