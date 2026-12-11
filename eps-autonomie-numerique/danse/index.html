@@ -3072,6 +3072,7 @@ function dispOf(cl, e) { try { return window.EPSD && EPSD.find ? EPSD.find(cl.no
 function dispLabel(d) { try { return EPSD.label(d); } catch (x) { return ''; } }
 addEventListener('epsd-change', () => { if (vue === 'evaluation' && isTeacher()) rListe(); });
 window.epsAppHome = () => { if (!isTeacher() && window.EPSG && EPSG.open) { EPSG.open(); return; } aller(isTeacher() ? 'evaluation' : (autoOuvert() ? 'eleve' : 'procedes')); };
+/* 💬 Message à un groupe (11/12/2026, audit d2) : la tablette dit sa classe et le groupe de l'élève choisi */ window.epsTabInfo = () => { try { if (isTeacher()) return {}; const cl = curClasse(); if (!cl) return {}; const e = cl.eleves.find(x => x.id === UI.selId), g = e && groupeDe(cl, e); return { mode: "eleve", cls: cl.nom, eq: g ? (g.nom || "") : "", who: g ? cl.eleves.filter(x => x.groupeId === g.id).map(x => ((x.prenom || "") + " " + x.nom).trim()) : (e ? [((e.prenom || "") + " " + e.nom).trim()] : []) }; } catch (x) { return {}; } };
 window.epsCurrentClass = () => { const c = curClasse(); return c ? { nom: c.nom, eleves: c.eleves.map(e => ((e.prenom || '') + ' ' + e.nom).trim()) } : null; };
 
 /* =========================================================

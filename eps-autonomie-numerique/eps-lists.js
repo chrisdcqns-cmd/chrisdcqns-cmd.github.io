@@ -274,13 +274,13 @@ function epsPin(o){o=o||{};return new Promise(function(res){
   "@keyframes epp-s{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}.epp-d.s{animation:epp-s .25s 2}";
   document.head.appendChild(st)}
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}catch(e){}
-  var v="",lt=false,up=false,busy=false,len=o.len||0,min=o.min||(len||4),el=document.createElement("div");el.className="epp";
+  var v=String(o.value||""),lt=!!o.abc,up=!!o.up,busy=false,len=o.len||0,min=o.min||(len||4),el=document.createElement("div");el.className="epp";
   el.innerHTML='<div class="epp-b" role="dialog" aria-label="Code"><h3></h3><p class="epp-t"></p><div class="epp-d" aria-hidden="true"></div><div class="epp-e" aria-live="polite"></div><div class="epp-k"></div><div class="epp-a"><button type="button" class="no">Annuler</button><button type="button" class="ok">Valider</button></div></div>';
   el.querySelector("h3").textContent=o.title||"🔒 Code enseignant";var tx=el.querySelector(".epp-t");tx.textContent=o.text||"";if(!o.text)tx.style.display="none";
   var D=el.querySelector(".epp-d"),E=el.querySelector(".epp-e"),K=el.querySelector(".epp-k"),OK=el.querySelector(".ok");if(len)OK.style.display="none",el.querySelector(".epp-a").style.gridTemplateColumns="1fr";
   function dots(){if(o.show){D.className="epp-d v";D.textContent=v||"\u00a0";OK.disabled=v.length<min;return}var n=Math.max(len,v.length,len?0:min),h="";for(var i=0;i<n;i++)h+='<i class="'+(i<v.length?"f":"")+'"></i>';D.innerHTML=h;OK.disabled=v.length<min}
   function keys(){var h="";if(!lt){"123456789".split("").forEach(function(c){h+='<button type="button" data-k="'+c+'">'+c+"</button>"});h+=o.letters?'<button type="button" class="x" data-m="1">ABC</button>':"<span></span>";h+='<button type="button" data-k="0">0</button><button type="button" class="x" data-b="1" aria-label="Effacer">⌫</button>';K.className="epp-k"}
-  else{"AZERTYUIOPQSDFGHJKLMWXCVBN-_.!".split("").forEach(function(c){var d=/[A-Z]/.test(c)?(up?c:c.toLowerCase()):c;h+='<button type="button" data-k="'+d+'">'+d+"</button>"});h+='<button type="button" class="x w" data-u="1">'+(up?"⇩ abc":"⇧ ABC")+'</button><button type="button" class="x w" data-m="1">123</button><button type="button" data-k="@">@</button><button type="button" class="x w" data-b="1" aria-label="Effacer">⌫</button>';K.className="epp-k l"}
+  else{"AZERTYUIOPQSDFGHJKLMWXCVBN-_.!".split("").forEach(function(c){var d=/[A-Z]/.test(c)?(up?c:c.toLowerCase()):c;h+='<button type="button" data-k="'+d+'">'+d+"</button>"});h+=(o.space?'<button type="button" class="x" data-k=" " aria-label="Espace">␣</button>':"")+'<button type="button" class="x w" data-u="1">'+(up?"⇩ abc":"⇧ ABC")+'</button><button type="button" class="x w" data-m="1">123</button><button type="button" data-k="@">@</button><button type="button" class="x w" data-b="1" aria-label="Effacer">⌫</button>';K.className="epp-k l"}
   K.innerHTML=h}
   function close(r){document.removeEventListener("keydown",kd,true);el.remove();res(r)}
   function fail(m){E.textContent=m||"Code incorrect.";v="";dots();D.classList.remove("s");void D.offsetWidth;D.classList.add("s")}
@@ -614,7 +614,7 @@ window.epsApChip = function (o) {
   var m = location.pathname.match(/eps-autonomie-numerique\/([a-z0-9-]+)\//), APP = m ? m[1] : "";
   function V() { try { return JSON.parse(localStorage.getItem("eps.param.v1") || "null") || { items: {} }; } catch (e) { return { items: {} }; } }
   /* déclarations gardées sur l'appareil (eps.paramdefs.v1) : la console ordinateur affiche les paramètres de toutes les applis */
-  var dT = 0; function saveDefs() { if (!APP || window.EPS_VUE_ELEVE) return; clearTimeout(dT); dT = setTimeout(function () { try { var A = JSON.parse(localStorage.getItem("eps.paramdefs.v1") || "{}") || {}; A[APP] = { at: Date.now(), defs: P.defs.map(function (d) { return { id: d.id, sec: d.sec, label: d.label, type: d.type, def: d.def, fixed: d.fixed, aide: d.aide }; }) }; localStorage.setItem("eps.paramdefs.v1", JSON.stringify(A)); } catch (e) {} }, 300); }
+  var dT = 0; function saveDefs() { if (!APP || window.EPS_VUE_ELEVE) return; clearTimeout(dT); dT = setTimeout(function () { try { var A = JSON.parse(localStorage.getItem("eps.paramdefs.v1") || "{}") || {}; A[APP] = { at: Date.now(), defs: P.defs.map(function (d) { return { id: d.id, sec: d.sec, label: d.label, type: d.type, def: d.def, fixed: d.fixed, aide: d.aide, opts: d.opts, optl: d.optl }; }) }; localStorage.setItem("eps.paramdefs.v1", JSON.stringify(A)); } catch (e) {} }, 300); }
   var P = window.EPSP = { app: APP, defs: [],
     reg: function (d) { if (!P.defs.some(function (x) { return x.id === d.id; })) { P.defs.push(d); saveDefs(); } },
     get: function (id, def) { var o = (V().items || {})[APP + "|" + id]; if (!o || o.del || o.v == null) return def;
@@ -686,7 +686,7 @@ window.epsApChip = function (o) {
    [data-eps-round] = élément (et contenu) gardé rond ; petits repères de couleur ≤ 14 px gardés ronds. */
 (function () {
   var P = location.pathname, B = "/eps-autonomie-numerique/";
-  if (P === B || P === B + "index.html" || P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P)) return;
+  if (P === B || P === B + "index.html" || P === "/" || P === "/index.html" || /\/(mon-bilan|terrain|evars|eleves|installer)\/|\/(scinde|direct)\.html$/.test(P)) return;
   if (window.EPSBOXY) return;
   var de = document.documentElement, on = false, mo = null;
   function off() { return !!window.EPS_NO_BOXY; }
@@ -782,7 +782,7 @@ window.epsApChip = function (o) {
 (function () {
   var P = location.pathname, B = "/eps-autonomie-numerique/";
   var HUBP = P === B || P === B + "index.html"; /* 08/12/2026 : l'accueil aussi (il se construisait en trois fois) */
-  if (P === "/" || P === "/index.html" || /\/(mon-bilan|terrain)\/|\/scinde\.html$/.test(P) || window.EPSBOOT) return;
+  if (P === "/" || P === "/index.html" || /\/(mon-bilan|terrain|evars|eleves|installer)\/|\/(scinde|direct)\.html$/.test(P) || window.EPSBOOT) return;
   var de = document.documentElement, t0 = Date.now(), MAX = HUBP ? 4000 : 12000 /* 08/12/2026 : 2 s montrait l'ancien écran en Wi-Fi lent ; « Chargement » s'affiche en attendant */, QUIET = 90, pret = 0, last = Date.now(), done = false, mo = null;
   var ACT = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(P);
   de.classList.add("eps-boot");
@@ -832,19 +832,23 @@ window.epsApChip = function (o) {
     var box = document.createElement("div"); box.className = "eps-le"; ta.style.display = "none"; ta.parentNode.insertBefore(box, ta.nextSibling);
     var vals = function () { return String(ta.value || "").split("\n").map(function (x) { return x.trim(); }).filter(function (x, i, a) { return x || fixed; }); };
     var L = [];
-    var write = function () { ta.value = L.join("\n"); try { ta.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} };
+    var SEP = opt.sep || "", CAT = (opt.cat || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+    var write = function () { ta._leW = 1; try { ta.value = L.join("\n"); } finally { ta._leW = 0; } try { ta.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} try { ta.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {} };
+    var part = function (v) { v = String(v || ""); var i = SEP ? v.indexOf(SEP) : -1; return i < 0 ? [v, ""] : [v.slice(0, i).trim(), v.slice(i + 1).trim()]; };
+    var join = function (a, b) { a = String(a || "").trim(); b = String(b || "").trim(); return b ? a + (SEP === "|" ? " | " : " : ") + b : a; };
     var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); };
     function draw(focus) {
-      box.innerHTML = L.map(function (v, i) { return '<div class="eps-le-r' + (fixed ? " fx" : "") + '" data-i="' + i + '">' + (fixed ? '<span class="eps-le-n">' + (i + 1) + "</span>" : '<span class="eps-le-h" data-le-h title="Glisser pour ranger" aria-label="Glisser pour ranger">⠿</span>') + '<input type="text" value="' + esc(v) + '" aria-label="Élément ' + (i + 1) + '" enterkeyhint="next">' +
+      box.innerHTML = L.map(function (v, i) { return '<div class="eps-le-r' + (fixed ? " fx" : "") + '" data-i="' + i + '">' + (fixed ? '<span class="eps-le-n">' + (i + 1) + "</span>" : '<span class="eps-le-h" data-le-h title="Glisser pour ranger" aria-label="Glisser pour ranger">⠿</span>') + (SEP ? '<input type="text" data-le-a1 value="' + esc(part(v)[0]) + '" aria-label="Nom ' + (i + 1) + '" placeholder="Nom" enterkeyhint="next" style="flex:0 1 34%;border-radius:4px 0 0 4px"><input type="text" data-le-a2 value="' + esc(part(v)[1]) + '" aria-label="Texte ' + (i + 1) + '" placeholder="Texte" enterkeyhint="next" style="border-radius:0;border-left:0">' : '<input type="text"' + (opt.kbd ? " data-eps-kbd" : "") + ' value="' + esc(v) + '" aria-label="Élément ' + (i + 1) + '" enterkeyhint="next">') +
         (fixed ? "" : '<button type="button" data-le-u title="Monter" aria-label="Monter"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-le-d title="Descendre" aria-label="Descendre"' + (i < L.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-le-x title="Supprimer" aria-label="Supprimer">✕</button>') + "</div>"; }).join("") +
-        (L.length || fixed ? "" : '<div class="eps-le-e">Liste vide.</div>') + (fixed ? "" : '<div class="eps-le-f"><button type="button" class="eps-le-add" data-le-a>＋ Ajouter</button><span class="eps-le-c">' + L.filter(function (x) { return String(x).trim(); }).length + " élément" + (L.filter(function (x) { return String(x).trim(); }).length > 1 ? "s" : "") + "</span></div>");
-      if (focus != null) { var f = box.querySelectorAll(".eps-le-r input")[focus]; if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } } }
-    box.addEventListener("input", function (e) { var r = e.target.closest(".eps-le-r"); if (!r) return; L[+r.dataset.i] = e.target.value; write(); var c = box.querySelector(".eps-le-c"), n = L.filter(function (x) { return String(x).trim(); }).length; if (c) c.textContent = n + " élément" + (n > 1 ? "s" : ""); });
+        (L.length || fixed ? "" : '<div class="eps-le-e">Liste vide.</div>') + (fixed ? "" : '<div class="eps-le-f"><button type="button" class="eps-le-add" data-le-a>＋ Ajouter</button><span class="eps-le-c">' + L.filter(function (x) { return String(x).trim(); }).length + " élément" + (L.filter(function (x) { return String(x).trim(); }).length > 1 ? "s" : "") + "</span></div>") + (function () { if (fixed || !CAT.length) return ""; var low = L.map(function (x) { return String(x).trim().toLowerCase(); }), M = CAT.filter(function (c) { return low.indexOf(c.toLowerCase()) < 0; }); return M.length ? '<div class="eps-le-cat" style="margin-top:6px"><div style="font:700 13px system-ui;color:#8A8F99;margin-bottom:4px">Proposés : touche pour remettre</div><div style="display:flex;flex-wrap:wrap">' + M.map(function (c) { return '<button type="button" data-le-cat="' + CAT.indexOf(c) + '" style="min-height:40px;padding:0 12px;border:1.5px solid #E6E1D6;background:#fff;color:#14171C;font:600 14px system-ui;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer;text-align:left">＋ ' + esc(c.length > 70 ? c.slice(0, 69) + "…" : c) + "</button>"; }).join("") + "</div></div>" : ""; })();
+      if (focus != null) { var fr = box.querySelectorAll(".eps-le-r")[focus], f = fr && fr.querySelector("input"); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } } }
+    box.addEventListener("input", function (e) { var r = e.target.closest(".eps-le-r"); if (!r) return; if (SEP) { var a1 = r.querySelector("[data-le-a1]"), a2 = r.querySelector("[data-le-a2]"); L[+r.dataset.i] = join(a1 && a1.value, a2 && a2.value); } else L[+r.dataset.i] = e.target.value; write(); var c = box.querySelector(".eps-le-c"), n = L.filter(function (x) { return String(x).trim(); }).length; if (c) c.textContent = n + " élément" + (n > 1 ? "s" : ""); });
     box.addEventListener("paste", function (e) { var r = e.target.closest(".eps-le-r"); if (!r || fixed) return; var t = (e.clipboardData || window.clipboardData).getData("text") || ""; if (t.indexOf("\n") < 0) return;
       e.preventDefault(); var i = +r.dataset.i, P = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); if (!P.length) return; var cur = L[i]; L.splice.apply(L, [i, 1].concat(cur.trim() ? [cur].concat(P) : P)); write(); draw(i + P.length - (cur.trim() ? 0 : 1)); });
     box.addEventListener("keydown", function (e) { var r = e.target.closest(".eps-le-r"); if (!r || e.key !== "Enter") return; e.preventDefault(); var i = +r.dataset.i;
-      if (fixed) { var n = box.querySelectorAll(".eps-le-r input")[i + 1]; if (n) n.focus(); return; } L.splice(i + 1, 0, ""); write(); draw(i + 1); });
+      if (fixed) { var nr = box.querySelectorAll(".eps-le-r")[i + 1], n = nr && nr.querySelector("input"); if (n) n.focus(); return; } if (SEP && e.target.hasAttribute("data-le-a1")) { var a2 = r.querySelector("[data-le-a2]"); if (a2) a2.focus(); return; } L.splice(i + 1, 0, ""); write(); draw(i + 1); });
     box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var r = b.closest(".eps-le-r"), i = r ? +r.dataset.i : -1;
+      if (b.hasAttribute("data-le-cat")) { var cv = CAT[+b.getAttribute("data-le-cat")]; if (cv) { L.push(cv); write(); draw(); } return; }
       if (b.hasAttribute("data-le-a")) { L.push(""); write(); draw(L.length - 1); return; }
       if (b.hasAttribute("data-le-x")) { var gone = L.splice(i, 1)[0]; write(); draw(); if (String(gone || "").trim() && window.EPSD && EPSD.undo) EPSD.undo("« " + String(gone).trim() + " » retiré de la liste", function () { L.splice(Math.min(i, L.length), 0, gone); write(); draw(i); }); return; }
       if (b.hasAttribute("data-le-u") && i > 0) { L.splice(i - 1, 0, L.splice(i, 1)[0]); write(); draw(i - 1); return; }
@@ -861,7 +865,7 @@ window.epsApChip = function (o) {
       h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up); });
     ta._leSet = function () { L = vals(); if (fixed) { while (L.length < fixed) L.push(""); } draw(); };
     ta._leSet(); }
-  window.EPSLE = { mount: mount, all: function (root, defs, attr) { attr = attr || "data-p"; (defs || []).forEach(function (d) { if (d.type !== "list") return; var f = root.querySelector("textarea[" + attr + '="' + (window.CSS && CSS.escape ? CSS.escape(d.id) : d.id) + '"]'); if (f) mount(f, { fixed: d.fixed }); }); } };
+  window.EPSLE = { mount: mount, all: function (root, defs, attr) { attr = attr || "data-p"; (defs || []).forEach(function (d) { if (d.type !== "list") return; var f = root.querySelector("textarea[" + attr + '="' + (window.CSS && CSS.escape ? CSS.escape(d.id) : d.id) + '"]'); if (f) mount(f, { fixed: d.fixed, cat: Array.isArray(d.def) ? d.def : [], sep: d.sep || "" }); }); } };
 })();
 
 /* ▣ UN SEUL ÉTAT « SÉLECTIONNÉ » PARTOUT (07/12/2026, remarque de l'enseignant : « sous certains boutons une petite barre de couleur, pour
@@ -898,3 +902,147 @@ window.epsApChip = function (o) {
     var st = document.createElement("style"); st.id = "eps-sel-css"; st.textContent = css; (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
 })();
+
+/* ✅ Listes à cocher, calendrier et choix d'heure de l'appli (11/12/2026, demandes de l'enseignant : « plus de liste à taper en allant à la ligne,
+   des éléments à valider et supprimer » ; plus de calendrier Android ; listes déroulantes de l'appli aussi sur les pages sans eps-home.js).
+   1. EPSLE (ci-dessus) gagne : `cat` = éléments proposés (les retirés restent à un appui, « ＋ élément »), `sep` = petite fiche à deux cases
+      (« Nom : texte », « Libellé | adresse ») ; EPSLE.all passe les valeurs par défaut du réglage comme catalogue.
+   2. Toute zone de texte « un / une par ligne » (placeholder, aria-label ou intitulé juste avant) devient d'elle-même une liste EPSLE, partout
+      (paramètres, préparation de leçon, séquences, EVARS…) ; la zone reste la valeur lue par l'appli (événements input et change envoyés ;
+      une valeur écrite par le code redessine la liste). data-eps-raw pour garder une zone brute.
+   3. EPSCAL : un appui sur un champ date / heure / date et heure / mois ouvre le calendrier ou le choix d'heure de l'appli (au-dessus de tout) ;
+      EPSCAL.date({titre, min, max, value}, cb) et EPSCAL.time({titre, value}, cb) pour le code. data-eps-native pour garder celui du système.
+   4. EPSSELP (listes déroulantes → fenêtre de boutons) vit ici : il marche aussi sur les pages sans eps-home.js (Pose des balises…). */
+(function () {
+  if (window.EPSCAL) return;
+  var esc = function (t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  var BTN = "min-height:44px;padding:0 14px;border:1.5px solid #C9C3B6;background:#fff;color:#14171C;border-radius:0;font:700 15px system-ui,sans-serif;cursor:pointer;margin:0 -1.5px 0 0";
+  function shell(titre) { var o = document.createElement("div"); o.className = "eps-calp"; o.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none";
+    o.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;color:#14171C;max-width:460px;width:100%;max-height:90vh;overflow:auto;border-radius:4px;padding:14px 16px;border-top:5px solid #14171C"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="flex:1;font-size:18px">' + esc(titre || "Choisir") + '</b><button type="button" data-cx style="' + BTN + '">✕ Fermer</button></div><div data-cb></div></div>';
+    document.body.appendChild(o); o.addEventListener("click", function (e) { if (e.target === o || (e.target.closest && e.target.closest("[data-cx]"))) o.remove(); }); return o; }
+  var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  var p2 = function (n) { return String(n).padStart(2, "0"); }, ymd = function (d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); };
+  function date(op, cb) { op = op || {}; var o = shell(op.titre || "Choisir une date"), B = o.querySelector("[data-cb]"), today = ymd(new Date()), v = /^\d{4}-\d\d-\d\d/.test(op.value || "") ? op.value.slice(0, 10) : today, m = new Date(v + "T12:00"); m.setDate(1);
+    var ok = function (d) { return (!op.min || d >= op.min) && (!op.max || d <= op.max); };
+    function draw() { var y = m.getFullYear(), mo = m.getMonth(), first = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(), h = "";
+      h += '<div style="display:flex;align-items:center;margin-bottom:8px"><button type="button" data-cm="-1" style="' + BTN + '" aria-label="Mois précédent">‹</button><b style="flex:1;text-align:center;font-size:17px">' + MOIS[mo] + " " + y + '</b><button type="button" data-cm="1" style="' + BTN + ';margin:0" aria-label="Mois suivant">›</button></div>';
+      h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font:700 13px system-ui;color:#6A6F78;margin-bottom:4px">' + ["L", "M", "M", "J", "V", "S", "D"].map(function (x) { return "<span>" + x + "</span>"; }).join("") + '</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:0">';
+      for (var i = 0; i < first; i++) h += "<span></span>";
+      for (var d = 1; d <= n; d++) { var k = y + "-" + p2(mo + 1) + "-" + p2(d), on = k === v, en = ok(k); h += '<button type="button" data-cd="' + k + '"' + (en ? "" : " disabled") + ' style="min-height:46px;border:1px solid #E6E1D6;margin:0 -1px -1px 0;background:' + (on ? "#14171C" : k === today ? "#EEF3FB" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ";font:700 16px system-ui;border-radius:0;cursor:pointer;opacity:" + (en ? 1 : 0.3) + '">' + d + "</button>"; }
+      h += '</div><div style="display:flex;margin-top:12px">' + (ok(today) ? '<button type="button" data-cd="' + today + '" style="' + BTN + '">Aujourd\'hui</button>' : "") + (op.clear ? '<button type="button" data-cc style="' + BTN + '">Effacer</button>' : "") + "</div>";
+      B.innerHTML = h; }
+    B.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-cm")) { m.setMonth(m.getMonth() + +b.getAttribute("data-cm")); draw(); return; }
+      if (b.hasAttribute("data-cc")) { o.remove(); cb(""); return; } if (b.hasAttribute("data-cd")) { o.remove(); cb(b.getAttribute("data-cd")); } });
+    draw(); }
+  function time(op, cb) { op = op || {}; var o = shell(op.titre || "Choisir une heure"), B = o.querySelector("[data-cb]"), v = /^\d\d:\d\d/.test(op.value || "") ? op.value.slice(0, 5) : "", H = v ? +v.slice(0, 2) : new Date().getHours(), M = v ? +v.slice(3, 5) : 0, step = Math.max(1, Math.round((+op.step || 300) / 60)); if (step > 30) step = 30;
+    function cell(attr, val, on, lab) { return '<button type="button" ' + attr + '="' + val + '" style="min-height:44px;border:1px solid #E6E1D6;margin:0 -1px -1px 0;background:' + (on ? "#14171C" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ';font:700 16px system-ui;border-radius:0;cursor:pointer">' + lab + "</button>"; }
+    function draw() { var h = '<div style="font:700 13px system-ui;color:#6A6F78;margin:0 0 4px">Heure</div><div style="display:grid;grid-template-columns:repeat(6,1fr)">';
+      for (var i = 0; i < 24; i++) h += cell("data-ch", i, i === H, p2(i) + " h"); h += '</div><div style="font:700 13px system-ui;color:#6A6F78;margin:10px 0 4px">Minutes</div><div style="display:grid;grid-template-columns:repeat(6,1fr)">';
+      for (var mm = 0; mm < 60; mm += (step < 5 ? 5 : step)) h += cell("data-cn", mm, mm === M, p2(mm)); h += '</div><div style="display:flex;margin-top:12px;align-items:center"><b style="flex:1;font-size:22px">' + p2(H) + ":" + p2(M) + "</b>" + (op.clear ? '<button type="button" data-cc style="' + BTN + '">Effacer</button>' : "") + '<button type="button" data-ck style="' + BTN + ';background:#14171C;color:#fff;border-color:#14171C;margin:0">Valider</button></div>'; B.innerHTML = h; }
+    B.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-ch")) { H = +b.getAttribute("data-ch"); draw(); return; } if (b.hasAttribute("data-cn")) { M = +b.getAttribute("data-cn"); draw(); return; }
+      if (b.hasAttribute("data-cc")) { o.remove(); cb(""); return; } if (b.hasAttribute("data-ck")) { o.remove(); cb(p2(H) + ":" + p2(M)); } });
+    draw(); }
+  function lab(el) { var t = el.getAttribute("aria-label") || el.title || ""; if (!t && el.id) { var l = document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id) + '"]'); if (l) t = l.textContent; }
+    if (!t) { var p = el.previousElementSibling; if (p && /^(LABEL|B|SPAN|H3|H4|SMALL|STRONG|DIV)$/.test(p.tagName) && (p.textContent || "").length < 160) t = p.textContent; } return String(t || "").replace(/[:…]+\s*$/, "").trim(); }
+  function setVal(el, v) { if (el.value === v) return; el.value = v; try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} try { el.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {} }
+  function pick(el) { var ty = (el.getAttribute("type") || "").toLowerCase(), t = lab(el), clear = !el.required;
+    if (ty === "date") date({ titre: t || "Choisir une date", min: el.min, max: el.max, value: el.value, clear: clear }, function (d) { setVal(el, d); });
+    else if (ty === "month") date({ titre: t || "Choisir un mois", value: el.value ? el.value + "-01" : "", clear: clear }, function (d) { setVal(el, d ? d.slice(0, 7) : ""); });
+    else if (ty === "time") time({ titre: t || "Choisir une heure", value: el.value, step: el.step, clear: clear }, function (h) { setVal(el, h); });
+    else if (ty === "datetime-local") date({ titre: t || "Choisir le jour", min: (el.min || "").slice(0, 10), max: (el.max || "").slice(0, 10), value: el.value }, function (d) { if (!d) return setVal(el, ""); time({ titre: "Heure", value: (el.value || "").slice(11, 16), step: el.step }, function (h) { setVal(el, d + "T" + (h || "08:00")); }); }); }
+  function dok(t) { var el = t && t.closest && t.closest("input"); if (!el) return null; var ty = (el.getAttribute("type") || "").toLowerCase(); return /^(date|time|datetime-local|month)$/.test(ty) && !el.disabled && !el.readOnly && !el.hasAttribute("data-eps-native") && !window.EPS_CAL_OFF ? el : null; }
+  var lastD = 0;
+  ["mousedown", "pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, function (e) { var el = dok(e.target); if (!el) return; if (ev !== "pointerdown" || e.pointerType === "mouse") e.preventDefault();
+    if (ev === "click" || ev === "touchend" || ev === "mousedown") { if (Date.now() - lastD < 500) return; lastD = Date.now(); try { el.blur(); } catch (er) {} pick(el); } }, { capture: true, passive: false }); });
+  document.addEventListener("keydown", function (e) { var el = dok(e.target); if (el && (e.key === " " || e.key === "Enter")) { e.preventDefault(); pick(el); } }, true);
+  window.EPSCAL = { date: date, time: time, open: pick };
+
+  /* ▤ listes déroulantes → fenêtre de boutons (déplacé d'eps-home.js : aussi sur les pages sans eps-home.js) */
+  if (!window.EPSSELP) (function () { var last = 0;
+    function open(sel) { var o = document.getElementById("eps-selp"); if (o) o.remove(); o = document.createElement("div"); o.id = "eps-selp";
+      o.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif";
+      var h = '<div role="dialog" aria-modal="true" style="background:#fff;color:#14171C;max-width:640px;width:100%;max-height:86vh;overflow:auto;border-radius:4px;padding:14px 16px;border-top:5px solid #14171C"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="flex:1;font-size:18px">' + esc(lab(sel) || (sel.options[0] && sel.options[0].value === "" ? sel.options[0].textContent : "Choisir")) + '</b><button type="button" data-x style="min-height:44px;padding:0 14px;border:1.5px solid #C9C3B6;background:#fff;border-radius:3px;font:700 15px system-ui">✕ Fermer</button></div>';
+      var grp = null, body = "";
+      [].forEach.call(sel.options, function (op, i) { if (op.hidden) return; var g = op.parentNode && op.parentNode.tagName === "OPTGROUP" ? op.parentNode.label : null;
+        if (g !== grp) { grp = g; if (g) body += '<div style="font:800 13px system-ui;color:#6A6F78;margin:10px 0 4px;text-transform:uppercase">' + esc(g) + "</div>"; }
+        var on = i === sel.selectedIndex; body += '<button type="button" data-i="' + i + '"' + (op.disabled ? " disabled" : "") + ' style="display:block;width:100%;text-align:left;min-height:50px;padding:8px 14px;margin:0 0 -1.5px;border:1.5px solid ' + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#14171C" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ';font:700 16px system-ui;border-radius:0;cursor:pointer;opacity:' + (op.disabled ? ".45" : "1") + '">' + (on ? "✓ " : "") + esc(op.textContent) + "</button>"; });
+      o.innerHTML = h + body + "</div>"; document.body.appendChild(o);
+      o.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (e.target === o || (b && b.hasAttribute("data-x"))) { o.remove(); return; } if (!b || !b.hasAttribute("data-i")) return;
+        var i = +b.getAttribute("data-i"); o.remove(); if (i === sel.selectedIndex) return; sel.selectedIndex = i;
+        try { sel.dispatchEvent(new Event("input", { bubbles: true })); } catch (er) {} try { sel.dispatchEvent(new Event("change", { bubbles: true })); } catch (er) {} };
+      var cur = o.querySelector('[data-i="' + sel.selectedIndex + '"]'); if (cur) try { cur.scrollIntoView({ block: "center" }); } catch (e) {} }
+    function ok(t) { var sel = t && t.closest && t.closest("select"); return sel && !sel.multiple && !sel.disabled && !sel.hasAttribute("data-eps-native") && sel.options.length ? sel : null; }
+    ["mousedown", "pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, function (e) { var sel = ok(e.target); if (!sel) return; if (ev !== "pointerdown" || e.pointerType === "mouse") e.preventDefault();
+      if (ev === "click" || ev === "touchend" || ev === "mousedown") { if (Date.now() - last < 500) return; last = Date.now(); try { sel.blur(); } catch (er) {} open(sel); } }, { capture: true, passive: false }); });
+    document.addEventListener("keydown", function (e) { var sel = ok(e.target); if (sel && (e.key === " " || e.key === "Enter" || e.key === "ArrowDown" && e.altKey)) { e.preventDefault(); open(sel); } }, true);
+    window.EPSSELP = { open: open }; })();
+
+  /* zones « un par ligne » → listes EPSLE, d'office */
+  var RX = /\b(un|une)\s+par\s+ligne\b/i;
+  function hint(ta) { var t = (ta.getAttribute("placeholder") || "") + " " + (ta.getAttribute("aria-label") || ""); var p = ta.previousElementSibling; if (p && (p.textContent || "").length < 300) t += " " + p.textContent;
+    if (ta.id) { var l = document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(ta.id) : ta.id) + '"]'); if (l) t += " " + l.textContent; } return t; }
+  function sepOf(h) { if (/«[^»]*\S\s*\|\s*\S[^»]*»/.test(h)) return "|"; if (/«[^»]*\S\s:\s\S[^»]*»/.test(h) && !/\b(une icône puis)\b/i.test(h)) return ":"; return ""; }
+  var D = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+  function auto(ta) { if (ta._leSet && !ta._tidy) { ta._tidy = 1; if (RX.test(hint(ta))) tidy(ta); } if (ta._leSet || ta._leNo || ta.readOnly || ta.disabled || ta.hasAttribute("data-eps-raw") || !window.EPSLE) return; var h = hint(ta); if (!RX.test(h)) { ta._leNo = 1; return; }
+    var cat = String(D.get.call(ta) || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    try { Object.defineProperty(ta, "value", { configurable: true, get: function () { return D.get.call(ta); }, set: function (v) { D.set.call(ta, v); if (!ta._leW && ta._leSet) try { ta._leSet(); } catch (e) {} } }); } catch (e) {}
+    try { var xc = JSON.parse(ta.getAttribute("data-eps-cat") || "[]"); if (Array.isArray(xc)) xc.forEach(function (x) { x = String(x).trim(); if (x && cat.indexOf(x) < 0) cat.push(x); }); } catch (e) {}
+    EPSLE.mount(ta, { cat: cat, sep: sepOf(h), kbd: ta.hasAttribute("data-eps-kbd") }); tidy(ta); }
+  /* l'intitulé ne dit plus « (un par ligne) » : ce n'est plus une zone à taper */
+  function tidy(ta) { try { var R = /\s*\((un|une)\s+par\s+ligne[^)]*\)|,?\s*(un|une)\s+par\s+ligne\b/gi, roots = [ta.previousElementSibling, ta.parentNode]; roots.forEach(function (r) { if (!r || r === document.body) return; var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), n, k = 0; while ((n = w.nextNode()) && k++ < 40) { if (RX.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest(".eps-le"))) n.nodeValue = n.nodeValue.replace(R, ""); } }); if (ta.placeholder) ta.placeholder = ta.placeholder.replace(R, ""); } catch (e) {} }
+  var tq = 0; function scan() { tq = 0; try { [].forEach.call(document.querySelectorAll("textarea"), auto); } catch (e) {} }
+  function soon() { if (!tq) tq = setTimeout(scan, 120); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+})();
+
+/* ▣ Réglage à choix : un champ <input data-eps-opts="a|b|c" data-eps-optl="A|B|C"> devient une barre de boutons collés (11/12/2026 : plus de mot à taper) */
+(function () { function seg(inp) { if (inp._segOk) return; inp._segOk = 1; var O = inp.getAttribute("data-eps-opts").split("|"), T = (inp.getAttribute("data-eps-optl") || "").split("|");
+    var box = document.createElement("div"); box.style.cssText = "display:flex;flex-wrap:wrap;margin-top:6px"; inp.style.display = "none"; inp.parentNode.insertBefore(box, inp.nextSibling);
+    function draw() { var v = String(inp.value || "").trim().toLowerCase(); box.innerHTML = O.map(function (o, i) { var on = o.toLowerCase() === v; return '<button type="button" data-o="' + i + '" style="min-height:44px;padding:0 14px;border:1.5px solid ' + (on ? "#232830" : "#E6E1D6") + ";background:" + (on ? "#232830" : "#fff") + ";color:" + (on ? "#fff" : "#14171C") + ';font:700 15px system-ui;border-radius:0;margin:0 -1.5px -1.5px 0;cursor:pointer">' + String(T[i] || o).replace(/</g, "&lt;") + "</button>"; }).join(""); }
+    box.addEventListener("click", function (e) { var b = e.target.closest("button[data-o]"); if (!b) return; inp.value = O[+b.dataset.o]; try { inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); } catch (er) {} draw(); });
+    draw(); }
+  var t = 0; function scan() { t = 0; [].forEach.call(document.querySelectorAll("input[data-eps-opts]"), seg); }
+  try { new MutationObserver(function () { if (!t) t = setTimeout(scan, 100); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} if (document.readyState !== "loading") scan(); else document.addEventListener("DOMContentLoaded", scan); })();
+
+/* 🔒 Sécurité du mode enseignant (11/12/2026, propositions retenues g8 et g11 de l'audit) :
+   g8  : sur une tablette déjà réglée (clé du partage présente), plus de « Crée ton code enseignant » par appui long : le code arrive par le
+         QR / lien de réglage (« 📲 Régler une autre tablette »), qui le recopie puis demande de le taper. Tablette vide : création possible (premier appareil).
+   g11 : eps.teach.until est signé pour cet appareil (eps.teach.sig, d'après un secret tiré au hasard sur l'appareil) : une date recopiée
+         à la main dans le stockage ne suffit plus pour ouvrir le mode enseignant. Tests automatiques (navigator.webdriver) : non signé accepté. */
+(function () {
+  if (window.__epsTeachSig) return; window.__epsTeachSig = 1;
+  var LS; try { LS = window.localStorage; } catch (e) { return; }
+  var SG = Storage.prototype.getItem, SS = Storage.prototype.setItem, K = "eps.teach.until";
+  function sec() { var v = SG.call(LS, "eps.dsec"); if (!v) { var a = new Uint32Array(4); try { crypto.getRandomValues(a); } catch (e) { a = [Date.now(), Math.random() * 1e9, Math.random() * 1e9, 7]; } v = [].map.call(a, function (x) { return (x >>> 0).toString(36); }).join(""); SS.call(LS, "eps.dsec", v); } return v; }
+  function h(t) { var a = 0x811c9dc5, b = 5381; for (var r = 0; r < 3; r++) for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = ((b << 5) + b + c + r) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
+  function sig(v) { return h(String(v) + "|" + sec() + "|eps-teach"); }
+  var WD = false; try { WD = !!navigator.webdriver; } catch (e) {}
+  Storage.prototype.setItem = function (k, v) { var r = SS.apply(this, arguments); try { if (this === LS && k === K) SS.call(LS, "eps.teach.sig", sig(v)); } catch (e) {} return r; };
+  Storage.prototype.getItem = function (k) { var v = SG.apply(this, arguments); try { if (this === LS && k === K && v && +v > Date.now() && !WD && SG.call(LS, "eps.teach.sig") !== sig(v)) return "0"; } catch (e) {} return v; };
+  function configured() { try { var s = JSON.parse(SG.call(LS, "eps.share.v1") || "null"); return !!(s && (s.key || (s.cfg && s.cfg.key))); } catch (e) { return false; } }
+  function wrap(f) { if (!f || f.__g8) return f; var g = function (o) { if (o && /Crée ton code enseignant/i.test(String(o.title || "")) && configured() && !WD) {
+        return new Promise(function (res) { var d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif";
+          d.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;color:#14171C;max-width:460px;width:100%;border-radius:4px;padding:16px;border-top:5px solid #C0392B"><b style="font-size:18px">🔒 Code enseignant à installer</b><p style="margin:10px 0">Cette tablette est réglée mais n\'a pas de code enseignant. Pour l\'installer : sur ta tablette ou ton ordinateur, <b>Réglages → 📲 Régler une autre tablette</b>, puis scanne le QR code 2 avec celle-ci.</p><div style="text-align:right"><button type="button" style="min-height:44px;padding:0 16px;border:0;background:#14171C;color:#fff;font:700 15px system-ui;border-radius:0">OK</button></div></div>';
+          d.querySelector("button").onclick = function () { d.remove(); res(null); }; document.body.appendChild(d); }); }
+      return f.apply(this, arguments); }; g.__g8 = 1; return g; }
+  function hook() { try { if (window.epsPin && !window.epsPin.__g8) window.epsPin = wrap(window.epsPin); if (window.epsPinCommon && !window.epsPinCommon.__g8) window.epsPinCommon = wrap(window.epsPinCommon); } catch (e) {} }
+  hook(); var n = 0, t = setInterval(function () { hook(); if (++n > 40) clearInterval(t); }, 250);
+})();
+
+/* 📊 Lecture des fichiers Excel (11/12/2026, audit g10) : SheetJS 0.20.3 (failles CVE-2023-30533 et CVE-2024-22363 corrigées) depuis le site
+   officiel cdn.sheetjs.com ; l'ancienne 0.18.5 (cdnjs) ne sert plus qu'en secours si le premier serveur ne répond pas. Gardée hors ligne par /sw.js. */
+window.epsLoadXLSX = function () { if (window.XLSX) return Promise.resolve(window.XLSX);
+  var one = function (u) { return new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = u; sc.onload = function () { window.XLSX ? res(window.XLSX) : rej(new Error("x")); }; sc.onerror = function () { rej(new Error("x")); }; document.head.appendChild(sc); }); };
+  return one("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js").catch(function () { return one("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"); }); };
+
+/* ⌨ Clavier de l'appli pour les champs marqués data-eps-kbd (11/12/2026, audit g21 : Mon espace, Boîte à outils) : plus de clavier Android.
+   data-eps-kbd="code6" = code de 6 lettres / chiffres en majuscules ; sinon texte libre (lettres, chiffres, espace), longueur maxlength. */
+(function () { function bind(inp) { if (inp._kbd) return; inp._kbd = 1; try { if (matchMedia("(pointer: fine)").matches && !matchMedia("(any-pointer: coarse)").matches) return; } catch (e) {} /* ordinateur (souris, vrai clavier) : champ normal */ inp.readOnly = true; inp.setAttribute("inputmode", "none"); inp.style.cursor = "pointer";
+    var open = function (e) { if (e) e.preventDefault(); if (!window.epsPin) return; var code = inp.getAttribute("data-eps-kbd") === "code6", mx = +inp.maxLength > 0 ? +inp.maxLength : 40;
+      window.epsPin({ title: inp.getAttribute("aria-label") || inp.placeholder || (code ? "Mon code" : "Écrire"), letters: true, abc: code, up: code, show: true, space: !code, len: code ? 6 : 0, min: code ? 6 : 1, max: code ? 6 : mx, value: code ? "" : inp.value, noAuto: true }).then(function (v) {
+        if (v == null) return; inp.value = code ? String(v).toUpperCase() : v; try { inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); } catch (er) {}
+        if (code) try { inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); } catch (er) {} }); };
+    inp.addEventListener("click", open); inp.addEventListener("keydown", function (e) { if (e.key === " " && e.target === inp && !inp.readOnly) open(e); }); }
+  var t = 0; function scan() { t = 0; [].forEach.call(document.querySelectorAll("input[data-eps-kbd]"), bind); }
+  try { new MutationObserver(function () { if (!t) t = setTimeout(scan, 80); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} if (document.readyState !== "loading") scan(); else document.addEventListener("DOMContentLoaded", scan); })();

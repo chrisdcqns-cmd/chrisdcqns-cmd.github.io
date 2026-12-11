@@ -1581,7 +1581,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 /* lecteur Excel (SheetJS) chargé à la demande, comme dans Volley et Badminton */
 function loadX(){if(window.XLSX)return Promise.resolve(window.XLSX);const one=u=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>window.XLSX?res(window.XLSX):rej();sc.onerror=rej;document.head.appendChild(sc)});
   /* second serveur si le premier ne répond pas */
-  return one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(()=>one('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'))}
+  if(window.epsLoadXLSX)return epsLoadXLSX().catch(()=>one('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js')); return one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(()=>one('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'))}
 /* Aucune donnée d'élève dans la version publique : la classe est importée sur la tablette. */
 const ORIG=[];
 const clone=o=>JSON.parse(JSON.stringify(o));

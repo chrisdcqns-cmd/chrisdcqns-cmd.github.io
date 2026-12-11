@@ -43,7 +43,7 @@ async def main():
         cd = await p.evaluate("(function(){var I=JSON.parse(localStorage['eps.codes.v1']).items;for(var k in I){if(/D.MO/i.test(I[k].cls))return [I[k].c,I[k].n]}})()")
         ce = await b.new_context(service_workers="block", viewport={"width": 390, "height": 844}); e = await ce.new_page(); e.on("pageerror", lambda x: errs.append("eleve " + str(x)[:200]))
         await e.goto(B + "mon-bilan/#u=" + urllib.parse.quote(G, safe="")); await e.wait_for_timeout(800)
-        await e.fill("#code", cd[0]); await e.click("#go"); await e.wait_for_timeout(4000)
+        await e.evaluate("v=>{document.getElementById('code').value=v}", cd[0]); await e.click("#go"); await e.wait_for_timeout(4000)
         t = await e.inner_text("#res")
         out.append(("3b l'élève voit « M'auto-positionner en " + NOM + " » dans À faire", "auto-positionner en " + NOM + "" in t, t[:200])); await shot(e, "ap-3-espace-eleve")
         url = ""
@@ -81,7 +81,7 @@ async def main():
             await p.wait_for_timeout(800); st = await p.inner_text("#co-ap [role=status]")
             if "Retiré" in st: break
         out.append(("5 retiré de l'espace", "✓ Retiré" in st, st))
-        await e.click("#out"); await e.fill("#code", cd[0]); await e.click("#go"); await e.wait_for_timeout(3500)
+        await e.click("#out"); await e.evaluate("v=>{document.getElementById('code').value=v}", cd[0]); await e.click("#go"); await e.wait_for_timeout(3500)
         out.append(("5b l'élève ne voit plus la tâche", "auto-positionner en " + NOM + "" not in await e.inner_text("#res"), None))
         await b.close()
     srv.terminate(); gs.terminate()

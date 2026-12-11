@@ -12,10 +12,10 @@
       "Les formes de pratique : 6 contre 6 en salle, 2 contre 2 sur le sable (beach-volley, olympique depuis 1996), volley assis en handisport.",
       "En dehors du lycée : clubs de la Fédération française de volley, association sportive du lycée (UNSS), terrains de plage ou de parc l'été.",
       "Le savais-tu ? Le libero, joueur spécialiste de la défense au maillot différent, n'existe que depuis 1998." ] },
-    badminton: { nom: "Badminton", q: [["En combien de points se joue un set ?", ["11", "15", "21"], 2], ["Comment se frappe le service ?", ["Par en dessous, en diagonale", "Au-dessus de la tête, tout droit", "Comme on veut"], 0], ["D'où vient le nom « badminton » ?", ["D'un domaine anglais, Badminton House", "Du nom de son inventeur", "D'un mot japonais"], 0]], l: [
+    badminton: { nom: "Badminton", q: [["En combien de points se joue un set ?", ["11", "15", "21"], 2], ["Comment se frappe le service ?", ["Volant sous 1,15 m, en diagonale", "Au-dessus de la tête, tout droit", "Comme on veut"], 0], ["D'où vient le nom « badminton » ?", ["D'un domaine anglais, Badminton House", "Du nom de son inventeur", "D'un mot japonais"], 0]], l: [
       "D'où ça vient : le jeu moderne naît en Angleterre vers 1870 et prend le nom du domaine de Badminton House. Sport olympique depuis 1992.",
       "Le principe : faire tomber le volant dans le terrain adverse, ou pousser l'adversaire à la faute. On gagne en le déplaçant et en créant un espace libre.",
-      "Les règles à connaître : un set se joue en 21 points avec 2 points d'écart ; le match en 2 sets gagnants ; le service se frappe par en dessous, en diagonale.",
+      "Les règles à connaître : un set se joue en 21 points avec 2 points d'écart ; le match en 2 sets gagnants ; le service se frappe en diagonale, le volant entièrement sous 1,15 m du sol au moment de la frappe (règle mondiale depuis 2018).",
       "Les formes de pratique : simple, double, double mixte ; para-badminton debout ou en fauteuil.",
       "En dehors du lycée : clubs de la Fédération française de badminton, association sportive (UNSS), créneaux de loisir dans beaucoup de gymnases.",
       "Le savais-tu ? Le volant de compétition porte 16 plumes ; sur un smash, il peut dépasser 400 km/h au départ de la raquette." ] },

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Mon espace EPS</title>
+<script src="../eps-lists.js"></script><!-- 11/12/2026 : clavier de l'appli pour le code (data-eps-kbd) -->
 <style>
   :root { --app: #0369A1; --ok: #1E6B3A; --no: #B3261E; --line: #E6E1D6; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -58,6 +59,7 @@
     #res:has(.tabs) .tk, #res:has(.tabs) .act { margin: 0; }
   }
 </style>
+<style>/* 11/12/2026 (audit g22) : texte non sélectionnable, comme partout */ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}</style>
 </head>
 <body>
 <div class="bar"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2M10 7h4M10 10.5h4"/></svg></div><div><b>Mon espace EPS</b><small id="who">À faire · mes activités · mes bilans</small></div><button type="button" id="cult" hidden aria-label="Culture des activités" title="Culture des activités" style="margin-left:auto;min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid #3A3F47;background:none;color:#fff;font-size:18px">📖</button><button type="button" id="out" hidden>Quitter</button></div>
@@ -66,7 +68,7 @@
     <h1>Bonjour !</h1>
     <p class="mut">Entre le code personnel donné par ton enseignant. Il est à toi : ne le partage pas.</p>
     <label class="l" for="code">Mon code (6 caractères)</label>
-    <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" data-eps-kbd="code6" aria-label="Mon code personnel">
     <button type="button" id="go">Ouvrir mon espace</button>
     <p id="msg" class="mut" role="status" aria-live="polite"></p>
   </div>
@@ -327,7 +329,7 @@
     sc0.onload = sc0.onerror = function () { garde().then(function (ok) {
       if (!ok) { res.innerHTML = '<div class="card"><h2>Réservé à l\'enseignant</h2><p class="mut">Ouvre d\'abord le mode enseignant (code à 4 chiffres) sur cet appareil.</p><button type="button" id="ap-r">Saisir le code</button></div>'; var r = $("ap-r"); if (r) r.onclick = sc0.onload; return; }
       choisir(); }); };
-    document.head.appendChild(sc0);
+    if (window.EPSLE) sc0.onload(); else document.head.appendChild(sc0);
   })();
 
 })();

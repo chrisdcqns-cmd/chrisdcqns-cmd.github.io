@@ -1170,7 +1170,7 @@ function printFiche() {
 async function satView(extra) {
   const m = openModal(`<h2>Fond satellite</h2><div id="sat" style="height:65vh;border-radius:14px;background:#ddd"></div><p class="muted" style="font-size:.8rem">Orange : balises géolocalisées · vert : points de calage.</p>`, { wide: true });
   try {
-    loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"); await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
+    loadCss("/eps-autonomie-numerique/vendor/leaflet/leaflet.css"); await loadScript("/eps-autonomie-numerique/vendor/leaflet/leaflet.js");
     const map = L.map($("#sat", m)); L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19, attribution: "Esri" }).addTo(map);
     const pts = [];
     P.controls.filter(c => c.lat != null).forEach(c => { pts.push([c.lat, c.lon]); L.circleMarker([c.lat, c.lon], { radius: 9, color: "#fff", fillColor: "#E8701A", fillOpacity: 1, weight: 2 }).addTo(map).bindTooltip(String(c.n), { permanent: true, direction: "right" }); if (c.acc) L.circle([c.lat, c.lon], { radius: c.acc, color: "#E8701A", weight: 1, fillOpacity: .1 }).addTo(map); });
@@ -1573,7 +1573,7 @@ async function toggleSat() {
   if (!box.classList.contains("hidden")) { box.classList.add("hidden"); b.textContent = "🛰 Satellite"; return; }
   box.classList.remove("hidden"); b.textContent = "🗺 Ma carte";
   try {
-    loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"); await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
+    loadCss("/eps-autonomie-numerique/vendor/leaflet/leaflet.css"); await loadScript("/eps-autonomie-numerique/vendor/leaflet/leaflet.js");
     if (liveMap && liveMap._container !== box) { liveMap.remove(); liveMap = null; }
     if (!liveMap) { liveMap = L.map(box); L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19 }).addTo(liveMap); liveLayer = L.layerGroup().addTo(liveMap); liveMap._fitted = false; }
     updateSat();

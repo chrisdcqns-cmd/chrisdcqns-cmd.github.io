@@ -260,7 +260,7 @@ async function toggleSat() {
   if (!box.classList.contains("hidden")) { box.classList.add("hidden"); b.textContent = "🛰 Satellite"; return; }
   box.classList.remove("hidden"); b.textContent = "🗺 Ma carte";
   try {
-    loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"); await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
+    loadCss("/eps-autonomie-numerique/vendor/leaflet/leaflet.css"); await loadScript("/eps-autonomie-numerique/vendor/leaflet/leaflet.js");
     if (liveMap && liveMap._container !== box) { liveMap.remove(); liveMap = null; }
     if (!liveMap) { liveMap = L.map(box); L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19 }).addTo(liveMap); liveLayer = L.layerGroup().addTo(liveMap); liveMap._fitted = false; }
     updateSat();

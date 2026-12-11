@@ -50,7 +50,7 @@ async def main():
         cd=await p.evaluate("""()=>{var I=JSON.parse(localStorage['eps.codes.v1']).items,b=JSON.parse(localStorage['step.v1']).items,k=Object.keys(b).filter(x=>x.indexOf('b|')===0&&b[x].id==='t1')[0],n=b[k].noms[0],f=s=>String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).sort().join(' ');
           var o=Object.keys(I).map(x=>I[x]).filter(x=>x&&x.c&&f(x.n)===f(n))[0]; return o?[o.c,o.n]:null}""")
         ce=await b.new_context(service_workers="block",viewport={"width":390,"height":844}); e=await ce.new_page(); e.on("pageerror",lambda x:errs.append("eleve "+str(x)[:200]))
-        await e.goto(B+"mon-bilan/#u="+urllib.parse.quote(G,safe="")); await e.wait_for_timeout(800); await e.fill("#code",(cd or ["?"])[0].lower()); await e.click("#go"); await e.wait_for_timeout(3500)
+        await e.goto(B+"mon-bilan/#u="+urllib.parse.quote(G,safe="")); await e.wait_for_timeout(800); await e.evaluate("v=>{document.getElementById('code').value=v}",(cd or ["?"])[0].lower()); await e.click("#go"); await e.wait_for_timeout(3500)
         await e.click("[data-tab=acts]"); await e.wait_for_timeout(200); acts=await e.evaluate("[...document.querySelectorAll('.act b')].map(x=>x.textContent)")
         ok("9 téléphone : l'activité Step apparaît","Step" in acts,(cd,acts))
         if "Step" in acts:

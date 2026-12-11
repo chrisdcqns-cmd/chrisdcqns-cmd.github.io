@@ -1505,7 +1505,7 @@ document.addEventListener("click", ev=>{
     case "tmSave": sauverResultat(); break;
     case "groupeOk": { const c=S.choixGroupe, n={solo:1,duo:2,trio:3}[c.mode]||1, noms=c.noms.slice(0,n).map(x=>(x||"").trim());
       if(noms.length<n||noms.some(x=>!x)) return toast("Choisis tous les noms"); if(new Set(noms).size<n) return toast("Deux fois le même nom");
-      S.groupe={mode:c.mode, noms}; SS.set("groupe",JSON.stringify(S.groupe)); if(c.garde) jwSet(c.garde.i,c.garde.t); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); break; }
+      S.groupe={mode:c.mode, noms}; SS.set("groupe",JSON.stringify(S.groupe)); try{ if(window.epsGroupesLog&&noms.length>1) epsGroupesLog("crosstraining",nomClasse(),[noms.slice()],"binome-"+String((window.EPSD&&EPSD.devId&&EPSD.devId())||"t").slice(0,10)); }catch(e){} /* 11/12/2026 (audit x2) */ if(c.garde) jwSet(c.garde.i,c.garde.t); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); break; }
     case "prendreWod": { const J=leconDuJour(); S.lecon=JSON.parse(JSON.stringify(J.wod)); S.lecon.id=Date.now().toString(36); sauver(); rendre(); toast("WOD de ton enseignant chargé"); break; }
     case "programmer": programmer(); break;
     case "iaWod": iaWod(t); break;
@@ -1589,7 +1589,7 @@ function jwPasFait(i){ LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x!==i)}); }
 /* 🧒 écran simple de l'élève pendant une leçon imposée (08/12/2026, « s'ils ont l'échauffement, ils voient simplement l'échauffement ; ça évite les tonnes de boutons ») */
 /* 💪 Ressenti sur l'échelle de Borg (08/12/2026, demande de l'enseignant) : 6 à 20 par défaut (celle des fiches des mobiles), 0 à 10 possible (paramètre) ;
    chaque résultat garde son échelle (res.ech) : les anciens restent « sur 10 » */
-const ech = () => { try{ return String(EPSP.p({id:"ct_echelle_ressenti", sec:"Élèves", label:"Échelle du ressenti : borg (6 à 20) ou dix (0 à 10)", type:"text", def:"borg"})).trim().toLowerCase()==="dix"?"dix":"borg"; }catch(e){ return "borg"; } };
+const ech = () => { try{ return String(EPSP.p({id:"ct_echelle_ressenti", sec:"Élèves", label:"Échelle du ressenti", type:"text", opts:["borg","dix"], optl:["Borg (6 à 20)","0 à 10"], def:"borg"})).trim().toLowerCase()==="dix"?"dix":"borg"; }catch(e){ return "borg"; } };
 const BORG={6:"Aucun effort",7:"Extrêmement léger",9:"Très léger",11:"Léger",13:"Un peu difficile",15:"Difficile",17:"Très difficile",19:"Extrêmement difficile",20:"Effort maximal"};
 const DIX={0:"Très très facile",2:"Facile",4:"Plutôt dur",6:"Dur",8:"Très dur",10:"Extrêmement dur"};
 const rpeMot = (v,e) => { const T=e==="borg"?BORG:DIX; for(let k=v;k>=(e==="borg"?6:0);k--) if(T[k]) return T[k]; return ""; };
@@ -1687,7 +1687,7 @@ function appliquerJour(){
   else if(modeJour(J)==="forme"){ if(J.theme) S.lecon.theme=J.theme; if(J.format) S.lecon.format=J.format; if(J.params) S.lecon.params=Object.assign({},J.params); if(S.lecon.jour!==cle){ S.lecon.jour=cle; sauver(); } }
 }
 function leconDuJour(){ const n=nomClasse(); if(!n) return null; return jourJ(n,auj()); }
-S.groupe = JSON.parse(SS.get("groupe")||"null");
+S.groupe = JSON.parse(SS.get("groupe")||"null"); /* 💬 Message à un groupe (11/12/2026, audit g20) */ window.epsTabInfo=()=>{ try{ if(!S.prof&&aClasse()) return {mode:"eleve",cls:nomClasse(),eq:S.groupe?S.groupe.noms.join(", "):"",who:S.groupe?S.groupe.noms.slice():[]}; }catch(e){} return {}; };
 const aClasse = () => S.classe && S.classe!=="-";
 
 /* ======================= ÉLÈVE : groupe ======================= */
@@ -2406,9 +2406,9 @@ const FCT = { get age(){ return RESS?MEMFC.age:+(SS.get("age")||0); }, get avec(
 /* FC max : formule au choix (paramètre ct_fcm, segments sous l'outil en mode enseignant). Par défaut Tanaka, 208 − 0,7 × âge, la même pour filles et garçons :
    la plus juste chez les adolescents d'après deux méta-analyses (Cicone 2019 ; Rev Paul Pediatr 2023, PMC9984157) ; 220 − âge surestime de 12 battements en moyenne.
    Astrand (garçon 220 − âge, fille 226 − âge) et Shargal (2015, 28 137 personnes) tiennent compte du sexe : le choix fille / garçon ne s'affiche qu'avec elles. */
-const FCF = { tanaka:{nom:"Tanaka"}, astrand:{nom:"Astrand",G:[220,1],F:[226,1]}, shargal:{nom:"Shargal",G:[208.609,.716],F:[209.273,.804]} };
-const fcForm = () => { let v="Tanaka"; try{ v=window.EPSP?EPSP.p({id:"ct_fcm", sec:"Fréquence cardiaque", label:"Formule de la FC max : Tanaka, Astrand ou Shargal", aide:"Tanaka : 208 − 0,7 × âge, filles et garçons (conseillée chez les adolescents). Astrand : garçon 220 − âge, fille 226 − âge. Shargal : garçon 208,6 − 0,716 × âge, fille 209,3 − 0,804 × âge.", type:"text", def:"Tanaka"}):v; }catch(e){} return FCF[String(v||"").trim().toLowerCase()]||FCF.tanaka; };
-const fcSexe = () => !!fcForm().F; /* la formule choisie dépend-elle du sexe ? */
+const FCF = { tanaka:{nom:"Tanaka"}, astrand:{nom:"220 − âge (ancienne formule)",G:[220,1],F:[220,1],same:1} /* 11/12/2026 : « Astrand » mal attribuée : 220 − âge vient de Fox et Haskell (1971), sans base statistique ; 226 − âge retirée (sans fondement) */, "220":{nom:"220 − âge (ancienne formule)",G:[220,1],F:[220,1],same:1}, shargal:{nom:"Shargal",G:[208.609,.716],F:[209.273,.804]} };
+const fcForm = () => { let v="Tanaka"; try{ v=window.EPSP?EPSP.p({id:"ct_fcm", sec:"Fréquence cardiaque", label:"Formule de la FC max", aide:"Tanaka : 208 − 0,7 × âge, filles et garçons (conseillée chez les adolescents). Shargal : garçon 208,6 − 0,716 × âge, fille 209,3 − 0,804 × âge. 220 − âge : ancienne formule (Fox et Haskell, 1971), surestime chez les adolescents.", type:"text", opts:["Tanaka","Shargal","220"], optl:["Tanaka","Shargal","220 − âge"], def:"Tanaka"}):v; }catch(e){} return FCF[String(v||"").trim().toLowerCase()]||FCF.tanaka; };
+const fcSexe = () => !!fcForm().F && !fcForm().same; /* la formule choisie dépend-elle du sexe ? */
 const fcCoef = (s=FCT.sexe) => fcForm()[s] || [208,.7];
 const fcm = (a,s) => { const [c,k]=fcCoef(s); return Math.round(c-k*a); };
 const fcFormTxt = s => { const [c,k]=fcCoef(s), f=x=>String(Math.round(x*1000)/1000).replace(".",","); return f(c)+" − "+(k===1?"":f(k)+" × ")+"âge"; };
@@ -2442,7 +2442,7 @@ function fcCorpsHtml(a,r){ return `      <section class="bloc"><div class="bloc-
           ${FCT.avec?`<div style="flex:1"><label class="champ">FC de repos</label><input type="number" id="fcRepos" min="20" max="200" value="${r||""}" placeholder="ex. 65"></div>`:""}</div>
         ${fcSexe()?`<label class="champ">Je suis</label><div class="bb-seg" id="fcSexe">${[["F","Une fille"],["G","Un garçon"],["","Sans préciser"]].map(([k,t])=>`<button type="button" data-act="fcSexe" data-val="${k}" class="${FCT.sexe===k?"on":""}">${t}</button>`).join("")}</div>`:""}
         <div id="fcZones" style="margin-top:12px">${zonesHtml(a,r)}</div>${S.prof?`<div class="bb-seg" style="margin-top:10px"><button type="button" data-pq="fcmax">Pourquoi cette formule ?</button><button type="button" data-pq="zones">Pourquoi ces zones ?</button><button type="button" data-pq="borg">Pourquoi le ressenti ?</button></div>`:""}
-        ${S.prof?`<label class="champ">Formule utilisée <span style="text-transform:none">(enseignant)</span></label><div class="bb-seg">${Object.entries(FCF).map(([k,f])=>`<button type="button" data-act="fcFormule" data-val="${f.nom}" class="${fcForm()===f?"on":""}">${f.nom}${k==="tanaka"?" · conseillée":" · fille / garçon"}</button>`).join("")}</div>`:""}</section>
+        ${S.prof?`<label class="champ">Formule utilisée <span style="text-transform:none">(enseignant)</span></label><div class="bb-seg">${Object.entries(FCF).filter(([k])=>k!=="220").map(([k,f])=>`<button type="button" data-act="fcFormule" data-val="${k==="astrand"?"220":f.nom}" class="${fcForm()===f||(k==="astrand"&&fcForm()===FCF["220"])?"on":""}">${f.nom}${k==="tanaka"?" · conseillée":k==="shargal"?" · fille / garçon":""}</button>`).join("")}</div>`:""}</section>
       <section class="bloc"><div class="bloc-t"><span>2</span>Mesurer mon pouls (30 s × 2)</div>
         <p class="petit doux" style="margin-top:0">Deux doigts sur le poignet ou sur le cou. Appuie sur Start, compte les battements, puis Stop.</p>
         <div id="pulsZone">${pulsHtml()}</div></section>`; }
@@ -2866,7 +2866,7 @@ app:"ct", nom:"Cross-training", ca:"CA5", color:"#4D7C0F", pfx:"ct", code:"CT1",
 try{ const v=window.EPSP&&EPSP.get("barre_seq",[]); if(Array.isArray(v)&&v.some(x=>String(x).trim()==="Leçon simple")) EPSP.set("barre_seq",v.map(x=>String(x).trim()==="Leçon simple"?"Nouvelle leçon du jour":x)); }catch(e){}
 window.EPSTCT = window.EPST ? EPST.init({app:"ct", nom:"Cross-training", color:"#4D7C0F", isTeacher:()=>estProf(), anchor:"header", main:"#vue,#bandeau,nav.onglets", home:"seq",
   tabs:{ seq:{go:()=>aller("jour"), on:()=>S.onglet==="jour"||S.onglet==="lecon"||SAV.PAGES.some(x=>x[0]===S.onglet),
-           actions:[{fix:1,ord:-0.5,ico:"📖",label:"Connaissances",sub:"mobiles, PASER, formes de travail, fréquence cardiaque, lexique ; affiches A3",go:()=>aller("mobiles")},{main:1,ord:-0.7,ico:"📅",label:"Nouvelle leçon du jour",sub:"pour aujourd'hui, sans fiche : échauffement, WOD, repos ; sans classe = pour toutes les classes ; à garder dans la séquence plus tard si tu veux",go:()=>ctLeconSimple()},{ico:"⏱",label:"Créer un WOD",go:()=>aller("lecon")}]},
+           actions:[{fix:1,ord:-0.5,ico:"📖",label:"Connaissances",sub:"mobiles, PASER, formes de travail, fréquence cardiaque, lexique ; affiches A3",go:()=>aller("mobiles")},/* 11/12/2026 : segment « Nouvelle leçon du jour » retiré (doublon du bouton « Composer la leçon du jour » de 🧭 Leçons) */{ico:"⏱",label:"Créer un WOD",go:()=>aller("lecon")}]},
          eval:{panel:el=>{ if(window.EVCT) EVCT.mount(el,["eval","grille"],S.bilC||(classesCT()[0]||{}).nom); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
          cls:{panel:el=>panneauClasses(el)},
          bil:{panel:el=>panneauCarnets(el), actions:[{main:1,ord:-2,ico:"📒",label:"WOD des élèves",sub:"tous les WOD réalisés : élève, résultat, ressenti, analyse, par jour",go:()=>{ const r=document.getElementById("lc-recap"); if(r) r.remove(); aller("wodel"); }}]} },

@@ -18,7 +18,7 @@ async def main():
         await p.evaluate("S.classe='';EPST.cur.go('seq')"); await p.wait_for_timeout(1200)
         ok("pas de classe choisie", await p.evaluate("nomClasse()") == "")
         t = await p.inner_text("body"); ok("écran Leçons sans classe : plus de « Touche la classe »", "Touche la classe dans la barre du haut" not in t and "Toutes les classes" in t, t[:300])
-        await p.locator(".epst-tb button", has_text="Nouvelle leçon du jour").first.click(); await p.wait_for_selector("#ctEn"); await shot(p, "0")
+        await p.evaluate("EPST.cur.go('seq')"); await p.wait_for_timeout(700); await p.locator("#ctLj button", has_text="Composer la leçon du jour").first.click();  # 11/12/2026 : segment retiré (doublon), bouton « Composer la leçon du jour » await p.wait_for_selector("#ctEn"); await shot(p, "0")
         ok("« Nouvelle leçon du jour » ouvre la fenêtre, titre « Toutes les classes »", "Toutes les classes" in await p.inner_text("#ctEn .h"), await p.inner_text("#ctEn .h"))
         await p.locator("#ctEn [data-k=new]").first.click(); await p.locator("#ctEn [data-xa='0']").click(); await p.locator("#ctPx .g button").nth(1).click(); await p.locator("#ctPx [data-k=ok]").click(); await p.locator("#ctEn [data-k=ok]").click(); await p.wait_for_timeout(800)
         J = await p.evaluate("(()=>{const x=stLd().items['j|*|'+auj()];return x&&{c:x.c,n:CTD.chaine(x.wod).length}})()"); ok("leçon posée pour toutes les classes (j|*|jour)", J == {"c": "*", "n": 1}, J)

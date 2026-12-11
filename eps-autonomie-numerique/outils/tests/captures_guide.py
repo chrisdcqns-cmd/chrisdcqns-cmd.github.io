@@ -96,7 +96,7 @@ async def main():
             await p.click("#pub"); await p.wait_for_timeout(12000); await p.evaluate("window.scrollTo(0,0)"); await shot(p, "espace")
             cd = await p.evaluate("(()=>{var I=JSON.parse(localStorage['eps.codes.v1']).items,k=Object.keys(I)[0];return I[k].c})()")
             ct = await b.new_context(service_workers="block", viewport={"width": 390, "height": 844}); t = await ct.new_page()
-            await t.goto(B + "mon-bilan/#u=" + urllib.parse.quote(G, safe="")); await t.wait_for_timeout(800); await t.fill("#code", cd.lower()); await t.click("#go"); await t.wait_for_timeout(3500); await shot(t, "mon-espace", 390); await ct.close()
+            await t.goto(B + "mon-bilan/#u=" + urllib.parse.quote(G, safe="")); await t.wait_for_timeout(800); await t.evaluate("v=>{document.getElementById('code').value=v}", cd.lower()); await t.click("#go"); await t.wait_for_timeout(3500); await shot(t, "mon-espace", 390); await ct.close()
         await essai("*espace", espace)
         # --- planche reçue par une tablette d'équipe
         async def recue():

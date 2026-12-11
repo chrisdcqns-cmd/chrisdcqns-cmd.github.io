@@ -1868,7 +1868,7 @@ function liveInfo(x) {
   return { me, runs, pos, st, cls, ord, age, late, act, last };
 }
 let LMAP = null, LLAYER = null; let SEC = { late: new Set(), sil: new Set() };
-function loadLeaflet() { return new Promise((res, rej) => { if (window.L) return res(); const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c); const sc = document.createElement("script"); sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; sc.onload = res; sc.onerror = () => rej(new Error("carte indisponible")); document.head.appendChild(sc); }); }
+function loadLeaflet() { return new Promise((res, rej) => { if (window.L) return res(); const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "/eps-autonomie-numerique/vendor/leaflet/leaflet.css"; document.head.appendChild(c); const sc = document.createElement("script"); sc.src = "/eps-autonomie-numerique/vendor/leaflet/leaflet.js"; sc.onload = res; sc.onerror = () => rej(new Error("carte indisponible")); document.head.appendChild(sc); }); }
 // binômes connus (élèves connectés) : [{ key, ids, noms, prof, classe }]
 function knownGroups() {
   const st = liveCur(), seen = {}, out = [];
@@ -3561,7 +3561,7 @@ if (EMBED) addEventListener("message", e => { if (e.origin !== location.origin |
   if (d.coeAct) { if (CUR.v !== "prof") return; if (d.coeAct === "proglec" || d.coeAct === "progeval") { if (VIEW) archOff(); go("prof", "res"); return progDialog(d.coeAct === "proglec" ? "lecon" : "eval"); }
     if (d.coeAct === "newlec" || d.coeAct === "neweval") { if (VIEW) archOff(); go("prof", "res"); return newEvalDialog(d.coeAct === "newlec" ? "lecon" : "eval"); }
     const b = { chk: "#pChk", qr: "#pQr", sim: "#pSim", up: "#pUp" }[d.coeAct]; if (b && $(b)) $(b).click(); } });
-$("#hProf").onclick = openProf; document.body.classList.toggle("sun", !!LS.get("sun", false)); if (SIM) $("#hProf").remove();
+$("#hProf").onclick = openProf; /* 11/12/2026 (audit g19) : pas de 🔒 visible des élèves ; accès enseignant par appui long (2 s) sur le logo, comme dans les autres applis */ (() => { const hp = $("#hProf"), lg = document.querySelector("header img"), tOn = () => { try { return Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) { return false; } }; const vis = () => { if (hp && hp.isConnected) hp.style.display = tOn() ? "" : "none"; }; vis(); setInterval(vis, 2000); if (lg) { let t = 0; const st = e => { clearTimeout(t); t = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(60); } catch (er) {} openProf(); }, 2000); }, en = () => clearTimeout(t); lg.addEventListener("pointerdown", st); ["pointerup", "pointerleave", "pointercancel"].forEach(k => lg.addEventListener(k, en)); lg.addEventListener("contextmenu", e => e.preventDefault()); lg.style.webkitTouchCallout = "none"; } })(); document.body.classList.toggle("sun", !!LS.get("sun", false)); if (SIM) $("#hProf").remove();
 (async () => {
   $("#hT").textContent = C.titre; await loadMap(); setNet();
   if (location.hash.startsWith("#r=") && receiveResults(location.hash.slice(3))) { sync(); return; }

@@ -8,6 +8,7 @@
 <title>EVARS – Se connaître, vivre et grandir avec son corps</title>
 <meta name="theme-color" content="#14171C">
 <link rel="icon" href="/icon-192.png">
+<script src="../eps-lists.js"></script><!-- 11/12/2026 : listes « une par ligne » en éléments à ajouter / retirer, fenêtres de l'appli -->
 <style>
 :root{--bg:#F5F3EE;--ink:#14171C;--muted:#6A6F78;--line:#E6E1D6;--app:#4338CA;--ok:#1E6B3A;--no:#B3261E;--warn:#B45309}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -265,7 +266,7 @@ function DEF() { return {
     { t: "Une personne séropositive bien traitée, dont le virus est indétectable, peut-elle transmettre le VIH ?", c: ["Oui, toujours", "Non : indétectable = intransmissible", "Seulement par un baiser", "On ne sait pas"], ok: 1, x: "Les traitements ne guérissent pas, mais ils permettent de vivre normalement et de ne plus transmettre le virus." }
   ],
   retenir: ["La fête est un moment de partage, jamais une obligation. On peut faire la fête sans alcool, et personne n'a à se justifier de ne pas boire.", "L'alcool et les autres substances altèrent le jugement : on est plus vulnérable et on peut se mettre en danger, soi ou les autres.", "Une personne dont la conscience est altérée ne peut pas consentir. Elle doit être aidée et mise en sécurité, à plusieurs.", "Filmer ou diffuser l'image de quelqu'un sans son accord est puni par la loi.", "Préservatif et dépistage régulier protègent des IST, qui peuvent ne donner aucun symptôme. Des vaccins existent contre le papillomavirus et l'hépatite B.", "Après un risque, des solutions existent, mais elles ont des délais : contraception d'urgence, traitement d'urgence contre le VIH. Ne reste pas seul.", "S'affirmer, c'est dire clairement ses limites en respectant les autres. S'informer et se protéger, c'est prendre soin de soi et des autres."],
-  res: ["L'infirmière du lycée : écoute, préservatifs, contraception d'urgence, orientation", "Centres de dépistage (CeGIDD) et centres de santé sexuelle : gratuits et anonymes, y compris pour les mineurs. Annuaire sur onsexprime.fr ou sante.fr", "Pharmacie : préservatifs et contraception d'urgence pris en charge, sans ordonnance", "Sexualités, contraception, IVG : 0 800 08 11 11 (gratuit) · ivg.gouv.fr", "Violences : 3919 · Enfance en danger : 119 · Cyberharcèlement : 3018", "Alcool et drogues : alcool-info-service.fr · drogues-info-service.fr", "Urgence : 15 SAMU · 17 police · 18 pompiers · 112 · 114 par SMS", "Informations fiables : onsexprime.fr"],
+  res: ["L'infirmière du lycée : écoute, préservatifs, contraception d'urgence, orientation", "Centres de dépistage (CeGIDD) et centres de santé sexuelle : gratuits et anonymes, y compris pour les mineurs. Annuaire sur onsexprime.fr ou sante.fr", "Pharmacie : préservatifs et contraception d'urgence pris en charge, sans ordonnance", "Sexualités, contraception, IVG : 0 800 08 11 11 (gratuit) · ivg.gouv.fr", "Violences : 3919 · Enfance en danger : 119 · Cyberharcèlement : 3018", "Écoute des 12-25 ans (santé, sexualité, mal-être) : Fil Santé Jeunes 0 800 235 236, gratuit et anonyme, 9 h-23 h · filsantejeunes.com", "Alcool et drogues : alcool-info-service.fr · drogues-info-service.fr", "Urgence : 15 SAMU · 17 police · 18 pompiers · 112 · 114 par SMS", "Informations fiables : onsexprime.fr"],
   vid: [
     { t: "Jeu d'alcool : Coach Vincent apprend à dire non (Santé publique France, 55 s)", id: "_AL_2FRewUc", s: "hist" },
     { t: "Shot offert : Coach Vincent apprend à dire non (Santé publique France, 55 s)", id: "pLsdhFIt4DE", s: "hist" },
@@ -421,9 +422,9 @@ function eleve() {
     polling = false; return ok; }
   /* ⚡ relevé enchaîné (07/12/2026, demande de l'enseignant : « que ça arrive plus vite ») : la demande suivante part 0,5 s après la réponse
      (un seul appel en cours par téléphone) ; sans réponse, l'écart grandit jusqu'à 6 s ; page cachée : rien. */
-  var gap = 500, loopT = 0;
-  async function loop() { clearTimeout(loopT); if (document.hidden) { loopT = setTimeout(loop, 3000); return; } var ok = await poll(); gap = ok ? 500 : Math.min(6000, gap * 1.7 + 300); loopT = setTimeout(loop, gap + Math.random() * 250); }
-  loop(); document.addEventListener("visibilitychange", function () { if (!document.hidden) { gap = 500; loop(); } });
+  var gap = 2000, loopT = 0, lastAt0 = null, same = 0; /* 11/12/2026 (audit g13) : 2 s au lieu de 0,5 s, jusqu'à 4 s quand rien ne change (30 téléphones = limite Google de 30 exécutions simultanées) */
+  async function loop() { clearTimeout(loopT); if (document.hidden) { loopT = setTimeout(loop, 3000); return; } var ok = await poll(), at0 = S ? S.at : null; if (at0 !== lastAt0) { lastAt0 = at0; same = 0; } else same++; gap = ok ? (same > 5 ? 4000 : 2000) : Math.min(8000, gap * 1.7 + 300); loopT = setTimeout(loop, gap + Math.random() * 250); }
+  loop(); document.addEventListener("visibilitychange", function () { if (!document.hidden) { gap = 2000; same = 0; loop(); } });
   envoyer(); window.addEventListener("online", function () { if (pend) envoyer(); });
   window.__evars = { me: function () { return ME; } };
 }

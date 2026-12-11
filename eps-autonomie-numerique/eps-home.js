@@ -95,7 +95,7 @@
   function u64(t) { var b = new TextEncoder().encode(t), x = ""; b.forEach(function (c) { x += String.fromCharCode(c); }); return btoa(x).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function d64(t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return new TextDecoder().decode(Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); })); }
   /* [clé, adresse (vide = script par défaut), empreinte du code enseignant] : la tablette neuve reprend le même code enseignant au lieu d'en faire créer un autre (29/11/2026) */
-  function lienPartage(c) { var h = null; try { h = JSON.parse(localStorage.getItem("relais-vitesse-code-v1") || "null"); } catch (e) {} var a = [c.key, c.url === DEF_URL ? "" : c.url]; if (h) a.push(String(h)); else if (!a[1]) a = [c.key]; return location.origin + BASE + "#partage=" + u64(JSON.stringify(a)); }
+  function lienPartage(c) { var h = null; try { h = JSON.parse(localStorage.getItem("relais-vitesse-code-v1") || "null"); } catch (e) {} var a = [c.key, c.url === DEF_URL ? "" : c.url, h ? String(h) : "", Date.now()]; /* 11/12/2026 : date du lien, valable 10 min */ return location.origin + BASE + "#partage=" + u64(JSON.stringify(a)); }
   function loadQR() {
     if (window.QRLib) return Promise.resolve(window.QRLib);
     return new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = BASE + "eps-qr.js"; sc.onload = function () { res(window.QRLib); }; sc.onerror = rej; document.head.appendChild(sc); });
@@ -124,7 +124,7 @@
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0">' +
       '<div style="' + box + '"><b>1 · 📥 Installer l\'appli</b><br><canvas id="epsd-qri" width="200" height="200" style="width:200px;height:200px;margin:6px 0"></canvas><p class="m" style="margin:0">Android. Déjà installée : passe à l\'étape 2.</p></div>' +
       '<div style="' + box + '"><b>2 · 🔑 Régler le partage</b><br><canvas id="epsd-qr" width="200" height="200" style="width:200px;height:200px;margin:6px 0"></canvas><p class="m" style="margin:0">Puis tape ton code enseignant.</p></div></div>' +
-      '<p class="m" style="color:#C0392B;font-weight:700">⚠ Le QR code 2 contient ta clé secrète : ne le montre pas aux élèves. Le 1 peut être montré à tous.</p>' +
+      '<p class="m" style="color:#C0392B;font-weight:700">⚠ Le QR code 2 contient ta clé secrète : ne le montre pas aux élèves (il ne sert que 10 minutes). Le 1 peut être montré à tous.</p>' +
       '<div class="epsd-act"><button data-x>Fermer</button><button id="epsd-qci">Copier le lien d\'installation</button><button id="epsd-qcp">Copier le lien de réglage</button></div>');
     o.querySelector("#epsd-qcp").onclick = function () { try { navigator.clipboard.writeText(url).then(function () { toastHub("Lien de réglage copié"); }); } catch (e) {} };
     o.querySelector("#epsd-qci").onclick = function () { try { navigator.clipboard.writeText(inst).then(function () { toastHub("Lien d'installation copié"); }); } catch (e) {} };
@@ -139,6 +139,8 @@
     if (!colle) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     var a; try { a = JSON.parse(d64(m[1])); } catch (e) { toastHub("Lien de partage illisible"); return Promise.resolve(false); }
     var v = { key: String(a[0] || ""), url: String(a[1] || DEF_URL) }; if (!v.key) return Promise.resolve(false);
+    /* 11/12/2026 (sécurité) : un lien de réglage ne sert que 10 minutes après son affichage ; un ancien lien (sans date) n'est plus accepté */
+    if (!(+a[3] > 0) || Date.now() - +a[3] > 10 * 60000 || +a[3] > Date.now() + 5 * 60000) { toastHub("Lien de réglage expiré : affiche un nouveau QR code depuis ta tablette (Réglages → Partage entre tablettes)."); return Promise.resolve(false); }
     /* tablette neuve (aucun code) : on y met le code enseignant de la tablette d'origine, qu'il faut alors taper */
     try { if (a[2] && /^-?\d+$/.test(String(a[2])) && !localStorage.getItem("relais-vitesse-code-v1")) localStorage.setItem("relais-vitesse-code-v1", JSON.stringify(String(a[2]))); } catch (e) {}
     return askCode().then(function (ok) {
@@ -563,7 +565,7 @@
 
   /* ================= Import d'une liste d'élèves (page d'accueil, mode enseignant) ================= */
   function loadX() {
-    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (window.XLSX) return Promise.resolve(window.XLSX); if (window.epsLoadXLSX) return epsLoadXLSX();
     return new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = function () { res(window.XLSX); }; sc.onerror = function () { rej(new Error("x")); }; document.head.appendChild(sc); });
   }
   function readRows(file) {
@@ -1047,7 +1049,7 @@
         '<span class="epsd-lab">Activités de cette classe <small style="font-weight:600;color:#6A6F78">(touche pour retirer ou ajouter)</small></span><div class="epsd-chips">' +
           APPS.map(function (a) { return '<button data-a="' + a[0] + '"' + (sel[a[0]] ? ' style="border-color:#2E7D4F;background:#E4F1E8;color:#21603B"' : ' style="opacity:.55;text-decoration:line-through"') + ">" + (sel[a[0]] ? "✓ " : "") + a[1] + "</button>"; }).join("") + "</div>" +
         (function () { if (x.voie == null) x.voie = window.epsVoie ? epsVoie(x.name) : "gt"; return '<span class="epsd-lab">Voie <small style="font-weight:600;color:#6A6F78">(textes officiels AFL / AFLP, barèmes CCF, leçons proposées par Claude)</small></span><div class="epsd-chips">' + [["gt", "🎓 Générale et technologique"], ["pro", "🛠 Professionnelle"]].map(function (v) { return '<button data-voie="' + v[0] + '"' + (x.voie === v[0] ? ' style="border-color:#1F5F8B;background:#E3EEF6;color:#174A6C"' : "") + ">" + (x.voie === v[0] ? "✓ " : "") + v[1] + "</button>"; }).join("") + "</div>"; })() +
-        '<span class="epsd-lab">Élèves (un par ligne : Prénom Nom)</span><textarea class="epsd-in" id="epsl-t" style="height:min(34vh,300px);padding:10px 12px;line-height:1.45">' + esc(x.draft != null ? x.draft : names.join("\n")) + "</textarea>" +
+        '<span class="epsd-lab">Élèves (un par ligne : Prénom Nom)</span><textarea class="epsd-in" id="epsl-t" data-eps-kbd style="height:min(34vh,300px);padding:10px 12px;line-height:1.45">' + esc(x.draft != null ? x.draft : names.join("\n")) + "</textarea>" +
         '<p class="m" id="epsl-c" style="margin-top:6px"></p>' +
         '<p class="m">La liste est commune à toutes les tablettes. Une activité décochée ne propose plus cette classe (elle n\'y est gardée que si des évaluations y sont déjà enregistrées). Un élève retiré n\'apparaît plus ; ce qu\'il a déjà fait reste dans les résultats.</p>' +
         (err ? '<p class="m" style="color:#C0392B;font-weight:800">' + esc(err) + "</p>" : "") +
@@ -2902,7 +2904,7 @@
      [data-eps-longtext] garde ses textes entiers (fiche d'utilisation…). */
   (function tips() {
     var SEL = "p.mut,p.lc-mut,p.gr-mut,p.epse-mut,p.m,p.muted,div.lc-mut,div.mut,span.gr-mut,p.mc", LIM = 110;
-    try { var st = document.createElement("style"); st.textContent = ".eps-tipb{border:0;background:none;padding:0 0 0 4px;margin:0;cursor:pointer;vertical-align:middle;min-height:0!important;min-width:0!important;position:relative}.eps-tipb::after{content:'';position:absolute;inset:-11px -9px}.eps-tipb i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#E6E1D6;color:#14171C;font:800 13px system-ui,sans-serif}" +
+    try { var st = document.createElement("style"); st.textContent = ".eps-tipb{border:0;background:none;padding:11px 10px 11px 12px;margin:-11px -6px -11px -8px;cursor:pointer;vertical-align:middle;min-height:0!important;min-width:0!important;position:relative}.eps-tipb::after{content:'';position:absolute;inset:-11px -9px}.eps-tipb i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#E6E1D6;color:#14171C;font:800 13px system-ui,sans-serif}" +
       ".eps-tipo{position:fixed;inset:0;z-index:2147483600;background:rgba(20,23,28,.35);display:flex;align-items:center;justify-content:center;padding:16px}.eps-tipo>div{background:#fff;color:#14171C;border-radius:16px;max-width:520px;width:100%;padding:16px 18px;font:16px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.25)}.eps-tipo button{margin-top:12px;min-height:42px;border-radius:10px;border:0;background:#14171C;color:#fff;font:800 15px system-ui;padding:0 18px;cursor:pointer}";
       (document.head || document.documentElement).appendChild(st); } catch (e) {}
     function plain(el) { if (el.attributes.length > 2 || el.id) return false; for (var i = 0; i < el.attributes.length; i++) { var n = el.attributes[i].name; if (n !== "class" && n !== "style") return false; }
@@ -3121,7 +3123,7 @@
      <select> ouvre une fenêtre de boutons collés, au-dessus de tout (groupes <optgroup> en intertitres, choix en cours coloré) ;
      le choix est écrit dans la liste et les événements input / change partent comme avant : rien à changer dans les applis.
      Exceptions : listes multiples, désactivées, ou marquées data-eps-native. */
-  (function () { var last = 0;
+  (function () { if (window.EPSSELP) return; /* 11/12/2026 : installé par eps-lists.js (aussi sur les pages sans eps-home.js) */ var last = 0;
     function lab(sel) { var t = sel.getAttribute("aria-label") || sel.title || ""; if (!t && sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) t = l.textContent; }
       if (!t) { var p = sel.previousElementSibling; if (p && /^(LABEL|B|SPAN|H3|H4|SMALL)$/.test(p.tagName)) t = p.textContent; } if (!t && sel.options[0] && sel.options[0].value === "") t = sel.options[0].textContent; return String(t || "Choisir").replace(/[:…]+\s*$/, "").trim(); }
     function open(sel) { var o = document.getElementById("eps-selp"); if (o) o.remove(); o = document.createElement("div"); o.id = "eps-selp";
@@ -4265,7 +4267,7 @@
      toute tablette dont window.epsTabInfo() donne cette classe et ce groupe l'affiche en plein écran. EPSD.msgGroupe(classe, groupe) ouvre le choix du message. */
   /* affichage commun d'un message (aussi appelé par une appli qui reçoit le message par son propre chemin) */
   window.epsShowMsg = function (txt, at) { if (document.getElementById("eps-dm") || localStorage.getItem("eps.dm.seen") === String(at)) return; var el = document.createElement("div"); el.id = "eps-dm"; el.style.cssText = "position:fixed;inset:0;z-index:2147483595;background:#14171C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;text-align:center;font-family:system-ui,sans-serif;box-shadow:inset 0 0 0 12px #0E7490";
-    el.innerHTML = '<div style="color:#A5F3FC;font-weight:800;font-size:18px">🎯 Pour ton groupe</div><div style="font-size:clamp(2rem,7vw,4.5rem);font-weight:900;max-width:1000px;line-height:1.15">' + esc(txt) + '</div><button type="button" style="min-height:64px;padding:0 34px;border-radius:6px;border:0;background:#A5F3FC;color:#14171C;font:900 22px system-ui,sans-serif">✓ J\'ai compris</button>';
+    el.innerHTML = '<div style="color:#A5F3FC;font-weight:800;font-size:18px">🎯 Pour ton groupe</div><div style="font-size:clamp(2rem,7vw,4.5rem);font-weight:900;max-width:1000px;line-height:1.15">' + esc(txt) + '</div><div style="color:#9CA3AF;font-size:15px">' + (function () { var hm = function (t) { var d = new Date(+t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }; return (at ? "Envoyé à " + hm(at) + " · " : "") + "reçu à " + hm(Date.now()); })() /* 11/12/2026 (audit g14) : témoin envoyé / reçu */ + '</div><button type="button" style="min-height:64px;padding:0 34px;border-radius:6px;border:0;background:#A5F3FC;color:#14171C;font:900 22px system-ui,sans-serif">✓ J\'ai compris</button>';
     el.querySelector("button").onclick = function () { try { localStorage.setItem("eps.dm.seen", String(at)); } catch (e) {} el.remove(); }; document.body.appendChild(el);
     /* son court + vibration, répétés une fois 4 s plus tard si personne n'a touché */ try { bip("message"); navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} setTimeout(function () { if (document.body.contains(el)) try { bip("message"); } catch (e) {} }, 4000); };
   function dmCheck() { if (HUB || window.EPS_VUE_ELEVE) return; var me = devInfo().id, c = callT() ? null : stLd(KSG).items["dm|" + me];

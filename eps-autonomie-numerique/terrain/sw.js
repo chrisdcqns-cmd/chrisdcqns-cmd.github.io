@@ -1,9 +1,9 @@
 // Terrain (OrienRun) — service worker : appli utilisable sans réseau ; fonds de carte IGN gardés en cache quand on les a vus.
 importScripts("../eps-sw.js"); // copie si la version publiée est celle de la tablette, réseau sinon (08/12/2026)
-const CORE = "terrain-core-v99", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
-const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../eps-lists.js", "../icones/pose_des_balises.webp"];
+const CORE = "terrain-core-v100", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
+const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../eps-lists.js", "../icones/pose_des_balises.webp", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css", "../vendor/leaflet/images/marker-icon.png", "../vendor/leaflet/images/marker-icon-2x.png", "../vendor/leaflet/images/marker-shadow.png", "../vendor/leaflet/images/layers.png", "../vendor/leaflet/images/layers-2x.png"];
 const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+|icones\/[^/]+)$/.test(p);
-const LIB_FILES = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"];
+const LIB_FILES = []; /* 11/12/2026 : Leaflet copié dans ../vendor/leaflet (plus de unpkg.com) */
 /* 07/12/2026 : répond au bouton 🔄 (« eps-ver » : sa version, pour savoir si la page est ancienne) */
 self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); });
 self.addEventListener("install", e => e.waitUntil((async () => {

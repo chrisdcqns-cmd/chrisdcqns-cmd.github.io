@@ -1,0 +1,26 @@
+# Charte EPS Autonomie et Numérique : l'essentiel (résumé du 11/12/2026)
+Lire ceci d'abord ; le détail et l'historique sont dans `CLAUDE.md` (charte complète) et `<appli>/CLAUDE.md`.
+
+## Vocabulaire
+- « leçon » (jamais séance), « séquence » (jamais cycle), « situation » pour une fiche de situation. Critère de réussite = ce qu'il faut atteindre ; critère de réalisation = comment faire.
+
+## Ce que l'enseignant veut partout
+- Ultra simple (élèves : peu de boutons ; enseignant : peu d'étapes). Tout paramétrable, sans liste à taper : éléments à cocher, ＋ Ajouter, ✕.
+- Pas de liste déroulante, pas de calendrier ni de clavier Android (fenêtres, calendrier et clavier de l'appli : eps-lists.js). Texte non sélectionnable, pas de zoom, rien de flottant, fenêtres toujours au-dessus de tout.
+- Style « emboîté et lissé » (iDoceo) : segments collés, angles de 4 px, pas de pastilles rondes (exceptions : multicompteur, icônes en relief).
+- Degrés : rouge, orange, vert clair, vert foncé (+ formes ✗ ~ ✓).
+- Confirmation avant toute suppression (`epsConfirm`), corbeille (`EPSD.trash.keep`), ↩ Annuler.
+- Aucun bouton enseignant visible des élèves : appui long 2 s sur le logo.
+
+## Structure commune d'une appli d'activité
+- Barre : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan ; 🔄 ⌂ 🔓 toujours visibles.
+- 🧭 Leçons : bandeau Aujourd'hui (Appel, Lancer) + encadré « Leçon du jour » (Composer, Comme la dernière, Préparer un autre jour) + « Préparation détaillée ». 🗂 Séquence, 🔥 Échauffement, 📘 Techniques.
+- Côté élève : « Choisis ta classe » puis groupe puis leçon ; ressources sans classe accessibles avant.
+- Évaluation : modèle Escalade (fiche, mots de l'élève, proposition d'après les résultats, coefficients des leçons).
+
+## Données et réseau
+- Listes, réglages, résultats : magasins `{items, pend, since}` synchronisés et chiffrés (AES-GCM) par le script Google commun ; jamais la clé du partage sur un téléphone d'élève ; prénoms remplacés par des codes vers Claude.
+- Hors ligne : service workers (racine `/sw.js` = `eps-core-vN` : l'augmenter à chaque publication) ; bibliothèques dans `vendor/`.
+
+## Avant de publier
+- Augmenter `eps-core-vN`, lancer `outils/verifier.py`, `outils/tests/t_matin.py` et les tests liés au changement ; tour complet (`t_tour.py`) seulement sur demande.

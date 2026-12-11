@@ -33,7 +33,7 @@ async def main():
         await p.goto(B); await p.wait_for_timeout(1500); await p.evaluate(SEED); await p.reload(); await p.wait_for_timeout(5000)
         await openEdit(p); t0=await p.evaluate(TXT); print("avant :",t0)
         new="Alice TEST\nBruno ESSAÏ\nDavid NOUVEAU"
-        await p.fill("#epsl-t",new); await p.click("#epsl-ok"); await p.wait_for_timeout(1500)
+        await p.evaluate("v=>{const t=document.getElementById('epsl-t');t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}",new); await p.click("#epsl-ok"); await p.wait_for_timeout(1500)
         want="Alice TEST | Bruno ESSAÏ | David NOUVEAU"
         ok(await p.evaluate(COM)==want,"liste commune enregistrée (%s)"%await p.evaluate(COM))
         await p.locator("#epsl [data-k]").filter(has_text="2GT9").first.click(); await p.wait_for_timeout(500)
@@ -51,20 +51,20 @@ async def main():
         for app in ["escalade","relais","volley","danse","badminton"]:
             await p.goto(B+app+"/"); await p.wait_for_timeout(5000)
             await openEdit(p); cur=await p.evaluate(TXT); nm="Zoé "+app.upper()
-            await p.fill("#epsl-t",cur.replace(" | ","\n")+"\n"+nm); await p.click("#epsl-ok"); await p.wait_for_timeout(12000)
+            await p.evaluate("v=>{const t=document.getElementById('epsl-t');t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}",cur.replace(" | ","\n")+"\n"+nm); await p.click("#epsl-ok"); await p.wait_for_timeout(12000)
             c=await p.evaluate(COM); ok(nm in c and c.count("|")==cur.count("|")+1,"depuis %s : l'élève ajouté reste dans la liste (%s)"%(app,c))
             await p.reload(); await p.wait_for_timeout(8000); c=await p.evaluate(COM); ok(nm in c,"depuis %s, après rechargement : toujours là"%app)
             await p.evaluate("document.querySelectorAll('.epsd-ov').forEach(x=>x.remove())")
             await p.goto(B); await p.wait_for_timeout(4000)
-            await openEdit(p); cur=await p.evaluate(TXT); await p.fill("#epsl-t",cur.replace(" | ","\n").replace("\n"+nm,"").replace(nm,"")); await p.click("#epsl-ok"); await p.wait_for_timeout(8000)
+            await openEdit(p); cur=await p.evaluate(TXT); await p.evaluate("v=>{const t=document.getElementById('epsl-t');t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}",cur.replace(" | ","\n").replace("\n"+nm,"").replace(nm,"")); await p.click("#epsl-ok"); await p.wait_for_timeout(8000)
             c=await p.evaluate(COM); ok(nm not in c,"retiré ensuite depuis l'accueil (%s)"%c)
         # --- depuis la console (ordinateur) : élève retiré qui ne réapparaît pas, et applis de l'appareil mises à jour ---
         await p.goto(B+"console/"); await p.wait_for_timeout(6000)
-        await openEdit(p); cur=await p.evaluate(TXT); await p.fill("#epsl-t",cur.replace(" | ","\n").replace("David NOUVEAU","").strip()); await p.click("#epsl-ok"); await p.wait_for_timeout(8000)
+        await openEdit(p); cur=await p.evaluate(TXT); await p.evaluate("v=>{const t=document.getElementById('epsl-t');t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}",cur.replace(" | ","\n").replace("David NOUVEAU","").strip()); await p.click("#epsl-ok"); await p.wait_for_timeout(8000)
         await openEdit(p); t3=await p.evaluate(TXT); ok("David" not in t3,"console : l'élève retiré ne réapparaît pas dans l'éditeur (%s)"%t3)
         vd=await p.evaluate("()=>['eps_volley_eval_v1','danse-eps-v1','eps_badminton_v1'].map(k=>JSON.parse(localStorage.getItem(k)).classes[0].eleves.map(e=>e.prenom).join(','))")
         ok(all("David" not in x for x in vd),"console : Volley, Danse, Badminton de l'appareil suivent la liste (%s)"%vd)
-        await openEdit(p); await p.fill("#epsl-t",t3.replace(" | ","\n")+"\nDavid NOUVEAU"); await p.click("#epsl-ok"); await p.wait_for_timeout(6000)
+        await openEdit(p); await p.evaluate("v=>{const t=document.getElementById('epsl-t');t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}",t3.replace(" | ","\n")+"\nDavid NOUVEAU"); await p.click("#epsl-ok"); await p.wait_for_timeout(6000)
         await p.goto(B); await p.wait_for_timeout(3000)
         # --- 2e tablette qui avait un envoi en attente plus ancien (ouverte hors ligne) : elle doit prendre la version modifiée ---
         ctx2=await b.new_context(service_workers="block",viewport={"width":1200,"height":900})
@@ -75,7 +75,7 @@ async def main():
         await ctx2.set_offline(True)
         await q.evaluate("()=>{const v=JSON.parse(localStorage.getItem('eps.lists.v1'));const o=Object.values(v.items).find(o=>o&&!o.del&&o.nom==='2GT9');o.el=['Alice TEST','Bruno ESSAÏ','David NOUVEAU','Chloé EXEMPLE'];o.rm=[];v.pend[o.id]=Date.now();v.app[o.id]=JSON.stringify(o);localStorage.setItem('eps.lists.v1',JSON.stringify(v))}")
         await p.wait_for_timeout(1200)
-        await openEdit(p); await p.fill("#epsl-t","Alice TEST\nBruno ESSAÏ\nDavid NOUVEAU\nEmma AJOUT"); await p.click("#epsl-ok"); await p.wait_for_timeout(1000)
+        await openEdit(p); await p.evaluate("v=>{const t=document.getElementById('epsl-t');t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}","Alice TEST\nBruno ESSAÏ\nDavid NOUVEAU\nEmma AJOUT"); await p.click("#epsl-ok"); await p.wait_for_timeout(1000)
         for _ in range(2): await p.evaluate("()=>EPSD.sync&&EPSD.sync()"); await p.wait_for_timeout(4000)
         want2="Alice TEST | Bruno ESSAÏ | David NOUVEAU | Emma AJOUT"
         await ctx2.set_offline(False)

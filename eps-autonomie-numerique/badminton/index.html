@@ -588,6 +588,8 @@ details.more{margin-top:6px}details.more>summary{cursor:pointer;font-weight:700;
 .exf-e{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;padding:10px 14px}.exf-e i{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid #C9CDD3;font-style:normal;font-weight:900;font-size:22px;color:#fff;background:#fff}.exf-e i.ef-ok{background:linear-gradient(160deg,#5DAE6A,#2E8540);border-color:#2E8540}.exf-e i.ef-ko{background:linear-gradient(160deg,#EE7A70,#D24A40);border-color:#D24A40}
 .exf-b{display:flex;align-items:center;gap:10px;padding:0 14px 10px}.exf-bar{flex:1;height:14px;background:#E9EBEE}.exf-bar i{display:block;height:100%}.exf-b b{font-size:18px}.exf-v{display:block;width:100%;min-height:58px;border:0;border-top:1px solid #D3D6DB;background:#F2F3F5;color:#6B727C;font:800 18px system-ui;border-radius:0}.exf-v.on{background:#2E8540;color:#fff}
 @media(max-width:700px){.exf-c{grid-template-columns:1fr}.exf-c>div+div{border-left:0;border-top:1px solid #E3E5E8}}
+
+/* 11/12/2026 (audit g23) : titres repliables du Suivi assez hauts pour le doigt */ details.card>summary{padding:10px 0;min-height:44px}
 </style>
 <style>@media (max-width:1200px){.top .hn,#syncIc small{display:none}.top .voie button{padding:7px 10px}}</style><style>/* 03/12/2026 : même bandeau que les autres applis en mode enseignant ; « Passer en tablette de terrain » est dans 📅 Séquence → ⋯ Plus */html.epst-on .top [data-bad-terr]{display:none!important}</style>
 <style id="eps-sep">/* séparation enseignant / élève : en mode élève, l'écran enseignant (barre à onglets et contenu) n'est même pas affiché sous l'écran élève */
@@ -3190,7 +3192,7 @@ async function tabletLists(){
   const O=await oriClasses();Object.keys(O).forEach(k=>put('OrienRun',k,(O[k]||[]).map(splitFull)));
   return Object.values(M).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
 }
-function loadX(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('x'));document.head.appendChild(sc)})}
+function loadX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(window.epsLoadXLSX)return epsLoadXLSX();return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('x'));document.head.appendChild(sc)})}
 function readRows(file){
   const low=file.name.toLowerCase();
   if(/\.(csv|txt)$/.test(low))return file.arrayBuffer().then(b=>{let t=new TextDecoder('utf-8').decode(b);if(t.indexOf('�')>=0)t=new TextDecoder('windows-1252').decode(b);return t.split(/\r?\n/).map(l=>l.split(/[;\t,]/).map(c=>String(c).trim().replace(/^"([\s\S]*)"$/,"$1").replace(/""/g,"\"").trim()))});
