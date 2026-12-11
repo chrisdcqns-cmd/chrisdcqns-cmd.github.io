@@ -2219,7 +2219,7 @@ function panneauCarnets(el){
 /* ======================= Branchements communs ======================= */
 /* ======================= EXERCICES AVEC MATÉRIEL (4 niveaux) =======================
    Ajoutés à la bibliothèque s'ils n'y sont pas encore (sans écraser les fiches de l'enseignant). */
-const MATERIELS = {PC:"Poids du corps", KB:"Kettlebell", MB:"Medicine ball", CORDE:"Corde à sauter", BANC:"Banc", ELAS:"Élastique"};
+const MATERIELS = {PC:"Poids du corps", KB:"Kettlebell", MB:"Medicine ball", CORDE:"Corde à sauter", ELAS:"Élastique"};   // 11/12/2026 : un banc ou une marche ne compte pas comme matériel
 const EXOS_MATERIEL = [
 { id:"wallball", dossier:"Wall ball", en:"Wall ball shot", fr:"Lancer au mur", materiel:"MB", famille:"M", mesure:"reps", qte:10, impact:"moyen", themes:["M","C"],
   prim:["Quadriceps","Fessiers","Épaules"], sec:["Triceps","Ischio-jambiers","Transverse"],
@@ -2338,7 +2338,7 @@ function completerFiches(){
   }
   S.fiches.vus=[...vus]; if(CTP.migrer(S.fiches)) ajout++; if(BIB.migrerS(S.fiches)) ajout++; /* PASER : S = Sécurité (1/12/2026) */ if(ajout){ sauver(); if(S.prof) S.nonPublie=true; }
 }
-const materielDe = e => e.materiel || "PC";
+const materielDe = e => !e.materiel || e.materiel === "BANC" ? "PC" : e.materiel;   // « BANC » : ancienne valeur, encore présente dans des fiches enregistrées
 
 /* ======================= BIBLIOTHÈQUE DE WOD (adaptés au lycée) ======================= */
 const WODS = [

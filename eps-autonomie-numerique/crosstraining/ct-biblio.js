@@ -109,7 +109,7 @@ function ficheWod(id) {
   const lignes = it.map(([x, niv, q, o], i) => { const e = exParId(x), N = (e.niveaux || [])[Math.max(0, Math.min((e.niveaux || []).length, niv) - 1)] || {};
     return `<tr><td class="bb-i">${i + 1}</td><td><button class="bb-lk" data-fiche="${esc(x)}" data-n="${niv}">${esc(e.en || e.fr)}</button><div class="bb-doux">${esc(e.en)}</div></td>
       <td><b>N${niv}</b> <span class="bb-doux">${esc(N.nom || "")}</span></td><td class="bb-q">${esc(unite(e, q) || "—")}${o && o.fixe ? " <small>fixe</small>" : ""}${o && o.g ? ` <small>minute ${o.g}</small>` : ""}</td></tr>`; }).join("");
-  const mats = (w.mat || []).map(m => MATERIELS[m] || m).join(", ") || "Poids du corps";
+  const mats = (w.mat || []).filter(m => m !== "BANC").map(m => MATERIELS[m] || m).join(", ") || "Poids du corps";
   peindre("fiche:" + id, `<div class="bb-top"><button class="bb-b" data-bwback="1">← Retour</button><span class="bb-tt" style="color:${c}">${esc(T.nom || "")}</span><span></span></div>
     <div class="bb-hero" style="--c:${c}"><span class="bb-d">${dureeW(w)}</span><h2>${esc(w.nom)}</h2><p>${esc(formeTxt(w))}</p></div>
     <div class="bb-kv">

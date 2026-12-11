@@ -124,3 +124,5 @@
   - Bogue corrigé : le ressenti Borg (6 à 20) venant des téléphones était ramené à 10 (`propre`).
 
 - 10/12/2026 : burpee niveau 2, critère de réussite sans « claquement des mains » (« saut bras tendus au-dessus de la tête ») : l'enseignant ne veut pas de tape des mains, ni dans le critère ni dans la vidéo.
+
+- 11/12/2026 : **un banc ou une marche ne compte pas comme matériel** (« le matériel, c'est kettlebell, corde à sauter, medicine ball… ») : `BANC` retiré de `MATERIELS`, des deux exercices (dips, saut sur banc) et des `mat` de 15 WOD ; `materielDe` rend « PC » pour une ancienne valeur « BANC » ; `migrer` (drapeau `m1211`) nettoie les fiches déjà enregistrées et réécrit le critère du burpee N2 sans claquement des mains s'il n'a pas été modifié. Élèves visés : terminale (17-18 ans), les niveaux durs passent.
