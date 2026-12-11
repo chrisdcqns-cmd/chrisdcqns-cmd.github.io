@@ -328,7 +328,8 @@ function lsHTML(r,s,w){
   if(po){cls+=" dim";main='<div class="ac" style="color:var(--muted)"><s>'+esc(s.k==="ccf"?"CCF":s.t)+'</s> <span class="pill r">'+esc(po)+' · Pronote</span></div>';}
   else if(s.k==="cours"){bar=s.i!=null?infC(s.i):"#bbb";li=lesson(r,w);main='<div class="ac">'+esc(s.t)+" "+ib(s.i)+"</div>";
     var oth=ROWS.filter(function(o){if(o===r||o.d!==r.d||!o.t||o.s>=r.e||o.e<=r.s)return false;var x=st(o,w);return x.k==="cours"&&x.i!=null&&x.i===s.i;});
-    if(oth.length)sub+='<div class="mt">Aussi '+esc(infS(s.i))+" : "+oth.map(function(o){return esc(o.t)+" ("+esc(o.c)+")";}).join(", ")+"</div>";
+    /* 11/12/2026 (demande de l'enseignant) : l'activité du collègue dans la même installation */
+    if(oth.length)sub+='<div class="mt">Aussi '+esc(infS(s.i))+" : "+oth.map(function(o){var y=st(o,w);return esc(o.t)+" ("+esc(o.c)+(y.t?" · "+esc(y.t):"")+")";}).join(", ")+"</div>";
     if(s.n)sub+='<div class="mt">📝 '+esc(s.n)+"</div>";}
   else if(s.k==="stage"){cls+=" dim";main='<div class="ac">Stage <span class="pill">pas de cours</span></div>';}
   else if(s.k==="ccf"){bar="#E5323B";main='<div class="ac">CCF <span class="pill r">évaluation</span></div>';}
@@ -450,7 +451,7 @@ function iDetail(id){
     '<p style="color:var(--ink)"><b>'+esc(r.t||"—")+"</b> · "+(x.ccf?"CCF":esc(x.act||""))+" "+ib(x.i<0?null:x.i)+"</p>"+
     (x.li?'<p>'+(x.li.ccf?"Après "+x.li.of+" leçons":"Leçon "+x.li.n+" / "+x.li.of)+"</p>":"")+
     (x.s.n?"<p>📝 "+esc(x.s.n)+"</p>":"")+
-    (oth.length?"<p>Aussi dans l'installation : "+oth.map(function(q){return esc(q.r.t||"")+" ("+esc(q.r.c)+", "+fr(q.r.s,q.r.e)+")";}).join(", ")+"</p>":"")+
+    (oth.length?"<p>Aussi dans l'installation : "+oth.map(function(q){return esc(q.r.t||"")+" ("+esc(q.r.c)+(q.ccf?" · CCF":q.act?" · "+esc(q.act):"")+", "+fr(q.r.s,q.r.e)+")";}).join(", ")+"</p>":"")+
     '<div class="acts"><button class="btn" data-x>✕ Fermer</button><button class="btn p" id="i-ed">✏️ Modifier ce cours</button></div></div>';
   document.body.appendChild(o);o.addEventListener("click",function(e){if(e.target===o||e.target.closest("[data-x]"))o.remove();});
   o.querySelector("#i-ed").onclick=function(){o.remove();editCourse(String(r.id));};

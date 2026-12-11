@@ -45,7 +45,7 @@ async def main():
         await p.emulate_media(media="screen"); await p.evaluate("dispatchEvent(new Event('afterprint'))")
         for a in ("edt", "appel-as", "escalade"):
             await p.goto(B + "console/#app:" + a); await p.wait_for_timeout(4500)
-            f = [x for x in p.frames if x != p.main_frame][0]
+            f = [x for x in p.frames if x != p.main_frame and ("/" + a + "/") in x.url][0]  # 11/12/2026 : la console garde les applis déjà ouvertes (cadres cachés)
             await f.evaluate("var d=document.createElement('div');d.style.height='3000px';document.body.appendChild(d)")
             st = []
             for y in (0, 400, 1500, 200, 0):
