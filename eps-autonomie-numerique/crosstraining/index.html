@@ -2820,7 +2820,7 @@ function vueEtir(){
       <div class="petit doux" style="margin:8px 0 4px">Muscle étiré</div><div class="formats">${MU.map(m=>`<button class="puce ${ms===m?"on":""}" data-etm="${h(m)}">${h(m)}</button>`).join("")}</div></section>
     ${zones.filter(z=>vus.some(e=>e.zone===z)).map(z=>`<h3 class="etir-z">${z}</h3><div class="etir-grille">${vus.filter(e=>e.zone===z).map(e=>`
       <article class="etir-carte">${etirImg(e.id)}<div class="etir-txt"><b>${h(e.nom)}</b>${e.cotes?` <span class="m">2 côtés</span>`:""}
-        <div class="petit"><b>${h(ETIR_MG[e.id]||"")}</b></div><div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle">👉 ${h(e.cles)}</p>
+        ${ETIR_MG[e.id]&&ETIR_MG[e.id]!==e.nom?`<div class="petit"><b>${h(ETIR_MG[e.id])}</b></div>`:""}<div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle">👉 ${h(e.cles)}</p>
         <button class="btn clair petit" data-etirun="${e.id}" style="padding:6px 10px">▶ ${tenue} s${e.cotes?" × 2":""}</button></div></article>`).join("")}</div>`).join("")}
     <p class="petit doux" style="margin-top:14px">Dessins : silhouette, muscle étiré en orange. Durées : 10 à 30 s par étirement (recommandations de l'ACSM). Postures tirées des routines courantes de retour au calme (NHS, Décathlon Conseil Sport, mobilesport.ch).</p>`;
 }
