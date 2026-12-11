@@ -2643,29 +2643,60 @@ function lecPrat(x) { const D = x.runs.map((r, k) => r && r.fin && !isDeleted(r)
   const ai = D.reduce((n, d) => n + (d.r.aide || 0), 0); if (ai) ret.push(["or", `🧭 ${ai} aide${ai > 1 ? "s" : ""} utilisée${ai > 1 ? "s" : ""}`]);
   if (Object.keys(pe).length) ret.push(["", "Ressenti : " + Object.keys(pe).join(", ").toLowerCase()]);
   return { D, vis, tr, pc: vis ? Math.round(tr / vis * 100) : null, faux, pas, ret }; }
-/* 📘 Mes leçons (11/12/2026, demande de l'enseignant : « Leçon CO Course » doit montrer ce qui a été fait leçon par leçon, pas l'onglet Résultats
-   de l'évaluation) : la leçon en cours puis les leçons sauvegardées (archives k = "lecon"), la plus récente d'abord ; un appui = 📊 Bilan de la leçon
-   (archOn : consultation, rien n'est modifié), « 📋 Résultats » = parcours détaillés de cette leçon. Les évaluations restent dans 📋 Évaluer. */
+/* 📘 Mes leçons (11/12/2026, demandes de l'enseignant : « Leçon CO Course » doit montrer ce qui a été fait leçon par leçon, pas l'onglet Résultats
+   de l'évaluation ; « sous forme de tuiles à déplier ») : la leçon en cours puis les leçons sauvegardées (archives k = "lecon"), la plus récente d'abord.
+   Chaque tuile : résumé (élèves, réussite moyenne, sans erreur) ; dépliée : résultats de chaque élève par classe (parcours et temps, balises trouvées,
+   réussite, erreurs, retour sur la pratique) et balises à retravailler. Calcul dans le contexte de la leçon (lecCtx : échange synchrone de C, VIEW,
+   STAT, puis remise en place), rien n'est modifié. « 📊 Bilan complet » (archOn + note) et « 📋 Résultats » restent. Les évaluations restent dans 📋 Évaluer. */
 const lecK = a => a.k || a.conf?.ev?.k || (a.conf?.mode === "exo" ? "lecon" : "eval");
+const LECOPEN = new Set();
+async function statFor(cf) { const T = {}; if (!TPW || !cf) return T;
+  if (cf.statuts) { try { const [iv, data] = cf.statuts.split(".").map(unb64); Object.assign(T, JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await cryptoKey(), data)))); } catch (e) {} }
+  (cf.absents || []).forEach(id => { if (!T[id]) T[id] = "absent"; }); return T; }
+/* fn() calculé dans le contexte de la leçon a (null = session en cours), de façon synchrone, puis tout est remis en place */
+function lecCtx(a, T, fn) { const sv = { C, VIEW, C_LIVE, STAT, ME, RUNS }, live = VIEW ? C_LIVE : C;
+  try { if (a) { C = fixConf(Object.assign(clone(DEF), clone(a.conf || {}), { listes: live.listes, tels: live.tels, evEnd: a.to || now() })); if (!a.conf || !a.conf.ev) C.ev = a.from ? { id: a.id, nom: a.nom, date: a.from, cls: a.cls || [] } : null; VIEW = a; C_LIVE = live; }
+    else { C = live; VIEW = null; C_LIVE = null; }
+    STAT = T; return fn(); }
+  finally { C = sv.C; VIEW = sv.VIEW; C_LIVE = sv.C_LIVE; STAT = sv.STAT; ME = sv.ME; RUNS = sv.RUNS; } }
+function lecSum() { const f = PF(), L = allStudents().filter(x => !x.abs && pfOk(x.me.prof, f)).map(x => ({ x, p: lecPrat(x), pk: x.runs.map((r, k) => r && P(k) ? P(k).nom : "") })), done = L.filter(o => o.p.D.length);
+  const pcs = done.map(o => o.p.pc).filter(v => v != null), dur = recapBal().filter(o => o.vis >= 2).map(o => ({ ...o, t: o.ok / o.vis })).sort((a, b) => a.t - b.t).slice(0, 5).filter(o => o.t < 1);
+  return { L, done: done.length, moy: pcs.length ? Math.round(pcs.reduce((a, b) => a + b, 0) / pcs.length) : null, sans: done.filter(o => o.p.ret.some(r => r[1] === "Parcours réussi sans erreur")).length, dur, nom: k => P(k).nom }; }
 async function profLecons(box) {
   box.innerHTML = '<div class="card"><p class="muted">⏳ Chargement des leçons…</p></div>';
-  let L = []; try { await pullResults(); L = (await archList()).filter(a => lecK(a) === "lecon"); } catch (e) {}
+  let A = []; try { await pullResults(); A = (await archList()).filter(a => lecK(a) === "lecon"); } catch (e) {}
   if (CUR.v !== "prof" || CUR.a[0] !== "lecons") return;
-  const liveLec = C_LIVE ? (C_LIVE.ev && C_LIVE.ev.k === "lecon") || (!(C_LIVE.ev && C_LIVE.ev.k) && C_LIVE.mode === "exo") : isLec();
-  const cur = (VIEW ? C_LIVE : C) || {}, th = a => (a && a.lecon && a.lecon.titre) || "";
-  const row = (o, i) => `<div class="card" style="margin:0 0 8px;padding:10px;${o.on ? "border:2px solid var(--vi)" : ""}"><div class="row"><div class="grow" style="min-width:200px"><b>📘 ${esc(o.nom)}</b>${o.live ? ' <span class="chip" style="background:var(--vi);color:#fff">en cours</span>' : ""}${o.on && !o.live ? ' <span class="chip">affichée</span>' : ""}<br>
-     <small class="muted">${o.d} · ${esc(clsTxt(o.cls))} · ${o.n || 0} parcours terminé(s)</small>${o.th ? `<br><small>🎯 ${esc(o.th)}</small>` : ""}</div>
-     <button class="btn sm vi" data-lb="${i}">📊 Bilan de la leçon</button><button class="btn sm gh" data-lr="${i}">📋 Résultats</button></div></div>`;
+  const live = (VIEW ? C_LIVE : C) || {}, liveLec = live.ev ? live.ev.k === "lecon" : live.mode === "exo", th = cf => (cf && cf.lecon && cf.lecon.titre) || "";
   const O = [];
-  if (liveLec) O.push({ live: 1, on: !VIEW, nom: (cur.ev && cur.ev.nom) || "Leçon en cours", d: "depuis le " + dShort(cur.ev && cur.ev.date), cls: (cur.ev && cur.ev.cls) || [], n: VIEW ? "" : countRes(), th: th(cur) });
-  L.forEach(a => O.push({ a, on: !!VIEW && VIEW.id === a.id, nom: a.nom || "Leçon", d: dShort(a.from) + (a.to ? " → " + dShort(a.to) : ""), cls: a.cls || [], n: a.n, th: th(a.conf) }));
-  box.innerHTML = `<div class="card" style="border:2px solid var(--vi)"><h2 style="margin:0 0 4px">📘 Mes leçons de course d'orientation</h2>
-    <p class="small muted" style="margin:0">Ce qui a été fait à chaque leçon : un appui sur « 📊 Bilan de la leçon » montre la réussite de chaque élève (balises trouvées, erreurs, retour sur la pratique), sans note. Les évaluations sont dans 📋 Évaluer.</p></div>
-   ${ARCH_ERR ? `<p class="small" style="color:var(--ko)">⚠ ${esc(ARCH_ERR)}</p>` : ""}
-   ${O.length ? O.map(row).join("") : '<div class="card"><p class="muted">Aucune leçon pour l\'instant. « 🆕 Nouvelle leçon » en démarre une ; elle sera rangée ici quand tu en commenceras une autre.</p></div>'}`;
-  const open = (i, t) => { const o = O[i]; if (o.live) { if (VIEW) archOff(); go("prof", t); } else { archOn(o.a); go("prof", t); } };
-  $$("[data-lb]", box).forEach(b => b.onclick = () => open(+b.dataset.lb, "note"));
-  $$("[data-lr]", box).forEach(b => b.onclick = () => open(+b.dataset.lr, "res"));
+  if (liveLec) O.push({ id: "~live", a: null, cf: live, live: 1, nom: (live.ev && live.ev.nom) || "Leçon en cours", d: "depuis le " + dShort(live.ev && live.ev.date), cls: (live.ev && live.ev.cls) || [], th: th(live) });
+  A.forEach(a => O.push({ id: a.id, a, cf: a.conf || {}, nom: a.nom || "Leçon", d: dShort(a.from) + (a.to ? " → " + dShort(a.to) : ""), cls: a.cls || [], th: th(a.conf) }));
+  for (const o of O) { try { const T = o.a ? await statFor(o.cf) : (VIEW ? await statFor(live) : STAT || await statFor(live)); o.s = lecCtx(o.a, T, lecSum); } catch (e) { console.warn(e); o.s = null; } }
+  if (CUR.v !== "prof" || CUR.a[0] !== "lecons") return;
+  if (!LECOPEN.size && O.length) LECOPEN.add(O[0].id); /* la plus récente dépliée */
+  const col = v => v == null ? "" : v >= 80 ? "var(--gr,#1b7a3a)" : v >= 50 ? "var(--or)" : "var(--ko)";
+  const detail = o => { const s = o.s; if (!s) return '<p class="small muted">Résultats illisibles pour cette leçon.</p>'; const cls = {};
+    s.L.forEach(q => (cls[q.x.me.classe || "Sans classe"] = cls[q.x.me.classe || "Sans classe"] || []).push(q));
+    return `${s.dur.length ? `<p class="small" style="margin:6px 0">🚩 Balises à retravailler : ${s.dur.map(b => `<b>${b.n}</b> (${b.ok}/${b.vis})`).join(" · ")}</p>` : ""}
+     ${Object.keys(cls).sort(byFr).map(c => `<div style="overflow:auto;margin-top:8px"><h3 style="margin:0 0 4px;font-size:15px">🏫 ${esc(c)}</h3><table class="t small"><thead><tr><th>Élève</th><th>Parcours</th><th class="n">Balises trouvées</th><th class="n">Réussite</th><th class="n">Erreurs</th><th>Retour sur la pratique</th></tr></thead><tbody>
+      ${cls[c].sort((a, b) => byFr(a.x.me.nom, b.x.me.nom) || byFr(a.x.me.prenom || "", b.x.me.prenom || "")).map(({ x, p, pk }) => `<tr><td><b>${esc(x.me.nom)}</b> ${esc(x.me.prenom || "")}</td>
+       <td>${p.D.length ? p.D.map(d => `${esc(pk[d.k] || "")} : <b>${fmt(d.a.final)}</b>`).join("<br>") : '<span class="muted">pas de parcours terminé</span>'}</td>
+       <td class="n">${p.D.length ? p.tr + " / " + p.vis : "–"}</td><td class="n"><b style="color:${col(p.pc)}">${p.pc != null ? p.pc + " %" : "–"}</b></td><td class="n">${p.D.length ? (p.faux + p.pas || "0") : "–"}</td>
+       <td>${p.ret.map(([k, t]) => `<div style="color:${k === "ok" ? "var(--gr,#1b7a3a)" : k === "ko" ? "var(--ko)" : k === "or" ? "var(--or)" : "inherit"}">${esc(t)}</div>`).join("")}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<p class="small muted">Aucun élève dans cette leçon.</p>'}`; };
+  const tile = (o, i) => { const s = o.s, op = LECOPEN.has(o.id);
+    return `<div class="card lt-t" style="margin:0 0 8px;padding:0;border:2px solid ${op ? "var(--vi)" : "var(--li)"}">
+     <div data-lt="${i}" role="button" aria-expanded="${op}" style="cursor:pointer;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:18px;width:18px">${op ? "▾" : "▸"}</b>
+      <div class="grow" style="min-width:200px"><b>📘 ${esc(o.nom)}</b>${o.live ? ' <span class="chip" style="background:var(--vi);color:#fff">en cours</span>' : ""}<br><small class="muted">${o.d} · ${esc(clsTxt(o.cls))}</small>${o.th ? `<br><small>🎯 ${esc(o.th)}</small>` : ""}</div>
+      ${s ? `<span class="chip">🏃 <b>${s.done}</b> / ${s.L.length} élève(s)</span>${s.moy != null ? `<span class="chip">🎯 réussite <b style="color:${col(s.moy)}">${s.moy} %</b></span>` : ""}<span class="chip">✅ <b>${s.sans}</b> sans erreur</span>` : ""}</div>
+     ${op ? `<div style="padding:0 12px 12px;border-top:1px solid var(--li)">${detail(o)}<div class="row" style="margin-top:10px"><button class="btn sm vi" data-lb="${i}">📊 Bilan complet</button><button class="btn sm gh" data-lr="${i}">📋 Résultats détaillés</button></div></div>` : ""}</div>`; };
+  const draw = () => { box.innerHTML = `<div class="card" style="border:2px solid var(--vi)"><h2 style="margin:0 0 4px">📘 Mes leçons de course d'orientation</h2>
+     <p class="small muted" style="margin:0">Une tuile par leçon : touche-la pour déplier les résultats de chaque élève (balises trouvées, erreurs, retour sur la pratique), sans note. Les évaluations sont dans 📋 Évaluer.</p></div>
+    ${ARCH_ERR ? `<p class="small" style="color:var(--ko)">⚠ ${esc(ARCH_ERR)}</p>` : ""}
+    ${O.length ? O.map(tile).join("") : '<div class="card"><p class="muted">Aucune leçon pour l\'instant. « 🆕 Nouvelle leçon » en démarre une ; elle sera rangée ici quand tu en commenceras une autre.</p></div>'}`;
+    $$("[data-lt]", box).forEach(h => h.onclick = () => { const id = O[+h.dataset.lt].id; if (LECOPEN.has(id)) LECOPEN.delete(id); else LECOPEN.add(id); const y = scrollY; draw(); scrollTo(0, y); });
+    const open = (i, t) => { const o = O[i]; if (o.live) { if (VIEW) archOff(); go("prof", t); } else { archOn(o.a); go("prof", t); } };
+    $$("[data-lb]", box).forEach(b => b.onclick = () => open(+b.dataset.lb, "note"));
+    $$("[data-lr]", box).forEach(b => b.onclick = () => open(+b.dataset.lr, "res")); };
+  draw();
 }
 function profLbil(box) {
   const f = PF(), all = allStudents(), L = all.filter(x => !x.abs && pfOk(x.me.prof, f)).map(x => ({ x, p: lecPrat(x) })), done = L.filter(o => o.p.D.length), cls = {};

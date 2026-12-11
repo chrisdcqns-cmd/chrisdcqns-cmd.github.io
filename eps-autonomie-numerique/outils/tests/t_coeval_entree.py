@@ -29,7 +29,10 @@ async def main():
         # 3 tablette, mode enseignant fermé : écran élève ; 🔒 → espace enseignant de Course d'orientation (01/12/2026 : un seul espace enseignant)
         c=await ctx(b,"localStorage.setItem('coe.tpw',JSON.stringify('x'));",(1024,768)); p=await c.new_page(); p.on("pageerror",lambda x:errs.append(str(x)[:200]))
         await p.goto(B+"co-eval/"); await p.wait_for_timeout(4000); r=await p.evaluate(ST); ok(r["v"]!="prof","tablette sans mode enseignant : écran élève")
-        await p.click("#hProf"); await p.wait_for_timeout(2500); ok("/orientation/" in p.url,"🔒 : espace enseignant de Course d'orientation (%s)"%p.url)
+        # 11/12/2026 (audit g19) : plus de 🔒 visible des élèves ; accès enseignant par appui long (2 s) sur le logo
+        ok(await p.evaluate("getComputedStyle(document.getElementById('hProf')).display")=="none","🔒 caché sur la tablette d'élèves")
+        bx=await p.locator("header img").first.bounding_box(); await p.mouse.move(bx["x"]+bx["width"]/2,bx["y"]+bx["height"]/2); await p.mouse.down(); await p.wait_for_timeout(2300); await p.mouse.up()
+        await p.wait_for_timeout(2500); ok("/orientation/" in p.url,"appui long sur le logo : espace enseignant de Course d'orientation (%s)"%p.url)
         await c.close()
         # 4 téléphone d'élève : écran élève ; Course d'orientation l'envoie vers CO Course
         c=await b.new_context(service_workers="block",viewport={"width":390,"height":844}); p=await c.new_page(); await p.goto(B+"co-eval/"); await p.wait_for_timeout(4000)
