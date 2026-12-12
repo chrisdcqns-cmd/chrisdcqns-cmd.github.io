@@ -2743,6 +2743,10 @@ const ETIRS = [
   consigne:"Tends un bras devant la poitrine. L'autre main, sur le coude, le rapproche doucement de toi.",
   cles:"Épaule basse, loin de l'oreille. Le bras reste à hauteur d'épaule.",
   dessin:{t:[100,34], l:[["a",100,50,100,112],["a",82,58,118,58],["a",118,58,96,66,70,64],["a",82,58,80,84,96,68],["a",92,112,90,150,88,188],["a",108,112,110,150,112,188],["h",108,62,122,58]]}},
+ {id:"deltoide", nom:"Avant de l'épaule (dos à une table)", zone:"Haut du corps", muscles:"deltoïde antérieur, biceps", cotes:0,
+  consigne:"Dos à une table, mains posées sur le bord derrière toi, bras tendus. Fais un petit pas en avant et plie légèrement les genoux.",
+  cles:"Les mains ne bougent pas. Poitrine ouverte, épaules basses, loin des oreilles. Descends doucement, sans douleur dans l'épaule.",
+  dessin:{t:[110,40], l:[["m",40,110,80,110],["a",110,56,112,120],["b",112,120,104,150,110,188],["b",112,120,124,150,118,188],["a",110,62,88,90,74,110]]}},
  {id:"triceps", nom:"Triceps", zone:"Haut du corps", muscles:"triceps brachial", cotes:1,
   consigne:"Lève un bras, plie-le : la main descend dans le dos. L'autre main pousse le coude vers l'arrière.",
   cles:"Tête droite, ne la pousse pas vers l'avant. Ventre serré, dos non creusé.",
@@ -2813,7 +2817,7 @@ const ETIRS = [
   dessin:{t:[150,58], l:[["m",174,20,174,192],["a",60,186,80,156,100,124],["b",100,124,128,150,124,186],["a",100,124,140,72],["a",138,76,156,84,170,76],["h",64,180,78,158]]}}
 ];
 const ETIR_COURTE = ["nuque","epaules","flancs","dos","psoas","quadri","ischios","mollets"];
-const ETIR_MG = {nuque:"Nuque et trapèzes",epaules:"Épaules",triceps:"Triceps",pecto:"Pectoraux",pectocoude:"Pectoraux",pectodos:"Pectoraux",fessiersdebout:"Fessiers",molletsmur:"Mollets",flancs:"Grand dorsal",avbras:"Avant-bras",dos:"Dos",rotation:"Lombaires",abdos:"Abdominaux",fessiers:"Fessiers",psoas:"Fléchisseurs de hanche",quadri:"Quadriceps",ischios:"Ischio-jambiers",adduc:"Adducteurs",mollets:"Mollets"};
+const ETIR_MG = {nuque:"Nuque et trapèzes",epaules:"Épaules",deltoide:"Épaules",triceps:"Triceps",pecto:"Pectoraux",pectocoude:"Pectoraux",pectodos:"Pectoraux",fessiersdebout:"Fessiers",molletsmur:"Mollets",flancs:"Grand dorsal",avbras:"Avant-bras",dos:"Dos",rotation:"Lombaires",abdos:"Abdominaux",fessiers:"Fessiers",psoas:"Fléchisseurs de hanche",quadri:"Quadriceps",ischios:"Ischio-jambiers",adduc:"Adducteurs",mollets:"Mollets"};
 function etirRoutine(courte){
   const tenue=+(S.etirTenue||LS.get("etirTenue",20)), L=ETIRS.filter(e=>!courte||ETIR_COURTE.includes(e.id)), E=[];
   L.forEach((e,i)=>{ const dernier=i===L.length-1;
@@ -2825,7 +2829,7 @@ function etirRoutine(courte){
 /* 🖼 Images des étirements (12/12/2026) : personnage de l'enseignant (généré avec ChatGPT), en deux étapes : -1 = départ, -2 = étirement tenu (muscle en orange). img/etir/<nom>.webp.
    Une fiche peut avoir plusieurs vues (triceps : face et dos) ; une vue peut n'avoir que l'étape 2. Le chrono guidé montre l'étape 2 (retournée pour le 2e côté). Sans image : le dessin. */
 const ETIR_PH = {nuque:[["nuque-1","nuque-2"]], epaules:[["epaules-1","epaules-2"]], triceps:[["triceps-1","triceps-2"],["tricepsdos-1","tricepsdos-2"]], pecto:[["pecto-1","pecto-2"]], pectocoude:[["pectocoude-1","pectocoude-2"]], pectodos:[["pectodos-1","pectodos-2"]],
-  abdos:[["abdos-1","abdos-2"]], flancs:[["flancs-1","flancs-2"]], avbras:[["avbras-1","avbras-2"]], dos:[["dos-1","dos-2"]], rotation:[["rotation-1","rotation-2"]], fessiers:[["fessiers-1","fessiers-2"]], fessiersdebout:[["fessiersdebout-2"]],
+  abdos:[["abdos-1","abdos-2"]], deltoide:[["deltoide-1","deltoide-2"]], flancs:[["flancs-1","flancs-2"]], avbras:[["avbras-1","avbras-2"]], dos:[["dos-1","dos-2"]], rotation:[["rotation-1","rotation-2"]], fessiers:[["fessiers-1","fessiers-2"]], fessiersdebout:[["fessiersdebout-2"]],
   psoas:[["psoas-1","psoas-2"]], quadri:[["quadri-1","quadri-2"]], ischios:[["ischios-1","ischios-2"]], adduc:[["adduc-1","adduc-2"]], mollets:[["mollets-1","mollets-2"]], molletsmur:[["molletsmur-1","molletsmur-2"]]};
 const etirSrc = n => "img/etir/"+n+".webp";
 const etirImg = (id,flip) => { const e=ETIRS.find(x=>x.id===id); if(!e) return ""; const P=ETIR_PH[id]; return `<div class="etir-img${flip?" flip":""}">${P?`<img src="${etirSrc(P[0][P[0].length-1])}" alt="${h(e.nom)}" loading="lazy">`:etirSvg(e.dessin)}</div>`; };
