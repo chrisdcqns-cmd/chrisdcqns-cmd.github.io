@@ -21,3 +21,7 @@
 
 ## 🧩 Outils à manipuler (13/12/2026)
 - 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : fiches à compteurs (une par type d'`OBS`), match, planche : `outilEq`, `outilObs`, `outilMatch`. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.
+
+## Schémas classés et exercices de défense (13/12/2026)
+- Chaque schéma (`SYS`) porte `cat` (Attaque / Défense) et `th` (thème de travail) ; filtre « Tout / Attaque / Défense » en haut de l'écran Systèmes (`A.sysCat`, `S.sysCat`).
+- Nouveaux schémas très simples et nouvelles situations d'attaque et de défense (thème « Défendre »), rédigés par Claude : à relire.
