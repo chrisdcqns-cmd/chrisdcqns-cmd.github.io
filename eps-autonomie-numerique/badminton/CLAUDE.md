@@ -83,3 +83,6 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 
 ## 🎯 Zones et coups favoris (13/12/2026)
 - `favHtml(st,el)` dans `pjCard` : grille 3 × 3 « où il marque » (`st.z`) et « où il perd des points » (`st.zc`, hors fautes directes), zones et coups favoris, zone fragile, coup adverse gênant (`st.cc`). 5 points localisés minimum. Test `t_profils_favoris.py`.
+
+## 🎯 Terrain à zones commun (13/12/2026)
+- Géométrie, règles de zones et dessin du terrain (`toHalf`, `fromHalf`, `inCourt`, `bounds`, `zoneOf`, `zoneRule`, `zoneIds`, `zoneName`, `applies`, `nextVal`, `courtSvg`, `svgPt`) viennent de `../eps-zones.js` (`BZ()`), avec les tracés du badminton (lignes de service, couloirs) et les étiquettes Badcode. Même rendu qu'avant. Le tennis de table s'en sert aussi.
