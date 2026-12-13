@@ -35,9 +35,9 @@ let PLC=null;
 function planFix(S){const e=PLC;if(T.view==='plan'&&e&&e.src==='edt'&&e.act===T.act&&e.cls.includes(T.cls)){S.date=e.day;if(!S.h)S.h=hmOf(e.at)}}
 function planCur(L){let e=L.find(x=>x.k===T.pk)||L.find(x=>x.act===T.act&&x.cls.includes(T.cls))||L.find(x=>x.cls.includes(T.cls))||L[0]||null;
  if(e){T.pk=e.k;if(ACTS[e.act]&&e.cls.length){if(T.act!==e.act)T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0]}}PLC=e;return e}
-function planPick(k){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===k);if(!e)return;T.pk=k;if(ACTS[e.act]&&e.cls.length){T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0];
+function planPick(k,noR){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===k);if(!e)return;T.pk=k;if(ACTS[e.act]&&e.cls.length){T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0];
   if(e.src==='edt')e.cls.forEach(id=>{const S=get(sesId(e.act,id));if(!S||S.date!==e.day||!S.h)sesPut(e.act,id,S=>{S.date=e.day;if(!S.h)S.h=hmOf(e.at)})})}
- saveT();render()}
+ saveT();if(!noR)render()}
 
 /* ---------- déroulé ---------- */
 function derDef(P){const J=P.jeu,a=P.act;
@@ -73,13 +73,13 @@ function planScreen(m){const now=Date.now(),L=ccfList(now-3*3600e3),f=T.pf||'all
  if(cur)h+=planDetail(cur);
  if(P0.length)h+=`<details class="card"><summary><b>CCF passés (${P0.length})</b></summary><div class="tblw" style="margin-top:8px"><table class="tbl pl-t" data-eps-nosort><tbody>${P0.map(e=>planRow(e,cur)).join('')}</tbody></table></div></details>`;
  m.innerHTML=h+'</div>';
- m.querySelectorAll('tr[data-pk]').forEach(r=>r.onclick=()=>planPick(r.dataset.pk))}
+ m.querySelectorAll('tr[data-pk]').forEach(r=>r.onclick=()=>planTap(r.dataset.pk))}
 function planRow(e,cur){const S=e.cls.length&&ACTS[e.act]?get(sesId(e.act,e.cls[0])):null,n=S&&S.eq?S.eq.filter(t=>(t.el||[]).length).length:0;
 const etat=!e.cls.length?'<b style="color:#B45309">🔗 Classes à relier</b>':S&&S.open?'<b style="color:#2E7D4F">● Ouvert sur les tablettes</b>':n?n+(e.act==='esc'?' équipes':' binômes'):'<span class="mut">À préparer</span>';
  return `<tr data-pk="${esc(e.k)}" class="${cur&&cur.k===e.k?'on':''}"><td><b>${esc(jourC(e.day))}</b><br><small>${esc(hmFR(S&&S.h&&e.src!=='edt'?S.h:hmOf(e.at)))}</small></td><td><b>${esc(e.nom)}</b></td><td>${esc(actNom(e.act))}</td><td><span class="vo ${e.voie}">${esc(VOIES[e.voie]||'')}</span></td><td>${etat}</td></tr>`}
 function planDetail(e){const A=ACTS[e.act];
  let h=`<div class="card pl-d"><div class="row wrapf"><div style="flex:1"><h3 style="margin:0">CCF ${esc(actNom(e.act))} · ${esc(e.nom)}</h3><p class="mut" style="margin:2px 0 0">${esc(jourFR(e.day))} · ${esc(hmFR(hmOf(e.at)))} → ${esc(hmFR(hmOf(e.end)))}${e.src==='edt'?' · d\'après l\'emploi du temps':' · planifié ici'}</p></div>
-  ${e.src==='plan'?`<button class="b s" onclick="planNew(true)">📅 Changer la date</button><button class="b s" onclick="planDel()">Retirer</button>`:''}</div>`;
+  ${!T.prep&&e.cls.length&&ACTS[e.act]?'<button class="b s p" onclick="prepOpen()">🧰 Préparer le CCF</button>':''}${e.src==='plan'?`<button class="b s" onclick="planNew(true)">📅 Changer la date</button><button class="b s" onclick="planDel()">Retirer</button>`:''}</div>`;
  if(!A)return h+`<p class="card warn">Pas encore de protocole de CCF pour ${esc(actNom(e.act))} dans l'appli. Envoie-le à Claude dans la conversation.</p></div>`;
  if(!e.cls.length||(ALS&&ALS.edit&&ALS.edt===e.edt))return h+alHtml(e)+'</div>';
  const al=e.edt&&window.EPSD&&EPSD.edtAlias?EPSD.edtAlias.get(e.edt):[];if(al.length)h+=`<p class="mut sm" style="margin:4px 0 0">🔗 « ${esc(e.edt)} » de l'emploi du temps = ${esc(al.join(' + '))} <button class="b s" onclick="alEdit()">Modifier</button></p>`;
@@ -88,22 +88,14 @@ function planDetail(e){const A=ACTS[e.act];
  h+=`<div class="row wrapf" style="margin:10px 0"><span class="lab">Voie</span><div class="sgm">${['pro','gt'].map(v=>`<button class="${S.voie===v?'on':''}" onclick="sesSet('voie','${v}')">${VOIES[v]}${hasProto(T.act,v)?'':' · à venir'}</button>`).join('')}</div>
   <span class="lab">Tablettes</span><div class="sgm"><button class="${S.open?'':'on'}" onclick="sesSet('open',false)">CCF fermé</button><button class="${S.open?'on':''}" onclick="sesSet('open',true)">Ouvert aux élèves</button></div></div>`;
  if(!P)return h+noProto(S)+'</div>';
+ if(T.prep)return h+prepHtml(e,c,S,P)+'</div>';
  /* avant le CCF : ce qui est prêt, un appui pour y aller */
- const eq=(S.eq||[]).filter(t=>(t.el||[]).length),PR=[[eq.length>0,'👥 '+(T.act==='esc'?'Équipes':'Binômes'),eq.length?eq.length+' formé'+(eq.length>1?'s':''):'à former',"go('cls')"]];
+ const eq=(S.eq||[]).filter(t=>(t.el||[]).length),PR=[[eq.length>0,'👥 Groupes',eq.length?eq.length+' formé'+(eq.length>1?'s':''):'à former',"go('cls')"]];
  if(T.act==='esc'&&escTirMode(S,P.jeu)){const tir=eq.filter(t=>{const v=(get('tm:esc:'+T.cls+':'+t.id)||{}).voies||{};return v.A&&v.B}).length;PR.push([eq.length&&tir===eq.length,'🎲 Voies tirées',eq.length?tir+' / '+eq.length:'—',"go('eval')"])}
  PR.push([null,'🔒 Accès des élèves',accTxt(S),'accOpen()'],[null,'🖨 Documents','déroulé, fiches, grille',"go('print')"],[null,'📜 Protocole','et document d\'origine',`go('proto',{pv:'${S.voie}'})`]);
  h+=`<div class="prep">${PR.map(x=>`<button class="${x[0]===true?'ok':x[0]===false?'ko':''}" onclick="${x[3]}"><b>${x[1]}</b><small>${esc(x[2])}</small></button>`).join('')}</div>`;
- /* déroulé minuté */
- const R=derRows(S,P,e),tot=R.reduce((s,x)=>s+x.min,0),cren=Math.round((e.end-e.at)/60000),fin=hmMin(minOf(derStart(S,e))+tot);
- h+=`<div class="row wrapf" style="margin:16px 0 6px"><h3 style="flex:1;margin:0">Déroulé du CCF</h3><span class="lab">Début</span><div class="sgm"><button onclick="derH(-5)">−</button><button class="on" style="min-width:86px">${esc(hmFR(derStart(S,e)))}</button><button onclick="derH(5)">+</button></div></div>
- <div class="tblw"><table class="tbl der" data-eps-nosort><colgroup><col style="width:72px"><col><col style="width:190px"><col style="width:150px"><col style="width:96px"></colgroup><thead><tr><th>Horaire</th><th>Étape</th><th>Durée</th><th>Évalué</th><th></th></tr></thead><tbody>${R.map((x,i)=>`<tr><td class="h">${esc(hmFR(x.h))}</td>
-  <td><input class="dt" value="${esc(x.t)}" onchange="derTxt(${i},this.value)"></td>
-  <td><div class="sgm mn"><button onclick="derMin(${i},-1)">−</button><button class="on">${x.min} min</button><button onclick="derMin(${i},1)">+</button></div></td>
-  <td><input class="de" value="${esc(x.ev)}" placeholder="—" onchange="derEv(${i},this.value)"></td>
-  <td class="ac"><button class="b s" onclick="derUp(${i})" ${i?'':'disabled'} aria-label="Monter">↑</button><button class="b s" onclick="derDel(${i})" aria-label="Retirer">✕</button></td></tr>`).join('')}</tbody></table></div>
- <div class="row wrapf" style="margin-top:8px"><span class="${tot>cren?'warn':'mut'}" style="flex:1;padding:4px 8px">Fin prévue à ${esc(hmFR(fin))} · total ${esc(durFR(tot))}${cren>0?' · créneau de '+esc(durFR(cren)):''}${tot>cren?' : le déroulé dépasse le créneau':''}</span>
-  <button class="b s" onclick="derAdd()">＋ Étape</button>${Array.isArray(S.der)&&S.der.length?'<button class="b s" onclick="derReset()">↺ Déroulé du protocole</button>':''}<button class="b s" onclick="derPrint()">🖨 Imprimer le déroulé</button></div>
- <div class="row wrapf" style="margin-top:14px"><button class="b p" onclick="go('suivi')">📡 Suivre l'épreuve</button><button class="b" onclick="go('eval')">📋 Évaluer</button></div></div>`;
+ h+=derHtml(S,P,e);
+ h+=`<div class="row wrapf" style="margin-top:14px"><button class="b p" onclick="go('suivi')">📡 Suivre l'épreuve</button><button class="b" onclick="go('eval')">📋 Évaluer</button></div></div>`;
  return h}
 
 /* ---------- planifier un CCF à la main (classe, activité, date proposée d'après l'emploi du temps) ---------- */
@@ -142,3 +134,42 @@ function alList(){return lists().slice().sort((a,b)=>{const ta=/^T(?!\d)|termina
 function alTog(i){const o=alList()[i];if(!o||!ALS)return;ALS.sel=ALS.sel.includes(o.nom)?ALS.sel.filter(x=>x!==o.nom):ALS.sel.concat(o.nom);render()}
 function alSave(){if(!ALS||!ALS.sel.length||!window.EPSD||!EPSD.edtAlias)return;EPSD.edtAlias.set(ALS.edt,ALS.sel);toast('« '+ALS.edt+' » relié à '+ALS.sel.join(' + '));ALS=null;render()}
 function alEdit(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||!e.edt||!window.EPSD||!EPSD.edtAlias)return;ALS={edt:e.edt,sel:lists().filter(o=>e.cls.includes(o.id)).map(o=>o.nom),edit:1};render()}
+/* déroulé minuté (détail du CCF et étape 4 de la préparation) */
+function derHtml(S,P,e){ const R=derRows(S,P,e),tot=R.reduce((s,x)=>s+x.min,0),cren=Math.round((e.end-e.at)/60000),fin=hmMin(minOf(derStart(S,e))+tot);
+return `<div class="row wrapf" style="margin:16px 0 6px"><h3 style="flex:1;margin:0">Déroulé du CCF</h3><span class="lab">Début</span><div class="sgm"><button onclick="derH(-5)">−</button><button class="on" style="min-width:86px">${esc(hmFR(derStart(S,e)))}</button><button onclick="derH(5)">+</button></div></div>
+ <div class="tblw"><table class="tbl der" data-eps-nosort><colgroup><col style="width:72px"><col><col style="width:190px"><col style="width:150px"><col style="width:96px"></colgroup><thead><tr><th>Horaire</th><th>Étape</th><th>Durée</th><th>Évalué</th><th></th></tr></thead><tbody>${R.map((x,i)=>`<tr><td class="h">${esc(hmFR(x.h))}</td>
+  <td><input class="dt" value="${esc(x.t)}" onchange="derTxt(${i},this.value)"></td>
+  <td><div class="sgm mn"><button onclick="derMin(${i},-1)">−</button><button class="on">${x.min} min</button><button onclick="derMin(${i},1)">+</button></div></td>
+  <td><input class="de" value="${esc(x.ev)}" placeholder="—" onchange="derEv(${i},this.value)"></td>
+  <td class="ac"><button class="b s" onclick="derUp(${i})" ${i?'':'disabled'} aria-label="Monter">↑</button><button class="b s" onclick="derDel(${i})" aria-label="Retirer">✕</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="row wrapf" style="margin-top:8px"><span class="${tot>cren?'warn':'mut'}" style="flex:1;padding:4px 8px">Fin prévue à ${esc(hmFR(fin))} · total ${esc(durFR(tot))}${cren>0?' · créneau de '+esc(durFR(cren)):''}${tot>cren?' : le déroulé dépasse le créneau':''}</span>
+  <button class="b s" onclick="derAdd()">＋ Étape</button>${Array.isArray(S.der)&&S.der.length?'<button class="b s" onclick="derReset()">↺ Déroulé du protocole</button>':''}<button class="b s" onclick="derPrint()">🖨 Imprimer le déroulé</button></div>`}
+/* ---------- 🧰 Préparer le CCF (13/12/2026, demande de l'enseignant : double appui sur un CCF, « À préparer », pour lancer la préparation :
+   « mettre en place les consignes et les outils ») : 5 étapes, chacune reprend ce qui existe déjà (groupes, accès des élèves, tirage, déroulé, ouverture) ---------- */
+const PREP=[['grp','1 · Groupes'],['cons','2 · Consignes'],['out','3 · Outils des élèves'],['der','4 · Déroulé'],['go','5 · Ouvrir']];
+let LCK={k:'',t:0};
+function planTap(k){const now=Date.now(),dbl=LCK.k===k&&now-LCK.t<450;LCK={k,t:dbl?0:now};if(dbl){prepOpen(k);return}if(k!==T.pk)planPick(k)}
+function prepOpen(k){if(k&&k!==T.pk)planPick(k,1);const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||!e.cls.length||!ACTS[e.act]){render();return}T.prep=1;if(!PREP.some(x=>x[0]===T.ps))T.ps='grp';saveT();render();setTimeout(()=>{const w=document.querySelector('.prepw');if(w)w.scrollIntoView({block:'start',behavior:'smooth'})},60)}
+function prepGo(s){T.ps=s;saveT();render()}
+function prepOk(k,S){const eq=(S.eq||[]).filter(t=>(t.el||[]).length);return k==='grp'?eq.length>0:k==='cons'?!!S.cons:k==='go'?!!S.open:false}
+function consSet(v){sesPut(T.act,T.cls,S=>{planFix(S);S.cons=String(v||'').trim()});render()}
+function consProto(){const P=proto(T.act,ses(T.act,T.cls).voie);if(!P)return;const S=ses(T.act,T.cls);if(S.cons&&!confirm('Remplacer les consignes actuelles par le principe du protocole ?'))return;consSet(P.principe.map(x=>'• '+x).join('\n'))}
+function prepVue(){try{localStorage.setItem('eps.vue.libre','2')}catch(e){}const f=document.querySelector('.epst-vue iframe');if(f)f.removeAttribute('src');try{EPSTCCF.go('vue')}catch(e){}}
+function prepHtml(e,c,S,P){const s=PREP.some(x=>x[0]===T.ps)?T.ps:'grp',i=PREP.findIndex(x=>x[0]===s),eq=(S.eq||[]).filter(t=>(t.el||[]).length);
+ let h=`<div class="prepw"><div class="row wrapf"><h3 style="flex:1;margin:0">🧰 Préparer le CCF</h3><button class="b s" onclick="T.prep=0;saveT();render()">✕ Fermer</button></div>
+ <div class="sgm pst">${PREP.map(x=>`<button class="${x[0]===s?'on':''}" onclick="prepGo('${x[0]}')">${x[1]}${prepOk(x[0],S)?' ✓':''}</button>`).join('')}</div><div class="psb">`;
+ if(s==='grp'){const free=people(c).filter(p=>!teamOf(S,p.k)).length;
+  h+=eq.length?`<div class="tblw"><table class="tbl" data-eps-nosort><tbody>${eq.map(t=>`<tr><td style="width:1%;white-space:nowrap"><b>${esc(t.nom)}</b></td><td>${t.el.map(k=>esc(pname(c,k))).join(' · ')}</td></tr>`).join('')}</tbody></table></div>${free?`<p class="warn" style="padding:6px 10px">${free} élève${free>1?'s':''} sans groupe</p>`:''}`:'<p class="mut">Aucun groupe pour l\'instant.</p>';
+  h+=`<div class="row wrapf" style="margin-top:8px">${eq.length?'':`<button class="b p" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par groupe)</button>`}<button class="b" onclick="go('cls')">👥 ${eq.length?'Voir ou modifier les groupes':'Former les groupes à la main'}</button></div>`}
+ else if(s==='cons')h+=`<p class="mut sm" style="margin:0 0 6px">Affichées en tête de l'épreuve sur les tablettes des élèves.</p><textarea class="ta" rows="7" onchange="consSet(this.value)" placeholder="Consignes du jour…">${esc(S.cons||'')}</textarea>
+  <div class="row wrapf" style="margin-top:6px"><button class="b s" onclick="consProto()">📜 Reprendre le principe du protocole</button>${S.cons?'<button class="b s" onclick="consSet(\'\')">Vider</button>':''}</div>`;
+ else if(s==='out'){const acc=accOf(S),TB=['Épreuve','Mon équipe'].concat(+acc.obs?['Observer']:[],+acc.choix?['Mon choix']:[],+acc.proto?['Règles']:[],acc.res!=='non'?['Ressources']:[]);
+  h+=`<p style="margin:0 0 6px"><b>Ce que les élèves ont sur leur tablette :</b> ${TB.map(esc).join(' · ')}${+acc.verrou?' · tablette gardée sur le CCF':''}</p>
+  <div class="row wrapf"><button class="b" onclick="accOpen()">🔒 Régler l'accès des élèves</button><button class="b" onclick="prepVue()">👁 Essayer les outils comme un élève</button><button class="b" onclick="go('edit',{pv:'${S.voie}'})">✏️ Critères d'observation et règles</button></div>`;
+  if(T.act==='esc')h+=escTirCard(c,S,P)}
+ else if(s==='der')h+=derHtml(S,P,e);
+ else h+=`<div class="prep" style="margin:0">${PREP.slice(0,3).map(x=>`<button class="${prepOk(x[0],S)?'ok':x[0]==='out'?'':'ko'}" onclick="prepGo('${x[0]}')"><b>${x[1]}</b><small>${prepOk(x[0],S)?'prêt':x[0]==='out'?'à vérifier':'à faire'}</small></button>`).join('')}</div>
+  <div class="row wrapf" style="margin-top:12px"><span class="lab">Tablettes</span><div class="sgm"><button class="${S.open?'':'on'}" onclick="sesSet('open',false)">CCF fermé</button><button class="${S.open?'on':''}" onclick="sesSet('open',true)">Ouvert aux élèves</button></div>
+  <button class="b" onclick="derPrint()">🖨 Imprimer le déroulé</button><button class="b p" onclick="T.prep=0;saveT();go('suivi')">📡 Suivre l'épreuve</button></div>`;
+ return h+`</div><div class="row end" style="margin-top:10px">${i>0?`<button class="b" onclick="prepGo('${PREP[i-1][0]}')">← Retour</button>`:''}${i<PREP.length-1?`<button class="b p" onclick="prepGo('${PREP[i+1][0]}')">Suivant →</button>`:''}</div></div>`}
+

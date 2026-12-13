@@ -103,11 +103,11 @@ function ficheGain(v,j){const P=ficheCtx().P,a=P.fin.afl[0],ev=evOf(T.act,T.cls,
 
 /* ---------- 👥 Classe : équipes ---------- */
 function eqSize(){return T.act==='esc'?(proto(T.act,'pro')||{jeu:{}}).jeu.nEq||4:2}
-function clsScreen(m){const c=needCls(m,'👥 Classe et équipes');if(!c)return;const S=ses(T.act,c.id),L=people(c),P=proto(T.act,S.voie),A=ACTS[T.act];
+function clsScreen(m){const c=needCls(m,'👥 Groupes');if(!c)return;const S=ses(T.act,c.id),L=people(c),P=proto(T.act,S.voie),A=ACTS[T.act];
  const free=L.filter(p=>!teamOf(S,p.k));
- let h=`<div class="wrap"><h2 class="h2">👥 Équipes · ${esc(A.nom)}</h2>${clsChips()}
- <p class="mut">${esc(A.eq)}. Les élèves retrouvent leur équipe sur les tablettes (onglet « Mon équipe »). Pour changer un élève d'équipe, choisis sa nouvelle équipe dans la liste.</p>
- <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle équipe</button><button class="b" onclick="eqAuto()">🎲 Former les équipes au hasard (${eqSize()} par équipe)</button><button class="b" onclick="eqClear()">🧹 Défaire les équipes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
+ let h=`<div class="wrap"><div class="row wrapf"><button class="b s" onclick="go('plan')">← Mes CCF</button><h2 class="h2" style="flex:1;margin:0">👥 Groupes du CCF ${esc(A.nom)} · ${esc(c.nom)} <small class="mut">${esc(VOIES[S.voie]||'')}${S.date?' · '+esc(dFR(S.date)):''}</small></h2></div>${clsChips()}
+ <p class="mut">${esc(A.eq)}. Les élèves retrouvent leur groupe sur les tablettes (onglet « Mon équipe »). Pour changer un élève de groupe, choisis son nouveau groupe dans la liste.</p>
+ <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouveau groupe</button><button class="b" onclick="eqAuto()">🎲 Former les groupes au hasard (${eqSize()} par groupe)</button><button class="b" onclick="eqClear()">🧹 Défaire les groupes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
  <div class="teams">${(S.eq||[]).map(t=>`<div class="team"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&escTirMode(S,P.jeu)?`<button class="b s" title="Niveau de l'équipe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}</button>`:''}<button class="b s" title="Feuille de l'équipe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
   ${(t.el||[]).map(k=>`<div class="mem">${esc(pname(c,k))}${eqSel(S,k)}</div>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div>`).join('')}</div>
  ${free.length?`<h3 class="h3">Sans équipe (${free.length})</h3><div class="teams"><div class="team">${free.map(p=>`<div class="mem">${esc(p.full)}${eqSel(S,p.k)}</div>`).join('')}</div></div>`:''}`;
@@ -120,7 +120,7 @@ function eqG(id,v){sesPut(T.act,T.cls,S=>{const t=S.eq.find(x=>x.id===id);if(t)t
 function eqDel(id){if(!confirm('Supprimer cette équipe ? Ses élèves seront sans équipe (leurs données restent).'))return;sesPut(T.act,T.cls,S=>{S.eq=S.eq.filter(x=>x.id!==id)});render()}
 function eqMove(k,id){sesPut(T.act,T.cls,S=>{S.eq.forEach(t=>t.el=(t.el||[]).filter(x=>x!==k));const t=S.eq.find(x=>x.id===id);if(t)t.el.push(k)});render()}
 function eqClear(){if(!confirm('Défaire toutes les équipes de la classe ?'))return;sesPut(T.act,T.cls,S=>{S.eq=[]});render()}
-function eqAuto(){const c=clsById(T.cls),S0=ses(T.act,T.cls);if((S0.eq||[]).length&&!confirm('Remplacer les équipes actuelles ?'))return;
+function eqAuto(){const c=clsById(T.cls),S0=ses(T.act,T.cls);if((S0.eq||[]).length&&!confirm('Remplacer les groupes actuels ?'))return;
  const n=eqSize(),ks=people(c).filter(p=>!dispOf(c.nom,p.full)).map(p=>p.k).sort(()=>Math.random()-.5),nb=Math.max(1,Math.round(ks.length/n));
  sesPut(T.act,T.cls,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(T.act==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))});render()}
 

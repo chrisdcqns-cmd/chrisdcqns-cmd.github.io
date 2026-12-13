@@ -3,22 +3,34 @@
 /* 📡 Suivi : l'écran de suivi de la CCF (suivi.js) est celui de l'onglet commun « Suivi » ; un seul écran de suivi, pas de pilotage en double */
 window.epsCtlOwn={on:()=>isT()&&T.view==='suivi',open:()=>{if(!T.act){go('act');return}go('suivi')}};
 window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,suivi:true,isTeacher:()=>isT(),anchor:'#hd',main:'#m',home:'seq',/* 04/12/2026 : l'appli s'ouvre sur la Séquence (avant : Évaluer, remarque de l'enseignant) */
- lecons:false,seqPlan:false,labels:{seq:['📅','CCF'],bib:['📚','Documents']},/* 13/12/2026 : pas de leçon dans la CCF (« il ne s'agit pas d'une leçon, mais d'un CCF ») : onglet 📅 CCF = Mes CCF (plan.js) */
+ lecons:false,seqPlan:false,labels:{seq:['📅','CCF'],cls:['👥','Groupes'],bib:['📚','Documents']},/* 13/12/2026 : pas de leçon dans la CCF (« il ne s'agit pas d'une leçon, mais d'un CCF ») : onglet 📅 CCF = Mes CCF (plan.js) */
  tabs:{ccf:false,seq:{go:()=>go('plan'),on:()=>T.view==='plan'},eval:{go:()=>go(T.view==='fiche'?'fiche':'eval'),on:()=>['eval','fiche'].includes(T.view)},
   cls:{go:()=>go('cls'),on:()=>['cls','team','match'].includes(T.view)},
   bil:{go:()=>go('bil'),on:()=>T.view==='bil'}},
  biblio:[{ico:'🖨',label:'Documents à imprimer',sub:'Le déroulé du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici ; les élèves ne les voient que si tu l\'autorises (Accès des élèves)',go:()=>go('res')}],
  reglages:[{ico:'✏️',label:'Modifier le protocole',sub:'Textes, degrés, points, AFLP retenus, forme de pratique',go:()=>go('edit',{pv:(T.cls&&ses(T.act,T.cls).voie)||T.pv||'pro'})},{ico:'🔀',label:'Changer d\'activité',sub:'Escalade, Badminton, Cross training, Course d\'orientation',go:()=>go('act')}]}):null;
+/* 🧩 Outils à manipuler (13/12/2026, demande de l'enseignant : reprendre les outils des leçons, ex. renseigner des grimpes selon les critères du CCF ou les siens) :
+   les écrans de l'épreuve, ouverts tout de suite sur la classe fictive de la 👁 vue élève (le premier groupe est choisi à la place de l'élève) */
+function outGo(tab,sub){const S=ses(E.act,E.cls),t=(S.eq||[])[0];E.team=t?t.id:'';E.tab=tab;saveE();if(sub){SUB[E.act]=sub;lset('ccf.sub',SUB)}MATCH=null;render();window.scrollTo(0,0)}
+window.epsOutils=()=>{const a=E.act||T.act||'esc',L={
+ esc:[['grimpe','🧗','Renseigner les passages','Grimpe de chaque élève : voie, zone atteinte, prises bonus, points (critères du protocole)','grimpe'],['projet','📝','Projet d\'équipe','Voies tirées, zone visée, prises bonus, ordre de passage','projet'],['score','🏁','Score de l\'équipe','Le total des passages du groupe','score']],
+ bad:[['matchs','🏸','Matchs et points','Score de chaque match, points directs dans la stratégie','matchs'],['panel','🎯','Mon panel de stratégies','Les zones visées, choisies avant les matchs','panel'],['class','🏆','Classement de la poule','Victoires et points','class']],
+ ct:[['seance','📝','Feuille de séance','Forme de travail, exercices, tours, repos','seance'],['prod','⏱','Production','La séance en cours, relevés de FC','prod'],['moi','❤️','Ma fiche','Ressentis, sensations, objectif','moi']],
+ ori:[['kif','🧭','KIFEKOI','Projet du binôme : ordre des balises, N2 / N3, points annoncés','']]}[a]||[];
+ return L.map(x=>({id:x[0],ico:x[1],nom:x[2],sub:x[3],go:()=>outGo('pra',x[4])})).concat([
+  {id:'obs',ico:'👁',nom:'Observer un camarade',sub:'Les critères d\'observation du CCF (modifiables dans le protocole)',go:()=>outGo('obs')},
+  {id:'choix',ico:'⚖',nom:'Mon choix',sub:'Me positionner et choisir la répartition des points',go:()=>outGo('choix')},
+  {id:'regles',ico:'📜',nom:'Règles de l\'épreuve',sub:'Le protocole tel que les élèves le lisent',go:()=>outGo('proto')}])};
 /* écran commun « Choisis ta classe » (mode élève) */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'CCF',sub:'Contrôle en cours de formation',color:COL,icon:svgIco(ICO_CCF),
  isTeacher:()=>isT(),noCommon:true,/* CCF : aucune ressource commune (carnet, techniques, autonomie…) sur l'écran des classes */when:()=>!isT()&&!(E.cls&&openActs(E.cls).length),
  classes:()=>openClasses().map(o=>({id:o.id,nom:o.nom,note:'CCF '+openActs(o.id).map(a=>ACTS[a].nom).join(', ')})),
  current:()=>E.cls||'',
- demo:n=>{const c=lists().find(o=>o.nom===n);if(!c)return;let a=openActs(c.id)[0];if(!a){a=Object.keys(ACTS)[0];sesPut(a,c.id,S=>{S.open=true})}/* 👁 vue élève : la classe fictive a un CCF ouvert et ses équipes */
+ demo:n=>{const c=lists().find(o=>o.nom===n);if(!c)return;/* 13/12/2026 : l'activité du CCF choisi par l'enseignant (T.act, même tablette) */let a=ACTS[T.act]?T.act:openActs(c.id)[0];if(!a)a=Object.keys(ACTS)[0];if(!(get(sesId(a,c.id))||{}).open)sesPut(a,c.id,S=>{S.open=true})/* 👁 vue élève : la classe fictive a un CCF ouvert et ses équipes */
   if(!(ses(a,c.id).eq||[]).length){const ks=people(c).map(p=>p.k),sz=a==='esc'?4:2,nb=Math.max(1,Math.round(ks.length/sz));if(ks.length)sesPut(a,c.id,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(a==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))})}
   /* escalade : les équipes de la classe fictive ont un niveau (cotation du milieu du mur), pour essayer le tirage au sort des voies dans la 👁 vue élève */
   if(a==='esc'&&escMur()&&(ses(a,c.id).eq||[]).some(t=>!t.niv)){const C=escCots(escMur());if(C.length)sesPut(a,c.id,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){t.niv=C[Math.floor(C.length/2)];t.nivAuto=1}})})}},
- select:id=>{E.cls=id;E.team='';const A=openActs(id);E.act=A.length===1?A[0]:'';E.tab='pra';saveE();render()},
+ select:id=>{E.cls=id;E.team='';const A=openActs(id);E.act=A.length===1?A[0]:(ACTS[T.act]&&A.includes(T.act)&&(window.EPS_VUE_ELEVE||/[?&]vue=eleve\b/.test(location.search))?T.act:'');E.tab='pra';saveE();render()},
  teacher:()=>unlock()});
 window.epsAppHome=function(){if(isT()){if(window.EPSTCCF&&EPSTCCF.go)EPSTCCF.go('seq');else go('eval');return}MATCH=null;eleveClasse()};
 window.epsSelectClass=n=>{const c=lists().find(o=>o.nom===n);if(!c||!isT())return;T.cls=c.id;if(T.view==='plan')T.pk='';saveT();render()};
