@@ -3853,7 +3853,9 @@
     [].forEach.call(el.querySelectorAll("[data-wf]"), function (b) { b.onclick = function () { var o = val(); liveSet(cls, function (x) { x.wod = Object.assign(x.wod || {}, o, { fmt: b.dataset.wf }); }); }; });
     [].forEach.call(el.querySelectorAll("[data-wm]"), function (b) { b.onclick = function () { var o = val(); liveSet(cls, function (x) { x.wod = Object.assign(x.wod || {}, o, { min: +b.dataset.wm }); }); }; });
     var wch = q("[data-wch]"); if (wch) wch.onclick = function () { window.epsWodChoix(function (w) { if (window.epsWodLecon) window.epsWodLecon(w.l, cls); else wodSet(cls, w); }, cls); };
-    var sd = q("[data-wsend]"); if (sd) sd.onclick = function () { var o = val(); if (!o.nom.trim() && !o.txt.trim()) { toast("Choisis ou écris d'abord le WOD"); return; } liveSet(cls, function (x) { x.wod = Object.assign({ fmt: "AMRAP", min: 10 }, x.wod || {}, o, { at: Date.now(), go: 0 }); }); toast("📤 WOD envoyé"); };
+    /* 13/12/2026 (bug trouvé au tour des tests) : WOD choisi dans la liste (sans champ à taper), « Envoyer » le refusait : on envoie le WOD déjà choisi */
+    var sd = q("[data-wsend]"); if (sd) sd.onclick = function () { var o = val(), saisie = !!q("[data-wn]"), pris = 1; if (saisie && !o.nom.trim() && !o.txt.trim()) { toast("Choisis ou écris d'abord le WOD"); return; }
+      liveSet(cls, function (x) { if (!saisie && !(x.wod && (x.wod.nom || x.wod.txt))) { pris = 0; return; } x.wod = Object.assign({ fmt: "AMRAP", min: 10 }, x.wod || {}, saisie ? o : {}, { at: Date.now(), go: 0 }); }); toast(pris ? "📤 WOD envoyé" : "Choisis d'abord le WOD"); };
     var go = q("[data-wgo]"); if (go) go.onclick = function () { liveSet(cls, function (x) { x.wod.go = Date.now() + 5000; }); }; }
 
   /* ---- arrêt de la leçon (applis sans fenêtre propre) : rangement des groupes, puis arrêt ---- */

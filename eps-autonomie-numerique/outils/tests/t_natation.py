@@ -62,6 +62,9 @@ async def main():
         for i in range(16): await e.click("[data-act=cycle]")
         for i in range(8): await e.click("[data-act=respi]")
         await e.screenshot(path=SHOT+"e3-compte.png")
+        await p.evaluate("rendre()"); await p.wait_for_timeout(1300)  # 13/12/2026 : couloirs du bassin dans le Suivi
+        cl=await p.evaluate("[document.querySelectorAll('.na-bassin .na-c').length,(document.querySelector('.na-c')||{}).innerText||'',document.querySelectorAll('.na-bassin svg path').length]")
+        out.append(("suivi : le nageur en cours dans son couloir (bassin dessiné, chrono)",cl[0]==1 and "Lina" in cl[1] and "⏱ 0:" in cl[1] and cl[2]>20,cl)); await p.screenshot(path=SHOT+"p4-couloirs.png",full_page=True)
         await e.evaluate("(()=>{const o=cur();o.t0=Date.now()-25000;oPut(o,1)})()")
         await e.click("[data-act=arrivee]"); await e.wait_for_timeout(300)
         I=await e.evaluate("indices(cur())")

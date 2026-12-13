@@ -4,6 +4,7 @@
 # python3 t_fenetres.py <racine du dépôt> <appli> <port> <largeur>x<hauteur> [actions|menus]
 import asyncio, sys, subprocess, time, json
 from playwright.async_api import async_playwright
+if len(sys.argv)<5: print("outil appelé par t_fenetres_appli.py (usage ci-dessus) : rien à tester seul"); sys.exit(0)
 import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]; APP=sys.argv[2]; PORT=int(sys.argv[3]); VP=[int(x) for x in sys.argv[4].split("x")]; MODE=(sys.argv[5:] or ["actions"])[0]; TAG=sys.argv[4]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)

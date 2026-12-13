@@ -29,12 +29,15 @@ async def app(b,name,kind):
     await p.evaluate("EPSLC.phases.open('2GT6','p4')"); await p.wait_for_timeout(400)
     if kind in ("pass","step"):
         if kind=="step":
-            await p.fill("[data-stn]","Bloc A"); await p.fill("[data-stt]","Basique\nV-step"); await p.locator("[data-stb='130']").dispatch_event("click"); await p.wait_for_timeout(200)
+            # 08/12/2026 : blocs choisis dans le catalogue (zone de texte cachée)
+            await p.fill("[data-stn]","Bloc A"); await p.evaluate("(()=>{const t=document.querySelector('[data-stt]');t.value='Basique\\nV-step';t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));})()"); await p.locator("[data-stb='130']").dispatch_event("click"); await p.wait_for_timeout(200)
             await p.locator("[data-stsend]").dispatch_event("click"); await p.wait_for_timeout(200); await p.locator("[data-stgo]").dispatch_event("click"); await p.wait_for_timeout(200)
         await p.locator("[data-pgo='0']").dispatch_event("click"); await p.wait_for_timeout(300)
         ok(name+" : ordre de passage, groupe 1 en scène", await p.evaluate("(function(K){var V=JSON.parse(localStorage.getItem(K));return Object.values(V.items)[0].pass.cur})('%s')"%K)==0)
     else:
-        await p.fill("[data-wn]","Mobile volley"); await p.fill("[data-wt]","10 squats\n10 pompes"); await p.locator("[data-wsend]").dispatch_event("click"); await p.wait_for_timeout(200); await p.locator("[data-wgo]").dispatch_event("click"); await p.wait_for_timeout(200)
+        # 07/12/2026 : le WOD se choisit dans la liste des WOD créés (window.epsWodChoix), plus de champ à taper
+        await p.evaluate("(()=>{window.epsWodLecon=null;window.epsWodChoix=function(cb){cb({nom:'Mobile volley',txt:'10 squats\\n10 pompes',fmt:'AMRAP',min:10})};})()"); await p.evaluate("EPSLC.phases.open('2GT6','p4')"); await p.wait_for_timeout(300)
+        await p.locator("[data-wch]").dispatch_event("click"); await p.wait_for_timeout(300); await p.locator("[data-wsend]").dispatch_event("click"); await p.wait_for_timeout(200); await p.locator("[data-wgo]").dispatch_event("click"); await p.wait_for_timeout(200)
         ok(name+" : séance envoyée", await p.evaluate("(function(K){var V=JSON.parse(localStorage.getItem(K));var w=Object.values(V.items)[0].wod;return !!(w&&w.at&&w.go)})('%s')"%K))
     await p.evaluate("EPSLC.phases.open('2GT6','ech')"); await p.wait_for_timeout(400) # 05/12/2026 : le rangement est dans 🧰 Installation
     import os
@@ -81,7 +84,7 @@ async def prep(b):
     await p.goto(U); await p.wait_for_timeout(4500); await p.evaluate("EPSLC.open('live','2GT6')"); await p.wait_for_timeout(800)
     await p.locator("[data-jnew]").dispatch_event("click"); await p.wait_for_timeout(300)
     await p.locator("#lc-jed [data-jg='3']").dispatch_event("click"); await p.wait_for_timeout(200)
-    await p.click("#lc-jed [data-jwm]"); await p.fill("#lc-jed [data-jwn]","Circuit gainage"); await p.fill("#lc-jed [data-jwt]","30 s planche")
+    await p.evaluate("(()=>{window.epsWodChoix=function(cb){cb({nom:'Circuit gainage',txt:'30 s planche',fmt:'AMRAP',min:10})};})()"); await p.locator("#lc-jed [data-jwc]").dispatch_event("click"); await p.wait_for_timeout(300) # 07/12/2026 : WOD choisi dans la liste
     await p.locator("#lc-jed [data-go]").dispatch_event("click"); await p.wait_for_timeout(500)
     v=await p.evaluate("(function(){var V=JSON.parse(localStorage.getItem('eps.live.crosstraining.v1'));return JSON.stringify(Object.values(V.items)[0])})()")
     ok("préparer la leçon : 3 groupes formés à l'avance et séance prête au lancement", '"g":[[' in v and v.count('],[')>=2 and "Circuit gainage" in v, v[:200])

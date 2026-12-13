@@ -45,10 +45,11 @@ async def main():
         await p.click("[data-per='0']"); await p.wait_for_timeout(700)
         r = await p.evaluate("()=>{var tw=document.querySelector('.cn-tw'),T=document.querySelector('table.cn');return {cls:tw.className,cw:tw.clientWidth,sw:tw.scrollWidth,mh:getComputedStyle(tw).maxHeight,tb:Math.round(T.getBoundingClientRect().width),fill:document.querySelectorAll('thead .cnf').length}}")
         ok("carnet : toute la largeur, sans défilement interne " + str(r), "fit" in r["cls"] and r["sw"] <= r["cw"] + 1 and r["mh"] == "none" and abs(r["tb"] - r["cw"]) <= 2, r)
-        ok("carnet : colonnes libres « ＋ »", r["fill"] >= 3, r)
+        # 13/12/2026 : les colonnes libres ne remplissent que la place restante ; carnet déjà plein (beaucoup de notes) → « ＋ Colonne »
+        ok("carnet : colonnes libres « ＋ » (ou carnet plein et « ＋ Colonne »)", r["fill"] >= 3 or (r["fill"] == 0 and await p.locator("#cadd").count() >= 1), r)
         ab = await p.evaluate("(n)=>{var b=[].filter.call(document.querySelectorAll('td.cn-abs .cnb'),function(x){return (x.dataset.ce||x.dataset.cm||'').indexOf(EPSREF.nk(n))>0})[0];return b?b.textContent:null}", names[2])
         ok("absent à l'appel d'un groupe (autre nom que la classe) : « abs. » dans le carnet", ab == "abs.", ab)
-        await p.locator("thead .cnf").first.click(); await p.wait_for_timeout(500)
+        await (p.locator("thead .cnf").first if r["fill"] else p.locator("#cadd").first).click(); await p.wait_for_timeout(500)
         ok("＋ d'une colonne libre : fenêtre « Nouvelle colonne »", await p.locator("#cn").count() == 1 and await p.locator("#cdt").count() == 1)
         await p.evaluate("(function(){var x=document.querySelector('#ov [data-x]');if(x)x.click()})()"); await p.wait_for_timeout(300)
         # ---- 🎓 Conseil de classe = l'écran des appréciations (onglet 📝 Appréciations fondu dedans, aucune proposition automatique)

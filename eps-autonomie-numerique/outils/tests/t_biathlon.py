@@ -73,6 +73,9 @@ async def main():
         for i in (0,2,4): await e.evaluate("document.querySelector(\".bi-cible [data-act=cible][data-i='%d']\").dispatchEvent(new MouseEvent('click',{bubbles:true}))"%i); await e.wait_for_timeout(120)
         await e.click("[data-act=rate]"); await e.wait_for_timeout(120); await e.click("[data-act=rate]"); await e.wait_for_timeout(200)
         await e.screenshot(path=SHOT+"e4-tir.png")
+        await p.bring_to_front(); await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(900)  # 13/12/2026 : pas de tir dans le Suivi
+        pt=await p.evaluate("[document.querySelectorAll('.bi-stand .bi-pas').length,document.querySelectorAll('.bi-stand .bi-pas.on').length,(document.querySelector('.bi-pas.on')||{}).innerText||'',document.querySelectorAll('.bi-pas.on circle[fill=\"#FFFFFF\"]').length]")
+        out.append(("suivi : pas de tir dessinés, le tireur sur le pas 1 avec ses 3 cibles blanchies",pt[0]==5 and pt[1]==1 and "3 / 5" in pt[2] and pt[3]==3,pt)); await p.screenshot(path=SHOT+"p-pas-tir.png",full_page=True); await e.bring_to_front()
         out.append(("pas de débordement (tir)",not await over(e),None))
         await e.click("[data-act=annuler]"); await e.wait_for_timeout(200); m1=await e.evaluate("(()=>{const r=stGet(S.rid);return r.S[0].miss})()"); await e.click("[data-act=rate]"); await e.wait_for_timeout(200)
         out.append(("« ↩ Annuler » retire le dernier tir raté",m1==1,m1))

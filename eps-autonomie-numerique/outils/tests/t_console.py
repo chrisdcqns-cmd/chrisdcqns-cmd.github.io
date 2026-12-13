@@ -13,7 +13,8 @@ def ok(c,m):
 VIS="""(s)=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!='hidden'}).length"""
 async def frame(p,d):
     await p.evaluate("location.hash='app:%s'"%d); await p.wait_for_timeout(4500)
-    return [x for x in p.frames if x!=p.main_frame and ('console=' in x.url or x.url.endswith('/'+d+'/'))][0]
+    F=[x for x in p.frames if x!=p.main_frame and ('/'+d+'/') in x.url]  # 13/12/2026 : chaque appli garde son cadre ; on prend celui de l'appli demandée
+    return (F or [x for x in p.frames if x!=p.main_frame and 'console=' in x.url])[-1]
 async def pin(p,code):
     for ch in code: await p.keyboard.press(ch); await p.wait_for_timeout(120)
     await p.wait_for_timeout(900)
@@ -49,9 +50,10 @@ async def main():
         # pilotage de leçon : Message à tous / Planche masqués
         f=await frame(p,"volley"); await f.evaluate("EPSLC.pilotage({})"); await p.wait_for_timeout(1200)
         for _ in range(16):  # 13/12/2026 : après le tour de toutes les applis, l'ouverture peut prendre plus d'une seconde
-            if await f.evaluate(VIS,"[data-live]")>0: break
+            if await f.evaluate(VIS,"#lc-ctl .lc-top")>0: break
             await p.wait_for_timeout(500)
-        ok(await f.evaluate(VIS,"[data-live]")>0 and await f.evaluate(VIS,"[data-sig],[data-plan]")==0,"pilotage de leçon : « Message à tous » et « Planche » masqués, le reste visible")
+        # 13/12/2026 : pendant une leçon en cours, la ligne « Classe » (et son bouton Appel) est repliée : on vérifie la fenêtre de pilotage elle-même
+        ok(await f.evaluate(VIS,"#lc-ctl .lc-top")>0 and await f.evaluate(VIS,"[data-sig],[data-plan]")==0,"pilotage de leçon : « Message à tous » et « Planche » masqués, le reste visible")
         # réglage : les retrouver
         await p.evaluate("location.hash='perso'"); await p.wait_for_timeout(1200); await p.locator("[data-live]").check(); await p.wait_for_timeout(3000)
         ok(await p.evaluate("!document.documentElement.classList.contains('eps-nolive')") ,"réglage « Outils de leçon en direct » coché : outils revenus")

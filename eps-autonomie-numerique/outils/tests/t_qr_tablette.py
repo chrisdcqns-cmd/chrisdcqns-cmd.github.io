@@ -40,9 +40,18 @@ async def main():
         has=await pa.evaluate("!!document.querySelector('#epsd-sqr')"); chk(has,"bouton « 📲 Régler une autre tablette » présent dans ⚙ Partage entre tablettes")
         await pa.click("#epsd-sqr"); await pa.wait_for_timeout(1500)
         await pa.screenshot(path="/tmp/t/qr-prof.png")
-        png=await pa.evaluate("document.querySelector('#epsd-qr').toDataURL('image/png').split(',')[1]")
-        img=cv2.imdecode(np.frombuffer(base64.b64decode(png),np.uint8),cv2.IMREAD_COLOR); img=cv2.copyMakeBorder(img,40,40,40,40,cv2.BORDER_CONSTANT,value=(255,255,255))
-        txt,_,_=cv2.QRCodeDetector().detectAndDecode(img)
+        txt=""
+        for essai in range(8):  # 13/12/2026 : le QR est dessiné après chargement de la bibliothèque : on attend qu'il soit lisible
+            png=await pa.evaluate("document.querySelector('#epsd-qr').toDataURL('image/png').split(',')[1]")
+            img=cv2.imdecode(np.frombuffer(base64.b64decode(png),np.uint8),cv2.IMREAD_COLOR); img=cv2.copyMakeBorder(img,40,40,40,40,cv2.BORDER_CONSTANT,value=(255,255,255))
+            for k in (1,2,3):
+                im2=cv2.resize(img,None,fx=k,fy=k,interpolation=cv2.INTER_NEAREST) if k>1 else img
+                for D in (cv2.QRCodeDetector(),)+((cv2.QRCodeDetectorAruco(),) if hasattr(cv2,"QRCodeDetectorAruco") else ()):
+                    txt=D.detectAndDecode(im2)[0]
+                    if txt: break
+                if txt: break
+            if txt: break
+            await pa.wait_for_timeout(700)
         chk(bool(txt) and "#partage=" in txt,"QR code lisible par un appareil photo (OpenCV) : "+(txt[:70]+"…" if txt else "illisible"))
         # tablette neuve : rien de réglé, pas de code
         N=await b.new_context(service_workers="block",viewport={"width":800,"height":1280},has_touch=True)

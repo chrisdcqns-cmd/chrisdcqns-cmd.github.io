@@ -96,6 +96,11 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 .ktray,.kslot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;border:1.5px dashed #C9C3B6;padding:6px;background:#fff;margin:8px 0}.kters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kter{border:2px solid #E6E1D6;padding:8px;margin:0 -2px -2px 0;background:#FBFAF7}
 .kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
+.na-bassin{position:relative;border:6px solid #E8E2D4;outline:1px solid #B9B2A2;min-height:120px}.na-bassin svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.na-bassin{aspect-ratio:auto;height:calc(var(--n,4)*46px)}
+.na-c{position:absolute;left:10%;right:10%;display:flex;align-items:center;gap:8px;font:700 13px system-ui,sans-serif;color:#fff}
+.na-c b{background:#14171C;color:#fff;min-width:26px;text-align:center;padding:2px 0}.na-c span{background:#fff;color:#14171C;padding:2px 8px;font-weight:800}
+.na-c small{text-shadow:0 1px 2px rgba(0,0,0,.5)}.na-c em{margin-left:auto;font-style:normal;background:rgba(20,23,28,.75);padding:2px 8px}
 </style>
 <style>
 .rang2{display:flex;flex-wrap:wrap;margin-top:14px}
@@ -186,6 +191,7 @@ const prenom=n=>{ const p=String(n||"").trim().split(/\s+/), i=p.findIndex(w=>w.
 const DEFS=[
  {id:"nages",sec:"Observation",label:"Nages proposées (nom ; 1 = nage alternée : un cycle = deux bras, 0 = nage simultanée)",type:"list",def:["Crawl ; 1","Dos ; 1","Brasse ; 0"]},
  {id:"dist",sec:"Observation",label:"Distances observées possibles (mètres)",type:"list",def:["25","50"]},
+ {id:"nb_couloirs",sec:"Observation",label:"Nombre de couloirs du bassin utilisés",type:"number",def:4},
  {id:"dist_def",sec:"Observation",label:"Distance observée par défaut (mètres)",type:"number",def:25},
  {id:"pnn",sec:"Observation",label:"Partie non nagée retirée du calcul de l'amplitude (mètres : poussée et coulée ; 0 = aucune)",type:"number",def:0},
  {id:"obs",sec:"Observation",label:"Ce que l'observateur regarde (une observation par ligne)",type:"list",def:["Tête dans l'eau, regard vers le fond","Respiration sur le côté, sans lever la tête","Corps à plat, jambes près de la surface","Bras tendu devant à l'entrée dans l'eau","Poussée de la main jusqu'à la cuisse","Battements de jambes continus"]},
@@ -381,12 +387,24 @@ function vAsnsEl(){ if(!estProf()) return vAsns(); const cls=clsProf(), n=S.asE,
    <div class="carte"><h3>Connaissances et attitudes</h3><div class="na-obs">${C.map((t,i)=>`<button data-act="asnsCn" data-i="${i}" class="${a.cn[i]?"v":""}"><b>${a.cn[i]?"✓":"·"}</b><span>${h(t)}</span></button>`).join("")}</div></div>
    ${a.ok?`<div class="bi-pen ok">✅ Savoir-nager attesté le ${dateFR(a.ok)}</div><button class="btn clair" data-act="asnsOk" data-v="0">Retirer l'attestation</button>`:asnsTout(a)?`<button class="bi-gros app" data-act="asnsOk" data-v="1">✅ Valider l'attestation</button>`:`<p class="doux">L'attestation se valide quand toutes les étapes et toutes les connaissances sont cochées.</p>`}`; }
 /* ---------- enseignant : 📡 suivi ---------- */
+/* 🏊 Couloirs dans le Suivi (13/12/2026, demande de l'enseignant : voir ce qu'il se passe sur les terrains dans toutes les applis) :
+   le bassin vu de haut (eau, carrelage, lignes noires au fond, lignes d'eau rouges et blanches), un nageur observé par couloir, dans l'ordre des départs. */
+function couloirsHtml(enc){ const N=Math.max(1,Math.min(10,Math.round(+P("nb_couloirs")||4))), E=enc.slice().sort((a,b)=>(a.t0||0)-(b.t0||0)), sur=E.slice(0,N), att=E.slice(N), H=34, W=500;
+  let g=`<rect width="${W}" height="${N*H}" fill="#2F8FC9"/>`;
+  for(let x=0;x<W;x+=20) g+=`<path d="M${x} 0V${N*H}" stroke="#3A9AD3" stroke-width="1"/>`;
+  for(let i=0;i<N;i++){ const y=i*H+H/2; g+=`<path d="M40 ${y}H${W-40}M40 ${y-7}V${y+7}M${W-40} ${y-7}V${y+7}" stroke="#123A5A" stroke-width="3"/>`; }
+  for(let i=1;i<N;i++) g+=`<path d="M0 ${i*H}H${W}" stroke="#D93A32" stroke-width="4" stroke-dasharray="10 10"/><path d="M10 ${i*H}H${W}" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="10 10"/>`;
+  const lab=sur.map((o,i)=>`<div class="na-c" style="top:${(i*H+3)/(N*H)*100}%;height:${(H-6)/(N*H)*100}%"><b>${i+1}</b><span>${h(prenom(o.who))}</span><small>${h(o.nage||"")}${o.d?" · "+h(o.d)+" m":""}${o.cy?" · "+o.cy+" cycles":""}${o.by?" · 👁 "+h(prenom(o.by)):""}</small><em data-chrn="${h(o.id||"")}" data-t0="${o.t0||0}">⏱</em></div>`).join("");
+  return `<div class="carte"><h3>🏊 Couloirs (${sur.length} / ${N})</h3><div class="na-bassin" style="--n:${N}"><svg viewBox="0 0 ${W} ${N*H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${lab}</div>
+    ${att.length?`<p class="petit" style="margin:8px 0 0">⏳ Plus de couloir libre : ${att.map(o=>h(prenom(o.who))).join(", ")}</p>`:""}</div>`; }
+setInterval(()=>{ try{ document.querySelectorAll("[data-chrn]").forEach(e=>{ const t=Math.max(0,Date.now()-(+e.dataset.t0||Date.now()))/1000; e.textContent="⏱ "+Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"); }); }catch(e){} },1000);
 function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour la natation</h3><p class="doux">Importe la liste de la classe : elle apparaît aussitôt ici et sur les tablettes des élèves. Une classe déjà importée mais absente d'ici : « Listes d'élèves », puis coche Natation dans ses activités.</p><div class="ligne"><button class="btn app" data-act="lstImp">📥 Importer une liste</button><button class="btn contour" data-act="lstEdit">✏️ Listes d'élèves</button></div></div>`;
   const j=jour(cls), L=obsDe(cls,auj()), enc=L.filter(o=>o.st!==1&&o.t0), Ao=aObserver(cls), D=dispenses(cls), N=nageurs(cls);
   let ap=""; try{ ap=window.EPSD&&EPSD.appels?EPSD.appels.html(DIR):""; }catch(e){}
   let lb=""; try{ lb=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):""; }catch(e){}
   return `${lb}${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${presents(cls).length} présents${D.length?" · "+D.length+" dispensé"+(D.length>1?"s":"")+" observateur"+(D.length>1?"s":""):""}</span></div>
    <div class="carte"><div class="bi-regl"><span>Nage observée</span>${seg("jNage",nagesL().map(x=>[x.n,x.n]),j.nage)}</div><div class="bi-regl"><span>Distance</span>${seg("jDist",distsL().map(x=>[x,x+" m"]),j.d)}</div></div>
+   ${enc.length?couloirsHtml(enc):""}
    <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">👁 Observés aujourd'hui : ${N.length-Ao.length-enc.length} / ${N.length}</h3></div>
     ${enc.length?`<p style="margin:0 0 6px">⏱ En cours : ${enc.map(o=>`<b>${h(o.who)}</b>${o.by?" ("+h(prenom(o.by))+")":""}`).join(", ")}</p>`:""}
     ${Ao.length?`<p style="margin:0" class="doux">À observer : ${Ao.map(n=>h(n)).join(", ")}</p>`:`<p style="margin:0" class="doux">Tous les nageurs présents ont été observés.</p>`}</div>

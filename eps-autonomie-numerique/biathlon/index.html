@@ -96,6 +96,11 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 .ktray,.kslot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;border:1.5px dashed #C9C3B6;padding:6px;background:#fff;margin:8px 0}.kters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kter{border:2px solid #E6E1D6;padding:8px;margin:0 -2px -2px 0;background:#FBFAF7}
 .kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
+.bi-stand{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:0;border:2px solid #8A6A45;background:#EEF3F6}
+.bi-pas{position:relative;height:190px;min-width:0;border-right:1px solid #C9D3DA}.bi-pas svg{position:absolute;inset:0;width:100%;height:100%}.bi-pas svg.bi-pas-c{inset:auto;top:12px;left:6%;width:88%;height:auto}
+.bi-pas>b,.bi-pas>span{position:absolute;left:0;right:0;text-align:center;font:800 12px system-ui,sans-serif}
+.bi-pas-n{top:62px;color:#5B6670;letter-spacing:.04em;text-transform:uppercase}.bi-pas-e{bottom:66px;color:#14171C;font-size:14px!important}
+.bi-pas-s{bottom:18px;color:#fff;font-weight:700!important}.bi-pas:not(.on) .bi-pas-s{color:#CFE3D3}@media (max-width:620px){.bi-stand{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 </style>
 <style>
 .rang2{display:flex;flex-wrap:wrap;margin-top:14px}
@@ -179,6 +184,7 @@ const DEFS=[
  {id:"circuit",sec:"Entre les tirs",label:"Exercices du circuit (par défaut)",type:"list",def:["Pompes","Abdos","Squats","Gainage"]},
  {id:"rep",sec:"Entre les tirs",label:"Répétitions (ou secondes) de chaque exercice du circuit (par défaut)",type:"number",def:3},
  {id:"rep_pen",sec:"Pénalités",label:"Pénalité en exercices : répétitions (ou secondes) ajoutées à chaque exercice par tir raté (par défaut)",type:"number",def:2},
+ {id:"nb_pas",sec:"Épreuve",label:"Nombre de pas de tir (carabines installées)",type:"number",def:5},
  {id:"pioche",sec:"Épreuve",label:"Balles de pioche par série, comme en relais : tirs en plus pour allumer les cibles (par défaut ; 0 = aucune)",type:"number",def:0},
  {id:"eq_taille",sec:"Équipes",label:"Épreuve en équipe : élèves par équipe quand l'appli forme les équipes",type:"number",def:3},
  {id:"series",sec:"Épreuve",label:"Nombre de séries de tir (par défaut)",type:"number",def:2},
@@ -416,9 +422,22 @@ function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>A
   let lb=""; try{ lb=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):""; }catch(e){} /* barre commune : ▶ Lancer la leçon, leçon en cours, arrêt */
   return `${lb}${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${presents(cls).length} présents</span></div>
    <div class="carte"><div class="ligne"><b>🎯 Épreuve du jour</b><span class="doux" style="flex:1 1 300px">${h(c.n)} · ${h(resume(c))}</span><button class="btn contour" data-act="aller" data-v="epr">Régler l'épreuve</button></div></div>
+   ${enc.length?pasTirHtml(enc):""}
    <div class="carte"><h3>⏱ En course (${enc.length})</h3>${enc.length?`<table class="t"><tr><th>Élève</th><th>Où en est-il ?</th><th class="c">Chrono</th><th class="c">Tir</th><th></th></tr>${enc.map(r=>{ const s=stats(r); return `<tr><td><b>${h(r.who)}</b></td><td>${estTir(r)?"🎯 Tir "+((r.ph+1)/2)+" / "+r.cfg.series:(aCircuit(r.cfg)?"💪 ":"🏃 ")+phNom(r.cfg)+" "+(r.ph/2+1)+" / "+(r.cfg.series+1)}</td><td class="c"><span data-chr="${h(r.id)}">${fmtT(chrono(r))}</span></td><td class="c">${s.ok} / ${s.tirs}</td><td><button class="btn danger" style="min-height:40px;padding:6px 12px" data-act="resSuppr" data-id="${h(r.id)}">Supprimer</button></td></tr>`; }).join("")}</table>`:`<p class="doux" style="margin:0">Personne en course.</p>`}${att.length?`<p class="doux petit" style="margin:8px 0 0">Au départ : ${att.map(r=>h(prenom(r.who))).join(", ")}</p>`:""}</div>
    <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">👥 Classement par équipe</h3><button class="btn contour" style="margin-left:auto" data-act="eqForm">👥 ${jour(cls).eq?"Refaire":"Former"} les équipes</button>${jour(cls).eq?`<button class="btn clair" data-act="eqSuppr">Retirer</button>`:""}</div>${eqHtml(cls,true)}</div>
    <div class="carte"><div class="ligne"><h3 style="margin:0">🏁 Classement du jour</h3>${L.filter(r=>r.st===1).length>1?`<button class="btn contour" style="margin-left:auto" data-act="poursuite">🏁 Départs de la poursuite</button>`:""}</div>${tableRes(L,true)}</div>`; }
+/* 🎯 Pas de tir dans le Suivi (13/12/2026, demande de l'enseignant : voir ce qu'il se passe sur les terrains et les tables dans toutes les applis) :
+   un couloir par carabine, vu comme un vrai stand (neige, tapis, plaque noire à 5 cibles qui blanchissent quand elles sont touchées).
+   Le tireur prend le premier pas libre en arrivant (ordre d'arrivée au tir) ; les autres coureurs sont affichés en boucle. */
+function pasTirHtml(enc){ const N=Math.max(1,Math.min(12,Math.round(+P("nb_pas")||5))), T=enc.filter(estTir).sort((a,b)=>((a.S[a.S.length-1]||{}).s0||0)-((b.S[b.S.length-1]||{}).s0||0)), sur=T.slice(0,N), att=T.slice(N);
+  const lane=(r,i)=>{ const s=r?r.S[r.S.length-1]:null, n=r?r.cfg.tirs:5, hit=s?s.hit:Array(n).fill(0), ok=hit.filter(Boolean).length;
+    return `<div class="bi-pas${r?" on":""}"><svg viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" fill="#EEF3F6"/><path d="M0 40H100" stroke="#C9D3DA" stroke-width="1"/><path d="M0 0V150M100 0V150" stroke="#8A6A45" stroke-width="3"/>
+      <rect x="10" y="108" width="80" height="36" fill="#2F6B3A"/><path d="M10 108h80" stroke="#244F2C" stroke-width="2"/></svg>
+      <svg class="bi-pas-c" viewBox="0 0 ${n*20+8} 26" aria-hidden="true"><rect width="${n*20+8}" height="26" fill="#15171B"/>${hit.map((v,k)=>`<circle cx="${14+k*20}" cy="13" r="7.5" fill="${v?"#FFFFFF":"#2A2E35"}" stroke="#0B0C0E" stroke-width="1"/>`).join("")}</svg>
+      <b class="bi-pas-n">Pas ${i+1}</b>${r?`<span class="bi-pas-e">${h(prenom(r.who))}</span><span class="bi-pas-s">🎯 ${ok} / ${n} · tir ${(r.ph+1)/2}</span>`:`<span class="bi-pas-s">libre</span>`}</div>`; };
+  const bou=enc.filter(r=>!estTir(r));
+  return `<div class="carte"><h3>🎯 Pas de tir (${sur.length} / ${N})</h3><div class="bi-stand" style="--n:${N}">${Array.from({length:N},(x,i)=>lane(sur[i]||null,i)).join("")}</div>
+    ${att.length?`<p class="petit" style="margin:8px 0 0">⏳ Attendent un pas libre : ${att.map(r=>h(prenom(r.who))).join(", ")}</p>`:""}${bou.length?`<p class="doux petit" style="margin:6px 0 0">${bou.map(r=>(aCircuit(r.cfg)?"💪 ":"🏃 ")+h(prenom(r.who))).join(" · ")}</p>`:""}</div>`; }
 /* 🎯 l'épreuve du jour de la classe : tout se règle avec des boutons (aucune saisie) */
 function vEpr(){ const cls=clsProf(); if(!cls) return vProf(); const j=jour(cls), c=cfgDe(cls), F=formats(), dist=(c.series+1)*c.t*c.l, X=exosTous(), exoVu=aCircuit(c)||j.pen==="exo";
   const PEN=[].concat(aCourse(c)?[["tour","Tour de pénalité ("+c.penL+" m)"]]:[],[["exo",aCircuit(c)?"Répétitions en plus":"Exercices au tapis"],["temps","+ "+c.penT+" s"]]);
