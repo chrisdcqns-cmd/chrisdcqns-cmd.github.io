@@ -40,7 +40,7 @@ async def main():
         await p.evaluate("aller('sits')"); await p.wait_for_timeout(300); ns=await p.evaluate("document.querySelectorAll('[data-act=sitOuvrir]').length"); await p.screenshot(path=SHOT+"p-situations.png",full_page=True)
         await p.click("[data-act=sitOuvrir] >> nth=0"); await p.wait_for_timeout(300); await p.screenshot(path=SHOT+"p-situation.png",full_page=True); out.append(("situation sans débordement",not await over(p),None))
         await p.click("[data-act=sitVoir]"); await p.wait_for_timeout(200)
-        out.append(("situations : 21 (dont 5 « Formats du biathlon » et 6 « Autres formes »), 1 montrée aux élèves",ns==21 and await p.evaluate(IT+"['c|sits'].on.length")==1,ns))
+        out.append(("situations : 23 (dont tir couché, 6 « Formats du biathlon » et 6 « Autres formes »), 1 montrée aux élèves",ns==23 and await p.evaluate(IT+"['c|sits'].on.length")==1,ns))
         for t in ["eval","bib","reg","vue"]:
             await p.evaluate("EPST.cur.go('%s')"%t); await p.wait_for_timeout(900)
             out.append(("onglet "+t+" sans débordement",not await over(p),None))
@@ -189,6 +189,13 @@ async def main():
         tx=await p.evaluate("document.querySelector('#calque').innerText")
         out.append(("poursuite : départs décalés d'après le classement du jour (« top départ », puis « + m:ss »)","top départ" in tx and "+ " in tx,tx[:200]))
         await p.click("#calque [data-act=fermer]")
+        # épreuve en équipe (13/12/2026)
+        await p.click("#vue [data-act=eqForm]"); await p.wait_for_timeout(300)
+        q=await p.evaluate("(()=>{const E=jour('2GT1 TEST').eq||[],C=classementEq('2GT1 TEST');return [E.length,E.flat().length,C.length,C[0]&&C[0].fini>=1,[...document.querySelectorAll('#vue .carte')].some(c=>/Classement par équipe/.test(c.innerText)&&c.querySelectorAll('tr').length>=3)]})()")
+        out.append(("équipes formées d'un appui (6 présents → 2 équipes de 3), classement par équipe affiché",q[0]==2 and q[1]==6 and q[2]==2 and q[3] and q[4],q))
+        await p.evaluate("S.sit='f-sprint';aller('sit')"); await p.wait_for_timeout(200); await p.click("[data-act=sitPre]"); await p.wait_for_timeout(300)
+        out.append(("sprint : premier tir couché, second debout",await p.evaluate("cfgDe('2GT1 TEST').pos")==["Couché","Debout"],await p.evaluate("cfgDe('2GT1 TEST').pos")))
+        out.append(("les équipes restent après un changement de réglage",len(await p.evaluate("jour('2GT1 TEST').eq||[]"))==2,None))
         # ---- listes d'élèves : tablette sans aucune classe → import d'un fichier → la classe est là, côté enseignant et côté élève (13/12/2026)
         import tempfile,os
         d=tempfile.mkdtemp(); fic=os.path.join(d,"1MELEC.csv"); open(fic,"w",encoding="utf-8").write("Nom;Prénom\nMARTIN;Lina\nPETIT;Noah\nDURAND;Emma\nLEROY;Hugo\n")
