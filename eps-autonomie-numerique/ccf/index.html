@@ -1590,15 +1590,16 @@ function ccfList(from,to){const out=[],seen={};
   out.push({k:S.act+'|'+S.date+'|#'+S.cls,src:'plan',at,end,act:S.act,cls:[S.cls],nom:c?c.nom:'?',day:S.date})});
  out.forEach(e=>{e.voie=e.cls.length&&ACTS[e.act]?ses(e.act,e.cls[0]).voie:guessVoie(e.nom)});
  return out.sort((a,b)=>a.at-b.at)}
-/* arrivée (une fois par jour sur la tablette) : le CCF qui vient devient la classe et l'activité en cours */
-function planArrive(){if(!window.EPSD||T.autoD===today())return;T.autoD=today();const e=ccfList(Date.now()-3*3600e3).find(x=>x.cls.length&&ACTS[x.act]);
- if(e){T.pk=e.k;T.act=e.act;T.cls=e.cls[0];if(T.view==='act')T.view='plan'}saveT()}
+/* arrivée : le CCF qui vient (le premier, relié ou non à une classe) devient le CCF en cours ; refait seulement quand ce CCF change (autre CCF, classes reliées)
+   13/12/2026 (remarque de l'enseignant : « ça sélectionne une classe au hasard ») : un CCF dont la classe n'est pas reliée ne choisit plus le CCF suivant ni une autre classe */
+function planArrive(){if(!window.EPSD)return;const e=ccfList(Date.now()-3*3600e3)[0],sig=e?e.k+'|'+e.cls.join(','):'';if(T.autoK===sig)return;T.autoK=sig;T.autoD=today();
+ if(e){T.pk=e.k;if(e.cls.length&&ACTS[e.act]){T.act=e.act;T.cls=e.cls[0]}else T.cls='';if(T.view==='act'||!e.cls.length){T.view='plan';try{if(window.EPSTCCF&&isT())EPSTCCF.mark('seq')}catch(x){}}}saveT()}
 /* CCF affiché dans « Mes CCF » : une écriture dans sa session (déroulé, voie, ouverture) y reporte la date de l'emploi du temps */
 let PLC=null;
 function planFix(S){const e=PLC;if(T.view==='plan'&&e&&e.src==='edt'&&e.act===T.act&&e.cls.includes(T.cls)){S.date=e.day;if(!S.h)S.h=hmOf(e.at)}}
 function planCur(L){let e=L.find(x=>x.k===T.pk)||L.find(x=>x.act===T.act&&x.cls.includes(T.cls))||L.find(x=>x.cls.includes(T.cls))||L[0]||null;
- if(e){T.pk=e.k;if(ACTS[e.act]&&e.cls.length){if(T.act!==e.act)T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0]}}PLC=e;return e}
-function planPick(k,noR){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===k);if(!e)return;T.pk=k;if(ACTS[e.act]&&e.cls.length){T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0];
+ if(e){T.pk=e.k;if(ACTS[e.act]&&e.cls.length){if(T.act!==e.act)T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0]}else T.cls=''/* CCF sans classe reliée : aucune classe choisie (pas celle d'avant) */}PLC=e;return e}
+function planPick(k,noR){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===k);if(!e)return;T.pk=k;if(!e.cls.length)T.cls='';if(ACTS[e.act]&&e.cls.length){T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0];
   if(e.src==='edt')e.cls.forEach(id=>{const S=get(sesId(e.act,id));if(!S||S.date!==e.day||!S.h)sesPut(e.act,id,S=>{S.date=e.day;if(!S.h)S.h=hmOf(e.at)})})}
  saveT();if(!noR)render()}
 
@@ -1865,7 +1866,7 @@ setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&
 setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
 render();
 /* 📅 arrivée sur le CCF qui vient : l'emploi du temps n'est lisible qu'une fois eps-home.js chargé (EPSD) */
-{const ia=setInterval(()=>{if(!window.EPSD)return;clearInterval(ia);if(isT()&&T.autoD!==today()){const a=T.act,c=T.cls;planArrive();if(T.act!==a||T.cls!==c)render()}},250);setTimeout(()=>clearInterval(ia),20000)}
+{const ia=setInterval(()=>{if(!window.EPSD)return;clearInterval(ia);if(isT()){const a=T.act,c=T.cls,v=T.view;planArrive();if(T.act!==a||T.cls!==c||T.view!==v)render()}},250);setTimeout(()=>clearInterval(ia),20000)}
 
 </script>
 <script src="../eps-home.js" defer></script>

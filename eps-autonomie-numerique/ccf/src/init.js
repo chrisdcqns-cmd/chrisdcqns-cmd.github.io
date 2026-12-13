@@ -47,4 +47,4 @@ setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&
 setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
 render();
 /* 📅 arrivée sur le CCF qui vient : l'emploi du temps n'est lisible qu'une fois eps-home.js chargé (EPSD) */
-{const ia=setInterval(()=>{if(!window.EPSD)return;clearInterval(ia);if(isT()&&T.autoD!==today()){const a=T.act,c=T.cls;planArrive();if(T.act!==a||T.cls!==c)render()}},250);setTimeout(()=>clearInterval(ia),20000)}
+{const ia=setInterval(()=>{if(!window.EPSD)return;clearInterval(ia);if(isT()){const a=T.act,c=T.cls,v=T.view;planArrive();if(T.act!==a||T.cls!==c||T.view!==v)render()}},250);setTimeout(()=>clearInterval(ia),20000)}
