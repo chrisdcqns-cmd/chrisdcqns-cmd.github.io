@@ -25,3 +25,9 @@ Magasin `tt.v1` (`EPSD.store`, préfixe `tt|`) : `j|`, `m|`, `r|`, `c|sits`.
 Le compteur de l'arbitre, un match qui se termine, ma table en montée-descente (démonstrations en mémoire `DEMO`, `MDDEMO`).
 
 Test : `outils/tests/t_tennistable.py`.
+
+## 📋 Règles du match (13/12/2026, demande de l'enseignant)
+- `g|<id>` (règles prêtes `REG0` « d-… », modifiables : la version modifiée garde l'id ; supprimer = `off:1`). Écran `vRegs` (liste, « ▶ Règle du jour ») et éditeur `vReg` : découpage de chaque demi-table (profondeur 1-3 depuis le filet × largeur 1-3 vue par le frappeur), zones bonifiées (+`bz`) ou interdites (le point va à l'adversaire), frappes bonifiées (+`bc`) ou interdites (paramètre `coups`), **handicap** (`pour` : les deux, joueur 1 ou joueur 2), **gagner ou perdre avec la manière** (`man` : zones ★, frappes ★, % minimal ; points de match `pts_man` 4 / 3 / 2 / 1).
+- Règle du jour `jour.reg`, copiée dans chaque match (`cfg.reg`). Avec une règle : table dessinée (`tableSvg`, demi-table de gauche = joueur 1), l'arbitre touche la frappe gagnante (facultatif) puis l'endroit où la balle est tombée (`ptVal`), ou « ✗ Faute de … » ; `r.x[i]` = {k, z, c, v, m} ; `score` additionne les valeurs ; `manOk`, `ptsMatch`, `r.pm` à la validation. Sans règle : le compteur simple.
+- 4 situations reliées à une règle (`reg`) : bouton « 📋 En faire la règle du jour ». Outils : « La table à zones », « Gagner avec la manière ».
+- Partenaire en or : bibliothèque « tt » proposée par défaut (`eps-or.js` `DEFLIB`).

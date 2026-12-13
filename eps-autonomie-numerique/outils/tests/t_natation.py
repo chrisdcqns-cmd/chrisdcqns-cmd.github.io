@@ -75,6 +75,8 @@ async def main():
         await e.click("[data-act=aller][data-v=qui]"); await e.wait_for_timeout(300)
         out.append(("le nageur observé n'est plus le prochain",await e.evaluate("aObserver('2GT1 TEST')[0]")!="Lina MARTIN",None))
         await e.evaluate("aller('asns')"); await e.wait_for_timeout(300)
+        await e.click("[data-act=asnsEx][data-i='2']"); await e.wait_for_timeout(200)
+        out.append(("savoir-nager : problèmes rencontrés et situations pour l'étape",await e.evaluate("document.querySelectorAll('.na-pb>div').length")>=2,None))
         out.append(("élève : savoir-nager en lecture (aucune validation)",await e.evaluate("!document.querySelector('[data-act=asnsEl]') && document.querySelectorAll('[data-act=asnsEx]').length==9"),None))
         await p.bring_to_front(); await p.evaluate("rendre()"); await p.wait_for_timeout(300)
         out.append(("prof : l'observation arrive dans le suivi, avec la situation conseillée",await p.evaluate("document.body.innerText.includes('Lina MARTIN') && !!document.querySelector('#vue [data-act=sitOuvrir]')"),None))

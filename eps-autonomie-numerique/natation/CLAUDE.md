@@ -27,3 +27,5 @@ Magasin `nat.v1` (`EPSD.store`, préfixe `nat|`, `EPSD.syncOne` toutes les 6 s) 
 Observer un nageur, les indices d'une longueur, le prochain à observer, le parcours du savoir-nager (démonstrations en mémoire `DEMO`).
 
 Test : `outils/tests/t_natation.py`.
+
+- 🧩 Savoir-nager, problèmes rencontrés (13/12/2026) : chaque étape `ASNS[i].pb` = [problème, situation, critère de réussite], affichés sous les exercices de l'étape (`.na-pb`). Propositions de Claude, à relire.

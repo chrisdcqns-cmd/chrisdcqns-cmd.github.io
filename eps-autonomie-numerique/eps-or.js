@@ -21,7 +21,7 @@
     hand: ["Handball / football", [["10 passes à deux en course sans faute", "Le ballon ne sort pas du couloir"], ["5 tirs cadrés d'affilée à deux", "Un passeur, un tireur, on inverse"], ["8 contrôles – passes du pied faible", "Contrôle orienté puis passe"]]],
     autre: ["Autre activité", [["10 échanges d'affilée sans faute", "À adapter à l'activité"], ["8 réalisations réussies d'affilée", "Le partenaire compte à voix haute"]]]
   };
-  var DEFLIB = { badminton: "badminton", volley: "volley", basket: "basket", ultimate: "ultimate", handball: "handball" }[APP] || "autre";
+  var DEFLIB = { badminton: "badminton", volley: "volley", basket: "basket", ultimate: "ultimate", handball: "handball", tennistable: "tt" }[APP] || "autre";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }

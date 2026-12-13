@@ -128,6 +128,12 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 .bi-nom.fort{border-color:var(--app);background:var(--clair)}
 </style>
 <style>
+.tt-table{display:block;width:100%;max-width:760px;margin:6px auto;touch-action:manipulation}
+.tt-regb{padding:8px 12px;background:var(--clair);border-left:4px solid var(--app);margin:4px 0 8px;font-weight:700}
+.tt-sl{display:grid;grid-template-columns:1fr 1fr;gap:0}.tt-sl>div{border:1px solid var(--ligne);margin:0 -1px 0 0;background:#fff;padding:8px 12px;display:flex;flex-direction:column;align-items:center}.tt-sl>div.srv{background:var(--clair);border-color:var(--app)}.tt-sl b{font-size:20px}.tt-sl i{font-style:normal;color:var(--app);font-weight:700;font-size:14px}.tt-sl span{font-size:56px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.tt-sl small{color:var(--doux);font-weight:700}
+.tt-coups{display:flex;flex-wrap:wrap;margin:8px 0}.tt-coups button{min-height:48px;padding:0 14px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700}.tt-coups button.on{background:var(--encre);color:#fff;border-color:var(--encre)}.tt-coups button.b{box-shadow:inset 0 -4px 0 #2EA05A}.tt-coups button.x{box-shadow:inset 0 -4px 0 #C43424}
+.tt-man>div{padding:8px 12px;border:1px solid var(--ligne);margin-bottom:-1px;background:#fff}.tt-man .ok{background:var(--ok-c)}.tt-man .ko{background:var(--or-c)}
+.tt-regl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0}.tt-regl>div{border:1px solid var(--ligne);margin:0 -1px -1px 0;padding:12px;background:#fff}.tt-regl>div.on{background:var(--clair);border-color:var(--app)}
 .tt-tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0}.tt-tabs button{min-height:100px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff}.tt-tabs b{font-size:44px}
 .tt-duel{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:18px;background:#fff;border:1px solid var(--ligne);margin:8px 0;font-size:26px}.tt-duel span{color:var(--doux);font-size:18px}
 .tt-score{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tt-cote{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;border:2px solid var(--ligne);background:#fff;border-radius:6px;touch-action:manipulation}.tt-cote .nom{font-size:24px;font-weight:800}.tt-cote .nom i{font-style:normal;font-size:15px;color:var(--app);display:block;text-align:center}.tt-cote .sc{font-size:clamp(90px,16vw,150px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.tt-cote small{color:var(--doux);font-weight:700}.tt-cote.srv{border-color:var(--app);background:var(--clair)}
@@ -195,6 +201,8 @@ const DEFS=[
  {id:"pts",sec:"Match",label:"Points pour gagner un match (par défaut : 11)",type:"number",def:11},
  {id:"ecart",sec:"Match",label:"Écart minimal pour gagner (2 dans le règlement)",type:"number",def:2},
  {id:"srv",sec:"Match",label:"Services de suite pour chaque joueur (2 dans le règlement)",type:"number",def:2},
+ {id:"coups",sec:"Règles du match",label:"Frappes que l'arbitre peut indiquer (une par ligne)",type:"list",def:["Service","Coup droit","Revers","Poussette","Coupé","Lift","Smash","Bloc"]},
+ {id:"pts_man",sec:"Règles du match",label:"Avec la manière, points de match : victoire avec ; victoire sans ; défaite avec ; défaite sans",type:"text",def:"4 ; 3 ; 2 ; 1"},
  {id:"regles",sec:"Règles",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
   "Le match se joue en 11 points, avec 2 points d'écart.","Chaque joueur sert 2 fois de suite ; à 10 partout, on change de serveur à chaque point.","Au service, la balle est lancée de la main ouverte, verticalement, puis frappée derrière la table ; elle rebondit une fois dans mon camp, puis une fois dans le camp adverse.","Une balle qui touche le filet au service et retombe chez l'adversaire est à rejouer.","Montée-descente : le gagnant monte d'une table, le perdant descend d'une table."]},
  {id:"roles",sec:"Rôles",label:"Rôles (nom : mission)",type:"list",def:["Joueur : je joue pour gagner, je respecte l'adversaire et l'arbitre","Arbitre : je tiens la tablette, j'annonce le score à voix haute (le serveur d'abord), je vérifie le service","Coach : je repère où l'adversaire est en difficulté et je le dis à mon joueur entre deux matchs"]},
@@ -206,7 +214,7 @@ const num=(v,d)=>{ const x=parseFloat(String(v).replace(",",".")); return isFini
 const borne=(v,d,a,b)=>Math.max(a,Math.min(b,Math.round(num(v,d))));
 /* ======================= RÉGLAGE DU JOUR ======================= */
 const jourId=(cls,d)=>"j|"+nk(cls)+"|"+(d||auj());
-function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {tables:borne(o.tables!=null?o.tables:P("tables"),6,1,20), pts:[11,21,7].includes(+o.pts)?+o.pts:borne(P("pts"),11,3,21)}; }
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {reg:o.reg&&regGet(o.reg)?o.reg:"", tables:borne(o.tables!=null?o.tables:P("tables"),6,1,20), pts:[11,21,7].includes(+o.pts)?+o.pts:borne(P("pts"),11,3,21)}; }
 function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); stPut(jourId(cls),j); }
 /* ======================= MATCH : r|<classe>|<jour>|<n°> =======================
    {cls, day, a, b, tab: n° de table (0 = libre), tour, cfg:{pts, ecart, srv}, s0: 0|1 premier serveur (a|b), p:[0|1… gagnant de chaque point], st: 0 en cours | 1 fini, w: 0|1} */
@@ -214,11 +222,53 @@ const resDe=(cls,d)=>stItems("r|"+nk(cls)+"|"+(d?d+"|":""));
 const DEMO={}; let HIST=[];
 const rGet=id=>id?(DEMO[id]||stGet(id)):null;
 function rPut(r,sansHist){ if(!sansHist){ const o=rGet(r.id); if(o) HIST.push(JSON.stringify(o)); if(HIST.length>60) HIST.shift(); } if(r.demo) DEMO[r.id]=JSON.parse(JSON.stringify(r)); else stPut(r.id,r); }
-function rNew(cls,a,b,tab,tour,demo){ const j=jour(cls), id=(demo?"demo|":"r|")+nk(cls)+"|"+auj()+"|"+String(resDe(cls,auj()).length+1).padStart(3,"0")+uid().slice(-3); HIST=[];
-  const r={cls:cls,day:auj(),a:a,b:b,tab:tab||0,tour:tour||0,cfg:{pts:j.pts,ecart:borne(P("ecart"),2,1,5),srv:borne(P("srv"),2,1,5)},s0:-1,p:[],st:0,w:-1,dev:devId(),demo:demo?1:0}; r.id=id; rPut(r,1); return id; }
-const score=r=>{ const sa=r.p.filter(x=>x===0).length; return [sa,r.p.length-sa]; };
+function rNew(cls,a,b,tab,tour,demo,regId){ const j=jour(cls), g0=regGet(regId!=null?regId:j.reg), id=(demo?"demo|":"r|")+nk(cls)+"|"+auj()+"|"+String(resDe(cls,auj()).length+1).padStart(3,"0")+uid().slice(-3); HIST=[];
+  const r={cls:cls,day:auj(),a:a,b:b,tab:tab||0,tour:tour||0,cfg:{pts:j.pts,ecart:borne(P("ecart"),2,1,5),srv:borne(P("srv"),2,1,5),reg:regVide(g0)?null:JSON.parse(JSON.stringify(g0))},s0:-1,p:[],x:[],st:0,w:-1,dev:devId(),demo:demo?1:0}; r.id=id; rPut(r,1); return id; }
+const score=r=>{ const s=[0,0]; r.p.forEach((w,i)=>{ const x=(r.x||[])[i]; s[w]+=x&&x.v?x.v:1; }); return s; }; /* points bonifiés comptés (règle du match) */
 function serveur(r){ if(r.s0<0) return -1; const n=r.p.length, c=r.cfg, [sa,sb]=score(r), dz=c.pts-1; if(sa>=dz&&sb>=dz){ const k=n-2*dz; return (Math.floor((2*dz)/c.srv)+k)%2===0?r.s0:1-r.s0; } return Math.floor(n/c.srv)%2===0?r.s0:1-r.s0; }
 function gagnant(r){ const [sa,sb]=score(r), c=r.cfg; if(sa>=c.pts&&sa-sb>=c.ecart) return 0; if(sb>=c.pts&&sb-sa>=c.ecart) return 1; return -1; }
+/* ======================= RÈGLES DU MATCH (13/12/2026, demande de l'enseignant) : table interactive à zones, frappes bonifiées ou interdites,
+   handicap pour un joueur, « gagner ou perdre avec la manière » (contrat d'après les formes de pratique de N. Mascret, comme en badminton).
+   g|<id> = {id, nom, np: bandes de profondeur 1-3 (depuis le filet), nl: bandes de largeur 1-3 (vues par le frappeur), z:{"rXcY":"b" bonifiée | "x" interdite},
+   c:{coup:"b"|"x"}, bz / bc: points en plus (zone, coup), pour: "ab" les deux | "a" joueur 1 | "b" joueur 2 (handicap), man:{on, z:[zones], c:[coups], s: % minimal}}
+   Règles prêtes (REG0, id « d-… ») modifiables : la version modifiée est enregistrée sous le même id. */
+const REG0=[
+ {id:"d-coins",nom:"Les coins bonifiés",np:2,nl:3,z:{r1c0:"b",r1c2:"b"},c:{},bz:1,bc:1,pour:"ab",man:{on:0,z:[],c:[],s:50}},
+ {id:"d-court",nom:"Interdit de jouer court",np:2,nl:1,z:{r0c0:"x"},c:{},bz:1,bc:1,pour:"ab",man:{on:0,z:[],c:[],s:50}},
+ {id:"d-coupe",nom:"Le coupé bonifié",np:1,nl:1,z:{},c:{"Coupé":"b","Poussette":"b"},bz:1,bc:1,pour:"ab",man:{on:0,z:[],c:[],s:50}},
+ {id:"d-smash",nom:"La rupture : smash bonifié",np:1,nl:1,z:{},c:{"Smash":"b"},bz:1,bc:1,pour:"ab",man:{on:0,z:[],c:[],s:50}},
+ {id:"d-hand",nom:"Handicap : le joueur 1 sans smash, coins bonifiés pour le joueur 2",np:2,nl:3,z:{r1c0:"b",r1c2:"b"},c:{"Smash":"x"},bz:1,bc:1,pour:"a",man:{on:0,z:[],c:[],s:50}},
+ {id:"d-man-long",nom:"Gagner avec la manière : jouer long",np:2,nl:1,z:{},c:{},bz:1,bc:1,pour:"ab",man:{on:1,z:["r1c0"],c:[],s:50}},
+ {id:"d-man-cd",nom:"Gagner avec la manière : marquer en coup droit",np:1,nl:1,z:{},c:{},bz:1,bc:1,pour:"ab",man:{on:1,z:[],c:["Coup droit"],s:50}}];
+const COUPS=()=>{ const L=P("coups").map(x=>String(x).trim()).filter(Boolean); return L.length?L:["Coup droit","Revers"]; };
+const regsAll=()=>{ const St=stItems("g|"), ids=new Set(St.map(x=>x.id.slice(2))); return REG0.filter(g=>!ids.has(g.id)).concat(St.map(x=>Object.assign({},x,{id:x.id.slice(2)}))).filter(g=>!g.off).sort((a,b)=>a.nom.localeCompare(b.nom,"fr")); };
+const regGet=id=>id?regsAll().find(g=>g.id===id)||null:null;
+const regVide=g=>!g||(!Object.keys(g.z||{}).length&&!Object.keys(g.c||{}).length&&!(g.man&&g.man.on));
+const DPN={1:["Toute la demi-table"],2:["Court","Long"],3:["Court","Mi-long","Long"]}, LPN={1:[""],2:["à gauche","à droite"],3:["à gauche","au centre","à droite"]};
+const zNom=(g,z)=>{ const m=/^r(\d)c(\d)$/.exec(z||""); if(!m) return ""; return (DPN[g.np]||DPN[1])[+m[1]]+((LPN[g.nl]||LPN[1])[+m[2]]?" "+(LPN[g.nl]||LPN[1])[+m[2]]:""); };
+const regApplique=(g,k)=>!!g&&(g.pour==="ab"||(g.pour==="a"&&k===0)||(g.pour==="b"&&k===1));
+function regTxt(g){ if(!g) return ""; const T=[], zb=Object.keys(g.z||{}).filter(z=>g.z[z]==="b"), zx=Object.keys(g.z||{}).filter(z=>g.z[z]==="x"), cb=Object.keys(g.c||{}).filter(c=>g.c[c]==="b"), cx=Object.keys(g.c||{}).filter(c=>g.c[c]==="x");
+  if(zb.length) T.push("zones bonifiées (+"+g.bz+") : "+zb.map(z=>zNom(g,z)).join(", ")); if(zx.length) T.push("zones interdites : "+zx.map(z=>zNom(g,z)).join(", "));
+  if(cb.length) T.push("frappes bonifiées (+"+g.bc+") : "+cb.join(", ")); if(cx.length) T.push("frappes interdites : "+cx.join(", "));
+  if(T.length&&g.pour!=="ab") T.push("seulement pour le joueur "+(g.pour==="a"?"1":"2"));
+  if(g.man&&g.man.on) T.push("avec la manière : "+g.man.s+" % de ses points "+[].concat((g.man.z||[]).map(z=>zNom(g,z)),g.man.c||[]).join(" ou "));
+  return T.join(" · "); }
+/* valeur d'un point : k = joueur qui a frappé la balle gagnante ; zone interdite ou frappe interdite → le point va à l'adversaire */
+function ptVal(r,k,z,c){ const g=r.cfg.reg; let w=k, v=1, why=""; if(g&&regApplique(g,k)){ const zm=(g.z||{})[z], cm=(g.c||{})[c];
+   if(zm==="x"||cm==="x"){ w=1-k; why=zm==="x"?"zone interdite":"frappe interdite"; } else { if(zm==="b") v+=g.bz||1; if(cm==="b") v+=g.bc||1; if(v>1) why="bonifié"; } }
+  const m=!!(g&&g.man&&g.man.on&&w===k&&(((g.man.z||[]).includes(z))||((g.man.c||[]).includes(c)))); return {w:w,v:v,why:why,m:m}; }
+const manOk=(r,k)=>{ const g=r.cfg.reg; if(!g||!g.man||!g.man.on) return null; let n=0,m=0; r.p.forEach((w,i)=>{ if(w===k){ n++; if(((r.x||[])[i]||{}).m) m++; } }); return {n:n,m:m,pc:n?Math.round(m/n*100):0,ok:n>0&&m/n*100>=g.man.s}; };
+function ptsMatch(r,k){ const o=manOk(r,k); if(!o) return null; const B=String(P("pts_man")||"").split(";").map(x=>num(x,NaN)), d=[4,3,2,1].map((x,i)=>isFinite(B[i])?B[i]:x); return r.w===k?(o.ok?d[0]:d[1]):(o.ok?d[2]:d[3]); }
+/* table vue de dessus : demi-table de gauche = joueur 1 (r.a), de droite = joueur 2 (r.b). Une zone touchée dans la demi-table d'un joueur = balle gagnante de l'autre. */
+function tableSvg(g,act,opts){ opts=opts||{}; const W=600,H=334,NX=W/2,np=g.np||1,nl=g.nl||1,cw=NX/np,ch=H/nl; let s=`<svg class="tt-table" viewBox="-10 -10 ${W+20} ${H+20}" role="group" aria-label="Table">`;
+  s+=`<rect x="-10" y="-10" width="${W+20}" height="${H+20}" fill="#2B3A4A"/><rect x="0" y="0" width="${W}" height="${H}" fill="#1F5FA8" stroke="#fff" stroke-width="6"/>`;
+  [0,1].forEach(side=>{ const hit=1-side; /* side 0 = moitié du joueur 1, visée par le joueur 2 */
+    for(let d=0;d<np;d++) for(let l=0;l<nl;l++){ const z="r"+d+"c"+l, x=side===0?NX-(d+1)*cw:NX+d*cw, yl=side===1?l:nl-1-l, y=yl*ch, ap=regApplique(g,hit), m=ap?(g.z||{})[z]:"", mz=g.man&&g.man.on&&(g.man.z||[]).includes(z), sel=opts.sel&&opts.sel.includes(z)&&side===1;
+      const f=m==="b"?"rgba(46,160,90,.75)":m==="x"?"rgba(196,52,36,.78)":sel?"rgba(255,214,0,.55)":"transparent";
+      s+=`<g ${act?`data-act="${act}" data-k="${hit}" data-z="${z}"`:""} style="cursor:pointer"><rect x="${x+3}" y="${y+3}" width="${cw-6}" height="${ch-6}" fill="${f}" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-dasharray="8 6"/>${m==="x"?`<text x="${x+cw/2}" y="${y+ch/2+10}" text-anchor="middle" font-size="30" fill="#fff" font-weight="800">✕</text>`:m==="b"?`<text x="${x+cw/2}" y="${y+ch/2+10}" text-anchor="middle" font-size="28" fill="#fff" font-weight="800">+${g.bz||1}</text>`:""}${mz?`<text x="${x+cw/2}" y="${y+22}" text-anchor="middle" font-size="18" fill="#FFE27A" font-weight="800">★</text>`:""}</g>`; } });
+  s+=`<line x1="${NX}" y1="-8" x2="${NX}" y2="${H+8}" stroke="#fff" stroke-width="7"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
+  if(opts.na) s+=`<text x="${NX/2}" y="${H-12}" text-anchor="middle" font-size="22" fill="#fff" font-weight="800" opacity=".9">${h(opts.na)}</text><text x="${NX+NX/2}" y="${H-12}" text-anchor="middle" font-size="22" fill="#fff" font-weight="800" opacity=".9">${h(opts.nb)}</text>`;
+  return s+`</svg>`; }
 /* ======================= MONTÉE-DESCENTE : m|<classe>|<jour> =======================
    {tour, t:[[a,b]…] table 1 en premier, att:[en attente], hist:[{tour,t,res}]} ; résultat d'une table au tour courant = match r terminé (tab, tour) */
 const mdId=(cls,d)=>"m|"+nk(cls)+"|"+(d||auj());
@@ -259,28 +309,32 @@ const SITS=[
  {id:"dep1",th:"Se déplacer",nom:"Le pas chassé",but:"Se replacer après chaque frappe.",disp:"Le distributeur envoie une balle à droite, une au centre, une à gauche.",cons:"Je me déplace en pas chassés pour frapper face à la balle, je reviens au centre après chaque coup.",pts:"1 point par balle renvoyée dans la table.",crQ:"8 balles sur 10.",crR:"Pieds écartés, genoux fléchis, je glisse sans croiser les jambes.",simp:"Deux zones seulement.",comp:"Zones au hasard.",src:CLD},
  {id:"dep2",th:"Se déplacer",nom:"Coup droit partout",but:"Jouer son meilleur coup en se déplaçant.",disp:"Échanges libres, 5 minutes.",cons:"Je joue tout en coup droit, même les balles côté revers : je me déplace pour me placer.",pts:"1 point par coup droit joué côté revers.",crQ:"5 coups droits côté revers réussis.",crR:"Je décale mes pieds vers la gauche (droitier) avant que la balle arrive.",simp:"Balles lentes.",comp:"En match.",src:CLD},
  {id:"dbl1",th:"Double",nom:"Le double en alternance",but:"Jouer en équipe en frappant chacun son tour.",disp:"Deux contre deux, une table. Matchs en 11 points.",cons:"Chaque joueur frappe une fois sur deux : je joue, je m'écarte pour laisser mon partenaire.",pts:"Score normal.",crQ:"Aucun point perdu parce que l'on se gêne.",crR:"Après ma frappe, je sors sur le côté, je reviens derrière mon partenaire.",simp:"Échanges coopératifs d'abord.",comp:"Service en diagonale obligatoire, comme en compétition.",src:EDU},
+ {id:"r-coins",th:"Placer la balle",reg:"d-coins",nom:"Les coins bonifiés",but:"Marquer en jouant loin dans les coins.",disp:"Match en 11 points. Règle du jour « Les coins bonifiés » : la tablette dessine la table, les coins du fond valent un point de plus.",cons:"L'arbitre touche la frappe gagnante puis l'endroit où la balle est tombée ; la tablette compte les bonus.",pts:"1 point, 2 points dans un coin du fond.",crQ:"Marquer au moins 3 points bonifiés.",crR:"J'oriente ma raquette vers le coin, je joue long.",simp:"Coins plus grands (2 bandes de largeur).",comp:"Seul le coin côté revers de l'adversaire est bonifié.",src:CLD},
+ {id:"r-court",th:"Placer la balle",reg:"d-court",nom:"Interdit de jouer court",but:"Allonger ses balles pour repousser l'adversaire.",disp:"Match en 11 points. Règle du jour « Interdit de jouer court » : une balle gagnante qui tombe dans la moitié proche du filet donne le point à l'adversaire.",cons:"Je joue toutes mes balles dans la moitié du fond.",pts:"Score avec la règle.",crQ:"Aucun point perdu en jouant court.",crR:"Je frappe la balle vers le haut et l'avant, je finis le geste loin devant.",simp:"Zone interdite plus petite.",comp:"Le service aussi doit être long.",src:CLD},
+ {id:"r-man",th:"Match",reg:"d-man-long",nom:"Gagner avec la manière : jouer long",but:"Gagner en marquant au moins la moitié de ses points dans le fond.",disp:"Match en 11 points. Règle du jour « Gagner avec la manière : jouer long » : la tablette compte les points marqués dans le fond (★).",cons:"Gagner ne suffit pas : je dois marquer la moitié de mes points dans la zone ★. Points de match : 4 victoire avec la manière, 3 sans, 2 défaite avec la manière, 1 sans.",pts:"Points de match.",crQ:"Remplir mon contrat, même en perdant.",crR:"Je construis le point pour placer la balle dans le fond.",simp:"Contrat à 30 %.",comp:"Contrat à 70 %.",src:"D'après les formes de pratique « gagner avec la manière » de N. Mascret ; adaptée au tennis de table par Claude, à relire"},
+ {id:"r-hand",th:"Match",reg:"d-hand",nom:"Le handicap qui équilibre",but:"Rendre le match serré entre deux joueurs de niveaux différents.",disp:"Le joueur le plus fort est le joueur 1. Règle du jour « Handicap » : il n'a pas le droit au smash ; les coins du fond rapportent un point de plus au joueur 2.",cons:"Le joueur 1 construit sans smasher ; le joueur 2 cherche les coins.",pts:"Score avec la règle.",crQ:"Un match qui se termine avec moins de 4 points d'écart.",crR:"Joueur 1 : je place et je varie. Joueur 2 : je vise les coins du fond.",simp:"Seulement le bonus pour le joueur 2.",comp:"Le joueur 1 doit aussi gagner avec la manière.",src:CLD},
  {id:"arb1",th:"Arbitrer",nom:"L'arbitre et sa tablette",but:"Tenir le score juste et l'annoncer.",disp:"Un arbitre par table, avec la tablette.",cons:"J'annonce le score à voix haute après chaque point, le serveur d'abord. Je vérifie que le service est réglementaire.",pts:"Le match est validé s'il n'y a aucune contestation.",crQ:"Un match entier sans erreur de score.",crR:"Je regarde la balle jusqu'au deuxième rebond, je touche la tablette puis j'annonce.",simp:"Avec un coarbitre qui vérifie.",comp:"Arbitrer un double (diagonale au service).",src:EDU}
 ];
 const sitsVus=()=>{ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; };
 /* situation conseillée d'après les matchs du jour d'un joueur : POUR L'ENSEIGNANT SEULEMENT */
 function conseilJ(cls,n){ if(!estProf()) return null; const b=bilanJ(cls,n,auj()); if(!b.m) return null; const t=b.pm/Math.max(1,b.pm+b.pe); const id=t<.35?"ren2":t<.5?"pla2":b.v===b.m?"acc2":"srv2"; return SITS.find(x=>x.id===id)||null; }
 /* ======================= ÉCRANS ======================= */
-const S={classe:SS.get("classe"), vue:"home", rid:SS.get("rid"), tab:+SS.get("tab")||0, sit:"", th:"", suivi:0, lib:[]};
+const S={classe:SS.get("classe"), vue:"home", rid:SS.get("rid"), tab:+SS.get("tab")||0, sit:"", th:"", suivi:0, lib:[], coup:"", ed:null, edM:"z"};
 const aClasse=()=>!!S.classe&&S.classe!=="-";
 const clsObj=()=>classesTT().find(x=>x.id===S.classe)||null;
 const nomClasse=()=>{ const c=clsObj(); return c?c.nom:""; };
 function clsProf(){ const C=classesTT(); if(!C.some(c=>c.id===S.classe)){ let cc=null; try{ cc=C.find(c=>c.nom===(localStorage.getItem("eps.eval.cls.tt")||"")); }catch(e){} S.classe=(cc||C[0]||{}).id||""; SS.set("classe",S.classe); } return nomClasse(); }
 function fermer(){ $("#calque").innerHTML=""; }
 function feuille(html){ $("#calque").innerHTML=`<div class="feuille">${html}</div>`; }
-function aller(v){ S.vue=v; fermer(); try{ window.EPSTTT&&EPSTTT.closePanel&&EPSTTT.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
+function aller(v){ if(v==="regs"||v==="reg") S.suivi=1; S.vue=v; fermer(); try{ window.EPSTTT&&EPSTTT.closePanel&&EPSTTT.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
 const retour=(v,l)=>`<button class="retour" data-act="aller" data-v="${v}">← ${l||"Retour"}</button>`;
 const retourEleve=()=>estProf()?retour("prof","Suivi"):aClasse()?retour("home","Retour"):`<button class="retour" data-act="quitter">← Retour</button>`;
 const selCls=()=>`<span class="hbcs" role="group" aria-label="Classe">${classesTT().map(c=>`<button type="button" data-act="chCls" data-id="${h(c.id)}" class="${c.id===S.classe?"on":""}">${h(c.nom)}</button>`).join("")}</span>`;
 const seg=(act,L,v)=>`<span class="hbcs">${L.map(x=>`<button type="button" data-act="${act}" data-v="${h(x[0])}" class="${String(x[0])===String(v)?"on":""}">${h(x[1])}</button>`).join("")}</span>`;
 const pas=(act,v,min,max)=>`<span class="hbcs"><button type="button" data-act="${act}" data-d="-1" ${v<=min?"disabled":""} aria-label="Moins">−</button><button type="button" disabled style="min-width:56px;font-weight:800;color:#14171C">${v}</button><button type="button" data-act="${act}" data-d="1" ${v>=max?"disabled":""} aria-label="Plus">+</button></span>`;
 function rendre(){ const prof=estProf(), V=$("#vue"); document.body.classList.toggle("gate",!prof&&!S.classe);
-  if(prof&&["home","table"].includes(S.vue)) S.vue="prof"; if(!prof&&S.vue==="prof") S.vue="home";
-  const F={home:vHome,table:vTable,libre:vLibre,run:vRun,res:vRes,regles:vRegles,echauf:vEchauf,sits:vSits,sit:vSit,prof:vProf};
+  if(prof&&["home","table"].includes(S.vue)) S.vue="prof"; if(!prof&&["prof","regs","reg"].includes(S.vue)) S.vue="home";
+  const F={regs:vRegs,reg:vReg,home:vHome,table:vTable,libre:vLibre,run:vRun,res:vRes,regles:vRegles,echauf:vEchauf,sits:vSits,sit:vSit,prof:vProf};
   V.innerHTML=(F[S.vue]||vHome)(); }
 function vHome(){ const cls=nomClasse(), m=mdGet(cls), r=rGet(S.rid), enc=r&&r.st!==1, n=resDe(cls,auj()).filter(x=>x.st===1).length;
   let lv=null; try{ lv=window.EPSLC&&EPSLC.liveFor&&EPSLC.liveFor(cls); }catch(x){}
@@ -308,8 +362,19 @@ function vRun(){ const r=rGet(S.rid); if(!r) return retour("home")+`<div class="
   if(r.s0<0) return retour(r.tab?"table":"home")+tete+`<h3>Qui sert en premier ?</h3><div class="bi-duo"><button class="bi-gros" data-act="s0" data-v="0">🏓 ${h(prenom(r.a))}</button><button class="bi-gros" data-act="s0" data-v="1">🏓 ${h(prenom(r.b))}</button></div>`;
   const sc=score(r), g=gagnant(r), sv=serveur(r);
   if(r.st===1||g>=0){ const w=r.st===1?r.w:g;
-    return tete+`<div class="tt-fin"><b>🏁 ${h(prenom(w===0?r.a:r.b))} gagne</b><span>${sc[w]} – ${sc[1-w]}</span></div>
+    const mf=[0,1].map(k=>{ const o=manOk(r,k); if(!o) return ""; const rr=Object.assign({},r,{w:w}); return `<div class="${o.ok?"ok":"ko"}"><b>${h(prenom(k?r.b:r.a))}</b> : ${o.ok?"✓ avec la manière":"✗ sans la manière"} (${o.m} / ${o.n}, ${o.pc} %) · <b>${ptsMatch(rr,k)} points de match</b></div>`; }).join("");
+    return tete+`<div class="tt-fin"><b>🏁 ${h(prenom(w===0?r.a:r.b))} gagne</b><span>${sc[w]} – ${sc[1-w]}</span></div>${mf?`<div class="tt-man">${mf}</div>`:""}
      ${r.st===1?`${r.demo?`<p class="doux">Match de démonstration : rien n'est enregistré.</p>`:""}<div class="bi-duo"><button class="bi-gros app" data-act="aller" data-v="${r.tab?"table":"home"}">${r.tab?"🏓 Ma table":"✓ Terminé"}</button><button class="bi-gros" data-act="aller" data-v="res">📊 Résultats du jour</button></div>`:`<button class="bi-gros app" data-act="valider">✓ Valider le résultat</button><div class="ligne" style="margin-top:12px"><button class="btn clair" data-act="annuler">↩ Annuler le dernier point</button></div>`}`; }
+  const rg=r.cfg.reg;
+  if(!regVide(rg)){ const C=COUPS(), mA=manOk(r,0), mB=manOk(r,1), cm=c=>regApplique(rg,0)||regApplique(rg,1)?(rg.c||{})[c]:"";
+    return tete+`<div class="tt-regb">📋 ${h(rg.nom)} <span class="doux">· ${h(regTxt(rg))}</span></div>
+     <div class="tt-sl"><div class="${sv===0?"srv":""}"><b>${h(prenom(r.a))}</b>${sv===0?"<i>🏓 sert</i>":""}<span>${sc[0]}</span>${mA?`<small>★ ${mA.m} / ${mA.n} avec la manière</small>`:""}</div><div class="${sv===1?"srv":""}"><b>${h(prenom(r.b))}</b>${sv===1?"<i>🏓 sert</i>":""}<span>${sc[1]}</span>${mB?`<small>★ ${mB.m} / ${mB.n} avec la manière</small>`:""}</div></div>
+     <div class="tt-coups">${C.map(c=>`<button data-act="coup" data-c="${h(c)}" class="${S.coup===c?"on":""} ${cm(c)==="b"?"b":cm(c)==="x"?"x":""}">${h(c)}${cm(c)==="b"?" +"+(rg.bc||1):cm(c)==="x"?" ✕":""}${(rg.man&&rg.man.on&&(rg.man.c||[]).includes(c))?" ★":""}</button>`).join("")}</div>
+     <p class="doux petit" style="margin:4px 0">Touche la frappe gagnante (si besoin), puis l'endroit où la balle est tombée.</p>
+     ${tableSvg(rg,"zone",{na:prenom(r.a),nb:prenom(r.b)})}
+     <div class="bi-duo" style="margin-top:8px"><button class="bi-gros" data-act="faute" data-k="0">✗ Faute de ${h(prenom(r.a))}</button><button class="bi-gros" data-act="faute" data-k="1">✗ Faute de ${h(prenom(r.b))}</button></div>
+     <p class="doux petit" style="text-align:center;margin:8px 0">J'annonce : « ${sc[sv]} – ${sc[1-sv]} » (le serveur d'abord)</p>
+     <div class="ligne"><button class="btn clair" data-act="annuler" ${r.p.length?"":"disabled"}>↩ Annuler le dernier point</button><button class="btn clair" data-act="runStop" style="margin-left:auto">Abandonner</button></div>`; }
   const cote=k=>`<button class="tt-cote ${sv===k?"srv":""}" data-act="point" data-v="${k}"><span class="nom">${h(prenom(k?r.b:r.a))}${sv===k?" <i>🏓 sert</i>":""}</span><span class="sc">${sc[k]}</span><small>+1 point</small></button>`;
   return tete+`<div class="tt-score">${cote(0)}${cote(1)}</div>
    <p class="doux petit" style="text-align:center;margin:8px 0">J'annonce : « ${sc[sv]} – ${sc[1-sv]} » (le serveur d'abord)</p>
@@ -328,6 +393,7 @@ function vSit(){ const x=SITS.find(y=>y.id===S.sit), prof=estProf(); if(!x||(!pr
   const li=(t,v)=>v?`<div class="carte"><h3>${t}</h3><p style="margin:0">${h(v)}</p></div>`:"";
   return retour("sits","Situations")+`<div class="ligne" style="margin-bottom:10px"><h2 style="margin:0">${h(x.nom)}</h2><span class="pastille">${h(x.th)}</span>${prof?`<button class="btn ${sitsVus().includes(x.id)?"app":"contour"}" style="margin-left:auto" data-act="sitVoir" data-id="${x.id}">👁 ${sitsVus().includes(x.id)?"Montrée aux élèves":"Montrer aux élèves"}</button>`:""}</div>
    ${li("🎯 But",x.but)}${li("📐 Dispositif",x.disp)}${li("📢 Consignes",x.cons)}${li("🏅 Points",x.pts)}${li("✅ Critère de réussite",x.crQ)}${li("🔑 Critères de réalisation",x.crR)}
+   ${prof&&x.reg&&regGet(x.reg)?`<p><button class="btn app" data-act="jReg" data-v="${h(x.reg)}">📋 En faire la règle du jour : « ${h(regGet(x.reg).nom)} »</button></p>`:""}
    <div class="bi-duo"><div class="carte"><h3>➖ Plus simple</h3><p style="margin:0">${h(x.simp)}</p></div><div class="carte"><h3>➕ Plus difficile</h3><p style="margin:0">${h(x.comp)}</p></div></div>${prof?`<p class="doux petit">${h(x.src)}</p>`:""}`; }
 /* ---------- enseignant : 📡 suivi (tables dessinées, tour suivant, classement) ---------- */
 function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le tennis de table</h3><p class="doux">Importe la liste de la classe : elle apparaît aussitôt ici et sur les tablettes des élèves. Une classe déjà importée mais absente d'ici : « Listes d'élèves », puis coche Tennis de table dans ses activités.</p><div class="ligne"><button class="btn app" data-act="lstImp">📥 Importer une liste</button><button class="btn contour" data-act="lstEdit">✏️ Listes d'élèves</button></div></div>`;
@@ -336,12 +402,38 @@ function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>A
   let lb=""; try{ lb=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):""; }catch(e){}
   const fini=m?m.t.filter((p,i)=>!p[1]||mdRes(cls,m,i)).length:0;
   return `${lb}${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${joueurs(cls).length} joueurs${D.length?" · "+D.length+" dispensé"+(D.length>1?"s":"")+" (arbitres)":""}</span></div>
-   <div class="carte"><div class="bi-regl"><span>Tables</span>${pas("jTab",j.tables,1,20)}</div><div class="bi-regl"><span>Match en</span>${seg("jPts",[[7,"7 points"],[11,"11 points"],[21,"21 points"]],j.pts)}</div></div>
+   <div class="carte"><div class="bi-regl"><span>Tables</span>${pas("jTab",j.tables,1,20)}</div><div class="bi-regl"><span>Match en</span>${seg("jPts",[[7,"7 points"],[11,"11 points"],[21,"21 points"]],j.pts)}</div>
+    <div class="bi-regl"><span>Règle du match</span><span class="doux" style="flex:1 1 260px">${j.reg?"<b>"+h(regGet(j.reg).nom)+"</b> · "+h(regTxt(regGet(j.reg))):"Aucune : score simple"}</span><button class="btn contour" data-act="aller" data-v="regs">📋 Choisir ou créer une règle</button></div></div>
    <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">🏓 Montée-descente${m?" · tour "+m.tour+" · "+fini+" / "+m.t.length+" tables terminées":""}</h3>
      <span style="margin-left:auto" class="ligne">${m?`<button class="btn app" data-act="mdSuiv">▶ Tour suivant</button><button class="btn clair" data-act="mdStop">Arrêter</button>`:`<button class="btn app" data-act="mdGo" data-v="h">🎲 Lancer au hasard</button>${resDe(cls).some(r=>r.st===1)?`<button class="btn contour" data-act="mdGo" data-v="c">📊 Lancer d'après les résultats</button>`:""}`}</span></div>
     ${m?`<div class="tt-grille">${m.t.map((p,i)=>{ const r=mdRes(cls,m,i), e=mdEnCours(cls,m,i); return `<div class="${r?"fin":e?"jeu":""}"><small>Table ${i+1}</small><b>${h(p[0]||"—")}</b><b>${h(p[1]||"—")}</b><span>${r?"🏁 "+score(r)[r.w]+" – "+score(r)[1-r.w]+" · "+h(prenom(r.w===0?r.a:r.b)):e?"⏱ "+score(e).join(" – "):p[1]?"à jouer":"seul"}</span></div>`; }).join("")}</div>${(m.att||[]).length?`<p class="doux" style="margin:8px 0 0">En attente : ${m.att.map(h).join(", ")}</p>`:""}`:`<p class="doux" style="margin:0">Les élèves choisissent leur table sur la tablette ; le gagnant monte d'une table, le perdant descend.</p>`}</div>
    <div class="carte"><h3>📊 Matchs du jour</h3>${tableRes(cls,true)}</div>
    <div class="carte"><h3>🎯 Situation conseillée (toi seulement)</h3>${(()=>{ const L=joueurs(cls).map(n=>({n:n,x:conseilJ(cls,n)})).filter(o=>o.x); return L.length?`<table class="t">${L.map(o=>{ const b=bilanJ(cls,o.n,auj()); return `<tr><td><b>${h(o.n)}</b></td><td class="doux">${b.v} / ${b.m} victoire${b.v>1?"s":""} · ${b.pm} – ${b.pe}</td><td><button class="btn contour" style="min-height:36px;padding:4px 10px" data-act="sitOuvrir" data-id="${o.x.id}">${h(o.x.nom)}</button></td></tr>`; }).join("")}</table>`:`<p class="doux" style="margin:0">Après les premiers matchs.</p>`; })()}</div>`; }
+/* ---------- enseignant : 📋 règles du match (tables à zones, frappes, handicap, manière) ---------- */
+function vRegs(){ if(!estProf()) return vHome(); const cls=clsProf(), j=jour(cls), L=regsAll();
+  return retour("prof","Suivi")+`<div class="ligne" style="margin-bottom:10px"><h2 style="margin:0">📋 Règles du match</h2><button class="btn app" style="margin-left:auto" data-act="regNew">+ Nouvelle règle</button></div>
+   <p class="doux">Zones bonifiées ou interdites sur la table, frappes bonifiées ou interdites, handicap pour un joueur, contrat « gagner avec la manière ». La règle du jour s'applique à tous les matchs de ${h(cls)} (montée-descente et matchs libres).</p>
+   <div class="tt-regl">${L.map(g=>`<div class="${j.reg===g.id?"on":""}"><div class="ligne"><b>${h(g.nom)}</b>${j.reg===g.id?`<span class="pastille">règle du jour</span>`:""}</div><small class="doux">${h(regTxt(g)||"sans condition")}</small>
+     <div class="ligne" style="margin-top:6px"><button class="btn ${j.reg===g.id?"clair":"app"}" data-act="jReg" data-v="${j.reg===g.id?"":h(g.id)}">${j.reg===g.id?"Retirer de la journée":"▶ Règle du jour"}</button><button class="btn contour" data-act="regEdit" data-id="${h(g.id)}">✏️ Modifier</button></div></div>`).join("")}</div>`; }
+const cyc=v=>v==="b"?"x":v==="x"?"":"b";
+function vReg(){ const g=S.ed; if(!estProf()||!g) return vRegs(); const C=COUPS(), mm=S.edM==="m";
+  const pasE=(k,v,a,b)=>`<span class="hbcs"><button type="button" data-act="regPas" data-k="${k}" data-d="-1" ${v<=a?"disabled":""}>−</button><button type="button" disabled style="min-width:56px;font-weight:800;color:#14171C">${v}</button><button type="button" data-act="regPas" data-k="${k}" data-d="1" ${v>=b?"disabled":""}>+</button></span>`;
+  return retour("regs","Règles du match")+`<h2>✏️ ${h(g.nom||"Nouvelle règle")}</h2>
+   <div class="carte"><label class="bi-chp"><span>Nom de la règle</span><input type="text" id="regNom" value="${h(g.nom||"")}" maxlength="70"></label>
+    <div class="bi-regl"><span>Découpage de chaque demi-table</span>${pasE("np",g.np,1,3)} <span class="doux">profondeur</span> ${pasE("nl",g.nl,1,3)} <span class="doux">largeur</span></div>
+    <div class="bi-regl"><span>Pour qui ?</span>${seg("regPour",[["ab","Les deux joueurs"],["a","Joueur 1 seulement"],["b","Joueur 2 seulement"]],g.pour)}</div>
+    <div class="bi-regl"><span>Je règle</span>${seg("regMode",[["z","Zones bonifiées / interdites"],["m","Zones de la manière ★"]],mm?"m":"z")}</div>
+    <p class="doux petit" style="margin:6px 0">${mm?"Touche une zone pour l'ajouter à la manière (en jaune) ; la zone est la même des deux côtés.":"Touche une zone : bonifiée (vert), interdite (rouge, le point va à l'adversaire), puis normale. La zone est la même des deux côtés, vue par le frappeur."}</p>
+    ${tableSvg(g,mm?"regMZ":"regZ",{sel:mm?(g.man.z||[]):null,na:"Joueur 1",nb:"Joueur 2"})}
+    <div class="bi-regl"><span>Points en plus : zone bonifiée</span>${pasE("bz",g.bz,1,5)}</div></div>
+   <div class="carte"><h3>🏓 Frappes</h3><p class="doux petit" style="margin:0 0 6px">Un appui : bonifiée ; deux : interdite (le point va à l'adversaire) ; trois : normale. Liste des frappes : ⚙ Paramètres.</p>
+    <div class="tt-coups">${C.map(c=>`<button data-act="regC" data-c="${h(c)}" class="${(g.c||{})[c]==="b"?"b":(g.c||{})[c]==="x"?"x":""}">${h(c)}${(g.c||{})[c]==="b"?" +"+g.bc:(g.c||{})[c]==="x"?" ✕":""}</button>`).join("")}</div>
+    <div class="bi-regl"><span>Points en plus : frappe bonifiée</span>${pasE("bc",g.bc,1,5)}</div></div>
+   <div class="carte"><h3>★ Gagner ou perdre avec la manière</h3><div class="bi-regl"><span>Contrat</span>${seg("regMan",[[0,"Sans"],[1,"Avec la manière"]],g.man.on?1:0)}</div>
+    ${g.man.on?`<div class="bi-regl"><span>Part minimale de ses points avec la manière</span>${pasE("s",g.man.s,10,100)} <span class="doux">%</span></div>
+    <div class="bi-regl"><span>Frappes de la manière</span><span class="tt-coups">${C.map(c=>`<button data-act="regMC" data-c="${h(c)}" class="${(g.man.c||[]).includes(c)?"on":""}">${h(c)}</button>`).join("")}</span></div>
+    <p class="doux petit" style="margin:6px 0 0">Un point compte « avec la manière » s'il est marqué dans une zone ★ ou avec une frappe ★. Points de match (victoire avec / sans, défaite avec / sans) : ⚙ Paramètres.</p>`:""}</div>
+   <div class="ligne"><button class="btn app" data-act="regSave">✓ Enregistrer</button><button class="btn contour" data-act="regSave" data-j="1">✓ Enregistrer et en faire la règle du jour</button>${regsAll().some(x=>x.id===g.id)?`<button class="btn danger" style="margin-left:auto" data-act="regDel">Supprimer</button>`:""}</div>`; }
 function panneauClasses(el){ const cls=clsProf(); el.innerHTML=`<h2>👥 Classe</h2>${cls?`<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${presents(cls).length} présents sur ${personnes(cls).length}</span></div><div class="carte"><div class="ligne">${personnes(cls).map(n=>`<span class="puce">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s>":""}${dispense(n,cls)?" 🩹":""}</span>`).join("")}</div></div>`:`<p class="mut">Aucune classe.</p>`}
    <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`;
   el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ if(!window.EPSD) return; b.dataset.x==="edit"?EPSD.editLists():EPSD.importList(); }); PAN=()=>panneauClasses(el); }
@@ -364,9 +456,13 @@ const A={
  libJ:b=>{ const n=b.dataset.n; S.lib=S.lib.includes(n)?S.lib.filter(x=>x!==n):S.lib.concat(n).slice(-2); rendre(); },
  libGo:()=>{ if(S.lib.length!==2) return; S.rid=rNew(nomClasse(),S.lib[0],S.lib[1],0,0); SS.set("rid",S.rid); aller("run"); },
  s0:b=>{ const r=cur(); if(r&&r.s0<0){ r.s0=+b.dataset.v; rPut(r); rendre(); } },
- point:b=>{ const r=cur(); if(!r||r.st===1||gagnant(r)>=0) return; r.p.push(+b.dataset.v); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
- annuler:()=>{ const r=cur(); if(!r||r.st===1||!r.p.length) return; r.p.pop(); rPut(r,1); rendre(); },
- valider:()=>{ const r=cur(); if(!r) return; const g=gagnant(r); if(g<0) return; r.w=g; r.st=1; rPut(r); toast(r.demo?"Démonstration : rien n'est enregistré":"Résultat enregistré"); rendre(); },
+ coup:b=>{ S.coup=S.coup===b.dataset.c?"":b.dataset.c; rendre(); },
+ zone:b=>{ const r=cur(); if(!r||r.st===1||r.s0<0||gagnant(r)>=0) return; const k=+b.dataset.k, z=b.dataset.z, o=ptVal(r,k,z,S.coup||""); r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null);
+   r.p.push(o.w); r.x.push({k:k,z:z,c:S.coup||"",v:o.v,m:o.m?1:0}); S.coup=""; rPut(r); if(o.why==="zone interdite"||o.why==="frappe interdite") toast("✕ "+o.why+" : le point va à "+prenom(o.w?r.b:r.a)); else if(o.v>1) toast("+"+o.v+" points pour "+prenom(o.w?r.b:r.a)); if(gagnant(r)>=0) bip(2); rendre(); },
+ faute:b=>{ const r=cur(); if(!r||r.st===1||r.s0<0||gagnant(r)>=0) return; const k=+b.dataset.k; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null); r.p.push(1-k); r.x.push({f:k,v:1}); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
+ point:b=>{ const r=cur(); if(!r||r.st===1||gagnant(r)>=0) return; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null); r.x.push(null); r.p.push(+b.dataset.v); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
+ annuler:()=>{ const r=cur(); if(!r||r.st===1||!r.p.length) return; r.p.pop(); if(r.x&&r.x.length>r.p.length) r.x.length=r.p.length; rPut(r,1); rendre(); },
+ valider:()=>{ const r=cur(); if(!r) return; const g=gagnant(r); if(g<0) return; r.w=g; r.st=1; r.pm=[ptsMatch(r,0),ptsMatch(r,1)]; rPut(r); toast(r.demo?"Démonstration : rien n'est enregistré":"Résultat enregistré"); rendre(); },
  runStop:()=>feuille(`<h3>Abandonner ce match ?</h3><p>Il ne sera pas enregistré.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="runSuppr">Abandonner</button></div>`),
  runSuppr:()=>{ const r=cur(); if(r&&DEMO[r.id]) delete DEMO[r.id]; else if(S.rid) stPut(S.rid,{del:1,cls:nomClasse()}); S.rid=""; SS.del("rid"); aller("home"); },
  fermer:()=>fermer(),
@@ -375,6 +471,21 @@ const A={
  sitVoir:b=>{ const V=sitsVus(), id=b.dataset.id; stPut("c|sits",{on:V.includes(id)?V.filter(x=>x!==id):V.concat(id)}); rendre(); },
  jTab:b=>{ const cls=clsProf(); jourSet(cls,{tables:jour(cls).tables+(+b.dataset.d)}); rendre(); },
  jPts:b=>{ jourSet(clsProf(),{pts:+b.dataset.v}); rendre(); },
+ jReg:b=>{ const v=b.dataset.v||""; jourSet(clsProf(),{reg:v}); toast(v?"Règle du jour : "+regGet(v).nom:"Plus de règle : score simple"); if(S.vue==="sit") aller("prof"); else rendre(); },
+ regNew:()=>{ S.ed={id:"u"+uid(),nom:"",np:2,nl:2,z:{},c:{},bz:1,bc:1,pour:"ab",man:{on:0,z:[],c:[],s:50}}; S.edM="z"; aller("reg"); },
+ regEdit:b=>{ const g=regGet(b.dataset.id); if(!g) return; S.ed=JSON.parse(JSON.stringify(g)); S.ed.man=S.ed.man||{on:0,z:[],c:[],s:50}; S.edM="z"; aller("reg"); },
+ regNomLu:()=>{ const i=$("#regNom"); if(i&&S.ed) S.ed.nom=i.value.trim().slice(0,70); },
+ regZ:b=>{ A.regNomLu(); const g=S.ed, z=b.dataset.z, v=cyc((g.z||{})[z]); g.z=g.z||{}; if(v) g.z[z]=v; else delete g.z[z]; rendre(); },
+ regMZ:b=>{ A.regNomLu(); const g=S.ed, z=b.dataset.z, L=g.man.z||[]; g.man.z=L.includes(z)?L.filter(x=>x!==z):L.concat(z); rendre(); },
+ regC:b=>{ A.regNomLu(); const g=S.ed, c=b.dataset.c, v=cyc((g.c||{})[c]); g.c=g.c||{}; if(v) g.c[c]=v; else delete g.c[c]; rendre(); },
+ regMC:b=>{ A.regNomLu(); const g=S.ed, c=b.dataset.c, L=g.man.c||[]; g.man.c=L.includes(c)?L.filter(x=>x!==c):L.concat(c); rendre(); },
+ regMode:b=>{ A.regNomLu(); S.edM=b.dataset.v; rendre(); },
+ regPour:b=>{ A.regNomLu(); S.ed.pour=b.dataset.v; rendre(); },
+ regMan:b=>{ A.regNomLu(); S.ed.man.on=+b.dataset.v; rendre(); },
+ regPas:b=>{ A.regNomLu(); const g=S.ed, k=b.dataset.k, d=+b.dataset.d; if(k==="s") g.man.s=Math.max(10,Math.min(100,g.man.s+10*d)); else { g[k]=(g[k]||1)+d;
+   if(k==="np"||k==="nl"){ const ok=z=>{ const m=/^r(\d)c(\d)$/.exec(z); return m&&+m[1]<g.np&&+m[2]<g.nl; }; Object.keys(g.z).forEach(z=>{ if(!ok(z)) delete g.z[z]; }); g.man.z=(g.man.z||[]).filter(ok); } } rendre(); },
+ regSave:b=>{ A.regNomLu(); const g=S.ed; if(!g.nom){ toast("Donne un nom à la règle"); return; } const o=JSON.parse(JSON.stringify(g)); delete o.id; stPut("g|"+g.id,o); if(b.dataset.j) jourSet(clsProf(),{reg:g.id}); toast("Règle enregistrée"); aller("regs"); },
+ regDel:()=>{ const g=S.ed; if(!g) return; stPut("g|"+g.id,Object.assign(JSON.parse(JSON.stringify(g)),{off:1})); if(jour(clsProf()).reg===g.id) jourSet(clsProf(),{reg:""}); toast("Règle supprimée"); aller("regs"); },
  mdGo:b=>{ const cls=clsProf(); let ordre=null; if(b.dataset.v==="c"){ const J=joueurs(cls); ordre=J.slice().sort((x,y)=>{ const X=bilanJ(cls,x), Y=bilanJ(cls,y); return (Y.m?Y.v/Y.m:0)-(X.m?X.v/X.m:0)||(Y.pm-Y.pe)-(X.pm-X.pe); }); } const m=mdLancer(cls,ordre); toast("Montée-descente lancée : "+m.t.length+" tables"); rendre(); },
  mdSuiv:()=>{ const cls=clsProf(), m=mdGet(cls); if(!m) return; const reste=m.t.filter((p,i)=>p[1]&&!mdRes(cls,m,i)).length;
    if(reste){ feuille(`<h3>${reste} table${reste>1?"s n'ont":" n'a"} pas fini</h3><p>Sans résultat, les deux joueurs restent à leur table.</p><div class="ligne"><button class="btn clair" data-act="fermer">Attendre</button><button class="btn app" data-act="mdSuivOk">▶ Tour suivant quand même</button></div>`); return; }
@@ -391,7 +502,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]");
 window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
 window.epsSelectClass=function(n){ const c=classesTT().find(x=>x.nom===n); if(!c) return; S.classe=c.id; SS.set("classe",S.classe); rendre(); if(PAN) try{ PAN(); }catch(e){} };
 window.epsTabInfo=()=>{ try{ const r=cur(); if(!estProf()&&aClasse()&&r&&r.st!==1) return {mode:"match", cls:nomClasse(), who:[r.a,r.b], lieu:r.tab?"Table "+r.tab:"Table"}; if(!estProf()&&aClasse()&&S.tab) return {mode:"table", cls:nomClasse(), lieu:"Table "+S.tab}; }catch(e){} return {}; };
-window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesTT().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
+window.epsCtlOwn={on:()=>{ try{ return estProf()&&["prof","regs","reg"].includes(S.vue)&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesTT().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
 window.epsConseil=cls=>{ try{ return joueurs(cls).map(n=>{ const x=conseilJ(cls,n), b=bilanJ(cls,n,auj()); return x?{qui:n,pb:b.v+" victoire(s) sur "+b.m+" · points "+b.pm+" – "+b.pe,sit:x.nom}:null; }).filter(Boolean); }catch(e){ return []; } };
 window.epsRecapApp=cls=>{ try{ return resDe(cls,auj()).some(r=>r.st===1)?'<div class="lc-box"><h3>🏓 Matchs du jour</h3>'+tableRes(cls,false)+"</div>":""; }catch(e){ return ""; } };
 window.epsCheck=function(cls){ const R=[], c=classesTT().find(x=>nk(x.nom)===nk(cls)); if(!c){ R.push({ok:false,t:"Classe "+(cls||"")+" absente du tennis de table",d:"Attribue-lui l'activité (Réglages → Listes d'élèves)."}); return R; }
@@ -433,16 +544,19 @@ window.EPSTTT = window.EPST ? EPST.init({app:CODE, nom:"Tennis de table", color:
          cls:{panel:el=>panneauClasses(el)},
          bil:{panel:el=>panneauBilans(el)} },
   biblio:[{ico:"🎯",label:"Situations de tennis de table",sub:SITS.length+" situations, problème par problème : renvoyer, servir, placer, effets, accélérer, se déplacer, double, arbitrer",go:()=>aller("sits")},
+          {ico:"📋",label:"Règles du match : tables à zones",sub:"zones bonifiées ou interdites, frappes bonifiées ou interdites, handicap, gagner avec la manière",go:()=>aller("regs")},
           {ico:"📏",label:"Règles et rôles",sub:"le match, le service, les rôles",go:()=>aller("regles")},
           {ico:"🔥",label:"Échauffement",sub:"les étapes affichées aux élèves",go:()=>aller("echauf")}],
   reglages:[]
 }) : null;
 /* 🧩 Outils à manipuler : démonstrations en mémoire (DEMO, MDDEMO), sur la classe fictive */
-function demoMatch(fini){ const cls=nomClasse(), J=joueurs(cls); S.rid=rNew(cls,J[0]||"Joueur 1",J[1]||"Joueur 2",0,0,1); const r=rGet(S.rid); if(fini){ r.s0=0; r.p=[0,0,1,0,1,1,0,0,0,1,0,0,1,0,0]; DEMO[r.id]=r; } aller("run"); }
+function demoMatch(fini,regId){ const cls=nomClasse(), J=joueurs(cls); S.rid=rNew(cls,J[0]||"Joueur 1",J[1]||"Joueur 2",0,0,1,regId||""); if(regId){ const r0=rGet(S.rid); r0.s0=0; DEMO[r0.id]=r0; } const r=rGet(S.rid); if(fini){ r.s0=0; r.p=[0,0,1,0,1,1,0,0,0,1,0,0,1,0,0]; DEMO[r.id]=r; } aller("run"); }
 function demoMd(){ const cls=nomClasse(); mdLancer(cls,null,1); S.tab=1; aller("table"); }
 window.epsOutils=()=>[
  {id:"compteur",ico:"🏓",nom:"Le compteur de l'arbitre",sub:"Qui sert, un appui = un point, le serveur change tous les 2 points, 11 points avec 2 d'écart",go:()=>demoMatch(0)},
  {id:"fin",ico:"🏁",nom:"Un match qui se termine",sub:"10 – 4 : encore un point, puis « Valider le résultat »",go:()=>demoMatch(1)},
+ {id:"zones",ico:"🎯",nom:"La table à zones",sub:"Coins bonifiés : toucher la frappe puis l'endroit où la balle tombe",go:()=>demoMatch(0,"d-coins")},
+ {id:"maniere",ico:"★",nom:"Gagner avec la manière",sub:"Le contrat « jouer long » : la tablette compte les points avec la manière",go:()=>demoMatch(0,"d-man-long")},
  {id:"md",ico:"🔼",nom:"Ma table en montée-descente",sub:"Choisir sa table, voir son adversaire, jouer le match du tour",go:()=>demoMd()}];
 window.epsTuto={intro:"Ici, on joue en montée-descente : à chaque tour, le gagnant monte d'une table, le perdant descend. L'arbitre compte les points sur la tablette.",boutons:"« Ma table » : touche le numéro de ta table une fois, puis « Commencer le match »."};
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Tennis de table", sub:"CA4 · montée-descente, arbitrage", color:COL, icon:ICONE_TT,
