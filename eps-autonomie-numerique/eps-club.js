@@ -40,7 +40,7 @@
     ultimate: ["Marquer dans plus de possessions", "Perdre moins de disques", "Se démarquer pour recevoir", "Jouer long après une récupération", "Défendre sur son joueur", "Compter le lanceur à voix haute", "Mieux régler nos désaccords"],
     volley: ["Construire en 3 touches", "Renvoyer dans les espaces libres", "Réception en manchette", "Réussir son service", "Couvrir le terrain en défense", "Communiquer (« J'ai ! »)", "Attaquer près du filet"] };
   function elements() { var s = sport(); return P("club_elements_" + s, ELDEF[s] || ["Conserver le ballon", "Progresser vers la cible", "Marquer", "Défendre", "Communiquer"], "list", "Éléments que les équipes peuvent choisir de travailler après leurs matchs (" + s + ")"); }
-  var BQ = { basket: "bk", volley: "vol", handball: "hb", football: "foot", ultimate: "ult", rugby: "rug" };
+  var BQ = { basket: "bk", biathlon: "bia", volley: "vol", handball: "hb", football: "foot", ultimate: "ult", rugby: "rug" };
 
   /* ---------- données ---------- */
   function idOf(cls) { return "c|" + APP + "|" + norm(cls); }

@@ -12,7 +12,7 @@ B = "http://localhost:%d/eps-autonomie-numerique/" % PORT; G = "http://127.0.0.1
 SH = "localStorage.setItem('eps.share.v1',JSON.stringify({url:'" + G + "',key:'CLE'}));"
 TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');localStorage.setItem('eps.console.ask','0');" + SH + "}catch(e){}"
 ELEVE = "try{localStorage.removeItem('eps.teach.until');localStorage.removeItem('eps.console.trust');" + SH + "}catch(e){}"
-APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("hb", "handball"), ("ult", "ultimate"), ("step", "step"), ("ccf", "ccf")]
+APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("bia", "biathlon"), ("hb", "handball"), ("ult", "ultimate"), ("step", "step"), ("ccf", "ccf")]
 DEMO = "()=>{const b=[...document.querySelectorAll('button')].find(x=>/DÉMO/.test(x.innerText)&&x.offsetParent);if(b){b.click();return true}return false}"
 faits = []
 async def shot(pg, nom, w=920):
@@ -46,6 +46,10 @@ async def main():
             async def el(k=k, d=d):
                 if k in ("ult", "hb"):  # écran de l'équipe (déroulé de l'heure, match) : vue élève sur la classe fictive, première équipe
                     await p.goto(B + d + "/?vue=eleve"); await p.wait_for_timeout(3200); await p.evaluate("()=>{const f=[...document.querySelectorAll('button')].find(x=>/Fermer/.test(x.innerText)&&x.offsetParent);if(f)f.click()}"); await p.wait_for_timeout(500); await p.evaluate("()=>{const b=document.querySelector('[data-act=eq]');if(b)b.click()}"); await p.wait_for_timeout(800); await p.evaluate("()=>{const f=[...document.querySelectorAll('button')].find(x=>/Fermer/.test(x.innerText)&&x.offsetParent);if(f)f.click()}"); await p.wait_for_timeout(500); await shot(p, k + "-eleve"); return
+                if k == "bia":  # écran de l'observateur pendant un tir : vue élève sur la classe fictive, premier coureur, 3 cibles atteintes
+                    await p.goto(B + d + "/?vue=eleve"); await p.wait_for_timeout(3200); await p.evaluate("()=>{const f=[...document.querySelectorAll('button')].find(x=>/Fermer/.test(x.innerText)&&x.offsetParent);if(f)f.click()}"); await p.wait_for_timeout(500)
+                    await p.evaluate("()=>{if(!aClasse()){const c=classesBI()[0];if(c)window.epsSelectClass(c.nom)}const n=presents(nomClasse())[0];A.quiOk({dataset:{n:n}});A.depart();let r=stGet(S.rid),g=0;while(!estTir(r)&&g++<9){A.tour();r=stGet(S.rid)}[0,1,3].forEach(i=>A.cible({dataset:{i:i}}))}"); await p.wait_for_timeout(700)
+                    await shot(p, k + "-eleve"); await p.evaluate("()=>A.runSuppr()"); return
                 await e.goto(B + d + "/"); await e.wait_for_timeout(2600)
                 if k not in ("acro",): await e.evaluate(DEMO); await e.wait_for_timeout(1500)
                 await shot(e, k + "-eleve")
@@ -53,6 +57,8 @@ async def main():
                 await p.goto(B + d + "/"); await p.wait_for_timeout(3000)
                 if k == "ccf":  # le CCF s'ouvre sur le choix de l'activité : on montre l'évaluation d'une activité
                     await p.evaluate("()=>{const b=[...document.querySelectorAll('button,.card,[onclick]')].find(x=>x.offsetParent&&/^\\s*Escalade/.test(x.innerText||''));if(b)b.click()}"); await p.wait_for_timeout(1500)
+                if k == "bia":  # l'épreuve du jour, réglée avec des boutons
+                    await p.evaluate("()=>{EPST.cur.go('suivi')}"); await p.wait_for_timeout(700); await p.evaluate("()=>aller('epr')"); await p.wait_for_timeout(500)
                 await shot(p, k + "-prof")
             await essai(k + "-eleve", el); await essai(k + "-prof", pr)
         # --- espace enseignant commun (escalade) : onglets, fiches, leçon en cours, contrôle, ma classe, évaluation, bilans

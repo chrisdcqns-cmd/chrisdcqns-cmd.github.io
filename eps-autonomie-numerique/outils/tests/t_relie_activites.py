@@ -9,7 +9,7 @@ ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8897", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8897/eps-autonomie-numerique/"
 CL = "DÉMO (fictive)"
-APPS = [("escalade", "esc"), ("relais", "rel"), ("volley", "vol"), ("badminton", "bad"), ("danse", "dan"), ("acrosport", "acro"), ("orientation", "ori"), ("crosstraining", "ct"), ("basket", "bk"), ("handball", "hb"), ("ultimate", "ult"), ("step", "step")]
+APPS = [("escalade", "esc"), ("relais", "rel"), ("volley", "vol"), ("badminton", "bad"), ("danse", "dan"), ("acrosport", "acro"), ("orientation", "ori"), ("crosstraining", "ct"), ("basket", "bk"), ("biathlon", "bia"), ("handball", "hb"), ("ultimate", "ult"), ("step", "step")]
 POSE = """([cl,app])=>{['evvol','evdan'].forEach(function(f){try{if(typeof window[f]==='function')window[f]()}catch(e){}});
   var X=(window.EPSE_INST||[]).filter(function(x){return x&&x.A&&x.A.app===app})[0];if(!X)return 'pas d\\'évaluation';var A=X.A;
   var c=(A.classes()||[]).filter(function(z){return z.nom===cl})[0];if(!c)return 'classe fictive absente';if(!A.setDeg)return 'pas de setDeg';

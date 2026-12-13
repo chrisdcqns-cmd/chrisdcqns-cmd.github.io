@@ -14,7 +14,7 @@ PROBE="""window.__probe=function(ms){return new Promise(function(res){var t0=per
  var mc=new MessageChannel();mc.port1.onmessage=function(){step2()};function step(){mc.port2.postMessage(0)}function step2(){var now=performance.now()-t0;if(document.documentElement.classList.contains('eps-boot')){prev=null;requestAnimationFrame(step);return}var s=snap();if(prev){var ch=[];s.forEach(function(v,e){var p=prev.get(e);if(p&&p!==v)ch.push(key(e)+' : '+p+' → '+v)});var nw=[];s.forEach(function(v,e){if(!prev.has(e))nw.push(key(e))});if(ch.length)out.push({t:Math.round(now),n:ch.length,nouveaux:nw,ex:ch.slice(0,4)})}prev=s;if(now<ms)requestAnimationFrame(step);else res(out)}
  requestAnimationFrame(step)})};"""
 # 07/12/2026 : onglets de la refonte (Bibliothèque → Situations, Classe → Équipes ; Vue élève dans le menu ⋯)
-CAS = {"escalade": ["Situations", "Suivi"], "danse": ["Situations"], "ccf": ["Situations"], "volley": ["Équipes"], "basket": ["Situations"], "handball": ["Situations"], "ultimate": ["Situations"], "crosstraining": ["Situations"], "relais": ["Suivi"]}
+CAS = {"escalade": ["Situations", "Suivi"], "danse": ["Situations"], "ccf": ["Situations"], "volley": ["Équipes"], "basket": ["Situations"], "handball": ["Situations"], "biathlon": ["Situations"], "ultimate": ["Situations"], "crosstraining": ["Situations"], "relais": ["Suivi"]}
 async def main():
     out = []; errs = []
     def ok(t, c, d=None): out.append((t, bool(c), d))

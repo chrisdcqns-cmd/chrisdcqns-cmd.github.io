@@ -17,6 +17,7 @@ window.EPS_GUIDE = (function () {
     { k: "dan", nom: "Danse", c: "#C2185B" },
     { k: "ct", nom: "Cross-training", c: "#4D7C0F" },
     { k: "bk", nom: "Basket", c: "#A4161A" },
+    { k: "bia", nom: "Biathlon", c: "#75701A" },
     { k: "hb", nom: "Handball", c: "#721D54" },
     { k: "ult", nom: "Ultimate", c: "#0277BD" },
     { k: "step", nom: "Step", c: "#A21CAF" },
@@ -339,6 +340,22 @@ window.EPS_GUIDE = (function () {
       { t: "Conduire une leçon", b: [["steps", ["Une tablette par équipe : la table de marque, la feuille de match.", "À chaque rotation, les équipes au repos arbitrent et observent.", "Séquence se met à jour toute seule : scores, classement, observations, schémas.", "Bibliothèque → Systèmes de jeu → « 📤 Envoyer aux tablettes »."]]] },
       { t: "Toutes les fonctions", b: [["aide", "bk"]] },
       { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Il manque des tablettes", "« 🖨 Imprimer les fiches » d'observation"], ["Changer un élève d'équipe", "Toucher l'élève, puis « Placer ici »"], ["Les équipes veulent changer de forme", "Cocher « Les équipes peuvent changer de forme »"], ["Fiches trop longues pour la classe", "« Fiches d'observation simplifiées »"]]]] } ]
+  );
+
+  act("bia",
+    [ { t: "Je fais quoi, dans quel ordre", b: [
+        ["flow", [["Ma classe", "puis « Lancer une épreuve »"], ["Mon coureur", "je touche son prénom"], ["▶ Départ", "le chrono part"], ["Je compte", "les tours, puis les cibles atteintes"], ["À l'arrivée", "ses chiffres et le bilan avec lui"]]],
+        ["img", "bia-eleve.jpg", "L'écran de l'observateur pendant un tir : les cibles, « Tir raté », « Tir terminé »."] ] },
+      { t: "Mes boutons", b: [["strip", [["✓ Tour fini", "à chaque passage du coureur"], ["Les cibles", "je touche celles qui sont atteintes"], ["✗ Tir raté", "un tir à côté"], ["✓ Tir terminé", "la pénalité s'affiche"], ["↩ Annuler", "ma dernière touche"], ["📏 Règles", "et sécurité du tir"]]]] },
+      { t: SI, b: [["strip", [["Je me suis trompé", "« ↩ Annuler » revient en arrière"], ["Mon coureur abandonne", "« Arrêter l'épreuve »"], ["Le chrono s'arrête au tir", "c'est le réglage du jour"]]]] } ],
+    [ { t: "L'essentiel", b: [
+        ["cols", [["Avant", ["Parcours et nombre de séries", "Positions de tir", "Tour de pénalité ou temps ajouté"]], ["Pendant", ["📡 Suivi : épreuves en course", "Classement du jour", "Situation conseillée (toi seulement)"]], ["Après", ["Meilleure épreuve de chacun", "Export tableur", "📋 Évaluation CA1"]]]],
+        ["img", "bia-prof.jpg", "L'épreuve du jour, réglée avec des boutons."] ] },
+      { t: "Le propre de l'activité", b: [["strip", [["Une tablette", "par pas de tir, un coureur observé"], ["2 parcours", "demi-terrain ou tour de piste"], ["10 situations", "avec leur source"], ["5 indicateurs", "temps, tir, série, régularité, allure"]]]] } ],
+    [ { t: "Mise en route", b: [["steps", ["Réglages → Paramètres : vérifie la longueur de tes parcours et du tour de pénalité.", "Leçon du jour : choisis le parcours, les séries de tir, les positions et la pénalité.", "Installe un pas de tir par carabine, une tablette par pas de tir.", "Bibliothèque → Situations de biathlon : « 👁 Montrer aux élèves »."]]] },
+      { t: "Conduire une leçon", b: [["steps", ["Par trois : un coureur, un observateur à la tablette, un coach.", "L'observateur compte les tours et touche les cibles atteintes ; la tablette annonce la pénalité.", "« 📡 Ouvrir le suivi » : épreuves en course, classement, situation conseillée.", "À l'arrivée, le coureur lit ses chiffres et fait son bilan avec l'observateur."]]] },
+      { t: "Toutes les fonctions", b: [["aide", "bia"]] },
+      { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Pas assez de carabines", "Épreuves par vagues ; les autres sont observateurs et coachs"], ["Épreuve lancée par erreur", "Suivi → « Supprimer »"], ["Tours de pénalité trop longs à gérer", "Leçon du jour → Tir raté : temps ajouté"], ["Élève qui ne peut pas courir", "Rôles d'observateur et de coach, ou épreuve en marchant"]]]] } ]
   );
 
   act("hb",

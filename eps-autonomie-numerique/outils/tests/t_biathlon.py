@@ -1,0 +1,140 @@
+# Biathlon : scénario complet enseignant puis observateur (même tablette, vue élève). python3 t_biathlon.py <racine du dépôt> [dossier des captures]
+import asyncio,sys,subprocess,time,json
+from playwright.async_api import async_playwright
+import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
+ROOT=sys.argv[1]
+srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8847","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
+B="http://localhost:8847/eps-autonomie-numerique/"
+NOMS=["Lina MARTIN","Noah PETIT","Emma DURAND","Hugo LEROY","Jade MOREAU","Louis SIMON"]
+SEED="try{if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'2GT1 TEST',el:"+json.dumps(NOMS)+",ts:1}},pend:{},app:{}}));}catch(e){}"
+TEACH="try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));}catch(e){}"
+SHOT=(sys.argv[2] if len(sys.argv)>2 else "/tmp")+"/"
+IT="JSON.parse(localStorage['bia.v1']).items"
+async def over(p): return await p.evaluate("document.documentElement.scrollWidth>innerWidth+1")
+async def main():
+    out=[]; errs=[]
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch(args=["--no-sandbox"])
+        c=await b.new_context(service_workers="block",viewport={"width":1024,"height":768}); await c.add_init_script(SEED+TEACH)
+        p=await c.new_page(); p.on("pageerror",lambda x:errs.append("prof "+str(x)[:300])); p.on("console",lambda m:errs.append("console "+m.text[:300]) if m.type=="error" and "favicon" not in m.text and "ERR_" not in m.text else None)
+        await p.goto(B+"biathlon/"); await p.wait_for_timeout(3500)
+        out.append(("prof : onglets communs",await p.evaluate("document.querySelectorAll('.epst-nav button').length")>=4,None))
+        await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(700)
+        out.append(("suivi : écran propre de l'appli, une ligne « Épreuve du jour »",await p.evaluate("S.vue=='prof' && !!document.querySelector('#vue [data-act=aller][data-v=epr]')"),None))
+        await p.click("#vue [data-act=aller][data-v=epr]"); await p.wait_for_timeout(400)
+        out.append(("prof : épreuve du jour réglable par boutons (aucune liste déroulante, aucun champ à taper)",await p.evaluate("document.querySelectorAll('#vue [data-act=jset]').length>=6 && document.querySelectorAll('#vue [data-act=jpas]').length==4 && !document.querySelector('#vue select,#vue input')"),await p.evaluate("document.querySelector('#vue').innerText.slice(0,200)")))
+        await p.screenshot(path=SHOT+"p1-lecon.png",full_page=True)
+        out.append(("pas de débordement (leçon du jour)",not await over(p),None))
+        # réglages : tour de piste, 3 séries, puis retour à 2 ; position de la série 2 ; pénalité en temps puis en tours
+        await p.click("[data-act=jset][data-k=fmt][data-v='1']"); await p.wait_for_timeout(200)
+        await p.click("[data-act=jpas][data-k=series][data-d='1']"); await p.wait_for_timeout(200)
+        j=await p.evaluate("(()=>{const c=cfgDe('2GT1 TEST');return [c.l,c.t,c.series,c.pos.length]})()")
+        out.append(("réglage : tour de piste 250 m, 3 séries, 3 positions",j==[250,1,3,3],j))
+        await p.click("[data-act=jpas][data-k=series][data-d='-1']"); await p.click("[data-act=jset][data-k=fmt][data-v='0']"); await p.wait_for_timeout(200)
+        p0=await p.evaluate("cfgDe('2GT1 TEST').pos[1]"); await p.click("[data-act=jpos][data-i='1']"); await p.wait_for_timeout(200)
+        out.append(("position d'une série : un appui change la position",await p.evaluate("cfgDe('2GT1 TEST').pos[1]")!=p0,p0))
+        await p.click("[data-act=jset][data-k=pen][data-v=temps]"); await p.wait_for_timeout(150); pt=await p.evaluate("cfgDe('2GT1 TEST').pen")
+        await p.click("[data-act=jset][data-k=pen][data-v=tour]"); await p.wait_for_timeout(150)
+        out.append(("pénalité : temps ajouté ou tour de pénalité",pt=="temps" and await p.evaluate("cfgDe('2GT1 TEST').pen")=="tour",pt))
+        # situations
+        await p.evaluate("aller('sits')"); await p.wait_for_timeout(300); ns=await p.evaluate("document.querySelectorAll('[data-act=sitOuvrir]').length"); await p.screenshot(path=SHOT+"p-situations.png",full_page=True)
+        await p.click("[data-act=sitOuvrir] >> nth=0"); await p.wait_for_timeout(300); await p.screenshot(path=SHOT+"p-situation.png",full_page=True); out.append(("situation sans débordement",not await over(p),None))
+        await p.click("[data-act=sitVoir]"); await p.wait_for_timeout(200)
+        out.append(("situations : 10, 1 montrée aux élèves",ns==10 and await p.evaluate(IT+"['c|sits'].on.length")==1,ns))
+        for t in ["eval","bib","reg","vue"]:
+            await p.evaluate("EPST.cur.go('%s')"%t); await p.wait_for_timeout(900)
+            out.append(("onglet "+t+" sans débordement",not await over(p),None))
+            if t in("eval","bib"): await p.screenshot(path=SHOT+"p-"+t+".png")
+        await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(400)
+        # observateur : même stockage, vue élève
+        e=await c.new_page(); e.on("pageerror",lambda x:errs.append("eleve "+str(x)[:300]))
+        await e.goto(B+"biathlon/?vue=eleve&reel=1"); await e.wait_for_timeout(3500)
+        g=await e.evaluate("document.body.innerText.includes('Choisis ta classe')||!!document.querySelector('.epsg')")
+        out.append(("élève : écran Choisis ta classe",g,await e.evaluate("document.body.innerText.slice(0,200)")))
+        await e.get_by_text("2GT1 TEST").first.click(); await e.wait_for_timeout(800)
+        await e.screenshot(path=SHOT+"e1-accueil.png",full_page=True)
+        out.append(("élève : accueil lisible (3 tuiles au plus, une rangée de boutons)",await e.evaluate("document.querySelectorAll('.tuile').length<=3 && document.querySelectorAll('.tuile').length>=2 && document.querySelectorAll('.rang2 button').length>=2"),None))
+        out.append(("élève : aucune situation conseillée, aucun réglage",await e.evaluate("!document.body.innerText.includes('conseillée') && !document.querySelector('[data-act=jset]')"),None))
+        await e.click("[data-act=aller][data-v=qui]"); await e.wait_for_timeout(400)
+        out.append(("choix du coureur : 6 élèves",await e.evaluate("document.querySelectorAll('[data-act=quiOk]').length")==6,None))
+        await e.screenshot(path=SHOT+"e2-qui.png")
+        await e.click("[data-act=quiOk] >> nth=0"); await e.wait_for_timeout(400)
+        out.append(("avant le départ : un seul gros bouton « Départ »",await e.evaluate("document.querySelectorAll('.bi-gros').length==1 && document.querySelector('.bi-gros').innerText.includes('Départ')"),None))
+        await e.click("[data-act=depart]"); await e.wait_for_timeout(1300)
+        ch=await e.evaluate("document.querySelector('#chrono').textContent"); out.append(("le chrono tourne",ch not in("0:00","00:00","0:00.0"),ch))
+        await e.screenshot(path=SHOT+"e3-course.png")
+        # boucle 1 : 3 tours (demi-terrain)
+        t1=await e.evaluate("document.querySelector('[data-act=tour]').innerText")
+        await e.click("[data-act=tour]"); await e.wait_for_timeout(150); await e.click("[data-act=tour]"); await e.wait_for_timeout(150)
+        t3=await e.evaluate("document.querySelector('[data-act=tour]').innerText"); await e.click("[data-act=tour]"); await e.wait_for_timeout(300)
+        out.append(("boucle : « Tour 1 fini » puis « Arrive au pas de tir » au dernier tour","Tour 1" in t1 and "pas de tir" in t3,[t1,t3]))
+        out.append(("tir : 5 cibles à toucher, « Tir raté », « Tir terminé »",await e.evaluate("document.querySelectorAll('.bi-cible [data-act=cible]').length==5 && !!document.querySelector('[data-act=rate]') && !!document.querySelector('[data-act=finTir]')"),None))
+        # série 1 : 3 cibles atteintes, 2 ratés
+        for i in (0,2,4): await e.evaluate("document.querySelector(\".bi-cible [data-act=cible][data-i='%d']\").dispatchEvent(new MouseEvent('click',{bubbles:true}))"%i); await e.wait_for_timeout(120)
+        await e.click("[data-act=rate]"); await e.wait_for_timeout(120); await e.click("[data-act=rate]"); await e.wait_for_timeout(200)
+        await e.screenshot(path=SHOT+"e4-tir.png")
+        out.append(("pas de débordement (tir)",not await over(e),None))
+        await e.click("[data-act=annuler]"); await e.wait_for_timeout(200); m1=await e.evaluate("(()=>{const r=stGet(S.rid);return r.S[0].miss})()"); await e.click("[data-act=rate]"); await e.wait_for_timeout(200)
+        out.append(("« ↩ Annuler » retire le dernier tir raté",m1==1,m1))
+        await e.click("[data-act=finTir]"); await e.wait_for_timeout(300)
+        tx=await e.evaluate("document.querySelector('#vue').innerText")
+        out.append(("pénalité annoncée : 2 tours, 5 tours à courir dont 2 de pénalité","2 tours" in tx and "/ 5" in tx and "dont 2 de pénalité" in tx,tx[:260]))
+        await e.screenshot(path=SHOT+"e5-penalite.png")
+        for _ in range(5): await e.click("[data-act=tour]"); await e.wait_for_timeout(150)
+        # série 2 : sans faute
+        for i in range(5): await e.evaluate("document.querySelector(\".bi-cible [data-act=cible][data-i='%d']\").dispatchEvent(new MouseEvent('click',{bubbles:true}))"%i); await e.wait_for_timeout(100)
+        await e.click("[data-act=finTir]"); await e.wait_for_timeout(300)
+        tx=await e.evaluate("document.querySelector('#vue').innerText"); out.append(("sans faute : pas de pénalité, 3 tours","Sans faute" in tx and "/ 3" in tx,tx[:200]))
+        await e.click("[data-act=tour]"); await e.click("[data-act=tour]"); await e.wait_for_timeout(150)
+        out.append(("dernier tour : « Arrivée »","Arrivée" in await e.evaluate("document.querySelector('[data-act=tour]').innerText"),None))
+        await e.click("[data-act=tour]"); await e.wait_for_timeout(500)
+        r=await e.evaluate("(()=>{const r=stGet(S.rid),s=stats(r);return [r.st,s.ok,s.tirs,s.miss,s.dist,r.tot>0]})()")
+        out.append(("épreuve terminée : 8 / 10 au tir, 2 pénalités, 600 m courus",r==[1,8,10,2,600,True],r))
+        out.append(("arrivée : indicateurs et bilan, pas de situation conseillée pour l'élève",await e.evaluate("document.querySelectorAll('#vue .ind').length>=1 && !!document.querySelector('[data-bq]') && !document.body.innerText.includes('conseillée')"),None))
+        await e.screenshot(path=SHOT+"e6-arrivee.png",full_page=True)
+        out.append(("pas de débordement (arrivée)",not await over(e),None))
+        await e.fill("[data-bq='0']","J'arrive trop vite au tir"); await e.click("[data-act=bilan]"); await e.wait_for_timeout(200)
+        await e.click("[data-act=aller][data-v=res]"); await e.wait_for_timeout(300)
+        out.append(("résultats du jour : 1 épreuve, prénom seul",await e.evaluate("document.querySelectorAll('#vue table.t tr').length==2 && !document.querySelector('#vue table.t').innerText.includes('MARTIN')"),await e.evaluate("document.querySelector('#vue').innerText.slice(0,200)")))
+        await e.screenshot(path=SHOT+"e7-resultats.png")
+        # deuxième épreuve, chrono arrêté pendant le tir + pénalité en temps (réglage changé par l'enseignant)
+        await p.evaluate("jourSet('2GT1 TEST',{pen:'temps',chr:0,series:1})"); await e.wait_for_timeout(200)
+        await e.evaluate("aller('qui')"); await e.wait_for_timeout(300); await e.click("[data-act=quiOk] >> nth=1"); await e.wait_for_timeout(300); await e.click("[data-act=depart]"); await e.wait_for_timeout(200)
+        for _ in range(3): await e.click("[data-act=tour]"); await e.wait_for_timeout(120)
+        c1=await e.evaluate("document.querySelector('#chrono').textContent"); await e.wait_for_timeout(1300); c2=await e.evaluate("document.querySelector('#chrono').textContent")
+        out.append(("réglage « le chrono s'arrête pendant le tir »",c1==c2,[c1,c2]))
+        for i in range(4): await e.evaluate("document.querySelector(\".bi-cible [data-act=cible][data-i='%d']\").dispatchEvent(new MouseEvent('click',{bubbles:true}))"%i); await e.wait_for_timeout(100)
+        await e.click("[data-act=finTir]"); await e.wait_for_timeout(250)  # la cible non touchée compte comme un tir raté
+        tx=await e.evaluate("document.querySelector('#vue').innerText"); out.append(("pénalité en temps : + 15 s, pas de tour en plus","+ 15 s" in tx and "/ 3" in tx,tx[:200]))
+        for _ in range(3): await e.click("[data-act=tour]"); await e.wait_for_timeout(120)
+        r2=await e.evaluate("(()=>{const r=stGet(S.rid),s=stats(r);return [r.st,s.penT,s.dist]})()"); out.append(("temps final : 15 s de pénalité ajoutées",r2==[1,15000,360],r2))
+        # enseignant : suivi
+        await p.bring_to_front(); await p.reload(); await p.wait_for_timeout(3000)
+        await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(700)
+        await p.screenshot(path=SHOT+"p4-suivi.png",full_page=True)
+        out.append(("suivi : classement du jour (2 épreuves), noms complets",await p.evaluate("document.querySelectorAll('#vue table.t')[0] && [...document.querySelectorAll('#vue .carte')].some(c=>c.innerText.includes('Classement')&&c.querySelectorAll('tr').length==3&&c.innerText.includes('MARTIN'))"),None))
+        out.append(("suivi : colonne « Situation conseillée » pour l'enseignant","situation conseillée" in (await p.evaluate("document.querySelector('#vue').innerText")).lower(),None))
+        out.append(("pas de débordement (suivi)",not await over(p),None))
+        cs=await p.evaluate("(window.epsConseil('2GT1 TEST')||[]).length"); out.append(("epsConseil rend une liste (enseignant seulement)",isinstance(cs,int),cs))
+        out.append(("bilan de fin de leçon : tableau des épreuves","Épreuves du jour" in await p.evaluate("window.epsRecapApp('2GT1 TEST')"),None))
+        await p.evaluate("EPST.cur.go('bil')"); await p.wait_for_timeout(700); await p.screenshot(path=SHOT+"p5-bilans.png")
+        out.append(("bilans : meilleure épreuve de chaque élève (2)",await p.evaluate("[...document.querySelectorAll('table.t')].some(t=>t.querySelectorAll('tr').length==3)"),None))
+        out.append(("évaluation : « Ses résultats » lit les épreuves",await p.evaluate("EVBI&&typeof EVBI.mount=='function'")==True,None))
+        # suppression avec confirmation
+        await e.bring_to_front(); await e.evaluate("aller('qui')"); await e.wait_for_timeout(200); await e.click("[data-act=quiOk] >> nth=2"); await e.wait_for_timeout(200); await e.click("[data-act=depart]"); await e.wait_for_timeout(200)
+        await e.click("[data-act=runStop]"); await e.wait_for_timeout(200); out.append(("arrêter une épreuve : confirmation",await e.evaluate("!!document.querySelector('#calque .feuille [data-act=runSuppr]')"),None))
+        await e.click("#calque [data-act=runSuppr]"); await e.wait_for_timeout(300)
+        out.append(("épreuve arrêtée : non comptée",await e.evaluate("resDe('2GT1 TEST',auj()).length")==2,None))
+        await b.close()
+    ko=0
+    for n,ok,d in out:
+        if ok is not True and not (isinstance(ok,int) and not isinstance(ok,bool) and ok>0): ko+=1; print("ÉCHEC",n,"|",d)
+        else: print("ok   ",n)
+    for x in errs:
+        if "script.google" in x or "403" in x: continue
+        ko+=1; print("ERREUR PAGE",x)
+    print(ko,"échec(s)")
+    return ko
+try: rc=asyncio.run(main())
+finally: srv.terminate()
+sys.exit(1 if rc else 0)
