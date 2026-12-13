@@ -154,5 +154,11 @@ r = subprocess.run(["node", str(B / "outils" / "boutons.js")] + [str(p) for p in
 if r.returncode: pb += ["bouton : " + l for l in r.stdout.strip().split("\n")[:-1] if l.strip()]
 for x in av: print("⚠ ", x)
 for x in pb: print("✗ ", x)
+# ⚡ empreintes de la mise à jour par différence (13/12/2026) : à refaire à chaque publication
+try:
+    import importlib.util as _iu; _sp = _iu.spec_from_file_location("empreintes", str(B / "outils" / "empreintes.py")); _em = _iu.module_from_spec(_sp); _sp.loader.exec_module(_em)
+    _ok = (B / "empreintes.json").exists() and (B / "empreintes.json").read_text(encoding="utf-8") == json.dumps(_em.calcule(), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    if not _ok: pb.append("empreintes.json pas à jour : lancer python3 eps-autonomie-numerique/outils/empreintes.py avant de publier")
+except Exception as _e: pb.append("empreintes : contrôle impossible (%s)" % _e)
 print("%d problème(s), %d avertissement(s) · %d pages, %d scripts contrôlés" % (len(pb), len(av), len(pages), len(js)))
 sys.exit(1 if pb else 0)

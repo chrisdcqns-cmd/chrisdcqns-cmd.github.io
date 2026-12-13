@@ -1,6 +1,6 @@
 // Escalade EPS — service worker : appli à jour quand il y a du réseau, utilisable hors connexion sinon.
 importScripts("../eps-sw.js"); // copie si la version publiée est celle de la tablette, réseau sinon (08/12/2026)
-const CORE = "escalade-core-v171";
+const CORE = "escalade-core-v172";
 const CORE_FILES = ["./", "index.html"];
 const SHARED = ["../eps-lists.js", "../eps-home.js", "../eps-eval.js", "../eps-shell.js", "../eps-lecons.js", "../eps-banque.js", "../eps-obs.js", "../eps-or.js", "../eps-club.js", "../eps-maniere.js", "../eps-tournoi.js", "../eps-zones.js", "../eps-groupes.js", "../eps-guides.js", "../eps-remed-ref.js", "../eps-tactique.js", "../eps-ref.js", "../eps-culture.js", "../eps-qr.js", "../icones/arbitre.webp", "../icones/bilan.webp", "../icones/carnet_eleve.webp", "../icones/chrono.webp", "../icones/coach.webp", "../icones/dispenses.webp", "../icones/echauffement.webp", "../icones/evaluation.webp", "../icones/groupes.webp", "../icones/guide.webp", "../icones/matchs.webp", "../icones/observateur.webp", "../icones/partenaire_en_or.webp", "../icones/planche_tactique.webp", "../icones/quiz.webp", "../icones/rangement.webp", "../icones/sequence.webp", "../icones/situations.webp", "../icones/suivi_lecon.webp", "../icones/tournoi.webp", "../icones/vierge.webp", "../icones/escalade.webp"]; // fichiers communs (dossier parent), gardés aussi ici pour le hors ligne
 const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+|icones\/[^/]+)$/.test(p);
@@ -13,7 +13,7 @@ function bust(r) { const u = new URL(r.url); u.searchParams.set("_m", EPSW.marqu
 self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); if (e.data === "eps-fresh") FRESH = Date.now() + 60000; });
 self.addEventListener("install", e => {
   /* 07/12/2026 : copie prise sur le site lui-même (repère ?_m, sans cache), jamais une ancienne version gardée par le serveur de GitHub (10 min) */
-  e.waitUntil(caches.open(CORE).then(c => Promise.all(CORE_FILES.concat(SHARED).map(f => fetch(bust(new Request(new URL(f, self.location.href).href))).then(r => { if (!r.ok || r.redirected) throw 0; return c.put(f, r); }).catch(() => c.add(f)).catch(() => {})))).then(() => self.skipWaiting())); /* un fichier qui manque n'empêche plus l'installation (06/12/2026) */
+  e.waitUntil(caches.open(CORE).then(c => EPSW.installe(c, CORE_FILES.concat(SHARED), "escalade-core-v", CORE, (f, t) => { const u = new URL(f, self.location.href); u.searchParams.set("_m", EPSW.marque(CORE) + (t ? "-r" : "")); return fetch(u.href, { cache: "no-cache" }); }) /* ⚡ par différence (13/12/2026) */).then(() => self.skipWaiting())); /* un fichier qui manque n'empêche plus l'installation (06/12/2026) */
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("escalade-core") && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

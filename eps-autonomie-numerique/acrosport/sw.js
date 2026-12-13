@@ -1,6 +1,6 @@
 // Acrosport EPS — service worker : appli toujours à jour quand il y a du réseau, utilisable hors connexion sinon.
 importScripts("../eps-sw.js"); // copie si la version publiée est celle de la tablette, réseau sinon (08/12/2026)
-const CORE = "acro-core-v172";
+const CORE = "acro-core-v173";
 const VIDEOS = "acro-videos-v1";
 const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "trame-1gt.js"];
 // images des figures, prises et échauffements (sorties de la page le 29/11/2026) : gardées sur la tablette pour le hors ligne
@@ -21,7 +21,7 @@ async function keepImages(c) {
 /* 07/12/2026 : répond au bouton 🔄 (« eps-ver » : sa version, pour savoir si la page est ancienne) */
 self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); });
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CORE).then(async c => { await Promise.all(CORE_FILES.concat(SHARED).map(f => neuf(c, f))); await keepImages(c); }).then(() => self.skipWaiting())); /* tolérant (06/12/2026) */
+  e.waitUntil(caches.open(CORE).then(async c => { await EPSW.installe(c, CORE_FILES.concat(SHARED), "acro-core-v", CORE, (f, t) => { const u = new URL(f, self.location.href); u.searchParams.set("_m", EPSW.marque(CORE) + (t ? "-r" : "")); return fetch(u.href, { cache: "no-cache" }); }); await keepImages(c); /* ⚡ par différence (13/12/2026) */ }).then(() => self.skipWaiting())); /* tolérant (06/12/2026) */
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("acro-core") && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
