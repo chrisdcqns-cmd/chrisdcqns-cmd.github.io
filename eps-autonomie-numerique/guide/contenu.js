@@ -17,7 +17,7 @@ window.EPS_GUIDE = (function () {
     { k: "dan", nom: "Danse", c: "#C2185B" },
     { k: "ct", nom: "Cross-training", c: "#4D7C0F" },
     { k: "bk", nom: "Basket", c: "#A4161A" },
-    { k: "hb", nom: "Handball", c: "#4338CA" },
+    { k: "hb", nom: "Handball", c: "#721D54" },
     { k: "ult", nom: "Ultimate", c: "#0277BD" },
     { k: "step", nom: "Step", c: "#A21CAF" },
     { k: "ccf", nom: "CCF", c: "#B8860B" }

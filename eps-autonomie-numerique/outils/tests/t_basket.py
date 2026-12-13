@@ -89,7 +89,7 @@ async def main():
         out.append(("fiche collective : 6 possessions, 17 % de pertes, 83 % au tir, 40 % de réussite",ind[:4]==["6","17 %","83 %","40 %"] and len(ind)==7,ind))
         await e.screenshot(path=SHOT+"e5-obs-coll.png")
         await e.click("[data-act=obsAnnuler]"); await e.wait_for_timeout(200); await e.click("[data-act=obsFin]"); await e.wait_for_timeout(300)
-        cs=await e.evaluate("(document.querySelector('[data-act=sitOuvrir]')||{}).textContent||''"); out.append(("situation conseillée après la fiche (réussite au tir faible : le manège)","manège" in cs,cs))
+        cs=await e.evaluate("(document.querySelector('[data-act=sitOuvrir]')||{}).textContent||''"); out.append(("élève : pas de situation conseillée (réservée à l'enseignant)",cs=="",cs))
         # carte des tirs
         await e.click("[data-act=aller][data-v=obs]"); await e.click("[data-act=obsNew][data-ty=tir]"); await e.wait_for_timeout(300); await e.click("[data-act=obsGo]"); await e.wait_for_timeout(300)
         bb=await e.locator("#tirZone svg").bounding_box()
@@ -138,6 +138,8 @@ async def main():
         await p.click(".epst-nav button[data-t=eval]"); await p.wait_for_timeout(600); await p.click(".epst-tb button.seg[title='Bilan et export']"); await p.wait_for_timeout(1500); await p.screenshot(path=SHOT+"p5-bilans.png",full_page=True)
         out.append(("pas de débordement (bilans)",not await over(p),None))
         await p.set_viewport_size({"width":1440,"height":900}); await p.click(".epst-nav button[data-t=seq]"); await p.wait_for_timeout(500); out.append(("1440 px sans débordement",not await over(p),None))
+        await p.evaluate("window.epsCtlOwn.open('2GT1 TEST')"); await p.wait_for_timeout(700)
+        cq=await p.evaluate("[...document.querySelectorAll('#vue td [data-act=sitOuvrir]')].map(x=>x.textContent).join(' | ')"); out.append(("enseignant : situation conseillée par équipe dans le Suivi","manège" in cq,cq))
         ck=await p.evaluate("epsCheck('2GT1 TEST').map(x=>[x.ok,x.t])"); out.append(("epsCheck",len(ck)==3,ck))
         nv=await p.evaluate("(epsNiveaux('2GT1 TEST')||[]).length"); out.append(("epsNiveaux",nv>=1,nv))
         out.append(("aucune erreur de page",not errs,errs))

@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#14171C">
 <title>Handball · EPS Autonomie et Numérique</title>
 <style>
-:root{--fond:#F5F3EE;--carte:#fff;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--app:#4338CA;--clair:#E8E7FA;--ok:#1E8A4C;--ok-c:#E6F5EC;--or:#B45309;--or-c:#FDF0D9;--ko:#C0392B;--ko-c:#FBEAE8;--r:16px}
+:root{--fond:#F5F3EE;--carte:#fff;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--app:#721D54;--clair:#F3E3EC;--ok:#1E8A4C;--ok-c:#E6F5EC;--or:#B45309;--or-c:#FDF0D9;--ko:#C0392B;--ko-c:#FBEAE8;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -45,7 +45,7 @@ textarea{min-height:70px;resize:vertical}
 .tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .tuile{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:16px;text-align:left;display:flex;gap:12px;align-items:center;min-height:84px}
 .tuile i{font-style:normal;font-size:30px;flex:none}.tuile b{display:block;font-size:17px}.tuile small{color:var(--doux);font-size:13px}
-.tuile.fort{background:var(--app);color:#fff;border-color:var(--app)}.tuile.fort small{color:#DAD8F7}
+.tuile.fort{background:var(--app);color:#fff;border-color:var(--app)}.tuile.fort small{color:#E9CFDD}
 .pastille{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--clair);color:var(--app)}
 .rond{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none;border:1.5px solid rgba(0,0,0,.25)}
 .puce{border:1.5px solid var(--ligne);background:#fff;border-radius:99px;padding:7px 13px;font-weight:600;min-height:40px}
@@ -132,7 +132,7 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
      o|<classe>|<jour>|<n°>    observation {cls, day, mode, ty:'coll'|'ind'|'tir', eq, who, par, c:[], tirs:[[x,y,ok]], st}
      p|<classe>|<équipe>|<n°>  schéma d'une équipe {cls, eq, nom, d:{sport, items}}
      b|<classe>|<jour>|<équipe> bilan d'équipe {cls, day, eq, r:[3 réponses]} */
-const COL="#4338CA", DIR="handball", CODE="hb", KST="hb.v1";
+const COL="#721D54", DIR="handball", CODE="hb", KST="hb.v1";
 const $=s=>document.querySelector(s);
 const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nk=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
@@ -576,7 +576,7 @@ function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>A
    ${si(`${E.length>=2?hbPlace(cls,j):""}${E.length>=2&&j.r?"":`<p class="doux" style="margin:0 0 12px">${E.length<2?"Fais d'abord les équipes dans l'onglet Équipes : les matchs s'affichent ensuite sur les terrains.":"Place les équipes sur les terrains ci-dessus, puis envoie la rotation."}</p>`}${j.r?rotHtml(cls,j,""):""}
    ${M.filter(m=>m.rot==null).length?`<div class="carte"><h3>Matchs libres</h3><table class="t">${M.filter(m=>m.rot==null).map(m=>{ const s=score(m); return `<tr><td>${m.ter?"Terrain "+m.ter:""}</td><td>${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))}</td><td class="c"><b>${s.a} – ${s.b}</b></td><td class="c">${m.st===1?"Terminé":"En cours"} <button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="matchVoir" data-id="${h(m.id)}">Ouvrir</button></td></tr>`; }).join("")}</table></div>`:""}
    ${si(window.EPSCLUB?EPSCLUB.mini(cls):'')}${si(mtListHB(cls,j,M,O))}${classHtml(cls,j.day)}
-   ${O.length?`<div class="carte"><h3>👁 Observations du jour</h3><table class="t"><tr><th>Équipe</th><th>Fiche</th><th>Indicateurs</th></tr>${E.map(e=>["coll","tir"].map(ty=>{ const L=O.filter(o=>o.eq===e.id&&o.ty===ty); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td><td>${OBS[ty].ico} ${OBS[ty].nom} (${L.length})</td><td>${indic(obsSomme(L,ty)).slice(0,3).map(i=>`<span class="pastille" style="${i.c==="g"?"background:var(--ok-c);color:var(--ok)":i.c==="o"?"background:var(--or-c);color:var(--or)":i.c==="k"?"background:var(--ko-c);color:var(--ko)":"background:#EFECE6;color:#14171C"}">${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</span>`).join(" ")}</td></tr>`; }).join("")).join("")}</table>${O.filter(o=>o.ty==="ind").length?`<p class="doux petit" style="margin:8px 0 0">${O.filter(o=>o.ty==="ind").length} fiche(s) joueur : voir 📄 Bilans.</p>`:""}</div>`:""}`)}
+   ${O.length?`<div class="carte"><h3>👁 Observations du jour</h3><table class="t"><tr><th>Équipe</th><th>Fiche</th><th>Indicateurs</th><th>Situation conseillée</th></tr>${E.map(e=>["coll","tir"].map(ty=>{ const L=O.filter(o=>o.eq===e.id&&o.ty===ty); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td><td>${OBS[ty].ico} ${OBS[ty].nom} (${L.length})</td><td>${indic(obsSomme(L,ty)).slice(0,3).map(i=>`<span class="pastille" style="${i.c==="g"?"background:var(--ok-c);color:var(--ok)":i.c==="o"?"background:var(--or-c);color:var(--or)":i.c==="k"?"background:var(--ko-c);color:var(--ko)":"background:#EFECE6;color:#14171C"}">${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</span>`).join(" ")}</td><td>${conseilEq(L,ty,j.mode)}</td></tr>`; }).join("")).join("")}</table>${O.filter(o=>o.ty==="ind").length?`<p class="doux petit" style="margin:8px 0 0">${O.filter(o=>o.ty==="ind").length} fiche(s) joueur : voir 📄 Bilans.</p>`:""}</div>`:""}`)}
    ${se(`${PL.length?`<div class="carte"><h3>📋 Schémas des équipes</h3><div class="vign">${PL.sort((a,b)=>b.u-a.u).slice(0,8).map(p=>`<button data-act="planOuvrir" data-id="${h(p.id)}">${EPSTAC.svg(p.d)}<b>${h(p.nom||"Schéma")}</b><small>${h(eqNom(cls,p.eq))}</small></button>`).join("")}</div></div>`:""}`)}`; }
 
 /* 👥 Classe : équipes de la classe */
@@ -747,6 +747,8 @@ function conseilSit(o){ if(!o||o.st!==1||!estProf()) return null; /* proposée �
   else if(o.ty==="ind") id=bas("eff")?"p10":bas("reu")?"1c1":"";
   else { const T=Array.isArray(o.tirs)?o.tirs:[], z=[0,1,2].map(n=>T.filter(x=>zoneTir(x[0],x[1])===n).length), tx=pct(T.filter(x=>x[2]).length,T.length); id=T.length<4?"":(z[2]+z[1]>z[0])?"int":(tx!=null&&tx<duo(P("seuil_reu"),30,50)[1])?"1c1":""; }
   return SITS.find(y=>y.id===id)||null; }
+/* la même proposition dans le Suivi de l'enseignant, par équipe : d'après toutes les fiches terminées de l'équipe du jour */
+function conseilEq(L,ty,mode){ const F=L.filter(o=>o.st===1); if(!F.length) return ""; const x=conseilSit(Object.assign(obsSomme(F,ty),{st:1,simple:false,mode:mode})); return x?`<button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="sitOuvrir" data-id="${h(x.id)}">🎯 ${h(x.nom)}</button>`:`<span class="doux petit">—</span>`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
 document.addEventListener("change",ev=>{ const t=ev.target, k=t.dataset&&t.dataset.ch; if(!k) return;
   if(k==="cls"){ S.classe=t.value; SS.set("classe",S.classe); S.pick=""; try{ localStorage.setItem("eps.eval.cls.hb",nomClasse()); }catch(e){} refaire(); }

@@ -147,6 +147,8 @@ async def main():
         await p.screenshot(path=SHOT+"p6-systemes.png",full_page=True)
         tr=await p.evaluate("[(window.EPS_TRAMES||[]).filter(t=>t.id==='hb-h4-5c5').map(t=>t.lecons.length)[0], !!(window.EPSTAC&&EPSTAC.depart('handball2','4 contre 4').items.length)]"); out.append(("trame de 8 leçons et demi-terrain de handball sur la planche",tr==[8,True],tr))
         await p.evaluate("aller('prof')")
+        await p.evaluate("window.epsCtlOwn.open('2GT1 TEST')"); await p.wait_for_timeout(700)
+        cq=await p.evaluate("[...document.querySelectorAll('#vue td [data-act=sitOuvrir]')].map(x=>x.textContent).join(' | ')"); out.append(("enseignant : situation conseillée par équipe dans le Suivi","Duel" in cq,cq))
         ck=await p.evaluate("epsCheck('2GT1 TEST').map(x=>[x.ok,x.t])"); out.append(("epsCheck",len(ck)==3,ck))
         nv=await p.evaluate("(epsNiveaux('2GT1 TEST')||[]).length"); out.append(("epsNiveaux",nv>=1,nv))
         out.append(("aucune erreur de page",not errs,errs))

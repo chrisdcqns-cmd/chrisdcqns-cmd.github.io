@@ -1,6 +1,6 @@
 # Handball (CA4) — notes de l'appli
 
-- `index.html` autonome (repère `eps-source-directe`), couleur `#4338CA`, code d'appli `hb`, dossier `handball`. Charte commune : `../CLAUDE.md`.
+- `index.html` autonome (repère `eps-source-directe`), couleur `#721D54`, code d'appli `hb`, dossier `handball`. Charte commune : `../CLAUDE.md`.
 - Créée le 13/12/2026 (demande de l'enseignant : « si tu as le temps, tu peux faire handball, sur le même modèle »). **Construite sur l'appli Basket-ball** : mêmes noms de fonctions (`classesHB`, `eqs`, `jour`, `rencontres`, `vProf`, `hbPlace`, `terrainsHB`, `mtListHB`…), même magasin, mêmes branchements communs. Une correction de structure faite dans Basket-ball se reporte ici et dans Ultimate.
 - Sous-titre et tuile « en construction » tant que l'enseignant ne dit pas de le retirer. **Tout le contenu est une proposition à relire** (règles, seuils, situations, grille, trame) : l'enseignant n'a encore rien validé.
 - **Trois formes de jeu** (`MODES`, bouton `#modeBar` de la barre du haut) : `4` = Hand à 4 (3 joueurs de champ et 1 gardien, terrain de 20 × 12 m, forme par défaut `MODE0`), `5` = 5 contre 5 (4 + 1 gardien), `7` = 7 contre 7 (6 + 1 gardien, terrain entier). Nombre de terrains proposé : `NT0` (3, 2, 1). Durée, score cible, temps pour tirer, terrain, boutons de points et règles : paramètres `m4_*`, `m5_*`, `m7_*` (`modeCfg`). Un but vaut 1 point (bouton « +1 But ») ; les variantes passent par les points bonus (`bonus`).
