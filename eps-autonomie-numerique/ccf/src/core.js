@@ -97,7 +97,7 @@ window.epsTeacherEntry=()=>{if(!isT())unlock()};
 const TM={};/* id → {dur (s), end (ms) | left (s), run, up (chrono), cb} */
 function tmFmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function tmLeft(t){if(t.up)return t.run?(Date.now()-t.start)/1000+(t.acc||0):(t.acc||0);return t.run?(t.end-Date.now())/1000:(t.left!=null?t.left:t.dur)}
-function tmHtml(id,label,dur,up){const t=TM[id]||(TM[id]={dur,up:!!up,run:false,acc:0});if(!t.run&&t.dur!==dur&&!up&&t.left==null)t.dur=dur;
+function tmHtml(id,label,dur,up){if(typeof PX!=='undefined'&&PX&&PX.t&&PX.t.id&&!id.includes(PX.t.id))id+='~'+PX.t.id;const t=TM[id]||(TM[id]={dur,up:!!up,run:false,acc:0});if(!t.run&&t.dur!==dur&&!up&&t.left==null)t.dur=dur;
  return `<div class="tmr" data-tm="${id}"><span class="tl">${esc(label)}</span><b class="tv">${tmFmt(tmLeft(t))}</b><button class="b s" data-tmgo="${id}">${t.run?'⏸':'▶'}</button><button class="b s" data-tmrs="${id}">↺</button></div>`}
 function tmToggle(id){const t=TM[id];if(!t)return;if(t.run){if(t.up)t.acc=tmLeft(t);else t.left=tmLeft(t);t.run=false}else{if(t.up)t.start=Date.now();else t.end=Date.now()+1000*(t.left!=null?t.left:t.dur);t.run=true;try{beep.a&&beep.a.resume()}catch(e){}}tmPaint()}
 function tmReset(id){const t=TM[id];if(!t)return;t.run=false;t.left=null;t.acc=0;t.lastMin=0;tmPaint()}

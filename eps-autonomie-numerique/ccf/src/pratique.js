@@ -2,7 +2,7 @@
    PX = contexte de la feuille affichée : {act, cls, c, S, P, J, t (équipe), teach} */
 let PX=null,SUB=lget('ccf.sub',{});
 /* grimpeur affiché et chronos : par cordée (tablette partagée entre 2-3 cordées, 13/12/2026) */
-const ESCGI={};function escRun(cls,tid){return Object.keys(TM).some(k=>(k.startsWith('escg'+tid+'_')||k.startsWith('esce'+tid+'_'))&&TM[k].run)}
+const ESCGI={};function escRun(cls,tid){return Object.keys(TM).some(k=>(k.endsWith('~'+tid)||k.includes(tid+'_'))&&TM[k].run)}
 function setSub(s){SUB[PX.act]=s;lset('ccf.sub',SUB);render()}
 const tmIdOf=()=>'tm:'+PX.act+':'+PX.cls+':'+PX.t.id;
 function F0(){return get(tmIdOf())||{}}

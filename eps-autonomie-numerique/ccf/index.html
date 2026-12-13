@@ -130,6 +130,7 @@ html.ccf-verrou #eps-home{display:none!important}
 #m .mems{display:flex;flex-direction:column;gap:0;margin-top:6px}#m button.mem{display:block;width:100%;text-align:left;min-height:42px;padding:8px 10px;border:1px solid var(--line);margin-top:-1px;background:#fff;font:600 15px system-ui;color:var(--ink);cursor:pointer}#m button.mem.sel{background:#14171C;color:#fff;border-color:#14171C}#m .team.drop{box-shadow:inset 0 0 0 2px var(--app)}#m .gdrop{width:100%;margin-top:6px}
 .stb .stp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0;margin-top:8px}.stb .stp button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:62px;padding:8px 10px;border:1px solid #C4C8CF;margin:0 -1px -1px 0;background:#fff;text-align:left;font:600 14px system-ui;color:var(--ink);cursor:pointer}.stb .stp button small{color:#6A6F78;font-weight:700}.stb .stp button.done{background:#F1EEE6;color:#6A6F78}.stb .stp button.on{background:#14171C;color:#fff;border-color:#14171C}.stb .stp button.on small{color:#D5D8DE}.stcd{font:900 22px system-ui;font-variant-numeric:tabular-nums;padding:2px 10px;border:2px solid var(--app);border-radius:3px}.stcd.over{border-color:#C0392B;color:#C0392B}.stel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 14px;background:#14171C;color:#fff;border-radius:3px;font-size:17px}.stel .stcd{color:#fff;border-color:#fff}.stel .stcd.over{color:#FFB4A8;border-color:#FFB4A8}
 .tsw{display:flex;flex-wrap:wrap;width:100%;margin:6px 0 10px}.tsw button{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;text-align:left}.tsw button b{font-size:17px}.tsw button small{font-weight:500;opacity:.8}
+#hd.tabc{box-shadow:inset 0 -8px 0 var(--tc)}#hd .tabid{display:flex;align-items:center;gap:6px;flex:none;background:var(--tc);color:var(--ti);padding:4px 12px;border-radius:4px;font-weight:800;font-size:15px}#hd .tabid b{font-size:30px;line-height:1}.tnum{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 6px;background:var(--tc);color:var(--ti);font-weight:900;font-size:19px;border-radius:4px;vertical-align:middle;flex:none}.tile .tnum{min-width:54px;height:54px;font-size:30px;margin-right:10px}
 @media print{#ccf-orig{display:none!important}}
 </style>
 </head>
@@ -395,7 +396,7 @@ window.epsTeacherEntry=()=>{if(!isT())unlock()};
 const TM={};/* id → {dur (s), end (ms) | left (s), run, up (chrono), cb} */
 function tmFmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function tmLeft(t){if(t.up)return t.run?(Date.now()-t.start)/1000+(t.acc||0):(t.acc||0);return t.run?(t.end-Date.now())/1000:(t.left!=null?t.left:t.dur)}
-function tmHtml(id,label,dur,up){const t=TM[id]||(TM[id]={dur,up:!!up,run:false,acc:0});if(!t.run&&t.dur!==dur&&!up&&t.left==null)t.dur=dur;
+function tmHtml(id,label,dur,up){if(typeof PX!=='undefined'&&PX&&PX.t&&PX.t.id&&!id.includes(PX.t.id))id+='~'+PX.t.id;const t=TM[id]||(TM[id]={dur,up:!!up,run:false,acc:0});if(!t.run&&t.dur!==dur&&!up&&t.left==null)t.dur=dur;
  return `<div class="tmr" data-tm="${id}"><span class="tl">${esc(label)}</span><b class="tv">${tmFmt(tmLeft(t))}</b><button class="b s" data-tmgo="${id}">${t.run?'⏸':'▶'}</button><button class="b s" data-tmrs="${id}">↺</button></div>`}
 function tmToggle(id){const t=TM[id];if(!t)return;if(t.run){if(t.up)t.acc=tmLeft(t);else t.left=tmLeft(t);t.run=false}else{if(t.up)t.start=Date.now();else t.end=Date.now()+1000*(t.left!=null?t.left:t.dur);t.run=true;try{beep.a&&beep.a.resume()}catch(e){}}tmPaint()}
 function tmReset(id){const t=TM[id];if(!t)return;t.run=false;t.left=null;t.acc=0;t.lastMin=0;tmPaint()}
@@ -522,7 +523,9 @@ function go(v,o){Object.assign(T,o||{});if(!['fiche','bil'].includes(v))T.sq=fal
 function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&&c?ses(t?T.act:E.act,c.id):null;
  const sub=[A?'CCF '+A.nom:'Contrôle en cours de formation',S?VOIES[S.voie]:'',c?c.nom:''].filter(Boolean).join(' · ');
  $('#hd').style.setProperty('--app',COL);
- $('#hd').innerHTML=`<div class="ei" data-eps-logo title="CCF">${svgIco(ICO_CCF)}</div><div class="ht"><h1>CCF</h1><p>${esc(sub)}</p></div><span data-eps-bar></span>`+
+ let TB='';if(!t&&S&&E.team&&+S.tpc!==0){const b=tabBlockOf(S,E.team,E.cls,E.act);if(b)TB=`<span class="tabid" style="${tabSty(b.no)}" title="Numéro de cette tablette">📱 <b>${b.no}</b></span>`}
+ $('#hd').classList.toggle('tabc',!!TB);if(TB)$('#hd').style.setProperty('--tc',tabCol(tabBlockOf(S,E.team,E.cls,E.act).no));
+ $('#hd').innerHTML=`<div class="ei" data-eps-logo title="CCF">${svgIco(ICO_CCF)}</div><div class="ht"><h1>CCF</h1><p>${esc(sub)}</p></div>${TB}<span data-eps-bar></span>`+
  (t?`${T.act?'<button class="tb" onclick="go(\'act\')">🔀 Activité</button>':''}<button class="tb" onclick="lockApp()">🔓 Quitter</button>`:(E.cls?`<button class="tb" onclick="eleveClasse()">⇄ Classe</button>`:''));
  try{window.EPSD&&EPSD.refresh&&EPSD.refresh()}catch(e){}}
 
@@ -635,7 +638,7 @@ let TSEL='';
 function tpcHtml(S){const n=S.tpc==null?1:+S.tpc,w=grpNom().toLowerCase(),wp=w+'s';let h=`<div class="row wrapf" style="margin:8px 0"><span class="lab">Tablettes</span><div class="sgm">${[[1,'1 par '+w],[2,'1 pour 2 '+wp],[3,'1 pour 3 '+wp],[0,'Tablettes générales']].map(x=>`<button class="${n===x[0]?'on':''}" onclick="tpcSet(${x[0]})">${x[1]}</button>`).join('')}</div>${n===0?`<span class="mut sm">chaque tablette donne accès à toutes les ${wp} de la classe ; une barre en haut de l'épreuve passe de l'une à l'autre</span>`:''}</div>`;
  if(n<2)return h;const B=tabBlocks(S,T.cls,T.act);if(!B.length)return h;
  const all=(S.tcl||[T.cls]).map(x=>x===T.cls?B:tabBlocks(ses(T.act,x)||{},x,T.act)).flat(),mx=Math.max(0,...all.map(b=>b.no)),man=(S.eq||[]).some(t=>+t.tab);
- h+=`<div class="teams tabsb">${B.map(b=>`<div class="team${TSEL&&!b.some(t=>t.id===TSEL)?' drop':''}"><div class="row"><b class="tn">📱 Tablette ${b.no}</b>${TSEL&&!b.some(t=>t.id===TSEL)?`<button class="b s p" onclick="tabTo(${b.no})">⤵ Ici</button>`:''}</div><div class="mems">${b.map(t=>`<button class="mem${TSEL===t.id?' sel':''}" onclick="tabSel('${t.id}')"><b>${esc(t.nom)}</b> <small class="mut">${(t.el||[]).map(k=>esc(pfirst(clsById(T.cls),k))).join(', ')}</small></button>`).join('')}</div></div>`).join('')}${TSEL?`<div class="team drop"><div class="row"><b class="tn">📱 Tablette ${mx+1}</b><button class="b s p" onclick="tabTo(${mx+1})">⤵ Ici</button></div><p class="mut sm">nouvelle tablette</p></div>`:''}</div>
+ h+=`<div class="teams tabsb">${B.map(b=>`<div class="team${TSEL&&!b.some(t=>t.id===TSEL)?' drop':''}"><div class="row"><b class="tn">${tabNum(b.no)} Tablette ${b.no}</b>${TSEL&&!b.some(t=>t.id===TSEL)?`<button class="b s p" onclick="tabTo(${b.no})">⤵ Ici</button>`:''}</div><div class="mems">${b.map(t=>`<button class="mem${TSEL===t.id?' sel':''}" onclick="tabSel('${t.id}')"><b>${esc(t.nom)}</b> <small class="mut">${(t.el||[]).map(k=>esc(pfirst(clsById(T.cls),k))).join(', ')}</small></button>`).join('')}</div></div>`).join('')}${TSEL?`<div class="team drop"><div class="row"><b class="tn">${tabNum(mx+1)} Tablette ${mx+1}</b><button class="b s p" onclick="tabTo(${mx+1})">⤵ Ici</button></div><p class="mut sm">nouvelle tablette</p></div>`:''}</div>
  <p class="mut sm">Touche une ${w} puis « ⤵ Ici » sur la tablette où tu la veux. Écris le numéro sur chaque tablette : les élèves choisissent ce numéro en arrivant, puis passent d'une ${w} à l'autre par la barre du haut.${man?' <button class="b s" onclick="tabAuto()">↺ Répartition automatique</button>':''}</p>`;return h}
 function tabSel(id){TSEL=TSEL===id?'':id;render()}
 function tabTo(no){const id=TSEL;TSEL='';if(!id)return;sesPut(T.act,T.cls,S=>{tabBlocks(S,T.cls,T.act).forEach(b=>b.forEach(t=>{t.tab=b.no}));const t=(S.eq||[]).find(x=>x.id===id);if(t)t.tab=no});render()}
@@ -770,7 +773,7 @@ function shrink(file,max){return new Promise(res=>{const im=new Image(),u=URL.cr
    PX = contexte de la feuille affichée : {act, cls, c, S, P, J, t (équipe), teach} */
 let PX=null,SUB=lget('ccf.sub',{});
 /* grimpeur affiché et chronos : par cordée (tablette partagée entre 2-3 cordées, 13/12/2026) */
-const ESCGI={};function escRun(cls,tid){return Object.keys(TM).some(k=>(k.startsWith('escg'+tid+'_')||k.startsWith('esce'+tid+'_'))&&TM[k].run)}
+const ESCGI={};function escRun(cls,tid){return Object.keys(TM).some(k=>(k.endsWith('~'+tid)||k.includes(tid+'_'))&&TM[k].run)}
 function setSub(s){SUB[PX.act]=s;lset('ccf.sub',SUB);render()}
 const tmIdOf=()=>'tm:'+PX.act+':'+PX.cls+':'+PX.t.id;
 function F0(){return get(tmIdOf())||{}}
@@ -1050,10 +1053,15 @@ function tabRaw(S,off){const L=(S.eq||[]).filter(t=>(t.el||[]).length),n=S.tpc==
 /* t.tab = numéro de tablette choisi par l'enseignant (13/12/2026 : « est-ce que je peux moi-même leur désigner une tablette ? ») ; sinon automatique.
    S.tcl = classes du même CCF (TPro = TMELEC + TTBMA) : les numéros continuent d'une classe à l'autre (Tablette 1-2 puis 3-4) */
 function tabBlocks(S,cls,act){let off=0;const L=S.tcl||[],ix=L.indexOf(cls);if(ix>0)L.slice(0,ix).forEach(x=>{const B=tabRaw(ses(act,x)||{},off);if(B.length)off=Math.max(off,...B.map(b=>b.no))});return tabRaw(S,off)}
+/* 🎨 code visuel de la tablette (13/12/2026, demande de l'enseignant) : une couleur par numéro, reprise dans le bandeau de la tablette, sur les tuiles et dans Groupes */
+const TCOL=['#1c7ed6','#e8590c','#2f9e44','#7048e8','#c92a2a','#f2b705','#0c8599','#d6336c','#5c940d','#495057'];
+function tabCol(n){return TCOL[((+n||1)-1)%TCOL.length]}function tabInk(n){return tabCol(n)==='#f2b705'?'#1d1d1d':'#fff'}
+function tabSty(n){return `--tc:${tabCol(n)};--ti:${tabInk(n)}`}
+function tabNum(n){return `<span class="tnum" style="${tabSty(n)}">${n}</span>`}
 function tabBlockOf(S,tid,cls,act){return tabBlocks(S,cls,act).find(b=>b.some(x=>x.id===tid))||null}
 function eqEleveHtml(c,S,t){const L=S.eq||[];
  const W=E.act==='esc'?['cordées','ta cordée']:['équipes','ton équipe'];if(!L.length)return `<div class="empty"><h2>Pas encore de ${W[0]}</h2><p class="mut">Ton enseignant forme les ${W[0]}. Patiente un instant.</p></div>`;
- const BK=tabBlocks(S,E.cls,E.act);const G0=+S.tpc===0;if(BK.length&&BK.some(b=>b.length>1))return `<h2 class="h2">${G0?'Tablette de toutes les '+W[0]:'Quelle tablette ?'}</h2><div class="tiles">${BK.map((b,i)=>`<button class="tile${t&&b.some(x=>x.id===t.id)?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${b[0].id}';E.tab='pra';saveE();render()"><span><b>${G0?'Toutes les '+W[0]:'Tablette '+b.no} · ${b.map(x=>esc(x.nom)).join(' + ')}</b><small>${b.map(x=>(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')).join(' · ')}</small></span></button>`).join('')}</div>`;
+ const BK=tabBlocks(S,E.cls,E.act);const G0=+S.tpc===0;if(BK.length&&BK.some(b=>b.length>1))return `<h2 class="h2">${G0?'Tablette de toutes les '+W[0]:'Quelle tablette ?'}</h2><div class="tiles">${BK.map((b,i)=>`<button class="tile${t&&b.some(x=>x.id===t.id)?' on':''}" style="--c:${G0?ACTS[E.act].color:tabCol(b.no)}" onclick="E.team='${b[0].id}';E.tab='pra';saveE();render()">${G0?'':tabNum(b.no)}<span><b>${G0?'Toutes les '+W[0]:'Tablette '+b.no} · ${b.map(x=>esc(x.nom)).join(' + ')}</b><small>${b.map(x=>(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')).join(' · ')}</small></span></button>`).join('')}</div>`;
  return `<h2 class="h2">Choisis ${W[1]}</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
 function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()});toast('Choix enregistré');render()}
 
