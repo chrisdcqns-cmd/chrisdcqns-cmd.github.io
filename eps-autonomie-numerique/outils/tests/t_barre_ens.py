@@ -7,7 +7,7 @@ import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT=sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8883", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 CL="2GT1 TEST"; NOMS=["Lina MARTIN","Noah PETIT","Emma DURAND"]
-APPS=sys.argv[2].split(",") if len(sys.argv)>2 else "escalade,relais,volley,badminton,danse,crosstraining,basket,handball,ultimate,biathlon,step,ccf,acrosport".split(",")
+APPS=sys.argv[2].split(",") if len(sys.argv)>2 else "escalade,relais,volley,badminton,danse,crosstraining,basket,handball,ultimate,biathlon,natation,step,ccf,acrosport".split(",")
 CHK="""(function(id){var e=document.documentElement.classList.contains('eps-1bar')?document.querySelector(id==='eps-home'?'[data-1home]':'[data-1more]'):document.getElementById(id);if(!e)return 'absent';if(!e.offsetParent&&getComputedStyle(e).position!=='fixed')return 'caché';var r=e.getBoundingClientRect();if(r.width<5)return 'caché';
  if(r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1)return 'hors écran '+Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.right);
  var x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);if(!h||!(h===e||e.contains(h)))return 'recouvert par '+(h?(h.id||h.className||h.tagName):'?');return 'ok'})"""

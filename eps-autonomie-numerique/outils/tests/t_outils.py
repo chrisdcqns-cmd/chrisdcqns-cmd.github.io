@@ -5,8 +5,8 @@ from playwright.async_api import async_playwright
 ROOT=sys.argv[1]; ARGS=[a for a in sys.argv[2:] if not a.startswith("--")]
 CAP=None
 if "--cap" in sys.argv: CAP=sys.argv[sys.argv.index("--cap")+1]; ARGS=[a for a in ARGS if a!=CAP]
-APPS=ARGS or ["biathlon","badminton","basket","handball","ultimate","volley","relais","escalade","crosstraining","step","danse","acrosport","orientation"]
-MIN={"biathlon":6,"badminton":6,"basket":5,"handball":5,"ultimate":5,"volley":5,"relais":4,"escalade":6,"crosstraining":7,"step":4,"danse":4,"acrosport":5,"orientation":4}
+APPS=ARGS or ["natation","biathlon","badminton","basket","handball","ultimate","volley","relais","escalade","crosstraining","step","danse","acrosport","orientation"]
+MIN={"natation":4,"biathlon":6,"badminton":6,"basket":5,"handball":5,"ultimate":5,"volley":5,"relais":4,"escalade":6,"crosstraining":7,"step":4,"danse":4,"acrosport":5,"orientation":4}
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8861","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.2)
 B="http://localhost:8861/eps-autonomie-numerique/"
 SEED="try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));if(!/vue=eleve/.test(location.search))localStorage.setItem('eps.vue.libre','2');}catch(e){}"

@@ -9,7 +9,7 @@
    Chargé à la demande par eps-lecons.js. Aucune donnée d'élève. */
 (function () {
   if (window.EPSBQ) return;
-  var CA = { esc: "CA2", ori: "CA2", rel: "CA1", vol: "CA4", bad: "CA4", bk: "CA4", hb: "CA4", bia: "CA1", ult: "CA4", dan: "CA3", acro: "CA3", ct: "CA5", step: "CA5" };
+  var CA = { esc: "CA2", ori: "CA2", rel: "CA1", vol: "CA4", bad: "CA4", bk: "CA4", hb: "CA4", bia: "CA1", nat: "CA1", ult: "CA4", dan: "CA3", acro: "CA3", ct: "CA5", step: "CA5" };
   function s(t, cons, crQ, crQl, crR, simp, comp) { return { t: t, cons: cons, crQ: crQ, crQl: crQl, crR: crR, simp: simp, comp: comp }; }
   var SITS = {
     esc: [

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
+<script src="../eps-eval.js"></script>
+<script src="../eps-shell.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14171C">
+<title>Natation · EPS Autonomie et Numérique</title>
+<style>
+:root{--fond:#F5F3EE;--carte:#fff;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--app:#0E6E8C;--clair:#E1F1F6;--ok:#1E8A4C;--ok-c:#E6F5EC;--or:#B45309;--or-c:#FDF0D9;--ko:#C0392B;--ko-c:#FBEAE8;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:#14171C;color:#fff;padding:10px 14px 14px;display:flex;align-items:center;gap:12px;box-shadow:inset 0 -4px 0 var(--app)}
+header .mk{width:36px;height:36px;border-radius:10px;background:var(--app);padding:6px;flex:none}
+header h1{font-size:20px;margin:0;line-height:1.1;font-weight:800}
+header small{display:block;color:#A9AEB8;font-weight:500;font-size:13px}
+header{flex-wrap:wrap}
+header [data-eps-bar]{display:flex;gap:6px;align-items:center}
+.modes{margin-left:auto;display:flex;border:1.5px solid #3A3F47;border-radius:10px;overflow:hidden;height:40px;flex:none}
+.modes button{border:0;background:transparent;color:#D5D8DE;font-weight:800;padding:0 13px;font-size:15px;white-space:nowrap}
+.modes button.on{background:var(--app);color:#fff}
+.modes.fixe button:not(.on){opacity:.4}
+.hb{height:40px;min-width:44px;border:1.5px solid #3A3F47;border-radius:10px;background:transparent;font-size:18px;flex:none}
+@media (max-width:620px){header small{display:none}header h1{font-size:17px}.modes button{padding:0 9px;font-size:14px}}
+html:not(.eps-teach) body.gate main{visibility:hidden}
+main{max-width:1040px;margin:0 auto;padding:14px 14px 90px}
+h2{font-size:22px;margin:4px 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);padding:14px;margin-bottom:12px;overflow-x:auto}
+.doux{color:var(--doux)}.petit{font-size:14px}
+.ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--encre);color:#fff}
+.btn.app{background:var(--app)}.btn.clair{background:#EFECE6;color:var(--encre)}.btn.contour{background:#fff;border:1.5px solid var(--ligne);color:var(--encre)}
+.btn.danger{background:var(--ko-c);color:var(--ko)}.btn.plein{width:100%}.btn:disabled{opacity:.45}.btn.gros{min-height:60px;font-size:19px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid var(--ligne);border-radius:10px;padding:9px 10px;background:#fff;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+.retour{border:0;background:none;font-weight:700;color:var(--doux);padding:8px 4px;min-height:44px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tuile{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:16px;text-align:left;display:flex;gap:12px;align-items:center;min-height:84px}
+.tuile i{font-style:normal;font-size:30px;flex:none}.tuile b{display:block;font-size:17px}.tuile small{color:var(--doux);font-size:13px}
+.tuile.fort{background:var(--app);color:#fff;border-color:var(--app)}.tuile.fort small{color:#E9E6C4}
+.pastille{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--clair);color:var(--app)}
+.rond{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none;border:1.5px solid rgba(0,0,0,.25)}
+.puce{border:1.5px solid var(--ligne);background:#fff;border-radius:99px;padding:7px 13px;font-weight:600;min-height:40px}
+.puce.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.bascule{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bascule button{border:2px solid var(--ligne);background:#fff;border-radius:14px;padding:14px;text-align:left;min-height:86px}
+.bascule button.on{border-color:var(--app);background:var(--clair)}
+.bascule b{font-size:22px;display:block}.bascule small{color:var(--doux)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);padding:6px}
+table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-align:center}
+.eq{border-left:8px solid #999}
+/* match */
+.marque{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cote{background:#fff;border:1px solid var(--ligne);border-top:10px solid #999;border-radius:var(--r);padding:12px;text-align:center}
+.cote .nom{font-weight:800;font-size:19px}.cote .sc{font-size:clamp(64px,13vw,120px);font-weight:900;line-height:1;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.cote .pts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cote .pts button{min-width:76px;min-height:64px;border-radius:14px;border:0;background:var(--encre);color:#fff;font-size:24px;font-weight:900}
+.cote .pts button.bo{background:var(--or-c);color:var(--or);font-size:17px}
+.cote .fa{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:center}
+.chrono{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.chrono .tps{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+.chrono .poss{font-size:26px;font-weight:900;min-width:60px;text-align:center;border-radius:12px;padding:4px 10px;background:#fff;border:1.5px solid var(--ligne)}
+.chrono .poss.fin{background:var(--ko-c);color:var(--ko);border-color:var(--ko)}
+/* observation */
+.cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cpt{border:0;border-radius:var(--r);padding:14px 10px;min-height:118px;background:#fff;border:2px solid var(--ligne);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.cpt b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.cpt span{font-weight:700;text-align:center}
+.cpt.v{border-color:var(--ok);background:var(--ok-c)}.cpt.r{border-color:var(--ko);background:var(--ko-c)}
+.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.ind div{border-radius:14px;padding:10px 12px;background:#fff;border:1px solid var(--ligne)}
+.ind b{display:block;font-size:26px}.ind small{color:var(--doux);font-size:13px}
+.ind .g{background:var(--ok-c);border-color:var(--ok)}.ind .o{background:var(--or-c);border-color:var(--or)}.ind .k{background:var(--ko-c);border-color:var(--ko)}
+.terrain{background:#fff;border:1px solid var(--ligne);border-radius:var(--r);padding:8px;max-width:620px;margin:0 auto}
+.outils{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.outils button{border:1.5px solid var(--ligne);background:#fff;border-radius:10px;min-height:44px;padding:6px 12px;font-weight:700}
+.outils button.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.vign{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vign button{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:8px;text-align:left}
+.vign b{display:block;margin:6px 4px 0}.vign small{display:block;margin:0 4px 4px;color:var(--doux)}
+/* fenêtre */
+#calque:empty{display:none}
+#calque{position:fixed;inset:0;z-index:2147482200;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.feuille{background:#fff;border-radius:20px;padding:18px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.feuille h3{font-size:19px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14171C;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:400;max-width:92vw;text-align:center}
+#impr{display:none}
+@media print{body>*:not(#impr){display:none!important}#impr{display:block;padding:0;font-size:12pt}#impr table{width:100%;border-collapse:collapse}#impr td,#impr th{border:1px solid #000;padding:6px;text-align:left}#impr .case{height:46px}#impr h2{margin:8px 0}}
+@media (max-width:560px){.cote .pts button{min-width:62px;min-height:56px}.chrono .tps{font-size:32px}}
+.ktray,.kslot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;border:1.5px dashed #C9C3B6;padding:6px;background:#fff;margin:8px 0}.kters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kter{border:2px solid #E6E1D6;padding:8px;margin:0 -2px -2px 0;background:#FBFAF7}
+.kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
+</style>
+<style>
+.rang2{display:flex;flex-wrap:wrap;margin-top:14px}
+.rang2 button{flex:1 1 150px;min-height:52px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700;font-size:16px;padding:6px 10px}
+.cote .pts button{min-width:128px;min-height:84px;font-size:32px;line-height:1}
+.cote .pts button small{display:block;font-size:14px;font-weight:700;margin-top:6px}
+@media (max-width:560px){.cote .pts button{min-width:100px;min-height:72px;font-size:28px}}
+</style>
+<style>.hbcs{display:inline-flex;flex-wrap:wrap}.hbcs button{min-height:42px;padding:0 14px;border:1px solid #C9CDD3;margin:0 0 -1px -1px;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer}.hbcs button.on{background:#232830;border-color:#232830;color:#fff}</style>
+<style>
+.bi-chr{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.bi-ph{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 16px;background:#14171C;color:#fff;border-radius:6px;margin:8px 0}.bi-ph b{font-size:26px}.bi-ph span{font-size:20px;font-weight:700;color:#E9E6C4}.bi-ph.tir{background:var(--app)}.bi-ph.tir span{color:#fff}
+.bi-pen{padding:14px 16px;border:2px solid #B3261E;background:var(--ko-c);color:var(--ko);font-weight:800;font-size:24px;border-radius:6px;margin:8px 0;text-align:center}.bi-pen.ok{border-color:var(--ok);background:var(--ok-c);color:var(--ok);font-size:18px}
+.bi-gros{display:block;width:100%;min-height:120px;font-size:30px;font-weight:800;border:2px solid var(--ligne);background:#fff;border-radius:6px;margin-top:12px}.bi-gros.app{background:var(--app);border-color:var(--app);color:#fff}.bi-gros.rate{border-color:#B3261E;color:#B3261E}
+.bi-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bi-duo .bi-gros{min-height:104px;font-size:24px}
+.bi-cible{display:block;width:100%;max-width:760px;margin:6px auto;touch-action:manipulation}
+.bi-cpt{justify-content:space-around;font-size:18px;margin:10px 0}.bi-cpt b{font-size:26px;margin-left:6px}
+.bi-noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0}.bi-nom{min-height:72px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;text-align:left;padding:8px 12px}.bi-nom b{display:block;font-size:19px}.bi-nom small{color:var(--doux)}.bi-nom:disabled{opacity:.5}
+.bi-regl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--ligne)}.bi-regl>span:first-child{flex:0 0 190px;font-weight:700}
+.bi-exos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:8px 0}.bi-exos>div{border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:14px 10px;text-align:center}.bi-exos b{display:block;font-size:44px;line-height:1;font-weight:800}.bi-exos span{display:block;margin-top:6px;font-size:19px;font-weight:700}
+.bi-lst{margin:0;padding-left:22px}.bi-lst li{margin:6px 0;font-size:17px}
+.bi-chp{display:block;margin:8px 0}.bi-chp span{display:block;font-weight:700;margin-bottom:4px}.bi-chp textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--ligne);border-radius:4px}
+@media (max-width:560px){.bi-chr{font-size:34px}.bi-gros{min-height:96px;font-size:24px}.bi-duo .bi-gros{font-size:19px}.bi-regl>span:first-child{flex-basis:100%}}
+</style>
+<style>
+.na-bras{display:block;width:100%;min-height:200px;font-size:40px;font-weight:800;border:0;background:var(--app);color:#fff;border-radius:6px;margin:10px 0;touch-action:manipulation}.na-bras small{display:block;font-size:17px;font-weight:600;opacity:.85;margin-top:6px}
+.na-obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0}.na-obs button{display:flex;gap:10px;align-items:center;text-align:left;min-height:60px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:8px 12px;font-size:15px}.na-obs button b{font-size:22px;min-width:26px;text-align:center}.na-obs button.v{background:var(--ok-c);border-color:var(--ok)}.na-obs button.r{background:var(--ko-c);border-color:var(--ko)}
+.na-et{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0}.na-et button{display:flex;gap:8px;align-items:center;text-align:left;min-height:58px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:6px 10px;font-size:14px;font-weight:600}.na-et button b{font-size:20px;color:var(--app);min-width:22px}.na-et button.on{background:var(--clair);border-color:var(--app)}
+.na-exo{margin-top:10px;padding:10px 12px;border-left:4px solid var(--app);background:var(--clair)}
+.bi-nom.fort{border-color:var(--app);background:var(--clair)}
+</style>
+</head>
+<body>
+<header>
+  <svg class="mk" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6" r="2.2"/><path d="M3 12l5-3 4 3 4-2"/><path d="M2 17c2 0 2-1.5 4-1.5S8 17 10 17s2-1.5 4-1.5S16 17 18 17s2-1.5 4-1.5"/><path d="M2 21c2 0 2-1.5 4-1.5S8 21 10 21s2-1.5 4-1.5S16 21 18 21s2-1.5 4-1.5"/></svg>
+  <div><h1>Natation<small id="sousTitre">CA1 · nager, observer, progresser</small></h1></div>
+  <span data-eps-bar></span>
+</header>
+<main id="vue"></main>
+<div id="calque"></div>
+<div id="impr"></div>
+<script>
+"use strict";
+/* ======================= NATATION (CA1) : nager, observer, progresser — et le savoir-nager (ASNS) =======================
+   Modèle commun des applis EPS (voir ../CLAUDE.md et CLAUDE.md de ce dossier). Code d'appli « nat », dossier « natation ». Créée le 13/12/2026.
+   Tablette « observateur » (souvent un élève dispensé) : il observe un nageur qui n'a pas encore été observé, compte ses cycles de bras et ses respirations,
+   chronomètre la longueur ; l'appli calcule vitesse, amplitude (indice de coup de bras), fréquence et indice de nage (IN = V × A).
+   Magasin partagé « nat.v1 » (EPSD.store, préfixe « nat| ») :
+     j|<classe>|<jour>          réglage du jour {nage, d}
+     o|<classe>|<jour>|<n°>     observation d'un nageur (voir « OBSERVATION » plus bas)
+     a|<classe>|<élève>         savoir-nager en sécurité (ASNS) {cls, who, et:{n°: jour validé}, cn:{n°: jour}, ok: jour de l'attestation}
+     c|sits                     situations montrées aux élèves {on:[id]} */
+const COL="#0E6E8C", DIR="natation", CODE="nat", KST="nat.v1";
+const $=s=>document.querySelector(s);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nk=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+const SS={get:k=>{try{return sessionStorage.getItem("nat_"+k)||""}catch(e){return ""}}, set:(k,v)=>{try{sessionStorage.setItem("nat_"+k,v)}catch(e){}}, del:k=>{try{sessionStorage.removeItem("nat_"+k)}catch(e){}}};
+const auj=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dateFR=s=>s?new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function estProf(){ if(window.EPS_VUE_ELEVE) return false; try{ return Date.now() < +(localStorage.getItem("eps.teach.until")||0); }catch(e){ return false; } }
+window.epsIsTeacher=()=>estProf();
+function devId(){ try{ const d=JSON.parse(localStorage.getItem("eps.dev.v1")||"null"); if(d&&d.id) return d.id; }catch(e){} let x=SS.get("dev"); if(!x){ x="t"+uid(); SS.set("dev",x); } return x; }
+function bip(n){ try{ const C=window.AudioContext||window.webkitAudioContext, a=bip.a||(bip.a=new C()); for(let i=0;i<(n||1);i++){ const o=a.createOscillator(), g=a.createGain(); o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25,a.currentTime+i*.35); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+i*.35+.3); o.start(a.currentTime+i*.35); o.stop(a.currentTime+i*.35+.3); } }catch(e){} }
+const PRM=d=>{ try{ return window.EPSP?EPSP.p(d):d.def; }catch(e){ return d.def; } };
+/* ======================= DONNÉES PARTAGÉES ENTRE TABLETTES ======================= */
+function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||typeof v!=="object"||!v.items||typeof v.items!=="object") v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
+function stPut(id,obj){ const v=stLd(); obj.id=id; obj.u=Math.max(Date.now(),((v.items[id]||{}).u||0)+1); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){ toast("Mémoire de la tablette pleine"); } try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
+const stGet=id=>{ const o=stLd().items[id]; return o&&!o.del?o:null; };
+const stItems=pre=>Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del).map(x=>x[1]);
+(function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"nat|", key:KST, onChange:()=>{ const f=document.activeElement, saisie=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if(!$("#calque").innerHTML&&!saisie&&["prof","home","res","qui","obsq","asns","asnsEl"].includes(S.vue)) rendre(); try{ if(PAN&&!saisie) PAN(); }catch(e){} }}); } else if(n<80) setTimeout(()=>brancher(n+1),250); })(0);
+let natLastSync=0; setInterval(()=>{ try{ const n=Date.now(); if(n-natLastSync<6000) return; if(document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne){ natLastSync=n; EPSD.syncOne(KST); } }catch(e){} },1500);
+/* ======================= CLASSES ET ÉLÈVES ======================= */
+function demoActif(){ try{ return !!JSON.parse(localStorage.getItem("eps.demo.v1")||"null"); }catch(e){ return false; } }
+function classesNA(){ try{ return (window.EPSL?EPSL.items():[]).filter(it=>it&&it.nom&&!it.del&&!(it.demo&&!demoActif())&&!(it.off||[]).includes(CODE)); }catch(e){ return []; } }
+function personnes(cls){ const it=classesNA().find(x=>x.nom===cls); try{ return it&&window.EPSL?EPSL.people(it).map(p=>p.full||((p.prenom||"")+" "+(p.nom||"")).trim()).filter(Boolean):(it?it.el||[]:[]); }catch(e){ return it?it.el||[]:[]; } }
+const absent=(n,cls)=>{ try{ return !!(window.epsAbsJour&&epsAbsJour(n,cls)); }catch(e){ return false; } };
+const kz=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).sort().join(" ");
+/* dispensés du jour (dispenses communes eps.disp.v1, saisies dans « 🩹 Élèves inaptes ») : ils observent, ils ne nagent pas */
+function dispenses(cls){ try{ const v=JSON.parse(localStorage.getItem("eps.disp.v1")||"null"), d=auj(); return Object.values((v&&v.items)||{}).filter(x=>x&&!x.del&&x.du<=d&&d<=x.au&&kz(x.classe)===kz(cls)).map(x=>x.nom); }catch(e){ return []; } }
+const dispense=(n,cls)=>dispenses(cls).some(x=>kz(x)===kz(n));
+const presents=cls=>personnes(cls).filter(n=>!absent(n,cls));
+const nageurs=cls=>presents(cls).filter(n=>!dispense(n,cls));
+const prenom=n=>{ const p=String(n||"").trim().split(/\s+/), i=p.findIndex(w=>w.length>1&&w!==w.toUpperCase()); return i>=0?p[i]:p[0]||""; };
+/* ======================= PARAMÈTRES (⚙ Réglages → 🎛 Paramètres) ======================= */
+const DEFS=[
+ {id:"nages",sec:"Observation",label:"Nages proposées (nom ; 1 = nage alternée : un cycle = deux bras, 0 = nage simultanée)",type:"list",def:["Crawl ; 1","Dos ; 1","Brasse ; 0"]},
+ {id:"dist",sec:"Observation",label:"Distances observées possibles (mètres)",type:"list",def:["25","50"]},
+ {id:"dist_def",sec:"Observation",label:"Distance observée par défaut (mètres)",type:"number",def:25},
+ {id:"pnn",sec:"Observation",label:"Partie non nagée retirée du calcul de l'amplitude (mètres : poussée et coulée ; 0 = aucune)",type:"number",def:0},
+ {id:"obs",sec:"Observation",label:"Ce que l'observateur regarde (une observation par ligne)",type:"list",def:["Tête dans l'eau, regard vers le fond","Respiration sur le côté, sans lever la tête","Corps à plat, jambes près de la surface","Bras tendu devant à l'entrée dans l'eau","Poussée de la main jusqu'à la cuisse","Battements de jambes continus"]},
+ {id:"seuil_in",sec:"Indicateurs",label:"Indice de nage IN = vitesse × amplitude (seuil orange ; seuil vert)",type:"text",def:"0,9 ; 1,5"},
+ {id:"seuil_a",sec:"Indicateurs",label:"Amplitude : mètres parcourus par cycle de bras (seuil orange ; seuil vert)",type:"text",def:"1,2 ; 1,6"},
+ {id:"seuil_v",sec:"Indicateurs",label:"Vitesse en m/s (seuil orange ; seuil vert)",type:"text",def:"0,8 ; 1,1"},
+ {id:"seuil_r",sec:"Indicateurs",label:"Cycles de bras par respiration (seuil orange ; seuil vert)",type:"text",def:"1 ; 1,5"},
+ {id:"regles",sec:"Règles et sécurité",label:"Règles et sécurité affichées aux élèves (une par ligne)",type:"list",def:[
+  "Je ne cours pas au bord du bassin.","Je n'entre dans l'eau qu'au signal de l'enseignant, dans mon couloir.","Je nage à droite de la ligne d'eau et je laisse passer le nageur plus rapide au mur.","Je ne plonge que dans la zone profonde, au signal.","Je signale tout de suite un camarade en difficulté : je ne vais pas le chercher seul.","Douche avant d'entrer dans l'eau, bonnet obligatoire."]},
+ {id:"roles",sec:"Rôles",label:"Rôles (nom : mission)",type:"list",def:["Nageur : je nage la longueur demandée à l'allure demandée","Observateur : je chronomètre, je compte les cycles de bras et les respirations, je regarde une chose à la fois","Coach : à partir des chiffres, je donne un conseil simple au nageur"]},
+ {id:"echauf",sec:"Échauffement",label:"Étapes de l'échauffement (une par ligne)",type:"list",def:["Mobilisation des épaules et des chevilles au bord du bassin (2 minutes)","100 m nage au choix, souple, en soufflant dans l'eau","4 × 25 m : battements de jambes avec planche, 20 s de récupération","4 × 25 m : crawl en comptant mes cycles de bras","2 × 15 m en accélérant"]},
+ {id:"asns_cn",sec:"Savoir-nager",label:"Savoir-nager : connaissances et attitudes vérifiées (une par ligne ; à adapter au texte officiel)",type:"list",def:["Je sais qui surveille la baignade et où le trouver","Je connais et je respecte les règles d'hygiène et de sécurité du lieu","Je sais reconnaître une zone de baignade surveillée et ses drapeaux","Je sais alerter si un camarade est en difficulté"]}
+];
+const D0={}; DEFS.forEach(d=>{ D0[d.id]=d; PRM(d); });
+const P=id=>PRM(D0[id]);
+const num=(v,d)=>{ const x=parseFloat(String(v).replace(",",".")); return isFinite(x)?x:d; };
+const nagesL=()=>{ const L=P("nages").map(s=>String(s).split(";").map(x=>x.trim())).filter(x=>x[0]).map(x=>({n:x[0],alt:x[1]==null?1:+num(x[1],1)?1:0})); return L.length?L:[{n:"Crawl",alt:1}]; };
+const distsL=()=>{ const L=P("dist").map(x=>Math.round(num(x,0))).filter(x=>x>0); return L.length?L:[25]; };
+const obsL=()=>P("obs").map(x=>String(x).trim()).filter(Boolean);
+/* ======================= RÉGLAGE DU JOUR ======================= */
+const jourId=(cls,d)=>"j|"+nk(cls)+"|"+(d||auj());
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}, N=nagesL(), D=distsL(); return {nage:N.some(x=>x.n===o.nage)?o.nage:N[0].n, d:D.includes(+o.d)?+o.d:(D.includes(Math.round(num(P("dist_def"),25)))?Math.round(num(P("dist_def"),25)):D[0])}; }
+function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); stPut(jourId(cls),j); }
+/* ======================= OBSERVATION : o|<classe>|<jour>|<n°> =======================
+   {cls, day, who: nageur, by: observateur, dev, nage, alt: 1 nage alternée, d: distance, pnn, st: 0 en cours | 1 terminée, t0, fin, t: temps (ms),
+    cy: cycles de bras, rs: respirations, ob:{i: 1 vu | -1 pas vu}} */
+const obsDe=(cls,d)=>stItems("o|"+nk(cls)+"|"+(d?d+"|":""));
+const DEMO={}; let HIST=[];
+const oGet=id=>id?(DEMO[id]||stGet(id)):null;
+function oPut(o,sansHist){ if(!sansHist){ const x=oGet(o.id); if(x) HIST.push(JSON.stringify(x)); if(HIST.length>40) HIST.shift(); } if(o.demo) DEMO[o.id]=JSON.parse(JSON.stringify(o)); else stPut(o.id,o); }
+function oNew(cls,who,demo){ const j=jour(cls), N=nagesL().find(x=>x.n===j.nage)||{n:j.nage,alt:1}, id=(demo?"demo|":"o|")+nk(cls)+"|"+auj()+"|"+String(obsDe(cls,auj()).length+1).padStart(2,"0")+uid().slice(-3); HIST=[];
+  const o={cls:cls,day:auj(),who:who,by:S.par||"",dev:devId(),nage:N.n,alt:N.alt,d:j.d,pnn:Math.max(0,num(P("pnn"),0)),st:0,t0:0,fin:0,t:0,cy:0,rs:0,ob:{},demo:demo?1:0}; o.id=id; oPut(o,1); return id; }
+const chrono=(o,now)=>!o.t0?0:Math.max(0,(o.st===1||o.fin?o.fin:(now||Date.now()))-o.t0);
+const fmtT=ms=>{ const s=Math.max(0,Math.round(ms/100)/10), m=Math.floor(s/60); return (m?m+":"+String(Math.floor(s%60)).padStart(2,"0"):String(Math.floor(s%60)))+","+Math.round((s%1)*10)%10+" s"; };
+const r2=x=>x==null?null:Math.round(x*100)/100;
+const fr=x=>x==null?"—":String(x).replace(".",",");
+/* indices (éduscol, natation de vitesse : vitesse, amplitude, fréquence, indice de nage IN = V × A ; A = distance nagée / cycles de bras) */
+function indices(o){ const ts=o.t/1000, dn=Math.max(1,o.d-(o.pnn||0)), V=ts>0?o.d/ts:null, A=o.cy>0?dn/o.cy:null, F=o.cy>0&&ts>0?o.cy/ts*60:null;
+  return {V:r2(V), A:r2(A), F:F==null?null:Math.round(F), IN:V!=null&&A!=null?r2(V*A):null, R:o.rs>0&&o.cy>0?r2(o.cy/o.rs):null, cb:o.alt?o.cy*2:o.cy}; }
+const coul=(v,seuil,a,b)=>{ if(v==null) return ""; const x=String(seuil||"").split(";").map(s=>num(s,NaN)), o=isFinite(x[0])?x[0]:a, g=isFinite(x[1])?x[1]:b; return v>=g?"g":v>=o?"o":"k"; };
+function indic(o){ const I=indices(o); return [
+  {k:"t",l:"Temps sur "+o.d+" m",v:o.t?fmtT(o.t):null,u:""},
+  {k:"IN",l:"Indice de nage (vitesse × amplitude)",v:I.IN,u:"",c:coul(I.IN,P("seuil_in"),.9,1.5)},
+  {k:"A",l:"Indice de coup de bras : mètres par cycle",v:I.A,u:"m",c:coul(I.A,P("seuil_a"),1.2,1.6)},
+  {k:"V",l:"Vitesse",v:I.V,u:"m/s",c:coul(I.V,P("seuil_v"),.8,1.1)},
+  {k:"F",l:"Fréquence : cycles par minute",v:I.F,u:""},
+  {k:"R",l:"Cycles de bras par respiration",v:I.R,u:"",c:o.rs?coul(I.R,P("seuil_r"),1,1.5):""}]; }
+const indHtml=o=>`<div class="ind">${indic(o).map(i=>`<div class="${i.c||""}"><b>${i.v==null?"—":fr(i.v)+(i.u?" "+i.u:"")}</b><small>${h(i.l)}</small></div>`).join("")}</div>`;
+/* qui reste à observer aujourd'hui : présents, non dispensés, sans observation terminée ni en cours sur une autre tablette */
+function aObserver(cls){ const L=obsDe(cls,auj()), fait=new Set(L.filter(o=>o.st===1).map(o=>kz(o.who))), enc=new Set(L.filter(o=>o.st!==1&&o.t0&&Date.now()-o.t0<15*60e3).map(o=>kz(o.who)));
+  return nageurs(cls).filter(n=>!fait.has(kz(n))&&!enc.has(kz(n))); }
+const nbObs=(cls,n)=>obsDe(cls,auj()).filter(o=>o.st===1&&kz(o.who)===kz(n)).length;
+/* ======================= SITUATIONS (par problème rencontré) =======================
+   Rédigées d'après des ressources lues le 13/12/2026 (source sur chacune) et complétées par Claude : toutes sont à relire.
+   Jamais montrées aux élèves sans le choix de l'enseignant (« 👁 Montrer aux élèves », élément c|sits). */
+const MISE=" ; organisation rédigée par Claude le 13/12/2026, à relire", EDU="D'après éduscol, « Natation : éléments de construction d'une séquence d'enseignement » (cycles 2, 3 et 4)"+MISE, EDV="D'après éduscol, ressources natation de vitesse (2016 : maintenir et recréer de la vitesse, coup de bras, indice de nage)"+MISE, STR="D'après l'académie de Strasbourg, natation de vitesse (reprise de nage, respiration en 2 ou 3 temps, équilibre, propulsion, amplitude / fréquence)"+MISE, ASN="D'après l'arrêté du 28 février 2022 relatif à l'attestation du savoir-nager en sécurité"+MISE, CLD="Proposition de Claude (13/12/2026), à relire";
+const TH=["S'immerger","Respirer","Flotter et s'équilibrer","Se propulser avec les jambes","Se tracter avec les bras","Nager le crawl","Nager vite","Savoir-nager"];
+const SITS=[
+ {id:"imm1",th:"S'immerger",nom:"Le trésor au fond",but:"Aller chercher un objet au fond, les yeux ouverts.",disp:"Petit bassin, par deux. Des anneaux lestés au fond, à différentes profondeurs.",cons:"Je descends en soufflant par le nez, j'ouvre les yeux, je ramasse un anneau, je remonte. Mon partenaire compte mes anneaux.",pts:"1 point par anneau, 2 points s'il est dans la zone la plus profonde.",crQ:"Ramener 5 anneaux en 2 minutes.",crR:"Je souffle par le nez en descendant, je regarde l'anneau, je pousse sur le fond pour remonter.",simp:"Anneaux sur une marche ou à mi-profondeur.",comp:"Deux anneaux par plongée.",src:EDU},
+ {id:"imm2",th:"S'immerger",nom:"Le tunnel",but:"Passer sous un obstacle en immersion complète.",disp:"Des frites ou des cerceaux lestés en travers du couloir, tous les 5 m.",cons:"Je passe sous chaque obstacle sans le toucher, puis je reprends ma nage.",pts:"1 point par obstacle passé sans le toucher.",crQ:"Passer 4 obstacles de suite sans toucher.",crR:"Je prends mon air avant, je rentre la tête, je souffle doucement sous l'obstacle.",simp:"Obstacles plus hauts.",comp:"Obstacles plus longs (1,5 m comme au savoir-nager).",src:ASN},
+ {id:"imm3",th:"S'immerger",nom:"Les bulles qui chantent",but:"Souffler longtemps sous l'eau, bouche et nez.",disp:"Au bord, tenu à la goulotte. Par deux : l'un souffle, l'autre compte.",cons:"Je mets la tête sous l'eau et je souffle des bulles le plus longtemps possible, par la bouche puis par le nez.",pts:"1 point par seconde de bulles.",crQ:"8 secondes de bulles continues.",crR:"J'inspire vite par la bouche, je souffle lentement et sans arrêt.",simp:"Seulement par la bouche.",comp:"En glissant sur le ventre.",src:EDU},
+ {id:"resp1",th:"Respirer",nom:"Respirer sur le côté",but:"Prendre l'air sans lever la tête.",disp:"Couloir de 25 m, planche tenue d'une main, l'autre bras le long du corps.",cons:"Je nage en battements, le visage dans l'eau. Pour respirer, je tourne la tête du côté du bras collé à la cuisse, une oreille reste dans l'eau.",pts:"1 point par respiration où l'oreille reste dans l'eau (observée par le partenaire).",crQ:"Une longueur sans lever la tête.",crR:"Je souffle tout dans l'eau, je tourne la tête, j'inspire vite, je replonge le visage.",simp:"Avec palmes.",comp:"Sans planche, bras devant.",src:STR},
+ {id:"resp2",th:"Respirer",nom:"2 temps, 3 temps",but:"Trouver son rythme de respiration en crawl.",disp:"4 × 25 m crawl, 30 s de récupération. L'observateur compte les cycles et les respirations sur la tablette.",cons:"Longueurs 1 et 2 : je respire tous les 2 bras. Longueurs 3 et 4 : tous les 3 bras, des deux côtés.",pts:"Je compare mon indice de nage entre les deux rythmes.",crQ:"Savoir dire quel rythme me fait nager le plus vite.",crR:"Je souffle pendant tout le trajet du bras, j'inspire quand le bras sort de l'eau.",simp:"Avec pull-buoy.",comp:"50 m en 3 temps.",src:STR},
+ {id:"resp3",th:"Respirer",nom:"Le métronome des bulles",but:"Ne jamais bloquer son souffle en nageant.",disp:"25 m crawl lent. Le partenaire marche au bord et regarde les bulles.",cons:"Il doit toujours y avoir des bulles quand mon visage est dans l'eau.",pts:"Le partenaire lève la main s'il ne voit plus de bulles : 1 point perdu.",crQ:"Une longueur sans point perdu.",crR:"Je souffle doucement et sans arrêt, plus fort juste avant de tourner la tête.",simp:"En battements avec planche.",comp:"En nage complète plus rapide.",src:CLD},
+ {id:"flot1",th:"Flotter et s'équilibrer",nom:"L'étoile de mer",but:"Flotter immobile sur le ventre puis sur le dos.",disp:"Petit bassin, par deux : l'un flotte, l'autre compte.",cons:"Bras et jambes écartés, je flotte sur le ventre 5 secondes, je me retourne sur le dos sans poser les pieds et je flotte 10 secondes.",pts:"1 point par seconde de flottaison sur le dos.",crQ:"15 secondes sur le dos sans bouger.",crR:"Tête en arrière, oreilles dans l'eau, ventre vers le haut, je respire calmement.",simp:"Avec une frite sous la nuque.",comp:"Bras le long du corps.",src:EDU},
+ {id:"flot2",th:"Flotter et s'équilibrer",nom:"La flèche",but:"Glisser loin après une poussée au mur.",disp:"Couloir, des repères tous les mètres au bord.",cons:"Je pousse sur le mur, bras tendus devant, tête entre les bras, et je glisse sans bouger jusqu'à l'arrêt.",pts:"1 point par mètre de glisse.",crQ:"Glisser 5 m.",crR:"Je m'allonge : mains l'une sur l'autre, bras serrés contre les oreilles, jambes serrées, pointes de pieds tendues.",simp:"Avec palmes.",comp:"Glisser puis reprendre la nage sans perdre de vitesse.",src:EDV},
+ {id:"flot3",th:"Flotter et s'équilibrer",nom:"Le surplace",but:"Rester à la verticale en eau profonde, la tête hors de l'eau.",disp:"Grand bassin, près du bord. Par deux : l'un nage, l'autre chronomètre.",cons:"Je fais le surplace 15 secondes, puis je me mets sur le dos et je flotte 15 secondes.",pts:"Réussi si je tiens les deux fois 15 secondes sans m'accrocher.",crQ:"2 × 15 secondes réussies.",crR:"Mains qui balaient l'eau devant moi, jambes qui pédalent lentement, je respire calmement.",simp:"Avec une frite.",comp:"Un bras levé.",src:ASN},
+ {id:"jam1",th:"Se propulser avec les jambes",nom:"Battements avec planche",but:"Avancer avec des battements de jambes efficaces.",disp:"4 × 25 m, planche tenue bras tendus, 20 s de récupération.",cons:"Les battements partent de la hanche, jambes presque tendues, pieds souples. Le partenaire chronomètre.",pts:"Je bats mon temps d'une longueur à l'autre.",crQ:"Un temps plus rapide à la 4e longueur qu'à la 1re.",crR:"Pieds juste sous la surface : de petites éclaboussures, pas de grands coups de genoux.",simp:"Avec palmes.",comp:"Sans planche, bras devant, visage dans l'eau.",src:STR},
+ {id:"jam2",th:"Se propulser avec les jambes",nom:"Sur le côté",but:"Garder des battements continus en respirant.",disp:"25 m sur le côté, un bras devant, l'autre le long du corps. On change de côté à chaque longueur.",cons:"Je bats des jambes sans m'arrêter, l'oreille posée sur le bras de devant.",pts:"1 point par longueur sans arrêt des jambes.",crQ:"4 longueurs sans arrêt.",crR:"Mes jambes battent tout le temps, même quand je respire.",simp:"Avec palmes.",comp:"6 battements sur le côté, puis 1 bras de crawl pour changer de côté.",src:CLD},
+ {id:"bras1",th:"Se tracter avec les bras",nom:"Moins de bras",but:"Traverser le bassin avec le moins de cycles de bras possible.",disp:"25 m crawl. L'observateur compte les cycles de bras sur la tablette.",cons:"Je cherche à faire 2 cycles de moins à chaque longueur, sans ralentir.",pts:"1 point par cycle en moins sur ma première longueur.",crQ:"Gagner 3 cycles en gardant mon temps.",crR:"J'entre la main loin devant, je tire l'eau sous moi jusqu'à la cuisse, bras plié en S.",simp:"Avec pull-buoy.",comp:"Garder le même nombre de cycles en nageant plus vite.",src:EDV},
+ {id:"bras2",th:"Se tracter avec les bras",nom:"Le rattrapé",but:"Allonger son trajet de bras.",disp:"4 × 25 m crawl rattrapé : une main attend l'autre devant avant de partir.",cons:"Ma main reste devant tant que l'autre n'est pas revenue la toucher.",pts:"Je compte mes cycles : moins j'en fais, mieux c'est.",crQ:"Moins de cycles qu'en crawl normal sur 25 m.",crR:"Bras tendu devant, je pousse l'eau jusqu'à la cuisse, je ramène le bras détendu.",simp:"Avec palmes.",comp:"Crawl normal en gardant le même nombre de cycles.",src:STR},
+ {id:"bras3",th:"Se tracter avec les bras",nom:"Les poings fermés",but:"Sentir l'appui de l'avant-bras.",disp:"2 × 25 m poings fermés, puis 2 × 25 m mains ouvertes.",cons:"Poings fermés, je cherche à avancer avec tout l'avant-bras. Puis j'ouvre les mains : je sens l'eau qui « tient ».",pts:"Je compare mes cycles entre poings fermés et mains ouvertes.",crQ:"Moins de cycles mains ouvertes qu'au départ de la séquence.",crR:"Coude haut, avant-bras vertical pour pousser l'eau vers l'arrière.",simp:"Avec pull-buoy.",comp:"En crawl rapide.",src:CLD},
+ {id:"cr1",th:"Nager le crawl",nom:"Crawl un bras",but:"Coordonner bras, respiration et jambes.",disp:"4 × 25 m : un bras tendu devant, l'autre nage ; on change de bras à chaque longueur.",cons:"Je respire du côté du bras qui nage, mes jambes battent sans arrêt.",pts:"1 point par longueur sans arrêt des jambes.",crQ:"4 longueurs sans arrêt.",crR:"Je respire quand le bras qui nage passe près de la cuisse.",simp:"Avec palmes.",comp:"3 bras droits, 3 bras gauches, 3 complets.",src:STR},
+ {id:"cr2",th:"Nager le crawl",nom:"Le 4 × 25 m régulier",but:"Nager 100 m de crawl à allure régulière.",disp:"4 × 25 m, 30 s de récupération. L'observateur prend chaque temps et compte les cycles.",cons:"J'annonce mon temps avant de partir et je cherche à le tenir sur les 4 longueurs.",pts:"1 point par longueur à moins de 2 secondes du temps annoncé.",crQ:"4 points.",crR:"Je garde le même nombre de cycles à chaque longueur.",simp:"3 × 25 m.",comp:"Sans récupération (100 m).",src:CLD},
+ {id:"vit1",th:"Nager vite",nom:"Mon meilleur indice de nage",but:"Trouver le compromis entre amplitude et fréquence.",disp:"3 × 25 m crawl à trois allures (lente, moyenne, rapide), récupération complète. L'observateur note temps et cycles sur la tablette.",cons:"Je regarde mes trois indices de nage et je garde l'allure qui donne le meilleur.",pts:"Mon meilleur indice de nage.",crQ:"Savoir dire à quelle allure je nage le mieux, chiffres à l'appui.",crR:"Je ne fais pas « mouliner » les bras : je garde des bras longs en accélérant.",simp:"2 allures.",comp:"Sur 50 m.",src:EDV},
+ {id:"vit2",th:"Nager vite",nom:"Départ et coulée",but:"Créer de la vitesse au départ.",disp:"Départ dans l'eau puis plongé (si la profondeur le permet), repère à 5 m.",cons:"Je pousse fort, je glisse gainé, je reprends la nage avant de perdre ma vitesse. L'observateur chronomètre jusqu'au repère.",pts:"Le temps aux 5 m.",crQ:"Gagner 0,5 seconde sur ma première tentative.",crR:"Pieds joints, bras serrés, tête rentrée ; premiers battements avant que la glisse ralentisse.",simp:"Départ dans l'eau seulement.",comp:"Départ plongé avec ondulations.",src:EDV},
+ {id:"vit3",th:"Nager vite",nom:"Le virage",but:"Repartir vite du mur.",disp:"Un plot à 5 m du mur. 25 m aller, virage, 5 m retour.",cons:"J'approche sans ralentir, je touche (ou je culbute), je pousse fort, je glisse, je reprends ma nage.",pts:"Le temps entre le plot de l'aller et le plot du retour.",crQ:"Améliorer ce temps de 1 seconde.",crR:"Je regroupe vite, pieds au mur écartés de la largeur des hanches, poussée bras tendus.",simp:"Virage en touchant.",comp:"Virage culbute.",src:EDV},
+ {id:"asns1",th:"Savoir-nager",nom:"Le parcours du savoir-nager",but:"Réaliser le parcours sans reprise d'appui, sans lunettes.",disp:"Parcours de 50 m du savoir-nager : entrée par chute arrière, obstacle, 20 m sur le ventre avec surplace, demi-tour, 20 m sur le dos avec flottaison, obstacle, retour, s'accrocher.",cons:"Je fais tout le parcours en continuité, sans m'accrocher au bord ni poser les pieds au fond.",pts:"Chaque étape réussie est validée par l'enseignant dans « 🛟 Savoir-nager ».",crQ:"Toutes les étapes en continuité.",crR:"Je reste calme, je respire, je m'allonge sur l'eau ; au signal, je m'arrête et je tiens 15 secondes.",simp:"Le parcours en deux parties.",comp:"Le parcours avec un vêtement.",src:ASN}
+];
+const sitsVus=()=>{ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; };
+/* situation conseillée d'après une observation : POUR L'ENSEIGNANT SEULEMENT (comme dans les autres applis) */
+function conseilSit(o){ if(!o||o.st!==1||!estProf()) return null; const I={}; indic(o).forEach(i=>I[i.k]=i); const bad=k=>I[k]&&(I[k].c==="k"||I[k].c==="o"), O=obsL(), nonVu=t=>Object.keys(o.ob||{}).some(i=>o.ob[i]===-1&&new RegExp(t,"i").test(O[i]||""));
+  const id=nonVu("tête|regard")?"imm3":nonVu("respir")?"resp1":nonVu("à plat|jambes près")?"flot2":nonVu("battement")?"jam1":bad("A")?"bras1":bad("R")?"resp2":bad("IN")?"vit1":""; return SITS.find(x=>x.id===id)||null; }
+/* ======================= SAVOIR-NAGER EN SÉCURITÉ (ASNS, arrêté du 28 février 2022) =======================
+   Parcours de 50 m réalisé en continuité, sans reprise d'appui au bord ni au fond, sans lunettes. Étapes reprises de la fiche test (académie de Lyon, Loire). */
+const ASNS=[
+ {n:"Entrer dans l'eau",d:"Depuis le bord, entrer dans l'eau par une chute arrière, accroupi.",ex:["Chute arrière assis au bord du petit bassin, puis accroupi","Chute arrière dans le grand bassin, remonter seul en soufflant","Chute arrière puis se retourner sur le ventre et rejoindre le bord"]},
+ {n:"Se déplacer vers l'obstacle",d:"Nager 3,5 m jusqu'à l'obstacle.",ex:["Se déplacer en eau profonde le long de la ligne d'eau","Remonter de la chute et partir tout de suite sur le ventre"]},
+ {n:"Passer sous l'obstacle",d:"Franchir l'obstacle en immersion complète sur 1,5 m, sans le toucher.",ex:["Le tunnel : passer sous des frites ou des cerceaux","Le trésor au fond : ramasser un objet les yeux ouverts","Souffler des bulles en passant sous l'obstacle"]},
+ {n:"Nager 20 m sur le ventre",d:"Se déplacer sur le ventre sur 20 m ; au signal sonore, surplace vertical 15 secondes, puis finir la distance.",ex:["Battements avec planche, visage dans l'eau","Le surplace : 15 secondes sans s'accrocher","Nager 10 m, surplace au signal, repartir"]},
+ {n:"Faire demi-tour",d:"Faire demi-tour sans prendre appui et passer sur le dos.",ex:["Se retourner du ventre sur le dos sans poser les pieds","Demi-tour au signal au milieu du bassin"]},
+ {n:"Nager 20 m sur le dos",d:"Se déplacer sur le dos sur 20 m ; au signal sonore, flottaison dorsale 15 secondes, puis finir la distance.",ex:["L'étoile de mer sur le dos","Dos avec frite sous la nuque, puis sans","Nager sur le dos, s'arrêter au signal, flotter 15 secondes"]},
+ {n:"Repasser sous l'obstacle",d:"Se retourner sur le ventre et franchir de nouveau l'obstacle en immersion complète.",ex:["Passer du dos au ventre puis plonger sous l'obstacle","Le tunnel en fin de longueur, fatigué"]},
+ {n:"Revenir au point de départ",d:"Se déplacer sur le ventre jusqu'au point de départ.",ex:["Terminer le parcours sans s'accrocher","Nager 10 m après un effort"]},
+ {n:"S'accrocher",d:"Saisir solidement un élément fixe et stable (bord, échelle, ligne d'eau).",ex:["S'accrocher au bord d'une main et souffler","Attendre accroché 10 secondes, calmement"]}];
+const asnsId=(cls,who)=>"a|"+nk(cls)+"|"+nk(who);
+const asnsGet=(cls,who)=>stGet(asnsId(cls,who))||{cls:cls,who:who,et:{},cn:{},ok:""};
+const asnsCn=()=>P("asns_cn").map(x=>String(x).trim()).filter(Boolean);
+const asnsNb=a=>ASNS.filter((_,i)=>a.et[i]).length;
+const asnsTout=a=>asnsNb(a)===ASNS.length&&asnsCn().every((_,i)=>a.cn[i]);
+/* ======================= ÉCRANS ======================= */
+const S={classe:SS.get("classe"), vue:"home", oid:SS.get("oid"), par:SS.get("par"), sit:"", th:"", suivi:0, bilJ:"", aw:"", asE:0};
+const aClasse=()=>!!S.classe&&S.classe!=="-";
+const clsObj=()=>classesNA().find(x=>x.id===S.classe)||null;
+const nomClasse=()=>{ const c=clsObj(); return c?c.nom:""; };
+function clsProf(){ const C=classesNA(); if(!C.some(c=>c.id===S.classe)){ let cc=null; try{ cc=C.find(c=>c.nom===(localStorage.getItem("eps.eval.cls.nat")||"")); }catch(e){} S.classe=(cc||C[0]||{}).id||""; SS.set("classe",S.classe); } return nomClasse(); }
+function fermer(){ $("#calque").innerHTML=""; }
+function feuille(html){ $("#calque").innerHTML=`<div class="feuille">${html}</div>`; }
+function aller(v){ S.vue=v; fermer(); try{ window.EPSTNA&&EPSTNA.closePanel&&EPSTNA.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
+const retour=(v,l)=>`<button class="retour" data-act="aller" data-v="${v}">← ${l||"Retour"}</button>`;
+const retourEleve=()=>estProf()?retour("prof","Suivi"):aClasse()?retour("home","Retour"):`<button class="retour" data-act="quitter">← Retour</button>`;
+const selCls=()=>`<span class="hbcs" role="group" aria-label="Classe">${classesNA().map(c=>`<button type="button" data-act="chCls" data-id="${h(c.id)}" class="${c.id===S.classe?"on":""}">${h(c.nom)}</button>`).join("")}</span>`;
+const seg=(act,L,v)=>`<span class="hbcs">${L.map(x=>`<button type="button" data-act="${act}" data-v="${h(x[0])}" class="${String(x[0])===String(v)?"on":""}">${h(x[1])}</button>`).join("")}</span>`;
+function rendre(){ const prof=estProf(), V=$("#vue"); document.body.classList.toggle("gate",!prof&&!S.classe);
+  if(prof&&["home","qui","obsq"].includes(S.vue)) S.vue="prof"; if(!prof&&["prof"].includes(S.vue)) S.vue="home";
+  const F={home:vHome,qui:vQui,obsq:vObsQui,run:vRun,res:vRes,fiche:vFiche,regles:vRegles,echauf:vEchauf,sits:vSits,sit:vSit,prof:vProf,asns:vAsns,asnsEl:vAsnsEl};
+  V.innerHTML=(F[S.vue]||vHome)(); }
+function vHome(){ const cls=nomClasse(), j=jour(cls), o=oGet(S.oid), enc=o&&o.st!==1, n=obsDe(cls,auj()).filter(x=>x.st===1).length, ao=aObserver(cls).length;
+  let lv=null; try{ lv=window.EPSLC&&EPSLC.liveFor&&EPSLC.liveFor(cls); }catch(x){}
+  return `<div class="ligne" style="margin-bottom:8px"><h2 style="margin:0">${h(cls)}</h2><span class="pastille">${h(j.nage)} · ${j.d} m</span></div>
+   <div class="tuiles">
+    ${lv?`<button class="tuile" data-act="lecon"><i>📅</i><span><b>Leçon du jour</b><small>${h(lv.titre)}</small></span></button>`:""}
+    ${enc?`<button class="tuile fort" data-act="aller" data-v="run"><i>⏱</i><span><b>Reprendre l'observation</b><small>${h(prenom(o.who))}</small></span></button>`:`<button class="tuile fort" data-act="observer"><i>👁</i><span><b>Observer un nageur</b><small>${ao} à observer aujourd'hui</small></span></button>`}
+    <button class="tuile" data-act="aller" data-v="res"><i>📊</i><span><b>Observations du jour</b><small>${n} nageur${n>1?"s":""} observé${n>1?"s":""}</small></span></button>
+    <button class="tuile" data-act="aller" data-v="asns"><i>🛟</i><span><b>Savoir-nager</b><small>Le parcours et ses exercices</small></span></button>
+   </div>
+   <div class="rang2"><button data-act="aller" data-v="regles">📏 Règles et sécurité</button><button data-act="aller" data-v="echauf">🔥 Échauffement</button>${SITS.some(x=>sitsVus().includes(x.id))?`<button data-act="aller" data-v="sits">🎯 Situations</button>`:""}</div>`; }
+/* qui observe ? les dispensés du jour d'abord (une tablette par dispensé), puis les autres élèves */
+function vObsQui(){ const cls=nomClasse(), D=dispenses(cls), A=presents(cls).filter(n=>!D.some(x=>kz(x)===kz(n)));
+  return retour("home")+`<h2>Qui observe ?</h2><p class="doux">Touche ton prénom : tes observations porteront ton nom.</p>
+   ${D.length?`<h3>🩹 Dispensés du jour</h3><div class="bi-noms">${D.map(n=>`<button class="bi-nom fort" data-act="par" data-n="${h(n)}"><b>${h(prenom(n))}</b><small>observateur</small></button>`).join("")}</div>`:""}
+   <h3 style="margin-top:14px">${D.length?"Les autres élèves":"Les élèves"}</h3><div class="bi-noms">${A.map(n=>`<button class="bi-nom" data-act="par" data-n="${h(n)}"><b>${h(prenom(n))}</b><small> </small></button>`).join("")||`<p class="doux">Aucun élève présent.</p>`}</div>`; }
+function vQui(){ const cls=nomClasse(), L=nageurs(cls), Ao=aObserver(cls), enc=new Set(obsDe(cls,auj()).filter(o=>o.st!==1&&o.t0&&Date.now()-o.t0<15*60e3).map(o=>kz(o.who))), tri=L.slice().sort((a,b)=>(Ao.includes(a)?0:1)-(Ao.includes(b)?0:1));
+  return retour("home")+`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">Qui nage ?</h2>${S.par?`<span class="doux">Observateur : <b>${h(prenom(S.par))}</b></span>`:""}</div>
+   ${Ao.length?`<button class="bi-gros app" data-act="prochain">🎯 Le prochain à observer : ${h(prenom(Ao[0]))}</button>`:`<div class="bi-pen ok">Tout le monde a été observé aujourd'hui : tu peux observer quelqu'un une deuxième fois.</div>`}
+   <p class="doux" style="margin:12px 0 6px">Ou touche le nageur. En premier, ceux qui n'ont pas encore été observés.</p>
+   <div class="bi-noms">${tri.map(n=>{ const k=nbObs(cls,n), e=enc.has(kz(n)); return `<button class="bi-nom ${Ao.includes(n)?"fort":""}" data-act="quiOk" data-n="${h(n)}" ${e?"disabled":""}><b>${h(prenom(n))}</b><small>${e?"observé en ce moment":k?k+" observation"+(k>1?"s":""):"à observer"}</small></button>`; }).join("")||`<p class="doux">Aucun nageur présent.</p>`}</div>`; }
+function vRun(){ const o=oGet(S.oid); if(!o) return retour("home")+`<div class="carte doux">Observation introuvable.</div>`;
+  if(o.st===1) return vFin(o);
+  const N=nagesL(), tete=`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">${h(prenom(o.who))}</h2><span class="doux petit">${h(o.nage)} · ${o.d} m${o.demo?" · démonstration":""}</span><span id="chrono" class="bi-chr" style="margin-left:auto">${fmtT(chrono(o))}</span><span data-eps-ownundo class="on" hidden></span></div>`;
+  const bas=`<div class="ligne" style="margin-top:14px"><button class="btn clair" data-act="annuler" ${HIST.length?"":"disabled"}>↩ Annuler</button><button class="btn clair" data-act="runStop" style="margin-left:auto">Abandonner</button></div>`;
+  if(!o.t0) return retour("qui","Qui nage ?")+tete+`<div class="carte"><div class="bi-regl"><span>Nage</span>${seg("oNage",N.map(x=>[x.n,x.n]),o.nage)}</div><div class="bi-regl"><span>Distance</span>${seg("oDist",distsL().map(x=>[x,x+" m"]),o.d)}</div>
+     <p class="doux" style="margin:8px 0 0">Pendant la longueur, touche « ✋ » à chaque fois que la <b>main droite</b> entre dans l'eau${o.alt?" (1 cycle = 2 bras)":""}, et « 💨 » à chaque respiration.</p></div>
+    <button class="bi-gros app" data-act="depart">▶ Départ</button>`;
+  if(!o.fin) return tete+`<div class="ligne bi-cpt"><span>Cycles de bras <b>${o.cy}</b></span><span>Respirations <b>${o.rs}</b></span></div>
+    <button class="na-bras" data-act="cycle">✋ Cycle de bras<small>main droite dans l'eau</small></button>
+    <div class="bi-duo"><button class="bi-gros" data-act="respi">💨 Respiration</button><button class="bi-gros app" data-act="arrivee">🏁 Arrivée</button></div>`+bas;
+  const O=obsL();
+  return tete+`<div class="bi-ph"><b>🏁 ${fmtT(o.t)}</b><span>${o.cy} cycles · ${o.rs} respirations</span></div>${indHtml(o)}
+   ${O.length?`<div class="carte"><h3>👁 Ce que j'ai vu</h3><p class="doux petit" style="margin:0 0 8px">Un appui : ✓ vu ; deux appuis : ✗ pas vu ; trois : on efface.</p><div class="na-obs">${O.map((t,i)=>{ const v=(o.ob||{})[i]||0; return `<button data-act="obVu" data-i="${i}" class="${v>0?"v":v<0?"r":""}"><b>${v>0?"✓":v<0?"✗":"·"}</b><span>${h(t)}</span></button>`; }).join("")}</div></div>`:""}
+   <button class="bi-gros app" data-act="valider">✓ Enregistrer l'observation</button>`+bas; }
+function vFin(o){ const cs=conseilSit(o), O=obsL(), vu=Object.keys(o.ob||{}).filter(i=>o.ob[i]);
+  return (estProf()?retour("prof","Suivi"):retour("home"))+`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">🏊 ${h(estProf()?o.who:prenom(o.who))}</h2><span class="doux petit">${dateFR(o.day)} · ${h(o.nage)} · ${o.d} m${o.by?" · observé par "+h(prenom(o.by)):""}</span></div>
+   ${indHtml(o)}
+   ${vu.length?`<div class="carte"><h3>👁 Observé</h3><ul class="bi-lst">${vu.map(i=>`<li>${o.ob[i]>0?"✓":"✗"} ${h(O[i]||"")}</li>`).join("")}</ul></div>`:""}
+   ${cs?`<div class="carte" style="border-color:var(--app)"><h3>🎯 Situation conseillée (toi seulement)</h3><button class="btn contour" data-act="sitOuvrir" data-id="${cs.id}">${h(cs.nom)}</button></div>`:""}
+   ${o.demo?`<p class="doux">Observation de démonstration : rien n'est enregistré.</p>`:""}
+   ${!estProf()?`<div class="bi-duo"><button class="bi-gros app" data-act="aller" data-v="qui">👁 Nageur suivant</button><button class="bi-gros" data-act="aller" data-v="res">📊 Observations du jour</button></div>`:""}`; }
+function vFiche(){ const o=stGet(S.fid); return o?vFin(o):retourEleve()+`<div class="carte doux">Observation introuvable.</div>`; }
+function meilleurs(cls,d){ const M={}; obsDe(cls,d).filter(o=>o.st===1).forEach(o=>{ const k=kz(o.who), m=M[k]=M[k]||{who:o.who,n:0,best:null,last:null}; const I=indices(o); m.n++; if(!m.last||o.u>m.last.u) m.last=o; if(I.IN!=null&&(!m.best||I.IN>indices(m.best).IN)) m.best=o; }); return Object.values(M).sort((a,b)=>((b.best&&indices(b.best).IN)||0)-((a.best&&indices(a.best).IN)||0)); }
+function tableObs(L,prof){ const R=L.filter(o=>o.st===1).sort((a,b)=>(indices(b).IN||0)-(indices(a).IN||0)); if(!R.length) return `<p class="doux">Aucune observation terminée.</p>`;
+  const cl=c=>c==="g"?"background:var(--ok-c);color:var(--ok)":c==="o"?"background:var(--or-c);color:var(--or)":c==="k"?"background:var(--ko-c);color:var(--ko)":"";
+  return `<table class="t"><tr><th>Nageur</th><th>Nage</th><th class="c">Temps</th><th class="c">Cycles</th><th class="c">m / cycle</th><th class="c">IN</th>${prof?"<th>Observé par</th><th>Situation conseillée</th>":""}<th></th></tr>${R.map(o=>{ const I={}; indic(o).forEach(i=>I[i.k]=i); const cs=prof?conseilSit(o):null;
+   return `<tr><td><b>${h(prof?o.who:prenom(o.who))}</b></td><td>${h(o.nage)} ${o.d} m</td><td class="c">${fmtT(o.t)}</td><td class="c">${o.cy}</td><td class="c" style="${cl(I.A.c)}">${fr(I.A.v)}</td><td class="c" style="${cl(I.IN.c)}"><b>${fr(I.IN.v)}</b></td>${prof?`<td>${h(o.by?prenom(o.by):"—")}</td><td>${cs?`<button class="btn contour" style="min-height:36px;padding:4px 10px" data-act="sitOuvrir" data-id="${cs.id}">${h(cs.nom)}</button>`:""}</td>`:""}<td><button class="btn clair" style="min-height:36px;padding:4px 10px" data-act="fiche" data-id="${h(o.id)}">Voir</button></td></tr>`; }).join("")}</table>`; }
+function vRes(){ const cls=nomClasse(); return retourEleve()+`<h2>📊 Observations du jour</h2><div class="carte">${tableObs(obsDe(cls,auj()),false)}</div>`; }
+function vRegles(){ return retourEleve()+`<h2>📏 Règles et sécurité</h2><div class="carte" style="border-color:#B3261E"><h3>⚠ Au bord et dans l'eau</h3><ul class="bi-lst">${P("regles").map(x=>`<li>${h(x)}</li>`).join("")}</ul></div>
+   <div class="carte"><h3>🎭 Les rôles</h3><ul class="bi-lst">${P("roles").map(x=>{ const i=String(x).indexOf(":"); return `<li>${i>0?`<b>${h(x.slice(0,i).trim())}</b> : ${h(x.slice(i+1).trim())}`:h(x)}</li>`; }).join("")}</ul></div>
+   <div class="carte"><h3>🧮 Les chiffres de l'observateur</h3><ul class="bi-lst"><li><b>Vitesse</b> = distance ÷ temps (m/s).</li><li><b>Indice de coup de bras</b> (amplitude) = distance nagée ÷ nombre de cycles de bras : plus il est grand, plus chaque bras « tire » loin.</li><li><b>Fréquence</b> = cycles de bras par minute.</li><li><b>Indice de nage</b> = vitesse × amplitude : il progresse quand je nage vite avec des bras longs.</li></ul></div>`; }
+function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol class="bi-lst">${P("echauf").map(x=>`<li>${h(x)}</li>`).join("")}</ol></div>`; }
+function vSits(){ const prof=estProf(), V=sitsVus(), L=SITS.filter(x=>(prof||V.includes(x.id))&&(!S.th||x.th===S.th));
+  return retourEleve()+`<h2>🎯 Situations, problème par problème</h2>${prof?`<p class="doux">Propositions rédigées d'après éduscol, l'arrêté du savoir-nager et des ressources académiques, complétées par Claude : à relire. Les élèves ne voient que celles que tu montres (👁).</p>`:""}
+   <div class="ligne" style="margin-bottom:12px"><button class="puce ${S.th?"":"on"}" data-act="th" data-t="">Toutes</button>${TH.filter(t=>SITS.some(x=>x.th===t&&(prof||V.includes(x.id)))).map(t=>`<button class="puce ${S.th===t?"on":""}" data-act="th" data-t="${h(t)}">${h(t)}</button>`).join("")}</div>
+   ${L.map(x=>`<div class="carte"><div class="ligne"><b>${h(x.nom)}</b><span class="pastille">${h(x.th)}</span>${prof&&V.includes(x.id)?`<span class="pastille" style="background:var(--ok-c);color:var(--ok)">👁 montrée</span>`:""}<button class="btn contour" style="margin-left:auto" data-act="sitOuvrir" data-id="${x.id}">Ouvrir</button></div><p class="doux" style="margin:6px 0 0">${h(x.but)}</p></div>`).join("")||`<div class="carte doux">Aucune situation pour l'instant.</div>`}`; }
+function vSit(){ const x=SITS.find(y=>y.id===S.sit), prof=estProf(); if(!x||(!prof&&!sitsVus().includes(x.id))) return retour("sits")+`<div class="carte doux">Situation introuvable.</div>`;
+  const li=(t,v)=>v?`<div class="carte"><h3>${t}</h3><p style="margin:0">${h(v)}</p></div>`:"";
+  return retour("sits","Situations")+`<div class="ligne" style="margin-bottom:10px"><h2 style="margin:0">${h(x.nom)}</h2><span class="pastille">${h(x.th)}</span>${prof?`<button class="btn ${sitsVus().includes(x.id)?"app":"contour"}" style="margin-left:auto" data-act="sitVoir" data-id="${x.id}">👁 ${sitsVus().includes(x.id)?"Montrée aux élèves":"Montrer aux élèves"}</button>`:""}</div>
+   ${li("🎯 But",x.but)}${li("📐 Dispositif",x.disp)}${li("📢 Consignes",x.cons)}${li("🏅 Points",x.pts)}${li("✅ Critère de réussite",x.crQ)}${li("🔑 Critères de réalisation",x.crR)}
+   <div class="bi-duo"><div class="carte"><h3>➖ Plus simple</h3><p style="margin:0">${h(x.simp)}</p></div><div class="carte"><h3>➕ Plus difficile</h3><p style="margin:0">${h(x.comp)}</p></div></div>${prof?`<p class="doux petit">${h(x.src)}</p>`:""}`; }
+/* ---------- 🛟 savoir-nager : le parcours, ses exercices ; validation par l'enseignant seulement ---------- */
+function vAsns(){ const prof=estProf(), cls=prof?clsProf():nomClasse(), L=personnes(cls);
+  const parcours=`<div class="carte"><h3>🛟 Le parcours du savoir-nager en sécurité</h3><p class="doux petit" style="margin:0 0 8px">50 m en continuité, sans reprise d'appui au bord ni au fond, sans lunettes (arrêté du 28 février 2022). Touche une étape pour voir ses exercices.</p>
+    <div class="na-et">${ASNS.map((e,i)=>`<button data-act="asnsEx" data-i="${i}" class="${S.aw===String(i)?"on":""}"><b>${i+1}</b><span>${h(e.n)}</span></button>`).join("")}</div>
+    ${S.aw!==""&&ASNS[+S.aw]?`<div class="na-exo"><p style="margin:0 0 6px"><b>${+S.aw+1}. ${h(ASNS[+S.aw].n)}</b> — ${h(ASNS[+S.aw].d)}</p><ul class="bi-lst">${ASNS[+S.aw].ex.map(x=>`<li>${h(x)}</li>`).join("")}</ul></div>`:""}</div>`;
+  if(!prof) return retourEleve()+`<h2>🛟 Savoir-nager</h2>`+parcours+`<div class="carte"><h3>📋 Ce que je dois aussi savoir</h3><ul class="bi-lst">${asnsCn().map(x=>`<li>${h(x)}</li>`).join("")}</ul></div>`;
+  const V=L.map(n=>({n:n,a:asnsGet(cls,n)}));
+  return retour("prof","Suivi")+`<div class="ligne" style="margin-bottom:12px"><h2 style="margin:0">🛟 Savoir-nager</h2>${selCls()}</div>
+   <div class="carte"><h3>Les élèves de ${h(cls)}</h3><p class="doux petit" style="margin:0 0 8px">Touche un élève pour valider ses étapes. ${V.filter(x=>x.a.ok).length} attestation${V.filter(x=>x.a.ok).length>1?"s":""} validée${V.filter(x=>x.a.ok).length>1?"s":""}.</p>
+    <div class="bi-noms">${V.map(x=>`<button class="bi-nom ${x.a.ok?"fort":""}" data-act="asnsEl" data-n="${h(x.n)}"><b>${h(x.n)}</b><small>${x.a.ok?"✅ attesté le "+dateFR(x.a.ok):asnsNb(x.a)+" / "+ASNS.length+" étapes"}</small></button>`).join("")||`<p class="doux">Aucun élève.</p>`}</div></div>`+parcours; }
+function vAsnsEl(){ if(!estProf()) return vAsns(); const cls=clsProf(), n=S.asE, a=asnsGet(cls,n), C=asnsCn();
+  return retour("asns","Savoir-nager")+`<div class="ligne" style="margin-bottom:8px"><h2 style="margin:0">🛟 ${h(n)}</h2><span class="pastille">${asnsNb(a)} / ${ASNS.length} étapes</span></div>
+   <div class="carte"><h3>Le parcours</h3><p class="doux petit" style="margin:0 0 8px">Un appui valide l'étape aujourd'hui ; un second appui l'efface.</p><div class="na-obs">${ASNS.map((e,i)=>`<button data-act="asnsEt" data-i="${i}" class="${a.et[i]?"v":""}"><b>${a.et[i]?"✓":i+1}</b><span>${h(e.n)}${a.et[i]?` <small class="doux">${dateFR(a.et[i])}</small>`:""}</span></button>`).join("")}</div></div>
+   <div class="carte"><h3>Connaissances et attitudes</h3><div class="na-obs">${C.map((t,i)=>`<button data-act="asnsCn" data-i="${i}" class="${a.cn[i]?"v":""}"><b>${a.cn[i]?"✓":"·"}</b><span>${h(t)}</span></button>`).join("")}</div></div>
+   ${a.ok?`<div class="bi-pen ok">✅ Savoir-nager attesté le ${dateFR(a.ok)}</div><button class="btn clair" data-act="asnsOk" data-v="0">Retirer l'attestation</button>`:asnsTout(a)?`<button class="bi-gros app" data-act="asnsOk" data-v="1">✅ Valider l'attestation</button>`:`<p class="doux">L'attestation se valide quand toutes les étapes et toutes les connaissances sont cochées.</p>`}`; }
+/* ---------- enseignant : 📡 suivi ---------- */
+function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour la natation</h3><p class="doux">Importe la liste de la classe : elle apparaît aussitôt ici et sur les tablettes des élèves. Une classe déjà importée mais absente d'ici : « Listes d'élèves », puis coche Natation dans ses activités.</p><div class="ligne"><button class="btn app" data-act="lstImp">📥 Importer une liste</button><button class="btn contour" data-act="lstEdit">✏️ Listes d'élèves</button></div></div>`;
+  const j=jour(cls), L=obsDe(cls,auj()), enc=L.filter(o=>o.st!==1&&o.t0), Ao=aObserver(cls), D=dispenses(cls), N=nageurs(cls);
+  let ap=""; try{ ap=window.EPSD&&EPSD.appels?EPSD.appels.html(DIR):""; }catch(e){}
+  let lb=""; try{ lb=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):""; }catch(e){}
+  return `${lb}${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${presents(cls).length} présents${D.length?" · "+D.length+" dispensé"+(D.length>1?"s":"")+" observateur"+(D.length>1?"s":""):""}</span></div>
+   <div class="carte"><div class="bi-regl"><span>Nage observée</span>${seg("jNage",nagesL().map(x=>[x.n,x.n]),j.nage)}</div><div class="bi-regl"><span>Distance</span>${seg("jDist",distsL().map(x=>[x,x+" m"]),j.d)}</div></div>
+   <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">👁 Observés aujourd'hui : ${N.length-Ao.length-enc.length} / ${N.length}</h3></div>
+    ${enc.length?`<p style="margin:0 0 6px">⏱ En cours : ${enc.map(o=>`<b>${h(o.who)}</b>${o.by?" ("+h(prenom(o.by))+")":""}`).join(", ")}</p>`:""}
+    ${Ao.length?`<p style="margin:0" class="doux">À observer : ${Ao.map(n=>h(n)).join(", ")}</p>`:`<p style="margin:0" class="doux">Tous les nageurs présents ont été observés.</p>`}</div>
+   <div class="carte"><h3>📊 Observations du jour</h3>${tableObs(L,true)}</div>
+   <div class="rang2"><button data-act="aller" data-v="asns">🛟 Savoir-nager</button><button data-act="aller" data-v="sits">🎯 Situations</button></div>`; }
+function panneauClasses(el){ const cls=clsProf(); el.innerHTML=`<h2>👥 Classe</h2>${cls?`<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${presents(cls).length} présents sur ${personnes(cls).length}</span></div><div class="carte"><div class="ligne">${personnes(cls).map(n=>`<span class="puce">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s>":""}${dispense(n,cls)?" 🩹":""}</span>`).join("")}</div></div>`:`<p class="mut">Aucune classe.</p>`}
+   <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`;
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ if(!window.EPSD) return; b.dataset.x==="edit"?EPSD.editLists():EPSD.importList(); }); PAN=()=>panneauClasses(el); }
+let PAN=null;
+function panneauBilans(el){ const cls=clsProf(); if(!cls){ el.innerHTML=`<h2>📄 Bilans</h2><p class="mut">Aucune classe pour la natation.</p>`; return; }
+  const jours=[...new Set(obsDe(cls).map(o=>o.day))].sort().reverse(), d=jours.includes(S.bilJ)?S.bilJ:"", M=meilleurs(cls,d);
+  el.innerHTML=`<h2>📄 Bilans</h2><div id="bil-ev"></div><div class="ligne" style="margin-bottom:12px">${selCls()}<button class="btn contour" data-act="csv">⬇ Tableur (.csv)</button></div>
+   <div class="ligne" style="margin-bottom:12px"><button class="puce ${d?"":"on"}" data-act="bilJ" data-j="">Toute la séquence</button>${jours.slice(0,12).map(x=>`<button class="puce ${x===d?"on":""}" data-act="bilJ" data-j="${x}">${dateFR(x)}</button>`).join("")}</div>
+   <div class="carte"><h3>🏊 Meilleur indice de nage de chaque élève</h3>${M.length?`<table class="t"><tr><th>Élève</th><th class="c">Observations</th><th class="c">Meilleur IN</th><th class="c">Temps</th><th class="c">m / cycle</th><th></th></tr>${M.map(m=>{ const b=m.best||m.last, I=indices(b); return `<tr><td><b>${h(m.who)}</b></td><td class="c">${m.n}</td><td class="c"><b>${fr(I.IN)}</b></td><td class="c">${fmtT(b.t)} (${h(b.nage)} ${b.d} m)</td><td class="c">${fr(I.A)}</td><td><button class="btn clair" style="min-height:36px;padding:4px 10px" data-act="fiche" data-id="${h(b.id)}">Voir</button></td></tr>`; }).join("")}</table>`:`<p class="doux">Aucune observation.</p>`}</div>`;
+  if(window.EVNA) try{ EVNA.mount(el.querySelector("#bil-ev"),["bilan"],cls); }catch(e){}
+  PAN=()=>panneauBilans(el); }
+const refaire=()=>{ if($("#vue")&&S.vue) rendre(); if(PAN&&document.querySelector(".epst-panel,.epst-pan")) { try{ PAN(); }catch(e){} } };
+/* ======================= ACTIONS ======================= */
+const cur=()=>oGet(S.oid);
+const A={
+ aller:b=>aller(b.dataset.v), quitter:()=>{ S.classe=""; SS.del("classe"); rendre(); try{ window.EPSG&&EPSG.open&&EPSG.open(); }catch(e){} },
+ lecon:()=>{ try{ const l=EPSLC.liveFor(nomClasse()); l&&l.open&&l.open(); }catch(e){} },
+ chCls:b=>{ S.classe=b.dataset.id; SS.set("classe",S.classe); try{ localStorage.setItem("eps.eval.cls.nat",nomClasse()); }catch(e){} rendre(); if(PAN) try{ PAN(); }catch(e){} },
+ observer:()=>{ aller(S.par?"qui":"obsq"); },
+ par:b=>{ S.par=b.dataset.n; SS.set("par",S.par); aller("qui"); },
+ prochain:()=>{ const n=aObserver(nomClasse())[0]; if(!n) return; S.oid=oNew(nomClasse(),n); SS.set("oid",S.oid); aller("run"); },
+ quiOk:b=>{ S.oid=oNew(nomClasse(),b.dataset.n); SS.set("oid",S.oid); aller("run"); },
+ oNage:b=>{ const o=cur(); if(!o||o.t0) return; const N=nagesL().find(x=>x.n===b.dataset.v); if(N){ o.nage=N.n; o.alt=N.alt; oPut(o,1); rendre(); } },
+ oDist:b=>{ const o=cur(); if(!o||o.t0) return; o.d=+b.dataset.v; oPut(o,1); rendre(); },
+ depart:()=>{ const o=cur(); if(o&&!o.t0){ o.t0=Date.now(); oPut(o); bip(1); rendre(); } },
+ cycle:()=>{ const o=cur(); if(o&&o.t0&&!o.fin){ o.cy++; oPut(o); rendre(); } },
+ respi:()=>{ const o=cur(); if(o&&o.t0&&!o.fin){ o.rs++; oPut(o); rendre(); } },
+ arrivee:()=>{ const o=cur(); if(o&&o.t0&&!o.fin){ o.fin=Date.now(); o.t=o.fin-o.t0; oPut(o); bip(2); rendre(); } },
+ obVu:b=>{ const o=cur(); if(!o) return; const i=b.dataset.i, v=(o.ob||{})[i]||0; o.ob=o.ob||{}; o.ob[i]=v===0?1:v===1?-1:0; if(!o.ob[i]) delete o.ob[i]; oPut(o,1); rendre(); },
+ valider:()=>{ const o=cur(); if(!o||!o.fin) return; o.st=1; oPut(o); toast(o.demo?"Démonstration : rien n'est enregistré":"Observation enregistrée"); rendre(); },
+ annuler:()=>{ const x=HIST.pop(); if(!x) return; try{ const o=JSON.parse(x); if(o.demo) DEMO[o.id]=o; else stPut(o.id,o); }catch(e){} rendre(); },
+ runStop:()=>feuille(`<h3>Abandonner cette observation ?</h3><p>Elle ne sera pas enregistrée.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="runSuppr">Abandonner</button></div>`),
+ runSuppr:()=>{ if(S.oid&&DEMO[S.oid]) delete DEMO[S.oid]; else if(S.oid) stPut(S.oid,{del:1,cls:nomClasse()}); S.oid=""; SS.del("oid"); aller("home"); },
+ fermer:()=>fermer(),
+ lstImp:()=>{ try{ EPSD.importList(); }catch(e){} }, lstEdit:()=>{ try{ EPSD.editLists(); }catch(e){} },
+ fiche:b=>{ S.fid=b.dataset.id; try{ window.EPSTNA&&EPSTNA.closePanel&&EPSTNA.closePanel(); }catch(e){} aller("fiche"); },
+ th:b=>{ S.th=b.dataset.t; rendre(); }, sitOuvrir:b=>{ S.sit=b.dataset.id; aller("sit"); },
+ sitVoir:b=>{ const V=sitsVus(), id=b.dataset.id; stPut("c|sits",{on:V.includes(id)?V.filter(x=>x!==id):V.concat(id)}); rendre(); },
+ jNage:b=>{ jourSet(clsProf(),{nage:b.dataset.v}); rendre(); }, jDist:b=>{ jourSet(clsProf(),{d:+b.dataset.v}); rendre(); },
+ asnsEx:b=>{ S.aw=S.aw===b.dataset.i?"":b.dataset.i; rendre(); },
+ asnsEl:b=>{ S.asE=b.dataset.n; aller("asnsEl"); },
+ asnsEt:b=>{ if(!estProf()) return; const cls=clsProf(), a=asnsGet(cls,S.asE), i=b.dataset.i; if(a.et[i]) delete a.et[i]; else a.et[i]=auj(); if(!asnsTout(a)) a.ok=""; stPut(asnsId(cls,S.asE),a); rendre(); },
+ asnsCn:b=>{ if(!estProf()) return; const cls=clsProf(), a=asnsGet(cls,S.asE), i=b.dataset.i; if(a.cn[i]) delete a.cn[i]; else a.cn[i]=auj(); if(!asnsTout(a)) a.ok=""; stPut(asnsId(cls,S.asE),a); rendre(); },
+ asnsOk:b=>{ if(!estProf()) return; const cls=clsProf(), a=asnsGet(cls,S.asE); a.ok=b.dataset.v==="1"&&asnsTout(a)?auj():""; stPut(asnsId(cls,S.asE),a); if(a.ok) toast("Savoir-nager attesté"); rendre(); },
+ bilJ:b=>{ S.bilJ=b.dataset.j; if(PAN) PAN(); },
+ csv:()=>{ const cls=clsProf(), L=[["Date","Élève","Nage","Distance (m)","Temps (s)","Cycles de bras","Respirations","Vitesse (m/s)","Amplitude (m/cycle)","Fréquence (cycles/min)","Indice de nage","Observé par"]];
+   obsDe(cls).filter(o=>o.st===1).sort((a,b)=>String(a.day).localeCompare(b.day)).forEach(o=>{ const I=indices(o); L.push([o.day,o.who,o.nage,o.d,fr(Math.round(o.t/100)/10),o.cy,o.rs,fr(I.V),fr(I.A),I.F==null?"":I.F,fr(I.IN),o.by||""]); });
+   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv"})); a.download="Natation_"+nk(cls)+".csv"; a.click(); }
+};
+document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
+setInterval(()=>{ try{ if(S.vue==="run"){ const o=cur(), el=$("#chrono"); if(o&&el&&o.t0&&!o.fin) el.textContent=fmtT(chrono(o)); } }catch(e){} },200);
+/* ======================= BRANCHEMENTS COMMUNS ======================= */
+window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
+window.epsSelectClass=function(n){ const c=classesNA().find(x=>x.nom===n); if(!c) return; S.classe=c.id; SS.set("classe",S.classe); rendre(); if(PAN) try{ PAN(); }catch(e){} };
+window.epsTabInfo=()=>{ try{ const o=cur(); if(!estProf()&&aClasse()&&o&&o.st!==1) return {mode:"observation", cls:nomClasse(), who:[o.who].concat(S.par?[S.par]:[]), lieu:"Bord du bassin"}; }catch(e){} return {}; };
+window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesNA().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
+window.epsConseil=cls=>{ try{ const D={}; obsDe(cls,auj()).filter(o=>o.st===1).forEach(o=>{ if(!D[kz(o.who)]||o.u>D[kz(o.who)].u) D[kz(o.who)]=o; }); return Object.values(D).map(o=>{ const x=conseilSit(o), I=indic(o).filter(i=>i.c==="k"||i.c==="o")[0]; return x?{qui:o.who,pb:I?I.l+" : "+fr(I.v)+(I.u?" "+I.u:""):"",sit:x.nom}:null; }).filter(Boolean); }catch(e){ return []; } };
+window.epsRecapApp=cls=>{ try{ const L=obsDe(cls,auj()); return L.some(o=>o.st===1)?'<div class="lc-box"><h3>🏊 Observations du jour</h3>'+tableObs(L,false).replace(/<td><button[^>]*data-act="fiche"[^>]*>Voir<\/button><\/td>/g,"<td></td>")+"</div>":""; }catch(e){ return ""; } };
+window.epsCheck=function(cls){ const R=[], c=classesNA().find(x=>nk(x.nom)===nk(cls)); if(!c){ R.push({ok:false,t:"Classe "+(cls||"")+" absente de la natation",d:"Attribue-lui l'activité (Réglages → Listes d'élèves)."}); return R; }
+  const j=jour(c.nom); R.push({ok:true,t:"Natation : "+c.nom+" · "+j.nage+" "+j.d+" m"}); const D=dispenses(c.nom); R.push({ok:null,t:D.length?D.length+" dispensé(s) : une tablette d'observation chacun":"Aucun dispensé saisi aujourd'hui",d:"Les dispensés observent : « Observer un nageur » sur leur tablette."}); R.push({ok:null,t:"Tablettes à l'abri de l'eau (pochette) ?",d:"Au bord du bassin, une tablette par observateur."}); return R; };
+const ICONE_NA='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6" r="2.2"/><path d="M3 12l5-3 4 3 4-2"/><path d="M2 17c2 0 2-1.5 4-1.5S8 17 10 17s2-1.5 4-1.5S16 17 18 17s2-1.5 4-1.5"/><path d="M2 21c2 0 2-1.5 4-1.5S8 21 10 21s2-1.5 4-1.5S16 21 18 21s2-1.5 4-1.5"/></svg>';
+function evnaItems(e,cls){ const me=kz((e.prenom||"")+" "+(e.nom||""));
+  return obsDe(cls).filter(o=>o.st===1&&kz(o.who)===me&&/^\d{4}-\d\d-\d\d$/.test(String(o.day))).map(o=>{ const I=indices(o); return {day:o.day,ok:I.IN==null?null:Math.max(0,Math.min(1,(I.IN-.5)/1.5)),txt:o.nage+" "+o.d+" m : "+fmtT(o.t)+" · "+o.cy+" cycles · IN "+fr(I.IN)}; }); }
+window.EVNA = window.EPSE ? EPSE.store({
+ app:CODE, nom:"Natation", ca:"CA1", color:COL, pfx:"nat", code:"NAT1", url:"https://chrisdcqns-cmd.github.io/eps-autonomie-numerique/natation/", icon:ICONE_NA,
+ isTeacher:()=>estProf(), unlock:()=>Promise.resolve(true),
+ resultats:(e,cls)=>({nom:"observation",noms:"observations",items:evnaItems(e,cls)}),
+ resultat:(cr,e,cls)=>{ if(cr.id!=="tech") return null; const L=evnaItems(e,cls).filter(x=>x.ok!=null); if(!L.length) return null; const K=EVNA.resCoef(L.map(x=>x.day),cls); let s=0,w=0; L.forEach(x=>{ const k=K[x.day]||0; s+=k*x.ok; w+=k; }); return w?s/w:null; },
+ grid:{degres:["Degré 1","Degré 2","Degré 3","Degré 4"], degresEl:["Je débute","Je progresse","Je maîtrise","Je suis expert(e)"], criteres:[
+  {id:"perf",afl:"AFL1",max:6,nom:"Performance : temps sur la distance",but:"S'engager pour produire une performance maximale à l'aide de techniques efficaces, en gérant les efforts musculaires et respiratoires nécessaires.",nomEl:"Mon temps",butEl:"Je nage la distance le plus vite possible.",
+   desc:["Performance très en deçà de ses possibilités : arrêts, nage peu efficace.","Performance irrégulière : départ rapide puis forte baisse de vitesse.","Performance conforme à ses possibilités : vitesse maintenue.","Performance optimale : vitesse élevée et maintenue jusqu'au bout."],
+   descEl:["Je m'arrête ou je nage lentement.","Je pars vite puis je ralentis beaucoup.","Je garde ma vitesse.","Je nage vite jusqu'au bout."]},
+  {id:"tech",afl:"AFL1",max:6,nom:"Efficacité technique : indice de nage",but:"Nager avec une amplitude et une fréquence permettant une vitesse optimale (indice de nage = vitesse × amplitude).",nomEl:"Mon indice de nage",butEl:"J'avance loin à chaque cycle de bras, en nageant vite.",
+   desc:["Équilibre vertical, tête hors de l'eau, trajets moteurs courts : indice de nage faible.","Corps plus horizontal, respiration encore perturbante, bras courts : indice de nage moyen.","Corps horizontal, respiration latérale, trajets moteurs allongés : indice de nage bon.","Compromis amplitude / fréquence choisi pour soi, coulées et virages efficaces : indice de nage élevé."],
+   descEl:["Ma tête sort de l'eau et mes bras sont courts.","Je respire encore en levant la tête.","Je respire sur le côté, mes bras vont loin.","Je choisis mon allure : bras longs et rapides."]},
+  {id:"ent",afl:"AFL2",max:4,nom:"S'entraîner pour progresser",but:"S'entraîner, individuellement et collectivement, pour réaliser une performance.",nomEl:"Je m'entraîne pour progresser",butEl:"Je me sers de mes chiffres pour choisir ce que je travaille.",
+   desc:["Entraînement subi : peu de longueurs nagées.","S'engage mais sans se servir de ses chiffres.","Choisit ses situations d'après ses indicateurs (amplitude, respiration).","Se fixe un objectif chiffré, compare ses observations et ajuste son entraînement."],
+   descEl:["Je nage peu.","Je nage sans regarder mes chiffres.","Je choisis mes exercices d'après mes chiffres.","Je me fixe un objectif chiffré."]},
+  {id:"role",afl:"AFL3",max:4,nom:"Rôles : observateur, chronométreur, coach",but:"Choisir et assumer les rôles qui permettent un fonctionnement collectif solidaire.",nomEl:"Mes rôles au bord du bassin",butEl:"J'observe et je compte juste pour aider mon camarade.",
+   desc:["Rôles mal tenus : comptages faux ou incomplets.","Tient un rôle avec de l'aide.","Chronomètre et compte juste, donne un conseil simple.","Ses observations et conseils font progresser le nageur."],
+   descEl:["J'ai du mal à tenir mon rôle.","Je tiens mon rôle avec de l'aide.","Je compte juste et je donne un conseil.","Mes conseils font progresser mon camarade."]}]}}) : null;
+try{ (window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:"nat-7",seq:"Natation · nager, observer, progresser",nom:"Natation · séquence de 7 leçons",sources:"Programmes d'EPS du lycée (CA1) ; éduscol, natation de vitesse (2016) et éléments de construction d'une séquence (cycles 2 à 4) ; académie de Strasbourg ; proposition de Claude, à relire",lecons:[
+ {num:1,titre:"Diagnostic : nager et être observé",objM:"Nager 25 m dans sa meilleure nage.",objMe:"Observer : chronométrer, compter les cycles de bras.",objS:"Respecter les règles de sécurité au bord et dans l'eau.",but:"Connaître son indice de nage.",
+  sits:[{t:"Mon meilleur indice de nage",cons:"25 m à allure moyenne. L'observateur note le temps et les cycles sur la tablette.",crQ:"Avoir une observation complète.",crQl:"Le comptage est juste.",crR:"L'observateur touche à chaque entrée de la main droite.",simp:"Nage au choix.",comp:"50 m.",ap:"Observation"}]},
+ {num:2,titre:"S'immerger et respirer",objM:"Souffler dans l'eau, respirer sur le côté.",objMe:"Compter les respirations.",objS:"Aider son partenaire.",but:"Respirer sans lever la tête.",
+  sits:[{t:"Les bulles qui chantent",cons:"Au bord, tête sous l'eau, souffler le plus longtemps possible.",crQ:"8 secondes de bulles continues.",crQl:"Souffle long.",crR:"J'inspire vite, je souffle lentement.",simp:"Par la bouche seulement.",comp:"En glissant.",ap:"Respiration"},{t:"Respirer sur le côté",cons:"25 m battements avec planche d'une main, respiration du côté du bras le long du corps.",crQ:"Une longueur sans lever la tête.",crQl:"Oreille dans l'eau.",crR:"Je tourne la tête, je ne la lève pas.",simp:"Palmes.",comp:"Sans planche.",ap:"Respiration"}]},
+ {num:3,titre:"S'équilibrer et glisser",objM:"Être à plat sur l'eau, glisser loin.",objMe:"Mesurer une distance de glisse.",objS:"Encourager.",but:"Un corps horizontal.",
+  sits:[{t:"La flèche",cons:"Poussée au mur, bras tendus, glisser sans bouger.",crQ:"5 m de glisse.",crQl:"Corps gainé.",crR:"Bras serrés contre les oreilles.",simp:"Palmes.",comp:"Glisse puis reprise de nage.",ap:"Équilibre"}]},
+ {num:4,titre:"Se propulser : jambes et bras",objM:"Allonger ses trajets de bras.",objMe:"Comparer ses cycles d'une longueur à l'autre.",objS:"Coacher à partir des chiffres.",but:"Moins de cycles par longueur.",
+  sits:[{t:"Moins de bras",cons:"25 m crawl en cherchant 2 cycles de moins à chaque longueur.",crQ:"Gagner 3 cycles en gardant son temps.",crQl:"Main qui entre loin devant.",crR:"Je pousse jusqu'à la cuisse.",simp:"Pull-buoy.",comp:"Même nombre de cycles plus vite.",ap:"Propulsion",ind:"Amplitude ; 1,2 ; 1,6 ; m par cycle"}]},
+ {num:5,titre:"Le compromis amplitude / fréquence",objM:"Trouver son allure la plus efficace.",objMe:"Lire et comparer ses indices de nage.",objS:"Tenir les rôles.",but:"Le meilleur indice de nage.",
+  sits:[{t:"Mon meilleur indice de nage",cons:"3 × 25 m à trois allures, récupération complète.",crQ:"Dire à quelle allure je nage le mieux.",crQl:"Bras longs même vite.",crR:"Je ne mouline pas.",simp:"2 allures.",comp:"Sur 50 m.",ap:"Vitesse",ind:"Indice de nage ; 0,9 ; 1,5 ;"}]},
+ {num:6,titre:"Départ, coulée, virage",objM:"Créer et maintenir sa vitesse.",objMe:"Chronométrer une partie non nagée.",objS:"S'organiser par trois.",but:"Gagner du temps sans nager plus vite.",
+  sits:[{t:"Départ et coulée",cons:"Poussée ou plongeon, glisse gainée, reprise de nage avant de ralentir.",crQ:"Gagner 0,5 s aux 5 m.",crQl:"Reprise au bon moment.",crR:"Pieds joints, tête rentrée.",simp:"Départ dans l'eau.",comp:"Plongé.",ap:"Vitesse"},{t:"Le virage",cons:"Approche sans ralentir, poussée forte, glisse.",crQ:"Gagner 1 s sur le passage du mur.",crQl:"Poussée bras tendus.",crR:"Je regroupe vite.",simp:"Virage en touchant.",comp:"Culbute.",ap:"Vitesse"}]},
+ {num:7,titre:"Épreuve d'évaluation",objM:"Réaliser sa meilleure performance.",objMe:"Observer et coacher.",objS:"Assumer les rôles.",but:"Le meilleur temps et le meilleur indice de nage.",
+  sits:[{t:"L'épreuve",cons:"Chacun nage la distance du jour, observé par un camarade (temps, cycles, indice de nage), puis observe à son tour.",crQ:"",crQl:"",crR:"",simp:"",comp:"",ap:"Épreuve"}]}
+ ]}); }catch(e){}
+window.EPSTNA = window.EPST ? EPST.init({app:CODE, nom:"Natation", color:COL, isTeacher:()=>estProf(), anchor:"header", main:"#vue", home:"seq",
+  tabs:{ seq:{go:()=>{ S.suivi=0; aller("prof"); }, on:()=>S.vue==="prof"&&!S.suivi,
+           actions:[{main:1,ico:"🛟",label:"Savoir-nager",sub:"Le parcours, ses exercices, la validation élève par élève",go:()=>aller("asns")}]},
+         eval:{panel:el=>{ if(window.EVNA) EVNA.mount(el,["eval","grille"],clsProf()); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
+         cls:{panel:el=>panneauClasses(el)},
+         bil:{panel:el=>panneauBilans(el)} },
+  biblio:[{ico:"🎯",label:"Situations de natation",sub:SITS.length+" situations, problème par problème : s'immerger, respirer, flotter, se propulser, se tracter, crawl, vitesse, savoir-nager",go:()=>aller("sits")},
+          {ico:"🛟",label:"Savoir-nager en sécurité",sub:"Le parcours officiel, des exercices pour chaque étape, la validation",go:()=>aller("asns")},
+          {ico:"📏",label:"Règles et sécurité",sub:"au bord et dans l'eau, les rôles, les chiffres de l'observateur",go:()=>aller("regles")},
+          {ico:"🔥",label:"Échauffement",sub:"les étapes affichées aux élèves",go:()=>aller("echauf")}],
+  reglages:[]
+}) : null;
+/* 🧩 Outils à manipuler : démonstrations en mémoire (DEMO), sur la classe fictive, sans choisir d'observateur ni de nageur */
+function demoObs(fini){ const cls=nomClasse(), who=nageurs(cls)[0]||presents(cls)[0]||"Élève"; S.par=""; S.oid=oNew(cls,who,1); if(fini){ const o=oGet(S.oid); o.t0=Date.now()-24300; o.fin=Date.now(); o.t=24300; o.cy=17; o.rs=9; o.ob={0:1,1:-1,2:1}; DEMO[o.id]=o; } aller("run"); }
+window.epsOutils=()=>[
+ {id:"observer",ico:"👁",nom:"Observer un nageur",sub:"Départ, ✋ un cycle de bras, 💨 une respiration, arrivée : les indices se calculent",go:()=>demoObs(0)},
+ {id:"indices",ico:"📊",nom:"Les indices d'une longueur",sub:"Une observation terminée : vitesse, amplitude, fréquence, indice de nage, ce qui a été vu",go:()=>demoObs(1)},
+ {id:"choisir",ico:"🎯",nom:"Le prochain à observer",sub:"La liste des nageurs : en premier, ceux qui n'ont pas encore été observés",go:()=>{ S.par=""; aller("qui"); }},
+ {id:"asns",ico:"🛟",nom:"Le parcours du savoir-nager",sub:"Les 9 étapes et les exercices de chacune",go:()=>{ S.aw="0"; aller("asns"); }}];
+window.epsTuto={intro:"Ici, on nage et on s'observe : temps, cycles de bras, respirations. Les dispensés tiennent une tablette d'observation.",boutons:"« Observer un nageur » : l'appli te propose le prochain nageur à observer."};
+(window.EPSG_Q=window.EPSG_Q||[]).push({app:"Natation", sub:"CA1 · nager, observer, progresser", color:COL, icon:ICONE_NA,
+  isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe,
+  classes:()=>classesNA().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves · "+jour(c.nom).nage})),
+  current:()=>S.classe,
+  select:id=>{ S.classe=id; SS.set("classe",id); aller(/[?&]asns=1/.test(location.search)?"asns":"home"); },
+  resources:[{ico:"🛟",label:"Savoir-nager",sub:"le parcours et ses exercices",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("asns"); }},
+             {ico:"📏",label:"Règles et sécurité",sub:"au bord et dans l'eau",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("regles"); }},
+             {ico:"🔥",label:"Échauffement",sub:"les étapes",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("echauf"); }}]});
+if(S.classe==="-"){ S.classe=""; SS.del("classe"); }
+if(/[?&]asns=1/.test(location.search)) S.vue="asns";
+else if(estProf()) S.vue="prof"; else if(aClasse()){ const o=S.oid&&stGet(S.oid); S.vue=o&&o.st!==1?"run":"home"; }
+rendre();
+
+</script>
+<script src="../eps-home.js" defer></script>
+</body>
+</html>

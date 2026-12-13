@@ -11,8 +11,8 @@ srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8853", "--bi
 B = "http://localhost:8853/eps-autonomie-numerique/"
 TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');localStorage.setItem('eps.eval.pli','1');}catch(e){}" + \
     "try{Object.defineProperty(window,'epsHideDemo',{configurable:true,get:function(){return function(){return false}},set:function(){}})}catch(e){}"  # 04/12/2026 : la classe fictive est cachée côté enseignant ; le test travaille sur elle
-APPS = sys.argv[3].split(",") if len(sys.argv) > 3 else ["escalade", "acrosport", "orientation", "crosstraining", "basket", "handball", "ultimate", "biathlon", "step", "danse", "volley", "badminton", "relais"]
-INST = {"relais": "EPSTR", "acrosport": "EPSTA", "danse": "EPSTD", "basket": "EPSTBK", "handball": "EPSTHB", "ultimate": "EPSTUL", "biathlon": "EPSTBI", "volley": "EPSTV", "step": "EPSTST", "orientation": "EPSTORI", "crosstraining": "EPSTCT", "escalade": "EPSTESC", "badminton": "EPSTB"}
+APPS = sys.argv[3].split(",") if len(sys.argv) > 3 else ["escalade", "acrosport", "orientation", "crosstraining", "basket", "handball", "ultimate", "biathlon", "natation", "step", "danse", "volley", "badminton", "relais"]
+INST = {"relais": "EPSTR", "acrosport": "EPSTA", "danse": "EPSTD", "basket": "EPSTBK", "handball": "EPSTHB", "ultimate": "EPSTUL", "biathlon": "EPSTBI", "natation": "EPSTNA", "volley": "EPSTV", "step": "EPSTST", "orientation": "EPSTORI", "crosstraining": "EPSTCT", "escalade": "EPSTESC", "badminton": "EPSTB"}
 TB = "[].map.call(document.querySelectorAll('.epst-tb button'),function(b){return (b.classList.contains('on')?'*':'')+b.title})"
 ON = "(function(){var b=document.querySelector('.epst-nav button.on');return b?b.dataset.t+':'+b.innerText.replace(/[^A-Za-zÀ-ÿ ]/g,'').trim():''})()"
 M = "(window.EPSE_INST||[]).filter(function(x){return x.A.app==='esc'})[0].M"

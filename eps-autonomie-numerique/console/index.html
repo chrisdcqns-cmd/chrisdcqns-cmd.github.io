@@ -166,12 +166,12 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
 <script>
 (function () {
   "use strict";
-  var ACTS = [["esc", "escalade", "Escalade", "#2E7D4F"], ["rel", "relais", "Relais Vitesse", "#D9481F"], ["vol", "volley", "Volley-ball", "#6B3FA0"], ["bad", "badminton", "Badminton", "#0B7A75"], ["dan", "danse", "Danse", "#C2185B"], ["acro", "acrosport", "Acrosport", "#1F4FA3"], ["ori", "orientation", "Course d'orientation", "#E8701A"], ["ct", "crosstraining", "Cross-training", "#4D7C0F"], ["bk", "basket", "Basket-ball", "#A4161A"], ["bia", "biathlon", "Biathlon", "#75701A"], ["hb", "handball", "Handball", "#721D54"], ["ult", "ultimate", "Ultimate", "#0277BD"], ["step", "step", "Step", "#A21CAF"]];
+  var ACTS = [["esc", "escalade", "Escalade", "#2E7D4F"], ["rel", "relais", "Relais Vitesse", "#D9481F"], ["vol", "volley", "Volley-ball", "#6B3FA0"], ["bad", "badminton", "Badminton", "#0B7A75"], ["dan", "danse", "Danse", "#C2185B"], ["acro", "acrosport", "Acrosport", "#1F4FA3"], ["ori", "orientation", "Course d'orientation", "#E8701A"], ["ct", "crosstraining", "Cross-training", "#4D7C0F"], ["bk", "basket", "Basket-ball", "#A4161A"], ["bia", "biathlon", "Biathlon", "#75701A"], ["nat", "natation", "Natation", "#0E6E8C"], ["hb", "handball", "Handball", "#721D54"], ["ult", "ultimate", "Ultimate", "#0277BD"], ["step", "step", "Step", "#A21CAF"]];
   var OUTILS = [["ccf", "CCF", "#B8860B"], ["edt", "Emploi du temps", "#1F5F8B"], ["appel-as", "Appel AS", "#475569"], ["terrain", "Pose des balises", "#8A5A1F"], ["referentiel", "Suivi et compétences", "#86198F"], ["mon-bilan", "Espace EPS des élèves", "#0369A1"]]; /* 👁 mon-bilan/?console=1 : aperçu enseignant (élève fictif ou classe + élève, sans code), 28/11/2026 */
   var NAMES = {}; ACTS.forEach(function (a) { NAMES[a[1]] = a[2]; }); OUTILS.forEach(function (a) { NAMES[a[0]] = a[1]; });
   var SECTIONS = [["accueil", "🏠", "Accueil"], ["journee", "📋", "Ma journée"], ["mesclasses", "🏫", "Mes classes"], ["lecons", "📝", "Leçons (atelier)"], ["annee", "🗓", "Programmation annuelle"], ["classes", "👥", "Classes et élèves"], ["groupes", "🧩", "Niveaux & groupes"], ["params", "🎛", "Paramètres des applis"], ["transfert", "📦", "Import / export"], ["tablettes", "📱", "Tablettes"], ["demandes", "📝", "Demandes de modification"], ["perso", "🎨", "Personnaliser la console"]];
   var KC = "eps.console.v1";
-  var AB = { "app:escalade": "Esc", "app:relais": "Rel", "app:volley": "Vol", "app:badminton": "Bad", "app:danse": "Dan", "app:acrosport": "Acr", "app:orientation": "CO", "app:crosstraining": "CT", "app:basket": "BK", "app:biathlon": "BIA", "app:handball": "HB", "app:ultimate": "ULT", "app:step": "Step", "app:ccf": "CCF", "app:co-eval": "COé", "app:edt": "EDT", "app:appel-as": "AS", "app:terrain": "Bal" };
+  var AB = { "app:escalade": "Esc", "app:relais": "Rel", "app:volley": "Vol", "app:badminton": "Bad", "app:danse": "Dan", "app:acrosport": "Acr", "app:orientation": "CO", "app:crosstraining": "CT", "app:basket": "BK", "app:biathlon": "BIA", "app:natation": "NAT", "app:handball": "HB", "app:ultimate": "ULT", "app:step": "Step", "app:ccf": "CCF", "app:co-eval": "COé", "app:edt": "EDT", "app:appel-as": "AS", "app:terrain": "Bal" };
   var LDIRS = ACTS.map(function (a) { return a[1]; }).concat(["ccf"]);
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -557,7 +557,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
      - evaluation : grille commune d'eps-eval.js (cfg.grid / cfg.gridPro d'« eps.eval.<code>.v1 ») ; même fichier que « 📤 Exporter la grille » de l'appli.
      - parametres : valeurs d'« eps.param.v1 ».
      Jamais de nom d'élève ni de note dans ces fichiers. À l'import : aperçu, cases à cocher, nouveaux identifiants (rien n'est écrasé). */
-  var XEV = { esc: 1, acro: 1, ori: 1, ct: 1, bk: 1, bia: 1, hb: 1, ult: 1, step: 1 }, XOWN = { rel: 1, vol: 1, bad: 1, dan: 1 };
+  var XEV = { esc: 1, acro: 1, ori: 1, ct: 1, bk: 1, bia: 1, nat: 1, hb: 1, ult: 1, step: 1 }, XOWN = { rel: 1, vol: 1, bad: 1, dan: 1 };
   function xDay() { return ymd(new Date()); }
   function xSafe(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "EPS"; }
   function xSave(name, obj) { obj.type = "eps-export"; obj.v = 1; obj.date = xDay();
@@ -676,7 +676,7 @@ body.dense .pg{padding:12px 16px 30px}body.dense .card{padding:10px 12px}body.de
     P.forEach(function (o) { var i = o.id.indexOf("|"); pset(o.id.slice(0, i), o.id.slice(i + 1), o.v); }); try { EPSD.syncSoon(); } catch (e) {} done("✓ " + P.length + " réglages importés."); }
 
   /* ---------- 🎛 paramètres de toutes les applis ---------- */
-  var PDIRS = ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "biathlon", "handball", "ultimate", "step", "ccf", "co-eval", "terrain"];
+  var PDIRS = ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "biathlon", "natation", "handball", "ultimate", "step", "ccf", "co-eval", "terrain"];
   function defsAll() { return jget("eps.paramdefs.v1", {}) || {}; }
   function pval(app, d) { var o = (ld("eps.param.v1").items || {})[app + "|" + d.id]; if (!o || o.del || o.v == null) return d.def; if (Array.isArray(d.def) && !Array.isArray(o.v)) return d.def; return o.v; }
   function pset(app, id, val) { var K = "eps.param.v1", V = ld(K), k = app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); try { EPSD.syncSoon(); } catch (e) {} }

@@ -550,8 +550,8 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
      sérieux / tenue, thème du jour), 🧪 modalités d'évaluation (eps.evmod.<dossier>.v1) et ✏️ colonnes du carnet (eps.cdc.v1, saisies ici).
      Périodes par classe (trimestres ou semestres, dates réglables), moyennes par période et de l'année, couleurs par niveau.
      Réglages : élément « cn|cfg » du magasin eps.ref.v1 (synchronisé). */
-  var ACOL = { esc: "#2E7D4F", rel: "#D9481F", vol: "#6B3FA0", bad: "#0B7A75", dan: "#C2185B", acro: "#1F4FA3", ori: "#E8701A", ct: "#4D7C0F", bk: "#A4161A", bia: "#75701A", hb: "#721D54", ult: "#0277BD", step: "#A21CAF", co: "#14213D" };
-  var ANOM = { esc: "Escalade", rel: "Relais Vitesse", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ori: "Course d'orientation", ct: "Cross-training", bk: "Basket-ball", bia: "Biathlon", hb: "Handball", ult: "Ultimate", step: "Step", co: "Course d'orientation" };
+  var ACOL = { esc: "#2E7D4F", rel: "#D9481F", vol: "#6B3FA0", bad: "#0B7A75", dan: "#C2185B", acro: "#1F4FA3", ori: "#E8701A", ct: "#4D7C0F", bk: "#A4161A", bia: "#75701A", nat: "#0E6E8C", hb: "#721D54", ult: "#0277BD", step: "#A21CAF", co: "#14213D" };
+  var ANOM = { esc: "Escalade", rel: "Relais Vitesse", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ori: "Course d'orientation", ct: "Cross-training", bk: "Basket-ball", bia: "Biathlon", nat: "Natation", hb: "Handball", ult: "Ultimate", step: "Step", co: "Course d'orientation" };
   var SRC = { fin: ["🏁", "Évaluations finales", "#FDE7EF"], lec: ["📅", "Leçons", "#FFF6D6"], mod: ["🧪", "Modalités", "#E6F0FF"], man: ["✏️", "Mes colonnes", "#EAF6EA"] };
   var CN0 = { trim: [["T1", "09-01", "11-30"], ["T2", "12-01", "02-28"], ["T3", "03-01", "07-10"]], sem: [["S1", "09-01", "01-31"], ["S2", "02-01", "07-10"]],
     coef: { fin: 2, lec: 1, mod: 1, man: 1 }, seuils: [8, 10, 12, 14, 16], lec: "jour", cls: {}, pro: "sem", gt: "trim", al: 3, ec: 5, sv: { b: 2, a: 3, m: 2 }, ech: 14, ccd: {}, ct: { obj: 1, sit: 1, crit: 0, ind: 1, bil: 0, fin: "" } };
@@ -715,7 +715,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
       return String(x.d || "").localeCompare(String(y.d || "")) || rk[x.src] - rk[y.src]; }); }
   /* 🗓 lien avec l'emploi du temps (planning des installations, 28/11/2026) : activité que la classe pratique à une date, et numéro de la leçon
      dans la séquence (eps.edt.v1, même format que l'export Planif : D.w semaines, D.R cours, D.acts activités) */
-  function actCodeN(n) { n = String(n || "").toLowerCase(); return /escal/.test(n) ? "esc" : /relais|vitesse/.test(n) ? "rel" : /volley/.test(n) ? "vol" : /badm/.test(n) ? "bad" : /danse/.test(n) ? "dan" : /acro/.test(n) ? "acro" : /orient|\bco\b/.test(n) ? "ori" : /cross/.test(n) ? "ct" : /basket/.test(n) ? "bk" : /biathlon/.test(n) ? "bia" : /handball/.test(n) ? "hb" : /ultimate/.test(n) ? "ult" : /step/.test(n) ? "step" : ""; }
+  function actCodeN(n) { n = String(n || "").toLowerCase(); return /escal/.test(n) ? "esc" : /relais|vitesse/.test(n) ? "rel" : /volley/.test(n) ? "vol" : /badm/.test(n) ? "bad" : /danse/.test(n) ? "dan" : /acro/.test(n) ? "acro" : /orient|\bco\b/.test(n) ? "ori" : /cross/.test(n) ? "ct" : /basket/.test(n) ? "bk" : /biathlon/.test(n) ? "bia" : /natation/.test(n) ? "nat" : /handball/.test(n) ? "hb" : /ultimate/.test(n) ? "ult" : /step/.test(n) ? "step" : ""; }
   var EDTC = { raw: null, D: null };
   function edtD() { var raw = null; try { raw = localStorage.getItem("eps.edt.v1"); } catch (e) {} if (raw !== EDTC.raw) { EDTC.raw = raw; var x = null; try { x = JSON.parse(raw || "null"); } catch (e) {} EDTC.D = x && x.data && x.data.R && x.data.w ? x.data : null; } return EDTC.D; }
   /* 01/12/2026 (remarque de l'enseignant : « tu me mets toutes les activités à tous les trimestres ») : seulement MES cours (eps.edt.moi, sinon le nom

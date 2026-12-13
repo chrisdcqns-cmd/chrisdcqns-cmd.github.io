@@ -4,7 +4,7 @@ import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
 import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
-APPS = (sys.argv[2] if len(sys.argv) > 2 else "escalade,volley,badminton,basket,handball,ultimate,biathlon,danse,acrosport,relais,step,crosstraining,ccf").split(",")
+APPS = (sys.argv[2] if len(sys.argv) > 2 else "escalade,volley,badminton,basket,handball,ultimate,biathlon,natation,danse,acrosport,relais,step,crosstraining,ccf").split(",")
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8896", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 out = []
 def ok(t, c, d=""): out.append(bool(c)); print(("✅ " if c else "❌ ") + t + ("" if c else "  → " + str(d)[:300]), flush=True)

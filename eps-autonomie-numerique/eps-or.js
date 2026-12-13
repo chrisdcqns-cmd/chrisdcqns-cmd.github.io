@@ -7,9 +7,9 @@
    Données : eps.or.v1 (synchronisées, chiffrées, préfixe « or| ») : cf-<appli> (réglages), se-<id> (partie : app, cls, d, on, t0, stop, cfg), en-<id> (contrat saisi). */
 (function () {
   if (window.EPSOR) return;
-  var MA = location.pathname.match(/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|biathlon|handball|ultimate|step)\//); if (!MA) return;
+  var MA = location.pathname.match(/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|biathlon|natation|handball|ultimate|step)\//); if (!MA) return;
   var APP = MA[1], K = "eps.or.v1", VUE = !!window.EPS_VUE_ELEVE;
-  var NOMS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", biathlon: "Biathlon", handball: "Handball", ultimate: "Ultimate", step: "Step" };
+  var NOMS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", biathlon: "Biathlon", natation: "Natation", handball: "Handball", ultimate: "Ultimate", step: "Step" };
   /* bibliothèques de contrats [texte, précision] ; modifiables dans les réglages */
   var LIB = {
     badminton: ["Badminton", [["10 services courts d'affilée", "Le volant tombe entre la ligne de service court et 1 m derrière"], ["10 dégagés d'affilée sans faute", "Le volant passe au-dessus de la raquette du partenaire"], ["8 échanges amorti – contre-amorti", "Le volant reste dans la zone avant"], ["10 échanges raquette haute", "Coude haut, frapper devant soi"], ["6 échanges drive en revers", "Échanges à plat à mi-court"]]],
