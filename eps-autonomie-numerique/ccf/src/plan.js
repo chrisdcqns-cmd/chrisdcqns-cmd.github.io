@@ -21,7 +21,7 @@ function ccfMatch(edtName){const L=lists();try{if(window.EPSD&&EPSD.clsMatch)ret
 /* tous les CCF à partir de « from » (ms), triés : EDT puis planifiés ici (sans doublon) */
 function ccfList(from,to){const out=[],seen={};
  ccfEdt(from).forEach(x=>{if(to&&x.at>to)return;const C=ccfMatch(x.cls),day=dayOf(x.at),k=(x.act||'?')+'|'+day+'|'+x.cls;if(seen[k])return;seen[k]=1;
-  out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:C.map(o=>o.id),nom:C.length?C.map(o=>o.nom).join(' + '):x.cls,day})});
+  out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:C.map(o=>o.id),nom:C.length?C.map(o=>o.nom).join(' + '):x.cls,day,edt:x.cls})});
  items('ss:').forEach(S=>{if(!S.plan||!S.date||!S.act||!S.cls)return;const at=new Date(S.date+'T'+(S.h||'08:00')+':00').getTime(),end=at+(+S.dur||120)*60000;
   if(end<from||(to&&at>to))return;if(out.some(e=>e.act===S.act&&e.day===S.date&&e.cls.includes(S.cls)))return;const c=clsById(S.cls);
   out.push({k:S.act+'|'+S.date+'|#'+S.cls,src:'plan',at,end,act:S.act,cls:[S.cls],nom:c?c.nom:'?',day:S.date})});
@@ -75,13 +75,14 @@ function planScreen(m){const now=Date.now(),L=ccfList(now-3*3600e3),f=T.pf||'all
  m.innerHTML=h+'</div>';
  m.querySelectorAll('tr[data-pk]').forEach(r=>r.onclick=()=>planPick(r.dataset.pk))}
 function planRow(e,cur){const S=e.cls.length&&ACTS[e.act]?get(sesId(e.act,e.cls[0])):null,n=S&&S.eq?S.eq.filter(t=>(t.el||[]).length).length:0;
- const etat=S&&S.open?'<b style="color:#2E7D4F">● Ouvert sur les tablettes</b>':n?n+(e.act==='esc'?' équipes':' binômes'):'<span class="mut">À préparer</span>';
+const etat=!e.cls.length?'<b style="color:#B45309">🔗 Classes à relier</b>':S&&S.open?'<b style="color:#2E7D4F">● Ouvert sur les tablettes</b>':n?n+(e.act==='esc'?' équipes':' binômes'):'<span class="mut">À préparer</span>';
  return `<tr data-pk="${esc(e.k)}" class="${cur&&cur.k===e.k?'on':''}"><td><b>${esc(jourC(e.day))}</b><br><small>${esc(hmFR(S&&S.h&&e.src!=='edt'?S.h:hmOf(e.at)))}</small></td><td><b>${esc(e.nom)}</b></td><td>${esc(actNom(e.act))}</td><td><span class="vo ${e.voie}">${esc(VOIES[e.voie]||'')}</span></td><td>${etat}</td></tr>`}
 function planDetail(e){const A=ACTS[e.act];
  let h=`<div class="card pl-d"><div class="row wrapf"><div style="flex:1"><h3 style="margin:0">CCF ${esc(actNom(e.act))} · ${esc(e.nom)}</h3><p class="mut" style="margin:2px 0 0">${esc(jourFR(e.day))} · ${esc(hmFR(hmOf(e.at)))} → ${esc(hmFR(hmOf(e.end)))}${e.src==='edt'?' · d\'après l\'emploi du temps':' · planifié ici'}</p></div>
   ${e.src==='plan'?`<button class="b s" onclick="planNew(true)">📅 Changer la date</button><button class="b s" onclick="planDel()">Retirer</button>`:''}</div>`;
  if(!A)return h+`<p class="card warn">Pas encore de protocole de CCF pour ${esc(actNom(e.act))} dans l'appli. Envoie-le à Claude dans la conversation.</p></div>`;
- if(!e.cls.length)return h+`<p class="card warn">La classe « ${esc(e.nom)} » de l'emploi du temps n'a pas de liste d'élèves du même nom (Réglages communs → Listes d'élèves).</p></div>`;
+ if(!e.cls.length||(ALS&&ALS.edit&&ALS.edt===e.edt))return h+alHtml(e)+'</div>';
+ const al=e.edt&&window.EPSD&&EPSD.edtAlias?EPSD.edtAlias.get(e.edt):[];if(al.length)h+=`<p class="mut sm" style="margin:4px 0 0">🔗 « ${esc(e.edt)} » de l'emploi du temps = ${esc(al.join(' + '))} <button class="b s" onclick="alEdit()">Modifier</button></p>`;
  if(e.cls.length>1)h+=`<div class="chips">${e.cls.map(id=>{const c=clsById(id);return `<button class="chip${id===T.cls?' on':''}" onclick="T.cls='${id}';saveT();render()">${esc(c?c.nom:'?')}</button>`}).join('')}</div>`;
  const c=clsById(T.cls),S=ses(T.act,T.cls),P=proto(T.act,S.voie);
  h+=`<div class="row wrapf" style="margin:10px 0"><span class="lab">Voie</span><div class="sgm">${['pro','gt'].map(v=>`<button class="${S.voie===v?'on':''}" onclick="sesSet('voie','${v}')">${VOIES[v]}${hasProto(T.act,v)?'':' · à venir'}</button>`).join('')}</div>
@@ -128,3 +129,16 @@ function npDraw(d){const L=lists().slice().sort((a,b)=>{const ta=/^T(?!\d)|termi
  q('[data-npok]').onclick=()=>{if(!NP.cls||!NP.act||!NP.date)return;const o=NP.old;if(o&&(o.act!==NP.act||o.cls!==NP.cls))sesPut(o.act,o.cls,S=>{S.plan=0});
   sesPut(NP.act,NP.cls,S=>{S.plan=1;S.date=NP.date;S.h=NP.h||'08:00';S.dur=NP.dur||120});T.act=NP.act;T.cls=NP.cls;T.pk='';T.pf='all';saveT();d.remove();toast('CCF planifié');go('plan')}}
 function planDel(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||e.src!=='plan')return;if(!confirm('Retirer ce CCF de « Mes CCF » ? Les équipes et les évaluations restent.'))return;sesPut(e.act,e.cls[0],S=>{S.plan=0});T.pk='';saveT();render()}
+
+/* 🔗 classe de l'emploi du temps sans liste du même nom (« TPRO » = TMELEC + TTBMA, 13/12/2026) : l'enseignant touche les listes qui la composent ;
+   le lien est commun (EPSD.edtAlias, synchronisé) : il sert aussi à l'accueil, aux prochains cours et aux dates proposées ici */
+let ALS=null;
+function alHtml(e){if(!ALS||ALS.edt!==e.edt)ALS={edt:e.edt,sel:(window.EPSD&&EPSD.edtAlias?EPSD.edtAlias.get(e.edt):[]).slice()};
+ const L=alList();
+ return `<div class="card soft"><b>🔗 « ${esc(e.edt)} » dans ton emploi du temps : quelles listes d'élèves ?</b><p class="mut sm" style="margin:4px 0 8px">Touche les classes qui forment ce groupe (par exemple TMELEC et TTBMA). Le lien sert partout : CCF, accueil, prochains cours.</p>
+ <div class="chips">${L.map((o,i)=>`<button class="chip${ALS.sel.includes(o.nom)?' on':''}" onclick="alTog(${i})">${esc(o.nom)}</button>`).join('')||'<span class="mut">Aucune liste d\'élèves.</span>'}</div>
+ <div class="row wrapf" style="margin-top:8px"><button class="b p" onclick="alSave()" ${ALS.sel.length?'':'disabled'}>✓ Relier ${ALS.sel.length?'à '+esc(ALS.sel.join(' + ')):''}</button>${ALS.edit?'<button class="b" onclick="ALS=null;render()">Annuler</button>':''}</div></div>`}
+function alList(){return lists().slice().sort((a,b)=>{const ta=/^T(?!\d)|terminale/i.test(a.nom),tb=/^T(?!\d)|terminale/i.test(b.nom);return (tb-ta)||a.nom.localeCompare(b.nom,'fr',{numeric:true})})}
+function alTog(i){const o=alList()[i];if(!o||!ALS)return;ALS.sel=ALS.sel.includes(o.nom)?ALS.sel.filter(x=>x!==o.nom):ALS.sel.concat(o.nom);render()}
+function alSave(){if(!ALS||!ALS.sel.length||!window.EPSD||!EPSD.edtAlias)return;EPSD.edtAlias.set(ALS.edt,ALS.sel);toast('« '+ALS.edt+' » relié à '+ALS.sel.join(' + '));ALS=null;render()}
+function alEdit(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||!e.edt||!window.EPSD||!EPSD.edtAlias)return;ALS={edt:e.edt,sel:lists().filter(o=>e.cls.includes(o.id)).map(o=>o.nom),edit:1};render()}

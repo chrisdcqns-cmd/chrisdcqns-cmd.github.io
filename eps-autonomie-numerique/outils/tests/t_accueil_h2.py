@@ -13,7 +13,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--no-sandbox"]); errs = []
         c = await b.new_context(service_workers="block", viewport={"width": 1280, "height": 800})
-        await c.add_init_script("window.EPS_H2=1;try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.edt.v1',JSON.stringify({data:%s}));localStorage.setItem('eps.edt.moi','DUPONT')}catch(e){}" % json.dumps(D))
+        await c.add_init_script("window.EPS_H2=1;try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));if(!sessionStorage.getItem('edtKeep'))localStorage.setItem('eps.edt.v1',JSON.stringify({data:%s}));localStorage.setItem('eps.edt.moi','DUPONT')}catch(e){}" % json.dumps(D))
         p = await c.new_page(); p.on("pageerror", lambda x: errs.append(str(x)[:200]))
         await p.goto(B); await p.wait_for_timeout(3500)
         t = await p.evaluate("(document.getElementById('eps-h2')||{}).innerText||''")
@@ -28,6 +28,12 @@ async def main():
         await p.locator("#eps-h2 [data-npt]").first.click(); await p.locator("#eps-h2 textarea").first.fill("Ramener les volants"); await p.wait_for_timeout(1300)
         ok("note pour la prochaine fois enregistrée", "Ramener les volants" in await p.evaluate("localStorage.getItem('eps.console.v1')||''"))
         ok("ancien bloc des cours masqué", await p.evaluate("!document.getElementById('eps-day')||getComputedStyle(document.getElementById('eps-day')).display==='none'"))
+        ok("n° de la leçon dans la séquence (13/12/2026) : « Badminton 2/5 » dans Cette semaine, n/5 dans le tableau des cours", "Badminton 2/5" in t and ("Badminton 2/5" in t.split("Cette semaine")[0] or "Badminton 3/5" in t.split("Cette semaine")[0]), t)
+        # une case CCF de l'emploi du temps : « CCF » + activité de la séquence, lien vers l'appli CCF, pas de « préparer la leçon »
+        D2 = dict(D); D2["R"] = D["R"] + [[dow, 23.95, 23.99, 0, "TMELEC", "", ",".join((["0.0"] * (1 if d.weekday() <= 4 else 2)) + ["c"] + [""] * (len(W) - (2 if d.weekday() <= 4 else 3)))]]
+        await p.evaluate("(d)=>{sessionStorage.setItem('edtKeep','1');localStorage.setItem('eps.edt.v1',JSON.stringify({data:d}))}", D2); await p.reload(); await p.wait_for_timeout(3500)
+        t2 = await p.evaluate("(document.getElementById('eps-h2')||{}).innerText||''")
+        ok("CCF de l'emploi du temps (jour des prochains cours) : ligne « CCF · Badminton » avec « Ouvrir le CCF », pas de « Préparer la leçon » pour lui", "CCF · Badminton" in t2 and await p.locator('#eps-h2 a[href$="ccf/"]').count() >= 1 and "Préparer la leçon de Badminton (TMELEC)" not in t2, t2[-700:])
         ok("aucune erreur", not errs, errs); await b.close()
 try: asyncio.run(main())
 finally: srv.terminate()

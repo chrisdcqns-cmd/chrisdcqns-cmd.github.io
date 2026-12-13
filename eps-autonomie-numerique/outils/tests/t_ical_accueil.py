@@ -1,7 +1,7 @@
 # 📅 Agenda Pronote pris en compte partout (07/12/2026, remarque de l'enseignant : ses classes encore affichées jeudi et vendredi alors qu'il est absent)
 # accueil (Cette semaine, Prochains cours), EPSD.edtSlots, Emploi du temps (Ma semaine, Grille) ; l'accueil relit l'agenda lui-même.
 # python3 t_ical_accueil.py <racine du dépôt>
-import asyncio, sys, subprocess, time, json, datetime
+import re, asyncio, sys, subprocess, time, json, datetime
 from playwright.async_api import async_playwright
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8899", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
@@ -29,16 +29,24 @@ async def main():
         n = {"k": 0}
         async def ical(r): n["k"] += 1; await r.fulfill(status=200, body=ICS, headers={"Access-Control-Allow-Origin": "*", "Content-Type": "text/calendar"})
         await c.route("**/ical/**", ical)
+        def jours(t):  # 13/12/2026 : « Lun 7 » puis une ligne par cours (« 2GT1 · Badminton 3/8 »), motif Pronote à la suite
+            D = {}; cur = None
+            for l in t.split("\n"):
+                l = l.strip(); m = re.match(r"^(Lun|Mar|Mer|Jeu|Ven) \d+(.*)$", l)
+                if m: cur = m.group(1); r = m.group(2).strip(" ·"); D[cur] = [r] if r else []; continue
+                if cur and l: D[cur].append(l.strip(" ·"))
+            return D
+        nl = lambda D, j: len([x for x in D.get(j, []) if " · " in x and not re.search("annulé|absent", x)])
         p = await c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
         await p.goto(B); await p.wait_for_timeout(1800)
         avant = await p.locator("#eps-h2 .wk").inner_text()
-        ok("avant la lecture de l'agenda : jeudi et vendredi comptés", "Jeu · 1 leçon" in avant and "Ven · 2 leçons" in avant, avant)
+        ok("avant la lecture de l'agenda : jeudi et vendredi comptés", nl(jours(avant), "Jeu") == 1 and nl(jours(avant), "Ven") == 2, avant)
         await p.wait_for_timeout(3200)
         ok("l'accueil relit l'agenda Pronote lui-même (lien du partage)", n["k"] >= 1 and await p.evaluate("!!localStorage.getItem('eps.edt.ical.v1')"), n)
         wk = await p.locator("#eps-h2 .wk").inner_text()
-        ok("Cette semaine : jeudi = absent, plus de leçon", "Jeu · absent (Pronote)" in wk.replace("\n", " ") and "2GT1" not in wk, wk)
-        ok("Cette semaine : vendredi, cours annulés retirés", "Ven · 2 leçons" not in wk and "annulé" in wk, wk)
-        ok("Cette semaine : lundi à mercredi inchangés", "Lun · 1 leçon" in wk and "Mar · 1 leçon" in wk and "Mer · 1 leçon" in wk, wk)
+        ok("Cette semaine : jeudi = absent, plus de leçon", any("absent (Pronote)" in x for x in jours(wk).get("Jeu", [])) and "2GT1" not in wk, wk)
+        ok("Cette semaine : vendredi, cours annulés retirés", nl(jours(wk), "Ven") != 2 and "annulé" in wk, wk)
+        ok("Cette semaine : lundi à mercredi inchangés", all(nl(jours(wk), j) == 1 for j in ["Lun", "Mar", "Mer"]), wk)
         ok("total de la semaine sans les cours annulés", "3 leçons" in await p.locator("#eps-h2 aside").inner_text(), await p.locator("#eps-h2 aside").inner_text())
         sl = await p.evaluate("(function(a){return EPSD.edtSlots(null,null,a,20).filter(function(x){return x.at<a+7*864e5}).map(function(x){return x.cls}).join(',')})(%d)" % int(time.mktime(mon.timetuple()) * 1000))
         ok("EPSD.edtSlots : ni 2GT1, ni 2GT6, ni CAP2 cette semaine", sl == "TPRO,1GT,2GT4", sl)

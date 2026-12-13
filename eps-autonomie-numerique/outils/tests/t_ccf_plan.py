@@ -18,10 +18,11 @@ def row(day, s, e, cls, ccf_day, act):
     return [day.weekday(), s, e, 0, cls, "H", ",".join(cells)]
 jg = dem + datetime.timedelta(days=3)  # CCF des TGT plus tard (course d'orientation)
 EDT = {"data": {"T": [["Moi"]], "w": W, "acts": ["Escalade", "Course d'orientation"], "vac": [], "fer": [],
-                "R": [row(dem, 8, 10, "TMELEC/TTBMA", dem, 0), row(jg, 10, 12, "TGT", jg, 1)]}, "u": 1}
+                "R": [row(dem, 8, 10, "TPRO", dem, 0), row(jg, 10, 12, "TGT", jg, 1), [2, 14, 16, 0, "TPRO", "H", ",".join(["0"] * len(W))]]}, "u": 1}
 LISTS = {"items": {}, "pend": {}}
 for nom, el in [("TGT", ["Alice AZERTY", "Bruno BERNARD"]), ("TMELEC", ["Chloé CARON", "David DUPONT"]), ("TTBMA", ["Emma ESTEVE", "Farid FAURE"])]:
     LISTS["items"]["lst|" + nom] = {"id": "lst|" + nom, "nom": nom, "el": el, "ts": 1}
+LISTS["items"]["lst|demo"] = {"id": "lst|demo", "nom": "🎓 DÉMO (fictive)", "el": ["Zoé ZOLA", "Yann YVON"], "demo": 1, "ts": 1}
 
 async def main():
     out = []; errs = []
@@ -38,6 +39,19 @@ async def main():
         await p.goto(B + "ccf/"); await p.wait_for_timeout(3500)
         tabs = await p.evaluate("[].map.call(document.querySelectorAll('.epst-nav button[data-t]'),b=>b.innerText.replace(/\\s+/g,' ').trim()).filter(x=>x)")
         ok("onglets de la CCF : CCF · Équipes · Documents · Évaluer · Suivi · Bilan (plus de « Leçon » ni de « Situations »)", [t.split(" ")[-1] for t in tabs[:6]] == ["CCF", "Équipes", "Documents", "Évaluer", "Suivi", "Bilan"], tabs)
+        # « TPRO » de l'emploi du temps n'a pas de liste du même nom : on le relie à TMELEC + TTBMA (lien commun EPSD.edtAlias)
+        await p.click('.epst-nav button[data-t="seq"]'); await p.wait_for_timeout(600)
+        r0 = await p.evaluate("[].map.call(document.querySelectorAll('.pl-t tbody tr[data-pk]'),r=>r.innerText.replace(/\\s+/g,' '))")
+        ok("CCF de « TPRO » (emploi du temps) affiché « Classes à relier »", len(r0) == 2 and "TPRO" in r0[0] and "relier" in r0[0], r0)
+        await p.evaluate("document.querySelectorAll('.pl-t tbody tr[data-pk]')[0].click()"); await p.wait_for_timeout(300)
+        await shot("0_relier")
+        for n in ["TMELEC", "TTBMA"]:
+            await p.evaluate("(n)=>[].find.call(document.querySelectorAll('.pl-d .chip'),b=>b.innerText.trim()===n).click()", n); await p.wait_for_timeout(150)
+        await p.evaluate("[].find.call(document.querySelectorAll('.pl-d button'),b=>/Relier/.test(b.innerText)).click()"); await p.wait_for_timeout(400)
+        al = await p.evaluate("EPSD.edtAlias.get('TPRO')")
+        r1 = await p.evaluate("[].map.call(document.querySelectorAll('.pl-t tbody tr[data-pk]'),r=>r.innerText.replace(/\\s+/g,' '))")
+        ok("« TPRO » relié à TMELEC + TTBMA : le CCF porte les deux classes", al == ["TMELEC", "TTBMA"] and "TMELEC + TTBMA" in r1[0], (al, r1))
+        await p.evaluate("T.autoD='';T.act='ori';T.cls='lst|TGT';T.view='eval';saveT()"); await p.reload(); await p.wait_for_timeout(3500)
         T = await p.evaluate("T")
         ok("arrivée : le CCF de demain (terminales pro, escalade) remplace la TGT", T["act"] == "esc" and T["cls"] == "lst|TMELEC", T)
         await p.click('.epst-nav button[data-t="seq"]'); await p.wait_for_timeout(600)
@@ -67,6 +81,11 @@ async def main():
         await p.evaluate("document.querySelector('[data-npc=\"lst|TTBMA\"]').click()"); await p.wait_for_timeout(100)
         await p.evaluate("document.querySelector('[data-npa=\"bad\"]').click()"); await p.wait_for_timeout(100)
         await p.evaluate("(d)=>{const i=document.querySelector('[data-npd]');i.value=d;i.dispatchEvent(new Event('change'))}", (d0 + datetime.timedelta(days=10)).isoformat()); await p.wait_for_timeout(100)
+        nps = await p.evaluate("document.querySelectorAll('[data-nps]').length")
+        await p.evaluate("document.querySelector('[data-npa=\"esc\"]').click()"); await p.wait_for_timeout(100)
+        nps2 = await p.evaluate("document.querySelectorAll('[data-nps]').length")
+        ok("Planifier : TTBMA + Escalade → dates proposées d'après « TPRO » de l'emploi du temps (pas de badminton)", nps == 0 and nps2 >= 1, (nps, nps2))
+        await p.evaluate("document.querySelector('[data-npa=\"bad\"]').click()"); await p.wait_for_timeout(100)
         await shot("3_planifier")
         await p.evaluate("document.querySelector('[data-npok]').click()"); await p.wait_for_timeout(400)
         r3 = await p.evaluate("[].map.call(document.querySelectorAll('.pl-t tbody tr[data-pk]'),r=>r.innerText.replace(/\\s+/g,' '))")
@@ -78,6 +97,11 @@ async def main():
         await p.evaluate("derPrint()"); await p.wait_for_timeout(400)
         pr = await p.evaluate("(document.getElementById('prdocs')||{}).innerText||''")
         ok("🖨 le déroulé imprimé reprend les horaires modifiés", "Le déroulé du CCF" in pr and "8 h 15" in pr and "8 h 21" in pr, pr[:300])
+        # 🙈 la classe fictive n'est jamais dessinée côté enseignant (avant : elle apparaissait un instant à chaque redessin des puces)
+        await p.evaluate("go('eval',{act:'esc',cls:'lst|TGT',all:true})"); await p.wait_for_timeout(200)
+        seen = await p.evaluate("""()=>{let n=0;const ob=new MutationObserver(()=>{if(/fictive/i.test(document.getElementById('m').innerText))n++});ob.observe(document.getElementById('m'),{childList:true,subtree:true});
+          for(let i=0;i<4;i++){const b=[].find.call(document.querySelectorAll('#m .chip'),x=>/TGT/.test(x.innerText));if(b)b.click();if(/fictive/i.test(document.getElementById('m').innerText))n++}ob.disconnect();return n+(/fictive/i.test(document.getElementById('m').innerText)?100:0)}""")
+        ok("classe fictive jamais dessinée dans les puces des classes, même après plusieurs appuis sur TGT", seen == 0, seen)
         # documents : pas de situations
         await p.click('.epst-nav button[data-t="bib"]'); await p.wait_for_timeout(500)
         bib = await p.evaluate("(document.querySelector('.epst-panel')||document.body).innerText")

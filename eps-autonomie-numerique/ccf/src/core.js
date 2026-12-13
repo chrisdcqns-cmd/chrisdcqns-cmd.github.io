@@ -51,7 +51,10 @@ function aflFil(P,id){return P.fil.afl.find(a=>a.id===id)}
 function repPts(rep){const m=/^(\d+)\s*-\s*(\d+)$/.exec(rep||'');return m?[+m[1],+m[2]]:[4,4]}
 
 /* ================== CLASSES ET ÉLÈVES (listes communes, eps-lists.js) ================== */
-function lists(){try{return window.EPSL?EPSL.items():[]}catch(e){return[]}}
+/* 🙈 13/12/2026 (remarque de l'enseignant : « en cliquant plusieurs fois sur TGT, je vois apparaître la classe fictive en dessous ») : la classe fictive
+   n'est plus jamais dessinée côté enseignant (avant : dessinée puis cachée par eps-home.js 120 ms plus tard, à chaque redessin) ; elle reste pour la 👁 vue élève */
+const DEMO_RX=/^\s*(🎓\s*)?D[ÉE]MO \(fictive\)/i;
+function lists(){try{const L=window.EPSL?EPSL.items():[];let hd=false;try{hd=!!(window.epsHideDemo&&epsHideDemo())}catch(e){}return hd?L.filter(o=>!o.demo&&!DEMO_RX.test(o.nom||'')):L}catch(e){return[]}}
 function clsById(id){return lists().find(o=>o.id===id)||null}
 function people(o){if(!o)return[];try{return EPSL.people(o).map(p=>({k:p.k,prenom:p.prenom||'',nom:p.nom||'',full:p.full}))}catch(e){return[]}}
 function pname(o,k){const p=people(o).find(x=>x.k===k);return p?p.full:'?'}
