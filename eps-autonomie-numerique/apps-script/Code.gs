@@ -857,16 +857,19 @@ function purge_() {
    indiquer la fin de la dispense et préciser le motif s'il y a »).
    Les tablettes de l'enseignant préparent chaque notification DÉJÀ CHIFFRÉE pour le téléphone abonné (Web Push, RFC 8291) et signée (VAPID) :
    ce script la garde et l'envoie à l'heure, sans pouvoir la lire (aucun nom d'élève lisible ici).
-   Feuille « Rappels » : id · envoi (ms) · adresse · en-têtes (JSON) · corps (base64) · envoyé (ms) · réponse.
+   Feuille « Rappels » : id · envoi (ms) · adresse · en-têtes (JSON) · corps (base64) · envoyé (ms) · réponse · début du cours · fin du cours.
+   Juste avant d'envoyer, le script relit l'agenda Pronote de l'enseignant (lien transmis par les tablettes) : un cours annulé (« Cours annulé »,
+   « Classe absente », professeur absent) ne sonne pas (réponse « annulé (Pronote) »). Seules les heures des cours sont en clair, jamais un nom.
    Envoi : déclencheur toutes les 5 minutes (rapEnvoi), posé tout seul au premier rappel reçu (ou installerRappel() à la main).
    ==================================================================================================================== */
 const RAP_SHEET = 'Rappels';
 function rapSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(RAP_SHEET);
-  if (!sh) { sh = ss.insertSheet(RAP_SHEET); sh.getRange(1, 1, 1, 7).setValues([['id', 'envoi', 'adresse', 'en-têtes', 'corps (chiffré pour le téléphone)', 'envoyé', 'réponse']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet(RAP_SHEET); sh.setFrozenRows(1); }
+  if (sh.getRange(1, 8).getValue() !== 'début du cours') sh.getRange(1, 1, 1, 9).setValues([['id', 'envoi', 'adresse', 'en-têtes', 'corps (chiffré pour le téléphone)', 'envoyé', 'réponse', 'début du cours', 'fin du cours']]).setFontWeight('bold');
   return sh;
 }
-function rapRows_(sh) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, 7).getValues() : []; }
+function rapRows_(sh) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, 9).getValues() : []; }
 /** Reçoit le plan des rappels d'une tablette : { u, list:[{id, at, url, h, b}], test }. Le plan le plus récent (u) remplace les rappels pas encore envoyés. */
 function rapPut_(r) {
   const P = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -874,15 +877,16 @@ function rapPut_(r) {
     const sh = rapSheet_(), now = Date.now(), L = Array.isArray(r.list) ? r.list : [];
     if (r.test) { const out = L.slice(0, 5).map(function (x) { return rapSend_(x); }); P.setProperty('RAP_LAST', JSON.stringify({ at: now, test: 1, res: out })); return { test: out }; }
     const u = Number(r.u) || 0, u0 = Number(P.getProperty('RAP_U') || 0);
+    if (r.ical !== undefined && (r.ical === '' || /^https:\/\/[a-z0-9.-]+\.index-education\.net\//i.test(String(r.ical)))) P.setProperty('RAP_ICAL', String(r.ical));
     if (u < u0) return { ignored: 1, u: u0 };
     const old = rapRows_(sh), sent = {};
     old.forEach(function (x) { if (x[5]) sent[x[0]] = x; });
     const keep = old.filter(function (x) { return x[5] && Number(x[5]) > now - 2 * 864e5; }); /* envoyés depuis moins de 2 jours : gardés pour ne pas renvoyer */
     const add = L.filter(function (x) { return x && x.id && x.url && x.b && !sent[x.id] && Number(x.at) > now - 30 * 6e4; })
-      .map(function (x) { return [String(x.id), Number(x.at), String(x.url), JSON.stringify(x.h || {}), String(x.b), '', '']; });
+      .map(function (x) { return [String(x.id), Number(x.at), String(x.url), JSON.stringify(x.h || {}), String(x.b), '', '', Number(x.s) || '', Number(x.e) || '']; });
     const rows = keep.concat(add);
-    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
-    if (rows.length) sh.getRange(2, 1, rows.length, 7).setValues(rows);
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 9).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
     P.setProperty('RAP_U', String(u));
     rapTrigger_();
     return { n: add.length };
@@ -896,14 +900,37 @@ function rapSend_(x) {
 }
 /** Déclencheur (toutes les 5 minutes) : envoie les rappels dont l'heure arrive (au plus 2 min 30 d'avance, jamais plus de 30 min de retard). */
 function rapEnvoi() {
-  const sh = rapSheet_(), L = rapRows_(sh), now = Date.now(); let last = null;
+  const sh = rapSheet_(), L = rapRows_(sh), now = Date.now(); let last = null, E = null;
   L.forEach(function (x, i) {
     if (x[5] || !x[0]) return; const at = Number(x[1]);
     if (at > now + 150000 || at < now - 30 * 6e4) return;
-    let res; try { res = rapSend_({ url: x[2], h: JSON.parse(x[3] || '{}'), b: x[4] }); } catch (err) { res = [0, String(err && err.message || err)]; }
+    if (E === null) E = rapIcal_();
+    const cs = Number(x[7]) || 0, ce = Number(x[8]) || cs + 3600e3;
+    const ann = cs && E.some(function (e) { return e[0] < ce && Math.max(e[1], e[0] + 6e4) > cs; });
+    let res; if (ann) res = [0, 'annulé (Pronote)']; else { try { res = rapSend_({ url: x[2], h: JSON.parse(x[3] || '{}'), b: x[4] }); } catch (err) { res = [0, String(err && err.message || err)]; } }
     sh.getRange(i + 2, 6, 1, 2).setValues([[now, res[0] + ' ' + res[1]]]); last = { at: now, res: [res] };
   });
   if (last) PropertiesService.getScriptProperties().setProperty('RAP_LAST', JSON.stringify(last));
+}
+/** Cours annulés dans l'agenda Pronote (mêmes mots que l'appli : icalKind d'eps-home.js) → [[début, fin], …] ; gardé 10 min. */
+function rapIcal_() {
+  const u = PropertiesService.getScriptProperties().getProperty('RAP_ICAL'); if (!u) return [];
+  const C = CacheService.getScriptCache(), k = 'rapical'; let t = C.get(k);
+  if (!t) { try { t = ical_(u); } catch (err) { return []; } }
+  const out = [], L = String(t).replace(/\r?\n[ \t]/g, '').split(/\r?\n/); let c = null;
+  const dt = function (v) { const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v || ''); if (!m) return NaN;
+    if (m[7]) return Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    return Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), 'Europe/Paris', 'yyyy-MM-dd HH:mm').getTime(); };
+  L.forEach(function (l) {
+    if (l === 'BEGIN:VEVENT') c = {}; else if (l === 'END:VEVENT') {
+      if (c && !isNaN(c.s)) { const x = (c.t || '') + ' ' + (c.c || '');
+        if (!/Cours maintenu/i.test(x) && /Cours annul|Classe absente|Abs(ence)?\.? (administrative|personnelle)|Prof\.? ?(\/ ?pers\.?)? ?absent|Enseignant absent/i.test(x)) out.push([c.s, isNaN(c.e) ? c.s : c.e]); }
+      c = null; }
+    else if (c) { const i = l.indexOf(':'); if (i < 0) return; const kk = l.slice(0, i).split(';')[0], v = l.slice(i + 1).replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+      if (kk === 'DTSTART') c.s = dt(v); else if (kk === 'DTEND') c.e = dt(v); else if (kk === 'SUMMARY') c.t = v; else if (kk === 'CATEGORIES') c.c = v; }
+  });
+  try { if (String(t).length < 90000) C.put(k, t, 600); } catch (e) {}
+  return out;
 }
 function rapTrigger_() {
   if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'rapEnvoi'; })) return;

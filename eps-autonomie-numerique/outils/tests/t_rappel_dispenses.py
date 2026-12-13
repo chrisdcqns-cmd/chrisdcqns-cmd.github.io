@@ -51,26 +51,34 @@ async def main():
         try: vk.verify(encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big")), (h + "." + cl).encode(), ec.ECDSA(hashes.SHA256())); sig_ok = True
         except Exception as e: sig_ok = repr(e)
         claims = json.loads(d64(cl)); ok("signature VAPID valide, aud = origine d'Apple, sub renseigné", sig_ok is True and claims["aud"] == "https://web.push.apple.com" and claims["sub"].startswith("https://"), (sig_ok, claims))
-        # 3. plan : cours avec un dispensé, 15 min avant ; classe reliée (TPRO = TMELEC + TTBMA)
-        C = await p.evaluate("()=>{var t=new Date();t.setHours(0,0,0,0);return EPSRAP.cours(t,21).map(c=>({at:c.at,st:c.st,cls:c.cls,n:c.L.length,x:EPSRAP.texte(c)}))}")
-        ok("des rappels sont prévus, chacun 15 min avant le début du cours", len(C) > 0 and all(x["st"] - x["at"] == 15 * 60000 for x in C), C[:2])
-        tp = [x for x in C if x["cls"] == "TPRO"]
+        # 3. plan : dispensés 15 min avant (seulement s'il y en a), chaque cours 5 min avant la sonnerie ; classe reliée (TPRO = TMELEC + TTBMA)
+        E = await p.evaluate("()=>{var t=new Date();t.setHours(0,0,0,0);return EPSRAP.envois(EPSRAP.cours(t,21)).map(x=>({at:x.at,st:x.c.st,cls:x.c.cls,x:x.p}))}")
+        Dd = [x for x in E if x["x"]["g"].startswith("eps-disp")]; Co = [x for x in E if x["x"]["g"].startswith("eps-cours")]
+        ok("rappels des dispensés : 15 min avant le début du cours", len(Dd) > 0 and all(x["st"] - x["at"] == 15 * 60000 for x in Dd), Dd[:2])
+        ok("rappel de chaque cours : 5 min avant, avec la salle et les dispensés", len(Co) > len(Dd) and all(x["st"] - x["at"] == 5 * 60000 for x in Co) and any("📍 Salle" in x["x"]["b"] and "Alice DUPONT (partiel)" in x["x"]["b"] for x in Co) and any("Aucun dispensé" in x["x"]["b"] for x in Co), Co[:2])
+        tp = [x for x in Dd if x["cls"] == "TPRO"]
         ok("TPRO (classe reliée à TMELEC) : Emma, seulement le jour de sa dispense", len(tp) == (1 if T.weekday() < 5 and datetime.datetime.now().hour < 14 else 0) and all("Emma MOREAU" in x["x"]["b"] and "aujourd'hui seulement" in x["x"]["b"] for x in tp), tp)
-        g = [x for x in C if x["cls"] == "2GT5"]
+        g = [x for x in Dd if x["cls"] == "2GT5"]
         ok("2GT5 : texte avec élève, inapte partiel, fin et motif", g and "Alice DUPONT : inapte partiel, jusqu'au" in g[0]["x"]["b"] and "entorse" in g[0]["x"]["b"] and g[0]["x"]["t"].startswith("🩹 2GT5 à 10 h 00 · Badminton"), g[:1])
         ok("lien de la notification : fenêtre Dispenses sur la classe", g and g[0]["x"]["u"] == "/eps-autonomie-numerique/?ouvrir=dispenses&cls=2GT5", g[:1])
-        # 4. envoi du plan au script : corps chiffré pour le téléphone, en-têtes Web Push
+        # sonneries : la sonnerie la plus proche de l'heure de l'emploi du temps (10 h 00 → 9 h 55)
+        sn = await p.evaluate("()=>{var V=JSON.parse(localStorage.getItem('eps.param.v1')||'{\"items\":{}}');V.items=V.items||{};V.items['accueil|sonneries']={id:'accueil|sonneries',v:['8:00','9:55','14:00'],u:Date.now()};localStorage.setItem('eps.param.v1',JSON.stringify(V));var d=new Date();return new Date(EPSRAP.sonne(d,10)).getHours()+':'+new Date(EPSRAP.sonne(d,10)).getMinutes()+' '+new Date(EPSRAP.sonne(d,11)).getHours()+':'+new Date(EPSRAP.sonne(d,11)).getMinutes()}")
+        ok("heures des sonneries : 10 h de l'emploi du temps → 9 h 55 ; 11 h (aucune sonnerie proche) reste 11 h", sn == "9:55 11:0", sn)
+        await p.evaluate("()=>{var V=JSON.parse(localStorage.getItem('eps.param.v1'));delete V.items['accueil|sonneries'];localStorage.setItem('eps.param.v1',JSON.stringify(V))}")
+        # 4. envoi du plan au script : corps chiffré pour le téléphone, en-têtes Web Push, heures du cours en clair (vérification Pronote)
         n = await p.evaluate("()=>EPSRAP.plan(true)"); await p.wait_for_timeout(500)
         pl = [x for x in posts if "rap" in x and not x["rap"].get("test")]
         L = pl[-1]["rap"]["list"] if pl else []
-        ok("plan envoyé au script : un envoi par cours et par appareil", pl and len(L) == len(C) and n == len(C), (n, len(L), len(C)))
+        ok("plan envoyé au script : un envoi par rappel et par appareil", pl and len(L) == len(E) and n == len(E), (n, len(L), len(E)))
         if L:
             x = L[0]; dec = json.loads(http_ece.decrypt(base64.b64decode(x["b"]), private_key=pk, auth_secret=auth, version="aes128gcm").decode())
-            ok("chaque envoi : adresse du téléphone, en-têtes Web Push, texte lisible seulement par le téléphone", x["url"] == SUB["ep"] and x["h"]["Content-Encoding"] == "aes128gcm" and x["h"]["Authorization"].startswith("vapid t=") and x["h"]["TTL"] and "DUPONT" not in json.dumps(x) and dec["t"].startswith("🩹"), (x["h"], dec))
+            ok("chaque envoi : adresse du téléphone, en-têtes Web Push, heures du cours, texte lisible seulement par le téléphone", x["url"] == SUB["ep"] and x["h"]["Content-Encoding"] == "aes128gcm" and x["h"]["Authorization"].startswith("vapid t=") and x["s"] > x["at"] and x["e"] > x["s"] and "DUPONT" not in json.dumps(x) and "MOREAU" not in json.dumps(x) and dec["t"].startswith(("🩹", "🔔")), (x.get("s"), x.get("e"), dec))
         n2 = await p.evaluate("()=>EPSRAP.plan(false)"); ok("rien de renvoyé si rien n'a changé", n2 is None, n2)
         # 5. lien ?ouvrir=dispenses&cls=2GT5
-        await p.goto(B + "?ouvrir=dispenses&cls=2GT5"); await p.wait_for_timeout(3500)
-        ok("le lien ouvre la fenêtre Dispenses sur 2GT5", await p.locator("#epsd-w [data-rs='c:2GT5'].on").count() == 1)
+        await p.goto(B + "?ouvrir=dispenses&cls=2GT5")
+        try: await p.wait_for_selector("#epsd-w [data-rs].on", timeout=10000)
+        except Exception: pass
+        ok("le lien ouvre la fenêtre Dispenses sur 2GT5", await p.locator("#epsd-w [data-rs='c:2GT5'].on").count() == 1, await p.evaluate("(()=>{var w=document.getElementById('epsd-w');return [location.href, !!w, w?[...w.querySelectorAll('[data-rs]')].map(b=>b.dataset.rs+(b.classList.contains('on')?'*':'')).join(','):'', document.querySelectorAll('.epsd-ov').length]})()"))
         # 6. carte des Réglages
         await p.evaluate("document.getElementById('epsd-w')&&document.getElementById('epsd-w').remove();EPSR.open('tab')"); await p.wait_for_timeout(1200)
         t = await p.evaluate("(document.querySelector('#epsr-w [data-rap]')||{}).innerText||''")

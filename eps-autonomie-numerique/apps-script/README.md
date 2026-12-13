@@ -99,3 +99,6 @@ Mode `badind` (Claude Sonnet, outil `proposer_indicateurs`) : l'appli envoie la 
 - Le déclencheur « rapEnvoi » (toutes les 5 minutes) se pose tout seul au premier rappel reçu ; sinon, lance une fois `installerRappel`.
 - Sur l'iPhone : ouvre l'appli depuis son icône de l'écran d'accueil → ⚙ Réglages → 📱 Tablettes → « 🔔 Activer sur cet appareil », puis « 📨 Envoyer un rappel test ».
 
+### Rappel de chaque cours et cours annulés (13/12/2026)
+
+En plus des dispensés (15 min avant), un rappel arrive 5 min avant chaque cours (heures calées sur les sonneries réglées dans ⚙ Réglages). Avant chaque envoi, le script relit l'agenda Pronote : si le cours y est annulé, rien n'est envoyé. Après avoir recopié ce Code.gs : **Déployer → Gérer les déploiements → ✏️ → Nouvelle version**.
