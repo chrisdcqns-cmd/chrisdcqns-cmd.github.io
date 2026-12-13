@@ -7,7 +7,7 @@ function setSub(s){SUB[PX.act]=s;lset('ccf.sub',SUB);render()}
 const tmIdOf=()=>'tm:'+PX.act+':'+PX.cls+':'+PX.t.id;
 function F0(){return get(tmIdOf())||{}}
 function tmUpd(f,keep){upd(tmIdOf(),{},f);if(!keep)render()}
-function subTabs(L){const cur=SUB[PX.act]||L[0][0];return `<div class="subt">${L.map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="setSub('${k}')">${l}</button>`).join('')}</div>`}
+function subTabs(L){const cur=curSub(L);return `<div class="subt">${L.map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="setSub('${k}')">${l}</button>`).join('')}</div>`}
 function curSub(L){const s=SUB[PX.act];return L.some(x=>x[0]===s)?s:L[0][0]}
 function praHtml(ctx){PX=ctx;if(!ctx.t)return '<p class="mut">Choisis d\'abord ton équipe (onglet « Mon équipe »).</p>';
  return ctx.act==='esc'?escHtml():ctx.act==='bad'?badHtml():ctx.act==='ori'?coHtml():ctHtml()}
@@ -15,14 +15,21 @@ function memNames(){return (PX.t.el||[]).map(k=>({k,n:pfirst(PX.c,k),f:pname(PX.
 
 /* ================== ESCALADE ================== */
 const ESC_SUB=[['projet','1 · Projet d\'équipe'],['grimpe','2 · Passages'],['score','3 · Score']];
+/* 🧗 « Grimpes seulement » (13/12/2026, demande de l'enseignant : « si je souhaite éviter cette partie… basculer simplement sur renseigner une grimpe ») :
+   S.pjOff = 1 → pas d'onglet Projet ; la voie, la zone annoncée et les prises bonus se renseignent dans le passage, juste avant de grimper (pas de verrou de régulation) */
+function escPjOff(){return !!(PX&&PX.S&&+PX.S.pjOff)}
+const ESC_SUB0=[['grimpe','1 · Grimpes'],['score','2 · Score']];
 function escF(){const F=clone(F0());F.voies=F.voies||{A:'',B:''};F.pass=F.pass||[];const ks=PX.t.el||[];
  ks.forEach(k=>{if(!F.pass.some(p=>p.el===k))F.pass.push({el:k,voie:'A',zone:null,bonus:[{z:null,rep:'',ok:null},{z:null,rep:'',ok:null}],dg:null,asr:'',cas:'',obs:'',fus:0,done:false})});
  F.pass=F.pass.filter(p=>ks.includes(p.el));return F}
 function escRegLeft(F){const J=PX.J;if(!F.t1)return null;return F.t1+J.regul*60000-Date.now()}
-function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(!+PX.J.verrou)return true;const L=escRegLeft(F);return L==null||L>0||!!F.unlock}
+function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(escPjOff())return true;if(!+PX.J.verrou)return true;const L=escRegLeft(F);return L==null||L>0||!!F.unlock}
 /* 🎨 13/12/2026 (demande de l'enseignant) : chaque dégaine prend la couleur de fond de sa zone (Z1 Sol → D2, Z2, Z3, Z4 jusqu'au TOP), au lieu des bordures vertes */
 function escDgZ(J,d){return d<=J.b1?1:d<=J.b2?2:d<=J.b3?3:4}
-function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB);
+function escPjHtml(F,p,i,ed,nb,zl,zp){return `<div class="row wrapf"><span class="lab">Voie</span>${['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
+   <div class="zs">${[1,2,3,4].map(z=>`<button class="zb z${z}${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
+   ${p.zone?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}`}
+function escHtml(){const J=PX.J,F=escF(),SL=escPjOff()?ESC_SUB0:ESC_SUB,s=curSub(SL);let h=subTabs(SL);
  const zl=z=>['','Sol → D'+J.b1,'D'+J.b1+' → D'+J.b2,'D'+J.b2+' → D'+J.b3,'D'+J.b3+' → TOP'][z];
  const zp=z=>[0,J.z1,J.z2,J.z3,J.z4][z]+(z===4?' + '+J.top:'');
  if(s==='projet'){const L=escRegLeft(F);
@@ -32,16 +39,16 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
   <p class="mut">Pour chaque grimpeur, dans l'ordre de passage : la voie, la zone à atteindre et ${J.bonusN} prises bonus (1 seule si la zone 1 est visée). Points de zone : ${esc(jeuTxt('esc','exact',J.exact))} ; ${esc(jeuTxt('esc','cumul',J.cumul))}. Prise bonus utilisée = +${J.bonusVal} × coef de sa zone, oubliée : ${esc(jeuTxt('esc','bonusNeg',J.bonusNeg))}.</p>`;
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
    h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
-   <div class="row wrapf"><span class="lab">Voie</span>${['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
-   <div class="zs">${[1,2,3,4].map(z=>`<button class="zb z${z}${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
-   ${p.zone?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}
+   ${escPjHtml(F,p,i,ed,nb,zl,zp)}
    <div class="mut sm">Points prévus : <b>${escPrevu(J,p)}</b></div>${repInline(p.el)}</div>`});
   h+=`<div class="card big">Total prévu de l'équipe : <b>${F.pass.reduce((s,p)=>s+escPrevu(J,p),0)} pts</b></div>`}
  if(s==='grimpe'){const gk=PX.cls+'|'+PX.t.id,i=ESCGI[gk]!=null?ESCGI[gk]:F.pass.findIndex(p=>!p.done),p=F.pass[i];
+  if(escPjOff())h+=`<div class="row wrapf">${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>${escVoiesCard(F)}`;
   h+=`<div class="chips">${F.pass.map((q,j)=>`<button class="chip${j===i?' on':''}" onclick="ESCGI['${gk}']=${j};render()">${j+1}. ${esc(pfirst(PX.c,q.el))} ${q.done?'✓':''}</button>`).join('')}</div>`;
   if(!p)h+=`<div class="card soft">Tous les grimpeurs sont passés. Va voir le score.</div>`;
   else{const others=memNames().filter(x=>x.k!==p.el),r=escPts(J,p),ed=PX.teach||!p.done;
    h+=`<div class="card"><h3 class="h3">${esc(pname(PX.c,p.el))} · voie ${esc(p.voie||'?')}${F.voies[p.voie]?' ('+esc(F.voies[p.voie])+')':''} · vise Z${p.zone||'?'}</h3>
+   ${escPjOff()?`<div class="pja"><p class="lab">Annonce avant de grimper</p>${escPjHtml(F,p,i,ed,escNbBonus(J,p.zone),zl,zp)}</div>`:''}
    <div class="row wrapf">${tmHtml('esce'+PX.t.id+'_'+i,'Échauffement sur la voie',J.echauf)}${tmHtml('escg'+PX.t.id+'_'+i,'Grimpe',0,true)}</div>
    ${[['asr','Assureur'],['cas','Contre-assureur'],['obs','Observateur']].map(([k,l])=>`<div class="row wrapf"><span class="lab">${l}</span>${others.map(x=>`<button class="b s${p[k]===x.k?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.${k}=p.${k}==='${x.k}'?'':'${x.k}')">${esc(x.n)}</button>`).join('')}</div>`).join('')}
    <p class="lab" style="margin-top:12px">Hauteur atteinte : dernière dégaine dépassée par le bassin</p>

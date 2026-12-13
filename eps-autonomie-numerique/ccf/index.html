@@ -131,6 +131,7 @@ html.ccf-verrou #eps-home{display:none!important}
 .stb .stp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0;margin-top:8px}.stb .stp button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:62px;padding:8px 10px;border:1px solid #C4C8CF;margin:0 -1px -1px 0;background:#fff;text-align:left;font:600 14px system-ui;color:var(--ink);cursor:pointer}.stb .stp button small{color:#6A6F78;font-weight:700}.stb .stp button.done{background:#F1EEE6;color:#6A6F78}.stb .stp button.on{background:#14171C;color:#fff;border-color:#14171C}.stb .stp button.on small{color:#D5D8DE}.stcd{font:900 22px system-ui;font-variant-numeric:tabular-nums;padding:2px 10px;border:2px solid var(--app);border-radius:3px}.stcd.over{border-color:#C0392B;color:#C0392B}.stel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 14px;background:#14171C;color:#fff;border-radius:3px;font-size:17px}.stel .stcd{color:#fff;border-color:#fff}.stel .stcd.over{color:#FFB4A8;border-color:#FFB4A8}
 .tsw{display:flex;flex-wrap:wrap;width:100%;margin:6px 0 10px}.tsw button{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;text-align:left}.tsw button b{font-size:17px}.tsw button small{font-weight:500;opacity:.8}
 #hd.tabc{box-shadow:inset 0 -8px 0 var(--tc)}#hd .tabid{display:flex;align-items:center;gap:6px;flex:none;background:var(--tc);color:var(--ti);padding:4px 12px;border-radius:4px;font-weight:800;font-size:15px}#hd .tabid b{font-size:30px;line-height:1}.tnum{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 6px;background:var(--tc);color:var(--ti);font-weight:900;font-size:19px;border-radius:4px;vertical-align:middle;flex:none}.tile .tnum{min-width:54px;height:54px;font-size:30px;margin-right:10px}
+.pja{border:1px solid var(--line);background:#FAFAF7;padding:8px 10px;margin:0 0 10px}.pja .lab{margin:0 0 6px}
 @media print{#ccf-orig{display:none!important}}
 </style>
 </head>
@@ -643,7 +644,7 @@ function clsScreen(m){const c=needCls(m,'👥 Groupes');if(!c)return;const S=ses
  ${T.act==='esc'&&(S.eq||[]).length?`<p class="mut sm">Niveau de chaque ${w} = meilleure voie réussie au Top par l'un de ses élèves dans l'appli Escalade (affichée sous chaque nom). Touche « Niveau » pour le changer ; ✎ = réglé à la main.</p>`:''}
  <p class="mut">${N0} élèves par ${w}. ${S.tpc==null||+S.tpc===1?'Une tablette par '+esc(grpNom().toLowerCase())+' : les élèves la retrouvent sur leur tablette.':''} Pour déplacer un élève : touche son nom, puis « ⤵ Ici » sur le groupe voulu.</p>
  <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle ${esc(grpNom().toLowerCase())}</button><button class="b" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par ${esc(grpNom().toLowerCase())})</button>${EG.length?`<button class="b" onclick="eqFromEsc()">📥 Reprendre les ${w}s de la dernière leçon (${esc(dFR(EG[0].d)||'appli Escalade')})</button>`:''}<button class="b" onclick="eqClear()">🧹 Défaire les groupes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
- ${eqNHtml(S)}${tpcHtml(S)}
+ ${eqNHtml(S)}${tpcHtml(S)}${pjHtml(S)}
  <div class="teams">${(S.eq||[]).map(t=>`<div class="team${GSEL?' drop':''}"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&escTirMode(S,P.jeu)?`<button class="b s" title="Niveau du groupe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}${t.niv&&!t.nivAuto?' ✎':''}</button>`:''}<button class="b s" title="Feuille du groupe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
   ${GSEL&&!(t.el||[]).includes(GSEL)?`<button class="b s p gdrop" data-gd="${t.id}">⤵ Ici</button>`:''}<div class="mems">${(t.el||[]).map(k=>`<button class="mem${GSEL===k?' sel':''}" data-gk="${esc(k)}">${esc(pname(c,k))}${tag(k)}</button>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div>${(t.el||[]).length&&(t.el||[]).length!==N0?`<p class="mut sm" style="margin:6px 0 0">${(t.el||[]).length<N0-1?'⚠ ':''}${(t.el||[]).length} élève${(t.el||[]).length>1?'s':''} (${N0} prévus)</p>`:''}</div>`).join('')}</div>
  ${free.length||GSEL?`<h3 class="h3">Sans groupe (${free.length})</h3><div class="teams"><div class="team"><div class="row wrapf">${GSEL&&teamOf(S,GSEL)?'<button class="b s gdrop" data-gd="">⤵ Retirer du groupe</button>':''}${GSEL?`<button class="b s" data-gab="1">${evOf(T.act,c.id,GSEL).st==='abs'?'✓ Présent(e) finalement':'🙋 Absent(e) au CCF'}</button>`:''}</div><div class="mems">${free.slice().sort((a,b)=>(ab(a)?1:0)-(ab(b)?1:0)).map(p=>`<button class="mem${GSEL===p.k?' sel':''}" data-gk="${esc(p.k)}">${esc(p.full)}${tag(p.k)}</button>`).join('')}</div></div></div>`:''}`;
@@ -665,6 +666,8 @@ function tpcHtml(S){const n=S.tpc==null?1:+S.tpc,w=grpNom().toLowerCase(),wp=w+'
 function tabSel(id){TSEL=TSEL===id?'':id;render()}
 function tabTo(no){const id=TSEL;TSEL='';if(!id)return;sesPut(T.act,T.cls,S=>{tabBlocks(S,T.cls,T.act).forEach(b=>b.forEach(t=>{t.tab=b.no}));const t=(S.eq||[]).find(x=>x.id===id);if(t)t.tab=no});render()}
 function tabAuto(){sesPut(T.act,T.cls,S=>{(S.eq||[]).forEach(t=>{delete t.tab})});render()}
+function pjHtml(S){if(T.act!=='esc')return'';const off=+S.pjOff===1;return `<div class="row wrapf" style="margin:8px 0"><span class="lab">Épreuve sur la tablette</span><div class="sgm"><button class="${off?'':'on'}" onclick="pjSet(0)">Projet d'équipe + passages</button><button class="${off?'on':''}" onclick="pjSet(1)">Grimpes seulement</button></div>${off?'<span class="mut sm">la voie, la zone annoncée et les prises bonus se renseignent juste avant chaque grimpe</span>':''}</div>`}
+function pjSet(v){(typeof stepCls==='function'?stepCls():[T.cls]).forEach(id=>sesPut(T.act,id,S=>{S.pjOff=v}));render()}
 function tpcSet(n){const ids=typeof stepCls==='function'?stepCls():[T.cls];TSEL='';ids.forEach(id=>sesPut(T.act,id,S=>{S.tpc=n;S.tcl=ids.slice()}));render()}
 function grpNom(){return T.act==='esc'?'Cordée':T.act==='ct'||T.act==='ori'||T.act==='bad'?'Binôme':'Groupe'}
 /* 📥 groupes formés dans l'appli Escalade (escalade.cf → gps, dernière leçon de la classe), rattachés aux élèves des listes par leur nom */
@@ -822,7 +825,7 @@ function setSub(s){SUB[PX.act]=s;lset('ccf.sub',SUB);render()}
 const tmIdOf=()=>'tm:'+PX.act+':'+PX.cls+':'+PX.t.id;
 function F0(){return get(tmIdOf())||{}}
 function tmUpd(f,keep){upd(tmIdOf(),{},f);if(!keep)render()}
-function subTabs(L){const cur=SUB[PX.act]||L[0][0];return `<div class="subt">${L.map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="setSub('${k}')">${l}</button>`).join('')}</div>`}
+function subTabs(L){const cur=curSub(L);return `<div class="subt">${L.map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="setSub('${k}')">${l}</button>`).join('')}</div>`}
 function curSub(L){const s=SUB[PX.act];return L.some(x=>x[0]===s)?s:L[0][0]}
 function praHtml(ctx){PX=ctx;if(!ctx.t)return '<p class="mut">Choisis d\'abord ton équipe (onglet « Mon équipe »).</p>';
  return ctx.act==='esc'?escHtml():ctx.act==='bad'?badHtml():ctx.act==='ori'?coHtml():ctHtml()}
@@ -830,14 +833,21 @@ function memNames(){return (PX.t.el||[]).map(k=>({k,n:pfirst(PX.c,k),f:pname(PX.
 
 /* ================== ESCALADE ================== */
 const ESC_SUB=[['projet','1 · Projet d\'équipe'],['grimpe','2 · Passages'],['score','3 · Score']];
+/* 🧗 « Grimpes seulement » (13/12/2026, demande de l'enseignant : « si je souhaite éviter cette partie… basculer simplement sur renseigner une grimpe ») :
+   S.pjOff = 1 → pas d'onglet Projet ; la voie, la zone annoncée et les prises bonus se renseignent dans le passage, juste avant de grimper (pas de verrou de régulation) */
+function escPjOff(){return !!(PX&&PX.S&&+PX.S.pjOff)}
+const ESC_SUB0=[['grimpe','1 · Grimpes'],['score','2 · Score']];
 function escF(){const F=clone(F0());F.voies=F.voies||{A:'',B:''};F.pass=F.pass||[];const ks=PX.t.el||[];
  ks.forEach(k=>{if(!F.pass.some(p=>p.el===k))F.pass.push({el:k,voie:'A',zone:null,bonus:[{z:null,rep:'',ok:null},{z:null,rep:'',ok:null}],dg:null,asr:'',cas:'',obs:'',fus:0,done:false})});
  F.pass=F.pass.filter(p=>ks.includes(p.el));return F}
 function escRegLeft(F){const J=PX.J;if(!F.t1)return null;return F.t1+J.regul*60000-Date.now()}
-function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(!+PX.J.verrou)return true;const L=escRegLeft(F);return L==null||L>0||!!F.unlock}
+function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(escPjOff())return true;if(!+PX.J.verrou)return true;const L=escRegLeft(F);return L==null||L>0||!!F.unlock}
 /* 🎨 13/12/2026 (demande de l'enseignant) : chaque dégaine prend la couleur de fond de sa zone (Z1 Sol → D2, Z2, Z3, Z4 jusqu'au TOP), au lieu des bordures vertes */
 function escDgZ(J,d){return d<=J.b1?1:d<=J.b2?2:d<=J.b3?3:4}
-function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB);
+function escPjHtml(F,p,i,ed,nb,zl,zp){return `<div class="row wrapf"><span class="lab">Voie</span>${['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
+   <div class="zs">${[1,2,3,4].map(z=>`<button class="zb z${z}${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
+   ${p.zone?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}`}
+function escHtml(){const J=PX.J,F=escF(),SL=escPjOff()?ESC_SUB0:ESC_SUB,s=curSub(SL);let h=subTabs(SL);
  const zl=z=>['','Sol → D'+J.b1,'D'+J.b1+' → D'+J.b2,'D'+J.b2+' → D'+J.b3,'D'+J.b3+' → TOP'][z];
  const zp=z=>[0,J.z1,J.z2,J.z3,J.z4][z]+(z===4?' + '+J.top:'');
  if(s==='projet'){const L=escRegLeft(F);
@@ -847,16 +857,16 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
   <p class="mut">Pour chaque grimpeur, dans l'ordre de passage : la voie, la zone à atteindre et ${J.bonusN} prises bonus (1 seule si la zone 1 est visée). Points de zone : ${esc(jeuTxt('esc','exact',J.exact))} ; ${esc(jeuTxt('esc','cumul',J.cumul))}. Prise bonus utilisée = +${J.bonusVal} × coef de sa zone, oubliée : ${esc(jeuTxt('esc','bonusNeg',J.bonusNeg))}.</p>`;
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
    h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
-   <div class="row wrapf"><span class="lab">Voie</span>${['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
-   <div class="zs">${[1,2,3,4].map(z=>`<button class="zb z${z}${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
-   ${p.zone?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}
+   ${escPjHtml(F,p,i,ed,nb,zl,zp)}
    <div class="mut sm">Points prévus : <b>${escPrevu(J,p)}</b></div>${repInline(p.el)}</div>`});
   h+=`<div class="card big">Total prévu de l'équipe : <b>${F.pass.reduce((s,p)=>s+escPrevu(J,p),0)} pts</b></div>`}
  if(s==='grimpe'){const gk=PX.cls+'|'+PX.t.id,i=ESCGI[gk]!=null?ESCGI[gk]:F.pass.findIndex(p=>!p.done),p=F.pass[i];
+  if(escPjOff())h+=`<div class="row wrapf">${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>${escVoiesCard(F)}`;
   h+=`<div class="chips">${F.pass.map((q,j)=>`<button class="chip${j===i?' on':''}" onclick="ESCGI['${gk}']=${j};render()">${j+1}. ${esc(pfirst(PX.c,q.el))} ${q.done?'✓':''}</button>`).join('')}</div>`;
   if(!p)h+=`<div class="card soft">Tous les grimpeurs sont passés. Va voir le score.</div>`;
   else{const others=memNames().filter(x=>x.k!==p.el),r=escPts(J,p),ed=PX.teach||!p.done;
    h+=`<div class="card"><h3 class="h3">${esc(pname(PX.c,p.el))} · voie ${esc(p.voie||'?')}${F.voies[p.voie]?' ('+esc(F.voies[p.voie])+')':''} · vise Z${p.zone||'?'}</h3>
+   ${escPjOff()?`<div class="pja"><p class="lab">Annonce avant de grimper</p>${escPjHtml(F,p,i,ed,escNbBonus(J,p.zone),zl,zp)}</div>`:''}
    <div class="row wrapf">${tmHtml('esce'+PX.t.id+'_'+i,'Échauffement sur la voie',J.echauf)}${tmHtml('escg'+PX.t.id+'_'+i,'Grimpe',0,true)}</div>
    ${[['asr','Assureur'],['cas','Contre-assureur'],['obs','Observateur']].map(([k,l])=>`<div class="row wrapf"><span class="lab">${l}</span>${others.map(x=>`<button class="b s${p[k]===x.k?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.${k}=p.${k}==='${x.k}'?'':'${x.k}')">${esc(x.n)}</button>`).join('')}</div>`).join('')}
    <p class="lab" style="margin-top:12px">Hauteur atteinte : dernière dégaine dépassée par le bassin</p>
@@ -1823,7 +1833,7 @@ function prepHtml(e,c,S,P){const s=PREP.some(x=>x[0]===T.ps)?T.ps:'grp',i=PREP.f
  <div class="sgm pst">${PREP.map(x=>`<button class="${x[0]===s?'on':''}" onclick="prepGo('${x[0]}')">${x[1]}${prepOk(x[0],S)?' ✓':''}</button>`).join('')}</div><div class="psb">`;
  if(s==='grp'){const free=people(c).filter(p=>!teamOf(S,p.k)).length;
   h+=eq.length?`<div class="tblw"><table class="tbl" data-eps-nosort><tbody>${eq.map(t=>`<tr><td style="width:1%;white-space:nowrap"><b>${esc(t.nom)}</b></td><td>${t.el.map(k=>esc(pname(c,k))).join(' · ')}</td></tr>`).join('')}</tbody></table></div>${free?`<p class="warn" style="padding:6px 10px">${free} élève${free>1?'s':''} sans groupe</p>`:''}`:'<p class="mut">Aucun groupe pour l\'instant.</p>';
-  h+=eqNHtml(S)+tpcHtml(S)+`<div class="row wrapf" style="margin-top:8px">${eq.length?'':`<button class="b p" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par groupe)</button>`}<button class="b" onclick="go('cls')">👥 ${eq.length?'Voir ou modifier les groupes':'Former les groupes à la main'}</button></div>`}
+  h+=eqNHtml(S)+tpcHtml(S)+pjHtml(S)+`<div class="row wrapf" style="margin-top:8px">${eq.length?'':`<button class="b p" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par groupe)</button>`}<button class="b" onclick="go('cls')">👥 ${eq.length?'Voir ou modifier les groupes':'Former les groupes à la main'}</button></div>`}
  else if(s==='cons')h+=`<p class="mut sm" style="margin:0 0 6px">Affichées en tête de l'épreuve sur les tablettes des élèves.</p><textarea class="ta" rows="7" onchange="consSet(this.value)" placeholder="Consignes du jour…">${esc(S.cons||'')}</textarea>
   <div class="row wrapf" style="margin-top:6px"><button class="b s" onclick="consProto()">📜 Reprendre le principe du protocole</button>${S.cons?'<button class="b s" onclick="consSet(\'\')">Vider</button>':''}</div>`;
  else if(s==='out'){const acc=accOf(S),TB=['Épreuve','Mon équipe'].concat(+acc.obs?['Observer']:[],+acc.choix?['Mon choix']:[],+acc.proto?['Règles']:[],acc.res!=='non'?['Ressources']:[]);
