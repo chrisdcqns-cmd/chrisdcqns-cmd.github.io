@@ -42,6 +42,11 @@ async def main():
         ctl("fail=1"); await p.evaluate(PUT,"f6"); 
         for i in range(9): await cycle()
         st=await p.evaluate(PEND); out.append(("6 échec durable : 8 essais puis arrêt",st["pend"]==[],st,ctl()["posts"]))
+        # 7. l'abandon n'est plus silencieux : fenêtre « Envoi abandonné », « Tout renvoyer » remet l'élément en attente, puis il part quand le script revient
+        ab=await p.evaluate("()=>!!document.getElementById('eps-aban')")
+        ctl("fail=0"); 
+        if ab: await p.evaluate("()=>document.querySelector('#eps-aban [data-r]').click()"); await p.wait_for_timeout(9000)
+        st=await p.evaluate(PEND); out.append(("7 abandon signalé puis « Tout renvoyer »",ab and st["pend"]==[] and "ob|f6" in ctl()["keys"],ab,st,ctl()["keys"][-3:]))
         for o in out: print("✓" if o[1] else "✗",o[0],"" if o[1] else o[2:])
         await b.close()
 asyncio.run(main()); srv.terminate(); gs.terminate()

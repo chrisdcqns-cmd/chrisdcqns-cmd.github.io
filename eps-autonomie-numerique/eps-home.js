@@ -243,7 +243,7 @@
         try { dcf = recs.length ? await confirmes(cfg, dw) : {}; } catch (e) { dcf = null; }
         D.essais = D.essais || {};
         ks.forEach(function (id) { if (!D.pend[id]) return; if (dcf === "ancien" || (dcf && dcf["disp|" + id])) { delete D.pend[id]; delete D.essais[id]; return; }
-          D.essais[id] = (D.essais[id] || 0) + 1; if (D.essais[id] >= ESSAIS_MAX) { delete D.pend[id]; delete D.essais[id]; } });
+          D.essais[id] = (D.essais[id] || 0) + 1; if (D.essais[id] >= ESSAIS_MAX) { delete D.pend[id]; delete D.essais[id]; abandon("disp"); } });
         sv(D);
       }
       var LL = lld(), lk = Object.keys(LL.pend);
@@ -257,7 +257,7 @@
         var LN = lld(); LN.essais = LN.essais || {};
         lk.forEach(function (k) { if (LN.pend[k] !== LL.pend[k]) return;
           if (!LL.items[k] || lcf === "ancien" || (lcf && lcf["lst|" + k])) { delete LN.pend[k]; delete LN.essais[k]; return; }
-          LN.essais[k] = (LN.essais[k] || 0) + 1; if (LN.essais[k] >= ESSAIS_MAX) { delete LN.pend[k]; delete LN.essais[k]; } });
+          LN.essais[k] = (LN.essais[k] || 0) + 1; if (LN.essais[k] >= ESSAIS_MAX) { delete LN.pend[k]; delete LN.essais[k]; abandon("lst"); } });
         lsv(LN);
       }
       var changed = false;
@@ -311,10 +311,28 @@
          qu'appli ouverte, et une saisie suivie d'une sortie rapide restait sur la tablette). Envoi seulement, sauf « Tout récupérer ». */
       var AU = autoStores(FULLPULL); for (var ai = 0; ai < AU.length; ai++) { if (!FULLPULL && !Object.keys(stLd(AU[ai].key).pend || {}).length) continue; try { await syncStore(cfg, Object.assign({ pushOnly: !FULLPULL }, AU[ai])); } catch (e) {} }
     } catch (e) { lastErr = "réseau"; }
-    finally { busy = false; sched(); try { syncBadge(); } catch (e) {} }
+    finally { busy = false; sched(); try { syncBadge(); } catch (e) {} if (ABAN.n) setTimeout(function () { try { if (!MAJ_BUSY) abandonMsg(); } catch (e) {} }, 400); }
   }
   /* magasins de données génériques (ex. évaluations d'eps-eval.js) : {pre, key, onChange} ;
      localStorage[key] = {items:{id:{…, u}}, pend:{id:u}, since} ; le plus récent (u) l'emporte, élément par élément */
+  /* 14/12/2026 (proposition 3, acceptée) : un envoi abandonné après ESSAIS_MAX tours sans confirmation n'est plus silencieux : la tablette le dit
+     (abandonMsg) et propose « Tout renvoyer » (les éléments repartent avec leur date d'origine). */
+  var ABAN = { n: 0, k: {}, shown: 0 };
+  function abandon(key) { ABAN.n++; ABAN.k[key] = 1; }
+  function resendAbandoned(ks) {
+    Object.keys(ks).forEach(function (key) {
+      if (key === "disp") { D.ch = ""; sv(D); return; }
+      if (key === "lst") { D.ch = ""; sv(D); return; }
+      var V = stLd(key); Object.keys(V.items || {}).forEach(function (id) { var o = V.items[id]; if (o && !o.demo && !/^demo-/.test(id)) V.pend[id] = (+o.u || 1); }); V.essais = {}; jsetS(key, V); });
+    clearTimeout(timer); timer = setTimeout(sync, 300); }
+  function abandonMsg() {
+    if (!ABAN.n || window.EPS_SIM || !isTeacher() || document.getElementById("eps-aban")) return;
+    var n = ABAN.n, ks = ABAN.k; ABAN.n = 0; ABAN.k = {};
+    var o = overlay('<h3>⚠ Envoi abandonné</h3><p class="m">' + n + " élément" + (n > 1 ? "s n'ont" : " n'a") + " pas pu partir vers les autres tablettes après plusieurs essais : le script commun ne les a pas confirmés. Ils restent enregistrés sur cette tablette.</p>" +
+      '<div class="epsd-act"><button data-x>Fermer</button><button class="p" data-r>🔄 Tout renvoyer</button></div>');
+    o.id = "eps-aban";
+    o.querySelector("[data-x]").onclick = function () { o.remove(); };
+    o.querySelector("[data-r]").onclick = function () { o.remove(); resendAbandoned(ks); toastHub("🔄 Renvoi en cours…"); }; }
   var STORES = [], ESSAIS_MAX = 8; /* essais sans confirmation avant de lever l'attente quand même (évite de renvoyer sans fin) */
   function stLd(k) { var v = jget(k, null); if (!v || !v.items) v = { items: {}, pend: {}, since: 0 }; v.pend = v.pend || {}; return v; }
   var AUTOPAT = [[/^eps\.attest\.v1$/, "at|"], [/^eps\.quiz\.v1$/, "qz|"], [/^eps\.carnet\.v1$/, "cn|"], [/^eps\.ref\.v1$/, "rf|"], [/^eps\.ico\.v1$/, "iq|"], [/^eps\.cdc\.v1$/, "kc|"], [/^eps\.terrain\.v1$/, "tz|"], [/^eps\.coeval\.v1$/, "cv|"], [/^eps\.trash\.v1$/, "tk|"], [/^eps\.genre\.v1$/, "gn|"], [/^eps\.analyse\.v1$/, "an|"], [/^eps\.eval\.([a-z]+)\.v1$/, "ev.$1|"], [/^eps\.lecons\.([a-z]+)\.v1$/, "lc.$1|"], [/^eps\.lcimg\.([a-z]+)\.v1$/, "li.$1|"], [/^eps\.lcdocs\.([a-z]+)\.v1$/, "ld.$1|"],
@@ -370,7 +388,7 @@
       V = stLd(st.key); V.essais = V.essais || {};
       Object.keys(sent).forEach(function (k) { if (V.pend[k] !== sent[k]) return; /* modifié entre-temps : reste en attente */
         if (cf === "ancien" || (cf && cf[st.pre + k])) { delete V.pend[k]; delete V.essais[k]; return; }
-        V.essais[k] = (V.essais[k] || 0) + 1; if (V.essais[k] >= ESSAIS_MAX) { delete V.pend[k]; delete V.essais[k]; } });
+        V.essais[k] = (V.essais[k] || 0) + 1; if (V.essais[k] >= ESSAIS_MAX) { delete V.pend[k]; delete V.essais[k]; abandon(st.key); } });
       pk.forEach(function (k) { if (!V.items[k] && V.pend[k]) { delete V.pend[k]; delete V.essais[k]; } }); /* élément disparu : plus rien à envoyer */
       jsetS(st.key, V); }
     var ch = false;
@@ -3318,6 +3336,14 @@
     try { localStorage.removeItem("eps.demo.v1"); } catch (e) {}
     await deleteList(DEMO);
   }
+  /* 🧹 classe fictive retirée toute seule (14/12/2026, proposition 7, acceptée) : sur l'accueil, en mode enseignant, quand elle a plus de `demo_jours` jours
+     (7 ; 0 = jamais). Elle se recrée d'elle-même à la prochaine ouverture de la 👁 vue élève, de la leçon simulée ou des outils. */
+  async function demoAuto() {
+    if (!HUB || window.EPS_SIM || !isTeacher() || !demoOn()) return;
+    var j = 7; try { j = +EPSP.p({ id: "demo_jours", sec: "Tablettes", label: "🧪 Retirer la classe fictive après (jours, 0 = jamais)", type: "number", def: 7 }); } catch (e) {}
+    if (!(j > 0)) return; var d = jget("eps.demo.v1", null), t = d && +d.t; if (!t || Date.now() - t < j * 864e5) return;
+    try { await demoRemove(); } catch (e) {} }
+  if (HUB) setTimeout(function () { try { demoAuto(); } catch (e) {} }, 8000);
   /* ================= ♿ accessibilité commune (toutes les applis, y compris futures) =================
      contour de focus visible au clavier ; boutons-icônes nommés pour les lecteurs d'écran ; petites cibles agrandies ; champs sans étiquette nommés. */
   /* ⓘ moins de texte à l'écran (demande de l'enseignant) : les paragraphes d'explication longs (classes mut, lc-mut, gr-mut,
