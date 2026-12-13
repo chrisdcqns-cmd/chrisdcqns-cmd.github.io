@@ -154,7 +154,7 @@ async def main():
         ok("🧩 Outils à manipuler (vue élève) : les outils de l'épreuve d'escalade", "Renseigner les passages" in L and "Observer un camarade" in L and "Mon choix" in L, L)
         await v.evaluate("[].find.call(document.querySelectorAll('#eps-outils .eo-t'),b=>/Renseigner les passages/.test(b.innerText)).click()"); await v.wait_for_timeout(600)
         tv = await v.evaluate("document.getElementById('m').innerText")
-        ok("« Renseigner les passages » s'ouvre sur la feuille du premier groupe, sans choisir de classe ni de groupe", "Passages" in tv and "Choisis ton équipe" not in tv and not await v.evaluate("!!document.querySelector('.epsg')"), tv[:200])
+        ok("« Renseigner les passages » s'ouvre sur la feuille du premier groupe, sans choisir de classe ni de groupe", "Passages" in tv and "Choisis ta cordée" not in tv and not await v.evaluate("!!document.querySelector('.epsg')"), tv[:200])
         await v.close()
         ok("aucune erreur de page", not errs, errs)
         await b.close()

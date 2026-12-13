@@ -1,5 +1,5 @@
 # 🔒 CCF : épreuve, accès des élèves, tablette gardée, évaluation de séquence (demande de l'enseignant, 07/12/2026)
-#   - côté élève : onglets Épreuve · Mon équipe · Observer · Mon choix · Règles, aucune ressource sans autorisation, rien de commun sur l'écran des classes ;
+#   - côté élève : onglets Épreuve · Ma cordée · Observer · Mon choix · Règles, aucune ressource sans autorisation, rien de commun sur l'écran des classes ;
 #   - « Accès des élèves » (réglage de l'enseignant, par classe) ; tablette gardée sur le CCF (eps.ccf.verrou, eps-home.js) ;
 #   - voies choisies sur le mur de l'appli Escalade (escalade.w), sans clavier ;
 #   - Bilan → « Évaluation de séquence » : copie du CCF, valorisation, degrés modifiables, CCF intact, relevé du carnet de notes.
@@ -53,7 +53,7 @@ async def main():
         tid = await p.evaluate("ses('esc','%s').eq[0].id" % demo)
         await p.evaluate("E.team='%s';E.tab='pra';saveE();render()" % tid); await p.wait_for_timeout(400)
         tb = await p.evaluate(TABS)
-        ok("élève : onglets Épreuve · Mon équipe · Observer · Mon choix · Règles, sans Ressources", tb == ["Épreuve", "Mon équipe", "Observer", "Mon choix", "Règles"], tb)
+        ok("élève : onglets Épreuve · Ma cordée · Observer · Mon choix · Règles, sans Ressources", tb == ["Épreuve", "Ma cordée", "Observer", "Mon choix", "Règles"], tb)
         await shot("2_eleve_epreuve")
         lock = await p.evaluate("localStorage.getItem('eps.ccf.verrou')")
         hm = await p.evaluate("(function(){var h=document.getElementById('eps-home');return h?getComputedStyle(h).display:'absent'})()")
@@ -112,7 +112,7 @@ async def main():
         await eleve(True); await p.goto(B + "ccf/"); await p.wait_for_timeout(3200)
         await p.evaluate("document.querySelectorAll('.epsg').forEach(function(x){x.remove()});E.cls='%s';E.act='esc';E.team='%s';E.tab='res';saveE();render()" % (demo, tid)); await p.wait_for_timeout(400)
         tb = await p.evaluate(TABS); txt = await p.evaluate("document.getElementById('m').innerText")
-        ok("accès modifiés : plus d'onglet Observer, onglet Ressources ouvert", tb == ["Épreuve", "Mon équipe", "Mon choix", "Règles", "Ressources"], tb)
+        ok("accès modifiés : plus d'onglet Observer, onglet Ressources ouvert", tb == ["Épreuve", "Ma cordée", "Mon choix", "Règles", "Ressources"], tb)
         ok("ressources « celles du CCF » : la ressource ajoutée, pas la sécurité de l'appli d'activité", "Rappel du jour" in txt and "nœud de huit" not in txt, txt[:300])
         # CCF refermé : la tablette est libérée
         await eleve(False); await p.goto(B + "ccf/"); await p.wait_for_timeout(3000)

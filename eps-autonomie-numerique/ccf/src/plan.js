@@ -104,7 +104,7 @@ let NP=null;
 function planNew(edit){const e=edit?ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk):null,S=e?ses(e.act,e.cls[0]):null;
  NP={cls:e?e.cls[0]:T.cls||'',act:e?e.act:T.act||Object.keys(ACTS)[0],date:S?S.date:'',h:S&&S.h||'',dur:+(S&&S.dur)||0,old:e&&e.src==='plan'?{act:e.act,cls:e.cls[0]}:null};
  document.querySelectorAll('.mdl').forEach(x=>x.remove());const d=modal('<div data-np></div>',{wide:1});npDraw(d)}
-function npDraw(d){const L=lists().slice().sort((a,b)=>{const ta=/^T(?!\d)|terminale/i.test(a.nom),tb=/^T(?!\d)|terminale/i.test(b.nom);return (tb-ta)||a.nom.localeCompare(b.nom,'fr',{numeric:true})}),c=clsById(NP.cls);
+function npDraw(d){const L=lists().filter(ccfCls).sort((a,b)=>{const ta=/^T(?!\d)|terminale/i.test(a.nom),tb=/^T(?!\d)|terminale/i.test(b.nom);return (tb-ta)||a.nom.localeCompare(b.nom,'fr',{numeric:true})}),c=clsById(NP.cls);
  let sl=[];try{if(c&&window.EPSD&&EPSD.edtSlots)sl=EPSD.edtSlots(c.nom,NP.act,Date.now(),12)||[]}catch(x){}
  const cur=NP.date?NP.date+'T'+(NP.h||'08:00'):'';
  d.querySelector('[data-np]').innerHTML=`<h3>📅 Planifier un CCF</h3>
@@ -131,7 +131,7 @@ function alHtml(e){if(!ALS||ALS.edt!==e.edt)ALS={edt:e.edt,sel:(window.EPSD&&EPS
  return `<div class="card soft"><b>🔗 « ${esc(e.edt)} » dans ton emploi du temps : quelles listes d'élèves ?</b><p class="mut sm" style="margin:4px 0 8px">Touche les classes qui forment ce groupe (par exemple TMELEC et TTBMA). Le lien sert partout : CCF, accueil, prochains cours.</p>
  <div class="chips">${L.map((o,i)=>`<button class="chip${ALS.sel.includes(o.nom)?' on':''}" onclick="alTog(${i})">${esc(o.nom)}</button>`).join('')||'<span class="mut">Aucune liste d\'élèves.</span>'}</div>
  <div class="row wrapf" style="margin-top:8px"><button class="b p" onclick="alSave()" ${ALS.sel.length?'':'disabled'}>✓ Relier ${ALS.sel.length?'à '+esc(ALS.sel.join(' + ')):''}</button>${ALS.edit?'<button class="b" onclick="ALS=null;render()">Annuler</button>':''}</div></div>`}
-function alList(){return lists().slice().sort((a,b)=>{const ta=/^T(?!\d)|terminale/i.test(a.nom),tb=/^T(?!\d)|terminale/i.test(b.nom);return (tb-ta)||a.nom.localeCompare(b.nom,'fr',{numeric:true})})}
+function alList(){return lists().filter(ccfCls).sort((a,b)=>{const ta=/^T(?!\d)|terminale/i.test(a.nom),tb=/^T(?!\d)|terminale/i.test(b.nom);return (tb-ta)||a.nom.localeCompare(b.nom,'fr',{numeric:true})})}
 function alTog(i){const o=alList()[i];if(!o||!ALS)return;ALS.sel=ALS.sel.includes(o.nom)?ALS.sel.filter(x=>x!==o.nom):ALS.sel.concat(o.nom);render()}
 function alSave(){if(!ALS||!ALS.sel.length||!window.EPSD||!EPSD.edtAlias)return;EPSD.edtAlias.set(ALS.edt,ALS.sel);toast('« '+ALS.edt+' » relié à '+ALS.sel.join(' + '));ALS=null;render()}
 function alEdit(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||!e.edt||!window.EPSD||!EPSD.edtAlias)return;ALS={edt:e.edt,sel:lists().filter(o=>e.cls.includes(o.id)).map(o=>o.nom),edit:1};render()}
@@ -171,6 +171,22 @@ function prepHtml(e,c,S,P){const s=PREP.some(x=>x[0]===T.ps)?T.ps:'grp',i=PREP.f
  else if(s==='der')h+=derHtml(S,P,e);
  else h+=`<div class="prep" style="margin:0">${PREP.slice(0,3).map(x=>`<button class="${prepOk(x[0],S)?'ok':x[0]==='out'?'':'ko'}" onclick="prepGo('${x[0]}')"><b>${x[1]}</b><small>${prepOk(x[0],S)?'prêt':x[0]==='out'?'à vérifier':'à faire'}</small></button>`).join('')}</div>
   <div class="row wrapf" style="margin-top:12px"><span class="lab">Tablettes</span><div class="sgm"><button class="${S.open?'':'on'}" onclick="sesSet('open',false)">CCF fermé</button><button class="${S.open?'on':''}" onclick="sesSet('open',true)">Ouvert aux élèves</button></div>
-  <button class="b" onclick="derPrint()">🖨 Imprimer le déroulé</button><button class="b p" onclick="T.prep=0;saveT();go('suivi')">📡 Suivre l'épreuve</button></div>`;
+  <button class="b" onclick="ccfSend()">📲 Envoyer sur les tablettes</button><button class="b" onclick="derPrint()">🖨 Imprimer le déroulé</button><button class="b p" onclick="T.prep=0;saveT();go('suivi')">📡 Suivre l'épreuve</button></div>`;
  return h+`</div><div class="row end" style="margin-top:10px">${i>0?`<button class="b" onclick="prepGo('${PREP[i-1][0]}')">← Retour</button>`:''}${i<PREP.length-1?`<button class="b p" onclick="prepGo('${PREP[i+1][0]}')">Suivant →</button>`:''}</div></div>`}
+/* ▶ Étapes du CCF lancées depuis 📡 Suivi (13/12/2026, demande de l'enseignant : « depuis mon onglet Suivi, lancer les différentes étapes ») :
+   S.step = {i, t, at, min} dans la session de chaque classe du CCF (synchronisée) ; les tablettes des élèves montrent l'étape et son temps (eleve.js, minuterie d'init.js) */
+function stepCur(S){const s=S&&S.step;return s&&s.at&&Date.now()-s.at<6*3600e3?s:null}
+function stepCls(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk&&x.act===T.act&&x.cls.includes(T.cls));return e?e.cls:[T.cls]}
+function stepEnt(){return ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk&&x.act===T.act&&x.cls.includes(T.cls))||null}
+function cdTxt(end){const r=Math.round((end-Date.now())/1000),a=Math.abs(r);return (r<0?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')}
+function stepBar(S,P){const R=derRows(S,P,stepEnt()),st=stepCur(S);
+ return `<div class="card stb"><div class="row wrapf"><b style="flex:1">▶ Étapes du CCF</b>${st?`<span class="stcd" data-stcd="${st.at+st.min*60000}">${cdTxt(st.at+st.min*60000)}</span><button class="b s" onclick="stepStop()">■ Arrêter</button>`:''}<button class="b s" onclick="ccfSend()">📲 Envoyer le CCF sur les tablettes</button></div>
+ <div class="stp">${R.map((x,i)=>`<button class="${st&&st.i===i?'on':''}${st&&i<st.i?' done':''}" onclick="stepGo(${i})"><small>${esc(hmFR(x.h))} · ${x.min} min</small><b>${esc(x.t)}</b></button>`).join('')}</div>
+ ${st?'':'<p class="mut sm" style="margin:6px 0 0">Touche une étape pour la lancer : les tablettes des élèves affichent l\'étape et son temps.</p>'}</div>`}
+function stepGo(i){const S=ses(T.act,T.cls),P=proto(T.act,S.voie);if(!P)return;const x=derRows(S,P,stepEnt())[i];if(!x)return;const st=stepCur(S);if(st&&st.i===i)return;
+ stepCls().forEach(id=>sesPut(T.act,id,S2=>{S2.step={i,t:x.t,at:Date.now(),min:x.min}}));try{EPSD.syncOne(KEY)}catch(e){}toast('Étape lancée : '+x.t);render()}
+function stepStop(){stepCls().forEach(id=>sesPut(T.act,id,S=>{delete S.step}));try{EPSD.syncOne(KEY)}catch(e){}render()}
+/* 📲 les tablettes allumées ouvrent le CCF (et la classe quand le CCF n'en a qu'une) : signal « Préparer les tablettes » d'eps-home.js */
+function ccfSend(){const L=stepCls(),c=L.length===1?clsById(L[0]):null,S=ses(T.act,T.cls);if(!S.open&&!confirm('Le CCF est fermé : l\'ouvrir aux élèves et l\'envoyer sur les tablettes ?'))return;
+ if(!S.open)L.forEach(id=>sesPut(T.act,id,S2=>{S2.open=true;planFix(S2)}));let ok=false;try{ok=EPSD.prepSend('ccf',c?c.nom:'')}catch(e){}toast(ok?'📲 Envoyé : les tablettes allumées ouvrent le CCF'+(c?' de '+c.nom:'')+' (8 à 20 s)':'Envoi impossible');render()}
 

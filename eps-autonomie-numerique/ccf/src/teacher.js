@@ -106,23 +106,34 @@ function eqSize(){return T.act==='esc'?(proto(T.act,'pro')||{jeu:{}}).jeu.nEq||4
 function clsScreen(m){const c=needCls(m,'👥 Groupes');if(!c)return;const S=ses(T.act,c.id),L=people(c),P=proto(T.act,S.voie),A=ACTS[T.act];
  const free=L.filter(p=>!teamOf(S,p.k));
  let h=`<div class="wrap"><div class="row wrapf"><button class="b s" onclick="go('plan')">← Mes CCF</button><h2 class="h2" style="flex:1;margin:0">👥 Groupes du CCF ${esc(A.nom)} · ${esc(c.nom)} <small class="mut">${esc(VOIES[S.voie]||'')}${S.date?' · '+esc(dFR(S.date)):''}</small></h2></div>${clsChips()}
- <p class="mut">${esc(A.eq)}. Les élèves retrouvent leur groupe sur les tablettes (onglet « Mon équipe »). Pour changer un élève de groupe, choisis son nouveau groupe dans la liste.</p>
- <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouveau groupe</button><button class="b" onclick="eqAuto()">🎲 Former les groupes au hasard (${eqSize()} par groupe)</button><button class="b" onclick="eqClear()">🧹 Défaire les groupes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
- <div class="teams">${(S.eq||[]).map(t=>`<div class="team"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&escTirMode(S,P.jeu)?`<button class="b s" title="Niveau de l'équipe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}</button>`:''}<button class="b s" title="Feuille de l'équipe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
-  ${(t.el||[]).map(k=>`<div class="mem">${esc(pname(c,k))}${eqSel(S,k)}</div>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div>`).join('')}</div>
- ${free.length?`<h3 class="h3">Sans équipe (${free.length})</h3><div class="teams"><div class="team">${free.map(p=>`<div class="mem">${esc(p.full)}${eqSel(S,p.k)}</div>`).join('')}</div></div>`:''}`;
+ <p class="mut">${esc(A.eq)}. Une tablette par ${esc(grpNom().toLowerCase())} : les élèves la retrouvent sur leur tablette. Pour déplacer un élève : touche son nom, puis « ⤵ Ici » sur le groupe voulu.</p>
+ <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle ${esc(grpNom().toLowerCase())}</button><button class="b" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par ${esc(grpNom().toLowerCase())})</button>${escGrpL(c).length?`<button class="b" onclick="eqFromEsc()">📥 Reprendre les groupes de l'appli Escalade</button>`:''}<button class="b" onclick="eqClear()">🧹 Défaire les groupes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
+ <div class="teams">${(S.eq||[]).map(t=>`<div class="team${GSEL?' drop':''}"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&escTirMode(S,P.jeu)?`<button class="b s" title="Niveau du groupe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}</button>`:''}<button class="b s" title="Feuille du groupe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
+  ${GSEL&&!(t.el||[]).includes(GSEL)?`<button class="b s p gdrop" data-gd="${t.id}">⤵ Ici</button>`:''}<div class="mems">${(t.el||[]).map(k=>`<button class="mem${GSEL===k?' sel':''}" data-gk="${esc(k)}">${esc(pname(c,k))}</button>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div></div>`).join('')}</div>
+ ${free.length||GSEL?`<h3 class="h3">Sans groupe (${free.length})</h3><div class="teams"><div class="team">${GSEL&&teamOf(S,GSEL)?'<button class="b s gdrop" data-gd="">⤵ Retirer du groupe</button>':''}<div class="mems">${free.map(p=>`<button class="mem${GSEL===p.k?' sel':''}" data-gk="${esc(p.k)}">${esc(p.full)}</button>`).join('')}</div></div></div>`:''}`;
  if(P&&T.act==='bad')h+=badClassHtml(P,S,c);
- m.innerHTML=h+'</div>'}
+ m.innerHTML=h+'</div>';
+ m.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>{GSEL=GSEL===b.dataset.gk?'':b.dataset.gk;render()});
+ m.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{const k=GSEL;GSEL='';eqMove(k,b.dataset.gd)})}
 function eqSel(S,k){const t=teamOf(S,k);return `<select onchange="eqMove('${k}',this.value)"><option value="">—</option>${(S.eq||[]).map(x=>`<option value="${x.id}"${t&&t.id===x.id?' selected':''}>${esc(x.nom)}</option>`).join('')}</select>`}
-function eqNew(){sesPut(T.act,T.cls,S=>{S.eq=S.eq||[];S.eq.push({id:'q'+uid(),nom:(T.act==='esc'?'Équipe ':'Binôme ')+(S.eq.length+1),el:[],g:''})});render()}
+/* 👥 Groupes du CCF (13/12/2026) : « cordée » en escalade ; un appui sur un élève puis « ⤵ Ici » le déplace (plus de liste déroulante) */
+let GSEL='';
+function grpNom(){return T.act==='esc'?'Cordée':T.act==='ct'||T.act==='ori'||T.act==='bad'?'Binôme':'Groupe'}
+/* 📥 groupes formés dans l'appli Escalade (escalade.cf → gps, dernière leçon de la classe), rattachés aux élèves des listes par leur nom */
+function escGrpL(c){if(T.act!=='esc'||!c)return[];try{const CL=JSON.parse(localStorage.getItem('escalade.cl')||'[]'),CF=JSON.parse(localStorage.getItem('escalade.cf')||'{}'),nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),k=(CL||[]).find(x=>nk(x.nom)===nk(c.nom));if(!k)return[];
+ const G=(CF.gps||[]).filter(g=>g&&g.cl===k.id&&Array.isArray(g.el)&&g.el.length);if(!G.length)return[];const d=G.map(g=>g.d||'').sort().pop();return G.filter(g=>(g.d||'')===d)}catch(e){return[]}}
+function eqFromEsc(){const c=clsById(T.cls),G=escGrpL(c);if(!G.length)return;const S0=ses(T.act,T.cls);if((S0.eq||[]).length&&!confirm('Remplacer les groupes actuels par ceux de la dernière leçon d\'Escalade ('+G.length+' groupes) ?'))return;
+ const nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').sort().join(' '),PP=people(c),find=n=>{const a=nk(n);let p=PP.find(x=>nk(x.full)===a);if(!p){const f=PP.filter(x=>nk(x.prenom)===a);if(f.length===1)p=f[0]}if(!p){const f=PP.filter(x=>a.split(' ').every(w=>nk(x.full).split(' ').includes(w)));if(f.length===1)p=f[0]}return p};
+ let miss=0;sesPut(T.act,T.cls,S=>{S.eq=G.map((g,i)=>({id:'q'+uid()+i,nom:grpNom()+' '+(i+1),el:g.el.map(n=>{const p=find(n);if(!p)miss++;return p&&p.k}).filter(Boolean),g:''}))});toast(G.length+' groupes repris'+(miss?' · '+miss+' nom(s) non reconnu(s)':''));render()}
+function eqNew(){sesPut(T.act,T.cls,S=>{S.eq=S.eq||[];S.eq.push({id:'q'+uid(),nom:grpNom()+' '+(S.eq.length+1),el:[],g:''})});render()}
 function eqRen(id,v){sesPut(T.act,T.cls,S=>{const t=S.eq.find(x=>x.id===id);if(t)t.nom=v.trim()||t.nom})}
 function eqG(id,v){sesPut(T.act,T.cls,S=>{const t=S.eq.find(x=>x.id===id);if(t)t.g=v.trim()});render()}
-function eqDel(id){if(!confirm('Supprimer cette équipe ? Ses élèves seront sans équipe (leurs données restent).'))return;sesPut(T.act,T.cls,S=>{S.eq=S.eq.filter(x=>x.id!==id)});render()}
+function eqDel(id){if(!confirm('Supprimer ce groupe ? Ses élèves seront sans groupe (leurs données restent).'))return;sesPut(T.act,T.cls,S=>{S.eq=S.eq.filter(x=>x.id!==id)});render()}
 function eqMove(k,id){sesPut(T.act,T.cls,S=>{S.eq.forEach(t=>t.el=(t.el||[]).filter(x=>x!==k));const t=S.eq.find(x=>x.id===id);if(t)t.el.push(k)});render()}
-function eqClear(){if(!confirm('Défaire toutes les équipes de la classe ?'))return;sesPut(T.act,T.cls,S=>{S.eq=[]});render()}
+function eqClear(){if(!confirm('Défaire tous les groupes de la classe ?'))return;sesPut(T.act,T.cls,S=>{S.eq=[]});render()}
 function eqAuto(){const c=clsById(T.cls),S0=ses(T.act,T.cls);if((S0.eq||[]).length&&!confirm('Remplacer les groupes actuels ?'))return;
  const n=eqSize(),ks=people(c).filter(p=>!dispOf(c.nom,p.full)).map(p=>p.k).sort(()=>Math.random()-.5),nb=Math.max(1,Math.round(ks.length/n));
- sesPut(T.act,T.cls,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(T.act==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))});render()}
+ sesPut(T.act,T.cls,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:grpNom()+' '+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))});render()}
 
 /* ---------- 📄 Bilans ---------- */
 function bilScreen(m){const c=needCls(m,'📄 Bilans');if(!c)return;const S=ses(T.act,c.id),P=proto(T.act,S.voie);

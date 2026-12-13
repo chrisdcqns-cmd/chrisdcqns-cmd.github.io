@@ -18,6 +18,8 @@ function escF(){const F=clone(F0());F.voies=F.voies||{A:'',B:''};F.pass=F.pass||
  F.pass=F.pass.filter(p=>ks.includes(p.el));return F}
 function escRegLeft(F){const J=PX.J;if(!F.t1)return null;return F.t1+J.regul*60000-Date.now()}
 function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(!+PX.J.verrou)return true;const L=escRegLeft(F);return L==null||L>0||!!F.unlock}
+/* 🎨 13/12/2026 (demande de l'enseignant) : chaque dégaine prend la couleur de fond de sa zone (Z1 Sol → D2, Z2, Z3, Z4 jusqu'au TOP), au lieu des bordures vertes */
+function escDgZ(J,d){return d<=J.b1?1:d<=J.b2?2:d<=J.b3?3:4}
 function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB);
  const zl=z=>['','Sol → D'+J.b1,'D'+J.b1+' → D'+J.b2,'D'+J.b2+' → D'+J.b3,'D'+J.b3+' → TOP'][z];
  const zp=z=>[0,J.z1,J.z2,J.z3,J.z4][z]+(z===4?' + '+J.top:'');
@@ -29,7 +31,7 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
    h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
    <div class="row wrapf"><span class="lab">Voie</span>${['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
-   <div class="zs">${[1,2,3,4].map(z=>`<button class="zb${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
+   <div class="zs">${[1,2,3,4].map(z=>`<button class="zb z${z}${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
    ${p.zone?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}
    <div class="mut sm">Points prévus : <b>${escPrevu(J,p)}</b></div>${repInline(p.el)}</div>`});
   h+=`<div class="card big">Total prévu de l'équipe : <b>${F.pass.reduce((s,p)=>s+escPrevu(J,p),0)} pts</b></div>`}
@@ -41,7 +43,7 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
    <div class="row wrapf">${tmHtml('esce'+i,'Échauffement sur la voie',J.echauf)}${tmHtml('escg'+i,'Grimpe',0,true)}</div>
    ${[['asr','Assureur'],['cas','Contre-assureur'],['obs','Observateur']].map(([k,l])=>`<div class="row wrapf"><span class="lab">${l}</span>${others.map(x=>`<button class="b s${p[k]===x.k?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.${k}=p.${k}==='${x.k}'?'':'${x.k}')">${esc(x.n)}</button>`).join('')}</div>`).join('')}
    <p class="lab" style="margin-top:12px">Hauteur atteinte : dernière dégaine dépassée par le bassin</p>
-   <div class="dgs">${Array.from({length:J.nDeg+2},(_,d)=>`<button class="dgb${+p.dg===d&&p.dg!==null?' on':''}${[J.b1,J.b2,J.b3,J.nDeg+1].includes(d)?' bz':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.dg=${d})">${d===0?'sous D1':d>J.nDeg?'TOP':'D'+d}</button>`).join('')}</div>
+   <div class="dgs">${Array.from({length:J.nDeg+2},(_,d)=>`<button class="dgb z${escDgZ(J,d)}${d>J.nDeg?' ztop':''}${+p.dg===d&&p.dg!==null?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.dg=${d})">${d===0?'sous D1':d>J.nDeg?'TOP':'D'+d}</button>`).join('')}</div>
    ${(p.bonus||[]).slice(0,escNbBonus(J,p.zone)).map((b,j)=>b&&b.z?`<div class="row wrapf"><span class="lab">Prise bonus ${j+1} · Z${b.z} ${esc(b.rep||'')}</span><button class="b s${b.ok===true?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.ok=true)">✅ utilisée (+${J.bonusVal*b.z})</button><button class="b s${b.ok===false?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.ok=false)">❌ oubliée (${+J.bonusNeg?'−'+J.bonusVal*b.z:'0'})</button></div>`:'').join('')}
    <div class="row wrapf"><span class="lab">Fusibles sautés (assurage)</span><button class="b s" ${ed?'':'disabled'} onclick="escP(${i},p=>p.fus=Math.max(0,(+p.fus||0)-1))">−</button><b class="big">${+p.fus||0}</b><button class="b s" ${ed?'':'disabled'} onclick="escP(${i},p=>p.fus=(+p.fus||0)+1)">+</button></div>
    <div class="card soft big">Zone atteinte : <b>${r.zr==null?'—':r.zr?'Z'+r.zr:'aucune'}</b> · points de zone <b>${r.zone}</b> · bonus <b>${r.bonus>=0?'+':''}${r.bonus}</b> · total <b>${r.tot}</b></div>

@@ -59,7 +59,10 @@ function clsById(id){return lists().find(o=>o.id===id)||null}
 function people(o){if(!o)return[];try{return EPSL.people(o).map(p=>({k:p.k,prenom:p.prenom||'',nom:p.nom||'',full:p.full}))}catch(e){return[]}}
 function pname(o,k){const p=people(o).find(x=>x.k===k);return p?p.full:'?'}
 function pfirst(o,k){const p=people(o).find(x=>x.k===k);return p?(p.prenom||p.full):'?'}
-function classesFor(act,all){const c=act;return lists().filter(o=>all||!(o.off||[]).includes(c)).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
+/* 🎓 13/12/2026 (remarque de l'enseignant : « des classes de seconde dans le CCF ; il s'adresse uniquement aux CAP 2, terminales pro et TGT ») :
+   classes concernées = nom qui commence par T suivi d'une lettre, « terminale », ou CAP de 2e année ; « toutes les classes » les montre toutes */
+function ccfCls(o){const n=String((o&&o.nom)||o||'').trim();return /^T(?![0-9])/i.test(n)||/terminale/i.test(n)||/CAP/i.test(n)&&/(^|[^0-9])2([^0-9]|$)|2e|deuxi/i.test(n)}
+function classesFor(act,all){const c=act;return lists().filter(o=>all||(ccfCls(o)&&!(o.off||[]).includes(c))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
 function guessVoie(nom){if(window.epsVoie)return epsVoie(nom);const n=String(nom||'').replace(/\s+/g,'').toUpperCase();return /^(2|SECONDE|2NDE)|^[1T](G|GT|STMG|STI2D|STL|ST2S|STD2A|STAV|STHR)/.test(n)?'gt':'pro'}
 function sesId(act,cls){return 'ss:'+act+':'+cls}
 function ses(act,cls){const o=get(sesId(act,cls));if(o)return o;const c=clsById(cls);return {act,cls,voie:guessVoie(c&&c.nom),date:today(),open:false,eq:[]}}

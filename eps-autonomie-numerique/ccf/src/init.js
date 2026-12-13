@@ -7,7 +7,7 @@ window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,suivi:true,i
  tabs:{ccf:false,seq:{go:()=>go('plan'),on:()=>T.view==='plan'},eval:{go:()=>go(T.view==='fiche'?'fiche':'eval'),on:()=>['eval','fiche'].includes(T.view)},
   cls:{go:()=>go('cls'),on:()=>['cls','team','match'].includes(T.view)},
   bil:{go:()=>go('bil'),on:()=>T.view==='bil'}},
- biblio:[{ico:'🖨',label:'Documents à imprimer',sub:'Le déroulé du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici ; les élèves ne les voient que si tu l\'autorises (Accès des élèves)',go:()=>go('res')}],
+ biblio:[{ico:'📂',label:'Mes documents',sub:'Tes PDF et photos (fiches, protocole, consignes), gardés sur cette tablette',go:()=>docsOpen()},{ico:'🖨',label:'Documents à imprimer',sub:'Le déroulé du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici ; les élèves ne les voient que si tu l\'autorises (Accès des élèves)',go:()=>go('res')}],
  reglages:[{ico:'✏️',label:'Modifier le protocole',sub:'Textes, degrés, points, AFLP retenus, forme de pratique',go:()=>go('edit',{pv:(T.cls&&ses(T.act,T.cls).voie)||T.pv||'pro'})},{ico:'🔀',label:'Changer d\'activité',sub:'Escalade, Badminton, Cross training, Course d\'orientation',go:()=>go('act')}]}):null;
 /* 🧩 Outils à manipuler (13/12/2026, demande de l'enseignant : reprendre les outils des leçons, ex. renseigner des grimpes selon les critères du CCF ou les siens) :
    les écrans de l'épreuve, ouverts tout de suite sur la classe fictive de la 👁 vue élève (le premier groupe est choisi à la place de l'élève) */
@@ -46,5 +46,7 @@ setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&
 /* 📡 En direct : le magasin est relevé toutes les 6 s sur l'écran de suivi et les feuilles (enseignant) et sur la tablette élève d'une classe */
 setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
 render();
+/* ▶ temps de l'étape en cours (Suivi, tablettes élèves) : seul le texte change, sans redessiner */
+setInterval(()=>{document.querySelectorAll('[data-stcd]').forEach(x=>{const e=+x.dataset.stcd,t=cdTxt(e);if(x.textContent!==t)x.textContent=t;x.classList.toggle('over',Date.now()>e)})},1000);
 /* 📅 arrivée sur le CCF qui vient : l'emploi du temps n'est lisible qu'une fois eps-home.js chargé (EPSD) */
 {const ia=setInterval(()=>{if(!window.EPSD)return;clearInterval(ia);if(isT()){const a=T.act,c=T.cls,v=T.view;planArrive();if(T.act!==a||T.cls!==c||T.view!==v)render()}},250);setTimeout(()=>clearInterval(ia),20000)}

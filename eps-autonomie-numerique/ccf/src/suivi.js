@@ -26,6 +26,7 @@ function svTeam(act,ctx,t){const {P,c,S}=ctx,J=P.jeu,cls=c.id,F=t?get('tm:'+act+
 function suiviScreen(m){const c=needCls(m,'Suivi');if(!c)return;const S=ses(T.act,c.id),P=proto(T.act,S.voie),A=ACTS[T.act];
  let h=`<div class="wrap"><h2 class="h2">Suivi · CCF ${esc(A.nom)}</h2>${clsChips()}`;
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
+ h+=stepBar(S,P);
  const ctx={P,c,S,act:T.act,cls:c.id},L=people(c),cols=SV_COLS[T.act]||[],EQ=(S.eq||[]).filter(t=>(t.el||[]).length),libres=L.filter(p=>!teamOf(S,p.k)),ET={fait:0,cours:0,att:0};
  const ligne=(p,X)=>{const ev=evRaw(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),rep=repOf(P,ev,ix),r=ev.st?{e:'att',c:null}:X.row(p.k),ab=!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom),dz=dispOf(c.nom,p.full);if(!ev.st&&!ab)ET[r.e]++;
   return `<tr class="sv-${r.e}" data-k="${p.k}"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">${esc(dz)}</small>`:''}${ab?'<small class="dz">absent(e) à l\'appel</small>':''}</td>${r.c?r.c.map(x=>`<td>${x}</td>`).join(''):`<td colspan="${cols.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`}<td>${rep?esc(rep)+(ix.rep&&!ev.rep?' <span class="svm">élève</span>':''):'<span class="svm">—</span>'}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`};

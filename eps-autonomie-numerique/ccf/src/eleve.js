@@ -16,12 +16,13 @@ function renderE(m){
  if(!P){m.innerHTML=`<div class="wrap"><div class="empty"><h2>CCF ${esc(ACTS[E.act].nom)}</h2><p class="mut">Le protocole n'est pas encore prêt.</p></div></div>`;return}
  let t=(S.eq||[]).find(x=>x.id===E.team);if(!t&&E.team){E.team='';saveE()}
  /* onglets : l'épreuve d'abord, puis seulement ce que l'enseignant a ouvert (Accès des élèves) */
- const TABS=[['pra','Épreuve'],['eq','Mon équipe']].concat(+acc.obs?[['obs','Observer']]:[],+acc.choix?[['choix','Mon choix']]:[],+acc.proto?[['proto','Règles']]:[],acc.res!=='non'?[['res','Ressources']]:[]);
+ const TABS=[['pra','Épreuve'],['eq',E.act==='esc'?'Ma cordée':'Mon équipe']].concat(+acc.obs?[['obs','Observer']]:[],+acc.choix?[['choix','Mon choix']]:[],+acc.proto?[['proto','Règles']]:[],acc.res!=='non'?[['res','Ressources']]:[]);
  if(!TABS.some(x=>x[0]===E.tab))E.tab='pra';
  if(!t&&(E.tab==='pra'||!E.tab))E.tab='eq';
  let h=`<nav class="etabs" style="--c:${ACTS[E.act].color}">${TABS.map(([k,l])=>`<button class="${E.tab===k?'on':''}" onclick="E.tab='${k}';saveE();MATCH=null;render()">${l}</button>`).join('')}</nav><div class="wrap">`;
  const ctx={act:E.act,cls:E.cls,c,S,P,J:P.jeu,t,teach:false};
  /* 📌 consignes du jour posées par l'enseignant dans « Préparer le CCF » (13/12/2026) */
+ const stE=stepCur(S);if(stE)h+=`<div class="stel"><span>Étape ${stE.i+1} · <b>${esc(stE.t)}</b></span><span class="stcd" data-stcd="${stE.at+stE.min*60000}">${cdTxt(stE.at+stE.min*60000)}</span></div>`;
  if(S.cons&&(E.tab==='pra'||E.tab==='eq'))h+=`<div class="card soft cons"><b>📌 Consignes</b><div>${nl2br(S.cons)}</div></div>`;
  if(E.tab==='pra'){PX=ctx;h+=t?(MATCH&&E.act==='bad'?matchHtml():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
  else if(E.tab==='eq')h+=eqEleveHtml(c,S,t);
@@ -31,8 +32,8 @@ function renderE(m){
  else h+=`<h2 class="h2">Ressources</h2>`+resHtml(E.act,false,acc.res);
  m.innerHTML=h+'</div>'}
 function eqEleveHtml(c,S,t){const L=S.eq||[];
- if(!L.length)return `<div class="empty"><h2>Pas encore d'équipes</h2><p class="mut">Ton enseignant forme les équipes. Patiente un instant.</p></div>`;
- return `<h2 class="h2">Choisis ton équipe</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
+ const W=E.act==='esc'?['cordées','ta cordée']:['équipes','ton équipe'];if(!L.length)return `<div class="empty"><h2>Pas encore de ${W[0]}</h2><p class="mut">Ton enseignant forme les ${W[0]}. Patiente un instant.</p></div>`;
+ return `<h2 class="h2">Choisis ${W[1]}</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
 function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()});toast('Choix enregistré');render()}
 
 /* ================== ENSEIGNANT : feuille d'équipe et match ================== */

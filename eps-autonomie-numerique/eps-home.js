@@ -2116,7 +2116,7 @@
     msgEleve: function (n, c) { return msgEleve(n, c); }, search: function () { searchStudents(); }, sigStrip: function (c) { return sigStrip(c); }, dash: function (c) { return dash(c); }, callGrp: function (c, g, n, t) { callGrp(c, g, n, t); }, grpMe: function () { return gMe(); }, finInfo: function () { return finInfo(); }, planShow: function (m) { planShow(m); }, offShow: function () { return offShow(); }, offRecv: function () { return offRecv(); }, _off: { collect: offCollect, pack: offPack, unpack: offUnpack, imp: offImport }, classe: function (c) { return classeBord(c); }, conseil: function (c) { return conseilPrint(c); }, bilanSeq: function (c, n) { bilanPrint(c, n); },
     evalsOf: function (n, c) { return evalsOf(n, c); }, fiche: function (n, c) { return ficheEleve(n, c); }, look: function (on) { lookSet(!!on); }, lookOn: function () { var c = lookCur(); return !!(c && c.from === devInfo().id); }, qr: function () { return loadQR(); },
     overview: function () { return overview(); },
-    edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); }, edtCcf: function (f, n) { return edtCcf(f, n); }, clsMatch: function (e, n) { return clsMatch(e, n); },
+    edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); }, edtCcf: function (f, n) { return edtCcf(f, n); }, prepSend: function (a, c) { return prepSend(a, c); }, clsMatch: function (e, n) { return clsMatch(e, n); },
     edtAlias: { get: function (e) { var o = aliasMap().n[cmp(e)]; return o ? o.cls.slice() : []; }, list: function () { var N = aliasMap().n; return Object.keys(N).map(function (k) { return N[k]; }); },
       set: function (e, noms) { noms = (noms || []).filter(Boolean); stPutRaw("eps.console.v1", noms.length ? { id: "al|" + cmp(e), k: "al", edt: e, cls: noms } : { id: "al|" + cmp(e), del: 1 }); ALC.raw = 0; try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (x) {} } }, actRange: function (c, a) { return actRange(c, a); }, actEtat: function (c, a) { return actEtat(c, a || CK_APP[appDir()]); },
     edtInfo: function () { var D = (eget() || {}).data; return D && D.w ? { w: D.w.slice(), vac: (D.vac || []).slice() } : null; },
@@ -4383,6 +4383,8 @@
       '<div class="epsd-act"><button data-go style="background:#14171C;color:#fff">📲 Envoyer</button><button data-x>Fermer</button></div>');
     o.querySelector("[data-go]").onclick = function () { var a = o.querySelector("[data-a]").value, c = o.querySelector("[data-c]").value; stPutRaw(KSG, { id: "prep", app: a, cls: c, at: Date.now(), until: Date.now() + 20 * 60000, from: devInfo().id }); try { EPSD.syncOne(KSG); } catch (e) {} o.remove(); toastHub("📲 Envoyé : " + PREP_APPS[a] + (c ? " · " + c : "")); };
   }
+  /* 📲 envoi direct depuis une appli (13/12/2026, CCF : « Envoyer le CCF sur les tablettes ») : même signal que « Préparer les tablettes » */
+  function prepSend(a, c) { if (!PREP_APPS[a]) return false; stPutRaw(KSG, { id: "prep", app: a, cls: c || "", at: Date.now(), until: Date.now() + 20 * 60000, from: devInfo().id }); try { EPSD.syncOne(KSG); } catch (e) {} return true; }
   function prepCheck() {
     var c = stLd(KSG).items.prep; if (!c || c.del || !c.at || c.until <= Date.now() || c.from === devInfo().id || window.EPS_VUE_ELEVE || window.top !== window) return;
     if (isTeacher() || hubTeach()) return; if (localStorage.getItem("eps.prep.seen") === String(c.at)) return; if (!PREP_APPS[c.app]) return;
