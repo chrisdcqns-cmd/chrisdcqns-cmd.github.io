@@ -12,7 +12,7 @@ B = "http://localhost:%d/eps-autonomie-numerique/" % PORT; G = "http://127.0.0.1
 SH = "localStorage.setItem('eps.share.v1',JSON.stringify({url:'" + G + "',key:'CLE'}));"
 TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');localStorage.setItem('eps.console.ask','0');" + SH + "}catch(e){}"
 ELEVE = "try{localStorage.removeItem('eps.teach.until');localStorage.removeItem('eps.console.trust');" + SH + "}catch(e){}"
-APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("ult", "ultimate"), ("step", "step"), ("ccf", "ccf")]
+APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("hb", "handball"), ("ult", "ultimate"), ("step", "step"), ("ccf", "ccf")]
 DEMO = "()=>{const b=[...document.querySelectorAll('button')].find(x=>/DÉMO/.test(x.innerText)&&x.offsetParent);if(b){b.click();return true}return false}"
 faits = []
 async def shot(pg, nom, w=920):

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
+<script src="../eps-eval.js"></script>
+<script src="../eps-club.js"></script>
+<script src="../eps-shell.js"></script>
+<script src="../eps-tactique.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14171C">
+<title>Handball · EPS Autonomie et Numérique</title>
+<style>
+:root{--fond:#F5F3EE;--carte:#fff;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--app:#4338CA;--clair:#E8E7FA;--ok:#1E8A4C;--ok-c:#E6F5EC;--or:#B45309;--or-c:#FDF0D9;--ko:#C0392B;--ko-c:#FBEAE8;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:#14171C;color:#fff;padding:10px 14px 14px;display:flex;align-items:center;gap:12px;box-shadow:inset 0 -4px 0 var(--app)}
+header .mk{width:36px;height:36px;border-radius:10px;background:var(--app);padding:6px;flex:none}
+header h1{font-size:20px;margin:0;line-height:1.1;font-weight:800}
+header small{display:block;color:#A9AEB8;font-weight:500;font-size:13px}
+header{flex-wrap:wrap}
+header [data-eps-bar]{display:flex;gap:6px;align-items:center}
+.modes{margin-left:auto;display:flex;border:1.5px solid #3A3F47;border-radius:10px;overflow:hidden;height:40px;flex:none}
+.modes button{border:0;background:transparent;color:#D5D8DE;font-weight:800;padding:0 13px;font-size:15px;white-space:nowrap}
+.modes button.on{background:var(--app);color:#fff}
+.modes.fixe button:not(.on){opacity:.4}
+.hb{height:40px;min-width:44px;border:1.5px solid #3A3F47;border-radius:10px;background:transparent;font-size:18px;flex:none}
+@media (max-width:620px){header small{display:none}header h1{font-size:17px}.modes button{padding:0 9px;font-size:14px}}
+html:not(.eps-teach) body.gate main{visibility:hidden}
+main{max-width:1040px;margin:0 auto;padding:14px 14px 90px}
+h2{font-size:22px;margin:4px 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);padding:14px;margin-bottom:12px;overflow-x:auto}
+.doux{color:var(--doux)}.petit{font-size:14px}
+.ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--encre);color:#fff}
+.btn.app{background:var(--app)}.btn.clair{background:#EFECE6;color:var(--encre)}.btn.contour{background:#fff;border:1.5px solid var(--ligne);color:var(--encre)}
+.btn.danger{background:var(--ko-c);color:var(--ko)}.btn.plein{width:100%}.btn:disabled{opacity:.45}.btn.gros{min-height:60px;font-size:19px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid var(--ligne);border-radius:10px;padding:9px 10px;background:#fff;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+.retour{border:0;background:none;font-weight:700;color:var(--doux);padding:8px 4px;min-height:44px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tuile{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:16px;text-align:left;display:flex;gap:12px;align-items:center;min-height:84px}
+.tuile i{font-style:normal;font-size:30px;flex:none}.tuile b{display:block;font-size:17px}.tuile small{color:var(--doux);font-size:13px}
+.tuile.fort{background:var(--app);color:#fff;border-color:var(--app)}.tuile.fort small{color:#DAD8F7}
+.pastille{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--clair);color:var(--app)}
+.rond{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none;border:1.5px solid rgba(0,0,0,.25)}
+.puce{border:1.5px solid var(--ligne);background:#fff;border-radius:99px;padding:7px 13px;font-weight:600;min-height:40px}
+.puce.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.bascule{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bascule button{border:2px solid var(--ligne);background:#fff;border-radius:14px;padding:14px;text-align:left;min-height:86px}
+.bascule button.on{border-color:var(--app);background:var(--clair)}
+.bascule b{font-size:22px;display:block}.bascule small{color:var(--doux)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);padding:6px}
+table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-align:center}
+.eq{border-left:8px solid #999}
+/* match */
+.marque{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cote{background:#fff;border:1px solid var(--ligne);border-top:10px solid #999;border-radius:var(--r);padding:12px;text-align:center}
+.cote .nom{font-weight:800;font-size:19px}.cote .sc{font-size:clamp(64px,13vw,120px);font-weight:900;line-height:1;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.cote .pts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cote .pts button{min-width:76px;min-height:64px;border-radius:14px;border:0;background:var(--encre);color:#fff;font-size:24px;font-weight:900}
+.cote .pts button.bo{background:var(--or-c);color:var(--or);font-size:17px}
+.cote .fa{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:center}
+.chrono{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.chrono .tps{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+.chrono .poss{font-size:26px;font-weight:900;min-width:60px;text-align:center;border-radius:12px;padding:4px 10px;background:#fff;border:1.5px solid var(--ligne)}
+.chrono .poss.fin{background:var(--ko-c);color:var(--ko);border-color:var(--ko)}
+/* observation */
+.cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cpt{border:0;border-radius:var(--r);padding:14px 10px;min-height:118px;background:#fff;border:2px solid var(--ligne);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.cpt b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.cpt span{font-weight:700;text-align:center}
+.cpt.v{border-color:var(--ok);background:var(--ok-c)}.cpt.r{border-color:var(--ko);background:var(--ko-c)}
+.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.ind div{border-radius:14px;padding:10px 12px;background:#fff;border:1px solid var(--ligne)}
+.ind b{display:block;font-size:26px}.ind small{color:var(--doux);font-size:13px}
+.ind .g{background:var(--ok-c);border-color:var(--ok)}.ind .o{background:var(--or-c);border-color:var(--or)}.ind .k{background:var(--ko-c);border-color:var(--ko)}
+.terrain{background:#fff;border:1px solid var(--ligne);border-radius:var(--r);padding:8px;max-width:620px;margin:0 auto}
+.outils{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.outils button{border:1.5px solid var(--ligne);background:#fff;border-radius:10px;min-height:44px;padding:6px 12px;font-weight:700}
+.outils button.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.vign{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vign button{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:8px;text-align:left}
+.vign b{display:block;margin:6px 4px 0}.vign small{display:block;margin:0 4px 4px;color:var(--doux)}
+/* fenêtre */
+#calque:empty{display:none}
+#calque{position:fixed;inset:0;z-index:2147482200;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.feuille{background:#fff;border-radius:20px;padding:18px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.feuille h3{font-size:19px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14171C;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:400;max-width:92vw;text-align:center}
+#impr{display:none}
+@media print{body>*:not(#impr){display:none!important}#impr{display:block;padding:0;font-size:12pt}#impr table{width:100%;border-collapse:collapse}#impr td,#impr th{border:1px solid #000;padding:6px;text-align:left}#impr .case{height:46px}#impr h2{margin:8px 0}}
+@media (max-width:560px){.cote .pts button{min-width:62px;min-height:56px}.chrono .tps{font-size:32px}}
+.ktray,.kslot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;border:1.5px dashed #C9C3B6;padding:6px;background:#fff;margin:8px 0}.kters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kter{border:2px solid #E6E1D6;padding:8px;margin:0 -2px -2px 0;background:#FBFAF7}
+.kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
+</style>
+<style>
+.rang2{display:flex;flex-wrap:wrap;margin-top:14px}
+.rang2 button{flex:1 1 150px;min-height:52px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700;font-size:16px;padding:6px 10px}
+.cote .pts button{min-width:128px;min-height:84px;font-size:32px;line-height:1}
+.cote .pts button small{display:block;font-size:14px;font-weight:700;margin-top:6px}
+@media (max-width:560px){.cote .pts button{min-width:100px;min-height:72px;font-size:28px}}
+</style>
+<style>.hbcs{display:inline-flex;flex-wrap:wrap}.hbcs button{min-height:42px;padding:0 14px;border:1px solid #C9CDD3;margin:0 0 -1px -1px;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer}.hbcs button.on{background:#232830;border-color:#232830;color:#fff}</style>
+</head>
+<body>
+<header>
+  <svg class="mk" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5h16v15"/><path d="M4 9.5h16"/><path d="M9.3 5v4.5"/><path d="M14.7 5v4.5"/><circle cx="12" cy="16" r="3.2"/></svg>
+  <div><h1>Handball<small id="sousTitre">CA4 · en construction</small></h1></div>
+  <div class="modes" id="modeBar" role="group" aria-label="Forme de jeu"><button type="button" data-act="modeBar" data-m="4">Hand à 4</button><button type="button" data-act="modeBar" data-m="5">5 c 5</button><button type="button" data-act="modeBar" data-m="7">7 c 7</button></div>
+  <button type="button" class="hb" data-act="planBar" title="Planche tactique" aria-label="Planche tactique">📋</button>
+  <span data-eps-bar></span>
+</header>
+<main id="vue"></main>
+<div id="calque"></div>
+<div id="impr"></div>
+
+<script>
+"use strict";
+/* ======================= HANDBALL (CA4) : Hand à 4, 5 contre 5, 7 contre 7 =======================
+   Modèle commun des applis EPS (voir ../CLAUDE.md et CLAUDE.md de ce dossier). Code d'appli « hb », dossier « handball ». Construite sur l'appli Basket-ball.
+   Une tablette par équipe : rencontres du jour, table de marque, fiches d'observation, planche tactique, bilan d'équipe.
+   Magasin partagé « hb.v1 » (EPSD.store, préfixe « hb| ») :
+     e|<classe>                équipes de la classe {cls, eq:[{id, nom, col, j:[noms]}]}
+     j|<classe>|<jour>         leçon du jour {cls, day, mode:'4'|'5'|'7', libre, nt, bon:[n° de bonus], r:[rotations]}
+     m|<classe>|<jour>|<n°>    match {cls, day, mode, ter, rot, a, b, sa, sb, fa, fb, ev:[], st, t:{d,left,at}, by}
+     o|<classe>|<jour>|<n°>    observation {cls, day, mode, ty:'coll'|'ind'|'tir', eq, who, par, c:[], tirs:[[x,y,ok]], st}
+     p|<classe>|<équipe>|<n°>  schéma d'une équipe {cls, eq, nom, d:{sport, items}}
+     b|<classe>|<jour>|<équipe> bilan d'équipe {cls, day, eq, r:[3 réponses]} */
+const COL="#4338CA", DIR="handball", CODE="hb", KST="hb.v1";
+const $=s=>document.querySelector(s);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nk=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+const SS={get:k=>{try{return sessionStorage.getItem("hb_"+k)||""}catch(e){return ""}}, set:(k,v)=>{try{sessionStorage.setItem("hb_"+k,v)}catch(e){}}, del:k=>{try{sessionStorage.removeItem("hb_"+k)}catch(e){}}};
+const auj=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dateFR=s=>s?new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
+const pct=(a,b)=>b?Math.round(a/b*100):null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function estProf(){ if(window.EPS_VUE_ELEVE) return false; try{ return Date.now() < +(localStorage.getItem("eps.teach.until")||0); }catch(e){ return false; } }
+/* 🔄 visible en mode enseignant (30/11/2026) : eps-home.js pose html.eps-teach d'après window.epsIsTeacher ; sans lui, le 🔄 restait masqué */
+window.epsIsTeacher=()=>estProf();
+function devId(){ try{ const d=JSON.parse(localStorage.getItem("eps.dev.v1")||"null"); if(d&&d.id) return d.id; }catch(e){} let x=SS.get("dev"); if(!x){ x="t"+uid(); SS.set("dev",x); } return x; }
+function bip(n){ try{ const C=window.AudioContext||window.webkitAudioContext, a=bip.a||(bip.a=new C()); for(let i=0;i<(n||1);i++){ const o=a.createOscillator(), g=a.createGain(); o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25,a.currentTime+i*.35); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+i*.35+.3); o.start(a.currentTime+i*.35); o.stop(a.currentTime+i*.35+.3); } }catch(e){} }
+
+/* ======================= PARAMÈTRES (tout est réglable : ⚙ Réglages → 🎛 Paramètres) ======================= */
+const PRM=d=>{ try{ return window.EPSP?EPSP.p(d):d.def; }catch(e){ return d.def; } };
+const DEFS=[
+ {id:"m4_duree",sec:"Hand à 4",label:"Durée d'un match (minutes)",type:"number",def:6},
+ {id:"m4_cible",sec:"Hand à 4",label:"Score qui arrête le match (0 = au temps seulement)",type:"number",def:0},
+ {id:"m4_poss",sec:"Hand à 4",label:"Temps pour tirer en secondes (0 = pas de décompte)",type:"number",def:0},
+ {id:"m4_terrain",sec:"Hand à 4",label:"Terrain (affiché aux élèves)",type:"text",def:"20 m × 12 m, zone tracée en ligne droite à 4 ou 5 m, petits buts (2,40 m × 1,70 m)"},
+ {id:"m4_pts",sec:"Hand à 4",label:"Boutons de points (points ; intitulé)",type:"list",def:["1 ; But"]},
+ {id:"m4_regles",sec:"Hand à 4",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "3 joueurs de champ et 1 gardien. Tout le monde entre en jeu : on se remplace quand on veut.",
+  "Un but : 1 point. Après un but, c'est le gardien qui relance depuis sa zone.",
+  "Ballon en main : 3 pas au plus et 3 secondes au plus. Je peux dribbler, mais pas redribbler après m'être arrêté.",
+  "La zone est au gardien : je n'y entre pas, sauf en l'air pour tirer.",
+  "Aucun contact : je n'accroche pas, je ne ceinture pas, je ne pousse pas.",
+  "Le gardien peut sortir de sa zone et monter en attaque : son équipe attaque alors à 4 contre 3. Il ne ramène pas le ballon dans sa zone.",
+  "Je ne passe pas le ballon à mon gardien quand il est dans sa zone.",
+  "Faute : le ballon est rendu à l'endroit de la faute, les défenseurs reculent de 3 pas. Faute grossière : jet à 5 m, seul face au gardien, et 1 minute dehors (un partenaire entre à ma place).",
+  "Ballon sorti sur le côté : remise en jeu un pied sur la ligne. Sorti au fond : le gardien relance."]},
+ {id:"m5_duree",sec:"5 contre 5",label:"Durée d'un match (minutes)",type:"number",def:8},
+ {id:"m5_cible",sec:"5 contre 5",label:"Score qui arrête le match (0 = au temps seulement)",type:"number",def:0},
+ {id:"m5_poss",sec:"5 contre 5",label:"Temps pour tirer en secondes (0 = pas de décompte)",type:"number",def:0},
+ {id:"m5_terrain",sec:"5 contre 5",label:"Terrain (affiché aux élèves)",type:"text",def:"Terrain de handball (40 m × 20 m) ou terrain réduit, zone à 6 m"},
+ {id:"m5_pts",sec:"5 contre 5",label:"Boutons de points (points ; intitulé)",type:"list",def:["1 ; But"]},
+ {id:"m5_regles",sec:"5 contre 5",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "4 joueurs de champ et 1 gardien, des remplaçants qui entrent quand ils veulent.",
+  "Un but : 1 point. Après un but, engagement au centre.",
+  "Ballon en main : 3 pas au plus et 3 secondes au plus. Reprise de dribble interdite.",
+  "La zone est au gardien : je n'y entre pas, sauf en l'air pour tirer.",
+  "Je gêne mon adversaire de face, avec mon corps. Je ne pousse pas, je ne ceinture pas, je ne tire pas le bras du tireur.",
+  "Faute : jet franc à l'endroit de la faute, défenseurs à 3 m. Faute qui empêche un but tout fait : jet de 7 m.",
+  "Ballon sorti sur le côté : remise en jeu un pied sur la ligne. Sorti au fond, touché en dernier par un défenseur : jet de coin.",
+  "Le gardien peut sortir de sa zone, sans le ballon. Il ne ramène pas le ballon dans sa zone."]},
+ {id:"m7_duree",sec:"7 contre 7",label:"Durée d'un match (minutes)",type:"number",def:10},
+ {id:"m7_cible",sec:"7 contre 7",label:"Score qui arrête le match (0 = au temps seulement)",type:"number",def:0},
+ {id:"m7_poss",sec:"7 contre 7",label:"Temps pour tirer en secondes (0 = pas de décompte)",type:"number",def:0},
+ {id:"m7_terrain",sec:"7 contre 7",label:"Terrain (affiché aux élèves)",type:"text",def:"Terrain de handball entier (40 m × 20 m), zone à 6 m, jet franc à 9 m"},
+ {id:"m7_pts",sec:"7 contre 7",label:"Boutons de points (points ; intitulé)",type:"list",def:["1 ; But"]},
+ {id:"m7_regles",sec:"7 contre 7",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "6 joueurs de champ et 1 gardien, des remplaçants qui entrent quand ils veulent.",
+  "Un but : 1 point. Après un but, engagement au centre.",
+  "Ballon en main : 3 pas au plus et 3 secondes au plus. Reprise de dribble interdite.",
+  "La zone est au gardien : je n'y entre pas, sauf en l'air pour tirer.",
+  "Je gêne mon adversaire de face, avec mon corps. Je ne pousse pas, je ne ceinture pas, je ne tire pas le bras du tireur.",
+  "Faute : jet franc à l'endroit de la faute (à 9 m si elle est commise près de la zone), défenseurs à 3 m. Faute qui empêche un but tout fait : jet de 7 m.",
+  "Une équipe qui ne cherche pas à tirer perd le ballon (jeu passif).",
+  "Faute grossière ou répétée : 2 minutes d'exclusion."]},
+ {id:"bonus",sec:"Points bonus",label:"Règles de points bonus (intitulé ; points). Tu choisis celles du jour dans Leçon du jour.",type:"list",def:["But en contre-attaque (2 passes au plus, pour arriver seul ou à 2 contre 1) ; 1","But après une attaque placée qui libère un tireur ; 1","But sur tir indirect (rebond ou lob) ; 1","Tous les joueurs ont touché le ballon avant le but ; 1","Ballon gagné en défense puis but ; 1","But du gardien monté en attaque ; 1"]},
+ {id:"obs_coll",sec:"Fiches d'observation",label:"Fiche collective : intitulés des 6 compteurs (la fiche simplifiée garde les 3 premiers)",type:"list",fixed:6,def:["But marqué","Tir arrêté ou hors cadre","Balle perdue","Tir en position favorable","Contre-attaque","Ballon gagné en défense"]},
+ {id:"obs_ind",sec:"Fiches d'observation",label:"Fiche joueur : intitulés des 8 compteurs (la fiche simplifiée garde les 4 premiers)",type:"list",fixed:8,def:["Tir réussi","Tir manqué","Passe réussie","Balle perdue","Ballon gagné","Duel gagné (débordement)","Passe décisive","Faute"]},
+ {id:"zone_fav",sec:"Fiches d'observation",label:"Ce qu'est un tir en position favorable (affiché sur la fiche)",type:"text",def:"face au but, entre 6 m et 9 m, sans défenseur devant soi"},
+ {id:"seuil_perte",sec:"Fiches d'observation",label:"Balles perdues, en % des possessions (seuil orange ; seuil vert)",type:"text",def:"40 ; 25"},
+ {id:"seuil_fav",sec:"Fiches d'observation",label:"Tirs en position favorable, en % des tirs (seuil orange ; seuil vert)",type:"text",def:"40 ; 60"},
+ {id:"seuil_tir",sec:"Fiches d'observation",label:"Possessions qui arrivent au tir, en % (seuil orange ; seuil vert)",type:"text",def:"50 ; 70"},
+ {id:"seuil_reu",sec:"Fiches d'observation",label:"Réussite au tir, en % (seuil orange ; seuil vert)",type:"text",def:"30 ; 50"},
+ {id:"seuil_eff",sec:"Fiches d'observation",label:"Efficacité du joueur, en % (seuil orange ; seuil vert)",type:"text",def:"50 ; 70"},
+ {id:"chasubles",sec:"Équipes",label:"Chasubles (nom ; couleur)",type:"list",def:["Rouges ; #D64545","Bleus ; #2F6FDB","Jaunes ; #E0A800","Verts ; #2E9E5B","Orange ; #E8701A","Violets ; #8A3FD1","Noirs ; #14171C","Blancs ; #C9CDD3"]},
+ {id:"class_pts",sec:"Équipes",label:"Points au classement (victoire ; nul ; défaite)",type:"text",def:"3 ; 2 ; 1"},
+ {id:"bilan_q",sec:"Bilan d'équipe",label:"Les 3 questions du bilan d'équipe",type:"list",fixed:3,def:["Ce qui a bien marché","Ce qu'on doit améliorer","Notre projet pour le prochain match"]},
+ {id:"echauf",sec:"Échauffement",label:"Étapes de l'échauffement (une par ligne)",type:"list",def:[
+  "Mobilisation articulaire : chevilles, genoux, hanches, épaules, poignets, doigts (2 min)",
+  "Courses sur demi-terrain : pas chassés, course arrière, changements de direction (2 min)",
+  "Passes à deux en courant, de plus en plus loin, bras armé au-dessus de l'épaule (3 min)",
+  "Dribble et passes : un aller en dribble, un retour en passes sans dribble (2 min)",
+  "Tirs en appui puis en suspension face au gardien, en colonne, sans viser la tête (4 min)",
+  "1 contre 1 sans tir : déborder son adversaire sur 10 m (2 min)"]}
+];
+const D0={}; DEFS.forEach(d=>{ D0[d.id]=d; PRM(d); });
+const P=id=>PRM(D0[id]);
+const duo=(s,a,b)=>{ const x=String(s||"").split(";").map(v=>parseFloat(String(v).replace(",","."))); return [isFinite(x[0])?x[0]:a, isFinite(x[1])?x[1]:b]; };
+const paire=s=>{ const i=String(s||"").indexOf(";"); return i<0?[String(s||"").trim(),""]:[s.slice(0,i).trim(), s.slice(i+1).trim()]; };
+const MODES={ "4":{id:"4",nom:"Hand à 4",court:"handball",n:4,sub:"3 joueurs et 1 gardien · petit terrain"}, "5":{id:"5",nom:"5 contre 5",court:"handball",n:5,sub:"4 joueurs et 1 gardien"}, "7":{id:"7",nom:"7 contre 7",court:"handball",n:7,sub:"6 joueurs et 1 gardien · terrain entier"} };
+const MODE0="4", NT0={"4":3,"5":2,"7":1};
+function modeCfg(m){ m=MODES[m]?m:MODE0; const pts=P("m"+m+"_pts").map(paire).map(x=>({v:parseFloat(String(x[0]).replace(",",".")),l:x[1]})).filter(x=>isFinite(x.v)&&x.v>0);
+  return Object.assign({}, MODES[m], {duree:Math.max(0,+P("m"+m+"_duree")||0), cible:Math.max(0,+P("m"+m+"_cible")||0), poss:Math.max(0,+P("m"+m+"_poss")||0), terrain:String(P("m"+m+"_terrain")||""), pts:pts.length?pts:[{v:1,l:"But"}], regles:P("m"+m+"_regles")}); }
+const bonusList=()=>P("bonus").map(paire).map(x=>({l:x[0], v:parseFloat(String(x[1]).replace(",","."))||1}));
+const chasubles=()=>P("chasubles").map(paire).map(x=>({nom:x[0], col:/^#[0-9a-f]{3,8}$/i.test(x[1])?x[1]:"#6A6F78"}));
+
+/* ======================= DONNÉES PARTAGÉES ENTRE TABLETTES ======================= */
+function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||typeof v!=="object"||!v.items||typeof v.items!=="object") v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
+function stPut(id,obj){ const v=stLd(); obj.id=id; obj.u=Math.max(Date.now(),((v.items[id]||{}).u||0)+1); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){ toast("Mémoire de la tablette pleine"); } try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
+const stGet=id=>{ const o=stLd().items[id]; return o&&!o.del?o:null; };
+const stDel=id=>{ const o=stLd().items[id]; if(o) stPut(id,{del:1,cls:o.cls}); };
+const stItems=pre=>Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del).map(x=>x[1]);
+(function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"hb|", key:KST, onChange:()=>{ const f=document.activeElement, saisie=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if(!$("#calque").innerHTML && !saisie && ["prof","home","prog","eq"].includes(S.vue)) rendre(); else if(S.vue==="match"){ const m=matchCur(); if(m&&m.by!==devId()) rendre(); } }}); } else if(n<60) setTimeout(()=>brancher(n+1),250); })(0);
+
+/* relevé rapide (toutes les 6 s, comme la leçon en cours) : scores, équipes et rencontres arrivent sans attendre le relevé général */
+let hbLastSync=0; setInterval(()=>{ try{ const n=Date.now(); if(n-hbLastSync<((window.EPSD&&EPSD.fast&&EPSD.fast())?2500:6000)) return; if(document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne){ hbLastSync=n; EPSD.syncOne(KST); } }catch(e){} },1000); /* ⚡ 2,5 s avec un script commun à jour (05/12/2026) */
+/* ======================= CLASSES, ÉLÈVES, ÉQUIPES ======================= */
+/* classe fictive : lue directement (eps-home.js arrive après le premier affichage, sinon « Aucune classe » en mode enseignant) */
+function demoActif(){ try{ return !!JSON.parse(localStorage.getItem("eps.demo.v1")||"null"); }catch(e){ return false; } }
+function classesHB(){ try{ return (window.EPSL?EPSL.items():[]).filter(it=>it&&it.nom&&!it.del&&!(it.demo&&!demoActif())&&!(it.off||[]).includes(CODE)); }catch(e){ return []; } }
+const S={classe:SS.get("classe"), eq:SS.get("eq"), vue:"home", pick:"", mid:SS.get("mid"), oid:"", pid:"", sys:"", obsTy:"coll", bilC:"", bilJ:""};
+const aClasse=()=>!!S.classe&&S.classe!=="-";
+const clsObj=()=>classesHB().find(x=>x.id===S.classe)||null;
+const nomClasse=()=>{ const c=clsObj(); return c?c.nom:""; };
+function personnes(cls){ const it=classesHB().find(x=>x.nom===cls); try{ return it&&window.EPSL?EPSL.people(it).map(p=>p.full||((p.prenom||"")+" "+(p.nom||"")).trim()).filter(Boolean):(it?it.el||[]:[]); }catch(e){ return it?it.el||[]:[]; } }
+const absent=(n,cls)=>{ try{ return !!(window.epsAbsJour&&epsAbsJour(n,cls)); }catch(e){ return false; } };
+const presents=cls=>personnes(cls).filter(n=>!absent(n,cls));
+const prenom=n=>{ const p=String(n||"").trim().split(/\s+/), i=p.findIndex(w=>w.length>1&&w!==w.toUpperCase()); return i>=0?p[i]:p[0]||""; };
+function eqsBase(cls){ const o=stGet("e|"+nk(cls)); return o&&Array.isArray(o.eq)?o.eq.filter(e=>e&&e.id&&Array.isArray(e.j)):[]; }
+/* ✂ demi-groupes du jour (04/12/2026, comme au volley) : enregistrement d|classe|jour = {demi:{équipe:{a:[noms],b:[noms]}}} ; chaque moitié devient une équipe
+   du jour « Les Bleus A » / « Les Bleus B » (id équipe-a / équipe-b) : placée sur les terrains, choisie sur la tablette, comptée dans les matchs */
+const demiOf=cls=>(stGet("d|"+nk(cls)+"|"+auj())||{}).demi||{};
+/* ✂ en 2, 3, 4… morceaux (04/12/2026) : demi[équipe] = {a:[],b:[],c:[],…} */
+const DMK="abcdefgh", dmKeys=D=>DMK.split("").filter(k=>D&&Array.isArray(D[k])), dmParts=(n,P)=>{ const o={}; for(let i=0;i<n;i++) o[DMK[i]]=[]; P.forEach((x,i)=>o[DMK[i%n]].push(x)); return o; };
+function eqs(cls){ const B=eqsBase(cls), D=demiOf(cls); return B.concat(B.filter(e=>D[e.id]).flatMap(e=>dmKeys(D[e.id]).map(k=>({id:e.id+"-"+k, nom:e.nom+" "+k.toUpperCase(), col:e.col, j:(D[e.id][k]||[]).slice(), demi:1})))); }
+function eqSave(cls,L){ L=L.filter(e=>!e.demi); stPut("e|"+nk(cls),{cls:cls,eq:L}); try{ window.epsGroupesLog&&epsGroupesLog(DIR,cls,L.map(e=>e.j),"equipes"); }catch(e){} }
+const eqDe=(cls,id)=>eqs(cls).find(e=>e.id===id)||null;
+const eqNom=(cls,id)=>{ const e=eqDe(cls,id); return e?e.nom:id==="prof"?"Enseignant":"Équipe"; };
+const eqCol=(cls,id)=>{ const e=eqDe(cls,id); return e?e.col:"#6A6F78"; };
+function eqFaire(cls,G){ const C=chasubles(); eqSave(cls,G.filter(g=>g&&g.length).map((g,i)=>({id:"q"+uid()+i, nom:(C[i%C.length]||{}).nom||("Équipe "+(i+1)), col:(C[i%C.length]||{}).col||"#6A6F78", j:g.slice()}))); }
+function jourId(cls,d){ return "j|"+nk(cls)+"|"+(d||auj()); }
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {cls:cls, day:d||auj(), mode:MODES[o.mode]?o.mode:MODE0, libre:!!o.libre, simple:!!o.simple, ntm:!!o.ntm, nt:Math.max(1,Math.min(8,(o.ntm&&+o.nt)||NT0[MODES[o.mode]?o.mode:MODE0]||2)), /* nombre de terrains : celui choisi par l'enseignant (ntm), sinon 3 petits terrains en Hand à 4, 2 en 5 contre 5, 1 en 7 contre 7 */ bon:Array.isArray(o.bon)?o.bon:[], r:Array.isArray(o.r)?o.r:null}; }
+function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); if(ch&&"nt" in ch) j.ntm=true; else if(!j.ntm) delete j.nt; stPut(jourId(cls),j); }
+const modeJour=()=>{ const j=jour(nomClasse()); return j.libre&&MODES[SS.get("mode")]?SS.get("mode"):j.mode; };
+/* forme de jeu affichée (bouton de la barre du haut) : celle du jour de la classe ; sans classe, un choix local pour lire les règles et les schémas */
+function modeVu(){ const loc=MODES[S.modeLoc]?S.modeLoc:MODE0; if(estProf()){ const c=clsProf(); return c?jour(c).mode:loc; } return aClasse()?modeJour():loc; }
+function majBarre(){ const b=$("#modeBar"); if(!b) return; const m=modeVu(); b.querySelectorAll("button").forEach(x=>{ x.classList.toggle("on",x.dataset.m===m); x.setAttribute("aria-pressed",x.dataset.m===m?"true":"false"); }); b.classList.toggle("fixe",!estProf()&&aClasse()&&!jour(nomClasse()).libre); }
+
+/* rencontres : toutes les équipes se rencontrent ; à chaque rotation, les équipes qui ne jouent pas arbitrent et observent un terrain */
+/* 🚫 terrains fermés par l'enseignant (🏟 Terrains de la leçon du jour) : terA(j) = numéros des terrains utilisés ; le match n° mi d'une rotation
+   se joue sur le terrain terN(j,mi). Fermer un terrain après avoir créé les rencontres : les refaire (↺ Refaire). */
+function terA(j){ let off=[]; try{ off=window.EPSD&&EPSD.courtsOff?EPSD.courtsOff("handball"):[]; }catch(e){} const A=Array.from({length:j.nt},(x,i)=>i+1).filter(n=>!off.includes(n)); return A.length?A:[1]; }
+function terN(j,mi){ const A=terA(j); return A[mi]||mi+1; }
+function rencontres(ids,nt){
+  const T=ids.slice(); if(T.length<2) return []; if(T.length%2) T.push(null);
+  const n=T.length, M=[]; for(let r=0;r<n-1;r++){ for(let i=0;i<n/2;i++){ const a=T[i], b=T[n-1-i]; if(a&&b) M.push(r%2?[b,a]:[a,b]); } T.splice(1,0,T.pop()); }
+  const R=[], repos={}; ids.forEach(i=>repos[i]=0);
+  while(M.length){ const rot={m:[],off:[]}, pris=new Set();
+    M.sort((x,y)=>(repos[y[0]]+repos[y[1]])-(repos[x[0]]+repos[x[1]]));
+    for(let i=0;i<M.length&&rot.m.length<nt;){ const x=M[i]; if(!pris.has(x[0])&&!pris.has(x[1])){ rot.m.push(x); pris.add(x[0]); pris.add(x[1]); M.splice(i,1); } else i++; }
+    ids.forEach(i=>{ if(pris.has(i)) repos[i]=0; else repos[i]++; });
+    ids.filter(i=>!pris.has(i)).forEach((i,k)=>rot.off.push([i,(k%rot.m.length)+1])); R.push(rot); }
+  return R;
+}
+const matchId=(cls,d,ri,mi)=>"m|"+nk(cls)+"|"+d+"|r"+ri+"t"+mi;
+const matchsDe=(cls,d)=>stItems("m|"+nk(cls)+"|"+(d?d+"|":"")).filter(m=>m.a&&m.b);
+const matchCur=()=>S.mid?stGet(S.mid):null;
+function score(m){ let a=0,b=0,fa=0,fb=0; (m.ev||[]).forEach(e=>{ if(e.k==="f"){ if(e.e) fb++; else fa++; } else { if(e.e) b+=e.v; else a+=e.v; } }); return {a:a,b:b,fa:fa,fb:fb}; }
+function mLeft(m){ const t=m.t||{}; if(!t.d) return null; return Math.max(0, t.at?t.left-(Date.now()-t.at)/1000:t.left); }
+const mmss=s=>{ s=Math.max(0,Math.ceil(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+function classement(cls,d){ const E=eqs(cls), [pv,pn,pd]=(()=>{ const x=String(P("class_pts")).split(";").map(v=>parseFloat(v)); return [isFinite(x[0])?x[0]:3, isFinite(x[1])?x[1]:2, isFinite(x[2])?x[2]:1]; })();
+  const R={}; E.forEach(e=>R[e.id]={id:e.id,nom:e.nom,col:e.col,j:0,v:0,n:0,d:0,p:0,c:0,pts:0});
+  matchsDe(cls,d).filter(m=>m.st===1).forEach(m=>{ const s=score(m), A=R[m.a], B=R[m.b]; if(!A||!B) return; A.j++; B.j++; A.p+=s.a; A.c+=s.b; B.p+=s.b; B.c+=s.a;
+    if(s.a>s.b){ A.v++; B.d++; A.pts+=pv; B.pts+=pd; } else if(s.a<s.b){ B.v++; A.d++; B.pts+=pv; A.pts+=pd; } else { A.n++; B.n++; A.pts+=pn; B.pts+=pn; } });
+  return Object.values(R).sort((x,y)=>y.pts-x.pts||(y.p-y.c)-(x.p-x.c)||y.p-x.p); }
+function marqueurs(cls,d,eq){ const T={}; matchsDe(cls,d).forEach(m=>(m.ev||[]).forEach(e=>{ if(e.k==="f"||!e.j) return; const id=e.e?m.b:m.a; if(eq&&id!==eq) return; T[e.j]=(T[e.j]||0)+e.v; })); return Object.entries(T).sort((a,b)=>b[1]-a[1]); }
+
+/* ======================= OBSERVATION : indicateurs ======================= */
+const OBS={ coll:{ico:"👥",nom:"Notre attaque",sub:"Possessions, tirs, buts, balles perdues"}, ind:{ico:"👤",nom:"Un joueur",sub:"Tirs, passes, balles perdues, ballons gagnés"}, tir:{ico:"🎯",nom:"Carte des tirs",sub:"D'où tire-t-on ? D'où marque-t-on ?"} };
+/* seuils « orange ; vert » : si le premier est plus grand que le second, plus petit = mieux (balles perdues) */
+const couleur=(v,seuil)=>{ if(v==null) return ""; const [o,g]=duo(seuil,50,70); return o>g?(v<=g?"g":v<=o?"o":"k"):(v>=g?"g":v>=o?"o":"k"); };
+/* demi-terrain « handball2 » d'eps-tactique.js : 100 × 100 (5 unités par mètre), le but est à gauche (x = 0, y de 42,5 à 57,5).
+   Zones de tir : 0 = entre 6 m et 9 m, 1 = à l'aile (angle fermé, à plus de 5 m du poteau sur le côté), 2 = de loin (plus de 9 m) */
+function zoneTir(x,y){ const dy=Math.max(0,Math.abs(y-50)-7.5)/5, d=Math.hypot(x/5,dy); if(Math.abs(y-50)>32.5&&d<=9.5) return 1; return d<=9.5?0:2; }
+const ZONES=["Entre 6 m et 9 m","À l'aile","De loin"];
+function indic(o){ const c=o.c||[], n=i=>+c[i]||0;
+  if(o.ty==="coll"){ const poss=n(0)+n(1)+n(2), tirs=n(0)+n(1), fav=tirs?Math.min(100,pct(n(3),tirs)):null;
+    const R=[{k:"poss",l:"Possessions",v:poss,u:""},{k:"perte",l:"Balles perdues",v:pct(n(2),poss),u:"%",c:couleur(pct(n(2),poss),P("seuil_perte"))},{k:"tir",l:"Arrivent au tir",v:pct(tirs,poss),u:"%",c:couleur(pct(tirs,poss),P("seuil_tir"))},{k:"reu",l:"Réussite au tir",v:pct(n(0),tirs),u:"%",c:couleur(pct(n(0),tirs),P("seuil_reu"))}];
+    return o.simple?R:R.concat([{k:"fav",l:"Tirs en position favorable",v:fav,u:"%",c:couleur(fav,P("seuil_fav"))},{k:"ca",l:"Contre-attaques",v:n(4),u:""},{k:"gain",l:"Ballons gagnés",v:n(5),u:""}]); }
+  if(o.ty==="ind"){ const joues=n(0)+n(1)+n(2)+n(3)+n(6), bons=n(0)+n(2)+n(6); const R=[{k:"joues",l:"Ballons joués",v:joues,u:""},{k:"eff",l:"Efficacité",v:pct(bons,joues),u:"%",c:couleur(pct(bons,joues),P("seuil_eff"))},{k:"reu",l:"Réussite au tir",v:pct(n(0),n(0)+n(1)),u:"%",c:couleur(pct(n(0),n(0)+n(1)),P("seuil_reu"))}];
+    return o.simple?R:R.concat([{k:"gain",l:"Ballons et duels gagnés",v:n(4)+n(5),u:""},{k:"faute",l:"Fautes",v:n(7),u:""}]); }
+  const T=Array.isArray(o.tirs)?o.tirs:[], Z=[0,1,2].map(z=>{ const t=T.filter(x=>zoneTir(x[0],x[1])===z); return {l:ZONES[z],v:pct(t.filter(x=>x[2]).length,t.length),u:"%",n:t.length,c:couleur(pct(t.filter(x=>x[2]).length,t.length),P("seuil_reu"))}; });
+  return [{l:"Tirs",v:T.length,u:""},{l:"Réussite",v:pct(T.filter(x=>x[2]).length,T.length),u:"%",c:couleur(pct(T.filter(x=>x[2]).length,T.length),P("seuil_reu"))}].concat(Z.map(z=>({l:z.l+" ("+z.n+")",v:z.v,u:"%",c:z.c}))); }
+const indHtml=o=>`<div class="ind">${indic(o).map(i=>`<div class="${i.c||""}"><b>${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</b><small>${h(i.l)}</small></div>`).join("")}</div>`;
+const obsDe=(cls,d)=>stItems("o|"+nk(cls)+"|"+(d?d+"|":""));
+function obsSomme(L,ty){ const K=L.filter(x=>x.ty===ty), o={ty:ty,c:[],tirs:[],simple:K.length>0&&K.every(x=>x.simple)}; K.forEach(x=>{ (x.c||[]).forEach((v,i)=>o.c[i]=(o.c[i]||0)+(+v||0)); if(Array.isArray(x.tirs)) o.tirs=o.tirs.concat(x.tirs); }); return o; }
+function terrainTirs(tirs,extra){ const pts=(tirs||[]).map(t=>t[2]?`<circle cx="${t[0]}" cy="${t[1]}" r="4" fill="#1E8A4C" stroke="#fff" stroke-width="1"/>`:`<path d="M${t[0]-3.4},${t[1]-3.4} l6.8,6.8 M${t[0]+3.4},${t[1]-3.4} l-6.8,6.8" stroke="#C0392B" stroke-width="2" stroke-linecap="round"/>`).join("");
+  return EPSTAC.svg({sport:"handball2",items:[]},{extra:pts+(extra||"")}); }
+
+/* ======================= SYSTÈMES DE JEU (planches prêtes, à ouvrir, modifier, envoyer) ======================= */
+const J=(e,n,x,y)=>({t:"p",e:e,n:String(n),x:x,y:y}), FL=(k,a,b,c,d)=>({t:"a",k:k,p:[a,b,c,d]}), BAL=(x,y)=>({t:"b",x:x,y:y}), TX=(x,y,s)=>({t:"x",x:x,y:y,s:s});
+const SYS=[
+ {id:"h4sur",m:"4",nom:"Le gardien monte : 4 contre 3",txt:"Mon gardien sort de sa zone et devient le 4e attaquant : un joueur est forcément libre.",d:{sport:"handball2",items:[J(0,1,50,50),J(0,2,42,16),J(0,3,42,84),J(0,"G",72,50),J(1,1,35,50),J(1,2,30,26),J(1,3,30,74),J(1,"G",5,50),FL("p",68,48,46,19),FL("m",52,54,40,62),BAL(77,45),TX(72,95,"Un joueur est libre")]}},
+ {id:"h4rep",m:"4",nom:"Ballon perdu : le gardien rentre",txt:"Dès que le ballon est perdu, le joueur monté sprinte vers son but ; les autres ralentissent le porteur.",d:{sport:"handball",items:[J(0,"G",118,50),J(0,1,150,26),J(0,2,150,74),J(0,3,162,50),J(1,1,144,38),FL("m",114,51,12,50),FL("m",146,28,112,34),FL("m",146,72,112,66),BAL(139,33),TX(62,92,"Le gardien rentre d'abord")]}},
+ {id:"h5att",m:"5",nom:"Attaque à 4 : deux arrières, deux ailiers",txt:"Deux arrières face au but, deux ailiers dans les coins : on écarte la défense.",d:{sport:"handball2",items:[J(0,1,56,32),J(0,2,56,68),J(0,3,10,8),J(0,4,10,92),J(1,1,36,38),J(1,2,36,62),J(1,3,22,22),J(1,4,22,78),J(1,"G",5,50),BAL(62,27)]}},
+ {id:"h5def",m:"5",nom:"Défense de zone alignée (0-4)",txt:"Les 4 défenseurs restent le long de la zone et coulissent du côté du ballon.",d:{sport:"handball2",items:[J(1,1,34,40),J(1,2,34,60),J(1,3,24,22),J(1,4,24,78),J(1,"G",5,46),J(0,1,58,28),J(0,2,58,72),J(0,3,10,8),J(0,4,10,92),BAL(64,23),FL("m",38,38,40,30),FL("m",38,58,38,50),TX(72,96,"On coulisse côté ballon")]}},
+ {id:"h7att",m:"7",nom:"Attaque 3-3 : arrières, ailiers, pivot",txt:"Trois arrières à 9 m, deux ailiers dans les coins, un pivot au milieu de la défense.",d:{sport:"handball2",items:[J(0,1,60,50),J(0,2,52,20),J(0,3,52,80),J(0,4,9,7),J(0,5,9,93),J(0,6,33,54),J(1,"G",5,50),BAL(66,45)]}},
+ {id:"h7d06",m:"7",nom:"Défense 0-6",txt:"Six défenseurs alignés le long de la zone : on ferme les intervalles près du but.",d:{sport:"handball2",items:[J(1,1,20,14),J(1,2,29,27),J(1,3,34,42),J(1,4,34,58),J(1,5,29,73),J(1,6,20,86),J(1,"G",5,50),J(0,1,62,50),J(0,2,54,20),J(0,3,54,80),BAL(68,45)]}},
+ {id:"h7d15",m:"7",nom:"Défense 1-5",txt:"Cinq défenseurs le long de la zone, un défenseur avancé qui gêne les passes entre les arrières.",d:{sport:"handball2",items:[J(1,1,20,14),J(1,2,30,30),J(1,3,35,50),J(1,4,30,70),J(1,5,20,86),J(1,6,48,50),J(1,"G",5,50),J(0,1,64,50),J(0,2,56,20),J(0,3,56,80),BAL(70,45)]}},
+ {id:"hca",m:"*",nom:"Contre-attaque : un joueur par couloir",txt:"Ballon gagné : le gardien relance vite, un joueur dans chaque couloir, on arrive avant la défense.",d:{sport:"handball",items:[J(0,"G",10,50),J(0,1,48,14),J(0,2,58,50),J(0,3,48,86),FL("p",15,47,44,18),FL("m",52,13,160,18),FL("m",62,50,150,50),FL("m",52,87,160,82),BAL(15,43)]}},
+ {id:"hdec",m:"*",nom:"Fixer puis donner (2 contre 1)",txt:"Je cours vers le défenseur pour l'attirer, puis je donne à mon partenaire libre.",d:{sport:"handball2",items:[J(0,1,64,40),J(0,2,60,72),J(1,1,37,50),J(1,"G",5,50),FL("m",60,41,44,47),FL("p",45,52,47,68),FL("m",56,72,35,68),BAL(69,35)]}},
+ {id:"hint",m:"*",nom:"Attaquer l'intervalle",txt:"Je m'engage entre deux défenseurs : s'ils se resserrent sur moi, mon voisin est libre.",d:{sport:"handball2",items:[J(0,1,60,50),J(0,2,54,20),J(0,3,54,80),J(1,1,35,38),J(1,2,35,62),J(1,3,27,20),J(1,"G",5,50),FL("m",56,50,38,50),FL("p",40,54,50,76),BAL(65,45),TX(70,96,"Entre deux défenseurs")]}},
+ {id:"hind",m:"*",nom:"Défense homme à homme",txt:"Chacun son joueur : je reste entre lui et mon but.",d:{sport:"handball2",items:[J(0,1,62,50),J(0,2,50,18),J(0,3,50,82),J(1,1,50,50),J(1,2,40,26),J(1,3,40,74),J(1,"G",5,50),BAL(67,45),TX(70,96,"Entre mon joueur et mon but")]}}
+];
+/* ======================= SITUATIONS DE HANDBALL =======================
+   Propositions rédigées d'après des ressources fédérales et académiques (source indiquée sur chaque situation, relevées le 13/12/2026),
+   complétées par des situations classiques du handball scolaire rédigées par Claude : toutes sont à relire.
+   Critères de réussite = ce qu'il y a à faire pour être en réussite ; critères de réalisation = ce qu'il y a à faire pour faire.
+   Jamais montrées aux élèves sans le choix de l'enseignant (« 👁 Montrer aux élèves », élément c|sits du magasin). */
+const NAN4="D'après l'académie de Nancy-Metz, « Règles d'or du Hand à 4 »", USEP="D'après l'USEP, « Mon hand à 4 » (école) ; à adapter au lycée", MISE=" ; organisation rédigée par Claude le 13/12/2026, à relire",
+ FFHB1="D'après la règle du joueur qui monte en attaque, guide pratique du Hand à 4 de la FFHandball (2025)"+MISE, FFHB2="D'après les duels gardien-tireur (phase « Skills ») du guide pratique du Hand à 4 de la FFHandball (2025)"+MISE, FFHB3="D'après la règle du tir indirect du Hand à 4 fédéral (FFHandball, guide pratique 2025)"+MISE,
+ REU="D'après la fiche certificative handball du bac GT du lycée Évariste de Parny (académie de La Réunion)", REU2="D'après les attendus de défense (repli) de la fiche certificative handball du lycée Évariste de Parny (académie de La Réunion) ; règle de points proposée par Claude, à relire",
+ NANB="D'après les bonus « jeu rapide » et « attaque placée » du référentiel handball du bac GT de l'académie de Nancy-Metz (2025)"+MISE, CLD="Situation classique du handball scolaire, rédigée par Claude le 13/12/2026 : à relire";
+const SITS=[
+ {id:"h4",m:"4",th:"Match",nom:"Hand à 4 : tout le monde joue",but:"Marquer plus de buts que l'adversaire, à 3 joueurs et un gardien.",disp:"Terrain de 20 m sur 12 m, petits buts, zone tracée en ligne droite. Équipes de 5 ou 6 : 3 joueurs de champ, 1 gardien, des remplaçants qui entrent quand ils veulent. Arbitres et observateurs pris dans l'équipe qui ne joue pas.",cons:"3 secondes au plus ballon en main. Aucun contact. Personne dans la zone, sauf le gardien. Après un but, le gardien relance depuis sa zone.",pts:"1 point par but.",crQ:"Plus de la moitié de nos possessions arrivent au tir.",crR:"Dès que j'ai le ballon, je regarde vers l'avant. Sans ballon, je m'écarte du porteur et je me montre.",simp:"Le défenseur reste à un bras du porteur.",comp:"Le gardien monte en attaque : 4 contre 3.",src:NAN4},
+ {id:"sur",m:"4",th:"Jeu placé",nom:"Le gardien monte : 4 contre 3",but:"Utiliser le joueur en plus pour tirer seul.",disp:"Hand à 4 sur demi-terrain ou sur tout le terrain. À chaque attaque, un joueur (le gardien ou un partenaire) monte et devient le 4e attaquant.",cons:"Le joueur monté porte une chasuble d'une autre couleur. Si le ballon est perdu, c'est lui qui rentre dans le but.",pts:"But : 1 point. But du joueur laissé libre, sans défenseur devant lui : 2 points.",crQ:"Sur 10 attaques, 6 tirs pris sans défenseur devant soi.",crR:"Je cours vers mon défenseur pour l'attirer avant de passer. Le joueur libre s'écarte et arme le bras tôt.",simp:"Les défenseurs ne peuvent pas intercepter les passes.",comp:"8 secondes pour tirer.",src:FFHB1,d:{sport:"handball2",items:[J(0,1,50,50),J(0,2,42,16),J(0,3,42,84),J(0,"G",72,50),J(1,1,35,50),J(1,2,30,26),J(1,3,30,74),J(1,"G",5,50),FL("p",68,48,46,19),BAL(77,45)]}},
+ {id:"defi3",m:"*",th:"Progresser",nom:"Défi attaque : 3 contre 2 et un gardien",but:"Arriver au tir à chaque attaque en jouant le surnombre.",disp:"Demi-terrain, un seul but. Équipe A : 3 attaquants. Équipe B : 2 défenseurs et 1 gardien. Un compteur de points par terrain.",cons:"Chaque attaque part du centre. Elle s'arrête sur un but, un ballon sorti ou un ballon récupéré par la défense. Après 10 attaques, on échange les rôles.",pts:"Attaque : 1 point par but. Défense : 1 point par attaque qui échoue.",crQ:"6 buts sur 10 attaques.",crR:"Le porteur attaque l'espace entre les deux défenseurs. Les deux autres s'écartent, un de chaque côté.",simp:"3 contre 1 et un gardien.",comp:"3 contre 3, ou 8 secondes pour tirer.",src:USEP,d:{sport:"handball2",items:[J(0,1,78,50),J(0,2,70,20),J(0,3,70,80),J(1,1,38,40),J(1,2,38,60),J(1,"G",5,50),FL("m",74,50,46,50),BAL(83,45)]}},
+ {id:"defi4",m:"*",th:"Jeu rapide",nom:"Défi attaque sur tout le terrain",but:"Monter le ballon vite pour tirer avant que la défense soit en place.",disp:"Terrain entier, un seul but attaqué. 4 attaquants contre 3 défenseurs et 1 gardien. Les défenseurs attendent dans leur moitié de terrain.",cons:"Chaque attaque part de son propre but. On joue un temps donné (4 min), puis on échange les rôles.",pts:"Attaque : 1 point par but. Défense : 1 point par attaque qui échoue.",crQ:"6 attaques sur 10 arrivent au tir en moins de 10 secondes.",crR:"Première passe vers l'avant tout de suite. Un joueur par couloir, on ne se suit pas.",simp:"2 défenseurs seulement.",comp:"Un défenseur de plus part du milieu du terrain.",src:USEP},
+ {id:"mb3",m:"*",th:"Jeu rapide",nom:"Montée de balle à trois",but:"Traverser le terrain à trois, en passes, et tirer.",disp:"Par trois, un joueur dans chaque couloir, départ de la ligne de but. Un gardien dans le but d'en face. Les groupes s'enchaînent.",cons:"Pas de dribble : on avance par des passes en courant. Le joueur du milieu distribue. Un seul tir, pris à 6 m.",pts:"",crQ:"8 traversées sur 10 sans ballon tombé, tir compris.",crR:"Je reçois en courant, les mains devant moi. Je passe devant mon partenaire, pas dans son dos.",simp:"En trottinant, sur demi-terrain.",comp:"Un défenseur part du milieu en retard et revient gêner.",src:CLD,d:{sport:"handball",items:[J(0,1,20,16),J(0,2,26,50),J(0,3,20,84),FL("m",24,16,150,20),FL("m",30,50,140,50),FL("m",24,84,150,80),FL("p",30,47,50,20),BAL(31,45)]}},
+ {id:"ca",m:"*",th:"Jeu rapide",nom:"Match : la contre-attaque compte double",but:"Marquer avant que la défense soit replacée.",disp:"Matchs dans la forme de jeu du jour. Un observateur par équipe compte les contre-attaques sur la fiche « Notre attaque ».",cons:"Dès que le ballon est gagné, on joue vers l'avant. Point bonus à activer dans la leçon du jour.",pts:"But : 1 point. But en contre-attaque (2 passes au plus, pour arriver seul ou à 2 contre 1 devant le but) : 2 points.",crQ:"3 buts en contre-attaque par match.",crR:"Le gardien relance tout de suite vers un joueur lancé. Je cours dans mon couloir sans attendre le ballon.",simp:"Après chaque but, les défenseurs touchent leur ligne de fond avant de défendre.",comp:"Repli de tous les défenseurs autorisé dès la perte du ballon.",src:NANB},
+ {id:"place",m:"*",th:"Jeu placé",nom:"Match : jeu rapide ou attaque placée, notre choix",but:"Choisir la façon d'attaquer qui convient à notre équipe et à l'adversaire.",disp:"Matchs dans la forme de jeu du jour. Avant le match, chaque équipe annonce son bonus : « jeu rapide » ou « attaque placée ».",cons:"Un temps mort d'une minute par équipe : on peut changer de bonus ou de défense.",pts:"But : 1 point. But marqué avec le bonus annoncé : 2 points (contre-attaque en 2 passes au plus, ou attaque placée qui libère un tireur).",crQ:"Au moins 3 buts marqués avec notre bonus.",crR:"On choisit d'après nos chiffres : beaucoup de ballons gagnés, on joue vite ; beaucoup de balles perdues, on pose le jeu.",simp:"L'enseignant donne le bonus.",comp:"Le bonus change à la mi-temps.",src:NANB},
+ {id:"2c1",m:"*",th:"Progresser",nom:"2 contre 1 : fixer puis donner",but:"Battre un défenseur à deux.",disp:"Couloir de 10 m de large sur demi-terrain, un gardien. Deux attaquants partent de 15 m, un défenseur les attend à 8 m du but.",cons:"Le défenseur choisit : aller sur le porteur ou couper la passe. Un seul tir.",pts:"But : 1 point pour les attaquants. Ballon gagné ou tir empêché : 1 point pour le défenseur.",crQ:"7 tirs sans opposition sur 10 passages.",crR:"Je cours vers le défenseur, pas vers mon partenaire. Je passe quand il vient sur moi ; s'il recule, je tire.",simp:"Le défenseur ne peut pas intercepter.",comp:"3 contre 2.",src:CLD,d:{sport:"handball2",items:[J(0,1,64,40),J(0,2,60,72),J(1,1,37,50),J(1,"G",5,50),FL("m",60,41,44,47),FL("p",45,52,47,68),FL("m",56,72,35,68),BAL(69,35)]}},
+ {id:"1c1",m:"*",th:"Tirer",nom:"Duel tireur-gardien",but:"Marquer face au gardien en variant ses tirs.",disp:"Deux colonnes à 9 m, un gardien par but, changé tous les 6 tirs. Ballons souples si besoin.",cons:"Passe au relayeur, course, tir en appui puis en suspension, avant la ligne de zone. On tire seulement quand le gardien est prêt, jamais vers la tête.",pts:"But : 1 point pour le tireur. Arrêt : 1 point pour le gardien.",crQ:"6 tirs cadrés sur 10, dont 4 buts.",crR:"Bras armé au-dessus de l'épaule, pied opposé devant. Je regarde le gardien et je vise un coin, en bas ou en haut.",simp:"Tir à 7 m, sans élan.",comp:"Un défenseur passif lève les bras devant le tireur.",src:FFHB2},
+ {id:"tirind",m:"4",th:"Tirer",nom:"Tirs indirects : rebond et lob",but:"Marquer autrement qu'en force.",disp:"Hand à 4 ou atelier de tir devant un petit but, un gardien. Colonnes à 6 m.",cons:"Le tir direct ne compte pas : le but est valable seulement après un rebond au sol ou par un lob.",pts:"But sur tir indirect : 1 point.",crQ:"5 buts sur 10 tirs indirects.",crR:"Rebond : je vise le sol juste devant le gardien. Lob : je regarde le gardien avancer, poignet souple, ballon en cloche.",simp:"Sans gardien, viser un cerceau posé dans le but.",comp:"En match de Hand à 4 : un but sur tir indirect vaut 2 points.",src:FFHB3},
+ {id:"p10",m:"*",th:"Conserver",nom:"La passe à dix",but:"Garder le ballon à plusieurs sous la pression des défenseurs.",disp:"Demi-terrain, deux équipes de 3 ou 4 joueurs. Un observateur compte les passes à voix haute.",cons:"Pas de dribble, 3 secondes au plus ballon en main, aucun contact. Le ballon intercepté ou tombé change de camp et le compte repart de zéro.",pts:"10 passes de suite : 1 point.",crQ:"Marquer 3 points en 4 minutes.",crR:"Sans ballon, je change de rythme pour me démarquer, loin du porteur et de mon défenseur. Le porteur passe à un partenaire en mouvement.",simp:"Un joueur neutre aide toujours l'équipe qui a le ballon.",comp:"Pas de retour au passeur.",src:CLD},
+ {id:"cap",m:"*",th:"Conserver",nom:"Le ballon au capitaine",but:"Avancer par des passes jusqu'à un partenaire placé dans la zone.",disp:"Terrain entier ou demi-terrain en largeur, sans but. Chaque équipe a un capitaine dans la zone d'en face. 4 contre 4.",cons:"Pas de dribble. Aucun défenseur dans la zone. Après un point, le passeur devient capitaine.",pts:"Passe attrapée par le capitaine : 1 point.",crQ:"5 points par match de 5 minutes.",crR:"Je passe puis je cours vers l'avant. Le capitaine se déplace le long de la ligne pour se montrer.",simp:"Zone du capitaine sur toute la largeur.",comp:"Passe au capitaine à plus de 6 m : 2 points.",src:CLD},
+ {id:"rep",m:"*",th:"Défendre",nom:"Le repli défensif",but:"Revenir entre le ballon et son but dès la perte du ballon.",disp:"Matchs dans la forme de jeu du jour sur terrain entier. Un observateur par équipe regarde le repli.",cons:"Au ballon perdu, tous les joueurs reviennent dans leur moitié de terrain avant de chercher le ballon. Le joueur le plus proche gêne le porteur sans le toucher.",pts:"But : 1 point. But encaissé alors qu'un défenseur n'est pas revenu dans sa moitié : 2 points pour l'adversaire.",crQ:"Aucun but à 2 points encaissé dans le match.",crR:"Je sprinte vers mon but en regardant le ballon. Je me place entre mon joueur et le but, bras levés.",simp:"L'attaque attend 3 secondes avant de partir.",comp:"L'attaque peut partir sur une longue passe du gardien.",src:REU2},
+ {id:"zone",m:"*",th:"Défendre",nom:"Défendre en zone : coulisser",but:"Fermer le chemin du but en se déplaçant ensemble.",disp:"Demi-terrain, un gardien. Attaquants et défenseurs à égalité (4 contre 4 ou 6 contre 6), défenseurs alignés le long de la zone.",cons:"Pendant 30 secondes, l'attaque fait tourner le ballon sans tirer et les défenseurs coulissent. Au signal, jeu réel : une seule attaque.",pts:"But : 1 point pour l'attaque. Ballon gagné, tir contré ou tir pris de loin : 1 point pour la défense.",crQ:"La défense gagne 6 attaques sur 10.",crR:"Je me déplace en pas chassés, bras levés, du côté du ballon. Je sors sur le porteur quand il est face à moi, puis je reviens.",simp:"L'attaque joue sans dribble.",comp:"Un défenseur avancé (défense 1-5 ou 1-3).",src:CLD,d:{sport:"handball2",items:[J(1,1,34,40),J(1,2,34,60),J(1,3,24,22),J(1,4,24,78),J(1,"G",5,46),J(0,1,58,28),J(0,2,58,72),J(0,3,10,8),J(0,4,10,92),BAL(64,23),FL("m",38,38,40,30),FL("m",38,58,38,50)]}},
+ {id:"int",m:"*",th:"Jeu placé",nom:"Attaquer l'intervalle",but:"S'engager entre deux défenseurs pour tirer ou libérer un partenaire.",disp:"Demi-terrain, 3 attaquants contre 3 défenseurs et un gardien. Des plots marquent les intervalles entre les défenseurs.",cons:"Les défenseurs restent le long de la zone. Un seul dribble par joueur.",pts:"But : 1 point. But après une course entre deux défenseurs, ou passe au voisin libéré qui marque : 2 points.",crQ:"4 buts à 2 points sur 10 attaques.",crR:"Je prends de l'élan avant de recevoir. Je vise l'espace entre deux défenseurs, bras armé, prêt à tirer ou à donner.",simp:"3 contre 2.",comp:"4 contre 4 avec un pivot.",src:CLD,d:{sport:"handball2",items:[J(0,1,60,50),J(0,2,54,20),J(0,3,54,80),J(1,1,35,38),J(1,2,35,62),J(1,3,27,20),J(1,"G",5,50),FL("m",56,50,38,50),FL("p",40,54,50,76),BAL(65,45)]}},
+ {id:"gard",m:"*",th:"Tirer",nom:"Tous gardiens",but:"Oser aller dans le but et gêner le tireur.",disp:"Par 4 devant un but : un gardien, trois tireurs à 7 m. Ballons souples. On tourne tous les 6 tirs.",cons:"Le tireur annonce « prêt ? » et attend la réponse. Tirs à mi-hauteur ou au sol, jamais vers la tête.",pts:"Arrêt ou tir dévié : 1 point pour le gardien.",crQ:"2 arrêts sur 6 tirs.",crR:"Jambes fléchies, bras écartés à hauteur des épaules, un pas en avant de ma ligne. Je regarde le ballon dans la main du tireur.",simp:"Tirs annoncés (« en bas à droite »).",comp:"Tir en suspension à 6 m.",src:CLD},
+ {id:"ref",m:"*",th:"Match",nom:"Match de référence : deux matchs, deux rôles",but:"Gagner en appliquant un projet d'équipe, et tenir deux rôles.",disp:"Équipes de niveau proche, stables depuis plusieurs leçons. Deux matchs de 10 minutes, avec une pause de 2 minutes pour les consignes.",cons:"Chaque élève tient deux rôles dans la leçon parmi : arbitre, juge de zone, table de marque, coach.",pts:"1 point par but.",crQ:"Le projet annoncé à la pause se voit dans la deuxième partie du match.",crR:"À la pause, on lit la fiche « Notre attaque » : un chiffre, une décision. Le coach parle le premier.",simp:"Matchs de 6 minutes.",comp:"Changer de défense entre les deux matchs.",src:REU}
+];
+/* les mêmes situations dans la banque commune (🏦 Banque & apprentissages → 📚 Propositions vérifiées, ajoutées en brouillon) */
+try{ (window.EPS_REMED_APP=window.EPS_REMED_APP||{}).handball=SITS.map(x=>({ap:x.th.toLowerCase()+(x.m==="*"?"":", "+MODES[x.m].nom),afl:"CA4",t:x.nom,cons:[x.disp,x.cons,x.pts].filter(Boolean).join(" "),crQ:x.crQ,crQl:"",crR:x.crR,simp:x.simp,comp:x.comp,src:x.src})); if(window.EPS_REMED_REF) EPS_REMED_REF.handball=EPS_REMED_APP.handball; }catch(e){}
+const schemas=(cls,eq)=>stItems("p|"+nk(cls)+"|"+(eq?eq+"|":"")).filter(p=>p.d);
+
+/* ======================= NAVIGATION ======================= */
+function aller(v){ S.vue=v; fermer(); try{ window.EPSTHB&&EPSTHB.closePanel&&EPSTHB.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
+function fermer(){ $("#calque").innerHTML=""; }
+function feuille(html){ $("#calque").innerHTML=`<div class="feuille">${html}</div>`; }
+let ED=null;
+function rendre(){
+  const prof=estProf(), V=$("#vue"); document.body.classList.toggle("gate",!prof&&!S.classe); ED=null;
+  if(prof&&["home","eq"].includes(S.vue)) S.vue="prof";
+  if(!prof&&S.vue==="prof") S.vue="home";
+  if(!prof&&!S.classe){ V.innerHTML=""; majBarre(); return; }
+  if(!prof&&aClasse()&&!clsObj()){ S.classe=""; SS.del("classe"); V.innerHTML=""; return; }
+  if(!prof&&aClasse()&&!eqDe(nomClasse(),S.eq)&&!["regles","sys","echauf","planEd"].includes(S.vue)) S.vue="eq";
+  if(!prof&&!aClasse()&&!["regles","sys","echauf","planEd"].includes(S.vue)) S.vue="regles";
+  const f={prof:vProf,eq:vEq,home:vHome,prog:vProg,match:vMatch,obs:vObs,obsRun:vObsRun,plan:vPlan,planEd:vPlanEd,sys:vSys,regles:vRegles,echauf:vEchauf,bilan:vBilan,sits:vSits,sit:vSit}[S.vue]||vHome;
+  V.innerHTML=f(); majBarre(); if(S.vue==="planEd") monterEditeur(); if(S.vue==="match") tic();
+}
+const retour=(v,l)=>`<button class="retour" data-act="aller" data-v="${v}">← ${l||"Retour"}</button>`;
+const retourEleve=()=>estProf()?retour("prof","Leçon du jour"):aClasse()?retour("home","Mon équipe"):`<button class="retour" data-act="quitter">← Retour</button>`;
+
+/* ======================= ÉLÈVE : équipe, accueil ======================= */
+function vEq(){ const cls=nomClasse(), E=eqs(cls);
+  return `<h2>Quelle est ton équipe ?</h2>`+(E.length?`<div class="tuiles">${E.map(e=>`<button class="tuile eq" style="border-left-color:${h(e.col)}" data-act="eq" data-id="${h(e.id)}"><span><b>${h(e.nom)}</b><small>${e.j.filter(n=>!absent(n,cls)).map(prenom).map(h).join(", ")||"—"}</small></span></button>`).join("")}</div>`
+   :`<div class="carte"><b>Les équipes ne sont pas encore faites.</b><p class="doux">Ton enseignant les prépare : reviens dans un instant.</p></div>`)+
+   `<p style="margin-top:14px"><button class="btn contour" data-act="aller" data-v="regles">📏 Les règles</button> <button class="btn contour" data-act="aller" data-v="echauf">🔥 L'échauffement</button></p>`; }
+function prochain(cls,eq){ const j=jour(cls); if(!j.r) return null;
+  for(let ri=0;ri<j.r.length;ri++){ const rot=j.r[ri]; if(!rot||!Array.isArray(rot.m)) continue; const tous=rot.m.every((x,mi)=>{ if(!x) return true; const m=stGet(matchId(cls,j.day,ri,mi)); return m&&m.st===1; }); if(tous) continue;
+    const mi=rot.m.findIndex(x=>x&&(x[0]===eq||x[1]===eq)); if(mi>=0) return {ri:ri,mi:mi,ter:terN(j,mi),a:rot.m[mi][0],b:rot.m[mi][1],joue:true};
+    const o=(rot.off||[]).find(x=>x[0]===eq); if(o&&rot.m[o[1]-1]) return {ri:ri,mi:o[1]-1,ter:terN(j,o[1]-1),a:rot.m[o[1]-1][0],b:rot.m[o[1]-1][1],joue:false};
+    return {ri:ri,repos:true}; }
+  return {fini:true}; }
+function vHome(){ const cls=nomClasse(), e=eqDe(cls,S.eq), j=jour(cls), md=modeCfg(modeJour()), n=prochain(cls,S.eq);
+  let lv=null; try{ lv=window.EPSLC&&EPSLC.liveFor&&EPSLC.liveFor(cls); }catch(x){}
+  let suite="";
+  if(n&&n.joue) suite=`<button class="tuile fort" data-act="matchRot" data-ri="${n.ri}" data-mi="${n.mi}"><i>🤾</i><span><b>Ton match · terrain ${n.ter}</b><small>${h(eqNom(cls,n.a))} – ${h(eqNom(cls,n.b))} · rotation ${n.ri+1}</small></span></button>`;
+  else if(n&&n.ri!=null&&!n.repos) suite=`<button class="tuile fort" data-act="matchRot" data-ri="${n.ri}" data-mi="${n.mi}"><i>🧑‍⚖️</i><span><b>Tu arbitres et observes · terrain ${n.ter}</b><small>${h(eqNom(cls,n.a))} – ${h(eqNom(cls,n.b))} · rotation ${n.ri+1}</small></span></button>`;
+  else if(n&&n.fini) suite=`<div class="tuile"><i>🏁</i><span><b>Rencontres terminées</b><small>Fais le bilan de ton équipe.</small></span></div>`;
+  else suite=`<button class="tuile fort" data-act="matchLibre"><i>🤾</i><span><b>Jouer un match</b><small>Choisis l'adversaire et le terrain</small></span></button>`;
+  return `<div class="ligne" style="margin-bottom:12px"><span class="rond" style="background:${h(e.col)};width:22px;height:22px"></span><h2 style="margin:0">${h(e.nom)}</h2><span class="pastille">${md.nom}</span>
+    <button class="btn clair" data-act="changerEq" style="margin-left:auto">Changer d'équipe</button></div>
+   <p class="doux petit" style="margin:-6px 0 12px">${e.j.map(n=>absent(n,cls)?`<s>${h(prenom(n))}</s>`:h(prenom(n))).join(" · ")}</p>
+   <div class="tuiles">
+    ${lv?`<button class="tuile" data-act="lecon"><i>📅</i><span><b>Leçon du jour</b><small>${h(lv.titre)}</small></span></button>`:""}
+    ${suite}
+    <button class="tuile" data-act="aller" data-v="obs"><i>👁</i><span><b>Observer</b><small>3 fiches d'observation</small></span></button>
+    <button class="tuile" data-act="aller" data-v="bilan"><i>📊</i><span><b>Bilan de l'équipe</b><small>Matchs, observations, projet</small></span></button>
+   </div>
+   <div class="rang2">
+    ${j.r?`<button data-act="aller" data-v="prog">🗓 Rencontres</button>`:""}
+    <button data-act="aller" data-v="regles">📏 Règles</button>
+    <button data-act="aller" data-v="echauf">🔥 Échauffement</button>
+    <button data-act="aller" data-v="plan">📋 Planche</button>
+    ${SITS.some(x=>sitsVus().includes(x.id)&&(x.m==="*"||x.m===modeVu()))?`<button data-act="aller" data-v="sits">🎯 Situations</button>`:""}
+   </div>`; }
+function rotHtml(cls,j,moi){ return (j.r||[]).map((rot,ri)=>`<div class="carte"><h3>Rotation ${ri+1}</h3><table class="t">${(rot.m||[]).map((x,mi)=>{ if(!x) return ""; const m=stGet(matchId(cls,j.day,ri,mi)), s=m?score(m):null;
+    return `<tr><td style="width:96px"><b>Terrain ${terN(j,mi)}</b></td><td>${[x[0],x[1]].map(id=>`<span class="rond" style="background:${h(eqCol(cls,id))}"></span> ${id===moi?`<b>${h(eqNom(cls,id))}</b>`:h(eqNom(cls,id))}`).join(" &nbsp;–&nbsp; ")}</td><td class="c" style="width:90px;font-weight:800">${s?s.a+" – "+s.b:"—"}</td><td class="c" style="width:120px">${m?(m.st===1?"Terminé":"En cours"):""} <button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="matchRot" data-ri="${ri}" data-mi="${mi}">Ouvrir</button></td></tr>`; }).join("")}</table>
+    ${(rot.off||[]).length?`<p class="doux petit" style="margin:8px 0 0">Arbitrage et observation : ${rot.off.map(o=>`${o[0]===moi?"<b>":""}${h(eqNom(cls,o[0]))}${o[0]===moi?"</b>":""} (terrain ${terN(j,o[1]-1)})`).join(", ")}</p>`:""}</div>`).join(""); }
+function vProg(){ const cls=nomClasse(), j=jour(cls); return retourEleve()+`<h2>🗓 Rencontres du jour</h2>`+(j.r?rotHtml(cls,j,S.eq):`<div class="carte doux">Pas de rencontres prévues aujourd'hui.</div>`)+classHtml(cls,j.day); }
+function classHtml(cls,d){ const C=classement(cls,d); if(!C.some(x=>x.j)) return ""; return `<div class="carte"><h3>🏆 Classement${d?" du jour":" de la séquence"}</h3><table class="t"><tr><th>Équipe</th><th class="c">J</th><th class="c">V</th><th class="c">N</th><th class="c">D</th><th class="c">Pour</th><th class="c">Contre</th><th class="c">Pts</th></tr>${C.map(x=>`<tr><td><span class="rond" style="background:${h(x.col)}"></span> ${h(x.nom)}</td><td class="c">${x.j}</td><td class="c">${x.v}</td><td class="c">${x.n}</td><td class="c">${x.d}</td><td class="c">${x.p}</td><td class="c">${x.c}</td><td class="c"><b>${x.pts}</b></td></tr>`).join("")}</table></div>`; }
+
+/* ======================= MATCH : table de marque ======================= */
+function matchOuvrir(id,base){ let m=stGet(id); if(!m){ const md=modeCfg(base.mode); m=Object.assign({ev:[],st:0,t:{d:md.duree*60,left:md.duree*60,at:0},by:devId()},base); stPut(id,m); } S.mid=id; SS.set("mid",id); S.poss=null; aller("match"); }
+function vMatch(){ const m=matchCur(); if(!m) return retourEleve()+`<div class="carte doux">Ce match n'existe plus.</div>`;
+  const cls=m.cls, md=modeCfg(m.mode), s=score(m), moi=m.by===devId(), fin=m.st===1, j=jour(cls,m.day), B=bonusList().filter((b,i)=>j.bon.includes(i)), L=mLeft(m);
+  const cote=(e,id,sc,fa)=>`<div class="cote" style="border-top-color:${h(eqCol(cls,id))}"><div class="nom">${h(eqNom(cls,id))}</div><div class="sc">${sc}</div>
+    ${moi&&!fin?`<div class="pts">${md.pts.map((p,i)=>`<button data-act="pt" data-e="${e}" data-i="${i}" aria-label="Plus ${p.v} : ${h(p.l)}">+${p.v}<small>${h(p.l)}</small></button>`).join("")}${B.length?`<button class="bo" data-act="bonus" data-e="${e}">⭐ Bonus</button>`:""}</div>
+    <div class="fa"><span class="doux">Fautes : <b>${fa}</b></span><button class="btn clair" data-act="faute" data-e="${e}">+ Faute</button></div>`:`<div class="doux">Fautes : <b>${fa}</b></div>`}</div>`;
+  return retourEleve()+`<div class="ligne" style="margin-bottom:8px"><span class="pastille">${md.nom}</span>${m.ter?`<span class="pastille" style="background:#EFECE6;color:#14171C">Terrain ${m.ter}</span>`:""}${fin?`<span class="pastille" style="background:var(--ok-c);color:var(--ok)">Match terminé</span>`:""}</div>
+   ${L!=null?`<div class="chrono"><span class="tps" id="mTps">${mmss(L)}</span>${moi&&!fin?`<button class="btn app" data-act="chrono">${(m.t||{}).at?"⏸ Pause":"▶ Jouer"}</button>`:""}${md.poss&&moi&&!fin?`<span class="poss" id="mPoss">${md.poss}</span><button class="btn clair" data-act="poss">↺ ${md.poss} s</button>`:""}</div>`:""}
+   <div class="marque">${cote(0,m.a,s.a,s.fa)}${cote(1,m.b,s.b,s.fb)}</div>
+   ${md.cible?`<p class="doux petit" style="text-align:center;margin:8px 0 0">Le match s'arrête à ${md.cible} points.</p>`:""}
+   <div class="ligne" style="margin-top:12px;justify-content:center">
+    ${moi&&!fin?`<button class="btn clair" data-act="annulerEv" ${(m.ev||[]).length?"":"disabled"}>↩ Annuler</button>`:""}
+    <button class="btn contour" data-act="feuilleMatch">📜 Feuille de match</button>
+    ${moi&&!fin?`<button class="btn app" data-act="finMatch">🏁 Fin du match</button>`:""}
+    ${!moi&&!fin?`<button class="btn contour" data-act="tenir">Tenir la marque sur cette tablette</button>`:""}
+    ${fin&&estProf()?`<button class="btn clair" data-act="rouvrir">Rouvrir le match</button>`:""}
+    <button class="btn contour" data-act="obsMatch">👁 Observer ce match</button>
+   </div>${!moi&&!fin?`<p class="doux petit" style="text-align:center">La marque est tenue sur une autre tablette : le score se met à jour tout seul.</p>`:""}`; }
+function mMaj(f){ const m=matchCur(); if(!m) return null; f(m); const s=score(m); m.sa=s.a; m.sb=s.b; stPut(S.mid,m); return m; }
+let TIC=0;
+function tic(){ clearInterval(TIC); TIC=setInterval(()=>{ if(S.vue!=="match"){ clearInterval(TIC); return; } const m=matchCur(); if(!m) return; const L=mLeft(m), el=$("#mTps"); if(el&&L!=null) el.textContent=mmss(L);
+  if(L===0&&(m.t||{}).at&&m.by===devId()){ mMaj(x=>{ x.t.left=0; x.t.at=0; }); bip(3); toast("Temps écoulé"); S.poss=null; rendre(); }
+  const p=$("#mPoss"); if(p&&S.poss){ const r=Math.max(0,Math.ceil((S.poss-Date.now())/1000)); p.textContent=r; p.classList.toggle("fin",r<=3); if(r===0){ bip(2); S.poss=null; } } },250); }
+
+/* ======================= OBSERVATION ======================= */
+function vObs(){ const cls=nomClasse(), L=obsDe(cls,auj()).filter(o=>o.par===S.eq||estProf());
+  return retourEleve()+`<h2>👁 Fiches d'observation</h2><div class="tuiles">${Object.keys(OBS).map(k=>`<button class="tuile" data-act="obsNew" data-ty="${k}"><i>${OBS[k].ico}</i><span><b>${OBS[k].nom}</b><small>${OBS[k].sub}</small></span></button>`).join("")}</div>
+   <p style="margin:12px 0"><button class="btn contour" data-act="imprObs">🖨 Imprimer les fiches (sans tablette)</button></p>
+   ${L.length?`<div class="carte"><h3>Observations d'aujourd'hui</h3>${L.sort((a,b)=>b.u-a.u).map(o=>`<div class="ligne" style="padding:8px 0;border-top:1px solid var(--ligne)"><span>${OBS[o.ty].ico} <b>${h(o.who||eqNom(cls,o.eq))}</b> <span class="doux petit">${OBS[o.ty].nom}${o.who?" · "+h(eqNom(cls,o.eq)):""}</span></span><button class="btn contour" style="margin-left:auto;min-height:40px;padding:6px 12px" data-act="obsOuvrir" data-id="${h(o.id)}">${o.st===1?"Voir":"Reprendre"}</button></div>`).join("")}</div>`:""}`; }
+function vObsRun(){ const o=stGet(S.oid); if(!o) return retour("obs")+`<div class="carte doux">Fiche introuvable.</div>`;
+  const cls=o.cls, fin=o.st===1, lab=(o.ty==="coll"?P("obs_coll"):P("obs_ind")).slice(0,o.simple?(o.ty==="coll"?3:4):99), cl=o.ty==="coll"?["v","","r","v","v","v"]:["v","","v","r","v","v","v","r"], cs=conseilSit(o);
+  const tete=`<div class="ligne" style="margin-bottom:10px"><span class="rond" style="background:${h(eqCol(cls,o.eq))};width:20px;height:20px"></span><h2 style="margin:0">${OBS[o.ty].ico} ${h(o.who||eqNom(cls,o.eq))}</h2><span class="doux">${OBS[o.ty].nom}${o.who?" · "+h(eqNom(cls,o.eq)):""}</span></div>`;
+  let corps;
+  if(o.ty==="tir") corps=`<p class="doux petit">${fin?"":"Touche l'endroit du tir, puis dis s'il est marqué."}</p><div class="terrain" id="tirZone" style="max-width:min(620px,54vh)" ${fin?"":'data-act="tirPos"'}>${terrainTirs(o.tirs, S.tirTmp?`<circle cx="${S.tirTmp[0]}" cy="${S.tirTmp[1]}" r="5.5" fill="#F0A030" stroke="#14171C" stroke-width="1.2"/>`:"")}</div>
+    ${S.tirTmp&&!fin?`<div class="ligne" style="justify-content:center;margin-top:10px"><button class="btn gros" style="background:var(--ok)" data-act="tirOk" data-ok="1">✓ Marqué</button><button class="btn gros" style="background:var(--ko)" data-act="tirOk" data-ok="0">✗ Manqué</button></div>`:""}`;
+  else corps=`<div class="cpts">${lab.map((l,i)=>`<button class="cpt ${cl[i]||""}" ${fin?"disabled":""} data-act="cpt" data-i="${i}"><b>${+(o.c||[])[i]||0}</b><span>${h(l)}</span></button>`).join("")}</div>${o.ty==="coll"&&!o.simple&&!fin?`<p class="doux petit" style="margin:8px 0 0">« ${h(lab[3])} » se touche en plus du but ou du tir manqué : tir pris ${h(P("zone_fav"))}.</p>`:""}`;
+  const apres=fin?`${o.pf||o.cs?`<div class="carte"><h3>💬 Bilan avec le joueur</h3>${o.pf?`<p style="margin:4px 0"><b>Point fort :</b> ${h(o.pf)}</p>`:""}${o.cs?`<p style="margin:4px 0"><b>Conseil :</b> ${h(o.cs)}</p>`:""}</div>`:""}${cs?`<p style="text-align:center"><button class="btn contour" data-act="sitOuvrir" data-id="${cs.id}">🎯 Situation conseillée : ${h(cs.nom)}</button></p>`:""}`:"";
+  return retour("obs","Fiches")+tete+corps+indHtml(o)+apres+`<div class="ligne" style="justify-content:center">${fin?"":`<button class="btn clair" data-act="obsAnnuler">↩ Annuler</button><button class="btn app" data-act="obsFin">✓ Terminer la fiche</button>`}${fin&&estProf()?`<button class="btn danger" data-act="obsSuppr">Supprimer</button>`:""}</div>`; }
+
+/* ======================= PLANCHE TACTIQUE ======================= */
+function vSys(){ const m=modeVu(), L=SYS.filter(s=>s.m==="*"||s.m===m);
+  return retourEleve()+`<h2>📋 Systèmes de jeu · ${MODES[m].nom}</h2>
+   <div class="vign">${L.map(s=>`<button data-act="sysOuvrir" data-id="${s.id}">${EPSTAC.svg(s.d)}<b>${h(s.nom)}</b><small>${h(s.txt)}</small></button>`).join("")}</div>`; }
+function vPlan(){ const cls=nomClasse(), L=estProf()?schemas(cls):schemas(cls,S.eq);
+  return retourEleve()+`<h2>📋 Planche tactique</h2><div class="tuiles" style="margin-bottom:12px">
+    <button class="tuile" data-act="aller" data-v="sys"><i>📚</i><span><b>Systèmes de jeu</b><small>${SYS.length} schémas prêts à travailler</small></span></button>
+    <button class="tuile fort" data-act="planNew"><i>✏️</i><span><b>Dessiner notre schéma</b><small>Joueurs, passes, déplacements</small></span></button></div>
+   ${L.length?`<h3>${estProf()?"Schémas des équipes":"Nos schémas"}</h3><div class="vign">${L.sort((a,b)=>b.u-a.u).map(p=>`<button data-act="planOuvrir" data-id="${h(p.id)}">${EPSTAC.svg(p.d)}<b>${h(p.nom||"Schéma")}</b><small>${estProf()?h(eqNom(cls,p.eq)):""}</small></button>`).join("")}</div>`:`<p class="doux">Aucun schéma enregistré pour l'instant.</p>`}`; }
+const OUT=[["sel","☝️ Déplacer"],["pa","🔵 Attaquant"],["pb","🟠 Défenseur"],["b","⚪ Ballon"],["am","➡ Déplacement"],["ap","⇢ Passe"],["f","〰 Dribble"],["c","🔺 Plot"],["x","🔤 Texte"]];
+function vPlanEd(){ const p=S.plan||{}; return retour(S.planDe||"plan")+`<div class="ligne" style="margin-bottom:6px"><input type="text" id="planNom" value="${h(p.nom||"")}" placeholder="Nom du schéma" style="max-width:340px" aria-label="Nom du schéma">${p.txt?`<span class="doux petit">${h(p.txt)}</span>`:""}</div>
+   <div class="outils" id="planOut">${OUT.map((o,i)=>`<button data-act="planTool" data-t="${o[0]}" class="${i?"":"on"}">${o[1]}</button>`).join("")}</div>
+   <div class="terrain" style="max-width:${(p.d||{}).sport==="handball"?900:640}px" id="planZone"></div>
+   <div class="outils" style="justify-content:center"><button data-act="planUndo">↩ Annuler</button><button data-act="planDel">🗑 Effacer l'élément</button><button data-act="planTerrain">${(p.d||{}).sport==="handball"?"Demi-terrain":"Terrain entier"}</button>
+    ${aClasse()&&(S.eq||estProf())?`<button data-act="planSave" style="background:var(--app);color:#fff;border-color:var(--app)">💾 Enregistrer</button>`:""}
+    ${estProf()?`<button data-act="planEnvoi">📤 Envoyer aux tablettes</button>`:""}${p.id&&(estProf()||p.eq===S.eq)?`<button data-act="planSuppr">Supprimer</button>`:""}</div>`; }
+function monterEditeur(){ const z=$("#planZone"); if(!z||!window.EPSTAC) return; ED=EPSTAC.editor(z,(S.plan||{}).d||EPSTAC.depart("handball2"),{maxh:"62vh",askText:cb=>{ feuille(`<h3>Texte à écrire</h3><input type="text" id="txtPl" maxlength="60"><div class="ligne" style="margin-top:12px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="txtOk">OK</button></div>`); $("#txtOk").onclick=()=>{ const v=$("#txtPl").value; fermer(); cb(v); }; $("#txtPl").focus(); }}); }
+function planOuvrir(p,de){ S.plan=JSON.parse(JSON.stringify(p)); S.planDe=de||"plan"; aller("planEd"); }
+
+/* ======================= RÈGLES, ÉCHAUFFEMENT, BILAN ======================= */
+function vRegles(){ const m=modeVu(), md=modeCfg(m);
+  return retourEleve()+`<h2>📏 Règles · ${md.nom}</h2><p class="doux petit" style="margin:-6px 0 12px">${md.sub}</p>
+   <div class="carte"><div class="ligne" style="margin-bottom:8px">${md.pts.map(p=>`<span class="pastille">+${p.v} · ${h(p.l)}</span>`).join("")}</div>
+   <div class="ligne doux petit" style="margin-bottom:6px"><span>📐 ${h(md.terrain)}</span><span>· ⏱ ${md.duree} min</span>${md.cible?`<span>· 🏁 ${md.cible} points</span>`:""}${md.poss?`<span>· ${md.poss} s pour tirer</span>`:""}</div>
+   <ol style="margin:0;padding-left:22px">${md.regles.map(r=>`<li style="margin:6px 0">${h(r)}</li>`).join("")}</ol></div>
+   ${!aClasse()&&!estProf()?`<p><button class="btn contour" data-act="aller" data-v="sys">📋 Systèmes de jeu</button> <button class="btn contour" data-act="aller" data-v="echauf">🔥 Échauffement</button></p>`:""}`; }
+/* ======================= SITUATIONS ======================= */
+const TH=["Match","Conserver","Progresser","Tirer","Jeu rapide","Jeu placé","Défendre"];
+function sitsVus(){ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; }
+const sitsListe=()=>{ const m=modeVu(), on=sitsVus(); return SITS.filter(x=>(x.m==="*"||x.m===m)&&(estProf()||on.includes(x.id))&&(!S.sitTh||x.th===S.sitTh)); };
+function vSits(){ const L=sitsListe(), on=sitsVus();
+  return retourEleve()+`<h2>🎯 Situations · ${MODES[modeVu()].nom}</h2>${estProf()?`<p class="doux petit" style="margin:-6px 0 10px">Propositions rédigées d'après la fédération (FFHandball), l'USEP et des ressources académiques, complétées par Claude : à relire. Les élèves ne voient que celles que tu montres (👁).</p>`:""}
+   <div class="ligne" style="margin-bottom:12px"><button class="puce ${S.sitTh?"":"on"}" data-act="sitTh" data-t="">Toutes</button>${TH.map(t=>`<button class="puce ${S.sitTh===t?"on":""}" data-act="sitTh" data-t="${t}">${t}</button>`).join("")}</div>
+   ${L.length?`<div class="tuiles">${L.map(x=>`<button class="tuile" data-act="sitOuvrir" data-id="${x.id}"><span><b>${h(x.nom)}</b><small>${x.th}${x.m==="*"?"":" · "+MODES[x.m].nom}${estProf()?(on.includes(x.id)?" · 👁 montrée":""):""}</small></span></button>`).join("")}</div>`:`<div class="carte doux">${estProf()?"Aucune situation pour ce thème.":"Ton enseignant n'a pas encore choisi de situation pour cette forme de jeu."}</div>`}`; }
+function vSit(){ const x=SITS.find(y=>y.id===S.sit); if(!x||(!estProf()&&!sitsVus().includes(x.id))) return retour("sits","Situations")+`<div class="carte doux">Situation indisponible.</div>`;
+  const on=sitsVus().includes(x.id), l=(t,v)=>v?`<p style="margin:10px 0 0"><b>${t}</b><br>${h(v)}</p>`:"";
+  return retour("sits","Situations")+`<h2>${h(x.nom)}</h2><div class="ligne" style="margin-bottom:10px"><span class="pastille">${x.m==="*"?"Toutes les formes de jeu":MODES[x.m].nom}</span><span class="pastille" style="background:#EFECE6;color:#14171C">${x.th}</span></div>
+   ${x.d?`<div class="terrain" style="max-width:${x.d.sport==="handball"?720:460}px;margin-bottom:12px">${EPSTAC.svg(x.d)}</div>`:""}
+   <div class="carte">${l("🎯 But",x.but)}${l("📐 Dispositif",x.disp)}${l("📣 Consigne",x.cons)}${l("🔢 Points",x.pts)}</div>
+   <div class="carte">${l("✅ Je suis en réussite si…",x.crQ)}${(window.EPSLC&&EPSLC.cfOk?EPSLC.cfOk():true)?l("💡 Comment faire…",x.crR):""}</div>
+   <div class="carte">${l("➖ Plus simple",x.simp)}${l("➕ Plus difficile",x.comp)}<p class="doux petit" style="margin:10px 0 0">${h(x.src)}</p></div>
+   ${estProf()?`<div class="ligne"><button class="btn ${on?"clair":"app"}" data-act="sitVoir" data-id="${x.id}">${on?"🙈 Ne plus montrer aux élèves":"👁 Montrer aux élèves"}</button>${x.d?`<button class="btn contour" data-act="sitPlan" data-id="${x.id}">📋 Ouvrir le schéma (modifier, envoyer)</button>`:""}</div>`:""}`; }
+function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol style="margin:0;padding-left:22px">${P("echauf").map(r=>`<li style="margin:8px 0">${h(r)}</li>`).join("")}</ol></div>`; }
+function statsEq(cls,eq,d){ const M=matchsDe(cls,d).filter(m=>m.st===1&&(m.a===eq||m.b===eq)); let v=0,n=0,de=0,p=0,c=0; M.forEach(m=>{ const s=score(m), mo=m.a===eq?s.a:s.b, ad=m.a===eq?s.b:s.a; p+=mo; c+=ad; if(mo>ad) v++; else if(mo<ad) de++; else n++; }); return {M:M,v:v,n:n,d:de,p:p,c:c}; }
+function vBilan(){ const cls=nomClasse(), eq=S.eq, d=S.bilT?"":auj(), st=statsEq(cls,eq,d), O=obsDe(cls,d).filter(o=>o.eq===eq), Q=P("bilan_q"), b=stGet("b|"+nk(cls)+"|"+auj()+"|"+eq)||{r:[]}, mq=marqueurs(cls,d,eq);
+  const bloc=ty=>{ const L=O.filter(o=>o.ty===ty); if(!L.length) return ""; const s=obsSomme(L,ty); return `<div class="carte"><h3>${OBS[ty].ico} ${OBS[ty].nom} <span class="doux petit">${L.length} fiche${L.length>1?"s":""}</span></h3>${ty==="tir"?`<div class="terrain" style="max-width:420px">${terrainTirs(s.tirs)}</div>`:""}${indHtml(s)}</div>`; };
+  const ind=(()=>{ const L=O.filter(o=>o.ty==="ind"), N={}; L.forEach(o=>(N[o.who]=N[o.who]||[]).push(o)); const K=Object.keys(N); if(!K.length) return ""; return `<div class="carte"><h3>👤 Joueurs observés</h3><table class="t"><tr><th>Joueur</th>${indic(obsSomme(L,"ind")).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}</tr>${K.map(k=>{ const i=indic(Object.assign(obsSomme(N[k],"ind"),{simple:obsSomme(L,"ind").simple})); return `<tr><td>${h(prenom(k))}</td>${i.map(x=>`<td class="c">${x.v==null?"—":x.v+(x.u?" "+x.u:"")}</td>`).join("")}</tr>`; }).join("")}</table></div>`; })();
+  const CT=[["tir","Possessions qui arrivent au tir"],["reu","Réussite au tir"],["perte","Balles perdues"],["fav","Tirs en position favorable"]], ct=b.ct&&CT.some(x=>x[0]===b.ct.k)?b.ct:null, fait=ct?(indic(Object.assign(obsSomme(obsDe(cls,auj()).filter(o=>o.eq===eq),"coll"),{simple:false})).find(i=>i.k===ct.k)||{}).v:null, tenu=ct&&fait!=null?(ct.k==="perte"?fait<=ct.v:fait>=ct.v):null;
+  return retourEleve()+`<h2>📊 Bilan de l'équipe · ${h(eqNom(cls,eq))}</h2><div class="ligne" style="margin-bottom:12px"><button class="puce ${S.bilT?"":"on"}" data-act="bilT" data-t="">Aujourd'hui</button><button class="puce ${S.bilT?"on":""}" data-act="bilT" data-t="1">Toute la séquence</button></div>
+   <div class="ind"><div><b>${st.M.length}</b><small>Matchs joués</small></div><div class="g"><b>${st.v}</b><small>Victoires</small></div><div><b>${st.n}</b><small>Nuls</small></div><div><b>${st.d}</b><small>Défaites</small></div><div><b>${st.p} – ${st.c}</b><small>Buts marqués – encaissés</small></div></div>
+   ${mq.length?`<div class="carte"><h3>🤾 Buts marqués</h3><div class="ligne">${mq.map(x=>`<span class="pastille">${h(prenom(x[0]))} · ${x[1]}</span>`).join("")}</div></div>`:""}
+   ${bloc("coll")}${bloc("tir")}${ind}
+   ${S.bilT?"":`<div class="carte"><h3>🎯 Notre contrat</h3><div class="ligne"><select id="ctK" style="max-width:320px" aria-label="Indicateur du contrat"><option value="">Pas de contrat</option>${CT.map(x=>`<option value="${x[0]}" ${ct&&ct.k===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select><input type="number" id="ctV" min="0" max="100" value="${ct?ct.v:""}" style="width:92px" aria-label="Valeur visée en pourcentage"><span>%</span>
+     ${tenu==null?(ct?`<span class="doux petit">Pas encore de fiche « Notre attaque » aujourd'hui.</span>`:""):`<span class="pastille" style="${tenu?"background:var(--ok-c);color:var(--ok)":"background:var(--or-c);color:var(--or)"}">${tenu?"✓ Contrat tenu":"Pas encore"} · ${fait} %</span>`}</div><p class="doux petit" style="margin:8px 0 0">Pour les balles perdues, on vise moins que la valeur ; pour le reste, plus.</p></div>
+   <div class="carte"><h3>✍️ Notre bilan du jour</h3>${Q.map((q,i)=>`<label class="doux petit" style="display:block;margin:10px 0 4px;font-weight:700">${h(q)}</label><textarea data-bq="${i}" maxlength="400">${h((b.r||[])[i]||"")}</textarea>`).join("")}<p style="margin:12px 0 0"><button class="btn app" data-act="bilSave">💾 Enregistrer le bilan</button></p></div>`}`; }
+
+/* ======================= ENSEIGNANT : leçon du jour (onglet Séquence) ======================= */
+function clsProf(){ const C=classesHB(); if(!C.some(c=>c.id===S.classe)){ let cc=null; try{ cc=C.find(c=>c.nom===(localStorage.getItem("eps.eval.cls.hb")||"")); }catch(e){} S.classe=(cc||C[0]||{}).id||""; SS.set("classe",S.classe); } return nomClasse(); }
+/* 07/12/2026 : classe en segments carrés (plus de liste déroulante Android) */
+const selCls=()=>`<span class="hbcs" role="group" aria-label="Classe">${classesHB().map(c=>`<button type="button" data-chcls="${h(c.id)}" class="${c.id===S.classe?"on":""}">${h(c.nom)}</button>`).join("")}</span>`;
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-chcls]");if(!b)return;S.classe=b.dataset.chcls;SS.set("classe",S.classe);S.pick="";try{localStorage.setItem("eps.eval.cls.hb",nomClasse())}catch(e){}refaire()});
+/* 🏟 les terrains du jour pour le suivi de l'enseignant : match en cours sur chaque terrain, sinon le prochain match de la rotation */
+function terrainsHB(cls,j,M){ const A=terA(j), E=eqs(cls), mb=id=>((E.find(e=>e.id===id)||{}).j||[]).map(n=>n+(absent(n,cls)?" (absent)":"")); /* mb = joueurs d'une équipe, pour la petite fenêtre ouverte en touchant son nom */
+  return Array.from({length:j.nt},(x,i)=>{ const t=i+1, k=A.indexOf(t), m=M.filter(m=>+m.ter===t&&m.st!==1).sort((a,b)=>(b.u||0)-(a.u||0))[0];
+  const off=ri=>(((j.r||[])[ri]||{}).off||[]).filter(x=>+x[1]===k+1).map(x=>({n:eqNom(cls,x[0]),m:mb(x[0])}));
+  if(m){ const s=score(m); return {n:t,ma:mb(m.a),mb:mb(m.b),a:eqNom(cls,m.a),b:eqNom(cls,m.b),sc:s.a+" – "+s.b,etat:"jeu",sub:m.rot!=null?"Rotation "+(m.rot+1):"",obs:m.rot!=null&&k>=0?off(m.rot):[]}; }
+  const R=j.r||[]; if(k>=0) for(let ri=0;ri<R.length;ri++){ const x=(R[ri].m||[])[k]; if(!x) continue; const d=stGet(matchId(cls,j.day,ri,k)); if(d&&d.st===1) continue; return {n:t,ma:mb(x[0]),mb:mb(x[1]),a:eqNom(cls,x[0]),b:eqNom(cls,x[1]),sc:"",etat:"attente",sub:"Rotation "+(ri+1)+" à jouer",obs:off(ri)}; }
+  return {n:t,a:"",b:"",etat:"libre"}; }); }
+/* 🤾 Placer les équipes à la main (04/12/2026, comme au volley) : on glisse les équipes (ou demi-groupes) sur les terrains, puis « 📤 Envoyer » ajoute
+   une rotation (j.r, man:1) : les tablettes des équipes affichent aussitôt leur terrain et leur adversaire ; les équipes non placées arbitrent / observent. */
+let HBB=null, KSEL=null;
+function hbBoardOf(cls,j){ if(!HBB||HBB.cls!==cls||HBB.day!==j.day) HBB={cls:cls,day:j.day,m:Array.from({length:j.nt},()=>["",""])}; while(HBB.m.length<j.nt) HBB.m.push(["",""]); HBB.m.length=j.nt; return HBB; }
+function kChip(cls,id,src,x){ return `<span class="kchip${KSEL&&KSEL.id===id&&KSEL.src===src?" sel":""}" data-kdrag="${h(id)}" data-ksrc="${src}" style="border-left:8px solid ${h(eqCol(cls,id))}">${h(eqNom(cls,id))}${x?`<button data-kx="${src}" aria-label="Retirer">✕</button>`:""}</span>`; }
+function hbPlace(cls,j){ const B=hbBoardOf(cls,j), D=demiOf(cls), E=eqs(cls).filter(e=>!D[e.id]&&e.j.some(n=>!absent(n,cls))), used=new Set(B.m.flat().filter(Boolean));
+  return `<div class="carte kplace"><div class="ligne"><h3 style="margin:0">🤾 Placer les équipes</h3><span class="doux petit">glisse les équipes sur les terrains, puis envoie la rotation</span></div>
+   <div class="ktray" data-kdrop="0"><b>Équipes</b> ${E.filter(e=>!used.has(e.id)).map(e=>kChip(cls,e.id,"0")).join("")||'<span class="doux">Toutes placées.</span>'}${KSEL?' <span class="doux"><b>Touche une place</b></span>':""}</div>
+   ${window.epsBureau?epsBureau("haut"):""}<div class="kters" data-plan>${B.m.map((x,mi)=>`<div class="kter" data-ter="${terN(j,mi)}"><b>Terrain ${terN(j,mi)}</b><div class="eps-court" data-sp="hb"><div class="kslot" data-kdrop="${mi}:0">${x[0]?kChip(cls,x[0],mi+":0",1):'<span class="doux">Glisse une équipe</span>'}</div><span class="doux eps-net">contre</span><div class="kslot" data-kdrop="${mi}:1">${x[1]?kChip(cls,x[1],mi+":1",1):'<span class="doux">Glisse une équipe</span>'}</div></div></div>`).join("")}</div>${window.epsBureau?epsBureau("bas"):""}
+   <div class="ligne" style="margin-top:10px"><button class="btn app" data-act="kEnv">📤 Envoyer cette rotation aux tablettes</button>${(j.r||[]).length?`<button class="btn contour" data-act="kPrev">↺ Comme la dernière rotation</button>`:""}<button class="btn clair" data-act="kVide">Vider</button><button class="btn contour" data-act="kRot" data-m="tour">🔁 Tourner</button><button class="btn contour" data-act="kRot" data-m="md">⬆⬇ Montante-descendante</button></div>
+   <div class="ligne" style="margin-top:10px"><span class="doux">✂ Découper une équipe :</span>${eqsBase(cls).map(e=>`<button class="puce ${D[e.id]?"on":""}" data-act="kDemi" data-id="${h(e.id)}">${D[e.id]?"✂ ":""}${h(e.nom)}${D[e.id]?" ÷"+dmKeys(D[e.id]).length:""}</button>`).join("")}</div>
+   ${Object.keys(D).length?`<div class="ligne" style="margin-top:6px;align-items:flex-start">${eqsBase(cls).filter(e=>D[e.id]).map(e=>`<div class="kdm"><b>${h(e.nom)}</b> <span>${[2,3,4,5].map(n=>`<button class="puce ${dmKeys(D[e.id]).length===n?"on":""}" data-act="kDemiN" data-id="${h(e.id)}" data-nb="${n}">${n} morceaux</button>`).join("")}</span>${dmKeys(D[e.id]).map(k=>`<div data-kdmz="${h(e.id)}|${k}" style="min-height:40px;border:1.5px dashed #C9C3B6;padding:4px;margin-top:4px"><small><b>${k.toUpperCase()}</b> · ${(D[e.id][k]||[]).length}</small> ${(D[e.id][k]||[]).map(n=>`<button class="puce" data-act="kSwap" data-id="${h(e.id)}" data-n="${h(n)}" data-kdme="${h(e.id)}|${h(n)}">${h(prenom(n))}</button>`).join("")}</div>`).join("")}</div>`).join("")}</div><p class="doux petit">Glisse un élève d'un morceau à l'autre (ou touche-le : il passe au suivant). Glisse ensuite chaque morceau (A, B, C…) sur un terrain.</p>`:""}</div>`; }
+function kDrop(dst,id,src){ const cls=clsProf(), j=jour(cls), B=hbBoardOf(cls,j); B.m.forEach(x=>{ if(x[0]===id) x[0]=""; if(x[1]===id) x[1]=""; }); if(dst!=="0"){ const [mi,k]=dst.split(":").map(Number), occ=B.m[mi][k]; B.m[mi][k]=id; if(occ&&src&&src!=="0"){ const [m2,k2]=src.split(":").map(Number); B.m[m2][k2]=occ; } } KSEL=null; refaire(); }
+/* 📋 résultats du jour : score, fautes, marqueurs, indicateurs des fiches d'observation */
+function mtListHB(cls,j,M,O){ const F=M.filter(m=>m.st===1||(m.ev||[]).length); if(!F.length) return ""; const ind=eq=>["coll","tir"].map(ty=>{ const L=O.filter(o=>o.eq===eq&&o.ty===ty); return L.length?indic(obsSomme(L,ty)).slice(0,3).map(i=>`${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}`).join(" · "):""; }).filter(Boolean).join(" · ");
+  const mq=(m,eq)=>{ const T={}; (m.ev||[]).forEach(e=>{ if(e.k==="f"||!e.j) return; if((e.e?m.b:m.a)!==eq) return; T[e.j]=(T[e.j]||0)+e.v; }); return Object.entries(T).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>prenom(x[0])+" "+x[1]).join(", "); };
+  return `<div class="carte"><h3>📋 Résultats des matchs du jour</h3>${F.map(m=>{ const s=score(m), r=m.st!==1?"🔴":s.a>s.b?"✅":s.a<s.b?"❌":"➖"; return `<div class="kres"><div><span>${r}</span> <b>${h(eqNom(cls,m.a))}</b> <b class="sc">${s.a} – ${s.b}</b> <b>${h(eqNom(cls,m.b))}</b> <span class="doux petit">${m.ter?"terrain "+m.ter:""}${m.rot!=null?" · rotation "+(m.rot+1):""}${m.st!==1?" · en cours":""} · fautes ${s.fa} / ${s.fb}</span></div>
+     ${[m.a,m.b].map(eq=>{ const q=mq(m,eq), i=ind(eq); return q||i?`<div class="doux petit"><b>${h(eqNom(cls,eq))}</b>${q?" · marqueurs : "+h(q):""}${i?" · 👁 "+i:""}</div>`:""; }).join("")}</div>`; }).join("")}</div>`; }
+(function kDnd(){ let D=null;
+  document.addEventListener("pointerdown",e=>{ const x=e.target.closest("[data-kx]"); if(x){ e.preventDefault(); const c=x.closest("[data-kdrag]"); kDrop("0",c.dataset.kdrag,x.dataset.kx); return; }
+    const ch=e.target.closest("[data-kdrag]"); if(ch){ D={id:ch.dataset.kdrag,src:ch.dataset.ksrc,x:e.clientX,y:e.clientY,el:ch,g:null}; return; } const z=e.target.closest("[data-kdrop]"); if(z&&KSEL) D={drop:z.dataset.kdrop}; },true);
+  document.addEventListener("pointermove",e=>{ if(!D||!D.id) return; if(!D.g&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<8) return; if(!D.g){ D.g=D.el.cloneNode(true); D.g.className="kchip kghost"; document.body.appendChild(D.g); }
+    D.g.style.left=e.clientX+"px"; D.g.style.top=e.clientY+"px"; e.preventDefault(); const ed=70, dy=e.clientY<ed?-(ed-e.clientY):e.clientY>innerHeight-ed?(e.clientY-innerHeight+ed):0; if(dy) scrollBy(0,Math.round(dy/3));
+    document.querySelectorAll(".kover").forEach(z=>z.classList.remove("kover")); const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) z.classList.add("kover"); },{passive:false});
+  document.addEventListener("pointerup",e=>{ const d=D; D=null; if(!d) return; if(d.drop){ if(KSEL) kDrop(d.drop,KSEL.id,KSEL.src); return; }
+    if(d.g){ d.g.remove(); document.querySelectorAll(".kover").forEach(z=>z.classList.remove("kover")); try{navigator.vibrate&&navigator.vibrate(15)}catch(x){} const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) kDrop(z.dataset.kdrop,d.id,d.src); return; }
+    KSEL=KSEL&&KSEL.id===d.id&&KSEL.src===d.src?null:{id:d.id,src:d.src}; refaire(); });
+  document.addEventListener("pointercancel",()=>{ if(D&&D.g) D.g.remove(); D=null; }); })();
+function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le handball</h3><p class="doux">Attribue l'activité à une classe : onglet Équipes → Élèves → Listes d'élèves.</p></div>`;
+  const j=jour(cls), E=eqs(cls), md=modeCfg(j.mode), B=bonusList(), M=matchsDe(cls,j.day).sort((a,b)=>(a.rot||0)-(b.rot||0)||(a.ter||0)-(b.ter||0)), O=obsDe(cls,j.day), PL=schemas(cls), pr=presents(cls), places=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!places.has(n)), SV=!!S.suivi, si=x=>SV?x:"", se=x=>SV?"":x; /* 📡 Suivi (terrains, rotations, matchs, classement, observations) ou 📅 Séquence (réglages du jour, équipes, rencontres, schémas) */
+  return `<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(j.day)} · ${pr.length} présent${pr.length>1?"s":""}</span></div>
+   ${si(`${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):'')}${window.EPSD&&EPSD.appels?EPSD.appels.html("handball"):""}${window.EPSD&&EPSD.courts?EPSD.courts({dispo:j.nt===2?"duo":"ligne",sport:"handball",app:"handball",color:COL,cfg:1,redraw:"rendre",cts:terrainsHB(cls,j,M)}):""}`)}
+   ${se(`<div class="carte"><div class="ligne"><h3 style="margin:0">🤾 ${md.nom}</h3><span class="doux petit">${md.sub} · ${md.duree} min${md.cible?" ou "+md.cible+" pts":""} · se change avec le bouton de la barre du haut</span></div>
+    <div class="ligne" style="margin-top:12px"><label class="ligne"><input type="checkbox" data-ch="libre" ${j.libre?"checked":""} style="width:22px;height:22px"> Les équipes peuvent changer de forme</label>
+     <label class="ligne"><input type="checkbox" data-ch="simple" ${j.simple?"checked":""} style="width:22px;height:22px"> Fiches d'observation simplifiées</label>
+     <span style="margin-left:auto" class="ligne">Terrains <button class="btn clair" data-act="nt" data-d="-1" aria-label="Un terrain de moins">−</button><b style="min-width:24px;text-align:center">${j.nt}</b><button class="btn clair" data-act="nt" data-d="1" aria-label="Un terrain de plus">+</button></span></div>
+    ${B.length?`<p class="doux petit" style="margin:12px 0 6px">⭐ Points bonus du jour</p><div class="ligne">${B.map((b,i)=>`<button class="puce ${j.bon.includes(i)?"on":""}" data-act="bon" data-i="${i}">${h(b.l)} · +${b.v}</button>`).join("")}</div>`:""}</div>
+   <div class="carte"><div class="ligne"><h3 style="margin:0">👥 Équipes</h3><span class="doux petit">${E.length} équipe${E.length>1?"s":""}${sans.length?` · ${sans.length} élève${sans.length>1?"s":""} sans équipe`:""}</span><button class="btn contour" style="margin-left:auto" data-act="equipes">👥 Modifier dans Classe</button></div>
+    ${E.length?`<div class="ligne" style="margin-top:10px">${E.map(e=>`<span class="puce" style="border-left:8px solid ${h(e.col)}"><b>${h(e.nom)}</b> <span class="doux">${e.j.filter(n=>!absent(n,cls)).length}</span></span>`).join("")}</div>`:""}</div>
+   <div class="carte"><div class="ligne"><h3 style="margin:0">🗓 Rencontres</h3><span class="doux petit">${j.r?j.r.length+" rotations":"pas encore créées"}</span>
+    <span style="margin-left:auto" class="ligne">${j.r?`<button class="btn clair" data-act="rencSuppr">Effacer</button>`:""}<button class="btn ${j.r?"contour":"app"}" data-act="renc" ${E.length<2?"disabled":""}>${j.r?"↺ Refaire":"Créer les rencontres"}</button></span></div></div>`)}
+   ${si(`${E.length>=2?hbPlace(cls,j):""}${E.length>=2&&j.r?"":`<p class="doux" style="margin:0 0 12px">${E.length<2?"Fais d'abord les équipes dans l'onglet Équipes : les matchs s'affichent ensuite sur les terrains.":"Place les équipes sur les terrains ci-dessus, puis envoie la rotation."}</p>`}${j.r?rotHtml(cls,j,""):""}
+   ${M.filter(m=>m.rot==null).length?`<div class="carte"><h3>Matchs libres</h3><table class="t">${M.filter(m=>m.rot==null).map(m=>{ const s=score(m); return `<tr><td>${m.ter?"Terrain "+m.ter:""}</td><td>${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))}</td><td class="c"><b>${s.a} – ${s.b}</b></td><td class="c">${m.st===1?"Terminé":"En cours"} <button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="matchVoir" data-id="${h(m.id)}">Ouvrir</button></td></tr>`; }).join("")}</table></div>`:""}
+   ${si(window.EPSCLUB?EPSCLUB.mini(cls):'')}${si(mtListHB(cls,j,M,O))}${classHtml(cls,j.day)}
+   ${O.length?`<div class="carte"><h3>👁 Observations du jour</h3><table class="t"><tr><th>Équipe</th><th>Fiche</th><th>Indicateurs</th></tr>${E.map(e=>["coll","tir"].map(ty=>{ const L=O.filter(o=>o.eq===e.id&&o.ty===ty); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td><td>${OBS[ty].ico} ${OBS[ty].nom} (${L.length})</td><td>${indic(obsSomme(L,ty)).slice(0,3).map(i=>`<span class="pastille" style="${i.c==="g"?"background:var(--ok-c);color:var(--ok)":i.c==="o"?"background:var(--or-c);color:var(--or)":i.c==="k"?"background:var(--ko-c);color:var(--ko)":"background:#EFECE6;color:#14171C"}">${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</span>`).join(" ")}</td></tr>`; }).join("")).join("")}</table>${O.filter(o=>o.ty==="ind").length?`<p class="doux petit" style="margin:8px 0 0">${O.filter(o=>o.ty==="ind").length} fiche(s) joueur : voir 📄 Bilans.</p>`:""}</div>`:""}`)}
+   ${se(`${PL.length?`<div class="carte"><h3>📋 Schémas des équipes</h3><div class="vign">${PL.sort((a,b)=>b.u-a.u).slice(0,8).map(p=>`<button data-act="planOuvrir" data-id="${h(p.id)}">${EPSTAC.svg(p.d)}<b>${h(p.nom||"Schéma")}</b><small>${h(eqNom(cls,p.eq))}</small></button>`).join("")}</div></div>`:""}`)}`; }
+
+/* 👥 Classe : équipes de la classe */
+function panneauClasses(el){ const cls=clsProf(), L=classesHB();
+  if(!cls){ el.innerHTML=`<h2>👥 Classe</h2><p class="mut">Aucune classe n'est attribuée au handball pour l'instant.</p><div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`; }
+  else { const E=eqs(cls), pr=presents(cls), places=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!places.has(n)), j=jour(cls), md=modeCfg(j.mode), conseil=Math.max(2,Math.round(pr.length/(md.n+1)));
+   el.innerHTML=`<h2>👥 Classe · équipes</h2><div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${pr.length} présents · ${md.nom} : ${conseil} équipes de ${md.n} à ${md.n+1} conseillées</span></div>
+    ${window.EPSCLUB?EPSCLUB.card(cls):''}
+    ${window.EPSCLUB&&EPSCLUB.on(cls)?'':`<div class="ligne" style="margin-bottom:12px"><label class="ligne">Équipes <input type="number" id="eqN" min="2" max="12" value="${E.length||conseil}" style="width:84px"></label>
+     <button class="btn app" data-act="eqHasard">🎲 Au hasard</button><button class="btn contour" data-act="eqJour">👥 Groupes du jour</button><button class="btn contour" data-act="eqNiv">🧩 Niveaux / affinités</button><button class="btn contour" data-act="eqPlus">＋ Équipe</button></div>`}
+    ${S.pick?`<div class="carte" style="border-color:var(--app)"><b>${h(S.pick)}</b> : touche « Placer ici » dans une équipe. <button class="btn clair" data-act="pick" data-n="">Annuler</button></div>`:""}
+    ${sans.length?`<div class="carte"><h3>Sans équipe</h3><div class="ligne">${sans.map(n=>`<button class="puce ${S.pick===n?"on":""}" data-act="pick" data-n="${h(n)}">${h(n)}</button>`).join("")}</div></div>`:""}
+    ${E.map((e,i)=>`<div class="carte eq" style="border-left-color:${h(e.col)}"><div class="ligne"><input type="text" data-ch="eqNom" data-i="${i}" value="${h(e.nom)}" style="max-width:220px;font-weight:800" aria-label="Nom de l'équipe"><span class="doux">${e.j.length} joueur${e.j.length>1?"s":""}</span>
+      <span style="margin-left:auto" class="ligne">${S.pick?`<button class="btn app" data-act="placer" data-i="${i}">Placer ici</button>`:""}<button class="btn clair" data-act="eqCol" data-i="${i}">🎽 Chasuble</button><button class="btn danger" data-act="eqSuppr" data-i="${i}">Supprimer</button></span></div>
+      <div class="ligne" style="margin-top:10px">${e.j.map(n=>`<button class="puce ${S.pick===n?"on":""}" data-act="pick" data-n="${h(n)}">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s> (absent)":""}</button>`).join("")||`<span class="doux">Personne pour l'instant.</span>`}</div></div>`).join("")}
+    <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`; }
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ if(!window.EPSD) return; b.dataset.x==="edit"?EPSD.editLists():EPSD.importList(); });
+  PAN=()=>panneauClasses(el); }
+let PAN=null;
+/* 📄 Bilans : classement, marqueurs, observations, bilans d'équipe, puis évaluation commune */
+function panneauBilans(el){ const cls=clsProf(), C=classesHB(); if(!cls){ el.innerHTML=`<h2>📄 Bilans</h2><p class="mut">Aucune classe pour le handball.</p>`; return; }
+  const jours=[...new Set(matchsDe(cls).map(m=>m.day).concat(obsDe(cls).map(o=>o.day)))].sort().reverse(), d=jours.includes(S.bilJ)?S.bilJ:"", E=eqs(cls), mq=marqueurs(cls,d), O=obsDe(cls,d), BE=stItems("b|"+nk(cls)+"|"+(d?d+"|":""));
+  const N={}; O.filter(o=>o.ty==="ind"&&o.who).forEach(o=>(N[o.who]=N[o.who]||[]).push(o));
+  el.innerHTML=`<h2>📄 Bilans</h2><div class="ligne" style="margin-bottom:12px">${selCls()}<select data-ch="bilJ" style="max-width:240px" aria-label="Période"><option value="">Toute la séquence</option>${jours.map(x=>`<option value="${x}" ${x===d?"selected":""}>${dateFR(x)}</option>`).join("")}</select><button class="btn contour" data-act="csv">⬇ Tableur (.csv)</button></div>
+   ${classHtml(cls,d)||`<p class="mut">Aucun match terminé sur cette période.</p>`}
+   ${mq.length?`<div class="carte"><h3>🤾 Buts marqués par joueur</h3><div class="ligne">${mq.map(x=>`<span class="pastille">${h(x[0])} · ${x[1]}</span>`).join("")}</div></div>`:""}
+   ${E.some(e=>O.some(o=>o.eq===e.id))?`<div class="carte"><h3>👁 Observations par équipe</h3><table class="t"><tr><th>Équipe</th>${indic({ty:"coll"}).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}</tr>${E.map(e=>{ const L=O.filter(o=>o.eq===e.id&&o.ty==="coll"); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td>${indic(Object.assign(obsSomme(L,"coll"),{simple:false})).map(i=>`<td class="c">${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</td>`).join("")}</tr>`; }).join("")}</table></div>`:""}
+   ${Object.keys(N).length?`<div class="carte"><h3>👤 Joueurs observés</h3><table class="t"><tr><th>Joueur</th><th class="c">Fiches</th>${indic({ty:"ind"}).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}<th>Dernier conseil reçu</th></tr>${Object.keys(N).sort().map(k=>`<tr><td>${h(k)}</td><td class="c">${N[k].length}</td>${indic(Object.assign(obsSomme(N[k],"ind"),{simple:false})).map(i=>`<td class="c">${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</td>`).join("")}<td class="petit">${h((N[k].filter(o=>o.cs).sort((a,b)=>b.u-a.u)[0]||{}).cs||"")}</td></tr>`).join("")}</table></div>`:""}
+   ${BE.length?`<div class="carte"><h3>✍️ Bilans des équipes</h3>${BE.sort((a,b)=>String(b.day).localeCompare(a.day)).map(b=>`<p style="margin:8px 0"><b>${h(eqNom(cls,b.eq))}</b> <span class="doux petit">${dateFR(b.day)}</span><br>${b.ct?`<span class="doux petit">Contrat :</span> ${h(({tir:"arriver au tir",reu:"réussite au tir",perte:"balles perdues",fav:"tirs en position favorable"})[b.ct.k]||"")} ${b.ct.k==="perte"?"≤":"≥"} ${+b.ct.v} %<br>`:""}${P("bilan_q").map((q,i)=>(b.r||[])[i]?`<span class="doux petit">${h(q)} :</span> ${h(b.r[i])}<br>`:"").join("")}</p>`).join("")}</div>`:""}
+   <div id="bil-ev"></div>`;
+  if(window.EVHB) try{ EVHB.mount(el.querySelector("#bil-ev"),["bilan"],cls); }catch(e){}
+  PAN=()=>panneauBilans(el); }
+function csv(){ const cls=clsProf(), L=[["Date","Forme","Terrain","Équipe A","Score A","Score B","Équipe B","Fautes A","Fautes B","État"]]; matchsDe(cls).sort((a,b)=>String(a.day).localeCompare(b.day)).forEach(m=>{ const s=score(m); L.push([m.day,MODES[m.mode]?MODES[m.mode].nom:"",m.ter||"",eqNom(cls,m.a),s.a,s.b,eqNom(cls,m.b),s.fa,s.fb,m.st===1?"terminé":"en cours"]); });
+  L.push([]); L.push(["Date","Fiche","Équipe","Joueur","Compteurs","Tirs tentés","Tirs marqués"]); obsDe(cls).forEach(o=>L.push([o.day,OBS[o.ty].nom,eqNom(cls,o.eq),o.who||"",(o.c||[]).join(" / "),(o.tirs||[]).length||"",(o.tirs||[]).filter(t=>t[2]).length||""]));
+  const t="﻿"+L.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(";")).join("\r\n"), a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"})); a.download="Handball_"+cls.replace(/[^A-Za-z0-9_-]+/g,"_")+"_"+auj()+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+
+/* 🖨 fiches d'observation à imprimer (quand il n'y a pas assez de tablettes) */
+function imprimer(){ let tete=""; try{ tete=window.EPSR&&EPSR.htmlHead?EPSR.htmlHead({act:"Handball",titre:"Fiches d'observation",ca:"CA4",classe:nomClasse()}):""; }catch(e){}
+  const tab=(titre,L)=>`<h2>${h(titre)}</h2><p>Équipe observée : ……………………… &nbsp; Observateur : ……………………… &nbsp; Match : ………</p><table><tr>${L.map(l=>`<th>${h(l)}</th>`).join("")}</tr><tr>${L.map(()=>`<td class="case"></td>`).join("")}</tr><tr>${L.map(()=>`<td>Total : </td>`).join("")}</tr></table><p>Un bâton par action. À la fin : possessions = buts + tirs arrêtés ou hors cadre + balles perdues.</p>`;
+  $("#impr").innerHTML=tete+tab("Notre attaque (fiche collective)",P("obs_coll"))+tab("Un joueur (nom : ………………………)",P("obs_ind"))+`<h2>Carte des tirs</h2><p>L'équipe observée attaque le but de gauche. Un rond pour un but, une croix pour un tir manqué, à l'endroit du tir.</p><div style="max-width:420px">${terrainTirs([])}</div>`;
+  setTimeout(()=>window.print(),120); }
+
+/* ======================= ACTIONS ======================= */
+const refaire=()=>{ if(PAN&&document.documentElement.classList.contains("epst-pan")) PAN(); else rendre(); };
+const A={
+ aller:b=>aller(b.dataset.v), fermer:()=>fermer(),
+ quitter:()=>{ S.classe=""; SS.del("classe"); S.vue="home"; rendre(); },
+ eq:b=>{ S.eq=b.dataset.id; SS.set("eq",S.eq); aller("home"); },
+ changerEq:()=>{ S.eq=""; SS.del("eq"); aller("eq"); },
+ lecon:()=>{ try{ const lv=EPSLC.liveFor(nomClasse()); lv&&lv.open(); }catch(e){} },
+ modeBar:b=>{ const m=b.dataset.m; if(!MODES[m]) return;
+   if(estProf()){ const c=clsProf(); if(c) jourSet(c,{mode:m}); else S.modeLoc=m; }
+   else if(!aClasse()) S.modeLoc=m;
+   else if(jour(nomClasse()).libre) SS.set("mode",m);
+   else return toast("La forme de jeu est choisie par ton enseignant");
+   refaire(); majBarre(); },
+ planBar:()=>{ if(estProf()){ try{ EPSD.planche({sport:"handball",cls:clsProf()}); }catch(e){} } else aller(aClasse()&&S.eq?"plan":"sys"); },
+ bilT:b=>{ S.bilT=b.dataset.t; rendre(); }, sitTh:b=>{ S.sitTh=b.dataset.t; rendre(); },
+ /* match */
+ matchRot:b=>{ const cls=nomClasse(), j=jour(cls), ri=+b.dataset.ri, mi=+b.dataset.mi, x=((j.r||[])[ri]||{m:[]}).m[mi]; if(!x) return; matchOuvrir(matchId(cls,j.day,ri,mi),{cls:cls,day:j.day,mode:j.mode,ter:terN(j,mi),rot:ri,a:x[0],b:x[1]}); },
+ matchVoir:b=>{ S.mid=b.dataset.id; SS.set("mid",S.mid); aller("match"); },
+ matchLibre:()=>{ const cls=nomClasse(), E=eqs(cls).filter(e=>e.id!==S.eq), j=jour(cls); if(!E.length) return toast("Il faut au moins deux équipes");
+   feuille(`<h3>Jouer un match · ${modeCfg(modeJour()).nom}</h3><p class="doux petit">Contre qui ?</p><div class="ligne" id="advs">${E.map((e,i)=>`<button class="puce ${i?"":"on"}" data-act="adv" data-id="${h(e.id)}" style="border-left:8px solid ${h(e.col)}">${h(e.nom)}</button>`).join("")}</div>
+    <p class="doux petit" style="margin-top:12px">Sur quel terrain ?</p><div class="ligne" id="ters">${terA(j).map((t,i)=>`<button class="puce ${i?"":"on"}" data-act="terr" data-t="${t}">Terrain ${t}</button>`).join("")}</div>
+    <div class="ligne" style="margin-top:16px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" data-act="matchGo">▶ Commencer</button></div>`); },
+ adv:b=>{ document.querySelectorAll("#advs .puce").forEach(x=>x.classList.toggle("on",x===b)); }, terr:b=>{ document.querySelectorAll("#ters .puce").forEach(x=>x.classList.toggle("on",x===b)); },
+ matchGo:()=>{ const cls=nomClasse(), a=$("#advs .on"), t=$("#ters .on"); if(!a) return; matchOuvrir("m|"+nk(cls)+"|"+auj()+"|x"+uid(),{cls:cls,day:auj(),mode:modeJour(),ter:t?+t.dataset.t:0,a:S.eq,b:a.dataset.id}); },
+ pt:b=>{ const m=matchCur(); if(!m) return; const e=+b.dataset.e, p=modeCfg(m.mode).pts[+b.dataset.i]; if(!p) return; quiMarque(e,{k:"p",v:p.v,l:p.l}); },
+ bonus:b=>{ const m=matchCur(); if(!m) return; const j=jour(m.cls,m.day), e=+b.dataset.e, B=bonusList().map((x,i)=>Object.assign({i:i},x)).filter(x=>j.bon.includes(x.i));
+   feuille(`<h3>⭐ Point bonus · ${h(eqNom(m.cls,e?m.b:m.a))}</h3><div style="display:grid;gap:8px">${B.map(x=>`<button class="btn clair plein" style="text-align:left" data-act="bonusOk" data-e="${e}" data-i="${x.i}">${h(x.l)} <b style="float:right">+${x.v}</b></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ bonusOk:b=>{ const x=bonusList()[+b.dataset.i]; if(!x) return; evAjout({e:+b.dataset.e,k:"b",v:x.v,l:x.l}); fermer(); },
+ qui:b=>{ const ev=S.evTmp; if(!ev) return; ev.j=b.dataset.n||""; S.evTmp=null; fermer(); evAjout(ev); },
+ faute:b=>{ evAjout({e:+b.dataset.e,k:"f",v:0,l:"Faute"}); },
+ annulerEv:()=>{ mMaj(m=>{ (m.ev=m.ev||[]).pop(); }); rendre(); },
+ chrono:()=>{ mMaj(m=>{ const L=mLeft(m); if(m.t.at){ m.t.left=L; m.t.at=0; } else if(L>0){ m.t.left=L; m.t.at=Date.now(); } }); const m=matchCur(), md=modeCfg(m.mode); S.poss=m.t.at&&md.poss?Date.now()+md.poss*1000:null; rendre(); },
+ poss:()=>{ const m=matchCur(), md=modeCfg(m.mode); S.poss=Date.now()+md.poss*1000; },
+ feuilleMatch:()=>{ const m=matchCur(); if(!m) return; const cls=m.cls, mq={}; (m.ev||[]).forEach(e=>{ if(e.k!=="f"&&e.j) mq[e.j]=(mq[e.j]||0)+e.v; });
+   feuille(`<h3>📜 Feuille de match</h3>${Object.keys(mq).length?`<div class="ligne" style="margin-bottom:10px">${Object.entries(mq).sort((a,b)=>b[1]-a[1]).map(x=>`<span class="pastille">${h(prenom(x[0]))} · ${x[1]}</span>`).join("")}</div>`:""}
+    ${(m.ev||[]).length?`<table class="t">${m.ev.map(e=>`<tr><td><span class="rond" style="background:${h(eqCol(cls,e.e?m.b:m.a))}"></span> ${h(eqNom(cls,e.e?m.b:m.a))}</td><td>${e.k==="f"?"Faute":e.k==="b"?"⭐ "+h(e.l):h(e.l)}${e.j?" · "+h(prenom(e.j)):""}</td><td class="c"><b>${e.k==="f"?"":"+"+e.v}</b></td></tr>`).join("")}</table>`:`<p class="doux">Rien pour l'instant.</p>`}<p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Fermer</button></p>`); },
+ finMatch:()=>{ const m=matchCur(), s=score(m); feuille(`<h3>Terminer le match ?</h3><p style="font-size:22px;font-weight:800;text-align:center">${h(eqNom(m.cls,m.a))} ${s.a} – ${s.b} ${h(eqNom(m.cls,m.b))}</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Pas encore</button><button class="btn app" data-act="finOk">🏁 Oui, terminer</button></div>`); },
+ finOk:()=>{ mMaj(m=>{ m.st=1; m.t.left=mLeft(m)||0; m.t.at=0; }); S.poss=null; fermer(); rendre(); toast("Match enregistré"); },
+ rouvrir:()=>{ mMaj(m=>{ m.st=0; m.by=devId(); }); rendre(); },
+ tenir:()=>{ mMaj(m=>{ m.by=devId(); }); rendre(); },
+ obsMatch:()=>{ const m=matchCur(); if(!m) return; S.obsM=m.id; feuille(`<h3>👁 Observer ce match</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${Object.keys(OBS).map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsNew" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom} <span class="doux petit">· ${OBS[k].sub}</span></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ /* observation */
+ obsNew:b=>{ const cls=nomClasse(), ty=b.dataset.ty, m=S.obsM?stGet(S.obsM):null, E=eqs(cls).filter(e=>!m||e.id===m.a||e.id===m.b); if(!E.length) return toast("Il faut des équipes"); S.obsTy=ty; S.obsEq=(E.find(e=>e.id!==S.eq)||E[0]).id; S.obsWho=""; obsChoix(); },
+ obsEq:b=>{ S.obsEq=b.dataset.id; S.obsWho=""; obsChoix(); }, obsWho:b=>{ S.obsWho=b.dataset.n; obsChoix(); },
+ obsGo:()=>{ const cls=nomClasse(); if(S.obsTy==="ind"&&!S.obsWho) return toast("Choisis le joueur observé"); const id="o|"+nk(cls)+"|"+auj()+"|"+uid(); stPut(id,{cls:cls,day:auj(),mode:modeJour(),simple:jour(cls).simple,ty:S.obsTy,eq:S.obsEq,who:S.obsTy==="ind"?S.obsWho:"",par:S.eq||"",mi:S.obsM||"",c:[],tirs:[],h:[],st:0}); S.obsM=""; S.oid=id; S.tirTmp=null; aller("obsRun"); },
+ obsOuvrir:b=>{ S.oid=b.dataset.id; S.tirTmp=null; aller("obsRun"); },
+ cpt:b=>{ const o=stGet(S.oid); if(!o||o.st===1) return; const i=+b.dataset.i; o.c=o.c||[]; o.c[i]=(+o.c[i]||0)+1; (o.h=o.h||[]).push(i); if(o.h.length>80) o.h.shift(); stPut(S.oid,o); rendre(); },
+ tirPos:(b,ev)=>{ const s=b.querySelector("svg"); if(!s) return; const q=s.createSVGPoint(); q.x=ev.clientX; q.y=ev.clientY; const p=q.matrixTransform(s.getScreenCTM().inverse()); S.tirTmp=[Math.round(Math.max(0,Math.min(100,p.x))*10)/10, Math.round(Math.max(0,Math.min(100,p.y))*10)/10]; rendre(); },
+ tirOk:b=>{ const o=stGet(S.oid); if(!o||!S.tirTmp) return; (o.tirs=Array.isArray(o.tirs)?o.tirs:[]).push([S.tirTmp[0],S.tirTmp[1],+b.dataset.ok]); S.tirTmp=null; stPut(S.oid,o); rendre(); },
+ obsAnnuler:()=>{ const o=stGet(S.oid); if(!o) return; if(o.ty==="tir"){ if(S.tirTmp) S.tirTmp=null; else (o.tirs||[]).pop(); } else { const i=(o.h||[]).pop(); if(i==null) return; o.c[i]=Math.max(0,(+o.c[i]||0)-1); } stPut(S.oid,o); rendre(); },
+ obsFin:()=>{ const o=stGet(S.oid); if(!o) return; o.st=1; delete o.h; stPut(S.oid,o); toast("Fiche enregistrée"); rendre();
+   if(o.ty==="ind") feuille(`<h3>💬 Fais le bilan avec ${h(prenom(o.who))}</h3><label class="doux petit" style="display:block;font-weight:700;margin:8px 0 4px">Son point fort</label><input type="text" id="obsPf" maxlength="140"><label class="doux petit" style="display:block;font-weight:700;margin:10px 0 4px">Ton conseil</label><input type="text" id="obsCs" maxlength="140"><div class="ligne" style="margin-top:14px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Passer</button><button class="btn app" data-act="obsCons">Enregistrer</button></div>`); },
+ obsCons:()=>{ const o=stGet(S.oid); if(!o) return; o.pf=$("#obsPf").value.trim().slice(0,140); o.cs=$("#obsCs").value.trim().slice(0,140); stPut(S.oid,o); fermer(); rendre(); },
+ obsSuppr:()=>{ stDel(S.oid); aller("obs"); },
+ imprObs:()=>imprimer(),
+ /* planche */
+ sysOuvrir:b=>{ const s=SYS.find(x=>x.id===b.dataset.id); if(s) planOuvrir({nom:s.nom,txt:s.txt,d:s.d},"sys"); },
+ planNew:()=>planOuvrir({nom:"",d:EPSTAC.depart("handball2",MODES[modeVu()].n+" contre "+MODES[modeVu()].n)},"plan"),
+ sitOuvrir:b=>{ S.sit=b.dataset.id; aller("sit"); },
+ sitVoir:b=>{ const on=sitsVus(), id=b.dataset.id; stPut("c|sits",{cls:"",on:on.includes(id)?on.filter(x=>x!==id):on.concat(id)}); rendre(); },
+ sitPlan:b=>{ const x=SITS.find(y=>y.id===b.dataset.id); if(x&&x.d) planOuvrir({nom:x.nom,txt:x.but,d:x.d},"sit"); },
+ planOuvrir:b=>{ const p=stGet(b.dataset.id); if(p) planOuvrir(p,estProf()&&S.vue==="prof"?"prof":"plan"); },
+ planTool:b=>{ if(!ED) return; ED.tool(b.dataset.t); document.querySelectorAll("#planOut button").forEach(x=>x.classList.toggle("on",x===b)); },
+ planUndo:()=>ED&&ED.undo(), planDel:()=>ED&&ED.del(),
+ planTerrain:()=>{ if(!ED) return; S.plan.nom=$("#planNom").value; S.plan.d=ED.get(); const versEntier=S.plan.d.sport!=="handball"; ED.sport(versEntier?"handball":"handball2"); S.plan.d=ED.get(); rendre(); },
+ planSave:()=>{ if(!ED) return; const cls=nomClasse(), p=S.plan, eq=p.eq||S.eq||"prof", id=p.id&&(estProf()||p.eq===S.eq)?p.id:"p|"+nk(cls)+"|"+eq+"|"+uid(); stPut(id,{cls:cls,eq:eq,nom:($("#planNom").value||"Schéma").slice(0,60),d:ED.get()}); toast("Schéma enregistré"); aller("plan"); },
+ planSuppr:()=>{ if(S.plan&&S.plan.id){ stDel(S.plan.id); aller("plan"); } },
+ planEnvoi:()=>{ if(!ED) return; if(!(window.EPSD&&EPSD.plan&&EPSD.plan.ready&&EPSD.plan.ready())) return toast("Règle d'abord le partage entre tablettes (Réglages communs)");
+   const T=EPSD.plan.tabs().filter(t=>!nomClasse()||!t.cls||nk(t.cls)===nk(nomClasse()));
+   feuille(`<h3>📤 Envoyer ce schéma</h3><p class="doux petit">Il s'affiche en plein écran sur les tablettes, pendant 10 minutes.</p><div style="display:grid;gap:8px"><button class="btn app plein" data-act="planEnvoiOk" data-to="*">À toutes les tablettes</button>${T.map(t=>`<button class="btn clair plein" style="text-align:left" data-act="planEnvoiOk" data-to="${h(t.id)}">${h(t.nom)}</button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ planEnvoiOk:b=>{ const to=b.dataset.to==="*"?"*":[b.dataset.to]; try{ EPSD.plan.send({nom:$("#planNom")?$("#planNom").value:"",d:ED.get()},to,10); toast("Schéma envoyé"); }catch(e){ toast("Envoi impossible"); } fermer(); },
+ bilSave:()=>{ const cls=nomClasse(), r=[...document.querySelectorAll("[data-bq]")].map(t=>t.value.trim().slice(0,400)), k=$("#ctK")?$("#ctK").value:"", v=parseFloat(String($("#ctV")?$("#ctV").value:"").replace(",","."));
+   if(k&&!(isFinite(v)&&v>=0&&v<=100)) return toast("Contrat : écris un pourcentage entre 0 et 100");
+   stPut("b|"+nk(cls)+"|"+auj()+"|"+S.eq,{cls:cls,day:auj(),eq:S.eq,r:r,ct:k?{k:k,v:v}:null}); toast("Bilan enregistré"); rendre(); },
+ /* enseignant */
+ nt:b=>{ const cls=clsProf(), j=jour(cls); jourSet(cls,{nt:Math.max(1,Math.min(8,j.nt+(+b.dataset.d)))}); rendre(); },
+ bon:b=>{ const cls=clsProf(), j=jour(cls), i=+b.dataset.i; jourSet(cls,{bon:j.bon.includes(i)?j.bon.filter(x=>x!==i):j.bon.concat(i)}); rendre(); },
+ equipes:()=>{ try{ EPSTHB.go("cls"); }catch(e){} },
+ kEnv:()=>{ const cls=clsProf(), j=jour(cls), B=hbBoardOf(cls,j), m=B.m.map(x=>x[0]&&x[1]?[x[0],x[1]]:null); if(!m.some(Boolean)) return toast("Place au moins deux équipes sur un terrain");
+   const used=new Set(m.filter(Boolean).flat()), D=demiOf(cls), off=eqs(cls).filter(e=>!D[e.id]&&!used.has(e.id)&&e.j.some(n=>!absent(n,cls))).map((e,k)=>{ const T=m.map((x,i)=>x?i:-1).filter(i=>i>=0); return [e.id,T[k%T.length]+1]; });
+   jourSet(cls,{r:(j.r||[]).concat([{m:m,off:off,man:1}])}); HBB=null; toast("📤 Rotation envoyée aux tablettes"); refaire(); },
+ kPrev:()=>{ const cls=clsProf(), j=jour(cls), R=(j.r||[]), x=R[R.length-1]; if(!x) return; const B=hbBoardOf(cls,j); B.m=B.m.map((_,i)=>x.m[i]?x.m[i].slice():["",""]); refaire(); },
+ kVide:()=>{ HBB=null; refaire(); },
+ kDemi:b=>{ const cls=clsProf(), id=b.dataset.id, rec=stGet("d|"+nk(cls)+"|"+auj())||{demi:{}}, D=rec.demi||{}; if(D[id]) delete D[id]; else { const e=eqsBase(cls).find(x=>x.id===id); if(!e) return; const P=e.j.filter(n=>!absent(n,cls)); D[id]=dmParts(2,P); } stPut("d|"+nk(cls)+"|"+auj(),{demi:D}); HBB=null; refaire(); },
+ /* 🔁 rotations en un appui (04/12/2026) : « Tourner » = les équipes de gauche avancent d'un terrain ; « Montante-descendante » = d'après le dernier
+    match de la journée entre les deux équipes du terrain, le gagnant monte, le perdant descend (terrain 1 en haut) */
+ kRot:b=>{ const cls=clsProf(), j=jour(cls), B=hbBoardOf(cls,j), I=B.m.map((x,i)=>i).filter(i=>B.m[i][0]||B.m[i][1]); if(I.length<2){ toast("Il faut au moins 2 terrains occupés"); return; } const T=I.map(i=>B.m[i].slice());
+   if(b.dataset.m==="tour"){ I.forEach((mi,k)=>{ B.m[mi]=[T[(k-1+I.length)%I.length][0]||"",T[k][1]||""]; }); }
+   else { const W=[],L=[]; for(let k=0;k<I.length;k++){ const [a,c]=T[k]; if(!a||!c){ toast("Terrain "+terN(j,I[k])+" : il manque une équipe"); return; } const M=matchsDe(cls,auj()).filter(m=>(m.a===a&&m.b===c)||(m.a===c&&m.b===a)).sort((x,y)=>(x.u||0)-(y.u||0)).pop(); if(!M){ toast("Terrain "+terN(j,I[k])+" : pas encore de match"); return; } const s=score(M), da=M.a===a?s.a-s.b:s.b-s.a; W.push(da>=0?a:c); L.push(da>=0?c:a); }
+     I.forEach((mi,k)=>{ B.m[mi]=k===0?[W[0],W[1]||L[0]]:k===I.length-1?[L[k-1],L[k]]:[L[k-1],W[k+1]]; }); }
+   KSEL=null; refaire(); toast(b.dataset.m==="tour"?"🔁 Les équipes de gauche avancent d'un terrain : touche « Envoyer » pour les tablettes":"⬆⬇ Gagnants montent, perdants descendent : touche « Envoyer »"); },
+ kDemiN:b=>{ const cls=clsProf(), id=b.dataset.id, rec=stGet("d|"+nk(cls)+"|"+auj())||{demi:{}}, D=rec.demi||{}, e=eqsBase(cls).find(x=>x.id===id); if(!e) return; D[id]=dmParts(+b.dataset.nb||2,e.j.filter(n=>!absent(n,cls))); stPut("d|"+nk(cls)+"|"+auj(),{demi:D}); HBB=null; refaire(); },
+ kSwap:b=>{ const cls=clsProf(), id=b.dataset.id, n=b.dataset.n, rec=stGet("d|"+nk(cls)+"|"+auj()), D=rec&&rec.demi&&rec.demi[id]; if(!D) return; const K=dmKeys(D), f=K.find(k=>D[k].includes(n)); if(!f) return; const to=b.dataset.to&&D[b.dataset.to]?b.dataset.to:K[(K.indexOf(f)+1)%K.length]; if(to===f) return; D[f]=D[f].filter(x=>x!==n); D[to].push(n); stPut("d|"+nk(cls)+"|"+auj(),{demi:rec.demi}); refaire(); },
+ renc:()=>{ const cls=clsProf(), j=jour(cls), E=eqs(cls).filter(e=>e.j.some(n=>!absent(n,cls))); if(E.length<2) return toast("Il faut au moins deux équipes");
+   const go=()=>{ jourSet(cls,{r:(window.EPSCLUB&&EPSCLUB.on(cls))?EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id)):rencontres(E.map(e=>e.id),terA(j).length)}); /* 🏟 mode club : A contre A, B contre B */ fermer(); rendre(); };
+   if(j.r&&matchsDe(cls,j.day).some(m=>m.rot!=null)){ feuille(`<h3>Refaire les rencontres ?</h3><p>Des matchs ont déjà commencé : leurs scores restent rattachés à l'ancien programme.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="rencOk">Refaire</button></div>`); $("#rencOk").onclick=go; } else go(); },
+ rencSuppr:()=>{ jourSet(clsProf(),{r:null}); rendre(); },
+ pick:b=>{ S.pick=S.pick===b.dataset.n?"":b.dataset.n; refaire(); },
+ placer:b=>{ const cls=clsProf(), E=eqs(cls), n=S.pick; if(!n) return; E.forEach(e=>e.j=e.j.filter(x=>x!==n)); if(E[+b.dataset.i]) E[+b.dataset.i].j.push(n); S.pick=""; eqSave(cls,E); refaire(); },
+ eqPlus:()=>{ const cls=clsProf(), E=eqs(cls), C=chasubles(), c=C.find(x=>!E.some(e=>e.nom===x.nom))||C[E.length%C.length]||{nom:"Équipe "+(E.length+1),col:"#6A6F78"}; E.push({id:"q"+uid(),nom:c.nom,col:c.col,j:[]}); eqSave(cls,E); refaire(); },
+ eqSuppr:b=>{ const cls=clsProf(), E=eqs(cls), i=+b.dataset.i; if(!E[i]) return; feuille(`<h3>Supprimer l'équipe ${h(E[i].nom)} ?</h3><p class="doux">Ses joueurs redeviennent « sans équipe ». Les matchs déjà joués sont gardés.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn danger" id="supOk">Supprimer</button></div>`); $("#supOk").onclick=()=>{ E.splice(i,1); eqSave(cls,E); fermer(); refaire(); }; },
+ eqCol:b=>{ const i=+b.dataset.i; feuille(`<h3>🎽 Chasuble</h3><div class="ligne">${chasubles().map((c,k)=>`<button class="puce" data-act="eqColOk" data-i="${i}" data-k="${k}" style="border-left:10px solid ${h(c.col)}">${h(c.nom)}</button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ eqColOk:b=>{ const cls=clsProf(), E=eqs(cls), c=chasubles()[+b.dataset.k], e=E[+b.dataset.i]; if(!c||!e) return; if(chasubles().some(x=>x.nom===e.nom)) e.nom=c.nom; e.col=c.col; eqSave(cls,E); fermer(); refaire(); },
+ eqHasard:()=>{ const cls=clsProf(), n=nbEq(); if(!n) return; const L=presents(cls).slice(); for(let i=L.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [L[i],L[k]]=[L[k],L[i]]; } const G=Array.from({length:n},()=>[]); L.forEach((x,i)=>G[i%n].push(x)); eqConfirme(cls,G); },
+ eqJour:()=>{ const cls=clsProf(); let G=null; try{ G=window.epsGroupesJour&&epsGroupesJour(cls); }catch(e){} if(!G||!G.length) return toast("Pas de groupes du jour : forme-les dans 📡 Leçon en cours"); const L=personnes(cls); eqConfirme(cls,G.map(g=>g.map(n=>{ const m=window.epsMatchNom?epsMatchNom(L,n):null; return m||n; }))); },
+ eqNiv:()=>{ const cls=clsProf(); if(!window.EPSGR) return toast("Module des groupes pas encore chargé"); EPSGR.open({dir:DIR,cls:cls,tab:"grp",mode:"melange",n:nbEq()||4,noDay:false,useLabel:"🤾 En faire les équipes",onUse:G=>{ const L=personnes(cls); eqFaire(cls,(G||[]).map(g=>(g.membres||g||[]).map(n=>{ const m=window.epsMatchNom?epsMatchNom(L,n):null; return m||n; }))); refaire(); }}); },
+ csv:()=>csv()
+};
+function nbEq(){ const f=$("#eqN"), v=parseInt(f?f.value:"",10); if(!isFinite(v)||v<2||v>12){ toast("Nombre d'équipes : entre 2 et 12"); return 0; } return v; }
+function eqConfirme(cls,G){ const go=()=>{ eqFaire(cls,G); fermer(); refaire(); }; if(!eqs(cls).length) return go();
+  feuille(`<h3>Remplacer les équipes ?</h3><p class="doux">Les équipes actuelles sont remplacées. Les matchs déjà joués restent dans les bilans.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="eqOk">Remplacer</button></div>`); $("#eqOk").onclick=go; }
+function quiMarque(e,ev){ const m=matchCur(), cls=m.cls, t=eqDe(cls,e?m.b:m.a), Jo=t?t.j.filter(n=>!absent(n,cls)):[]; ev.e=e; if(!Jo.length) return evAjout(ev); S.evTmp=ev;
+  feuille(`<h3>+${ev.v} · ${h(eqNom(cls,e?m.b:m.a))}</h3><p class="doux petit">Qui a marqué ?</p><div class="ligne">${Jo.map(n=>`<button class="puce" style="min-height:52px;font-size:18px" data-act="qui" data-n="${h(n)}">${h(prenom(n))}</button>`).join("")}</div><p style="text-align:right;margin:14px 0 0"><button class="btn clair" data-act="qui" data-n="">Passer</button></p>`); }
+function evAjout(ev){ const m=mMaj(x=>{ ev.at=Date.now(); (x.ev=x.ev||[]).push(ev); }); if(!m) return; const md=modeCfg(m.mode), s=score(m); if(ev.k!=="f"&&md.poss&&(m.t||{}).at) S.poss=Date.now()+md.poss*1000;
+  rendre(); if(ev.k!=="f"&&md.cible&&Math.max(s.a,s.b)>=md.cible){ bip(2); A.finMatch(); } }
+function obsChoix(){ const cls=nomClasse(), m=S.obsM?stGet(S.obsM):null, E=eqs(cls).filter(e=>!m||e.id===m.a||e.id===m.b), e=eqDe(cls,S.obsEq)||E[0];
+  feuille(`<h3>${OBS[S.obsTy].ico} ${OBS[S.obsTy].nom}</h3><p class="doux petit">Quelle équipe observes-tu ?</p><div class="ligne">${E.map(x=>`<button class="puce ${x.id===e.id?"on":""}" data-act="obsEq" data-id="${h(x.id)}" style="border-left:8px solid ${h(x.col)}">${h(x.nom)}</button>`).join("")}</div>
+   ${S.obsTy==="ind"?`<p class="doux petit" style="margin-top:12px">Quel joueur ?</p><div class="ligne">${e.j.filter(n=>!absent(n,cls)).map(n=>`<button class="puce ${S.obsWho===n?"on":""}" data-act="obsWho" data-n="${h(n)}">${h(prenom(n))}</button>`).join("")}</div>`:""}
+   <p class="doux petit" style="margin-top:12px">À deux, c'est plus sûr : l'un regarde et annonce, l'autre touche l'écran.</p>
+   <div class="ligne" style="margin-top:10px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" data-act="obsGo">▶ Commencer</button></div>`); }
+/* situation conseillée d'après l'indicateur le plus faible de la fiche (seulement parmi celles que l'enseignant montre) */
+function conseilSit(o){ if(!o||o.st!==1||!estProf()) return null; /* proposée à l'enseignant seulement (demande du 13/12/2026) */
+  const I={}; indic(o).forEach(i=>I[i.k]=i); const bas=k=>I[k]&&(I[k].c==="k"||I[k].c==="o"); let id="";
+  if(o.ty==="coll") id=bas("perte")?"p10":bas("tir")?"defi3":bas("reu")?"1c1":bas("fav")?"int":(I.ca&&I.ca.v===0)?"ca":(I.gain&&I.gain.v===0)?"rep":"";
+  else if(o.ty==="ind") id=bas("eff")?"p10":bas("reu")?"1c1":"";
+  else { const T=Array.isArray(o.tirs)?o.tirs:[], z=[0,1,2].map(n=>T.filter(x=>zoneTir(x[0],x[1])===n).length), tx=pct(T.filter(x=>x[2]).length,T.length); id=T.length<4?"":(z[2]+z[1]>z[0])?"int":(tx!=null&&tx<duo(P("seuil_reu"),30,50)[1])?"1c1":""; }
+  return SITS.find(y=>y.id===id)||null; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
+document.addEventListener("change",ev=>{ const t=ev.target, k=t.dataset&&t.dataset.ch; if(!k) return;
+  if(k==="cls"){ S.classe=t.value; SS.set("classe",S.classe); S.pick=""; try{ localStorage.setItem("eps.eval.cls.hb",nomClasse()); }catch(e){} refaire(); }
+  else if(k==="libre"){ jourSet(clsProf(),{libre:t.checked}); }
+  else if(k==="simple"){ jourSet(clsProf(),{simple:t.checked}); }
+  else if(k==="ctK"||k==="ctV"){ /* contrat : enregistré avec le bilan */ }
+  else if(k==="bilJ"){ S.bilJ=t.value; refaire(); }
+  else if(k==="eqNom"){ const cls=clsProf(), E=eqs(cls), e=E[+t.dataset.i], v=t.value.trim().slice(0,30); if(e&&v){ e.nom=v; eqSave(cls,E); } else if(e) t.value=e.nom; } });
+
+/* ======================= BRANCHEMENTS COMMUNS ======================= */
+window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
+/* 🏟 mode club (eps-club.js, 06/12/2026) : les équipes de la classe deviennent celles des clubs (A, B…), rencontres A contre A et B contre B */
+window.epsClubApp={sport:"handball", color:COL,
+ members:cls=>personnes(cls).map(n=>({k:n,n:n})), absent:(cls,k)=>absent(k,cls),
+ teams:cls=>eqsBase(cls).map(e=>({id:e.id, club:e.club||"", nom:e.nom})),
+ setTeams:(cls,L)=>{ const B=eqsBase(cls), used=new Set(), out=[];
+   L.forEach((t,i)=>{ const e=B.find(x=>x.club===t.club&&!used.has(x.id))||B.find(x=>!x.club&&!used.has(x.id)); const id=e?e.id:"q"+uid()+i; used.add(id); out.push(Object.assign({},e||{},{id:id, club:t.club, nom:t.nom, col:t.col, j:t.k.slice()})); });
+   eqSave(cls,out); },
+ results:cls=>matchsDe(cls).filter(m=>m.st===1).map(m=>{ const s=score(m); return {day:m.day, a:m.a, b:m.b, sa:s.a, sb:s.b}; }),
+ plan:cls=>{ const j=jour(cls), E=eqs(cls).filter(e=>!e.demi&&e.j.some(n=>!absent(n,cls))); if(E.length<2) return; jourSet(cls,{r:EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id))}); },
+ redraw:()=>{ try{ refaire(); }catch(e){} }};
+window.epsTabInfo=()=>{ try{ if(!estProf()&&aClasse()&&S.eq){ const m=matchCur(); const e0=eqDe(nomClasse(),S.eq); return {mode:"équipe", cls:nomClasse(), eq:eqNom(nomClasse(),S.eq), who:e0&&Array.isArray(e0.j)?e0.j.slice():[], lieu:m&&m.ter&&m.st!==1?"Terrain "+m.ter:""}; } }catch(e){} return {}; };
+/* un seul écran de suivi en handball : la leçon du jour de l'enseignant (terrains dessinés, ✋ appels en tête) ; le pilotage commun n'est pas proposé */
+window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesHB().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
+/* 🧩 niveau proposé pour les groupes : points marqués et efficacité observée */
+window.epsNiveaux=function(cls){ try{ const mq=marqueurs(cls), mx=Math.max(1,...mq.map(x=>x[1])), N={}; obsDe(cls).filter(o=>o.ty==="ind"&&o.who).forEach(o=>(N[o.who]=N[o.who]||[]).push(o)); const R=personnes(cls).map(n=>{ const p=(mq.find(x=>x[0]===n)||[0,0])[1], i=N[n]?indic(obsSomme(N[n],"ind"))[1].v:null; if(!p&&i==null) return null; const s=i==null?p/mx:p?(p/mx+i/100)/2:i/100; return {full:n,s:Math.max(0,Math.min(1,s)),t:(p?p+" pts":"")+(i!=null?(p?" · ":"")+i+" % d'efficacité":"")}; }).filter(Boolean); return R.length?R:null; }catch(e){ return null; } };
+/* ✅ « Tout est prêt ? » */
+window.epsCheck=function(cls){ const R=[], c=classesHB().find(x=>nk(x.nom)===nk(cls)); if(!c){ R.push({ok:false,t:"Classe "+(cls||"")+" absente du handball",d:"Attribue-lui l'activité (Réglages → Listes d'élèves)."}); return R; }
+  const E=eqs(c.nom), j=jour(c.nom), pr=presents(c.nom), pl=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!pl.has(n)), ouvrir=()=>{ S.classe=c.id; SS.set("classe",c.id); try{ EPSTHB.go("cls"); }catch(e){} };
+  R.push({ok:true,t:"Handball : "+c.nom+" · "+MODES[j.mode].nom+" · "+j.nt+" terrain(s)"});
+  R.push(E.length<2?{ok:false,t:"Pas encore d'équipes",d:"Les tablettes s'ouvrent par équipe.",fix:{label:"👥 Équipes",go:ouvrir}}:sans.length?{ok:false,t:sans.length+" élève(s) sans équipe",d:sans.map(prenom).join(", "),fix:{label:"👥 Équipes",go:ouvrir}}:{ok:true,t:E.length+" équipes, tous les présents placés"});
+  R.push(j.r?{ok:true,t:j.r.length+" rotations de rencontres prêtes"}:{ok:null,t:"Rencontres du jour pas encore créées",d:"Séquence → Créer les rencontres (ou matchs libres)."});
+  return R; };
+const ICONE_HB='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5h16v15"/><path d="M4 9.5h16"/><path d="M9.3 5v4.5"/><path d="M14.7 5v4.5"/><circle cx="12" cy="16" r="3.2"/></svg>';
+/* évaluation commune (eps-eval.js) : grille CA4 proposée, modifiable ou importée (Additio) dans Évaluation → Grille */
+/* résultats d'un élève pour l'évaluation : observations individuelles (who = son nom) et matchs terminés de son équipe */
+function evhbItems(e,cls){ const kz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).sort().join(" "), me=kz((e.prenom||"")+" "+(e.nom||"")), out=[];
+  try{ obsDe(cls).filter(o=>o&&o.ty==="ind"&&kz(o.who)===me).forEach(o=>{ const I=indic(o), g=k=>(I.find(x=>x.k===k)||{}).v, eff=g("eff"), j=g("joues"); if(!j) return;
+    out.push({ty:"obs",day:String(o.day||"").slice(0,10),ok:eff==null?null:Math.max(0,Math.min(1,eff/100)),txt:"Observation : "+j+" ballon"+(j>1?"s":"")+" joué"+(j>1?"s":"")+" · efficacité "+(eff==null?"—":eff+" %")+(g("reu")!=null?" · réussite au tir "+g("reu")+" %":"")}); }); }catch(x){}
+  try{ const E=eqs(cls), eq=E.find(q=>(q.j||[]).some(n=>kz(n)===me)), nomEq=id=>(E.find(q=>q.id===id)||{}).nom||"?";
+    if(eq) matchsDe(cls).filter(m=>m.st===1&&(m.a===eq.id||m.b===eq.id)).forEach(m=>{ const s=score(m), mo=m.a===eq.id?s.a:s.b, ad=m.a===eq.id?s.b:s.a, day=String(m.day||(String(m.id||"").split("|")[2])||"").slice(0,10);
+      out.push({ty:"match",day:day,ok:mo>ad?1:mo<ad?0:.5,txt:"Match de son équipe contre "+nomEq(m.a===eq.id?m.b:m.a)+" : "+mo+" – "+ad+" ("+(mo>ad?"gagné":mo<ad?"perdu":"nul")+")"}); }); }catch(x){}
+  return out.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.day)); }
+window.EVHB = window.EPSE ? EPSE.store({
+ app:CODE, nom:"Handball", ca:"CA4", color:COL, pfx:"hb", code:"HB1", url:"https://chrisdcqns-cmd.github.io/eps-autonomie-numerique/handball/", icon:ICONE_HB,
+ isTeacher:()=>estProf(), unlock:()=>Promise.resolve(true),
+ /* 📊 « Ses résultats » : ses fiches d'observation individuelles (efficacité, réussite au tir) et les matchs terminés de son équipe, rangés par leçon ;
+    💡 proposition : « tech » d'après son efficacité observée, « tact » d'après la part de matchs gagnés par son équipe. Rien n'est enregistré sans « ✓ Reprendre ». */
+ resultats:(e,cls)=>({nom:"résultat",noms:"résultats",items:evhbItems(e,cls).map(x=>({day:x.day,ok:x.ok,txt:x.txt}))}),
+ resultat:(cr,e,cls)=>{ const ty=cr.id==="tech"?"obs":cr.id==="tact"?"match":""; if(!ty) return null; const L=evhbItems(e,cls).filter(x=>x.ty===ty&&x.ok!=null); if(!L.length) return null;
+   const K=EVHB.resCoef(L.map(x=>x.day),cls); let s=0,w=0; L.forEach(x=>{ const k=K[x.day]||0; s+=k*x.ok; w+=k; }); return w?s/w:null; },
+ groups:cls=>eqs(cls).map(e=>({nom:e.nom, membres:e.j.slice()})),
+ grid:{degres:["Degré 1","Degré 2","Degré 3","Degré 4"], degresEl:["Je débute","Je progresse","Je maîtrise","Je suis expert(e)"], criteres:[
+  {id:"tech",afl:"AFL1",max:6,nom:"Actions techniques d'attaque et de défense",but:"S'engager et réaliser des actions techniques d'attaque et de défense en relation avec son projet de jeu.",nomEl:"Mes actions avec et sans ballon",butEl:"Je passe, je tire, je me démarque et je défends pour aider mon équipe à gagner.",
+   desc:["Joueur passif. Porteur : perd souvent le ballon, passe ou dribble dans la précipitation. Non-porteur : statique. Défenseur : en retard, fait des fautes.","Joueur intermittent. Porteur : joue avec le partenaire proche, tire sans chercher la bonne position. Non-porteur : se démarque près du ballon. Défenseur : gêne la progression de son adversaire.","Joueur actif. Porteur : passe et reçoit en courant, tire en position favorable, s'engage dans un intervalle. Non-porteur : se démarque sur tout le terrain. Défenseur : reste entre son joueur et le but, dissuade.","Joueur décisif. Porteur : fixe et donne, gagne ses duels, fait des passes décisives. Non-porteur : libère des espaces par ses courses. Défenseur : intercepte, aide ses partenaires, se replace sans cesse."],
+   descEl:["Je perds souvent le ballon et je bouge peu sans ballon.","Je joue avec le partenaire le plus proche et je me montre près du ballon.","Je passe en courant, je tire en bonne position et je défends sur mon joueur.","Je crée le danger pour mon équipe et je récupère des ballons en défense."]},
+  {id:"tact",afl:"AFL1",max:6,nom:"Choix au regard du rapport de force",but:"Faire des choix au regard de l'analyse du rapport de force.",nomEl:"Les choix de mon équipe",butEl:"Avec mon équipe, je choisis comment attaquer et défendre selon l'adversaire.",
+   desc:["Actions individuelles sans lien ; pas de projet collectif ; défense désordonnée, sans entraide.","Organisation repérable par moments, jeu surtout dans l'axe ; le repli défensif existe mais reste désordonné.","Jeu rapide et attaque placée alternés pour créer le surnombre ; défense organisée dès la perte du ballon, adaptée à l'adversaire entre deux matchs.","Organisation qui s'adapte en cours de match (défense, bonus, gardien qui monte) ; exploite les points faibles adverses et freine la contre-attaque."],
+   descEl:["On joue chacun pour soi.","On s'organise par moments, mais on oublie notre projet.","On choisit entre jouer vite et poser le jeu, et on se replie ensemble.","On s'adapte pendant le match aux forces et faiblesses de l'adversaire."]},
+  {id:"ent",afl:"AFL2",max:4,nom:"Se préparer et s'entraîner",but:"Se préparer et s'entraîner, individuellement ou collectivement, pour conduire et maîtriser un affrontement collectif.",nomEl:"Je m'entraîne pour progresser",butEl:"Je m'échauffe, je m'engage dans les situations et j'utilise les observations pour progresser.",
+   desc:["Entraînement inadapté : engagement faible, préparation superficielle, consignes peu respectées.","Entraînement partiellement adapté : engagement régulier, mais a besoin d'être guidé ; lit les observations sans s'en servir.","Entraînement adapté : s'échauffe seul, répète pour progresser, utilise les indicateurs (tirs, balles perdues) pour choisir un axe de travail.","Entraînement optimisé : identifie plusieurs axes de progrès, choisit ou organise des exercices, entraîne son équipe avec lui."],
+   descEl:["Je fais ce qu'on me dit sans chercher à progresser.","Je m'engage, mais je ne me sers pas des observations.","Je me sers des observations pour choisir ce que je travaille.","J'aide mon équipe à choisir ce qu'elle doit travailler grâce aux observations."]},
+  {id:"role",afl:"AFL3",max:4,nom:"Rôles : arbitre, juge de zone, table de marque, coach",but:"Choisir et assumer les rôles qui permettent un fonctionnement collectif solidaire.",nomEl:"Mes rôles autour du match",butEl:"J'arbitre, je tiens la table, j'observe et je conseille pour que tout le monde progresse.",
+   desc:["Rôles subis ou mal tenus ; table de marque et fiche incomplètes.","Tient un rôle quand on le lui demande, avec des hésitations ; siffle les fautes évidentes.","Tient deux rôles avec sérieux : arbitre les règles essentielles (zone, marcher, contact), fiche d'observation fiable, conseils simples.","Assume ses rôles avec efficacité ; ses observations et ses conseils font progresser son équipe."],
+   descEl:["J'ai du mal à tenir mon rôle.","Je tiens mon rôle avec de l'aide.","J'arbitre, j'observe et je conseille sérieusement.","Mes observations et mes conseils font progresser mon équipe."]}]}}) : null;
+/* 📥 trame de séquence proposée (brouillons à relire : rien n'est montré aux élèves avant « ✓ Valider ») */
+try{ (window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:"hb-h4-5c5",seq:"Handball · du Hand à 4 au 5 contre 5",nom:"Handball · séquence de 8 leçons, du Hand à 4 au 5 contre 5",sources:"Programmes d'EPS du lycée (CA4) ; FFHandball, guide pratique du Hand à 4 (2025) ; académie de Nancy-Metz, règles d'or du Hand à 4 et référentiel du bac GT (2025) ; USEP, « Mon hand à 4 »",lecons:[
+ {num:1,titre:"Découvrir le Hand à 4 et se situer",objM:"Avancer vers le but et tirer.",objMe:"Tenir la table de marque sur la tablette.",objS:"Respecter les règles, l'arbitre et l'adversaire.",but:"Marquer plus de buts que l'adversaire à 3 joueurs et un gardien.",
+  sits:[{t:"Matchs de Hand à 4 et première observation",cons:"Terrain de 20 m sur 12 m, petits buts. 3 secondes ballon en main, aucun contact. L'équipe qui ne joue pas arbitre, tient la marque et remplit la fiche « Notre attaque ».",crQ:"Au moins la moitié de nos possessions arrivent au tir.",crQl:"Le ballon avance vers le but.",crR:"Je regarde vers l'avant dès que j'ai le ballon. Sans ballon, je m'écarte du porteur.",simp:"Le défenseur reste à un bras du porteur.",comp:"Le gardien monte en attaque.",ap:"Occuper l'espace",ind:"Possessions qui arrivent au tir ; 50 ; 70 ; %"}]},
+ {num:2,titre:"Garder le ballon et se démarquer",objM:"Se démarquer pour offrir une solution au porteur.",objMe:"Observer un partenaire avec la fiche « Un joueur ».",objS:"Conseiller un partenaire à partir de la fiche.",but:"Perdre moins de ballons.",
+  sits:[{t:"La passe à dix",cons:"Demi-terrain, 3 contre 3 ou 4 contre 4. Pas de dribble, 3 secondes ballon en main. 10 passes de suite : 1 point.",crQ:"3 points en 4 minutes.",crQl:"Le porteur a toujours deux solutions de passe.",crR:"Je change de rythme pour me démarquer. Je passe à un partenaire en mouvement.",simp:"Un joueur neutre aide l'équipe qui a le ballon.",comp:"Pas de retour au passeur.",ap:"Démarquage"},
+        {t:"Défi attaque : 3 contre 2 et un gardien",cons:"Demi-terrain, chaque attaque part du centre. 10 attaques puis on échange. 1 point par but pour l'attaque, 1 point par attaque qui échoue pour la défense.",crQ:"6 buts sur 10 attaques.",crQl:"Chaque attaque arrive au tir.",crR:"Le porteur attaque l'espace entre les deux défenseurs. Les deux autres s'écartent.",simp:"3 contre 1.",comp:"3 contre 3.",ap:"Jeu en surnombre",ind:"Buts sur 10 attaques ; 4 ; 6 ; buts"}]},
+ {num:3,titre:"Tirer : le duel avec le gardien",objM:"Tirer en appui et en suspension, en visant.",objMe:"Lire la carte des tirs de son équipe.",objS:"Oser aller dans le but ; tirer sans mettre le gardien en danger.",but:"Marquer face au gardien.",
+  sits:[{t:"Duel tireur-gardien",cons:"Deux colonnes à 9 m, tir avant la zone. On tire quand le gardien est prêt, jamais vers la tête. Le gardien change tous les 6 tirs. L'observateur remplit la carte des tirs.",crQ:"6 tirs cadrés sur 10, dont 4 buts.",crQl:"Bras armé au-dessus de l'épaule.",crR:"Pied opposé devant, je regarde le gardien et je vise un coin.",simp:"Tir à 7 m sans élan.",comp:"Un défenseur passif lève les bras.",ap:"Tir",ind:"Buts sur 10 tirs ; 3 ; 5 ; buts"}]},
+ {num:4,titre:"Jouer le surnombre : le gardien monte",objM:"Fixer un défenseur puis donner au joueur libre.",objMe:"Compter les tirs pris en position favorable.",objS:"S'organiser : qui monte, qui rentre.",but:"Tirer seul grâce au joueur en plus.",
+  sits:[{t:"2 contre 1 : fixer puis donner",cons:"Couloir de 10 m, un défenseur à 8 m du but, un gardien. Un seul tir.",crQ:"7 tirs sans opposition sur 10 passages.",crQl:"Le porteur court vers le défenseur.",crR:"Je passe quand le défenseur vient sur moi ; s'il recule, je tire.",simp:"Le défenseur ne peut pas intercepter.",comp:"3 contre 2.",ap:"Jeu en surnombre"},
+        {t:"Hand à 4 : le gardien monte (4 contre 3)",cons:"À chaque attaque, un joueur monte et devient le 4e attaquant. Ballon perdu : c'est lui qui rentre dans le but. But du joueur laissé libre : 2 points.",crQ:"Sur 10 attaques, 6 tirs pris sans défenseur devant soi.",crQl:"Le joueur libre reçoit le ballon.",crR:"Je fixe mon défenseur avant de passer. Le joueur libre arme le bras tôt.",simp:"Pas d'interception.",comp:"8 secondes pour tirer.",ap:"Jeu en surnombre",ind:"Tirs en position favorable ; 40 ; 60 ; %"}]},
+ {num:5,titre:"Jouer vite : contre-attaque et montée de balle",objM:"Enchaîner récupération, première passe et course dans les couloirs.",objMe:"Repérer les buts marqués en contre-attaque.",objS:"Encourager et replacer ses partenaires.",but:"Marquer avant que la défense soit replacée.",
+  sits:[{t:"Montée de balle à trois",cons:"Un joueur par couloir, traversée du terrain en passes sans dribble, un tir à 6 m.",crQ:"8 traversées sur 10 sans ballon tombé.",crQl:"On reçoit en courant.",crR:"Je passe devant mon partenaire, pas dans son dos.",simp:"En trottinant.",comp:"Un défenseur revient gêner.",ap:"Contre-attaque"},
+        {t:"Match : la contre-attaque compte double",cons:"But en contre-attaque (2 passes au plus, pour arriver seul ou à 2 contre 1) : 2 points. Point bonus activé dans la leçon du jour.",crQ:"3 buts en contre-attaque par match.",crQl:"La première passe part vite.",crR:"Le gardien relance vers un joueur lancé. Je cours dans mon couloir sans attendre le ballon.",simp:"Les défenseurs touchent leur ligne de fond avant de défendre.",comp:"Repli immédiat autorisé.",ap:"Contre-attaque"}]},
+ {num:6,titre:"Défendre ensemble et se replier",objM:"Revenir entre le ballon et son but, défendre sans faute.",objMe:"Compter les ballons gagnés en défense.",objS:"Arbitrer la zone et les contacts.",but:"Récupérer le ballon sans faute.",
+  sits:[{t:"Le repli défensif",cons:"Au ballon perdu, tous reviennent dans leur moitié de terrain. But encaissé alors qu'un défenseur n'est pas revenu : 2 points pour l'adversaire.",crQ:"Aucun but à 2 points encaissé.",crQl:"Tout le monde revient.",crR:"Je sprinte vers mon but en regardant le ballon, puis je me place entre mon joueur et le but.",simp:"L'attaque attend 3 secondes.",comp:"Longue passe du gardien autorisée.",ap:"Repli défensif"},
+        {t:"Défendre en zone : coulisser",cons:"Demi-terrain, défenseurs alignés le long de la zone. 30 secondes de circulation sans tir, puis une attaque réelle. Ballon gagné ou tir pris de loin : 1 point pour la défense.",crQ:"La défense gagne 6 attaques sur 10.",crQl:"Les défenseurs se déplacent ensemble.",crR:"Pas chassés, bras levés, du côté du ballon.",simp:"L'attaque joue sans dribble.",comp:"Un défenseur avancé.",ap:"Défense de zone"}]},
+ {num:7,titre:"Analyser pour choisir son projet",objM:"Adapter son jeu à l'adversaire : jouer vite ou poser le jeu.",objMe:"Utiliser les indicateurs pour choisir un axe de travail.",objS:"Tenir les rôles d'arbitre, de table de marque et de coach.",but:"Gagner en appliquant un projet d'équipe.",
+  sits:[{t:"Match : jeu rapide ou attaque placée, notre choix",cons:"Avant le match, l'équipe écrit son projet dans son bilan et annonce son bonus. Un temps mort d'une minute pour en changer. But marqué avec le bonus annoncé : 2 points.",crQ:"Au moins 3 buts marqués avec notre bonus.",crQl:"Le projet annoncé se voit sur le terrain.",crR:"On choisit d'après nos chiffres : un point fort à utiliser, un point faible à corriger.",simp:"Bonus donné par l'enseignant.",comp:"Le bonus change à la mi-temps.",ap:"Projet de jeu"}]},
+ {num:8,titre:"Rencontres d'évaluation",objM:"Montrer ses acquis en match.",objMe:"Se positionner sur la grille.",objS:"Assumer deux rôles.",but:"Gagner ses matchs dans la forme de jeu choisie.",
+  sits:[{t:"Match de référence : deux matchs, deux rôles",cons:"Rencontres du jour créées dans l'appli. Deux matchs par équipe, une pause pour les consignes. Chaque élève tient deux rôles : arbitre, juge de zone, table de marque, coach.",crQ:"",crQl:"",crR:"",simp:"",comp:"",ap:"Projet de jeu"}]}
+ ]}); }catch(e){}
+/* espace enseignant commun (eps-shell.js) */
+window.EPSTHB = window.EPST ? EPST.init({app:CODE, nom:"Handball", color:COL, isTeacher:()=>estProf(), anchor:"header", main:"#vue", home:"seq",
+  tabs:{ seq:{go:()=>{ S.suivi=0; aller("prof"); }, on:()=>S.vue==="prof"&&!S.suivi,
+           actions:[{main:1,ico:"📅",label:"Leçon du jour",sub:"Réglages du jour, équipes, rencontres ; appel dans 📡 Suivi",go:()=>{ S.suivi=0; aller("prof"); }},
+                    {main:1,ico:"📋",label:"Planche tactique",go:()=>{ try{ EPSD.planche({sport:"handball",cls:clsProf()}); }catch(e){} }},
+                    {ico:"👥",label:"Équipes",go:()=>{ try{ EPSTHB.go("cls"); }catch(e){} }}]},
+         eval:{panel:el=>{ if(window.EVHB) EVHB.mount(el,["eval","grille"],clsProf()); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
+         cls:{panel:el=>panneauClasses(el)},
+         bil:{panel:el=>panneauBilans(el)} },
+  biblio:[{ico:"📏",label:"Règles",sub:"Hand à 4, 5 contre 5, 7 contre 7 : terrain, durée, règles",go:()=>aller("regles")},
+          {ico:"📋",label:"Systèmes de jeu",sub:SYS.length+" schémas prêts à ouvrir, modifier, envoyer aux tablettes",go:()=>aller("sys")},
+          {ico:"✏️",label:"Schémas des équipes",sub:"ce que les équipes ont dessiné",go:()=>aller("plan")},
+          {ico:"🎯",label:"Situations de handball",sub:SITS.length+" situations d'après la fédération, l'USEP et des ressources académiques ; tu choisis celles que les élèves voient",go:()=>aller("sits")},
+          {ico:"👁",label:"Fiches d'observation",sub:"notre attaque, un joueur, carte des tirs ; à l'écran ou à imprimer",go:()=>aller("obs")},
+          {ico:"🔥",label:"Échauffement",sub:"les étapes affichées aux élèves",go:()=>aller("echauf")}],
+  reglages:[]
+}) : null;
+/* écran élève commun « Choisis ta classe » : sans classe, règles, systèmes de jeu et échauffement */
+(window.EPSG_Q=window.EPSG_Q||[]).push({app:"Handball", sub:"CA4 · Hand à 4, 5 contre 5, 7 contre 7", color:COL, icon:ICONE_HB,
+  isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe,
+  classes:()=>classesHB().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves · "+MODES[jour(c.nom).mode].nom})),
+  current:()=>S.classe,
+  demo:n=>{ if(eqs(n).length) return; const P=personnes(n); if(P.length>=4) eqFaire(n,[P.slice(0,3),P.slice(3,6),P.slice(6)]); }, /* 👁 vue élève : la classe fictive a ses équipes */
+  select:id=>{ S.classe=id; SS.set("classe",id); S.eq=""; SS.del("eq"); aller("eq"); },
+  resources:[{ico:"📏",label:"Règles",sub:"Hand à 4, 5 contre 5, 7 contre 7",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("regles"); }},
+             {ico:"📋",label:"Systèmes de jeu",sub:"schémas à travailler",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("sys"); }},
+             {ico:"🔥",label:"Échauffement",sub:"les étapes",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("echauf"); }}]});
+if(S.classe==="-"){ S.classe=""; SS.del("classe"); }
+if(estProf()) S.vue="prof"; else if(aClasse()&&S.eq) S.vue=S.mid&&stGet(S.mid)&&stGet(S.mid).st!==1?"match":"home"; else if(aClasse()) S.vue="eq";
+rendre();
+</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=classesHB().find(x=>x.nom===n);if(!c)return;S.classe=c.id;SS.set('classe',S.classe);S.pick='';try{localStorage.setItem('eps.eval.cls.hb',n)}catch(e){}refaire()};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
+window.addEventListener("eps-live",()=>{try{if(S.suivi)rendre()}catch(e){}});
+</script>
+<script>/* 🧩 « ✎ Modifier les groupes » de 👥 Classe → 🧩 Groupes (05/12/2026) */window.epsGroupesOpen=()=>{try{EPST.cur.go('cls')}catch(e){}};</script>
+<script src="../eps-home.js" defer></script>
+<script>/* 🔗 carnet d'entraînement (04/12/2026, « tout relié ») : matchs de l'équipe de l'élève et ses points */
+window.epsCarnetApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),E=eqsBase(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k));if(!E.length)return "";const ids=E.map(e=>e.id),M=matchsDe(cls).filter(m=>m.st===1&&(ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0)||ids.some(i=>m.b===i||m.b.indexOf(i+"-")===0))).sort((a,b)=>String(b.day||"").localeCompare(String(a.day||"")));
+  return `<h3>🤾 Mes matchs</h3>${M.length?M.slice(0,15).map(m=>{const s=score(m),moiA=ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0),pts=(m.ev||[]).filter(e=>e.k!=="f"&&e.j===nom).reduce((t,e)=>t+e.v,0),nous=moiA?s.a:s.b,eux=moiA?s.b:s.a;return `<div>${h(m.day||"")} · ${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))} : <b>${s.a} – ${s.b}</b> ${nous>eux?"✅":nous<eux?"❌":"➖"}${pts?` · mes points : <b>${pts}</b>`:""}</div>`}).join(""):"<p>Pas encore de match.</p>"}`}catch(x){return ""}};</script>
+<script>/* 👥 équipes pour 📊 Évaluer la leçon ; renommer, changer un joueur d'équipe (04/12/2026) */
+window.epsLecGroupes=function(cls){try{return eqsBase(cls).map(e=>({nom:e.nom,membres:e.j.slice()}))}catch(x){return []}};
+window.epsLecGroupesEdit={rename(cls,i,nom){const E=eqsBase(cls);if(!E[i])return;E[i].nom=String(nom).slice(0,30);eqSave(cls,E);try{refaire()}catch(x){}},
+  move(cls,nom,i){const E=eqsBase(cls),k=String(nom).toLowerCase().split(/\s+/).sort().join(" "),same=n=>String(n).toLowerCase().split(/\s+/).sort().join(" ")===k;let full=nom;E.forEach(e=>{const f=e.j.find(same);if(f)full=f;e.j=e.j.filter(n=>!same(n))});if(E[i])E[i].j.push(full);eqSave(cls,E);try{refaire()}catch(x){}}};</script>
+<script>/* 🏆 part de matchs gagnés par l'équipe de l'élève (proposition de degré, source « activite ») */
+window.epsActRateApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),ids=eqs(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k)).map(e=>e.id);if(!ids.length)return null;
+  const M=matchsDe(cls).filter(m=>m.st===1&&(ids.includes(m.a)||ids.includes(m.b)));if(!M.length)return null;return M.reduce((t,m)=>{const s=score(m),a=ids.includes(m.a),n=a?s.a:s.b,x=a?s.b:s.a;return t+(n>x?1:n===x?.5:0)},0)/M.length}catch(x){return null}};</script>
+<script>
+/* 🏟 scores en direct pour la leçon commune (eps-lecons, 04/12/2026) */
+window.epsLiveScores=function(cls){try{const E=eqs(cls),nm=id=>(E.find(e=>e.id===id)||{}).nom||id;return matchsDe(cls,auj()).map(m=>{const s=score(m);return {ter:+m.ter||null,a:nm(m.a),b:nm(m.b),sa:s.a,sb:s.b,live:m.st!==1,t0:m.t0||m.u||0,info:''}})}catch(e){return []}};
+</script>
+<script>
+/* ✋ glisser un élève d'un morceau d'équipe à l'autre (même geste que partout, 04/12/2026) */
+(function(){let t=0;const go=()=>{t=0;try{if(window.EPSDND)EPSDND.bind(document,{item:"[data-kdme]",zone:"[data-kdmz]",drop:(it,z)=>{const [id,n]=it.dataset.kdme.split("|"),[id2,to]=z.dataset.kdmz.split("|");if(id===id2)A.kSwap({dataset:{id:id,n:n,to:to}})}})}catch(e){}};
+ try{new MutationObserver(()=>{if(!t)t=setTimeout(go,150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+</script>
+</body>
+</html>

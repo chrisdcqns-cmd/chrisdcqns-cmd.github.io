@@ -23,7 +23,7 @@ async def run(f,label):
 async def main():
   async with async_playwright() as pw:
     b=await pw.chromium.launch(args=["--no-sandbox"]); c=await b.new_context(service_workers="block",viewport={"width":1180,"height":820}); await c.add_init_script(SEED)
-    for app in ["volley","badminton","danse","escalade","relais","basket","ultimate","step","crosstraining","acrosport"]:  # OrienRun : classe choisie au lancement de la course
+    for app in ["volley","badminton","danse","escalade","relais","basket","handball","ultimate","step","crosstraining","acrosport"]:  # OrienRun : classe choisie au lancement de la course
       p=await c.new_page(); errs=[]; p.on("pageerror",lambda x:errs.append(str(x)[:150]))
       await p.goto(B+app+"/"); await p.wait_for_timeout(4500)
       await run(p.main_frame,app)

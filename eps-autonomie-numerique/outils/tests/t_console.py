@@ -39,7 +39,7 @@ async def main():
         ok(await p.evaluate(VIS,".epp")==0 and await p.evaluate("document.querySelector('#lock').style.display")=="none","page rechargée : pas de nouveau code")
         # outils en direct masqués dans la console
         ok(await p.evaluate(VIS,"#eps-sigb,[data-sig]")==0,"accueil de la console : ni 📣 ni Signal général")
-        for d in sys.argv[2:] or "escalade relais volley badminton danse acrosport orientation crosstraining basket ultimate step ccf".split():
+        for d in sys.argv[2:] or "escalade relais volley badminton danse acrosport orientation crosstraining basket handball ultimate step ccf".split():
             await p.evaluate("localStorage.setItem('eps.teach.until','0')")  # veille de l'ordinateur
             f=await frame(p,d); r=await f.evaluate("""()=>({t:typeof epsIsTeacher=='function'?!!epsIsTeacher():(Date.now()<+(localStorage.getItem('eps.teach.until')||0)),pin:!!document.querySelector('.epp'),nl:document.documentElement.classList.contains('eps-nolive'),txt:document.body.innerText.replace(/\\s+/g,' ').slice(0,60)})""")
             sig=await f.evaluate(VIS,"#eps-sigb,[data-sig],[data-plan],[data-act=planBar],button[onclick='EPSD.signal()']")

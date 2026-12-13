@@ -31,6 +31,9 @@
     badminton: { nom: "Badminton", w: 134, h: 61, bg: "#DDEFE6", d: function () { return R(0, 0, 134, 61) + L(0, 4.6, 134, 4.6) + L(0, 56.4, 134, 56.4) + L(7.6, 0, 7.6, 61) + L(126.4, 0, 126.4, 61) + L(47.2, 0, 47.2, 61) + L(86.8, 0, 86.8, 61) + L(0, 30.5, 47.2, 30.5) + L(86.8, 30.5, 134, 30.5) + L(67, -4, 67, 65, ' stroke-width="1.2"'); } },
     handball: { nom: "Handball", w: 200, h: 100, bg: "#DCE8F5", d: function () { var z = function (s, r, x) { var a = s ? 200 : 0, f = s ? 0 : 1, b = s ? 200 - r : r; return '<path d="M' + a + "," + (42.5 - r) + " A" + r + "," + r + " 0 0 " + f + " " + b + ",42.5 L" + b + ",57.5 A" + r + "," + r + " 0 0 " + f + " " + a + "," + (57.5 + r) + '"' + (x || "") + "/>"; };
       return R(0, 0, 200, 100) + L(100, 0, 100, 100) + z(0, 30) + z(1, 30) + z(0, 45, DASH) + z(1, 45, DASH) + L(-3, 42.5, -3, 57.5, ' stroke-width="1.4"') + L(203, 42.5, 203, 57.5, ' stroke-width="1.4"'); } },
+    /* demi-terrain de handball (jeu placé, carte des tirs) : le but est à gauche, mêmes mesures que la moitié gauche du terrain entier */
+    handball2: { nom: "Handball (demi-terrain)", w: 100, h: 100, bg: "#DCE8F5", d: function () { var z = function (r, x) { return '<path d="M0,' + (42.5 - r) + " A" + r + "," + r + " 0 0 1 " + r + ",42.5 L" + r + ",57.5 A" + r + "," + r + " 0 0 1 0," + (57.5 + r) + '"' + (x || "") + "/>"; };
+      return R(0, 0, 100, 100) + z(30) + '<path d="M14.8,0 A45,45 0 0 1 45,42.5 L45,57.5 A45,45 0 0 1 14.8,100"' + DASH + "/>" + L(35, 48, 35, 52) + L(20, 49, 20, 51) + L(-3, 42.5, -3, 57.5, ' stroke-width="1.4"'); } },
     basket: { nom: "Basket-ball", w: 280, h: 150, bg: "#F3DDC2", d: function () { return R(0, 0, 280, 150) + L(140, 0, 140, 150) + '<circle cx="140" cy="75" r="18"/>' + BK(0) + BK(1); } },
     /* demi-terrain de basket (3 contre 3) : le panier est à gauche, mêmes mesures que la moitié gauche du terrain entier */
     basket3: { nom: "Basket 3 contre 3 (demi-terrain)", w: 140, h: 150, bg: "#F3DDC2", d: function () { return R(0, 0, 140, 150) + '<path d="M140,57 A18,18 0 0 0 140,93"/>' + BK(0); } },
@@ -40,7 +43,7 @@
     demi: { nom: "Demi-terrain", w: 120, h: 100, bg: "#EFEBE0", d: function () { return R(0, 0, 120, 100); } },
     vierge: { nom: "Page blanche", w: 160, h: 100, bg: "#FFFFFF", d: function () { return ""; } }
   };
-  var ORDRE = ["volley", "badminton", "handball", "basket", "basket3", "foot", "rugby", "ultimate", "demi", "vierge"];
+  var ORDRE = ["volley", "badminton", "handball", "handball2", "basket", "basket3", "foot", "rugby", "ultimate", "demi", "vierge"];
   var uid = 0;
   function terr(s) { return T[s] || T.vierge; }
   function rad(t) { return Math.max(t.w, t.h) / 30; }
@@ -189,7 +192,8 @@
   var CAR = {
     volley: { f: ["4 contre 4", "3 contre 3", "2 contre 2"], m: ["Service", "Réception", "Passe", "Attaque", "Smash", "Contre", "Défense", "Manchette", "Soutien"], obj: "Ballon", tr: "Passe" },
     badminton: { f: ["Simple", "Double"], m: ["Service court", "Service long", "Dégagé", "Amorti", "Contre-amorti", "Smash", "Lob", "Drive", "Kill", "Replacement"], obj: "Volant", tr: "Frappe" },
-    handball: { f: ["5 contre 5", "4 contre 4", "7 contre 7"], m: ["Passe", "Tir", "Dribble", "Débordement", "Appui", "Repli", "Montée de balle", "Gardien"], obj: "Ballon", tr: "Passe" },
+    handball: { f: ["4 contre 4", "5 contre 5", "7 contre 7"], m: ["Passe", "Tir", "Dribble", "Débordement", "Appui", "Repli", "Montée de balle", "Gardien", "Contre-attaque", "Intervalle"], obj: "Ballon", tr: "Passe" },
+    handball2: { f: ["4 contre 4", "5 contre 5", "7 contre 7"], m: ["Passe", "Tir", "Fixer", "Intervalle", "Débordement", "Pivot", "Ailier", "Coulisser", "Gardien"], obj: "Ballon", tr: "Passe" },
     basket: { f: ["4 contre 4", "3 contre 3"], m: ["Dribble", "Passe", "Tir", "Écran", "Rebond", "Démarquage", "Passe et va", "Contre-attaque", "Repli"], obj: "Ballon", tr: "Passe" },
     basket3: { f: ["3 contre 3"], m: ["Dribble", "Passe", "Tir", "Écran", "Rebond", "Démarquage", "Passe et va", "Sortie de zone"], obj: "Ballon", tr: "Passe" },
     foot: { f: ["5 contre 5", "4 contre 4", "7 contre 7"], m: ["Course", "Passe", "Tir", "Centre", "Dribble", "Appel", "Contrôle", "Pressing", "Gardien"], obj: "Ballon", tr: "Passe" },
@@ -216,6 +220,9 @@
     if (s === "basket3") { /* attaque face au panier (à gauche), un défenseur sur chaque attaquant */
       var A3 = n === 3 ? [[.72, .5], [.36, .14], [.36, .86]] : null, D3 = n === 3 ? [[.6, .5], [.3, .26], [.3, .74]] : null;
       if (A3) { A3.forEach(function (p, i) { P(0, i + 1, p[0], p[1]); }); D3.forEach(function (p, i) { P(1, i + 1, p[0], p[1]); }); I.push({ t: "b", x: t.w * .77, y: t.h * .46 }); return { sport: s, forme: C.formes[0], items: I }; } }
+    if (s === "handball2") { /* attaque face au but (à gauche) : attaquants en arc, défenseurs le long de la zone, un gardien */
+      var nj = Math.max(1, n - 1), q; for (k = 0; k < nj; k++) { q = nj === 1 ? .5 : .14 + .72 * k / (nj - 1); var c = Math.abs(q - .5) * 2; P(0, k + 1, .64 - .2 * c * c, q); P(1, k + 1, .38 - .1 * c * c, .5 + (q - .5) * .72); }
+      P(1, "G", .05, .5); I.push({ t: "b", x: t.w * .7, y: t.h * .44 }); return { sport: s, forme: forme || C.formes[0] || "", items: I }; }
     if (PL) PL.forEach(function (p, i) { P(0, i + 1, p[0], p[1]); P(1, i + 1, 1 - p[0], p[1]); });
     else for (k = 0; k < n; k++) { P(0, k + 1, n > 5 && k % 2 ? .2 : .3, (k + 1) / (n + 1)); P(1, k + 1, n > 5 && k % 2 ? .8 : .7, (k + 1) / (n + 1)); }
     I.push({ t: "b", x: t.w * (s === "volley" ? .28 : s === "badminton" ? .36 : .5), y: t.h * (s === "volley" ? .35 : .5) });

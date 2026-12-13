@@ -17,6 +17,7 @@ window.EPS_GUIDE = (function () {
     { k: "dan", nom: "Danse", c: "#C2185B" },
     { k: "ct", nom: "Cross-training", c: "#4D7C0F" },
     { k: "bk", nom: "Basket", c: "#A4161A" },
+    { k: "hb", nom: "Handball", c: "#4338CA" },
     { k: "ult", nom: "Ultimate", c: "#0277BD" },
     { k: "step", nom: "Step", c: "#A21CAF" },
     { k: "ccf", nom: "CCF", c: "#B8860B" }
@@ -338,6 +339,22 @@ window.EPS_GUIDE = (function () {
       { t: "Conduire une leçon", b: [["steps", ["Une tablette par équipe : la table de marque, la feuille de match.", "À chaque rotation, les équipes au repos arbitrent et observent.", "Séquence se met à jour toute seule : scores, classement, observations, schémas.", "Bibliothèque → Systèmes de jeu → « 📤 Envoyer aux tablettes »."]]] },
       { t: "Toutes les fonctions", b: [["aide", "bk"]] },
       { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Il manque des tablettes", "« 🖨 Imprimer les fiches » d'observation"], ["Changer un élève d'équipe", "Toucher l'élève, puis « Placer ici »"], ["Les équipes veulent changer de forme", "Cocher « Les équipes peuvent changer de forme »"], ["Fiches trop longues pour la classe", "« Fiches d'observation simplifiées »"]]]] } ]
+  );
+
+  act("hb",
+    [ { t: "Je fais quoi, dans quel ordre", b: [
+        ["flow", [["Ma classe", "puis mon équipe"], ["La leçon du jour", "Hand à 4, 5 contre 5 ou 7 contre 7"], ["Le match", "je tiens la table de marque"], ["J'observe", "notre attaque, un joueur, la carte des tirs"], ["Notre bilan", "un contrat chiffré pour la prochaine fois"]]],
+        ["img", "hb-eleve.jpg", "L'écran de l'équipe : le match, observer, le bilan, puis les règles et l'échauffement."] ] },
+      { t: "Mes boutons", b: [["strip", [["+1 But", "puis qui a marqué"], ["⭐ Bonus", "le point bonus du jour"], ["+ Faute", "une faute de l'équipe"], ["↩ Annuler", "le dernier point"], ["🟢 🟠 🔴", "nos indicateurs"], ["📏 Règles", "sans choisir de classe"]]]] },
+      { t: SI, b: [["strip", [["« Les équipes ne sont pas encore faites »", "mon enseignant les prépare"], ["Le score ne bouge pas", "une seule tablette tient la marque, les autres le voient"], ["Équipe au repos", "j'arbitre ou j'observe un terrain"]]]] } ],
+    [ { t: "L'essentiel", b: [
+        ["cols", [["Avant", ["Hand à 4 | 5 c 5 | 7 c 7 dans la barre", "👥 Équipes, chasubles", "🗓 Créer les rencontres"]], ["Pendant", ["Leçon du jour : scores et classement", "📤 Envoyer un système de jeu", "👁 Fiches d'observation"]], ["Après", ["Classement de la séquence", "Bilans écrits des équipes", "📋 Évaluation, fiches"]]]],
+        ["img", "hb-prof.jpg", "L'espace enseignant de Handball."] ] },
+      { t: "Le propre de l'activité", b: [["strip", [["Hand à 4", "3 joueurs et 1 gardien, qui peut monter"], ["17 situations", "avec leur source"], ["11 systèmes de jeu", "planches prêtes"], ["Conseil", "une situation proposée à l'enseignant seulement"]]]] } ],
+    [ { t: "Mise en route", b: [["steps", ["Choisis la forme de jeu du jour dans la barre du haut : Hand à 4, 5 c 5 ou 7 c 7.", "👥 Classe : équipes au hasard, d'après les groupes du jour, ou par niveaux / affinités.", "Leçon du jour : nombre de terrains, points bonus du jour, puis « Créer les rencontres ».", "Bibliothèque → Situations de handball : « 👁 Montrer aux élèves »."]]] },
+      { t: "Conduire une leçon", b: [["steps", ["Une tablette par équipe : la table de marque, la feuille de match.", "À chaque rotation, les équipes au repos arbitrent et observent.", "Leçon du jour se met à jour toute seule : scores, classement, observations, schémas.", "Bibliothèque → Systèmes de jeu → « 📤 Envoyer aux tablettes »."]]] },
+      { t: "Toutes les fonctions", b: [["aide", "hb"]] },
+      { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Pas de petits buts", "Deux plots et une hauteur de bras : le but compte sous la hauteur fixée"], ["Il manque des tablettes", "« 🖨 Imprimer les fiches » d'observation"], ["Changer un élève d'équipe", "Toucher l'élève, puis « Placer ici »"], ["Personne ne veut aller dans le but", "Situation « Tous gardiens », ballons souples, gardien changé à chaque but"], ["Fiches trop longues pour la classe", "« Fiches d'observation simplifiées »"]]]] } ]
   );
 
   act("ult",

@@ -141,7 +141,7 @@
      Côté élève : ressource commune « 👥 J'observe un camarade » de l'écran « Choisis ta classe » (seulement si la grille est ouverte) : classe, « Je suis »,
      « J'observe », un critère par écran, récapitulatif. Côté enseignant : EPSE.coeval.edit({app, nom, color, cls}) (action de l'onglet Évaluation, carte 🙋).
      Niveaux par défaut réglables (paramètre co_niveaux). Lu aussi par le référentiel (eps-ref.js). */
-  var KCO = "eps.coeval.v1", CODIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", ult: "ultimate", step: "step" };
+  var KCO = "eps.coeval.v1", CODIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", hb: "handball", ult: "ultimate", step: "step" };
   var ARCH0_FIN = "2026-12-15", ARCH0_NOM = "Évaluation déjà enregistrée";
   /* 📅 Début et fin d'une évaluation, ↩ reprise (01/12/2026, demande de l'enseignant : « un début et une fin de l'évaluation, que je puisse reprendre », et
      « tout communique » : chaque évaluation a son relevé pour le carnet de notes, daté de son début, sous « sn|<année>|<appli>|<classe>|<id> »). */
@@ -324,7 +324,7 @@
     draw(); return ov; }
   try { (function reg(n) { if (window.EPSD && EPSD.store) { EPSD.store({ key: KCO, pre: "cv|", onChange: function () {} }); return; } if ((n || 0) < 60) setTimeout(function () { reg((n || 0) + 1); }, 500); })(0); } catch (e) {}
   /* ressource commune de « Choisis ta classe » : visible seulement quand la grille de l'activité est ouverte et a des critères */
-  (function () { var m = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|ultimate|step)\//.exec(location.pathname); if (!m) return; var app = Object.keys(CODIR).filter(function (k) { return CODIR[k] === m[1]; })[0]; if (!app) return;
+  (function () { var m = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|handball|ultimate|step)\//.exec(location.pathname); if (!m) return; var app = Object.keys(CODIR).filter(function (k) { return CODIR[k] === m[1]; })[0]; if (!app) return;
     (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "👥", label: "J'observe un camarade", sub: "Coévaluation", when: function () { var g = coGrid(app); return !!g.on && (g.src === "eval" || g.crit.some(function (c) { return String(c.nom || "").trim(); })); }, open: function () { var c = null; try { c = window.epsCurrentClass && epsCurrentClass(); } catch (e) {} coEleve({ app: app, cls: c && c.nom, color: (window.EPSG_Q && EPSG_Q[0] && EPSG_Q[0].color) || "#14171C" }); } }); })();
 
   function create(A) {
@@ -664,7 +664,7 @@
     /* 📋 Pronote de toute l'activité : une colonne par évaluation (note de l'appli, note proposée, points par AFL, chaque évaluation de leçon,
        moyenne des leçons, réussite aux situations). Dans la fenêtre Pronote : copier une colonne (une évaluation) ou toutes (bilan général). */
     M.pronoteAll = function (cls, L) { if (!(window.EPSR && EPSR.pronote)) { toast("Export Pronote indisponible (recharge la page)"); return; }
-      L = (typeof L === "function" ? L() : L) || []; var DIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", ult: "ultimate" }[A.app] || A.app, LV = null;
+      L = (typeof L === "function" ? L() : L) || []; var DIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", hb: "handball", ult: "ultimate" }[A.app] || A.app, LV = null;
       try { LV = JSON.parse(localStorage.getItem("eps.leceval." + DIR + ".v1") || "null"); } catch (e) {}
       var J = Object.keys((LV && LV.items) || {}).map(function (id) { return LV.items[id]; }).filter(function (o) { return o && !o.del && nk(o.cls) === nk(cls); }).sort(function (a, b) { return String(a.day).localeCompare(String(b.day)); });
       var P0 = L.length ? M.prop(L[0], cls) : { afl: [] }, AF = P0.afl.map(function (a) { return a.code; }), cc = M.ccf(cls);
@@ -704,11 +704,11 @@
     /* ⚖ choix fait par l'élève sur sa tablette (📡 Leçon en cours → « Choix de répartition », 29/11/2026) : date et origine rappelées sur la fiche */
     M.choixInfo = function (cls, E) { var o = ccGet(A.app + "|" + cls + "|" + ekey(E)); if (!o || !o.choix) return ' <span class="epse-mut">pas encore choisi : 4-4 par défaut</span>';
       return ' <span class="epse-mut">' + (o.by === "eleve" ? "🙋 choisi par l'élève" : "✎ réglé par l'enseignant") + (o.at ? " le " + new Date(o.at).toLocaleDateString("fr-FR") : "") + (o.lock ? " · 🔒 définitif" : "") + "</span>"; };
-    function lecAvg(cls, E) { var k = ekey(E), V = null; try { var DIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", ult: "ultimate" }[A.app] || A.app; V = JSON.parse(localStorage.getItem("eps.leceval." + DIR + ".v1") || "null"); } catch (e) {}
+    function lecAvg(cls, E) { var k = ekey(E), V = null; try { var DIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", hb: "handball", ult: "ultimate" }[A.app] || A.app; V = JSON.parse(localStorage.getItem("eps.leceval." + DIR + ".v1") || "null"); } catch (e) {}
       var L = []; Object.keys((V && V.items) || {}).forEach(function (id) { var o = V.items[id]; if (!o || o.del || nk(o.cls) !== nk(cls)) return; var x = (o.el || {})[k]; if (!x) return; var v = []; ["p", "s", "t", "m"].forEach(function (q) { if (x[q] != null) v.push(+x[q]); }); if (v.length) L.push(window.epsLeAvg ? epsLeAvg(x) : v.reduce(function (a, b) { return a + b; }, 0) / v.length); });
       return L.length ? { n: L.length, m: L.reduce(function (a, b) { return a + b; }, 0) / L.length } : null; }
     /* 🏁 réussite aux situations notée par l'élève dans les fiches de leçon (eps.lecres.<dossier>.v1) : indicatif */
-    function sitRate(cls, E) { var k = ekey(E), V = null; try { var DIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", ult: "ultimate" }[A.app] || A.app; V = JSON.parse(localStorage.getItem("eps.lecres." + DIR + ".v1") || "null"); } catch (e) {}
+    function sitRate(cls, E) { var k = ekey(E), V = null; try { var DIR = { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", hb: "handball", ult: "ultimate" }[A.app] || A.app; V = JSON.parse(localStorage.getItem("eps.lecres." + DIR + ".v1") || "null"); } catch (e) {}
       var last = {}; Object.keys((V && V.items) || {}).map(function (id) { return V.items[id]; }).filter(function (o) { return o && !o.del && o.ek === k && nk(o.cls) === nk(cls); }).sort(function (a, b) { return String(a.day).localeCompare(String(b.day)); }).forEach(function (o) { Object.keys(o.r || {}).forEach(function (q) { last[q] = o.r[q]; }); });
       var ks = Object.keys(last); if (!ks.length) return null; var pts = ks.reduce(function (a, q) { return a + (last[q] === 2 ? 1 : last[q] === 1 ? .5 : 0); }, 0);
       return { n: ks.length, t: pts / ks.length, ok: ks.filter(function (q) { return last[q] === 2; }).length, ko: ks.filter(function (q) { return last[q] === 0; }).length }; }
@@ -731,7 +731,7 @@
         r = EPSP.p({ id: "prop_recent", sec: "Proposition de positionnement", label: "Poids des dernières leçons, de 0 à 100", type: "number", def: 0, aide: "0 = moyenne simple de toutes les leçons ; 100 = la dernière leçon compte 5 fois plus que la première." }); } } catch (e) {}
       L = (Array.isArray(L) ? L : d).map(function (x) { return String(x).trim().toLowerCase(); }).filter(function (x, i, T) { return SRC_ID.indexOf(x) >= 0 && T.indexOf(x) === i; });
       r = +r; return { on: L, rec: isFinite(r) ? Math.max(0, Math.min(100, r)) : 0 }; }
-    function dirApp() { return { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", ult: "ultimate" }[A.app] || A.app; }
+    function dirApp() { return { esc: "escalade", rel: "relais", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ori: "orientation", ct: "crosstraining", bk: "basket", hb: "handball", ult: "ultimate" }[A.app] || A.app; }
     function magasin(k) { var V = jget("eps." + k + "." + dirApp() + ".v1", null), I = V && V.items && typeof V.items === "object" ? V.items : {}; return Object.keys(I).map(function (id) { return I[id]; }).filter(function (o) { return o && !o.del && typeof o === "object"; }); }
     /* une valeur de 0 à 1 par leçon, dans l'ordre des dates */
     function serieLec(cls, E) { var k = ekey(E), S = []; magasin("leceval").forEach(function (o) { if (nk(o.cls) !== nk(cls) || !o.day) return; var x = (o.el || {})[k]; if (!x) return; var v = []; ["p", "s", "t", "m"].forEach(function (q) { if (x[q] != null && isFinite(+x[q])) v.push(+x[q]); }); if (v.length) S.push({ day: String(o.day), v: (window.epsLeAvg ? epsLeAvg(x) : v.reduce(function (a, b) { return a + b; }, 0) / v.length) / 3 }); });
