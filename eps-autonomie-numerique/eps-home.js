@@ -824,6 +824,25 @@
     out.sort(function (a, b) { return a.at - b.at; }); return out.slice(0, max || 40);
   }
 
+  /* 📅 CCF de l'emploi du temps (13/12/2026, demande de l'enseignant : « depuis l'emploi du temps, identifier les dates des CCF ») : cases « c » (CCF)
+     de mes cours ; l'activité est celle de la séquence que le CCF termine (cours précédents de la même ligne, sinon les suivants). → [{at, end, cls, act}] */
+  function edtCcf(from, max) {
+    var D = (eget() || {}).data; if (!D || !D.R || !D.T || !D.w) return [];
+    var ti = edtMe(D), out = []; from = from == null ? Date.now() : from;
+    D.R.forEach(function (r) {
+      if (ti >= 0 && r[3] !== ti) return; var cells = String(r[6] || "").split(",");
+      var actAt = function (w, dir) { for (var k = w + dir; k >= 0 && k < cells.length; k += dir) { var t = cells[k]; if (!t || /^[sou]$/.test(t)) continue; if (t === "c") continue; return actCode((D.acts || [])[+t.split("~")[0].split(".")[0]]); } return null; };
+      for (var w = 0; w < D.w.length; w++) {
+        if (cells[w] !== "c" || (D.vac || []).indexOf(w) >= 0) continue;
+        var d = new Date(D.w[w] + "T00:00:00"); d.setDate(d.getDate() + (+r[0] || 0)); d.setHours(Math.floor(r[1]), Math.round((r[1] % 1) * 60), 0, 0);
+        var end = d.getTime() + (r[2] - r[1]) * 3600e3; if (end < from) continue;
+        if (icalOff(d.getTime(), end)) continue;
+        out.push({ at: d.getTime(), end: end, cls: r[4], act: actAt(w, -1) || actAt(w, 1) });
+      }
+    });
+    out.sort(function (a, b) { return a.at - b.at; }); return out.slice(0, max || 60);
+  }
+
   /* ✅ « Tout est prêt ? » : contrôle avant la leçon, commun à toutes les applis (onglet Séquence).
      L'appli peut ajouter ses propres vérifications : window.epsCheck(classe, heure) → [{ok:true|false|null, t, d, fix:{label, go}}] */
   var CK_APP = { escalade: "esc", relais: "rel", volley: "vol", badminton: "bad", danse: "dan", acrosport: "acro", orientation: "ori", crosstraining: "ct", basket: "bk", biathlon: "bia", natation: "nat", tennistable: "tt", handball: "hb", ultimate: "ult", step: "step", ccf: null };
@@ -2091,7 +2110,7 @@
     msgEleve: function (n, c) { return msgEleve(n, c); }, search: function () { searchStudents(); }, sigStrip: function (c) { return sigStrip(c); }, dash: function (c) { return dash(c); }, callGrp: function (c, g, n, t) { callGrp(c, g, n, t); }, grpMe: function () { return gMe(); }, finInfo: function () { return finInfo(); }, planShow: function (m) { planShow(m); }, offShow: function () { return offShow(); }, offRecv: function () { return offRecv(); }, _off: { collect: offCollect, pack: offPack, unpack: offUnpack, imp: offImport }, classe: function (c) { return classeBord(c); }, conseil: function (c) { return conseilPrint(c); }, bilanSeq: function (c, n) { bilanPrint(c, n); },
     evalsOf: function (n, c) { return evalsOf(n, c); }, fiche: function (n, c) { return ficheEleve(n, c); }, look: function (on) { lookSet(!!on); }, lookOn: function () { var c = lookCur(); return !!(c && c.from === devInfo().id); }, qr: function () { return loadQR(); },
     overview: function () { return overview(); },
-    edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); }, actRange: function (c, a) { return actRange(c, a); }, actEtat: function (c, a) { return actEtat(c, a || CK_APP[appDir()]); },
+    edtSlots: function (c, a, f, n) { return edtSlots(c, a, f, n); }, edtCcf: function (f, n) { return edtCcf(f, n); }, clsMatch: function (e, n) { return clsMatch(e, n); }, actRange: function (c, a) { return actRange(c, a); }, actEtat: function (c, a) { return actEtat(c, a || CK_APP[appDir()]); },
     edtInfo: function () { var D = (eget() || {}).data; return D && D.w ? { w: D.w.slice(), vac: (D.vac || []).slice() } : null; },
     check: function () { check(); },
     restoreAll: function () { return restoreAll(); },

@@ -4,7 +4,7 @@ function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let T=Object.assign({act:'',cls:'',view:'eval',el:'',all:false,pv:'pro'},lget('ccf.t',{}));
 let E=Object.assign({cls:'',act:'',team:'',tab:'pra',me:''},lget('ccf.e',{}));
 const saveT=()=>lset('ccf.t',T),saveE=()=>lset('ccf.e',E);
-const TABOF={eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg',suivi:'suivi'};
+const TABOF={plan:'seq',eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg',suivi:'suivi'};
 function go(v,o){Object.assign(T,o||{});if(!['fiche','bil'].includes(v))T.sq=false;T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
 
 /* ================== BARRE DU HAUT ================== */
@@ -17,14 +17,14 @@ function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&
 
 /* ================== RENDU ================== */
 function render(){DB=ld();SQ=!!(isT()&&T.sq&&['fiche','bil'].includes(T.view)&&T.act&&T.cls&&get('sq:'+T.act+':'+T.cls));bar();const m=$('#m');if(isT()){verrouSet(false);renderT(m)}else renderE(m)}
-function renderT(m){if(!T.act||T.view==='act')return actScreen(m);
+function renderT(m){planArrive();if(T.view==='plan')return planScreen(m);if(!T.act||T.view==='act')return actScreen(m);
  if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs','suivi'].includes(T.view))T.view='eval';
  ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT,suivi:suiviScreen})[T.view](m)}
 
 /* ---------- choix de l'activité ---------- */
 function actScreen(m){
  m.innerHTML=`<div class="wrap"><h2 class="h2">Choisis l'activité du CCF</h2><p class="mut">Chaque activité a son protocole (Bac pro, Bac général), sa forme de pratique pour les élèves et l'évaluation /20. Les protocoles sont modifiables (⚙ Réglages → Modifier le protocole).</p>
- <div class="tiles">${Object.keys(ACTS).map(a=>{const A=ACTS[a];return `<button class="tile" style="--c:${A.color}" onclick="go('eval',{act:'${a}'})"><span class="ti">${svgIco(A.icon)}</span><span><b>${esc(A.nom)}</b><small>${['pro','gt'].map(v=>VOIES[v]+(hasProto(a,v)?' ✓':' · à venir')).join(' · ')}</small><small>${esc(A.eq)}</small></span></button>`}).join('')}</div>
+ <div class="tiles">${Object.keys(ACTS).map(a=>{const A=ACTS[a];return `<button class="tile" style="--c:${A.color}" onclick="go('plan',{act:'${a}',pk:''})"><span class="ti">${svgIco(A.icon)}</span><span><b>${esc(A.nom)}</b><small>${['pro','gt'].map(v=>VOIES[v]+(hasProto(a,v)?' ✓':' · à venir')).join(' · ')}</small><small>${esc(A.eq)}</small></span></button>`}).join('')}</div>
  <p class="mut" style="margin-top:18px">Les protocoles du Bac général arriveront ici dès que tu les enverras.</p></div>`}
 
 /* ---------- puces des classes ---------- */
@@ -62,7 +62,7 @@ function accOpen(){document.querySelectorAll('.mdl').forEach(x=>x.remove());cons
  <div><b>Tablette gardée sur le CCF</b>${seg('verrou',ON)}</div></div>
  <p class="mut sm">Tablette gardée : tant que le CCF est ouvert, l'élève ne peut pas aller dans les autres applis (sécurité, techniques, carnet…). Ton code enseignant la libère.</p>
  <div class="row end"><button class="b p" data-x>Fermer</button></div>`);render()}
-function sesSet(k,v){sesPut(T.act,T.cls,S=>{S[k]=v});if(k==='open'&&v&&T.act==='esc')escNivFill(T.act,T.cls);if(k==='open'&&v)toast('Les élèves de la classe voient le CCF sur les tablettes');render()}
+function sesSet(k,v){sesPut(T.act,T.cls,S=>{S[k]=v;planFix(S)});if(k==='open'&&v&&T.act==='esc')escNivFill(T.act,T.cls);if(k==='open'&&v)toast('Les élèves de la classe voient le CCF sur les tablettes');render()}
 
 /* ---------- fiche d'évaluation d'un élève ---------- */
 function ficheCtx(){const c=clsById(T.cls),S=ses(T.act,T.cls);return {c,S,P:proto(T.act,S.voie),k:T.el,act:T.act,cls:T.cls}}

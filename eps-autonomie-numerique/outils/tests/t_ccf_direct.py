@@ -23,7 +23,7 @@ async def main():
         p = await cp.new_page(); p.on("dialog", lambda d: asyncio.ensure_future(d.accept())); p.on("pageerror", lambda x: errs.append("P " + str(x)[:200])); await p.goto(B + "ccf/"); await p.wait_for_timeout(3500)
         e = await ce.new_page(); e.on("pageerror", lambda x: errs.append("E " + str(x)[:200])); await e.goto(B + "ccf/"); await e.wait_for_timeout(3500)
         cls = await p.evaluate("(lists().find(o=>o.nom==='TTEST')||{}).id")
-        await p.evaluate("go('eval',{act:'esc',cls:'%s',all:true});eqAuto();sesPut('esc','%s',function(S){S.eq[0].niv='6a'});sesSet('open',true);go('suivi')" % (cls, cls))
+        await p.evaluate("go('eval',{act:'esc',cls:'%s',all:true});eqAuto();sesPut('esc','%s',function(S){S.eq[0].niv='6a';S.tirQui='eq'});sesSet('open',true);go('suivi')" % (cls, cls))
         t0 = time.time()
         # la tablette élève : classe choisie, elle attend l'ouverture du CCF
         await e.evaluate("document.querySelectorAll('.epsg').forEach(function(x){x.remove()});E.cls='%s';saveE();render()" % cls)

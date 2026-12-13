@@ -124,9 +124,14 @@
        Vue élève, CCF et Réglages passent dans le menu ⋯ de la barre unique (rien n'est supprimé). Paramètre « onglets_refonte » (0 = onglets d'avant). */
     var RF = false; try { RF = !VUE && !!window.EPSP && EPSP.p && +EPSP.p({ id: "onglets_refonte", sec: "Affichage", label: "Onglets de la refonte : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan (1) ou onglets d'avant (0)", type: "number", def: 1 }) !== 0; } catch (e) {}
     var RFL = { seq: "Leçon", cls: "Équipes", bib: "Situations", eval: "Évaluer", suivi: "Suivi" }, RFO = ["seq", "cls", "bib", "eval", "suivi"];
+    /* 📅 CCF (13/12/2026, remarque de l'enseignant : « pour le CCF, il ne s'agit pas d'une leçon ») : C.lecons === false = aucune leçon commune
+       (pas d'actions d'eps-lecons.js, pas de « Leçon du jour », pas de situations) ; C.labels = {onglet: [icône, intitulé]} remplace les intitulés ; Bilan = onglet de l'appli. */
+    var NOLEC = C.lecons === false, LBL = C.labels || {};
+    if (NOLEC) { RFL = Object.assign({}, RFL, { bil: "Bilan" }); RFO = ["seq", "cls", "bib", "eval", "suivi", "bil"]; }
+    Object.keys(LBL).forEach(function (k) { if (LBL[k] && LBL[k][1]) RFL[k] = LBL[k][1]; });
     if (RF) tabs = tabs.slice().sort(function (x, y) { var i = RFO.indexOf(x[0]), j = RFO.indexOf(y[0]); return (i < 0 ? 50 : i) - (j < 0 ? 50 : j); });
-    nav.innerHTML = tabs.map(function (t) { var lb = RF && RFL[t[0]] ? RFL[t[0]] : t[2]; return '<button type="button" data-t="' + t[0] + '"' + (RF && !RFL[t[0]] ? " data-1menu" : "") + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC && !LCAPP ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + lb + "</button>"; }).join("") +
-      (RF && LCAPP ? '<button type="button" data-1bil><span>📄</span>Bilan</button>' : "");
+    nav.innerHTML = tabs.map(function (t) { var lb = RF && RFL[t[0]] ? RFL[t[0]] : LBL[t[0]] && LBL[t[0]][1] ? LBL[t[0]][1] : t[2]; if (LBL[t[0]] && LBL[t[0]][0]) t = [t[0], LBL[t[0]][0], t[2]]; return '<button type="button" data-t="' + t[0] + '"' + (RF && !RFL[t[0]] ? " data-1menu" : "") + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC && !LCAPP ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + lb + "</button>"; }).join("") +
+      (RF && LCAPP && !NOLEC ? '<button type="button" data-1bil><span>📄</span>Bilan</button>' : "");
     if (RF) { document.documentElement.classList.add("eps-refonte"); var bb = nav.querySelector("[data-1bil]"); if (bb) { var ls = nav.querySelector('[data-t="suivi"]') || nav.querySelector('[data-t="eval"]'); if (ls) ls.insertAdjacentElement("afterend", bb);
         bb.onclick = function () { var c = null; try { c = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} var L = window.EPSLC;
           try { if (L && (L.ctl && L.ctl.recap || L.bilActions)) { bilOpen(c && c.nom ? c.nom : ""); return; } } catch (e) {} if (nav.querySelector('[data-t="eval"]')) go("eval"); };
@@ -307,7 +312,7 @@
       { seg: 1, ord: -2.9, ico: "🧩", label: "Groupes", get on() { return !!M.grp; }, go: function () { var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} closeVue(); var el = panel(window.EPSLC && EPSLC.groupesPanel ? "" : '<p class="mut">Chargement…</p>'); M.grp = 1; try { if (window.EPSLC && EPSLC.groupesPanel) EPSLC.groupesPanel(el, (cc && cc.nom) || ""); } catch (e) { console.warn(e); } mark("cls"); } }]; }
     function mark(id) { M.cur = id; nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === id); });
       /* raccourcis propres à l'onglet (ex. Séquence : leçon en cours, tablette de contrôle) */
-      var A = id === "eval" && EVON ? evActs() : (id === "cls" && CLSON ? clsSegs() : []).concat((((C.tabs || {})[id] || {}).actions || []).filter(function (a) { return !(id === "cls" && CLSON && /^(Élèves|Équipes|Groupes)$/.test(a.label)); })).concat(id === "seq" && window.EPSLC ? EPSLC.actions() : []).concat(id === "eval" && window.EPSLC && EPSLC.evalActions ? EPSLC.evalActions() : []).concat(id === "bil" && window.EPSLC && EPSLC.bilActions ? EPSLC.bilActions() : []) /* + leçons communes (eps-lecons.js) */
+      var A = id === "eval" && EVON ? evActs() : (id === "cls" && CLSON ? clsSegs() : []).concat((((C.tabs || {})[id] || {}).actions || []).filter(function (a) { return !(id === "cls" && CLSON && /^(Élèves|Équipes|Groupes)$/.test(a.label)); })).concat(id === "seq" && window.EPSLC && !NOLEC ? EPSLC.actions() : []).concat(id === "eval" && window.EPSLC && EPSLC.evalActions && !NOLEC ? EPSLC.evalActions() : []).concat(id === "bil" && window.EPSLC && EPSLC.bilActions && !NOLEC ? EPSLC.bilActions() : []) /* + leçons communes (eps-lecons.js) */
         .map(function (a, i) { return [a.ord != null ? a.ord : 1, i, a]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
       /* console (mode de préparation) : pas d'action de leçon en direct tournée vers les élèves (planche à envoyer, signal) ; a.live = 1 pour en déclarer une */
       if (window.EPS_NOLIVE) A = A.filter(function (a) { return !a.live && !/^(Planche tactique|Signal|Message)/.test(a.label || ""); });
@@ -463,6 +468,7 @@
       M.grp = 0; mark(id);
       var t = (C.tabs || {})[id];
       if (id === "vue") { openVue(); return; }
+      if (id === "bib" && NOLEC) { var BLn = C.biblio || [], pn = panel("<h2>" + esc((LBL.bib && LBL.bib[1]) || "Documents") + "</h2>" + cards(BLn)); bindCards(pn, BLn, "bib"); return; } /* CCF : ses documents seulement */
       if (id === "bib") { var BL = (window.EPSLC ? EPSLC.biblio() : []).concat(C.biblio || []); var RFb = document.documentElement.classList.contains("eps-refonte") && window.EPSLC && EPSLC.sitTab; var p = panel(RFb ? '<h2 class="epst-rh">Situations de la séquence</h2><div data-sitab></div><h2 class="epst-rh">Ressources</h2>' + cards(BL) + adaptHtml() : "<h2>📚 Bibliothèque</h2><p class=\"mut\">Tes documents et tes leçons, puis les ressources et les écrans de l'appli, à consulter ou à montrer aux élèves.</p>" + cards(BL) + adaptHtml()); if (RFb) EPSLC.sitTab(p.querySelector("[data-sitab]")); bindCards(p, BL, "bib"); bindAdapt(p); return; }
       if (id === "reg") {
         var R = [{ ico: "📖", label: "Fiche d'utilisation", sub: "Tout ce que permet " + C.nom + " et les fonctions communes", go: guide }]
@@ -481,7 +487,7 @@
        (03/12/2026, demande de l'enseignant). C.seqPlan === false pour l'éviter. Pas dans l'atelier de la console ni dans la vue élève. */
     function liveNow() { try { var m = location.pathname.match(/eps-autonomie-numerique\/([a-z0-9-]+)\//), V = JSON.parse(localStorage.getItem("eps.live." + (m ? m[1] : "") + ".v1") || "null"), d = new Date().toDateString();
       return !!(V && V.items && Object.keys(V.items).some(function (k) { var v = V.items[k]; return v && v.on && !v.del && v.st && new Date(+v.st).toDateString() === d; })); } catch (e) { return false; } }
-    function seqHome() { if (NODOCK || C.seqPlan === false || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return;
+    function seqHome() { if (NODOCK || C.seqPlan === false || NOLEC || M.cur !== "seq" || !window.EPSLC || !EPSLC.segs) return;
       /* 04/12/2026 : seulement dans les applis dont la page Séquence est une page de leçons (Volley, Badminton : epsOwnLecons) ; ailleurs la page
          de l'appli (Basket : réglages du jour, équipes ; Escalade : tablette de contrôle…) reste l'arrivée, 🗂 Séquence est à un appui */
       /* 06/12/2026 (remarque de l'enseignant : « dans Préparation je veux voir la préparation », pas « crée d'abord les groupes » ni le choix de la classe) :
