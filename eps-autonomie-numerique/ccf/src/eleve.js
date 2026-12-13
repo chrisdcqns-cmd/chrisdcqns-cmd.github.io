@@ -24,7 +24,7 @@ function renderE(m){
  /* 📌 consignes du jour posées par l'enseignant dans « Préparer le CCF » (13/12/2026) */
  const stE=stepCur(S);if(stE)h+=`<div class="stel"><span>Étape ${stE.i+1} · <b>${esc(stE.t)}</b></span><span class="stcd" data-stcd="${stE.at+stE.min*60000}">${cdTxt(stE.at+stE.min*60000)}</span></div>`;
  if(S.cons&&(E.tab==='pra'||E.tab==='eq'))h+=`<div class="card soft cons"><b>📌 Consignes</b><div>${nl2br(S.cons)}</div></div>`;
- if(E.tab==='pra'){PX=ctx;const BK1=t?tabBlockOf(S,t.id):null;if(BK1&&BK1.length>1)h+=`<div class="sgm tsw">${BK1.map(x=>`<button class="${x.id===t.id?'on':''}" onclick="E.team='${x.id}';saveE();MATCH=null;render()"><b>${esc(x.nom)}</b><small>${(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></button>`).join('')}</div>`;h+=t?(MATCH&&E.act==='bad'?matchHtml():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
+ if(E.tab==='pra'){PX=ctx;const BK1=t?tabBlockOf(S,t.id,E.cls,E.act):null;if(BK1&&BK1.length>1)h+=`<div class="sgm tsw">${BK1.map(x=>`<button class="${x.id===t.id?'on':''}" onclick="E.team='${x.id}';saveE();MATCH=null;render()"><b>${esc(x.nom)}</b><small>${(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}${escRun(E.cls,x.id)?' · ⏱ en cours':''}</small></button>`).join('')}</div>`;h+=t?(MATCH&&E.act==='bad'?matchHtml():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
  else if(E.tab==='eq')h+=eqEleveHtml(c,S,t);
  else if(E.tab==='obs'){PXO=ctx;h+=`<h2 class="h2">Observer un camarade</h2>`+obsHtml(ctx)}
  else if(E.tab==='choix')h+=choixHtml(c,S,P,t);
@@ -33,11 +33,14 @@ function renderE(m){
  m.innerHTML=h+'</div>'}
 /* 📱 une tablette pour 1, 2 ou 3 cordées, ou tablettes générales (13/12/2026, demande de l'enseignant : « je ne sais pas si j'aurai assez de tablettes ») :
    S.tpc = 1 (défaut) · 2 · 3 · 0 (toutes les cordées) ; la tablette choisit son lot (E.blk), puis passe d'une cordée à l'autre par la barre du haut de l'Épreuve */
-function tabBlocks(S){const L=(S.eq||[]).filter(t=>(t.el||[]).length),n=S.tpc==null?1:+S.tpc;if(n===0)return L.length?[L]:[];if(n<=1)return L.map(t=>[t]);const B=[];for(let i=0;i<L.length;i+=n)B.push(L.slice(i,i+n));return B}
-function tabBlockOf(S,tid){return tabBlocks(S).find(b=>b.some(x=>x.id===tid))||null}
+function tabRaw(S,off){const L=(S.eq||[]).filter(t=>(t.el||[]).length),n=S.tpc==null?1:+S.tpc,mk=(b,k)=>(b.no=k,b);if(n===0)return L.length?[mk(L.slice(),off+1)]:[];if(n<=1)return L.map((t,i)=>mk([t],off+i+1));const M={};L.forEach((t,i)=>{const k=+t.tab||off+Math.floor(i/n)+1;(M[k]=M[k]||[]).push(t)});return Object.keys(M).map(Number).sort((a,b)=>a-b).map(k=>mk(M[k],k))}
+/* t.tab = numéro de tablette choisi par l'enseignant (13/12/2026 : « est-ce que je peux moi-même leur désigner une tablette ? ») ; sinon automatique.
+   S.tcl = classes du même CCF (TPro = TMELEC + TTBMA) : les numéros continuent d'une classe à l'autre (Tablette 1-2 puis 3-4) */
+function tabBlocks(S,cls,act){let off=0;const L=S.tcl||[],ix=L.indexOf(cls);if(ix>0)L.slice(0,ix).forEach(x=>{const B=tabRaw(ses(act,x)||{},off);if(B.length)off=Math.max(off,...B.map(b=>b.no))});return tabRaw(S,off)}
+function tabBlockOf(S,tid,cls,act){return tabBlocks(S,cls,act).find(b=>b.some(x=>x.id===tid))||null}
 function eqEleveHtml(c,S,t){const L=S.eq||[];
  const W=E.act==='esc'?['cordées','ta cordée']:['équipes','ton équipe'];if(!L.length)return `<div class="empty"><h2>Pas encore de ${W[0]}</h2><p class="mut">Ton enseignant forme les ${W[0]}. Patiente un instant.</p></div>`;
- const BK=tabBlocks(S);const G0=+S.tpc===0;if(BK.length&&BK.some(b=>b.length>1))return `<h2 class="h2">${G0?'Tablette de toutes les '+W[0]:'Quelle tablette ?'}</h2><div class="tiles">${BK.map((b,i)=>`<button class="tile${t&&b.some(x=>x.id===t.id)?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${b[0].id}';E.tab='pra';saveE();render()"><span><b>${G0?'Toutes les '+W[0]:'Tablette '+(i+1)} · ${b.map(x=>esc(x.nom)).join(' + ')}</b><small>${b.map(x=>(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')).join(' · ')}</small></span></button>`).join('')}</div>`;
+ const BK=tabBlocks(S,E.cls,E.act);const G0=+S.tpc===0;if(BK.length&&BK.some(b=>b.length>1))return `<h2 class="h2">${G0?'Tablette de toutes les '+W[0]:'Quelle tablette ?'}</h2><div class="tiles">${BK.map((b,i)=>`<button class="tile${t&&b.some(x=>x.id===t.id)?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${b[0].id}';E.tab='pra';saveE();render()"><span><b>${G0?'Toutes les '+W[0]:'Tablette '+b.no} · ${b.map(x=>esc(x.nom)).join(' + ')}</b><small>${b.map(x=>(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')).join(' · ')}</small></span></button>`).join('')}</div>`;
  return `<h2 class="h2">Choisis ${W[1]}</h2><div class="tiles">${L.map(x=>`<button class="tile${t&&t.id===x.id?' on':''}" style="--c:${ACTS[E.act].color}" onclick="E.team='${x.id}';E.tab='pra';saveE();render()"><span><b>${esc(x.nom)}${x.g?' · poule '+esc(x.g):''}</b><small>${(x.el||[]).map(k=>esc(pname(c,k))).join(' · ')||'—'}</small></span></button>`).join('')}</div>`}
 function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()});toast('Choix enregistré');render()}
 

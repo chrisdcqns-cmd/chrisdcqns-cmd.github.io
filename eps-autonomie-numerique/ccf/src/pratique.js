@@ -1,6 +1,8 @@
 /* ================== FORME DE PRATIQUE (tablettes des élèves ; l'enseignant ouvre la même feuille pour corriger) ==================
    PX = contexte de la feuille affichée : {act, cls, c, S, P, J, t (équipe), teach} */
 let PX=null,SUB=lget('ccf.sub',{});
+/* grimpeur affiché et chronos : par cordée (tablette partagée entre 2-3 cordées, 13/12/2026) */
+const ESCGI={};function escRun(cls,tid){return Object.keys(TM).some(k=>(k.startsWith('escg'+tid+'_')||k.startsWith('esce'+tid+'_'))&&TM[k].run)}
 function setSub(s){SUB[PX.act]=s;lset('ccf.sub',SUB);render()}
 const tmIdOf=()=>'tm:'+PX.act+':'+PX.cls+':'+PX.t.id;
 function F0(){return get(tmIdOf())||{}}
@@ -35,12 +37,12 @@ function escHtml(){const J=PX.J,F=escF(),s=curSub(ESC_SUB);let h=subTabs(ESC_SUB
    ${p.zone?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}
    <div class="mut sm">Points prévus : <b>${escPrevu(J,p)}</b></div>${repInline(p.el)}</div>`});
   h+=`<div class="card big">Total prévu de l'équipe : <b>${F.pass.reduce((s,p)=>s+escPrevu(J,p),0)} pts</b></div>`}
- if(s==='grimpe'){const i=PX.gi!=null?PX.gi:F.pass.findIndex(p=>!p.done),p=F.pass[i];
-  h+=`<div class="chips">${F.pass.map((q,j)=>`<button class="chip${j===i?' on':''}" onclick="PX.gi=${j};render()">${j+1}. ${esc(pfirst(PX.c,q.el))} ${q.done?'✓':''}</button>`).join('')}</div>`;
+ if(s==='grimpe'){const gk=PX.cls+'|'+PX.t.id,i=ESCGI[gk]!=null?ESCGI[gk]:F.pass.findIndex(p=>!p.done),p=F.pass[i];
+  h+=`<div class="chips">${F.pass.map((q,j)=>`<button class="chip${j===i?' on':''}" onclick="ESCGI['${gk}']=${j};render()">${j+1}. ${esc(pfirst(PX.c,q.el))} ${q.done?'✓':''}</button>`).join('')}</div>`;
   if(!p)h+=`<div class="card soft">Tous les grimpeurs sont passés. Va voir le score.</div>`;
   else{const others=memNames().filter(x=>x.k!==p.el),r=escPts(J,p),ed=PX.teach||!p.done;
    h+=`<div class="card"><h3 class="h3">${esc(pname(PX.c,p.el))} · voie ${esc(p.voie||'?')}${F.voies[p.voie]?' ('+esc(F.voies[p.voie])+')':''} · vise Z${p.zone||'?'}</h3>
-   <div class="row wrapf">${tmHtml('esce'+i,'Échauffement sur la voie',J.echauf)}${tmHtml('escg'+i,'Grimpe',0,true)}</div>
+   <div class="row wrapf">${tmHtml('esce'+PX.t.id+'_'+i,'Échauffement sur la voie',J.echauf)}${tmHtml('escg'+PX.t.id+'_'+i,'Grimpe',0,true)}</div>
    ${[['asr','Assureur'],['cas','Contre-assureur'],['obs','Observateur']].map(([k,l])=>`<div class="row wrapf"><span class="lab">${l}</span>${others.map(x=>`<button class="b s${p[k]===x.k?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.${k}=p.${k}==='${x.k}'?'':'${x.k}')">${esc(x.n)}</button>`).join('')}</div>`).join('')}
    <p class="lab" style="margin-top:12px">Hauteur atteinte : dernière dégaine dépassée par le bassin</p>
    <div class="dgs">${Array.from({length:J.nDeg+2},(_,d)=>`<button class="dgb z${escDgZ(J,d)}${d>J.nDeg?' ztop':''}${+p.dg===d&&p.dg!==null?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.dg=${d})">${d===0?'sous D1':d>J.nDeg?'TOP':'D'+d}</button>`).join('')}</div>
@@ -117,7 +119,7 @@ function escSet(f){const F=escF();f(F);escSave(F,1)}
 function escP(i,f){const F=escF();f(F.pass[i]);escSave(F)}
 function escB(i,j,f,keep){const F=escF(),p=F.pass[i];p.bonus=p.bonus||[];p.bonus[j]=p.bonus[j]||{z:null,rep:'',ok:null};f(p.bonus[j]);escSave(F,keep)}
 function escMove(i,d){const F=escF(),j=i+d;if(j<0||j>=F.pass.length)return;const x=F.pass[i];F.pass[i]=F.pass[j];F.pass[j]=x;escSave(F)}
-function escDone(i){const F=escF();F.pass[i].done=true;F.pass[i].t=Date.now();if(!F.t1)F.t1=Date.now();PX.gi=null;escSave(F);toast('Passage enregistré'+(F.pass.filter(p=>p.done).length===1?' · régulation ouverte '+PX.J.regul+' min':''))}
+function escDone(i){const F=escF();F.pass[i].done=true;F.pass[i].t=Date.now();if(!F.t1)F.t1=Date.now();ESCGI[PX.cls+'|'+PX.t.id]=null;escSave(F);toast('Passage enregistré'+(F.pass.filter(p=>p.done).length===1?' · régulation ouverte '+PX.J.regul+' min':''))}
 setInterval(()=>{const el=document.querySelector('[data-reg]');if(el&&PX&&PX.act==='esc'){const L=escRegLeft(F0());if(L!=null){if(L<=0)render();else el.textContent=tmFmt(L/1000)}}},1000);
 
 /* ================== BADMINTON ================== */
