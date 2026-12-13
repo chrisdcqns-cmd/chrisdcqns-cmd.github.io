@@ -71,7 +71,7 @@ async def main():
         await p.click('[data-ty="partiel"]'); await p.click("#epsd-save"); await p.wait_for_timeout(300)
         d = await p.evaluate("Object.values(JSON.parse(localStorage.getItem('eps.disp.v1')||'{\"items\":{}}').items).filter(function(x){return x&&x.ty})")
         ok("inapte partiel enregistré", d and d[-1]["ty"]=="partiel", d[-1:] if d else d)
-        ok("liste : « Inapte partiel » affiché", await p.locator("text=Inapte partiel ·").count()>=1)
+        ok("liste : « Inapte partiel » affiché", await p.locator("#epsd-w .epsd-tt", has_text="Inapte partiel").count()>=1)
         await b.close()
     srv.terminate(); ko=0
     for o in out: print(("OK " if o[1] else "ÉCHEC ")+o[0], *([o[2]] if o[2] is not None and not o[1] else [])); ko += not o[1]

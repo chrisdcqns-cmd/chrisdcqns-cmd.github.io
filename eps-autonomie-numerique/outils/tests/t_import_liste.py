@@ -49,11 +49,11 @@ async def run(pw, app, delai):
     ok(await p.evaluate(OV)=="FERMÉE", "%s : « Annuler » de l'étape 2 ferme"%nom)
     if not app:
         # fenêtre sans saisie, non rangée : un appui à côté ferme toujours
-        await p.evaluate("EPSD.show()"); await p.wait_for_timeout(500)
+        await p.evaluate("EPSD.trash.open()"); await p.wait_for_timeout(500)
         await p.touchscreen.tap(8, vp["height"]-8); await p.wait_for_timeout(400)
-        ok(await p.evaluate("()=>!document.querySelector('.epsd-ov')"), "accueil : fenêtre sans saisie (dispensés) : appui à côté ferme toujours")
+        ok(await p.evaluate("()=>!document.querySelector('.epsd-ov')"), "accueil : petite fenêtre sans saisie (corbeille) : appui à côté ferme toujours")
         # glisser depuis l'intérieur jusqu'au fond (ordinateur) : ne ferme pas
-        await p.evaluate("EPSD.show()"); await p.wait_for_timeout(600)
+        await p.evaluate("EPSD.trash.open()"); await p.wait_for_timeout(600)
         bx=await p.locator(".epsd-ov .epsd-box").bounding_box()
         await p.mouse.move(bx["x"]+40,bx["y"]+60); await p.mouse.down(); await p.mouse.move(5,5,steps=5); await p.mouse.up(); await p.wait_for_timeout(400)
         ok(await p.evaluate("()=>!!document.querySelector('.epsd-ov')"), "accueil : glisser de la fenêtre jusqu'au fond ne ferme pas")

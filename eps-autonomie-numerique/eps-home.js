@@ -518,21 +518,7 @@
     return h;
   }
   /* vue pour tous (dans chaque application) : qui est dispensé, jusqu'à quand — sans le motif */
-  function showList(ev, everyone) {
-    var up = upcoming().filter(function (x) { return x.du <= addDays(today(), 7); }), cc = everyone === true ? null : curClass();
-    if (cc) {
-      var A = activeOn(), mine = A.filter(function (x) { return inClass(x, cc); }), upm = up.filter(function (x) { return inClass(x, cc); });
-      var o = overlay("<h3>🩹 Dispensés · " + esc(cc.nom) + "</h3><p class=\"m\">Aujourd'hui, " + fmt(today()) + "</p>" + (mine.length ? listHTML(mine, false) : '<p class="m">Aucun élève de cette classe n\'est dispensé aujourd\'hui.</p>') +
-        (upm.length ? '<h3 style="font-size:18px;margin-top:18px">Dans les 7 prochains jours</h3>' + listHTML(upm, false) : "") +
-        '<div class="epsd-act"><button data-x>Fermer</button>' + (isTeacher() ? '<button id="epsd-mis">🎯 Donner une mission</button>' : "") + '<button class="p" id="epsd-all">Voir tous les dispensés (' + A.length + ")</button></div>");
-      o.querySelector("#epsd-all").onclick = function () { o.remove(); showList(null, true); };
-      var bm = o.querySelector("#epsd-mis"); if (bm) bm.onclick = function () { location.href = BASE + "espace/?cls=" + encodeURIComponent(cc.nom) + "#missions"; };
-      return;
-    }
-    overlay("<h3>🩹 Élèves dispensés</h3><p class=\"m\">Aujourd'hui, " + fmt(today()) + "</p>" + listHTML(activeOn(), false) +
-      (up.length ? '<h3 style="font-size:18px;margin-top:18px">Dans les 7 prochains jours</h3>' + listHTML(up, false) : "") +
-      '<div class="epsd-act"><button data-x>Fermer</button></div>');
-  }
+  function showList(ev, everyone) { var cc = everyone === true ? null : curClass(); dispOpen({ cls: cc ? cc.nom : "" }); }
   function addDays(iso, n) { var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   /* code enseignant : le même que celui de Relais Vitesse */
   function hashCode(c) { var h = 5381, s = "relais:" + c; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); }
@@ -1158,64 +1144,123 @@
     step1();
   }
   /* gestion (page d'accueil) : liste + nouvelle dispense en 3 étapes : classe, élève, période et motif */
-  async function manage() {
+  /* gestion : même fenêtre que la liste, en mode enseignant (code demandé) ; opt = {cls, nouveau} */
+  async function manage(opt) {
     if (!(await askCode())) return;
-    var o = overlay('<div id="epsd-m"></div>'), box = o.querySelector("#epsd-m"), R = await rosters(), S = { step: 0, classe: "", nom: "" };
-    function render() {
-      var cfg = shCfg();
-      if (S.step === 0) {
-        var L = all().filter(function (x) { return x.au >= today(); }).sort(function (a, b) { return a.du < b.du ? -1 : 1; });
-        box.innerHTML = "<h3>🩹 Inaptitudes (dispenses)</h3><p class=\"m\">" + (cfg ? "✓ Partagées avec toutes les tablettes et toutes les applications (chiffrées)." + (lastErr ? " ⚠ Dernier échange : " + esc(lastErr) + "." : "") : "⚠ Partage entre tablettes pas encore réglé sur cette tablette : les dispenses restent ici.") + ' <button type="button" id="epsd-share" style="border:0;background:none;color:#1F5F8B;font-weight:800;text-decoration:underline;font-size:15px">⚙ Partage entre tablettes</button></p>' +
-          '<div class="epsd-act" style="margin-top:4px"><button class="p" id="epsd-new">+ Nouvelle dispense</button></div>' +
-          '<h3 style="font-size:18px;margin-top:18px">En cours et à venir</h3>' + listHTML(L, true) +
-          '<div class="epsd-act"><button data-x>Fermer</button></div>';
-        box.querySelector("#epsd-new").onclick = function () { S = { step: 1, classe: "", nom: "" }; render(); };
-        box.querySelector("#epsd-share").onclick = function () { shareSettings(render); };
-        box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { var it = D.items[b.dataset.del]; if (it && confirm("Supprimer la dispense de " + it.nom + " ?")) { remove(it.id); render(); } }; });
-        return;
-      }
-      var steps = '<div class="epsd-steps"><span class="' + (S.step === 1 ? "on" : "") + '">1. Classe</span>›<span class="' + (S.step === 2 ? "on" : "") + '">2. Élève</span>›<span class="' + (S.step === 3 ? "on" : "") + '">3. Période</span></div>';
-      if (S.step === 1) {
-        var cls = Object.keys(R).sort(function (a, b) { return a.localeCompare(b, "fr"); });
-        box.innerHTML = "<h3>Nouvelle dispense</h3>" + steps + '<span class="epsd-lab">Classe</span><div class="epsd-chips">' + cls.map(function (c) { return '<button data-c="' + esc(c) + '">' + esc(c) + (R[c].length ? " <small>(" + R[c].length + ")</small>" : "") + "</button>"; }).join("") + "</div>" +
-          '<span class="epsd-lab">Autre classe</span><input class="epsd-in" id="epsd-oc" placeholder="Nom de la classe (ex. 1G2)">' +
-          '<div class="epsd-act"><button id="epsd-back">Retour</button><button class="p" id="epsd-oknc">Continuer</button></div>';
-        box.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { S.classe = b.dataset.c; S.step = 2; render(); }; });
-        box.querySelector("#epsd-oknc").onclick = function () { var v = box.querySelector("#epsd-oc").value.trim(); if (!v) return; S.classe = v; if (!R[v]) R[v] = []; S.step = 2; render(); };
-        box.querySelector("#epsd-back").onclick = function () { S.step = 0; render(); };
-        return;
-      }
-      if (S.step === 2) {
-        var el = (R[S.classe] || []).slice().sort(function (a, b) { return a.localeCompare(b, "fr"); });
-        box.innerHTML = "<h3>Nouvelle dispense · " + esc(S.classe) + "</h3>" + steps + '<span class="epsd-lab">Élève</span>' +
-          (el.length ? '<div class="epsd-chips">' + el.map(function (n) { return '<button data-n="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") + "</div>" : '<p class="m">Aucune liste d\'élèves pour cette classe sur la tablette : tape le nom ci-dessous.</p>') +
-          '<span class="epsd-lab">Ou tape le nom</span><input class="epsd-in" id="epsd-on" placeholder="Prénom Nom">' +
-          '<div class="epsd-act"><button id="epsd-back">Retour</button><button class="p" id="epsd-okn">Continuer</button></div>';
-        box.querySelectorAll("[data-n]").forEach(function (b) { b.onclick = function () { S.nom = b.dataset.n; S.step = 3; render(); }; });
-        box.querySelector("#epsd-okn").onclick = function () { var v = box.querySelector("#epsd-on").value.replace(/\s+/g, " ").trim(); if (!v) return; S.nom = v; S.step = 3; render(); };
-        box.querySelector("#epsd-back").onclick = function () { S.step = 1; render(); };
-        return;
-      }
-      var t = today();
-      box.innerHTML = "<h3>Dispense de " + esc(S.nom) + "</h3><p class=\"m\">" + esc(S.classe) + "</p>" + steps +
-        '<div class="epsd-chips" id="epsd-q"><button data-q="0">Aujourd\'hui</button><button data-q="6">1 semaine</button><button data-q="13">2 semaines</button><button data-q="20">3 semaines</button><button data-q="30">1 mois</button><button data-q="90">3 mois</button></div>' +
-        '<div class="epsd-g2"><label><span class="epsd-lab">Du</span><input class="epsd-in" type="date" id="epsd-du" value="' + t + '"></label><label><span class="epsd-lab">Au (inclus)</span><input class="epsd-in" type="date" id="epsd-au" value="' + t + '"></label></div>' +
-        /* inapte total / inapte partiel (29/11/2026, demande de l'enseignant : termes des circulaires ; « Dispensé » reste au bulletin) */
-        '<span class="epsd-lab">Inaptitude</span><div class="epsd-chips" id="epsd-ty"><button data-ty="total" class="on">Inapte total</button><button data-ty="partiel">Inapte partiel</button></div>' +
-        '<span class="epsd-lab">Motif (facultatif, visible seulement ici)</span><input class="epsd-in" id="epsd-mo" placeholder="ex. certificat médical, entorse…">' +
-        '<p class="m" id="epsd-err" style="color:#C0392B;margin-top:8px"></p>' +
-        '<div class="epsd-act"><button id="epsd-back">Retour</button><button class="p" id="epsd-save">✓ Enregistrer la dispense</button></div>';
-      box.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { var du = box.querySelector("#epsd-du").value || t; box.querySelector("#epsd-au").value = addDays(du, +b.dataset.q); box.querySelectorAll("[data-q]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
-      box.querySelectorAll("[data-ty]").forEach(function (b) { b.onclick = function () { box.querySelectorAll("[data-ty]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
-      box.querySelector("#epsd-back").onclick = function () { S.step = 2; render(); };
-      box.querySelector("#epsd-save").onclick = function () {
-        var du = box.querySelector("#epsd-du").value, au = box.querySelector("#epsd-au").value;
-        if (!du || !au || au < du) { box.querySelector("#epsd-err").textContent = "Vérifie les dates : la fin doit être après le début."; return; }
-        put({ id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), classe: S.classe, nom: S.nom, du: du, au: au, ty: ((box.querySelector("#epsd-ty .on") || {}).dataset || {}).ty || "total", motif: box.querySelector("#epsd-mo").value.trim() });
-        S = { step: 0 }; render();
-      };
+    var cc = curClass(); dispOpen(Object.assign({ manage: 1, cls: cc ? cc.nom : "" }, opt && typeof opt === "object" && !opt.target ? opt : {}));
+  }
+  /* 🩹 Dispenses restructurées (13/12/2026, demande de l'enseignant : « et l'onglet dispense », après les Réglages) : une seule fenêtre au même
+     modèle que les Réglages (regCss : menu à gauche, détail à droite). Menu : 📅 Aujourd'hui (toutes les classes), puis chaque classe avec son
+     nombre de dispensés du jour. Une classe : aujourd'hui, à venir, récemment terminées, et ses élèves en cases : un appui sur un élève = nouvelle
+     dispense pour lui. Nouvelle dispense sur UNE page (avant : 3 étapes) : classe, un ou plusieurs élèves, durée en un appui (ou dates),
+     inapte total / partiel, motif. ✎ modifie une dispense (prolonger, corriger), 🗑 la supprime (confirmation). Sans mode enseignant : lecture
+     seule, sans motif, « 🔒 Gérer les dispenses » demande le code. EPSD.show / pastille 🩹 / EPSD.manage ouvrent cette fenêtre (classe de l'appli
+     en cours si elle en a une). Identifiants gardés pour les tests : #epsd-new, [data-c], [data-n], [data-q], [data-ty], #epsd-save. */
+  function dispCss() { regCss(); if (document.getElementById("epsd-css2")) return; var st = document.createElement("style"); st.id = "epsd-css2";
+    st.textContent = ".epsr .epsd-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));padding-left:1.5px;margin:0 0 6px}" +
+      ".epsr .epsd-pk>button{position:relative;min-height:50px;padding:4px 12px;margin:0 0 -1.5px -1.5px;border:1.5px solid #D8D2C4;border-radius:0;background:#fff;text-align:left;font:700 15px system-ui,sans-serif;color:#14171C;cursor:pointer;box-shadow:none;line-height:1.2}" +
+      ".epsr .epsd-pk>button.on{background:#232830;border-color:#232830;color:#fff;z-index:1}.epsr .epsd-pk>button.on::before{content:'✓ '}" +
+      ".epsr .epsd-pk>button small{display:block;font:600 12px system-ui,sans-serif;color:#B4532A}.epsr .epsd-pk>button.on small{color:#F5C9A8}" +
+      ".epsr .epsd-dr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) auto;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-bottom:1px solid #EEEAE1;min-height:54px;background:#fff}" +
+      ".epsr .epsd-dr:last-child{border-bottom:0}.epsr .epsd-dr b{font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis}.epsr .epsd-dr b small{display:block;font:600 12.5px system-ui,sans-serif;color:#6A6F78}" +
+      ".epsr .epsd-dr span{color:#3A3F47;font-size:14.5px;line-height:1.35}.epsr .epsd-dr span em{display:block;font-style:normal;color:#8A5A1F;font-size:13.5px}" +
+      ".epsr .epsd-dr .epsd-tt{display:inline-block;padding:1px 7px;border-radius:3px;font:800 12.5px system-ui,sans-serif;margin-right:6px;background:#FDF0EE;color:#9C2B10}.epsr .epsd-dr .epsd-tt.p{background:#FFF4DB;color:#8A5A1F}" +
+      ".epsr .epsd-ac{display:flex}.epsr .epsd-ac>button{width:44px;height:44px;margin-left:-1.5px;border:1.5px solid #D8D2C4;border-radius:0;background:#fff;font:700 17px system-ui,sans-serif;cursor:pointer;box-shadow:none}" +
+      ".epsr .epsd-ac>button:first-child{border-radius:4px 0 0 4px;margin-left:0}.epsr .epsd-ac>button:last-child{border-radius:0 4px 4px 0}" +
+      ".epsr .epsd-sec{display:block;font:800 13.5px system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#6A6F78;margin:18px 0 8px}" +
+      ".epsr .epsd-in2{display:flex;gap:8px}.epsr .epsd-in2>.epsr-in{flex:1}" +
+      "#epsd-w .epsd-wbody{padding:12px 14px 24px}#epsd-w .epsd-box{padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:1180px}" +
+      "@media (max-width:719px){.epsr .epsd-dr{grid-template-columns:minmax(0,1fr) auto}.epsr .epsd-dr>span{grid-column:1/-1;grid-row:2}}";
+    (document.head || document.documentElement).appendChild(st); }
+  async function dispOpen(opt) {
+    opt = opt || {}; dispCss();
+    var R = {}; try { R = await rosters(); } catch (e) {}
+    var man = !!opt.manage || isTeacher(), cur = opt.cls ? "c:" + opt.cls : "jour", F = null, msg = "", T0 = today();
+    var old = document.getElementById("epsd-w"); if (old) old.remove();
+    var w = win("epsd-w", "🩹 Dispenses", "<div data-epsd></div>"), host = w.querySelector("[data-epsd]");
+    w.querySelector(".epsd-wtop [data-x]").onclick = function () { w.remove(); };
+    function classes() { var L = Object.keys(R); all().forEach(function (x) { if (x.classe && !L.some(function (c) { return norm(c) === norm(x.classe); })) L.push(x.classe); });
+      if (opt.cls && !L.some(function (c) { return norm(c) === norm(opt.cls); })) L.push(opt.cls); return L.sort(function (a, b) { return a.localeCompare(b, "fr"); }); }
+    function rKey(c) { var k = Object.keys(R).filter(function (x) { return norm(x) === norm(c); })[0]; return k || c; }
+    function ofCls(x, c) { return inClass(x, { nom: c, eleves: R[rKey(c)] || [] }); }
+    function tt(x) { return '<i class="epsd-tt' + (x.ty === "partiel" ? " p" : "") + '">' + (x.ty === "partiel" ? "Inapte partiel" : "Inapte total") + "</i>"; }
+    function rows(L, withCls) { if (!L.length) return '<p class="epsr-mut" style="padding:12px 14px;margin:0">Aucun élève.</p>';
+      return L.sort(function (a, b) { return (withCls ? String(a.classe || "").localeCompare(String(b.classe || ""), "fr") : 0) || a.nom.localeCompare(b.nom, "fr"); }).map(function (x) {
+        return '<div class="epsd-dr"><b>' + esc(x.nom) + (withCls && x.classe ? "<small>" + esc(x.classe) + "</small>" : "") + "</b><span>" + tt(x) + esc(label(x)) + (man && x.motif ? "<em>" + esc(x.motif) + "</em>" : "") + "</span>" +
+          (man ? '<div class="epsd-ac"><button type="button" data-ed="' + esc(x.id) + '" title="Modifier (prolonger, corriger)" aria-label="Modifier">✎</button><button type="button" data-del="' + esc(x.id) + '" title="Supprimer" aria-label="Supprimer">🗑</button></div>' : "<div></div>") + "</div>"; }).join(""); }
+    function nav() { var A = activeOn(), C = classes();
+      var it = function (id, ico, lab, sub) { return '<button type="button" class="epsr-i' + (id === cur || (F && id === "new") ? " on" : "") + '" data-rs="' + esc(id) + '"><i>' + ico + "</i><span><b>" + esc(lab) + "</b><small>" + esc(sub) + "</small></span></button>"; };
+      return '<div class="epsr-g">Vue d\'ensemble</div>' + it("jour", "📅", "Aujourd'hui", A.length ? A.length + " dispensé" + (A.length > 1 ? "s" : "") : "Aucun dispensé") +
+        (C.length ? '<div class="epsr-g">Classes</div>' + C.map(function (c) { var n = A.filter(function (x) { return ofCls(x, c); }).length; return it("c:" + c, "👥", c, n ? n + " dispensé" + (n > 1 ? "s" : "") + " aujourd'hui" : "—"); }).join("") : ""); }
+    function head(t, help) { var h = '<div class="epsr-h"><h3>' + t + "</h3>" + (help ? '<button type="button" class="epsr-q" data-q-aide aria-label="Aide" title="Aide">?</button>' : "") + "</div>" + (help ? '<p class="epsr-help" data-help hidden>' + help + "</p>" : "") + (msg ? '<p class="epsr-st ok">' + esc(msg) + "</p>" : ""); msg = ""; return h; }
+    function shareLine() { var c = shCfg(); return man ? '<p class="epsr-mut" style="margin-top:18px">' + (c ? "✓ Partagées avec toutes tes tablettes et toutes les applis (chiffrées)." + (lastErr ? " ⚠ Dernier échange : " + esc(lastErr) + "." : "") : "⚠ Partage entre tablettes pas réglé : les dispenses restent sur cette tablette.") + ' <button type="button" class="epsr-btn" id="epsd-share" style="min-height:40px;margin-left:6px">⚙ Partage</button></p>' : ""; }
+    function bar(c) { return '<div class="epsr-bar">' + (man ? '<button type="button" class="epsr-btn p" id="epsd-new">＋ Nouvelle dispense</button>' + (c ? '<button type="button" class="epsr-btn" id="epsd-mis">🎯 Donner une mission</button>' : "") : '<button type="button" class="epsr-btn p" id="epsd-unl">🔒 Gérer les dispenses</button>') + "</div>"; }
+    function vJour() { var A = activeOn(), U = upcoming().filter(function (x) { return man || x.du <= addDays(T0, 7); });
+      return head("📅 Aujourd'hui · " + fmt(T0), "Les dispenses sont communes à toutes les applis et à toutes tes tablettes. Le motif n'est visible qu'ici, jamais par les élèves. ✎ pour prolonger ou corriger une dispense.") + bar("") +
+        '<span class="epsd-sec">Dispensés aujourd\'hui</span><div class="epsr-tab">' + rows(A, true) + "</div>" +
+        '<span class="epsd-sec">' + (man ? "À venir" : "Dans les 7 prochains jours") + '</span><div class="epsr-tab">' + rows(U, true) + "</div>" + shareLine(); }
+    function vCls(c) { var A = activeOn().filter(function (x) { return ofCls(x, c); }), U = upcoming().filter(function (x) { return ofCls(x, c) && (man || x.du <= addDays(T0, 7)); }),
+        P = man ? all().filter(function (x) { return ofCls(x, c) && x.au < T0 && x.au >= addDays(T0, -30); }).sort(function (a, b) { return a.au < b.au ? 1 : -1; }).slice(0, 10) : [], E = (R[rKey(c)] || []).slice().sort(function (a, b) { return a.localeCompare(b, "fr"); });
+      var dis = function (n) { return A.some(function (x) { return nkey(x.nom) === nkey(n); }); };
+      return head("👥 " + esc(c), "Touche un élève pour le dispenser. ✎ pour prolonger ou corriger une dispense, 🗑 pour la supprimer.") + bar(c) +
+        '<span class="epsd-sec">Aujourd\'hui</span><div class="epsr-tab">' + rows(A, false) + "</div>" +
+        (U.length ? '<span class="epsd-sec">À venir</span><div class="epsr-tab">' + rows(U, false) + "</div>" : "") +
+        (P.length ? '<span class="epsd-sec">Terminées depuis moins de 30 jours</span><div class="epsr-tab">' + rows(P, false) + "</div>" : "") +
+        (man && E.length ? '<span class="epsd-sec">Dispenser un élève</span><div class="epsd-pk">' + E.map(function (n) { return '<button type="button" data-pn="' + esc(n) + '">' + esc(n) + (dis(n) ? "<small>🩹 dispensé(e)</small>" : "") + "</button>"; }).join("") + "</div>" : ""); }
+    function vForm() { var ed = !!F.id, C = classes(), E = F.classe ? (R[rKey(F.classe)] || []).slice().sort(function (a, b) { return a.localeCompare(b, "fr"); }) : [], nSel = Object.keys(F.sel).length;
+      F.extra.forEach(function (n) { if (!E.some(function (y) { return nkey(y) === nkey(n); })) E.push(n); });
+      return head(ed ? "✎ Dispense de " + esc(F.nom) : "＋ Nouvelle dispense", "Une dispense par élève choisi. Le motif reste sur tes tablettes, jamais affiché aux élèves.") +
+        (ed ? '<p class="epsr-mut"><b>' + esc(F.nom) + "</b> · " + esc(F.classe || "") + "</p>" :
+          '<div class="epsr-f"><label>Classe</label><div class="epsd-pk">' + C.map(function (c) { return '<button type="button" data-c="' + esc(c) + '"' + (F.classe && norm(c) === norm(F.classe) ? ' class="on"' : "") + ">" + esc(c) + "</button>"; }).join("") + "</div>" +
+          '<div class="epsd-in2"><input class="epsr-in" id="epsd-oc" placeholder="Autre classe (ex. 1G2)"><button type="button" class="epsr-btn" id="epsd-ocok">OK</button></div></div>' +
+          (F.classe ? '<div class="epsr-f"><label>Élève(s) <small>(' + (nSel ? nSel + " choisi" + (nSel > 1 ? "s" : "") : "touche un ou plusieurs noms") + ")</small></label>" +
+            (E.length ? '<div class="epsd-pk">' + E.map(function (n) { return '<button type="button" data-n="' + esc(n) + '"' + (F.sel[n] ? ' class="on"' : "") + ">" + esc(n) + "</button>"; }).join("") + "</div>" : '<p class="epsr-mut">Pas de liste d\'élèves pour cette classe sur la tablette : écris le nom.</p>') +
+            '<div class="epsd-in2"><input class="epsr-in" id="epsd-on" placeholder="Autre élève : Prénom Nom"><button type="button" class="epsr-btn" id="epsd-onok">Ajouter</button></div></div>' : "")) +
+        '<div class="epsr-f"><label>Durée</label><div class="epsr-seg" id="epsd-q">' + [[0, "Aujourd'hui"], [6, "1 semaine"], [13, "2 semaines"], [20, "3 semaines"], [30, "1 mois"], [90, "3 mois"]].map(function (q) { return '<button type="button" data-q="' + q[0] + '"' + (F.q === q[0] ? ' class="on"' : "") + ">" + q[1] + "</button>"; }).join("") + "</div></div>" +
+        '<div class="epsr-2"><div class="epsr-f"><label>Du</label><input class="epsr-in" type="date" id="epsd-du" value="' + esc(F.du) + '"></div><div class="epsr-f"><label>Au (inclus)</label><input class="epsr-in" type="date" id="epsd-au" value="' + esc(F.au) + '"></div></div>' +
+        '<div class="epsr-f"><label>Inaptitude</label><div class="epsr-seg" id="epsd-ty"><button type="button" data-ty="total"' + (F.ty !== "partiel" ? ' class="on"' : "") + '>Inapte total</button><button type="button" data-ty="partiel"' + (F.ty === "partiel" ? ' class="on"' : "") + ">Inapte partiel</button></div></div>" +
+        '<div class="epsr-f"><label>Motif <small>(facultatif, visible seulement ici)</small></label><input class="epsr-in" id="epsd-mo" placeholder="ex. certificat médical, entorse…" value="' + esc(F.motif || "") + '"></div>' +
+        '<p class="epsr-st warn" id="epsd-err" hidden></p>' +
+        '<div class="epsr-bar">' + (ed ? '<button type="button" class="epsr-btn" id="epsd-del" style="color:#C0392B;border-color:#C0392B">🗑 Supprimer</button>' : "") + '<button type="button" class="epsr-btn" id="epsd-cancel">Annuler</button><button type="button" class="epsr-btn p" id="epsd-save">✓ Enregistrer' + (!ed && nSel > 1 ? " les " + nSel + " dispenses" : " la dispense") + "</button></div>"; }
+    function keepF() { if (!F) return; var g = function (id) { var e = host.querySelector("#" + id); return e ? e.value : null; }; var v;
+      if ((v = g("epsd-du")) != null) F.du = v; if ((v = g("epsd-au")) != null) F.au = v; if ((v = g("epsd-mo")) != null) F.motif = v; }
+    function newF(c, n) { F = { classe: c || "", sel: {}, extra: [], du: T0, au: T0, q: 0, ty: "total", motif: "" }; if (n) F.sel[n] = 1; }
+    function draw() {
+      host.innerHTML = '<div class="epsr" data-eps-compact style="--epsr-c:var(--app,#1F5F8B)"><div class="epsr-nav" role="navigation" aria-label="Classes">' + nav() + '</div><div class="epsr-main" role="region">' + (F ? vForm() : cur === "jour" ? vJour() : vCls(cur.slice(2))) + "</div></div>";
+      var root = host.firstChild, $ = function (q) { return root.querySelector(q); }, $$ = function (q) { return [].slice.call(root.querySelectorAll(q)); };
+      root.querySelector(".epsr-nav").onclick = function (e) { var b = e.target.closest("[data-rs]"); if (!b) return; F = null; cur = b.getAttribute("data-rs"); draw(); };
+      var q = $("[data-q-aide]"), hp = $("[data-help]"); if (q && hp) q.onclick = function () { hp.hidden = !hp.hidden; };
+      var nb = $("#epsd-new"); if (nb) nb.onclick = function () { newF(cur.indexOf("c:") === 0 ? cur.slice(2) : ""); draw(); };
+      var ul = $("#epsd-unl"); if (ul) ul.onclick = function () { askCode().then(function (ok) { if (ok) { man = true; draw(); } }); };
+      var mi = $("#epsd-mis"); if (mi) mi.onclick = function () { location.href = BASE + "espace/?cls=" + encodeURIComponent(cur.slice(2)) + "#missions"; };
+      var sh = $("#epsd-share"); if (sh) sh.onclick = function () { shareSettings(function () { if (w.isConnected) draw(); }); };
+      $$("[data-pn]").forEach(function (b) { b.onclick = function () { newF(cur.slice(2), b.getAttribute("data-pn")); draw(); }; });
+      $$("[data-ed]").forEach(function (b) { b.onclick = function () { var x = D.items[b.getAttribute("data-ed")]; if (!x) return; F = { id: x.id, classe: x.classe || "", nom: x.nom, sel: {}, extra: [], du: x.du, au: x.au, q: -1, ty: x.ty || "total", motif: x.motif || "" }; F.sel[x.nom] = 1; draw(); }; });
+      $$("[data-del]").forEach(function (b) { b.onclick = function () { var x = D.items[b.getAttribute("data-del")]; if (x && confirm("Supprimer la dispense de " + x.nom + " ?")) { remove(x.id); msg = "🗑 Dispense de " + x.nom + " supprimée."; draw(); } }; });
+      if (!F) return;
+      $$("[data-c]").forEach(function (b) { b.onclick = function () { keepF(); F.classe = b.getAttribute("data-c"); F.sel = {}; F.extra = []; draw(); }; });
+      var oc = $("#epsd-ocok"); if (oc) oc.onclick = function () { var v = $("#epsd-oc").value.replace(/\s+/g, " ").trim(); if (!v) return; keepF(); if (!R[rKey(v)]) R[v] = []; F.classe = v; F.sel = {}; F.extra = []; draw(); };
+      $$("[data-n]").forEach(function (b) { b.onclick = function () { var n = b.getAttribute("data-n"); if (F.sel[n]) delete F.sel[n]; else F.sel[n] = 1; keepF(); draw(); }; });
+      var on = $("#epsd-onok"); if (on) on.onclick = function () { var v = $("#epsd-on").value.replace(/\s+/g, " ").trim(); if (!v) return; keepF(); F.extra.push(v); F.sel[v] = 1; draw(); };
+      $$("[data-q]").forEach(function (b) { b.onclick = function () { keepF(); F.q = +b.getAttribute("data-q"); F.au = addDays(F.du || T0, F.q); draw(); }; });
+      $$("[data-ty]").forEach(function (b) { b.onclick = function () { keepF(); F.ty = b.getAttribute("data-ty"); $$("[data-ty]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+      $("#epsd-du").onchange = function () { keepF(); if (F.q >= 0) { F.au = addDays(F.du, F.q); $("#epsd-au").value = F.au; } }; $("#epsd-au").onchange = function () { keepF(); F.q = -1; $$("[data-q]").forEach(function (x) { x.classList.remove("on"); }); };
+      $("#epsd-cancel").onclick = function () { F = null; draw(); };
+      var dl = $("#epsd-del"); if (dl) dl.onclick = function () { if (!confirm("Supprimer la dispense de " + F.nom + " ?")) return; remove(F.id); msg = "🗑 Dispense de " + F.nom + " supprimée."; F = null; draw(); };
+      $("#epsd-save").onclick = function () { keepF(); var er = $("#epsd-err"), N = Object.keys(F.sel), bad = function (t) { er.textContent = t; er.hidden = false; };
+        if (!F.id && !F.classe) return bad("Choisis la classe.");
+        if (!N.length) return bad("Choisis au moins un élève.");
+        if (!F.du || !F.au || F.au < F.du) return bad("Vérifie les dates : la fin doit être le jour du début ou après.");
+        var mo = (F.motif || "").trim();
+        if (F.id) { var x = D.items[F.id]; if (x) { x.du = F.du; x.au = F.au; x.ty = F.ty; x.motif = mo; put(x); } msg = "✓ Dispense de " + F.nom + " modifiée (" + label(x) + ")."; }
+        else { N.forEach(function (n) { put({ id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), classe: F.classe, nom: n, du: F.du, au: F.au, ty: F.ty, motif: mo }); });
+          msg = "✓ " + (N.length > 1 ? N.length + " dispenses enregistrées" : "Dispense de " + N[0] + " enregistrée") + "."; cur = "c:" + F.classe; }
+        F = null; draw(); };
     }
-    render();
+    /* une dispense saisie sur une autre tablette arrive : la liste se met à jour (jamais pendant la saisie d'une nouvelle dispense) */
+    var onCh = function () { if (!w.isConnected) { window.removeEventListener("epsd-change", onCh); return; } if (!F) draw(); }; window.addEventListener("epsd-change", onCh);
+    if (opt.nouveau && man) newF(opt.cls || "");
+    draw(); return w;
   }
   /* ================= Réglages communs (page d'accueil, mode enseignant) =================
      localStorage « eps.reglages.v1 » : {etab, ville, annee, prof, ca, masque:[dossiers], teachMin, u} → tous partagés entre les tablettes
@@ -1323,7 +1368,7 @@
      dans une fenêtre win(). Identifiants d'avant gardés (er-etab, er-imp, er-fin…). Sous 720 px, le menu passe en haut. */
   var REG_SECS = [["etab", "🏫", "Établissement", "Bilans, enseignant, AS"], ["cls", "👥", "Classes", "Listes d'élèves"], ["tab", "📱", "Tablettes", "Partage, accueil des élèves"], ["sav", "💾", "Sauvegarde", "Fichier, fin d'année"], ["sim", "🧪", "Simulation", "Bac à sable"]];
   function regCss() { if (document.getElementById("epsr-css")) return; var st = document.createElement("style"); st.id = "epsr-css";
-    st.textContent = ".epsr{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);background:#fff;border:1px solid #E6E1D6;border-radius:4px;min-height:min(560px,calc(100vh - 150px));color:#14171C;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:left}" +
+    st.textContent = ".epsr{--epsr-c:#1F5F8B}.epsr{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);background:#fff;border:1px solid #E6E1D6;border-radius:4px;min-height:min(560px,calc(100vh - 150px));color:#14171C;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:left}" +
       ".epsr .epsr-nav{display:block!important;position:static!important;background:#F7F5F0!important;border-right:1px solid #E6E1D6;padding:6px 0 14px;overflow:visible!important;height:auto!important;flex-direction:column}" +
       ".epsr .epsr-g{font:800 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6A6F78;padding:14px 16px 6px}" +
       ".epsr .epsr-i{display:flex!important;flex-direction:row!important;align-items:center;gap:12px;width:100%!important;height:auto!important;min-height:54px;padding:6px 14px 6px 12px!important;margin:0!important;border:0!important;border-left:4px solid transparent!important;border-radius:0!important;background:none!important;text-align:left;font:700 16px system-ui,sans-serif!important;color:#14171C!important;cursor:pointer;box-shadow:none!important;flex:none}" +

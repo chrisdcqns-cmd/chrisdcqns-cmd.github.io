@@ -68,9 +68,9 @@ async def main():
         # ---- la liste des dispensés passe par-dessus la fenêtre des appréciations
         await p.evaluate("EPSD.bulletin()"); await p.wait_for_timeout(900)
         await p.evaluate("EPSD.show()"); await p.wait_for_timeout(700)
-        top = await p.evaluate("(function(){var o=document.querySelector('.epsd-ov');if(!o)return 'aucune liste';var bx=o.querySelector('.epsd-box'),r=bx.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+20);return t&&o.contains(t)?'ok':'cachée derrière '+(t?(t.id||t.className):'?')})()")
+        top = await p.evaluate("(function(){var o=document.getElementById('epsd-w');if(!o)return 'aucune liste';var bx=o.querySelector('.epsr-main'),r=bx.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+20);return t&&o.contains(t)?'ok':'cachée derrière '+(t?(t.id||t.className):'?')})()")  # 13/12/2026 : fenêtre 🩹 Dispenses
         ok("liste des dispensés visible par-dessus la fenêtre des appréciations", top == "ok", top)
-        await p.evaluate("(function(){var o=document.querySelector('.epsd-ov');if(o)o.remove();var w=document.getElementById('epsbu-w');if(w)w.remove()})()")
+        await p.evaluate("(function(){var o=document.getElementById('epsd-w');if(o)o.remove();var w=document.getElementById('epsbu-w');if(w)w.remove()})()")
         # ---- l'écran ne bouge pas à l'évaluation finale (plusieurs applis)
         for app in ["escalade", "basket", "volley", "badminton", "danse", "relais"]:
             await p.goto(B + app + "/"); await p.wait_for_timeout(4200)
