@@ -42,3 +42,4 @@ Appli « CCF » (contrôle en cours de formation), couleur `#B8860B`. **Ne pas m
   - 🎨 hauteur atteinte : dégaines sur le fond de couleur de leur zone (`escDgZ`, classes `z1`…`z4`, `ztop` ; mêmes teintes pour le choix de la zone visée).
   - 📂 Mes documents (📚 Documents) : `docsOpen` / `docView` (orig.js), PDF et photos par activité dans IndexedDB (`lib:<act>`, `lib:<act>:<id>`), même conversion que le document d'origine (`docPages`).
 
+- 📱 Tablettes partagées (13/12/2026) : `S.tpc` = 1 (défaut, 1 tablette par cordée) · 2 · 3 · 0 (tablettes générales = toutes les cordées). Réglé dans Groupes et dans « Préparer le CCF » (`tpcHtml`, `tpcSet` sur toutes les classes du CCF). Côté élève, `tabBlocks(S)` forme les lots dans l'ordre de la liste ; la tablette choisit son lot, puis une barre `.tsw` en haut de l'Épreuve passe d'une cordée à l'autre (données toujours rangées par cordée, le Suivi ne change pas).
