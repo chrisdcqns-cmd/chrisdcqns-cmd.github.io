@@ -59,12 +59,14 @@ async def main():
         tp = [x for x in Dd if x["cls"] == "TPRO"]
         ok("TPRO (classe reliée à TMELEC) : Emma, seulement le jour de sa dispense", len(tp) == (1 if T.weekday() < 5 and datetime.datetime.now().hour < 14 else 0) and all("Emma MOREAU" in x["x"]["b"] and "aujourd'hui seulement" in x["x"]["b"] for x in tp), tp)
         g = [x for x in Dd if x["cls"] == "2GT5"]
-        ok("2GT5 : texte avec élève, inapte partiel, fin et motif", g and "Alice DUPONT : inapte partiel, jusqu'au" in g[0]["x"]["b"] and "entorse" in g[0]["x"]["b"] and g[0]["x"]["t"].startswith("🩹 2GT5 à 10 h 00 · Badminton"), g[:1])
+        ok("2GT5 : texte avec élève, inapte partiel, fin et motif", g and "Alice DUPONT : inapte partiel, jusqu'au" in g[0]["x"]["b"] and "entorse" in g[0]["x"]["b"] and g[0]["x"]["t"].startswith("🩹 2GT5 à 10 h 09 · Badminton"), g[:1])
         ok("lien de la notification : fenêtre Dispenses sur la classe", g and g[0]["x"]["u"] == "/eps-autonomie-numerique/?ouvrir=dispenses&cls=2GT5", g[:1])
         # sonneries : la sonnerie la plus proche de l'heure de l'emploi du temps (10 h 00 → 9 h 55)
         sn = await p.evaluate("()=>{var V=JSON.parse(localStorage.getItem('eps.param.v1')||'{\"items\":{}}');V.items=V.items||{};V.items['accueil|sonneries']={id:'accueil|sonneries',v:['8:00','9:55','14:00'],u:Date.now()};localStorage.setItem('eps.param.v1',JSON.stringify(V));var d=new Date();return new Date(EPSRAP.sonne(d,10)).getHours()+':'+new Date(EPSRAP.sonne(d,10)).getMinutes()+' '+new Date(EPSRAP.sonne(d,11)).getHours()+':'+new Date(EPSRAP.sonne(d,11)).getMinutes()}")
         ok("heures des sonneries : 10 h de l'emploi du temps → 9 h 55 ; 11 h (aucune sonnerie proche) reste 11 h", sn == "9:55 11:0", sn)
         await p.evaluate("()=>{var V=JSON.parse(localStorage.getItem('eps.param.v1'));delete V.items['accueil|sonneries'];localStorage.setItem('eps.param.v1',JSON.stringify(V))}")
+        hf = await p.evaluate("()=>{var d=new Date(),f=t=>{t=new Date(t);return t.getHours()+':'+('0'+t.getMinutes()).slice(-2)};return [f(EPSRAP.sonne(d,10)),f(EPSRAP.fin(d,10,11)),f(EPSRAP.sonne(d,17)),f(EPSRAP.fin(d,17,18)),f(EPSRAP.sonne(d,13)),f(EPSRAP.fin(d,13,14))].join(' ')}")
+        ok("horaires du lycée par défaut (30/11/2026) : 10 h → 10:09-11:04, 17 h → 17:05-18:00, 13 h → 13:01-13:56", hf == "10:09 11:04 17:05 18:00 13:01 13:56", hf)
         # 4. envoi du plan au script : corps chiffré pour le téléphone, en-têtes Web Push, heures du cours en clair (vérification Pronote)
         n = await p.evaluate("()=>EPSRAP.plan(true)"); await p.wait_for_timeout(500)
         pl = [x for x in posts if "rap" in x and not x["rap"].get("test")]
