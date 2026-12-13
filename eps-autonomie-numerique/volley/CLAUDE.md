@@ -64,3 +64,6 @@
 
 ## 🧩 Outils à manipuler (13/12/2026)
 - 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : suite d'appuis de la tablette du coach (équipe, coach, présents, terrain) puis saisie d'un match, observation, leçon, situations, minuteur. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.
+
+## 🎯 Profil de l'équipe (13/12/2026)
+- `profilEq(agg)` en tête de `statsHtml_` : type d'équipe (construit / renvoie vite / serveurs / attend la faute), zones favorites, fond ou court, façon favorite de marquer, point faible. 5 points marqués minimum. Test `t_profils_favoris.py`.

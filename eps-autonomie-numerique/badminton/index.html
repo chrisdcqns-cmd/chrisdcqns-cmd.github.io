@@ -590,6 +590,7 @@ details.more{margin-top:6px}details.more>summary{cursor:pointer;font-weight:700;
 @media(max-width:700px){.exf-c{grid-template-columns:1fr}.exf-c>div+div{border-left:0;border-top:1px solid #E3E5E8}}
 
 /* 11/12/2026 (audit g23) : titres repliables du Suivi assez hauts pour le doigt */ details.card>summary{padding:10px 0;min-height:44px}
+.favw{margin-top:12px;border-top:1px solid #e3e8ee;padding-top:10px}.favh{font-weight:800;margin-bottom:6px}.favr{display:flex;gap:14px;flex-wrap:wrap}.favg b{display:block;font-size:.85rem;margin-bottom:4px}.favt{border-collapse:collapse}.favt th{font-size:.75rem;color:#555b66;padding:2px 6px}.favt td{width:58px;height:40px;text-align:center;font-weight:700;font-size:.85rem;border:2px solid #fff}.favl{margin-top:8px;line-height:1.6}
 </style>
 <style>@media (max-width:1200px){.top .hn,#syncIc small{display:none}.top .voie button{padding:7px 10px}}</style><style>/* 03/12/2026 : même bandeau que les autres applis en mode enseignant ; « Passer en tablette de terrain » est dans 📅 Séquence → ⋯ Plus */html.epst-on .top [data-bad-terr]{display:none!important}</style>
 <style id="eps-sep">/* séparation enseignant / élève : en mode élève, l'écran enseignant (barre à onglets et contenu) n'est même pas affiché sous l'écran élève */
@@ -1331,7 +1332,14 @@ function pjCard(st,el,who,c,eid){const p=pjProfil(st),par=pjParcHtml(c,eid,el);
   return `<div class="card pj"><div class="pjh"><div class="pje">${T.e}</div><div><div class="muted" style="font-weight:700">${el?'Mon profil de joueur':'Profil de joueur'} · sur toute la séquence${who?' · '+esc(who):''}</div><div class="pjn">${T.n}${p.sec?` <span class="pjs">${PJT[p.sec.k].e} ${esc(PJT[p.sec.k].n.replace(/^(Le |L')/,'tendance '))}</span>`:''}</div></div></div>
     <p>${esc(el?T.el:T.pr)}</p>
     <div class="pjbars">${p.sc.map(x=>`<div class="pjb"><span>${esc(x.k)}</span><i><b style="width:${Math.min(100,Math.round(x.s/1.6*100))}%" class="${x===p.main||x===p.sec?'f':x===p.low?'l':''}"></b></i></div>`).join('')}</div>
-    <div class="pjdv">${el?'🚀 Mon défi':'🚀 Axe de progrès'} : <b>${esc(PJT[p.low.k].e+' '+p.low.k)}</b> — ${esc(L.dv)}${!el&&pre&&pre.nom?` <span class="muted">Situation conseillée : « ${esc(pre.nom)} ».</span>`:''}</div>${par}</div>`}
+    <div class="pjdv">${el?'🚀 Mon défi':'🚀 Axe de progrès'} : <b>${esc(PJT[p.low.k].e+' '+p.low.k)}</b> — ${esc(L.dv)}${!el&&pre&&pre.nom?` <span class="muted">Situation conseillée : « ${esc(pre.nom)} ».</span>`:''}</div>${favHtml(st,el)}${par}</div>`}
+/* 13/12/2026 : zones et coups favoris (où il marque, avec quels coups) et zones fragiles (où l'adversaire marque) */
+function favGrid(z,col,tit){const tot=Object.values(z).reduce((a,b)=>a+b,0),mx=Math.max(1,...Object.values(z));const R=[['a','Avant'],['m','Milieu'],['f','Fond']],C=[['g','G'],['c','C'],['d','D']];
+  return `<div class="favg"><b>${tit}</b><table class="favt"><tr><td></td>${C.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${R.map(r=>`<tr><th>${r[1]}</th>${C.map(c=>{const v=z[r[0]+c[0]]||0,o=v?(.15+.85*v/mx):0;return `<td style="background:${v?col.replace('A',o.toFixed(2)):'#f4f6f8'};color:${o>.55?'#fff':'#1B1E24'}">${v?Math.round(v/tot*100)+' %':'·'}</td>`}).join('')}</tr>`).join('')}</table></div>`}
+function favTop(o,n,nom){return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>nom(k)+' ('+v+')').join(', ')||'–'}
+function favHtml(st,el){if((st.loc||0)<5||!st.zc)return '';const zn=k=>(AZ.find(x=>x[0]===k)||[,k])[1];
+  return `<div class="favw"><div class="favh">🎯 ${el?'Mes zones et mes coups favoris':'Zones et coups favoris'}</div><div class="favr">${favGrid(st.z,'rgba(46,125,79,A)',el?'Où je marque':'Où il / elle marque')}${Object.keys(st.zc).length?favGrid(st.zc,'rgba(196,52,36,A)',el?'Où je perds des points':'Où il / elle perd des points'):''}</div>
+    <div class="favl">⭐ ${el?'Mes zones favorites':'Zones favorites'} : <b>${favTop(st.z,2,zn)}</b><br>🏸 ${el?'Mes coups favoris':'Coups favoris'} : <b>${favTop(st.co,2,coupNom)}</b>${Object.keys(st.zc).length?`<br>⚠️ ${el?'Ma zone fragile':'Zone fragile'} : <b>${favTop(st.zc,1,zn)}</b>${Object.keys(st.cc).length?` · ${el?'coup adverse qui me met en difficulté':'coup adverse qui le / la met en difficulté'} : <b>${favTop(st.cc,1,coupNom)}</b>`:''}`:''}</div></div>`}
 /* le profil suit l'élève sur toute la séquence : un profil par leçon jouée + le profil global */
 function pjParcours(c,eid){if(!c||!eid)return [];const ms=matchesOf(c,m=>(m.a===eid||m.b===eid)&&m.pre.type!=='exo'),ds=[...new Set(ms.map(m=>m.date))].sort();
   return ds.map(d=>{const st=elStats(c,eid,d),m=ms.find(x=>x.date===d),p=pjProfil(st);return{d,n:m&&m.lec,p,t:p?(p.main?PJT[p.main.k]:{e:'🌱',n:'En construction'}):null}})}
@@ -2623,7 +2631,7 @@ function evbMatchs(e,cl){const c=(S.classes||[]).find(x=>x.nom===cl);if(!c)retur
 function matchesOf(c,f){return Object.values(c.matchs||{}).filter(m=>!f||f(m)).sort((a,b)=>(a.t0||0)-(b.t0||0))}
 function elStats(c,eid,date,pid){
   const k=c.id+'|'+eid+'|'+(date||'')+'|'+(pid||'');if(STCv!==STV){STC={};STCv=STV}if(STC[k])return STC[k];
-  const st={mj:0,mg:0,mn:0,mp:0,pts:0,pl:0,fd:0,fsv:0,tal:{},nat:{},man:{n:0,ok:0,pct:0},z:{},co:{},zp:0,ct:0,loc:0,ex:{},dots:[],ms:[]};
+  const st={mj:0,mg:0,mn:0,mp:0,pts:0,pl:0,fd:0,fsv:0,tal:{},nat:{},man:{n:0,ok:0,pct:0},z:{},co:{},zc:{},cc:{},zp:0,ct:0,loc:0,ex:{},dots:[],ms:[]};
   matchesOf(c,m=>(m.a===eid||m.b===eid)&&(!date||m.date===date)&&(!pid||m.pre.id===pid)).forEach(m=>{
     const R=replay(m);
     if(m.pre.type==='exo'){if(m.a!==eid)return;const x=st.ex[m.pre.nom]=st.ex[m.pre.nom]||{ok:0,n:0,obj:m.pre.obj||0,essais:m.pre.essais||20,ser:0};x.ok+=R.ok;x.n+=R.n;x.ser++;if(m.ae!=null&&(m.t0||0)>=(x.aet||0)){x.ae=m.ae;x.aet=m.t0||0}
@@ -2632,7 +2640,7 @@ function elStats(c,eid,date,pid){
     if(m.fin||R.fin){st.mj++;if(R.win===side)st.mg++;else if(R.win<0)st.mn++;else st.mp++}
     st.zp+=R.zp[side];st.ct+=R.ct[side];if(R.mp&&R.mp[side]){st.man.n++;if(R.mp[side].ok)st.man.ok++;st.man.pct+=R.mp[side].pct}
     R.det.forEach(({p})=>{if(p.w===side){st.pts++;const t=natOf(p);st.nat[t]=(st.nat[t]||0)+1;if(!p.f&&p.x!=null){const a=azOf(p.x,p.y);st.z[a]=(st.z[a]||0)+1;st.loc++;st.dots.push({x:p.x,y:p.y,w:0,m:m.flip?1-side:side})}if(p.c)st.co[p.c]=(st.co[p.c]||0)+1}
-      else{st.pl++;if(isFd(p))st.fd++;if(natOf(p)==='fs')st.fsv++}})});
+      else{st.pl++;if(isFd(p))st.fd++;if(natOf(p)==='fs')st.fsv++;if(!p.f&&p.x!=null&&!isFd(p)){const a=azOf(p.x,p.y);st.zc[a]=(st.zc[a]||0)+1}if(p.c&&!isFd(p))st.cc[p.c]=(st.cc[p.c]||0)+1}})});
   st.ex=Object.entries(st.ex).map(([nom,x])=>Object.assign({nom},x));
   return STC[k]=st}
 function sum(o,keys){return keys.reduce((s,k)=>s+(o[k]||0),0)}

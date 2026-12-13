@@ -80,3 +80,6 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 
 ## 🧩 Outils à manipuler (13/12/2026)
 - 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : quickMatch sur un terrain à zones avec un groupe et deux joueurs de la classe fictive (`outilGrp`, `outilMatch`) ; terrains créés par l'enseignant en premier ; « Créer ou modifier un terrain » ouvre Terrain & scoring côté enseignant (`window.epsOutilProf`). Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.
+
+## 🎯 Zones et coups favoris (13/12/2026)
+- `favHtml(st,el)` dans `pjCard` : grille 3 × 3 « où il marque » (`st.z`) et « où il perd des points » (`st.zc`, hors fautes directes), zones et coups favoris, zone fragile, coup adverse gênant (`st.cc`). 5 points localisés minimum. Test `t_profils_favoris.py`.

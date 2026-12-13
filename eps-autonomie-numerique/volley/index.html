@@ -478,6 +478,7 @@ html.epst-on header nav#nav{display:none!important}
 .prpl{color:#B4232B;font-weight:600}.prpl .btn{margin-left:4px}
 .cdr{margin-bottom:8px}.cdr.prp textarea{color:#B4232B;border-color:#f0a5a9;background:#fff8f8}.cdr label{display:flex;align-items:center;gap:8px}
 .cbb{display:block;font-style:normal;color:#F0A030;font-weight:900;font-size:clamp(1rem,3vw,2rem)}
+.pfeq{border:1.5px solid #e3e8ee;border-radius:6px;padding:10px 12px;margin-bottom:12px;background:#fbfcfd}.pfeq-t{display:flex;gap:10px;align-items:center}.pfeq-t>span{font-size:1.8rem}.pfeq-l{margin-top:8px;line-height:1.6}
 </style>
 <style id="eps-sep">/* séparation enseignant / élève : en mode élève, l'écran enseignant (barre à onglets et contenu) n'est même pas affiché sous l'écran élève */
 html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidden!important}</style>
@@ -1672,7 +1673,13 @@ function agg(M){const a={w:0,l:0,win:{},loss:{},zone:{},fn:{},fadv:{},G:0,N:0,P:
 function bars(obj,labels,col){const tot=Object.values(obj).reduce((s,x)=>s+x,0)||1,mx=Math.max(1,...Object.values(obj));
   return Object.entries(labels).map(([k,n])=>`<div class="hbar"><span>${n}</span><i style="width:${(obj[k]||0)/mx*55}%;background:${col}"></i><em>${obj[k]||0}</em><small class="muted">${obj[k]?Math.round(obj[k]/tot*100)+' %':''}</small></div>`).join('')}
 function zoneMap(z){const mx=Math.max(1,...Object.values(z));return `<div class="court" style="grid-template-rows:repeat(2,70px)">${ZONES.map(([k,n])=>`<div style="background:rgba(242,140,40,${.15+.85*(z[k]||0)/mx})"><span>${n}<br><b style="font-size:1.3rem">${z[k]||0}</b></span></div>`).join('')}</div>`}
-function statsHtml_(M){const a=agg(M);return `<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:280px"><h3>Comment on marque (${a.w})</h3>${bars(a.win,WIN,'var(--d4)')}<h3>Comment on perd des points (${a.l})</h3>${bars(a.loss,LOSS,'var(--d1)')}</div>
+/* 13/12/2026 : profil de l'équipe = zones favorites et façon favorite de marquer (demande de l'enseignant) */
+function profilEq(a){if(a.w<5)return '';const pc=x=>Math.round((x||0)/a.w*100),W0=a.win,top=(o,L,n)=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,n).filter(x=>x[1]).map(([k,v])=>(L[k]||k)+' ('+v+')'),ZL=Object.fromEntries(ZONES);
+  const T=pc(W0.a3)>=40?['🏐','Équipe qui construit',"Elle marque surtout après 3 touches : la construction paie."]:pc(W0.a12)>=40?['⚡','Équipe qui renvoie vite',"Elle marque en 1 ou 2 touches : efficace, mais à construire davantage pour attaquer près du filet."]:pc(W0.sv)>=30?['🎯','Équipe de serveurs',"Le service rapporte beaucoup de points : à garder, et à prolonger par l'attaque."]:pc(W0.fa)>=50?['🛡','Équipe qui attend la faute',"La plupart des points viennent des fautes adverses : oser attaquer une zone libre."]:['🌱','Profil en construction',"Aucune façon de marquer ne domine encore."];
+  const zt=Object.values(a.zone).reduce((x,y)=>x+y,0),fond=['AG','AC','AD'].reduce((x,k)=>x+(a.zone[k]||0),0),zf=zt?(fond/zt>=.6?' · joue plutôt au fond':fond/zt<=.4?' · joue plutôt court':' · varie fond et court'):'';
+  const lz=top(a.zone,ZL,2),lw=top(W0,WIN,1),ll=a.l?top(a.loss,LOSS,1):[];
+  return `<div class="pfeq"><div class="pfeq-t"><span>${T[0]}</span><div><b>Profil de l'équipe : ${T[1]}</b><div class="muted">${T[2]}</div></div></div><div class="pfeq-l">⭐ Zones favorites : <b>${lz.join(', ')||'–'}</b>${zf}<br>🏐 Façon favorite de marquer : <b>${lw.join('')||'–'}</b>${ll.length?`<br>⚠️ On perd surtout sur : <b>${ll.join('')}</b>`:''}</div></div>`}
+function statsHtml_(M){const a=agg(M);return profilEq(a)+`<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:280px"><h3>Comment on marque (${a.w})</h3>${bars(a.win,WIN,'var(--d4)')}<h3>Comment on perd des points (${a.l})</h3>${bars(a.loss,LOSS,'var(--d1)')}</div>
   <div style="flex:1;min-width:260px"><h3>Où tombent nos points</h3>${zoneMap(a.zone)}</div></div>`}
 function analyse(M){const a=agg(M),out=[],L=a.l||0,att=(a.win.a3||0)+(a.win.a12||0),zt=Object.values(a.zone).reduce((s,x)=>s+x,0),zm=Math.max(0,...Object.values(a.zone));
   const add=(k,v,txt)=>out.push({k,v,txt});
