@@ -68,8 +68,10 @@ function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x||(+PX.J.tir
    L'équipe tire une seule fois sur sa tablette ; l'enseignant peut refaire le tirage ou choisir à la main. J.tirage = 0 : choix à la main, comme avant. */
 function cotRank(c){const m=/^\s*(\d)\s*([abc])\s*(\+)?/i.exec(String(c||''));return m?(+m[1])*6+'abc'.indexOf(m[2].toLowerCase())*2+(m[3]?1:0):null}
 function escCots(W){const S={};(W||[]).forEach(L=>(L||[]).forEach(x=>{const r=cotRank(x[1]);if(r!=null)S[r]=String(x[1]).trim()}));return Object.keys(S).map(Number).sort((a,b)=>a-b).map(r=>S[r])}
-function escNivAuto(c,t){try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c||!t)return'';const nz=x=>safe(x).toLowerCase(),L=people(c).filter(p=>(t.el||[]).includes(p.k)).map(p=>[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]);let best=null,lab='';
-  R.forEach(r=>{if(!r||+r.h<9||+r.a>0||nz(r.cl)!==nz(c.nom))return;const e=nz(r.el),k=cotRank(r.d);if(k==null||!L.some(x=>x.includes(e)))return;if(best==null||k>best){best=k;lab=String(r.d).trim()}});return lab}catch(e){return''}}
+/* meilleure voie réussie au Top par élève, d'après l'appli Escalade (escalade.r) ; classe réunie : résultats de chacune de ses classes */
+function escTopMap(c){const M={};try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c)return M;const nz=x=>safe(x).toLowerCase(),N=clsNames(c).map(nz),PP=people(c).map(p=>({k:p.k,a:[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]}));
+  R.forEach(r=>{if(!r||+r.h<9||+r.a>0||!N.includes(nz(r.cl)))return;const e=nz(r.el),k=cotRank(r.d);if(k==null)return;PP.forEach(p=>{if(p.a.includes(e)&&(!M[p.k]||k>M[p.k].r))M[p.k]={r:k,d:String(r.d).trim()}})})}catch(e){}return M}
+function escNivAuto(c,t,M){if(!c||!t)return'';M=M||escTopMap(c);let b=null;(t.el||[]).forEach(k=>{const x=M[k];if(x&&(!b||x.r>b.r))b=x});return b?b.d:''}
 /* niveau réglé à la main (t.niv sans nivAuto) prioritaire ; sinon recalculé d'après les membres actuels de l'équipe (13/12/2026 : un niveau rempli à l'ouverture ne reste plus figé si l'équipe change) */
 function escNiv(S,c,t){if(t&&t.niv&&!t.nivAuto)return t.niv;return escNivAuto(c,t)||(t&&t.niv)||''}
 function escNivFill(act,cls){const c=clsById(cls);if(!c)return;sesPut(act,cls,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){const a=escNivAuto(c,t);if(a){t.niv=a;t.nivAuto=1}}})})}

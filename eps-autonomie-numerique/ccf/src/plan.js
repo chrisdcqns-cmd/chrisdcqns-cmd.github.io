@@ -21,7 +21,7 @@ function ccfMatch(edtName){const L=lists();try{if(window.EPSD&&EPSD.clsMatch)ret
 /* tous les CCF à partir de « from » (ms), triés : EDT puis planifiés ici (sans doublon) */
 function ccfList(from,to){const out=[],seen={};
  ccfEdt(from).forEach(x=>{if(to&&x.at>to)return;const C=ccfMatch(x.cls),day=dayOf(x.at),k=(x.act||'?')+'|'+day+'|'+x.cls;if(seen[k])return;seen[k]=1;
-  out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:C.map(o=>o.id),nom:C.length?C.map(o=>o.nom).join(' + '):x.cls,day,edt:x.cls})});
+  const ids=cgIds(x.act,C.map(o=>o.id));out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:ids,nom:ids.length?ids.map(id=>(clsById(id)||{}).nom).join(' + '):x.cls,day,edt:x.cls})});
  items('ss:').forEach(S=>{if(!S.plan||!S.date||!S.act||!S.cls)return;const at=new Date(S.date+'T'+(S.h||'08:00')+':00').getTime(),end=at+(+S.dur||120)*60000;
   if(end<from||(to&&at>to))return;if(out.some(e=>e.act===S.act&&e.day===S.date&&e.cls.includes(S.cls)))return;const c=clsById(S.cls);
   out.push({k:S.act+'|'+S.date+'|#'+S.cls,src:'plan',at,end,act:S.act,cls:[S.cls],nom:c?c.nom:'?',day:S.date})});

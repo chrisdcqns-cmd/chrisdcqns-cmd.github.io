@@ -54,7 +54,17 @@ function repPts(rep){const m=/^(\d+)\s*-\s*(\d+)$/.exec(rep||'');return m?[+m[1]
 /* 🙈 13/12/2026 (remarque de l'enseignant : « en cliquant plusieurs fois sur TGT, je vois apparaître la classe fictive en dessous ») : la classe fictive
    n'est plus jamais dessinée côté enseignant (avant : dessinée puis cachée par eps-home.js 120 ms plus tard, à chaque redessin) ; elle reste pour la 👁 vue élève */
 const DEMO_RX=/^\s*(🎓\s*)?D[ÉE]MO \(fictive\)/i;
-function lists(){try{const L=window.EPSL?EPSL.items():[];let hd=false;try{hd=!!(window.epsHideDemo&&epsHideDemo())}catch(e){}return hd?L.filter(o=>!o.demo&&!DEMO_RX.test(o.nom||'')):L}catch(e){return[]}}
+function lists(){try{const L0=window.EPSL?EPSL.items():[];let hd=false;try{hd=!!(window.epsHideDemo&&epsHideDemo())}catch(e){}const L=hd?L0.filter(o=>!o.demo&&!DEMO_RX.test(o.nom||'')):L0;return L.concat(cgAll().map(g=>cgVirt(g,L)).filter(Boolean))}catch(e){return[]}}
+/* 🔗 classes réunies pour le CCF d'une activité (13/12/2026 : les cordées des TPro mélangent TMELEC et TTBMA) :
+   'cg:<id>' = {id:'cg|…', act, nom, parts:[ids des listes], off} → classe virtuelle = union des élèves : une seule liste, des groupes mélangés, un seul suivi ;
+   les listes réunies sont masquées dans cette activité ; carnet de notes et Pronote repartent classe par classe (clsParts). */
+let CGD=null,CGC=null;function cgAll(){if(CGD===DB&&CGC)return CGC;CGD=DB;return CGC=items('cg:').filter(g=>g&&g.id&&!g.off&&Array.isArray(g.parts)&&g.parts.length>1)}
+function cgVirt(g,L){const P=g.parts.map(id=>L.find(o=>o.id===id)).filter(Boolean);if(P.length<2)return null;const el=[],st={};P.forEach(o=>{(o.el||[]).forEach(f=>{if(!el.includes(f))el.push(f)});Object.assign(st,o.st||{})});return {id:g.id,nom:g.nom,el,st,parts:P.map(o=>o.id),cg:g.act,virt:1}}
+function cgOf(act,id){return cgAll().find(g=>g.act===act&&g.parts.includes(id))||null}
+function cgIds(act,ids){const out=[];ids.forEach(id=>{const v=clsById(id);if(v&&v.virt&&v.cg!==act)return;const g=cgOf(act,id),r=g?g.id:id;if(!out.includes(r))out.push(r)});return out}
+function clsParts(c){return c&&c.parts?c.parts.map(id=>clsById(id)).filter(Boolean):c?[c]:[]}
+function clsNames(c){return [c&&c.nom].concat(c&&c.parts?clsParts(c).map(o=>o.nom):[]).filter(Boolean)}
+function partMap(c){const M={};if(c&&c.parts)clsParts(c).forEach(o=>people(o).forEach(p=>{if(!M[p.k])M[p.k]=o.nom}));return M}
 function clsById(id){return lists().find(o=>o.id===id)||null}
 function people(o){if(!o)return[];try{return EPSL.people(o).map(p=>({k:p.k,prenom:p.prenom||'',nom:p.nom||'',full:p.full}))}catch(e){return[]}}
 function pname(o,k){const p=people(o).find(x=>x.k===k);return p?p.full:'?'}
@@ -62,7 +72,7 @@ function pfirst(o,k){const p=people(o).find(x=>x.k===k);return p?(p.prenom||p.fu
 /* 🎓 13/12/2026 (remarque de l'enseignant : « des classes de seconde dans le CCF ; il s'adresse uniquement aux CAP 2, terminales pro et TGT ») :
    classes concernées = nom qui commence par T suivi d'une lettre, « terminale », ou CAP de 2e année ; « toutes les classes » les montre toutes */
 function ccfCls(o){const n=String((o&&o.nom)||o||'').trim();return /^T(?![0-9])/i.test(n)||/terminale/i.test(n)||/CAP/i.test(n)&&/(^|[^0-9])2([^0-9]|$)|2e|deuxi/i.test(n)}
-function classesFor(act,all){const c=act;return lists().filter(o=>all||(ccfCls(o)&&!(o.off||[]).includes(c))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
+function classesFor(act,all){const c=act;return lists().filter(o=>(!o.virt||o.cg===c)&&!cgOf(c,o.id)&&(all||(ccfCls(o)&&!(o.off||[]).includes(c)))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
 function guessVoie(nom){if(window.epsVoie)return epsVoie(nom);const n=String(nom||'').replace(/\s+/g,'').toUpperCase();return /^(2|SECONDE|2NDE)|^[1T](G|GT|STMG|STI2D|STL|ST2S|STD2A|STAV|STHR)/.test(n)?'gt':'pro'}
 function sesId(act,cls){return 'ss:'+act+':'+cls}
 function ses(act,cls){const o=get(sesId(act,cls));if(o)return o;const c=clsById(cls);return {act,cls,voie:guessVoie(c&&c.nom),date:today(),open:false,eq:[]}}
@@ -74,7 +84,7 @@ const ACC_DEF={proto:1,obs:1,choix:1,res:'non',verrou:1},VERROU='eps.ccf.verrou'
 function accOf(S){return Object.assign({},ACC_DEF,(S&&S.acc)||{})}
 function verrouSet(on,cls){try{if(on)localStorage.setItem(VERROU,JSON.stringify({cls:cls||'',t:Date.now()}));else localStorage.removeItem(VERROU)}catch(e){}document.documentElement.classList.toggle('ccf-verrou',!!on)}
 function teamOf(S,k){return (S.eq||[]).find(t=>(t.el||[]).includes(k))||null}
-function dispOf(clsNom,full){try{const d=window.EPSD&&EPSD.find(clsNom||'',full);return d?EPSD.label(d):''}catch(e){return''}}
+function dispOf(clsNom,full){try{if(!window.EPSD)return'';let d=EPSD.find(clsNom||'',full);if(!d){const v=lists().find(o=>o.virt&&o.nom===clsNom);if(v)clsParts(v).some(o=>(d=EPSD.find(o.nom,full)))}return d?EPSD.label(d):''}catch(e){return''}}
 
 /* ================== MODE ENSEIGNANT (code commun à toutes les applis) ================== */
 let unlockedUntil=0;

@@ -353,7 +353,17 @@ function repPts(rep){const m=/^(\d+)\s*-\s*(\d+)$/.exec(rep||'');return m?[+m[1]
 /* 🙈 13/12/2026 (remarque de l'enseignant : « en cliquant plusieurs fois sur TGT, je vois apparaître la classe fictive en dessous ») : la classe fictive
    n'est plus jamais dessinée côté enseignant (avant : dessinée puis cachée par eps-home.js 120 ms plus tard, à chaque redessin) ; elle reste pour la 👁 vue élève */
 const DEMO_RX=/^\s*(🎓\s*)?D[ÉE]MO \(fictive\)/i;
-function lists(){try{const L=window.EPSL?EPSL.items():[];let hd=false;try{hd=!!(window.epsHideDemo&&epsHideDemo())}catch(e){}return hd?L.filter(o=>!o.demo&&!DEMO_RX.test(o.nom||'')):L}catch(e){return[]}}
+function lists(){try{const L0=window.EPSL?EPSL.items():[];let hd=false;try{hd=!!(window.epsHideDemo&&epsHideDemo())}catch(e){}const L=hd?L0.filter(o=>!o.demo&&!DEMO_RX.test(o.nom||'')):L0;return L.concat(cgAll().map(g=>cgVirt(g,L)).filter(Boolean))}catch(e){return[]}}
+/* 🔗 classes réunies pour le CCF d'une activité (13/12/2026 : les cordées des TPro mélangent TMELEC et TTBMA) :
+   'cg:<id>' = {id:'cg|…', act, nom, parts:[ids des listes], off} → classe virtuelle = union des élèves : une seule liste, des groupes mélangés, un seul suivi ;
+   les listes réunies sont masquées dans cette activité ; carnet de notes et Pronote repartent classe par classe (clsParts). */
+let CGD=null,CGC=null;function cgAll(){if(CGD===DB&&CGC)return CGC;CGD=DB;return CGC=items('cg:').filter(g=>g&&g.id&&!g.off&&Array.isArray(g.parts)&&g.parts.length>1)}
+function cgVirt(g,L){const P=g.parts.map(id=>L.find(o=>o.id===id)).filter(Boolean);if(P.length<2)return null;const el=[],st={};P.forEach(o=>{(o.el||[]).forEach(f=>{if(!el.includes(f))el.push(f)});Object.assign(st,o.st||{})});return {id:g.id,nom:g.nom,el,st,parts:P.map(o=>o.id),cg:g.act,virt:1}}
+function cgOf(act,id){return cgAll().find(g=>g.act===act&&g.parts.includes(id))||null}
+function cgIds(act,ids){const out=[];ids.forEach(id=>{const v=clsById(id);if(v&&v.virt&&v.cg!==act)return;const g=cgOf(act,id),r=g?g.id:id;if(!out.includes(r))out.push(r)});return out}
+function clsParts(c){return c&&c.parts?c.parts.map(id=>clsById(id)).filter(Boolean):c?[c]:[]}
+function clsNames(c){return [c&&c.nom].concat(c&&c.parts?clsParts(c).map(o=>o.nom):[]).filter(Boolean)}
+function partMap(c){const M={};if(c&&c.parts)clsParts(c).forEach(o=>people(o).forEach(p=>{if(!M[p.k])M[p.k]=o.nom}));return M}
 function clsById(id){return lists().find(o=>o.id===id)||null}
 function people(o){if(!o)return[];try{return EPSL.people(o).map(p=>({k:p.k,prenom:p.prenom||'',nom:p.nom||'',full:p.full}))}catch(e){return[]}}
 function pname(o,k){const p=people(o).find(x=>x.k===k);return p?p.full:'?'}
@@ -361,7 +371,7 @@ function pfirst(o,k){const p=people(o).find(x=>x.k===k);return p?(p.prenom||p.fu
 /* 🎓 13/12/2026 (remarque de l'enseignant : « des classes de seconde dans le CCF ; il s'adresse uniquement aux CAP 2, terminales pro et TGT ») :
    classes concernées = nom qui commence par T suivi d'une lettre, « terminale », ou CAP de 2e année ; « toutes les classes » les montre toutes */
 function ccfCls(o){const n=String((o&&o.nom)||o||'').trim();return /^T(?![0-9])/i.test(n)||/terminale/i.test(n)||/CAP/i.test(n)&&/(^|[^0-9])2([^0-9]|$)|2e|deuxi/i.test(n)}
-function classesFor(act,all){const c=act;return lists().filter(o=>all||(ccfCls(o)&&!(o.off||[]).includes(c))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
+function classesFor(act,all){const c=act;return lists().filter(o=>(!o.virt||o.cg===c)&&!cgOf(c,o.id)&&(all||(ccfCls(o)&&!(o.off||[]).includes(c)))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}))}
 function guessVoie(nom){if(window.epsVoie)return epsVoie(nom);const n=String(nom||'').replace(/\s+/g,'').toUpperCase();return /^(2|SECONDE|2NDE)|^[1T](G|GT|STMG|STI2D|STL|ST2S|STD2A|STAV|STHR)/.test(n)?'gt':'pro'}
 function sesId(act,cls){return 'ss:'+act+':'+cls}
 function ses(act,cls){const o=get(sesId(act,cls));if(o)return o;const c=clsById(cls);return {act,cls,voie:guessVoie(c&&c.nom),date:today(),open:false,eq:[]}}
@@ -373,7 +383,7 @@ const ACC_DEF={proto:1,obs:1,choix:1,res:'non',verrou:1},VERROU='eps.ccf.verrou'
 function accOf(S){return Object.assign({},ACC_DEF,(S&&S.acc)||{})}
 function verrouSet(on,cls){try{if(on)localStorage.setItem(VERROU,JSON.stringify({cls:cls||'',t:Date.now()}));else localStorage.removeItem(VERROU)}catch(e){}document.documentElement.classList.toggle('ccf-verrou',!!on)}
 function teamOf(S,k){return (S.eq||[]).find(t=>(t.el||[]).includes(k))||null}
-function dispOf(clsNom,full){try{const d=window.EPSD&&EPSD.find(clsNom||'',full);return d?EPSD.label(d):''}catch(e){return''}}
+function dispOf(clsNom,full){try{if(!window.EPSD)return'';let d=EPSD.find(clsNom||'',full);if(!d){const v=lists().find(o=>o.virt&&o.nom===clsNom);if(v)clsParts(v).some(o=>(d=EPSD.find(o.nom,full)))}return d?EPSD.label(d):''}catch(e){return''}}
 
 /* ================== MODE ENSEIGNANT (code commun à toutes les applis) ================== */
 let unlockedUntil=0;
@@ -618,14 +628,17 @@ function ficheGain(v,j){const P=ficheCtx().P,a=P.fin.afl[0],ev=evOf(T.act,T.cls,
 /* ---------- 👥 Classe : équipes ---------- */
 function eqSize(){return T.act==='esc'?(proto(T.act,'pro')||{jeu:{}}).jeu.nEq||4:2}
 function clsScreen(m){const c=needCls(m,'👥 Groupes');if(!c)return;const S=ses(T.act,c.id),L=people(c),P=proto(T.act,S.voie),A=ACTS[T.act];
- const free=L.filter(p=>!teamOf(S,p.k));
+ const free=L.filter(p=>!teamOf(S,p.k)),EG=escGrpL(c),TOP=T.act==='esc'?escTopMap(c):{},PM=partMap(c),SC=stepCls(),w=grpNom().toLowerCase(),
+  tag=k=>(PM[k]||TOP[k])?` <small class="mut">${[PM[k]||'',TOP[k]?'Top '+esc(TOP[k].d):''].filter(Boolean).join(' · ')}</small>`:'';
  let h=`<div class="wrap"><div class="row wrapf"><button class="b s" onclick="go('plan')">← Mes CCF</button><h2 class="h2" style="flex:1;margin:0">👥 Groupes du CCF ${esc(A.nom)} · ${esc(c.nom)} <small class="mut">${esc(VOIES[S.voie]||'')}${S.date?' · '+esc(dFR(S.date)):''}</small></h2></div>${clsChips()}
+ ${c.virt?`<div class="card soft row wrapf"><span style="flex:1;min-width:220px">🔗 <b>${esc(c.nom)}</b> = ${clsParts(c).map(o=>esc(o.nom)).join(' + ')} réunies pour ce CCF : ${w}s mélangées, un seul suivi ; les notes repartent classe par classe.</span><button class="b s" onclick="cgSplit()">Séparer les classes</button></div>`:SC.length>1&&SC.includes(c.id)?`<div class="card soft row wrapf"><span style="flex:1;min-width:220px">🔗 <b>${w}s mélangées ?</b> ${SC.map(id=>esc((clsById(id)||{}).nom||'')).join(' et ')} passent ce CCF ensemble : réunis-les pour faire des ${w}s avec des élèves des deux classes.</span><button class="b p" onclick="cgMake()">🔗 Réunir ${SC.map(id=>esc((clsById(id)||{}).nom||'')).join(' + ')}</button></div>`:''}
+ ${T.act==='esc'&&(S.eq||[]).length?`<p class="mut sm">Niveau de chaque ${w} = meilleure voie réussie au Top par l'un de ses élèves dans l'appli Escalade (affichée sous chaque nom). Touche « Niveau » pour le changer ; ✎ = réglé à la main.</p>`:''}
  <p class="mut">${esc(A.eq)}. ${S.tpc==null||+S.tpc===1?'Une tablette par '+esc(grpNom().toLowerCase())+' : les élèves la retrouvent sur leur tablette.':''} Pour déplacer un élève : touche son nom, puis « ⤵ Ici » sur le groupe voulu.</p>
- <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle ${esc(grpNom().toLowerCase())}</button><button class="b" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par ${esc(grpNom().toLowerCase())})</button>${escGrpL(c).length?`<button class="b" onclick="eqFromEsc()">📥 Reprendre les groupes de l'appli Escalade</button>`:''}<button class="b" onclick="eqClear()">🧹 Défaire les groupes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
+ <div class="row wrapf"><button class="b" onclick="eqNew()">➕ Nouvelle ${esc(grpNom().toLowerCase())}</button><button class="b" onclick="eqAuto()">🎲 Former au hasard (${eqSize()} par ${esc(grpNom().toLowerCase())})</button>${EG.length?`<button class="b" onclick="eqFromEsc()">📥 Reprendre les ${w}s de la dernière leçon (${esc(dFR(EG[0].d)||'appli Escalade')})</button>`:''}<button class="b" onclick="eqClear()">🧹 Défaire les groupes</button><button class="b" onclick="go('print')">🖨 Fiches papier (si pas assez de tablettes)</button></div>
  ${tpcHtml(S)}
- <div class="teams">${(S.eq||[]).map(t=>`<div class="team${GSEL?' drop':''}"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&escTirMode(S,P.jeu)?`<button class="b s" title="Niveau du groupe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}</button>`:''}<button class="b s" title="Feuille du groupe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
-  ${GSEL&&!(t.el||[]).includes(GSEL)?`<button class="b s p gdrop" data-gd="${t.id}">⤵ Ici</button>`:''}<div class="mems">${(t.el||[]).map(k=>`<button class="mem${GSEL===k?' sel':''}" data-gk="${esc(k)}">${esc(pname(c,k))}</button>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div></div>`).join('')}</div>
- ${free.length||GSEL?`<h3 class="h3">Sans groupe (${free.length})</h3><div class="teams"><div class="team">${GSEL&&teamOf(S,GSEL)?'<button class="b s gdrop" data-gd="">⤵ Retirer du groupe</button>':''}<div class="mems">${free.map(p=>`<button class="mem${GSEL===p.k?' sel':''}" data-gk="${esc(p.k)}">${esc(p.full)}</button>`).join('')}</div></div></div>`:''}`;
+ <div class="teams">${(S.eq||[]).map(t=>`<div class="team${GSEL?' drop':''}"><div class="row"><input class="tn" value="${esc(t.nom)}" onchange="eqRen('${t.id}',this.value)">${T.act==='bad'?`<input class="tg2" placeholder="poule" value="${esc(t.g||'')}" onchange="eqG('${t.id}',this.value)">`:''}${T.act==='esc'&&escMur()&&P&&escTirMode(S,P.jeu)?`<button class="b s" title="Niveau du groupe pour le tirage au sort des voies" onclick="escNivPick('${t.id}')">Niveau ${esc(escNiv(S,c,t)||'?')}${t.niv&&!t.nivAuto?' ✎':''}</button>`:''}<button class="b s" title="Feuille du groupe" onclick="go('team',{tm:'${t.id}',backT:'cls'})">👁</button><button class="b s" onclick="eqDel('${t.id}')">🗑</button></div>
+  ${GSEL&&!(t.el||[]).includes(GSEL)?`<button class="b s p gdrop" data-gd="${t.id}">⤵ Ici</button>`:''}<div class="mems">${(t.el||[]).map(k=>`<button class="mem${GSEL===k?' sel':''}" data-gk="${esc(k)}">${esc(pname(c,k))}${tag(k)}</button>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div></div>`).join('')}</div>
+ ${free.length||GSEL?`<h3 class="h3">Sans groupe (${free.length})</h3><div class="teams"><div class="team">${GSEL&&teamOf(S,GSEL)?'<button class="b s gdrop" data-gd="">⤵ Retirer du groupe</button>':''}<div class="mems">${free.map(p=>`<button class="mem${GSEL===p.k?' sel':''}" data-gk="${esc(p.k)}">${esc(p.full)}${tag(p.k)}</button>`).join('')}</div></div></div>`:''}`;
  if(P&&T.act==='bad')h+=badClassHtml(P,S,c);
  m.innerHTML=h+'</div>';
  m.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>{GSEL=GSEL===b.dataset.gk?'':b.dataset.gk;render()});
@@ -646,11 +659,30 @@ function tabAuto(){sesPut(T.act,T.cls,S=>{(S.eq||[]).forEach(t=>{delete t.tab})}
 function tpcSet(n){const ids=typeof stepCls==='function'?stepCls():[T.cls];TSEL='';ids.forEach(id=>sesPut(T.act,id,S=>{S.tpc=n;S.tcl=ids.slice()}));render()}
 function grpNom(){return T.act==='esc'?'Cordée':T.act==='ct'||T.act==='ori'||T.act==='bad'?'Binôme':'Groupe'}
 /* 📥 groupes formés dans l'appli Escalade (escalade.cf → gps, dernière leçon de la classe), rattachés aux élèves des listes par leur nom */
-function escGrpL(c){if(T.act!=='esc'||!c)return[];try{const CL=JSON.parse(localStorage.getItem('escalade.cl')||'[]'),CF=JSON.parse(localStorage.getItem('escalade.cf')||'{}'),nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),k=(CL||[]).find(x=>nk(x.nom)===nk(c.nom));if(!k)return[];
- const G=(CF.gps||[]).filter(g=>g&&g.cl===k.id&&Array.isArray(g.el)&&g.el.length);if(!G.length)return[];const d=G.map(g=>g.d||'').sort().pop();return G.filter(g=>(g.d||'')===d)}catch(e){return[]}}
-function eqFromEsc(){const c=clsById(T.cls),G=escGrpL(c);if(!G.length)return;const S0=ses(T.act,T.cls);if((S0.eq||[]).length&&!confirm('Remplacer les groupes actuels par ceux de la dernière leçon d\'Escalade ('+G.length+' groupes) ?'))return;
+/* cordées de la dernière leçon d'Escalade (13/12/2026 : « reprends les cordées de la dernière leçon ») : historique synchronisé des groupes (eps.grphist.v1, appli escalade),
+   sinon escalade.cf de cette tablette ; toutes les classes de la classe réunie, le jour le plus récent ; un élève n'est pris qu'une fois */
+function escGrpL(c){if(T.act!=='esc'||!c)return[];const nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),N=clsNames(c).map(nk);let H=[],F=[];
+ try{const V=JSON.parse(localStorage.getItem('eps.grphist.v1')||'null'),I=V&&V.items?Object.values(V.items):[];const X=I.filter(h=>h&&!h.del&&h.app==='escalade'&&N.includes(nk(h.cls))&&Array.isArray(h.g)&&h.g.length);
+  if(X.length){const d=X.map(h=>h.day||'').sort().pop(),per={};X.filter(h=>(h.day||'')===d).forEach(h=>{const k=nk(h.cls);if(!per[k]||(h.at||0)>(per[k].at||0))per[k]=h});H=Object.values(per).flatMap(h=>h.g.map(el=>({el,d})))}}catch(e){}
+ try{const CL=JSON.parse(localStorage.getItem('escalade.cl')||'[]'),CF=JSON.parse(localStorage.getItem('escalade.cf')||'{}'),ids=(CL||[]).filter(x=>N.includes(nk(x.nom))).map(x=>x.id);
+  const G=(CF.gps||[]).filter(g=>g&&ids.includes(g.cl)&&Array.isArray(g.el)&&g.el.length);if(G.length){const d=G.map(g=>g.d||'').sort().pop();F=G.filter(g=>(g.d||'')===d).map(g=>({el:g.el,d}))}}catch(e){}
+ const L=F.length&&(!H.length||(F[0].d||'')>=(H[0].d||''))?F:H,seen={};return L.map(g=>({d:g.d,el:g.el.filter(n=>{const k=nk(n);if(seen[k])return false;seen[k]=1;return true})})).filter(g=>g.el.length)}
+function cgMake(){const ids=stepCls(),e=stepEnt(),act=T.act,L=ids.map(id=>clsById(id)).filter(Boolean);if(L.length<2)return;
+ const nom=e&&e.edt&&!L.some(o=>o.nom===e.edt)?e.edt:L.map(o=>o.nom).join(' + ');
+ if(!confirm('Réunir '+L.map(o=>o.nom).join(' et ')+' pour le CCF '+ACTS[act].nom+' ?\n\nUne seule liste « '+nom+' » : '+grpNom().toLowerCase()+'s mélangées, un seul suivi. Les notes repartent quand même classe par classe (carnet, Pronote).'))return;
+ const old=Object.keys(DB.items).map(k=>DB.items[k]).find(g=>g&&g.id&&String(g.id).indexOf('cg|')===0&&g.act===act&&JSON.stringify((g.parts||[]).slice().sort())===JSON.stringify(ids.slice().sort()));
+ const gid=old?old.id:'cg|'+uid();put('cg:'+gid,{id:gid,act,nom:old?old.nom:nom,parts:ids.slice()});cgMigrate(act,gid,ids);T.cls=gid;TSEL='';GSEL='';saveT();toast('Classes réunies : '+(old?old.nom:nom));render()}
+/* session et données des classes réunies → la classe réunie (sans rien écraser ; les classes d'origine sont fermées aux élèves) */
+function cgMigrate(act,gid,ids){const SS=ids.map(id=>get(sesId(act,id))).filter(Boolean);
+ if(SS.length&&!get(sesId(act,gid))){const B=clone(SS[0]);B.cls=gid;B.eq=[];SS.forEach(S=>(S.eq||[]).forEach(t=>{if((t.el||[]).length)B.eq.push(clone(t))}));if(new Set(B.eq.map(t=>t.nom)).size<B.eq.length)B.eq.forEach((t,i)=>{t.nom=grpNom()+' '+(i+1)});B.open=SS.some(S=>S.open);B.tcl=[gid];delete B.u;put(sesId(act,gid),B)}
+ const C=[];Object.keys(DB.items).forEach(k=>{const o=DB.items[k];if(!o||o.del)return;const a=k.split(':');if(/^(tm|ev|ix|os|sv)$/.test(a[0])&&a[1]===act&&ids.includes(a[2]))C.push([[a[0],act,gid].concat(a.slice(3)).join(':'),o]);else if(a[0]==='mt'&&act==='bad'&&ids.includes(a[1]))C.push([['mt',gid].concat(a.slice(2)).join(':'),o])});
+ C.forEach(([k,o])=>{if(!get(k)){const x=clone(o);delete x.u;put(k,x)}});
+ ids.forEach(id=>{const S=get(sesId(act,id));if(S&&S.open)sesPut(act,id,S2=>{S2.open=false})})}
+function cgSplit(){const c=clsById(T.cls);if(!c||!c.virt)return;if(!confirm('Séparer '+clsParts(c).map(o=>o.nom).join(' et ')+' ?\n\nChaque classe retrouve ses propres groupes ; les '+grpNom().toLowerCase()+'s mélangées restent gardées (réunir à nouveau les retrouve).'))return;
+ upd('cg:'+c.id,{},g=>{g.off=1});T.cls=c.parts[0];saveT();render()}
+function eqFromEsc(){const c=clsById(T.cls),G=escGrpL(c);if(!G.length)return;const S0=ses(T.act,T.cls);if((S0.eq||[]).length&&!confirm('Remplacer les groupes actuels par ceux de la dernière leçon d\'Escalade ('+G.length+' '+grpNom().toLowerCase()+'s, leçon du '+dFR(G[0].d)+') ?'))return;
  const nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').sort().join(' '),PP=people(c),find=n=>{const a=nk(n);let p=PP.find(x=>nk(x.full)===a);if(!p){const f=PP.filter(x=>nk(x.prenom)===a);if(f.length===1)p=f[0]}if(!p){const f=PP.filter(x=>a.split(' ').every(w=>nk(x.full).split(' ').includes(w)));if(f.length===1)p=f[0]}return p};
- let miss=0;sesPut(T.act,T.cls,S=>{S.eq=G.map((g,i)=>({id:'q'+uid()+i,nom:grpNom()+' '+(i+1),el:g.el.map(n=>{const p=find(n);if(!p)miss++;return p&&p.k}).filter(Boolean),g:''}))});toast(G.length+' groupes repris'+(miss?' · '+miss+' nom(s) non reconnu(s)':''));render()}
+ let miss=0;sesPut(T.act,T.cls,S=>{S.eq=G.map((g,i)=>({id:'q'+uid()+i,nom:grpNom()+' '+(i+1),el:g.el.map(n=>{const p=find(n);if(!p)miss++;return p&&p.k}).filter(Boolean),g:''}))});toast(G.length+' '+grpNom().toLowerCase()+'s reprises de la leçon du '+dFR(G[0].d)+(miss?' · '+miss+' nom(s) non reconnu(s)':''));render()}
 function eqNew(){sesPut(T.act,T.cls,S=>{S.eq=S.eq||[];S.eq.push({id:'q'+uid(),nom:grpNom()+' '+(S.eq.length+1),el:[],g:''})});render()}
 function eqRen(id,v){sesPut(T.act,T.cls,S=>{const t=S.eq.find(x=>x.id===id);if(t)t.nom=v.trim()||t.nom})}
 function eqG(id,v){sesPut(T.act,T.cls,S=>{const t=S.eq.find(x=>x.id===id);if(t)t.g=v.trim()});render()}
@@ -674,9 +706,12 @@ function bilScreen(m){const c=needCls(m,'📄 Bilans');if(!c)return;const S=ses(
  <div class="print">${window.EPSR?EPSR.htmlHead({act:'CCF '+ACTS[T.act].nom,titre:VOIES[S.voie],ca:P.ca,ac:COL,nom:'Récapitulatif',classe:c.nom,date:dFR(S.date)}):''}
  <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>${R.map(r=>`<tr onclick="go('fiche',{el:'${r.p.k}',sq:false})"><td>${esc(r.p.full)}</td>${r.ev.st?`<td colspan="${cols.length+1}" class="st">${r.ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:r.N.aff.map(v=>`<td>${fr(v)}</td>`).join('')+`<td>${esc(repOf(P,r.ev,r.ix)||'—')}</td>`}<td><b>${r.ev.st?(r.ev.st==='abs'?'A':'D'):fr(r.N.tot)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`}
 function bilRows(){const c=clsById(T.cls),S=ses(T.act,T.cls),P=proto(T.act,S.voie);return {c,S,P,L:people(c).map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k);return {p,ev,ix,N:notes(P,ev,ix)}})}}
-function bilPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const {c,P,L}=bilRows();
- EPSR.pronote({app:'ccf',classe:c.nom,titre:'CCF '+ACTS[T.act].nom,color:COL,cols:[{t:'Note /20'}].concat(P.fin.afl.map(a=>({t:a.code+' /'+a.pts}))).concat(P.fil.retenus.map(id=>({t:(aflFil(P,id)||{}).code}))),
-  rows:L.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.ev.st==='abs'?'ABS':r.ev.st==='disp'?'DISP':'',v:[r.N.tot].concat(r.N.aff)}))})}
+/* classe réunie : choisir la classe à exporter (les notes vont dans Pronote classe par classe) */
+function cgPick(c,cb){if(!c||!c.parts)return cb(c,null);const d=modal(`<h3>Quelle classe ?</h3><p class="mut sm">${esc(c.nom)} réunit ${clsParts(c).map(o=>esc(o.nom)).join(' et ')} ; les notes se rentrent classe par classe.</p><div class="sgm">${clsParts(c).map((o,i)=>`<button data-cp="${i}">${esc(o.nom)}</button>`).join('')}</div><div class="row end" style="margin-top:12px"><button class="b" data-x>Annuler</button></div>`);
+ d.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const o=clsParts(c)[+b.dataset.cp];d.remove();const K={};people(o).forEach(p=>K[p.k]=1);cb(o,K)})}
+function bilPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const {c,P,L:L0}=bilRows();cgPick(c,(o,K)=>{const L=K?L0.filter(r=>K[r.p.k]):L0;
+ EPSR.pronote({app:'ccf',classe:o.nom,titre:'CCF '+ACTS[T.act].nom,color:COL,cols:[{t:'Note /20'}].concat(P.fin.afl.map(a=>({t:a.code+' /'+a.pts}))).concat(P.fil.retenus.map(id=>({t:(aflFil(P,id)||{}).code}))),
+  rows:L.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.ev.st==='abs'?'ABS':r.ev.st==='disp'?'DISP':'',v:[r.N.tot].concat(r.N.aff)}))})})}
 
 /* bilan des répartitions choisies (fil de séquence) */
 function repBilan(P,c,R){const CX={act:T.act,cls:c.id,c,S:ses(T.act,c.id),P};const X=P.fil.retenus.map(id=>(aflFil(P,id)||{}).code||id),G={};P.fil.reps.forEach(r=>G[r]=[]);const none=[];
@@ -839,8 +874,10 @@ function escVoieSet(v,i,j){const W=escMur(),x=W&&W[i]&&W[i][j];if(!x||(+PX.J.tir
    L'équipe tire une seule fois sur sa tablette ; l'enseignant peut refaire le tirage ou choisir à la main. J.tirage = 0 : choix à la main, comme avant. */
 function cotRank(c){const m=/^\s*(\d)\s*([abc])\s*(\+)?/i.exec(String(c||''));return m?(+m[1])*6+'abc'.indexOf(m[2].toLowerCase())*2+(m[3]?1:0):null}
 function escCots(W){const S={};(W||[]).forEach(L=>(L||[]).forEach(x=>{const r=cotRank(x[1]);if(r!=null)S[r]=String(x[1]).trim()}));return Object.keys(S).map(Number).sort((a,b)=>a-b).map(r=>S[r])}
-function escNivAuto(c,t){try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c||!t)return'';const nz=x=>safe(x).toLowerCase(),L=people(c).filter(p=>(t.el||[]).includes(p.k)).map(p=>[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]);let best=null,lab='';
-  R.forEach(r=>{if(!r||+r.h<9||+r.a>0||nz(r.cl)!==nz(c.nom))return;const e=nz(r.el),k=cotRank(r.d);if(k==null||!L.some(x=>x.includes(e)))return;if(best==null||k>best){best=k;lab=String(r.d).trim()}});return lab}catch(e){return''}}
+/* meilleure voie réussie au Top par élève, d'après l'appli Escalade (escalade.r) ; classe réunie : résultats de chacune de ses classes */
+function escTopMap(c){const M={};try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c)return M;const nz=x=>safe(x).toLowerCase(),N=clsNames(c).map(nz),PP=people(c).map(p=>({k:p.k,a:[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]}));
+  R.forEach(r=>{if(!r||+r.h<9||+r.a>0||!N.includes(nz(r.cl)))return;const e=nz(r.el),k=cotRank(r.d);if(k==null)return;PP.forEach(p=>{if(p.a.includes(e)&&(!M[p.k]||k>M[p.k].r))M[p.k]={r:k,d:String(r.d).trim()}})})}catch(e){}return M}
+function escNivAuto(c,t,M){if(!c||!t)return'';M=M||escTopMap(c);let b=null;(t.el||[]).forEach(k=>{const x=M[k];if(x&&(!b||x.r>b.r))b=x});return b?b.d:''}
 /* niveau réglé à la main (t.niv sans nivAuto) prioritaire ; sinon recalculé d'après les membres actuels de l'équipe (13/12/2026 : un niveau rempli à l'ouverture ne reste plus figé si l'équipe change) */
 function escNiv(S,c,t){if(t&&t.niv&&!t.nivAuto)return t.niv;return escNivAuto(c,t)||(t&&t.niv)||''}
 function escNivFill(act,cls){const c=clsById(cls);if(!c)return;sesPut(act,cls,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){const a=escNivAuto(c,t);if(a){t.niv=a;t.nivAuto=1}}})})}
@@ -1593,24 +1630,26 @@ function sqNom(){const Q=sqOf(T.act,T.cls);if(!Q)return;modal(`<h3>Nom et date</
 function sqAsk(t,titre){return window.epsConfirm?epsConfirm(t,{titre}):Promise.resolve(confirm(t))}
 function sqSuppr(){sqAsk('L\'évaluation de séquence est effacée (degrés modifiés, valorisations) et retirée du carnet de notes. Le CCF ne change pas.','Supprimer l\'évaluation de séquence ?').then(ok=>{if(!ok)return;const c=clsById(T.cls);
  people(c).forEach(p=>{if(get(svId(T.act,T.cls,p.k)))del(svId(T.act,T.cls,p.k))});del(sqId(T.act,T.cls));sqPublish(true);render();toast('Évaluation de séquence supprimée')})}
-function sqPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const c=clsById(T.cls),P=proto(T.act,ses(T.act,T.cls).voie),Q=sqOf(T.act,T.cls),R=sqRows(c,P);
- EPSR.pronote({app:'ccf',classe:c.nom,titre:Q.nom,color:COL,cols:[{t:'Séquence /20'},{t:'CCF /20'},{t:'Valorisation'}],
-  rows:R.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.sv.st==='abs'?'ABS':r.sv.st==='disp'?'DISP':'',v:[r.tot,r.ev.st?null:r.Nc.tot,+r.sv.val||0]}))})}
+function sqPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const c=clsById(T.cls),P=proto(T.act,ses(T.act,T.cls).voie),Q=sqOf(T.act,T.cls),R0=sqRows(c,P);cgPick(c,(o,K)=>{const R=K?R0.filter(r=>K[r.p.k]):R0;
+ EPSR.pronote({app:'ccf',classe:o.nom,titre:Q.nom,color:COL,cols:[{t:'Séquence /20'},{t:'CCF /20'},{t:'Valorisation'}],
+  rows:R.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.sv.st==='abs'?'ABS':r.sv.st==='disp'?'DISP':'',v:[r.tot,r.ev.st?null:r.Nc.tot,+r.sv.val||0]}))})})}
 
 /* ---------- carnet de notes (eps-ref.js) : un relevé par classe, rangé dans l'activité ---------- */
 let sqPubT=0;
 function sqPublish(now){clearTimeout(sqPubT);const act=T.act,cls=T.cls;sqPubT=setTimeout(()=>sqPubDo(act,cls),now?0:900)}
 async function sqPubDo(act,cls){try{if(!window.EPSREF)await loadScript('../eps-ref.js');const R=window.EPSREF;if(!R||!R.put||!R.annee)return;
- const c=clsById(cls),A=ACTS[act];if(!c||!A)return;const S=ses(act,cls),P=proto(act,S.voie),Q=sqOf(act,cls),id='sn|'+R.annee()+'|'+act+'|'+R.ck(c.nom)+'|ccfseq',old=R.one(id);
+ const c=clsById(cls),A=ACTS[act];if(!c||!A)return;const S=ses(act,cls),P=proto(act,S.voie),Q=sqOf(act,cls);
+ /* classe réunie : un relevé par classe d'origine dans le carnet */
+ clsParts(c).forEach(g=>{const id='sn|'+R.annee()+'|'+act+'|'+R.ck(g.nom)+'|ccfseq',old=R.one(id),GK={};people(g).forEach(p=>GK[p.k]=1);
  if(!Q||!P){if(old)R.del(id);return}
  const crit=P.fin.afl.map(a=>({id:a.id,nom:String(a.decl||a.code).slice(0,160),afl:a.code,max:+a.pts||1})).concat(P.fil.retenus.map(x=>{const a=aflFil(P,x)||{};return {id:x,nom:String(a.decl||a.code||x).slice(0,160),afl:a.code||x,max:P.fil.pts/2}})),el={};
- people(c).forEach(p=>{const sv=svRaw(act,cls,p.k),ix=ixOf(act,cls,p.k);if(!get(svId(act,cls,p.k)))return;const N=notes(P,sv,ix),o={n:p.full,p:{},a:{}};
+ people(c).filter(p=>GK[p.k]).forEach(p=>{const sv=svRaw(act,cls,p.k),ix=ixOf(act,cls,p.k);if(!get(svId(act,cls,p.k)))return;const N=notes(P,sv,ix),o={n:p.full,p:{},a:{}};
   if(sv.st){o.st=sv.st==='disp'?'disp':'abs'}else{P.fin.afl.forEach(a=>{const x=(sv.fin||{})[a.id];if(x&&x.d!=null){const g=a.deg[x.d],v=finV(a,x);o.p[a.id]=[x.d,g&&g.max>g.min?Math.round((v-g.min)/(g.max-g.min)*100)/100:.5]}});
    P.fil.retenus.forEach(x=>{const y=(sv.fil||{})[x];if(y&&y.d!=null)o.p[x]=[y.d,.5]});const t=sqTot(N,sv);if(t!=null)o.nt=t;else if(!Object.keys(o.p).length)return}
   el[R.nk(p.full)]=o});
  if(!Object.keys(el).length){if(old)R.del(id);return}
- const it={id,k:'sn',an:R.annee(),app:act,nom:A.nom+' · '+Q.nom,ca:String(P.ca||''),color:A.color,cls:c.nom,voie:S.voie,gv:'ccf',d0:Q.d||today(),d:Q.d||today(),crit,el,ev:'ccfseq'};if(Q.hn)it.hn=1;if(/^D[ÉE]MO/i.test(c.nom))it.demo=1;
- R.put(it);try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(e){}}catch(e){console.warn(e)}}
+ const it={id,k:'sn',an:R.annee(),app:act,nom:A.nom+' · '+Q.nom,ca:String(P.ca||''),color:A.color,cls:g.nom,voie:S.voie,gv:'ccf',d0:Q.d||today(),d:Q.d||today(),crit,el,ev:'ccfseq'};if(Q.hn)it.hn=1;if(/^D[ÉE]MO/i.test(g.nom))it.demo=1;
+ R.put(it)});try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(e){}}catch(e){console.warn(e)}}
 
 /* ================== 📅 MES CCF : dates, voie, déroulé (13/12/2026) ==================
    Demande de l'enseignant : « pour le CCF, il ne s'agit pas d'une leçon mais d'un CCF » ; identifier les dates des CCF depuis l'emploi du temps,
@@ -1635,7 +1674,7 @@ function ccfMatch(edtName){const L=lists();try{if(window.EPSD&&EPSD.clsMatch)ret
 /* tous les CCF à partir de « from » (ms), triés : EDT puis planifiés ici (sans doublon) */
 function ccfList(from,to){const out=[],seen={};
  ccfEdt(from).forEach(x=>{if(to&&x.at>to)return;const C=ccfMatch(x.cls),day=dayOf(x.at),k=(x.act||'?')+'|'+day+'|'+x.cls;if(seen[k])return;seen[k]=1;
-  out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:C.map(o=>o.id),nom:C.length?C.map(o=>o.nom).join(' + '):x.cls,day,edt:x.cls})});
+  const ids=cgIds(x.act,C.map(o=>o.id));out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:ids,nom:ids.length?ids.map(id=>(clsById(id)||{}).nom).join(' + '):x.cls,day,edt:x.cls})});
  items('ss:').forEach(S=>{if(!S.plan||!S.date||!S.act||!S.cls)return;const at=new Date(S.date+'T'+(S.h||'08:00')+':00').getTime(),end=at+(+S.dur||120)*60000;
   if(end<from||(to&&at>to))return;if(out.some(e=>e.act===S.act&&e.day===S.date&&e.cls.includes(S.cls)))return;const c=clsById(S.cls);
   out.push({k:S.act+'|'+S.date+'|#'+S.cls,src:'plan',at,end,act:S.act,cls:[S.cls],nom:c?c.nom:'?',day:S.date})});

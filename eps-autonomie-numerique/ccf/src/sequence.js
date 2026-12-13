@@ -65,21 +65,23 @@ function sqNom(){const Q=sqOf(T.act,T.cls);if(!Q)return;modal(`<h3>Nom et date</
 function sqAsk(t,titre){return window.epsConfirm?epsConfirm(t,{titre}):Promise.resolve(confirm(t))}
 function sqSuppr(){sqAsk('L\'évaluation de séquence est effacée (degrés modifiés, valorisations) et retirée du carnet de notes. Le CCF ne change pas.','Supprimer l\'évaluation de séquence ?').then(ok=>{if(!ok)return;const c=clsById(T.cls);
  people(c).forEach(p=>{if(get(svId(T.act,T.cls,p.k)))del(svId(T.act,T.cls,p.k))});del(sqId(T.act,T.cls));sqPublish(true);render();toast('Évaluation de séquence supprimée')})}
-function sqPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const c=clsById(T.cls),P=proto(T.act,ses(T.act,T.cls).voie),Q=sqOf(T.act,T.cls),R=sqRows(c,P);
- EPSR.pronote({app:'ccf',classe:c.nom,titre:Q.nom,color:COL,cols:[{t:'Séquence /20'},{t:'CCF /20'},{t:'Valorisation'}],
-  rows:R.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.sv.st==='abs'?'ABS':r.sv.st==='disp'?'DISP':'',v:[r.tot,r.ev.st?null:r.Nc.tot,+r.sv.val||0]}))})}
+function sqPronote(){if(!window.EPSR||!EPSR.pronote)return toast('Indisponible');const c=clsById(T.cls),P=proto(T.act,ses(T.act,T.cls).voie),Q=sqOf(T.act,T.cls),R0=sqRows(c,P);cgPick(c,(o,K)=>{const R=K?R0.filter(r=>K[r.p.k]):R0;
+ EPSR.pronote({app:'ccf',classe:o.nom,titre:Q.nom,color:COL,cols:[{t:'Séquence /20'},{t:'CCF /20'},{t:'Valorisation'}],
+  rows:R.map(r=>({nom:r.p.nom,prenom:r.p.prenom,st:r.sv.st==='abs'?'ABS':r.sv.st==='disp'?'DISP':'',v:[r.tot,r.ev.st?null:r.Nc.tot,+r.sv.val||0]}))})})}
 
 /* ---------- carnet de notes (eps-ref.js) : un relevé par classe, rangé dans l'activité ---------- */
 let sqPubT=0;
 function sqPublish(now){clearTimeout(sqPubT);const act=T.act,cls=T.cls;sqPubT=setTimeout(()=>sqPubDo(act,cls),now?0:900)}
 async function sqPubDo(act,cls){try{if(!window.EPSREF)await loadScript('../eps-ref.js');const R=window.EPSREF;if(!R||!R.put||!R.annee)return;
- const c=clsById(cls),A=ACTS[act];if(!c||!A)return;const S=ses(act,cls),P=proto(act,S.voie),Q=sqOf(act,cls),id='sn|'+R.annee()+'|'+act+'|'+R.ck(c.nom)+'|ccfseq',old=R.one(id);
+ const c=clsById(cls),A=ACTS[act];if(!c||!A)return;const S=ses(act,cls),P=proto(act,S.voie),Q=sqOf(act,cls);
+ /* classe réunie : un relevé par classe d'origine dans le carnet */
+ clsParts(c).forEach(g=>{const id='sn|'+R.annee()+'|'+act+'|'+R.ck(g.nom)+'|ccfseq',old=R.one(id),GK={};people(g).forEach(p=>GK[p.k]=1);
  if(!Q||!P){if(old)R.del(id);return}
  const crit=P.fin.afl.map(a=>({id:a.id,nom:String(a.decl||a.code).slice(0,160),afl:a.code,max:+a.pts||1})).concat(P.fil.retenus.map(x=>{const a=aflFil(P,x)||{};return {id:x,nom:String(a.decl||a.code||x).slice(0,160),afl:a.code||x,max:P.fil.pts/2}})),el={};
- people(c).forEach(p=>{const sv=svRaw(act,cls,p.k),ix=ixOf(act,cls,p.k);if(!get(svId(act,cls,p.k)))return;const N=notes(P,sv,ix),o={n:p.full,p:{},a:{}};
+ people(c).filter(p=>GK[p.k]).forEach(p=>{const sv=svRaw(act,cls,p.k),ix=ixOf(act,cls,p.k);if(!get(svId(act,cls,p.k)))return;const N=notes(P,sv,ix),o={n:p.full,p:{},a:{}};
   if(sv.st){o.st=sv.st==='disp'?'disp':'abs'}else{P.fin.afl.forEach(a=>{const x=(sv.fin||{})[a.id];if(x&&x.d!=null){const g=a.deg[x.d],v=finV(a,x);o.p[a.id]=[x.d,g&&g.max>g.min?Math.round((v-g.min)/(g.max-g.min)*100)/100:.5]}});
    P.fil.retenus.forEach(x=>{const y=(sv.fil||{})[x];if(y&&y.d!=null)o.p[x]=[y.d,.5]});const t=sqTot(N,sv);if(t!=null)o.nt=t;else if(!Object.keys(o.p).length)return}
   el[R.nk(p.full)]=o});
  if(!Object.keys(el).length){if(old)R.del(id);return}
- const it={id,k:'sn',an:R.annee(),app:act,nom:A.nom+' · '+Q.nom,ca:String(P.ca||''),color:A.color,cls:c.nom,voie:S.voie,gv:'ccf',d0:Q.d||today(),d:Q.d||today(),crit,el,ev:'ccfseq'};if(Q.hn)it.hn=1;if(/^D[ÉE]MO/i.test(c.nom))it.demo=1;
- R.put(it);try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(e){}}catch(e){console.warn(e)}}
+ const it={id,k:'sn',an:R.annee(),app:act,nom:A.nom+' · '+Q.nom,ca:String(P.ca||''),color:A.color,cls:g.nom,voie:S.voie,gv:'ccf',d0:Q.d||today(),d:Q.d||today(),crit,el,ev:'ccfseq'};if(Q.hn)it.hn=1;if(/^D[ÉE]MO/i.test(g.nom))it.demo=1;
+ R.put(it)});try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(e){}}catch(e){console.warn(e)}}

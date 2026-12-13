@@ -47,7 +47,7 @@ async def main():
         # 👥 cordées
         await p.evaluate("go('cls')"); await p.wait_for_timeout(300)
         bt = await p.evaluate("document.getElementById('m').innerText")
-        ok("Groupes : « Nouvelle cordée », « Former au hasard (4 par cordée) », « Reprendre les groupes de l'appli Escalade »", "Nouvelle cordée" in bt and "4 par cordée" in bt and "Reprendre les groupes de l'appli Escalade" in bt, bt[:300])
+        ok("Groupes : « Nouvelle cordée », « Former au hasard (4 par cordée) », « Reprendre les cordées de la dernière leçon »", "Nouvelle cordée" in bt and "4 par cordée" in bt and "Reprendre les cordées de la dernière leçon (10/12/2026)" in bt, bt[:300])
         await p.evaluate("eqFromEsc()"); await p.wait_for_timeout(300)
         S = await p.evaluate("ses('esc','lst|TMELEC')")
         ok("2 cordées reprises de la dernière leçon d'Escalade, élèves reconnus par leur nom", len(S["eq"]) == 2 and [len(t["el"]) for t in S["eq"]] == [4, 4] and S["eq"][0]["nom"] == "Cordée 1", [(t["nom"], t["el"]) for t in S["eq"]])
