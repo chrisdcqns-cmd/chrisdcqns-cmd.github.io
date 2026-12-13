@@ -4775,6 +4775,8 @@
     handball: [400, 200, '<rect x="2" y="2" width="396" height="196"/><path d="M200 2V198"/><path d="M2 25A60 60 0 0 1 62 85V115A60 60 0 0 1 2 175"/><path d="M398 25A60 60 0 0 0 338 85V115A60 60 0 0 0 398 175"/><path d="M2 85V115M398 85V115" stroke-width="5"/>'],
     /* ultimate en salle (40 × 20 m), deux en-buts de 6 m */
     ultimate: [400, 200, '<rect x="2" y="2" width="396" height="196"/><path d="M60 2V198M340 2V198"/>'],
+    /* tennis de table (13/12/2026) : table de 2,74 × 1,525 m, filet, ligne médiane (double) */
+    tennistable: [274, 153, '<rect x="2" y="2" width="270" height="149"/><path d="M137 0V153" stroke-width="4"/><path d="M2 76.5H272" stroke-width="1"/>'],
     volley: [180, 90, '<rect x="2" y="2" width="176" height="86"/><path d="M90 2V88" stroke-width="3"/><path d="M60 2V88M120 2V88"/>'],
     badminton: [134, 61, '<rect x="1.5" y="1.5" width="131" height="58"/><path d="M67 1.5V59.5" stroke-width="2.4"/><path d="M47.2 1.5V59.5M86.8 1.5V59.5"/><path d="M1.5 6.1H132.5M1.5 54.9H132.5"/><path d="M9.1 1.5V59.5M124.9 1.5V59.5"/><path d="M1.5 30.5H47.2M86.8 30.5H132.5"/>']
   };

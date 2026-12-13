@@ -31,3 +31,10 @@ Test : `outils/tests/t_tennistable.py`.
 - Règle du jour `jour.reg`, copiée dans chaque match (`cfg.reg`). Avec une règle : table dessinée (`tableSvg`, demi-table de gauche = joueur 1), l'arbitre touche la frappe gagnante (facultatif) puis l'endroit où la balle est tombée (`ptVal`), ou « ✗ Faute de … » ; `r.x[i]` = {k, z, c, v, m} ; `score` additionne les valeurs ; `manOk`, `ptsMatch`, `r.pm` à la validation. Sans règle : le compteur simple.
 - 4 situations reliées à une règle (`reg`) : bouton « 📋 En faire la règle du jour ». Outils : « La table à zones », « Gagner avec la manière ».
 - Partenaire en or : bibliothèque « tt » proposée par défaut (`eps-or.js` `DEFLIB`).
+
+## Reprise des outils existants (13/12/2026, demande de l'enseignant : « reprendre l'existant plutôt que recréer »)
+- **Gagner ou perdre avec la manière = l'outil commun `eps-maniere.js`** (celui du badminton), généralisé par un profil d'activité `PF` (badminton : demi-terrain 6,70 m, volant ; tennis de table : demi-table 1,37 m × 1,525 m, balle, coups lift / smash / coupé / service / revers, découpages tiers, moitiés, bandes de 30 cm). Encart `EPSMAN.mini` dans le Suivi, entrée Bibliothèque, bouton dans l'éditeur de règles et dans la situation « Gagner avec la manière » (`man:1`). Le contrat « manière » de mes règles (`g.man`) n'est plus proposé (les anciennes règles qui l'avaient le gardent).
+- **Multicompteur à contrat** (eps-lecons.js) : `CTOPP.tt`, contrats `CTDEF.tt`.
+- **Tables dessinées communes** : `EPSD.courts({sport:"tennistable"})`, fond `COURT_SVG.tennistable` (eps-home.js) ; l'ancienne grille reste en secours.
+- **Profil du joueur** (comme badminton / volley) : `profilJ` → zone favorite, frappe favorite, zone fragile, dans les Bilans.
+- Partenaire en or : bibliothèque « tt » par défaut.

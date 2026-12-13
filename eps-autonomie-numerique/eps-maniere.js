@@ -13,11 +13,19 @@
    Données : eps.maniere.v1 (préfixe « mn| », synchronisées) : cf-<appli> réglages, se-<appli>-<classe>-<jour> partie, mt-<partie>-<poule>-<match> match. */
 (function () {
   if (window.EPSMAN) return;
-  var MA = location.pathname.match(/\/(badminton|tennis|tt)\//); if (!MA) return;
-  var APP = MA[1], K = "eps.maniere.v1", VUE = !!window.EPS_VUE_ELEVE, CODE = { badminton: "bad" }[APP] || APP;
-  var COUPS = [["sma", "Smash", "Frappe puissante vers le bas"], ["amo", "Amorti", "Volant court derrière le filet"], ["deg", "Dégagé au fond", "Volant haut au fond du terrain"], ["srv", "Service", "Point gagné sur le service"], ["rev", "Coup en revers", "Point gagné côté revers"]];
-  var ZPRE = [["tiers", "Tiers avant, tiers arrière", 2.23, 2.23], ["scav", "Avant à la ligne de service court, tiers arrière", 1.98, 2.23], ["scq", "Avant à la ligne de service court, quart arrière", 1.98, 1.68], ["lig", "Lignes du terrain (service court, couloir de fond)", 1.98, 0.76]];
-  var DEMI = 6.70;
+  var MA = location.pathname.match(/\/(badminton|tennistable)\//); if (!MA) return;
+  var APP = MA[1], K = "eps.maniere.v1", VUE = !!window.EPS_VUE_ELEVE, CODE = { badminton: "bad", tennistable: "tt" }[APP] || APP;
+  /* 13/12/2026 : profil de l'activité (repris pour le Tennis de table : même outil, table de 2,74 × 1,525 m, balle, coups du tennis de table) */
+  var PF = {
+    badminton: { demi: 6.70, larg: 6.1, z: 2.23, zmin: .3, zmax: 3.2, zst: .05, le: "le volant",
+      coups: [["sma", "Smash", "Frappe puissante vers le bas"], ["amo", "Amorti", "Volant court derrière le filet"], ["deg", "Dégagé au fond", "Volant haut au fond du terrain"], ["srv", "Service", "Point gagné sur le service"], ["rev", "Coup en revers", "Point gagné côté revers"]],
+      zpre: [["tiers", "Tiers avant, tiers arrière", 2.23, 2.23], ["scav", "Avant à la ligne de service court, tiers arrière", 1.98, 2.23], ["scq", "Avant à la ligne de service court, quart arrière", 1.98, 1.68], ["lig", "Lignes du terrain (service court, couloir de fond)", 1.98, 0.76]] },
+    tennistable: { demi: 1.37, larg: 1.525, z: .46, zmin: .1, zmax: .65, zst: .02, le: "la balle",
+      coups: [["top", "Lift (top)", "Balle frottée vers l'avant et le haut"], ["sma", "Smash", "Frappe puissante sur balle haute"], ["cou", "Coupé ou poussette", "Balle frottée par-dessous"], ["srv", "Service", "Point gagné sur le service"], ["rev", "Coup en revers", "Point gagné côté revers"]],
+      zpre: [["tiers", "Tiers avant (près du filet), tiers arrière (fond)", .46, .46], ["moit", "Moitié courte, moitié longue", .68, .68], ["bord", "Bandes de 30 cm au filet et au fond", .3, .3]] } }[APP];
+  var COUPS = PF.coups;
+  var ZPRE = PF.zpre;
+  var DEMI = PF.demi, LE = PF.le;
   var COLS = { vr: ["Vert et rouge", "#2E9E5B", "#C62828"], bo: ["Bleu et orange", "#2B6CB0", "#DD7A1F", "Daltonisme"], eps: ["Couleurs de l'appli", "#0B7A75", "#B45309"], vj: ["Violet et jaune", "#6B3FA0", "#C9A100"] };
   var PHASES = [["Entrer par la réussite", "Contrat facile pour toute la classe : on accroche les élèves."], ["Différencier", "Contrats différents selon les poules ou les élèves, dans la même forme de pratique."], ["Identifier l'apprentissage", "Même contrat pour toute la classe, pour valider la compétence."]];
   var QUI = [["cl", "Toute la classe", "Le même contrat pour tous les matchs."], ["po", "Par poule", "Une zone verte par poule (Poules)."], ["el", "Par élève", "Une zone verte par élève (Poules), gardée d'une leçon à l'autre."], ["ne", "Négocié", "Chaque joueur choisit sa zone verte sur la tablette avant le match."]];
@@ -39,7 +47,7 @@
 
   /* ---------- réglages ---------- */
   function defCfg() { return { id: "cf-" + APP, app: APP, match: 15, verte: 6, zones: 1, coups: [], cnt: "g", nt: 0, rap: 0, fr: 3, perso: "", pOn: 0, fs: 1, phase: 1, qui: "cl", bar: [4, 3, 2, 1, 0], pause: 8,
-    zp: "tiers", zav: 2.23, zar: 2.23, col: "vr", ca: "#2E9E5B", cb: "#C62828", mode: "tab", chrono: 0, ter: { jeu: "simple", np: 3, nl: 1, prof: [2.23, 4.47], lat: [], zones: { r0c0: { m: "b", v: 1 }, r2c0: { m: "b", v: 1 } } }, cmin: 12, taille: 3, meth: "niv", ar: 1, ce: {},
+    zp: "tiers", zav: PF.z, zar: PF.z, col: "vr", ca: "#2E9E5B", cb: "#C62828", mode: "tab", chrono: 0, ter: { jeu: "simple", np: 3, nl: 1, prof: [2.23, 4.47], lat: [], zones: { r0c0: { m: "b", v: 1 }, r2c0: { m: "b", v: 1 } } }, cmin: 12, taille: 3, meth: "niv", ar: 1, ce: {},
     fiche: { nm: "r", lc: 0, bou: 0, vi: 0, rb: 1 } }; }
   function cfg() { var c = get("cf-" + APP), d = defCfg(); if (!c) return d; Object.keys(d).forEach(function (k) { if (c[k] == null) c[k] = d[k]; }); if (!Array.isArray(c.coups)) c.coups = []; if (!Array.isArray(c.bar) || c.bar.length !== 5) c.bar = d.bar.slice(); c.fiche = Object.assign({}, d.fiche, c.fiche || {}); if (!c.ter || typeof c.ter !== "object") c.ter = JSON.parse(JSON.stringify(d.ter)); return c; }
   function setCfg(f) { var c = cfg(); f(c); c.match = Math.max(5, Math.min(30, +c.match || 15)); c.verte = Math.max(1, Math.min(c.match, +c.verte || 6)); put(c); }
@@ -144,7 +152,7 @@
   function courtHtml(c, L, Rn, clickable) { var C = cols(c), av = +c.zav, ar = +c.zar, ce = Math.max(.2, DEMI - av - ar), z = function (k) { return k === "ce" ? tint(C[1], .3) : c.zones ? tint(C[0], .3) : "#F3F1EC"; };
     var cell = function (side, k, lab) { return '<div style="background:' + z(k) + '"' + (clickable ? ' data-z="' + side + ":" + k + '"' : "") + ">" + lab + "</div>"; };
     var tpl = ar + "fr " + ce + "fr " + av + "fr 10px " + av + "fr " + ce + "fr " + ar + "fr";
-    return '<div class="emn-court" style="grid-template-columns:' + tpl + ';aspect-ratio:' + (2 * DEMI + .3) / 6.1 + (clickable ? ';width:min(100%,calc(36vh * ' + (2 * DEMI + .3) / 6.1 + '));margin:0 auto' : "") + '">' + cell(0, "ar", "ARRIÈRE") + cell(0, "ce", "CENTRALE") + cell(0, "av", "AVANT") + '<div class="net"></div>' + cell(1, "av", "AVANT") + cell(1, "ce", "CENTRALE") + cell(1, "ar", "ARRIÈRE") + "</div>"
+    return '<div class="emn-court" style="grid-template-columns:' + tpl + ';aspect-ratio:' + (2 * DEMI + .3) / PF.larg + (clickable ? ';width:min(100%,calc(36vh * ' + (2 * DEMI + .3) / PF.larg + '));margin:0 auto' : "") + '">' + cell(0, "ar", "ARRIÈRE") + cell(0, "ce", "CENTRALE") + cell(0, "av", "AVANT") + '<div class="net"></div>' + cell(1, "av", "AVANT") + cell(1, "ce", "CENTRALE") + cell(1, "ar", "ARRIÈRE") + "</div>"
       + (Rn ? '<div class="emn-cotes" style="grid-template-columns:' + tpl + '"><span>' + nf(ar) + " m</span><span>" + nf(ce) + " m</span><span>" + nf(av) + ' m</span><span></span><span style="grid-column:span 3">demi-terrain ' + nf(DEMI) + " m</span></div>" : ""); }
 
   function terEd(c) { var A = TA(), t = c.ter, L = A.lim(), z = U.zs && A.ids(t).indexOf(U.zs) >= 0 ? U.zs : null, nf = function (x) { return String(Math.round(x * 100) / 100).replace(".", ","); };
@@ -168,7 +176,7 @@
       + '<div class="emn-h">Où le point est marqué</div><div class="emn-ckg">' + ck("zones", c.zones, TA() ? "Zones ★ du terrain" : "Zones avant et arrière", TA() ? "Réglées dans « Le terrain et les zones » (Mascret : avant et arrière)" : "Le critère de N. Mascret") + "</div>"
       + '<div class="emn-h">Avec quel coup</div><div class="emn-ckg">' + COUPS.map(function (k) { return ck("coup", c.coups.indexOf(k[0]) >= 0, k[1], k[2], k[0]); }).join("") + "</div>"
       + '<div class="emn-row"><span>Ces coups comptent</span>' + seg("cnt", [["g", "s'ils gagnent le point"], ["n", "seulement non touchés"]], c.cnt) + "</div>"
-      + '<div class="emn-h">Comment le point est gagné</div><div class="emn-ckg">' + ck("nt", c.nt, "Coup non touché", "L'adversaire ne touche pas le volant") + ck("rap", c.rap, "Point rapide", "Gagné en peu de frappes, service compris") + ck("pOn", c.pOn, "Critère personnalisé", "Tu l'écris toi-même") + "</div>"
+      + '<div class="emn-h">Comment le point est gagné</div><div class="emn-ckg">' + ck("nt", c.nt, "Coup non touché", "L'adversaire ne touche pas " + LE + "") + ck("rap", c.rap, "Point rapide", "Gagné en peu de frappes, service compris") + ck("pOn", c.pOn, "Critère personnalisé", "Tu l'écris toi-même") + "</div>"
       + (c.pOn ? '<div class="emn-row"><input data-in="perso" value="' + esc(c.perso) + '" placeholder="Ex. : point gagné après un déplacement en fente" style="flex:1;min-height:44px;border:1px solid #D9D3C7;border-radius:6px;padding:0 10px;font:inherit"></div>' : "")
       + (c.rap ? '<div class="emn-row"><span>Gagné en</span>' + step("fr", c.fr) + "<span>frappes ou moins</span></div>" : "")
       + '<div class="emn-row"><span>Faute de service</span>' + seg("fs", [[1, "point avec la manière pour l'adversaire"], [0, "autre point"]], c.fs) + "</div>"
@@ -189,7 +197,7 @@
       + (c.col === "pe" ? '<div class="emn-row"><label>Zones avec la manière <input type="color" data-in="ca" value="' + esc(c.ca) + '"></label><label>Zone centrale et zone rouge <input type="color" data-in="cb" value="' + esc(c.cb) + '"></label></div>' : "")
       + '<p class="m">N. Mascret conseille de garder la taille des zones fixe pendant une première séquence et de faire évoluer le contrat ; on rétrécit les zones dans une séquence suivante pour gagner en précision.</p></div>';
     if (TA()) ter = terEd(c) + '<div class="emn-card"><h3>Couleurs de la fiche</h3><div class="emn-pal">' + ter.split('<div class="emn-pal">')[1];
-    var fon = '<div class="emn-card"><h3>Fonctionnement en classe</h3><div class="emn-ph">' + [["papier", "Sans tablette", "Les arbitres remplissent la fiche d'observation papier ; tu saisis ensuite les deux chiffres par joueur."], ["tab", "Une tablette par terrain", "L'arbitre touche la zone où le volant est tombé. Sans réseau, les résultats reviennent par QR code."]].map(function (x) { return '<button type="button" data-a="mode" data-v="' + x[0] + '" class="' + (c.mode === x[0] ? "on" : "") + '"><b>' + x[1] + "</b><small>" + x[2] + "</small></button>"; }).join("") + "</div>"
+    var fon = '<div class="emn-card"><h3>Fonctionnement en classe</h3><div class="emn-ph">' + [["papier", "Sans tablette", "Les arbitres remplissent la fiche d'observation papier ; tu saisis ensuite les deux chiffres par joueur."], ["tab", "Une tablette par terrain", "L'arbitre touche la zone où " + LE + " est tombé. Sans réseau, les résultats reviennent par QR code."]].map(function (x) { return '<button type="button" data-a="mode" data-v="' + x[0] + '" class="' + (c.mode === x[0] ? "on" : "") + '"><b>' + x[1] + "</b><small>" + x[2] + "</small></button>"; }).join("") + "</div>"
       + '<div class="emn-ckg" style="margin-top:10px">' + ck("chrono", c.chrono, "Chrono de la situation", "Facultatif : un compte à rebours pour borner la situation dans la leçon (les matchs, eux, se jouent aux points).") + "</div>"
       + (c.chrono ? '<div class="emn-row"><span>Durée</span>' + step("cmin", c.cmin) + "<span>minutes</span></div>" : "")
       + '<div class="emn-h">Poules</div><div class="emn-row"><span>Joueurs par poule</span>' + seg("taille", [[2, "2"], [3, "3"], [4, "4"], [5, "5"]], c.taille) + "</div>"
@@ -261,7 +269,7 @@
     if (t.dataset.k != null && !a) { var k = t.dataset.k; if (!U.sel) { U.sel = k; return draw(); } if (U.sel === k) { U.sel = null; return draw(); } var k1 = U.sel; U.sel = null; sessMod(function (s) { s.poules.forEach(function (p) { p.j = p.j.map(function (x) { return x === k1 ? k : x === k ? k1 : x; }); }); }); return draw(); }
     if (t.dataset.pz != null && !a) { if (!U.sel) return; var k2 = U.sel, pi = +t.dataset.pz; U.sel = null; sessMod(function (s) { s.poules.forEach(function (p) { p.j = p.j.filter(function (x) { return x !== k2; }); }); s.poules[pi].j.push(k2); s.poules = s.poules.filter(function (p) { return p.j.length; }); }); return draw(); }
     if (a === "close") return close(); if (a === "tab") { U.tab = v; U.sel = null; return draw(); } if (a === "desel") { U.sel = null; return draw(); } if (a === "cls") { U.cls = v; U.sel = null; return draw(); }
-    var num = { match: [5, 30, 1], verte: [1, 30, 1], fr: [1, 8, 1], pause: [0, 20, 1], cmin: [1, 60, 1], zav: [.3, 3.2, .05], zar: [.3, 3.2, .05] };
+    var num = { match: [5, 30, 1], verte: [1, 30, 1], fr: [1, 8, 1], pause: [0, 20, 1], cmin: [1, 60, 1], zav: [PF.zmin, PF.zmax, PF.zst], zar: [PF.zmin, PF.zmax, PF.zst] };
     if (num[a]) return setCfg(function (c) { var n = num[a]; c[a] = Math.round(Math.max(n[0], Math.min(n[1], (+c[a] || 0) + d * n[2])) * 100) / 100; if (a === "zav" || a === "zar") { c.zp = ""; if (c.zav + c.zar > DEMI - .3) c[a] = Math.round((DEMI - .3 - (a === "zav" ? c.zar : c.zav)) * 100) / 100; } }), draw();
     if (/^bar\d$/.test(a)) return setCfg(function (c) { var i = +a.slice(3); c.bar[i] = Math.max(0, Math.min(10, c.bar[i] + d)); }), draw();
     if (/^pv\d+$/.test(a)) { var pj = +a.slice(2); sessMod(function (s) { s.ct = s.ct || { p: {}, e: {} }; s.ct.p = s.ct.p || {}; s.ct.p[pj] = Math.max(1, Math.min(s.cfg.match, verteOf(s, pj, "") + d)); }); return draw(); }
@@ -281,7 +289,7 @@
     if (["zones", "nt", "rap", "pOn", "chrono", "ar"].indexOf(a) >= 0) return setCfg(function (c) { c[a] = c[a] ? 0 : 1; }), draw();
     if (["cnt", "qui", "meth", "mode"].indexOf(a) >= 0) return setCfg(function (c) { c[a] = v; }), draw();
     if (a === "fs" || a === "phase" || a === "taille") return setCfg(function (c) { c[a] = +v; if (a === "phase") c.qui = +v === 2 ? (c.qui === "cl" ? "po" : c.qui) : "cl"; }), draw();
-    if (a === "mascret") return setCfg(function (c) { c.zones = 1; c.coups = []; c.nt = 0; c.rap = 0; c.pOn = 0; c.zp = "tiers"; c.zav = 2.23; c.zar = 2.23; if (TA()) tplApply(c, "masc"); }), draw();
+    if (a === "mascret") return setCfg(function (c) { c.zones = 1; c.coups = []; c.nt = 0; c.rap = 0; c.pOn = 0; c.zp = "tiers"; c.zav = PF.z; c.zar = PF.z; if (TA()) tplApply(c, "masc"); }), draw();
     if (a === "zp") return setCfg(function (c) { var z = ZPRE.filter(function (x) { return x[0] === v; })[0]; c.zp = v; c.zav = z[2]; c.zar = z[3]; }), draw();
     if (a === "col") return setCfg(function (c) { c.col = v; }), draw();
     if (a === "fnm") return setCfg(function (c) { c.fiche.nm = v; }), draw();
@@ -333,7 +341,7 @@
     var p0 = L ? 1 : 0, p1 = 1 - p0; /* camp de gauche = joueur p0 */
     body += '<div class="emn-sc"><span>' + esc(nm(p0)) + "</span><big>" + R.sc[p0] + "</big><big>–</big><big>" + R.sc[p1] + "</big><span>" + esc(nm(p1)) + "</span></div>"
       + '<p style="text-align:center;color:#6A6F78;margin:0 0 4px;font-size:14px">Match en ' + c.match + " points · zone verte " + R.v[0] + (R.v[0] !== R.v[1] ? "/" + R.v[1] : "") + " · zone rouge " + R.r[0] + (R.r[0] !== R.r[1] ? "/" + R.r[1] : "") + (m.arb ? " · arbitre : " + esc(m.arb) : "") + "</p>"
-      + '<p style="text-align:center;color:#4A4F57;margin:0 0 8px;font-size:14px">' + (TA() ? "Touche l\'endroit où le volant est tombé, dehors compris : le point va au bon joueur ; zone jaune ★ = avec la manière." : "Touche la zone où le volant est tombé : le point va au joueur d\'en face.") + ((c.coups.length || c.nt || c.rap || c.pOn) ? " Si le point est marqué avec un coup de la manière, touche plutôt le bouton du coup." : "") + "</p>";
+      + '<p style="text-align:center;color:#4A4F57;margin:0 0 8px;font-size:14px">' + (TA() ? "Touche l\'endroit où " + LE + " est tombé, dehors compris : le point va au bon joueur ; zone jaune ★ = avec la manière." : "Touche la zone où " + LE + " est tombé : le point va au joueur d\'en face.") + ((c.coups.length || c.nt || c.rap || c.pOn) ? " Si le point est marqué avec un coup de la manière, touche plutôt le bouton du coup." : "") + "</p>";
     var pz = c.pause && (R.sc[0] >= c.pause || R.sc[1] >= c.pause) && !TS.paused[m.id] && R.win == null;
     if (pz) body += '<div class="emn-pause">⏸ Pause : un joueur a ' + c.pause + ' points. Venez lire la fiche avec l\'arbitre !<button type="button" class="emn-b pl" data-t="pok" style="margin-left:auto">On reprend</button></div>';
     if (R.win != null) body += '<div class="emn-card" style="border-left:5px solid var(--ac)"><h3>🏁 ' + esc(nm(R.win)) + " gagne " + R.sc[R.win] + " – " + R.sc[1 - R.win] + "</h3>" + [0, 1].map(function (i) { return "<p><b>" + esc(nm(i)) + "</b> : " + (R.z[i] === "v" ? "🟩 zone verte" : R.z[i] === "r" ? "🟥 zone rouge" : "aucune zone") + " · <b>" + R.pm[i] + " point" + (R.pm[i] > 1 ? "s" : "") + " de match</b></p>"; }).join("") + '<div class="emn-row"><button type="button" class="emn-b gh" data-t="undo">↶ Annuler le dernier point</button>' + (TS.mi < M.length - 1 ? '<button type="button" class="emn-b pl" data-t="next">Match suivant ▶</button>' : '<button type="button" class="emn-b pl" data-t="view" data-v="res">Résultats de la poule</button>') + "</div></div>";
