@@ -17,6 +17,7 @@ window.EPS_GUIDE = (function () {
     { k: "dan", nom: "Danse", c: "#C2185B" },
     { k: "ct", nom: "Cross-training", c: "#4D7C0F" },
     { k: "bk", nom: "Basket", c: "#A4161A" },
+    { k: "ult", nom: "Ultimate", c: "#0277BD" },
     { k: "step", nom: "Step", c: "#A21CAF" },
     { k: "ccf", nom: "CCF", c: "#B8860B" }
   ];
@@ -337,6 +338,22 @@ window.EPS_GUIDE = (function () {
       { t: "Conduire une leçon", b: [["steps", ["Une tablette par équipe : la table de marque, la feuille de match.", "À chaque rotation, les équipes au repos arbitrent et observent.", "Séquence se met à jour toute seule : scores, classement, observations, schémas.", "Bibliothèque → Systèmes de jeu → « 📤 Envoyer aux tablettes »."]]] },
       { t: "Toutes les fonctions", b: [["aide", "bk"]] },
       { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Il manque des tablettes", "« 🖨 Imprimer les fiches » d'observation"], ["Changer un élève d'équipe", "Toucher l'élève, puis « Placer ici »"], ["Les équipes veulent changer de forme", "Cocher « Les équipes peuvent changer de forme »"], ["Fiches trop longues pour la classe", "« Fiches d'observation simplifiées »"]]]] } ]
+  );
+
+  act("ult",
+    [ { t: "Je fais quoi, dans quel ordre", b: [
+        ["flow", [["Ma classe", "puis mon équipe"], ["Le match", "ou la table de marque"], ["Le cercle", "on note l'esprit du jeu de l'autre équipe"], ["J'observe", "notre attaque, un joueur, la carte"], ["Notre bilan", "un contrat chiffré pour la prochaine fois"]]],
+        ["img", "ult-eleve.jpg", "L'écran de l'équipe : le déroulé de l'heure, le match, puis les règles et l'esprit du jeu."] ] },
+      { t: "Mes boutons", b: [["strip", [["+1 Point", "le disque est attrapé dans l'en-but"], ["↺ Disque perdu", "le disque change d'équipe"], ["📣 Appel", "faute, marcher, compté : d'accord ou contesté"], ["🤝 Esprit du jeu", "5 critères, de 0 à 4"], ["↩ Annuler", "la dernière saisie"], ["📏 Règles", "sans choisir de classe"]]]] },
+      { t: SI, b: [["strip", [["« Les équipes ne sont pas encore faites »", "mon enseignant les prépare"], ["Le score ne bouge pas", "une seule tablette tient la marque, les autres le voient"], ["Équipe au repos", "je tiens la marque ou j'observe un terrain"], ["On n'est pas d'accord", "« Contesté » : le disque revient au lanceur"]]]] } ],
+    [ { t: "L'essentiel", b: [
+        ["cols", [["Avant", ["3 c 3 | 4 c 4 | 5 c 5 dans la barre", "👥 Équipes, chasubles", "🗓 Créer les rencontres"]], ["Pendant", ["📡 Suivi : terrains, scores, esprit du jeu", "📤 Envoyer un schéma de jeu", "👁 Fiches d'observation"]], ["Après", ["Classements : matchs et esprit du jeu", "Bilans écrits des équipes", "📋 Évaluation, fiches"]]]],
+        ["img", "ult-prof.jpg", "L'espace enseignant d'Ultimate."] ] },
+      { t: "Le propre de l'activité", b: [["strip", [["Sans arbitre", "appels notés, feuille d'esprit du jeu"], ["Leçon d'une heure", "le déroulé affiché aux équipes"], ["22 situations", "avec source, certaines avec schéma"], ["Un indicateur simple", "possessions qui finissent par un point"]]]] } ],
+    [ { t: "Mise en route", b: [["steps", ["Choisis la forme de jeu du jour dans la barre du haut : 3 c 3, 4 c 4 ou 5 c 5.", "👥 Classe : équipes au hasard, d'après les groupes du jour, ou par niveaux / affinités.", "📅 Leçon du jour : nombre de terrains, points bonus du jour, puis « Créer les rencontres ».", "Bibliothèque → Situations d'ultimate : « 👁 Montrer aux élèves »."]]] },
+      { t: "Conduire une leçon d'une heure", b: [["steps", ["Les équipes suivent le déroulé affiché en haut de leur tablette.", "Une tablette par équipe : +1 Point, ↺ Disque perdu, 📣 Appel.", "Fin du match : le cercle, puis chaque équipe note l'esprit du jeu de l'autre.", "📡 Suivi se met à jour tout seul : scores, disques perdus, esprit du jeu, classement."]]] },
+      { t: "Toutes les fonctions", b: [["aide", "ult"]] },
+      { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Il manque des tablettes", "« 🖨 Imprimer les fiches » : observation et esprit du jeu"], ["Changer un élève d'équipe", "Toucher l'élève, puis « Placer ici »"], ["Une équipe n'a pas noté l'esprit du jeu", "La tuile 🤝 reste sur son écran d'équipe ; la table de marque peut noter aussi"], ["Fiches trop longues pour la classe", "« Fiches d'observation simplifiées »"]]]] } ]
   );
 
   act("step",

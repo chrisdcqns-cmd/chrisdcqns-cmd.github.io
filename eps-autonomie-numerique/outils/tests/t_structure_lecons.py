@@ -14,7 +14,7 @@ B = "http://localhost:8871/eps-autonomie-numerique/"; CL = "2GT1 TEST"
 NOMS = ["Lina MARTIN", "Noah PETIT", "Emma DURAND", "Hugo LEROY", "Jade MOREAU", "Louis SIMON"]
 SEED = "try{if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'" + CL + "',el:" + json.dumps(NOMS) + ",u:1}},pend:{},since:0}));localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));}catch(e){}"
 # appli, écran de suivi propre (onglet 📡 Suivi) ou pilotage commun
-APPS = [("volley", True), ("badminton", True), ("basket", True), ("escalade", True), ("step", True), ("acrosport", True), ("danse", False), ("crosstraining", False), ("relais", True)]
+APPS = [("volley", True), ("badminton", True), ("basket", True), ("ultimate", True), ("escalade", True), ("step", True), ("acrosport", True), ("danse", False), ("crosstraining", False), ("relais", True)]
 HIDE = "(function(){['lc-recap','lc-launch'].forEach(function(i){var r=document.getElementById(i);if(r)r.remove()});document.querySelectorAll('.lc-ov').forEach(function(o){o.style.display='none'})})()"
 async def main():
     out = []; errs = []

@@ -12,7 +12,7 @@ B = "http://localhost:%d/eps-autonomie-numerique/" % PORT; G = "http://127.0.0.1
 SH = "localStorage.setItem('eps.share.v1',JSON.stringify({url:'" + G + "',key:'CLE'}));"
 TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');localStorage.setItem('eps.console.ask','0');" + SH + "}catch(e){}"
 ELEVE = "try{localStorage.removeItem('eps.teach.until');localStorage.removeItem('eps.console.trust');" + SH + "}catch(e){}"
-APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("step", "step"), ("ccf", "ccf")]
+APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("ult", "ultimate"), ("step", "step"), ("ccf", "ccf")]
 DEMO = "()=>{const b=[...document.querySelectorAll('button')].find(x=>/DÉMO/.test(x.innerText)&&x.offsetParent);if(b){b.click();return true}return false}"
 faits = []
 async def shot(pg, nom, w=920):
@@ -44,6 +44,8 @@ async def main():
         # --- une capture élève et une capture enseignant par activité
         for k, d in APPS:
             async def el(k=k, d=d):
+                if k in ("ult", "hb"):  # écran de l'équipe (déroulé de l'heure, match) : vue élève sur la classe fictive, première équipe
+                    await p.goto(B + d + "/?vue=eleve"); await p.wait_for_timeout(3200); await p.evaluate("()=>{const f=[...document.querySelectorAll('button')].find(x=>/Fermer/.test(x.innerText)&&x.offsetParent);if(f)f.click()}"); await p.wait_for_timeout(500); await p.evaluate("()=>{const b=document.querySelector('[data-act=eq]');if(b)b.click()}"); await p.wait_for_timeout(800); await p.evaluate("()=>{const f=[...document.querySelectorAll('button')].find(x=>/Fermer/.test(x.innerText)&&x.offsetParent);if(f)f.click()}"); await p.wait_for_timeout(500); await shot(p, k + "-eleve"); return
                 await e.goto(B + d + "/"); await e.wait_for_timeout(2600)
                 if k not in ("acro",): await e.evaluate(DEMO); await e.wait_for_timeout(1500)
                 await shot(e, k + "-eleve")

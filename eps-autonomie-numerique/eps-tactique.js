@@ -77,6 +77,8 @@
     else if (i.t === "c") { var x = num(i.x), y = num(i.y), a = r * .7; h = '<path' + hl + ' d="M' + x + "," + (y - a) + " L" + (x + a) + "," + (y + a * .8) + " L" + (x - a) + "," + (y + a * .8) + ' Z" fill="#E8701A" stroke="' + INK + '" stroke-width="' + (r * .12) + '"/>'; }
     else if (i.t === "a" && Array.isArray(i.p) && i.p.length >= 4) h = '<line' + hl + ' x1="' + num(i.p[0]) + '" y1="' + num(i.p[1]) + '" x2="' + num(i.p[2]) + '" y2="' + num(i.p[3]) + '" stroke="' + (i.k === "p" ? "#B45309" : INK) + '" stroke-width="' + (r * .3) + '" stroke-linecap="round"' + (i.k === "p" ? ' stroke-dasharray="' + (r * .7) + " " + (r * .6) + '"' : "") + ' marker-end="url(#' + (i.k === "p" ? "q" : "m") + id + ')"/>';
     else if (i.t === "f" && Array.isArray(i.p) && i.p.length >= 4) { var pts = []; for (var k = 0; k + 1 < i.p.length; k += 2) pts.push(num(i.p[k]) + "," + num(i.p[k + 1])); h = '<polyline' + hl + ' points="' + pts.join(" ") + '" fill="none" stroke="' + INK + '" stroke-width="' + (r * .3) + '" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m' + id + ')"/>'; }
+    /* trait de zone (13/12/2026) : ligne fine en pointillé, sans flèche, pour partager le terrain en zones dans un schéma de situation */
+    else if (i.t === "l" && Array.isArray(i.p) && i.p.length >= 4) h = '<line' + hl + ' x1="' + num(i.p[0]) + '" y1="' + num(i.p[1]) + '" x2="' + num(i.p[2]) + '" y2="' + num(i.p[3]) + '" stroke="' + INK + '" stroke-width="' + (r * .14) + '" stroke-dasharray="' + (r * .5) + " " + (r * .4) + '" opacity=".7"/>';
     else if (i.t === "x") h = '<text' + hl + ' x="' + num(i.x) + '" y="' + num(i.y) + '" text-anchor="middle" dominant-baseline="central" font-size="' + (r * .8) + '" font-weight="800" fill="' + INK + '" stroke="#fff" stroke-width="' + (r * .16) + '" paint-order="stroke">' + esc(String(i.s || "").slice(0, 60)) + "</text>";
     return h;
   }
@@ -192,7 +194,7 @@
     basket3: { f: ["3 contre 3"], m: ["Dribble", "Passe", "Tir", "Écran", "Rebond", "Démarquage", "Passe et va", "Sortie de zone"], obj: "Ballon", tr: "Passe" },
     foot: { f: ["5 contre 5", "4 contre 4", "7 contre 7"], m: ["Course", "Passe", "Tir", "Centre", "Dribble", "Appel", "Contrôle", "Pressing", "Gardien"], obj: "Ballon", tr: "Passe" },
     rugby: { f: ["5 contre 5", "7 contre 7"], m: ["Course", "Passe", "Soutien", "Plaquage", "Essai", "Regroupement", "Ligne d'avantage", "Coup de pied"], obj: "Ballon", tr: "Passe" },
-    ultimate: { f: ["5 contre 5", "4 contre 4"], m: ["Passe", "Appel", "Démarquage", "Pivot", "Marque", "Interception", "Zone d'en-but"], obj: "Disque", tr: "Passe" },
+    ultimate: { f: ["4 contre 4", "3 contre 3", "5 contre 5"], m: ["Passe", "Passe longue", "Appel", "Contre-appel", "Pivot", "Compté", "Interception", "Appui", "Soutien", "En-but"], obj: "Disque", tr: "Passe" },
     demi: { f: ["3 contre 3", "2 contre 2", "4 contre 4"], m: ["Course", "Passe", "Tir", "Appel"], obj: "Ballon", tr: "Passe" },
     vierge: { f: [], m: [], obj: "Ballon", tr: "Passe" } };
   function car(s) { var c = CAR[s] || CAR.vierge, f = c.f.slice(), m = c.m.slice();

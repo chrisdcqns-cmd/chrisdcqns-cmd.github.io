@@ -107,7 +107,7 @@
     for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(off + cc * sz, off + r * sz, sz, sz); }
   /* 📱 Lien pour les téléphones des élèves (29/11/2026, demande de l'enseignant) : page eleves/ (iPhone : Safari → Partager → Sur l'écran
      d'accueil ; Android : installer ou APK), QR code à projeter, lien et message à coller dans Pronote / l'ENT. Aucun secret dedans. */
-  function telOpen() { var d = appDir(), act = /^(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step)$/.test(d) ? d : "",
+  function telOpen() { var d = appDir(), act = /^(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|ultimate|step)$/.test(d) ? d : "",
       url = location.origin + BASE + "eleves/" + (act ? "?a=" + act : ""),
       msg = "EPS sur ton téléphone : ouvre ce lien" + " (sur iPhone, dans Safari), puis ajoute-le à ton écran d'accueil :\n" + url;
     var o = overlay('<h3>📱 Lien pour les téléphones des élèves</h3><p class="m">Les élèves scannent le QR code (ou ouvrent le lien reçu sur Pronote / l\'ENT). La page leur explique comment mettre l\'appli sur leur écran d\'accueil, iPhone comme Android' + (act ? ", et met l'activité en cours en premier" : "") + '.</p>' +
@@ -318,18 +318,18 @@
   var STORES = [], ESSAIS_MAX = 8; /* essais sans confirmation avant de lever l'attente quand même (évite de renvoyer sans fin) */
   function stLd(k) { var v = jget(k, null); if (!v || !v.items) v = { items: {}, pend: {}, since: 0 }; v.pend = v.pend || {}; return v; }
   var AUTOPAT = [[/^eps\.attest\.v1$/, "at|"], [/^eps\.quiz\.v1$/, "qz|"], [/^eps\.carnet\.v1$/, "cn|"], [/^eps\.ref\.v1$/, "rf|"], [/^eps\.ico\.v1$/, "iq|"], [/^eps\.cdc\.v1$/, "kc|"], [/^eps\.terrain\.v1$/, "tz|"], [/^eps\.coeval\.v1$/, "cv|"], [/^eps\.trash\.v1$/, "tk|"], [/^eps\.genre\.v1$/, "gn|"], [/^eps\.analyse\.v1$/, "an|"], [/^eps\.eval\.([a-z]+)\.v1$/, "ev.$1|"], [/^eps\.lecons\.([a-z]+)\.v1$/, "lc.$1|"], [/^eps\.lcimg\.([a-z]+)\.v1$/, "li.$1|"], [/^eps\.lcdocs\.([a-z]+)\.v1$/, "ld.$1|"],
-    [/^eps\.live\.([a-z]+)\.v1$/, "lv.$1|"], [/^eps\.leceval\.([a-z]+)\.v1$/, "le.$1|"], [/^eps\.lecres\.([a-z]+)\.v1$/, "lr.$1|"], [/^eps\.obsnum\.([a-z]+)\.v1$/, "on.$1|"], [/^eps\.lecroles\.([a-z]+)\.v1$/, "lo.$1|"], [/^eps\.evmod\.([a-z]+)\.v1$/, "em.$1|"], [/^eps\.valid\.([a-z]+)\.v1$/, "va.$1|"], [/^eps\.obs\.v1$/, "ob|"], [/^eps\.rang\.v1$/, "rg|"], [/^ct\.v1$/, "ct|"], [/^step\.v1$/, "sp|"], [/^bk\.v1$/, "bk|"], [/^eps\.niv\.v1$/, "nv|"], [/^eps\.remed\.v1$/, "rm|"], [/^eps\.avis\.v1$/, "av|"], [/^eps\.grphist\.v1$/, "gh|"], [/^eps\.console\.v1$/, "cs|"]], FULLPULL = false;
+    [/^eps\.live\.([a-z]+)\.v1$/, "lv.$1|"], [/^eps\.leceval\.([a-z]+)\.v1$/, "le.$1|"], [/^eps\.lecres\.([a-z]+)\.v1$/, "lr.$1|"], [/^eps\.obsnum\.([a-z]+)\.v1$/, "on.$1|"], [/^eps\.lecroles\.([a-z]+)\.v1$/, "lo.$1|"], [/^eps\.evmod\.([a-z]+)\.v1$/, "em.$1|"], [/^eps\.valid\.([a-z]+)\.v1$/, "va.$1|"], [/^eps\.obs\.v1$/, "ob|"], [/^eps\.rang\.v1$/, "rg|"], [/^ct\.v1$/, "ct|"], [/^step\.v1$/, "sp|"], [/^bk\.v1$/, "bk|"], [/^ult\.v1$/, "ult|"], [/^eps\.niv\.v1$/, "nv|"], [/^eps\.remed\.v1$/, "rm|"], [/^eps\.avis\.v1$/, "av|"], [/^eps\.grphist\.v1$/, "gh|"], [/^eps\.console\.v1$/, "cs|"]], FULLPULL = false;
   function autoStores(all) { var out = [], seen = {}; STORES.forEach(function (s) { seen[s.key] = 1; });
     var keys = []; for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-    if (all) { ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "ccf", "crosstraining", "basket", "step"].forEach(function (d) { ["lecons", "lcimg", "lcdocs", "live", "leceval", "lecres", "lecroles"].forEach(function (t) { keys.push("eps." + t + "." + d + ".v1"); }); });
-      ["esc", "acro", "ori", "ct", "bk", "step"].forEach(function (a) { keys.push("eps.eval." + a + ".v1"); }); keys.push("eps.obs.v1", "eps.rang.v1", "ct.v1", "bk.v1", "step.v1"); }
+    if (all) { ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "ccf", "crosstraining", "basket", "ultimate", "step"].forEach(function (d) { ["lecons", "lcimg", "lcdocs", "live", "leceval", "lecres", "lecroles"].forEach(function (t) { keys.push("eps." + t + "." + d + ".v1"); }); });
+      ["esc", "acro", "ori", "ct", "bk", "ult", "step"].forEach(function (a) { keys.push("eps.eval." + a + ".v1"); }); keys.push("eps.obs.v1", "eps.rang.v1", "ct.v1", "bk.v1", "step.v1"); }
     keys.forEach(function (k) { if (!k || seen[k]) return; for (var j = 0; j < AUTOPAT.length; j++) if (AUTOPAT[j][0].test(k)) { seen[k] = 1; out.push({ key: k, pre: k.replace(AUTOPAT[j][0], AUTOPAT[j][1]) }); break; } });
     return out; }
   /* 📥 restauration d'une tablette neuve : relevé complet de tous les magasins communs, puis chaque appli ouverte en arrière-plan
      (cadre invisible) pour qu'elle relève ses propres données (Volley, Badminton, Danse, Relais, Escalade, Acrosport, OrienRun…). */
   async function restoreAll() {
     if (!shCfg()) { alert("Règle d'abord le partage entre tablettes (même script et même clé que tes autres tablettes)."); return; }
-    var DIRS = ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "step", "ccf", "edt", "appel-as"];
+    var DIRS = ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "ultimate", "step", "ccf", "edt", "appel-as"];
     var o = overlay('<h3>📥 Récupération de toutes les données</h3><p class="m" id="rs-m">Relevé des données communes…</p><div style="height:10px;background:#EEE;border-radius:6px;overflow:hidden"><div id="rs-b" style="height:100%;width:3%;background:#2E7D4F"></div></div><div class="epsd-act"><button data-x>Fermer</button></div>');
     var m = o.querySelector("#rs-m"), bar = o.querySelector("#rs-b"), step = function (i, t) { m.textContent = t; bar.style.width = Math.round(100 * i / (DIRS.length + 1)) + "%"; };
     FULLPULL = true; try { await sync(); } catch (e) {} FULLPULL = false;
@@ -749,7 +749,7 @@
   }
   /* activités des classes déduites de l'emploi du temps (appli EDT, enseignant choisi dans « Qui es-tu ? » ou nom de l'enseignant des réglages).
      Une classe dont les activités ont été choisies à la main dans Réglages (it.man) n'est jamais modifiée. */
-  function actCode(a) { a = norm(a); if (/escalad/.test(a)) return "esc"; if (/relais|vitesse/.test(a)) return "rel"; if (/orientation|^co$|^co /.test(a)) return "ori"; if (/volley/.test(a)) return "vol"; if (/badminton|^bad/.test(a)) return "bad"; if (/danse/.test(a)) return "dan"; if (/acro/.test(a)) return "acro"; if (/basket/.test(a)) return "bk"; if (/cross|^ct$/.test(a)) return "ct"; if (/^step/.test(a)) return "step"; return null; }
+  function actCode(a) { a = norm(a); if (/escalad/.test(a)) return "esc"; if (/relais|vitesse/.test(a)) return "rel"; if (/orientation|^co$|^co /.test(a)) return "ori"; if (/volley/.test(a)) return "vol"; if (/badminton|^bad/.test(a)) return "bad"; if (/danse/.test(a)) return "dan"; if (/acro/.test(a)) return "acro"; if (/basket/.test(a)) return "bk"; if (/ultimate/.test(a)) return "ult"; if (/cross|^ct$/.test(a)) return "ct"; if (/^step/.test(a)) return "step"; return null; }
   function cmp(x) { return norm(x).replace(/ /g, ""); }
   function edtActs() {
     var D = (eget() || {}).data; if (!D || !D.R || !D.T) return null;
@@ -826,7 +826,7 @@
 
   /* ✅ « Tout est prêt ? » : contrôle avant la leçon, commun à toutes les applis (onglet Séquence).
      L'appli peut ajouter ses propres vérifications : window.epsCheck(classe, heure) → [{ok:true|false|null, t, d, fix:{label, go}}] */
-  var CK_APP = { escalade: "esc", relais: "rel", volley: "vol", badminton: "bad", danse: "dan", acrosport: "acro", orientation: "ori", crosstraining: "ct", basket: "bk", step: "step", ccf: null };
+  var CK_APP = { escalade: "esc", relais: "rel", volley: "vol", badminton: "bad", danse: "dan", acrosport: "acro", orientation: "ori", crosstraining: "ct", basket: "bk", ultimate: "ult", step: "step", ccf: null };
   function check() {
     var dir = (location.pathname.match(/\/eps-autonomie-numerique\/([^\/]+)\//) || [])[1] || "", code = CK_APP[dir];
     var o = overlay('<h3>✅ Tout est prêt pour la leçon ?</h3><div id="epsd-ck"><p class="m">Vérification…</p></div><div class="epsd-act"><button data-x>Fermer</button><button id="epsd-ckr">↻ Revérifier</button></div>');
@@ -872,7 +872,7 @@
   }
   function edtApply() {
     var E = edtActs(); if (!E || !E.moi) return { n: 0, moi: E && E.moi, edt: !!E };
-    var ALL = ["esc", "rel", "ori", "vol", "bad", "dan", "acro", "ct"].concat(Object.keys(E.map).some(function (c) { return E.map[c].bk; }) ? ["bk"] : []) /* basket : seulement si l'emploi du temps en contient */.concat(Object.keys(E.map).some(function (c) { return E.map[c].step; }) ? ["step"] : []) /* step : même règle */, L = lld(), n = 0;
+    var ALL = ["esc", "rel", "ori", "vol", "bad", "dan", "acro", "ct"].concat(Object.keys(E.map).some(function (c) { return E.map[c].bk; }) ? ["bk"] : []) /* basket : seulement si l'emploi du temps en contient */.concat(Object.keys(E.map).some(function (c) { return E.map[c].ult; }) ? ["ult"] : []).concat(Object.keys(E.map).some(function (c) { return E.map[c].step; }) ? ["step"] : []) /* step : même règle */, L = lld(), n = 0;
     Object.keys(L.items).forEach(function (k) { var it = L.items[k]; if (!it || it.del || it.man || !it.nom) return;
       var S = {}; Object.keys(E.map).forEach(function (c) { var parts = [c].concat(String(c).split(/[\/+,&]| et /)); if (parts.some(function (p) { return p.trim() && cmp(p) === cmp(it.nom); })) Object.keys(E.map[c]).forEach(function (a) { S[a] = 1; }); });
       if (!Object.keys(S).length) return;
@@ -956,7 +956,7 @@
   async function editLists() {
     if (!(await askCode())) return;
     var o = overlay('<div id="epsl"></div>'), box = o.querySelector("#epsl"), M = await allLists(), cur = null;
-    var APPS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "Course d'orientation"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"], ["bk", "Basket-ball"], ["ct", "Cross-training"], ["step", "Step"]];
+    var APPS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "Course d'orientation"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"], ["bk", "Basket-ball"], ["ult", "Ultimate"], ["ct", "Cross-training"], ["step", "Step"]];
     function itemOf(name) { var r = null; try { (window.EPSL ? EPSL.items() : []).forEach(function (it) { if (!r && (norm(it.nom) === norm(name) || (it.old && norm(it.old) === norm(name)))) r = it; }); } catch (e) {} return r; }
     function offOf(name) { var it = itemOf(name); return (it && it.off) || []; }
     /* la liste commune fait foi (02/12/2026) ; la réunion des listes des applis ne sert que pour une classe qui n'a pas encore de liste commune */
@@ -1275,7 +1275,7 @@
     /* cours ajoutés dans l'appli (edt/) : gardés quand l'emploi du temps est remis à jour depuis Planif EPS */
     getAdd: function () { return eget().add || []; },
     setAdd: function (L) { var E = eget(); E.add = L; E.u = Math.max(Date.now(), (+E.u || 0) + 1); E.pend = E.u; eset(E); setTimeout(sync, 300); } });
-  var APPS = [["acrosport", "Acrosport"], ["escalade", "Escalade"], ["orientation", "Course d'orientation"], ["relais", "Relais Vitesse"], ["volley", "Volley-ball"], ["badminton", "Badminton"], ["danse", "Danse"], ["co-eval", "CO Course"], ["crosstraining", "Cross-training"], ["basket", "Basket-ball"], ["step", "Step"]];
+  var APPS = [["acrosport", "Acrosport"], ["escalade", "Escalade"], ["orientation", "Course d'orientation"], ["relais", "Relais Vitesse"], ["volley", "Volley-ball"], ["badminton", "Badminton"], ["danse", "Danse"], ["co-eval", "CO Course"], ["crosstraining", "Cross-training"], ["basket", "Basket-ball"], ["ultimate", "Ultimate"], ["step", "Step"]];
   function reglages(msg) {
     var r = rget();
     var chips = function (L, on, attr) { return L.map(function (x) { return '<button type="button" ' + attr + '="' + esc(x[0]) + '" class="' + (on(x[0]) ? "on" : "") + '">' + esc(x[1]) + "</button>"; }).join(""); };
@@ -1646,7 +1646,7 @@
     CA3: ["s'exprimer devant les autres", "travail en groupe", "créativité", "oser", "concentration", "écoute des autres"],
     CA4: ["coopération", "respect des autres", "esprit d'équipe", "prise d'initiative", "capacité d'adaptation", "engagement"],
     CA5: ["régularité", "connaissance de soi", "autonomie dans le travail", "se fixer des objectifs", "persévérance", "attention à sa santé"] };
-  var CA_APP = { esc: "CA2", ori: "CA2", orientation: "CA2", escalade: "CA2", rel: "CA1", relais: "CA1", vol: "CA4", volley: "CA4", bad: "CA4", badminton: "CA4", bk: "CA4", basket: "CA4", dan: "CA3", danse: "CA3", acro: "CA3", acrosport: "CA3", ct: "CA5", crosstraining: "CA5", step: "CA5" }, THC = {};
+  var CA_APP = { esc: "CA2", ori: "CA2", orientation: "CA2", escalade: "CA2", rel: "CA1", relais: "CA1", vol: "CA4", volley: "CA4", bad: "CA4", badminton: "CA4", bk: "CA4", basket: "CA4", ult: "CA4", ultimate: "CA4", dan: "CA3", danse: "CA3", acro: "CA3", acrosport: "CA3", ct: "CA5", crosstraining: "CA5", step: "CA5" }, THC = {};
   function caDe(x) { x = String(x || ""); var m = /CA\s*([1-5])/i.exec(x); if (m) return "CA" + m[1]; var n = norm(x).replace(/\s+/g, ""); if (CA_APP[n]) return CA_APP[n];
     return /relais|course|vitesse|demi.?fond|saut|lancer|natation/.test(n) ? "CA1" : /escalade|orientation|orienrun|sauvetage/.test(n) ? "CA2" : /danse|acro|cirque|gymnast/.test(n) ? "CA3" : /volley|badminton|basket|hand|foot|rugby|tennis|ultimate|boxe|lutte|judo/.test(n) ? "CA4" : /cross|step|muscu|course en duree|yoga|pilates/.test(n) ? "CA5" : ""; }
   function deck(key, L) { var D = THC[key]; if (!D || !D.length) D = THC[key] = L.slice().sort(function () { return Math.random() - .5; }); return D.shift(); }
@@ -2321,7 +2321,7 @@
      ne se met pas en veille tant qu'une leçon est lancée, ou pendant « ecran_allume_min » minutes après le dernier appui (20 ;
      0 = jamais). Wake Lock du navigateur, repris au retour sur la page ; rien sur l'accueil ni dans la 👁 vue élève. */
   (function () {
-    var WL = null, last = Date.now(), DIRS = /^(escalade|relais|volley|badminton|danse|acrosport|orientation|course-orientation|crosstraining|basket|step|ccf|co-eval|terrain|tournoi|boite|tactique)$/;
+    var WL = null, last = Date.now(), DIRS = /^(escalade|relais|volley|badminton|danse|acrosport|orientation|course-orientation|crosstraining|basket|ultimate|step|ccf|co-eval|terrain|tournoi|boite|tactique)$/;
     if (!("wakeLock" in navigator) || window.EPS_VUE_ELEVE || window.top !== window || !DIRS.test(appDir())) return;
     ["pointerdown", "keydown"].forEach(function (e) { document.addEventListener(e, function () { last = Date.now(); if (!WL) wl(); }, { capture: true, passive: true }); });
     function want() { var mn = +pCommun({ id: "ecran_allume_min", sec: "Tablettes", label: "Écran toujours allumé : minutes après le dernier appui (0 = jamais ; toujours allumé pendant une leçon lancée)", type: "number", def: 20 });
@@ -2518,7 +2518,7 @@
     o.style.zIndex = "2147483400"; var cv = o.querySelector("#offcv"), nb = o.querySelector("#offnb"), j = 0;
     var dw = function () { if (!document.body.contains(o)) { clearInterval(tm); return; } try { var q = new L.QRCode(-1, L.ECL.L); q.addData(F[j]); q.make(); var m = q.getModuleCount(), sc = 6, W = (m + 8) * sc; cv.width = W; cv.height = W; var g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, W); g.fillStyle = "#000"; for (var r = 0; r < m; r++) for (var c = 0; c < m; c++) if (q.isDark(r, c)) g.fillRect((c + 4) * sc, (r + 4) * sc, sc, sc); } catch (e) {} nb.textContent = (j + 1) + " / " + F.length; j = (j + 1) % F.length; };
     dw(); var tm = setInterval(dw, F.length > 1 ? 900 : 4000); }
-  function offImport(P) { var ok = {}, n = 0; offStores().forEach(function (k) { ok[k] = 1; }); (P.d || []).forEach(function (x) { if (!x || !/^(eps\.|bk\.v1$|ct\.v1$|step\.v1$)/.test(x.k)) return; var V = stLd(x.k), ch = 0;
+  function offImport(P) { var ok = {}, n = 0; offStores().forEach(function (k) { ok[k] = 1; }); (P.d || []).forEach(function (x) { if (!x || !/^(eps\.|bk\.v1$|ult\.v1$|ct\.v1$|step\.v1$)/.test(x.k)) return; var V = stLd(x.k), ch = 0;
       (x.i || []).forEach(function (it) { if (!it || !it.id) return; var o = V.items[it.id]; if (!o || (+it.u || 0) > (+o.u || 0)) { V.items[it.id] = it; V.pend[it.id] = +it.u || Date.now(); ch++; n++; } }); if (ch) try { localStorage.setItem(x.k, JSON.stringify(V)); } catch (e) {} });
     try { clearTimeout(timer); timer = setTimeout(sync, 1500); } catch (e) {} return n; }
   async function offRecv() { if (!("BarcodeDetector" in window)) { alert("Cette tablette ne sait pas lire les QR codes avec l'appli (mets Chrome à jour)."); return; }
@@ -2649,8 +2649,8 @@
   setInterval(function () { try { netBadge(); } catch (e) {} }, 3000); setTimeout(function () { try { netBadge(); } catch (e) {} }, 1500);
   window.addEventListener("beforeunload", function (ev) { try { if (pendAll() > 0) { ev.preventDefault(); ev.returnValue = "Des données ne sont pas encore envoyées."; return ev.returnValue; } } catch (e) {} });
   /* 🔍 recherche rapide d'un élève (mode enseignant) : classes, activités de la classe, dispense du jour, évaluations et commentaires dans chaque appli */
-  var ACTDIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
-  var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
+  var ACTDIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", ult: "ultimate", step: "step" };
+  var ACTN = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", ult: "Ultimate", step: "Step" };
   /* 🎯 notes de l'enseignant d'un élève, toutes activités, pour le bulletin : relevés du référentiel (eps.ref.v1, « sn|<année>|<appli>|<classe> »,
      faits par chaque appli ouverte en mode enseignant : nt = note sur 20 de M.prop, barème et répartition CCF compris ; af = [[AFL, niveau 0 à 4]]).
      Période : relevé mis à jour après le début et commencé avant la fin. Le plus récent par activité. → [{app, nom, nt, rep}] */
@@ -2881,7 +2881,7 @@
      quelques observations ; évaluations et auto-positionnements fictifs semés par eps-eval.js (Escalade, Acrosport, OrienRun).
      « Retirer » efface tout ce qui concerne la classe, partout (même ce que tu y as saisi). */
   var DEMO = "DÉMO (fictive)", DEMO_EL = ["Léa Démo", "Hugo Démo", "Inès Démo", "Tom Démo", "Sarah Démo", "Noah Démo", "Jade Démo", "Yanis Démo"];
-  var DEMO_APPS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
+  var DEMO_APPS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", ultimate: "Ultimate", step: "Step" };
   function demoOn() { return !!jget("eps.demo.v1", null); }
   function stPutRaw(k, it) { var V = stLd(k), o = V.items[it.id]; it.u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[it.id] = it; V.pend[it.id] = it.u; try { localStorage.setItem(k, JSON.stringify(V)); } catch (e) {} }
   function demoLesson(a, nom, at) {
@@ -3205,6 +3205,7 @@
         ".eps-court[data-sp=vol]{--fl:var(--eps-tf,#2E6DB4);background-image:linear-gradient(90deg,transparent calc(50% - 3px),#14171C calc(50% - 3px),#14171C calc(50% + 3px),transparent calc(50% + 3px)),linear-gradient(90deg,transparent 33%,rgba(255,255,255,.8) 33%,rgba(255,255,255,.8) calc(33% + 2px),transparent calc(33% + 2px),transparent calc(67% - 2px),rgba(255,255,255,.8) calc(67% - 2px),rgba(255,255,255,.8) 67%,transparent 67%)!important}" +
         ".eps-court[data-sp=bad]{--fl:var(--eps-tf,#2F7D5B);background-image:linear-gradient(90deg,transparent 12%,rgba(255,255,255,.8) 12%,rgba(255,255,255,.8) calc(12% + 2px),transparent calc(12% + 2px),transparent calc(88% - 2px),rgba(255,255,255,.8) calc(88% - 2px),rgba(255,255,255,.8) 88%,transparent 88%),linear-gradient(0deg,transparent calc(50% - 1px),rgba(255,255,255,.8) calc(50% - 1px),rgba(255,255,255,.8) calc(50% + 1px),transparent calc(50% + 1px))!important}" +
         ".eps-court[data-sp=bk]{--fl:var(--eps-tf,#C98A52);background-image:radial-gradient(circle at 50% 50%,transparent 26px,rgba(255,255,255,.95) 26px,rgba(255,255,255,.95) 29px,transparent 29px),linear-gradient(90deg,transparent calc(50% - 2px),rgba(255,255,255,.95) calc(50% - 2px),rgba(255,255,255,.95) calc(50% + 2px),transparent calc(50% + 2px)),radial-gradient(ellipse 22% 40% at 0 50%,transparent 98%,rgba(255,255,255,.9) 98%,rgba(255,255,255,.9) 100%,transparent 100%),radial-gradient(ellipse 22% 40% at 100% 50%,transparent 98%,rgba(255,255,255,.9) 98%,rgba(255,255,255,.9) 100%,transparent 100%)!important}" +
+        ".eps-court[data-sp=ult]>.eps-net{background:none!important;flex:0 0 2px!important}.eps-court[data-sp=ult]{--fl:var(--eps-tf,#3F8F58);background-image:linear-gradient(90deg,transparent 15%,rgba(255,255,255,.9) 15%,rgba(255,255,255,.9) calc(15% + 3px),transparent calc(15% + 3px),transparent calc(85% - 3px),rgba(255,255,255,.9) calc(85% - 3px),rgba(255,255,255,.9) 85%,transparent 85%)!important}" +
         ".eps-court>*{flex:1 1 0;min-width:0;margin:0!important}.eps-court>.eps-net{flex:0 0 10px!important;font-size:0!important;color:transparent!important;margin:-12px 6px!important;background:repeating-linear-gradient(0deg,#14171C 0 3px,#F4F2EC 3px 7px)!important;border:0!important;padding:0!important}" +
         ".eps-court .vms,.eps-court .bslot,.eps-court .kslot{background:rgba(255,255,255,.88)!important;border:1.5px dashed rgba(20,23,28,.35)!important;min-height:56px;margin:8px 10px!important}.eps-court.vslot{padding:18px 14px!important;min-height:110px}" +
         ".eps-court.vslot{flex-wrap:wrap!important;align-content:center;justify-content:space-around;gap:6px!important}.eps-court.vslot>*{flex:0 0 auto}.eps-court.vslot>.muted{background:rgba(255,255,255,.85);padding:4px 8px}" +
@@ -3370,7 +3371,7 @@
       Object.keys(JJ).some(function (id) { var j = JJ[id]; if (!j || j.del || j.lu || j.d !== ymd || cmp(j.cls) !== cmp(cls)) return false; var l = j.mode === "fiche" && LL[j.lec]; t = l ? (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || "") : String(j.t || j.titre || "Leçon du jour"); return true; });
       if (!t) Object.keys(LL).some(function (id) { var l = LL[id]; if (!l || l.del) return false; return (l.prog || []).some(function (p) { if (cmp(p.c) === cmp(cls) && new Date(p.at).toDateString() === day.toDateString()) { t = (l.num ? "Leçon " + l.num + " · " : "") + (l.titre || ""); return true; } return false; }); }); } catch (e) {}
     return t; }
-  function h2Col(code) { try { var cl = { esc: "esc", rel: "rel", ori: "ori", vol: "vol", bad: "bad", dan: "dan", acro: "acro", ct: "ct", step: "stp", bk: "bk" }[code], x = cl && document.querySelector(".app." + cl + " .ico"); return x ? getComputedStyle(x).backgroundColor : "#5A6270"; } catch (e) { return "#5A6270"; } }
+  function h2Col(code) { try { var cl = { esc: "esc", rel: "rel", ori: "ori", vol: "vol", bad: "bad", dan: "dan", acro: "acro", ct: "ct", step: "stp", bk: "bk", ult: "ult" }[code], x = cl && document.querySelector(".app." + cl + " .ico"); return x ? getComputedStyle(x).backgroundColor : "#5A6270"; } catch (e) { return "#5A6270"; } }
   function h2Css() { if (document.getElementById("eps-h2css")) return; var st = document.createElement("style"); st.id = "eps-h2css"; st.textContent = [
     /* 07/12/2026 (remarque de l'enseignant : « la barre du haut n'est pas bien placée ») : le bandeau suit les bords du contenu (plus de bloc de 1100 px centré au-dessus d'une page pleine largeur) */ "html.eps-h2 .top{padding-left:calc(env(safe-area-inset-left) + 16px);padding-right:calc(env(safe-area-inset-right) + 16px)}html.eps-h2 .top .in{max-width:none}" +
     "html.eps-h2 .wrap{max-width:none;padding:14px 16px 30px}#eps-h2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start;margin:0 0 18px;font-family:system-ui,sans-serif;color:#14171C}@media(max-width:900px){#eps-h2{grid-template-columns:minmax(0,1fr)}}",
@@ -3604,7 +3605,8 @@
     crosstraining: ["Répétition : un mouvement fait une fois", "Série : plusieurs répétitions à la suite", "Récupération : temps de repos entre deux efforts", "AMRAP : le plus de tours possible dans un temps donné", "EMOM : un exercice à refaire au début de chaque minute"],
     orientation: ["Balise : repère orange et blanc à trouver, avec un code", "Légende : explication des couleurs et des symboles de la carte", "Orienter sa carte : la tourner pour qu'elle corresponde au terrain", "Ligne d'arrêt : limite à ne pas dépasser (route, clôture, rivière)", "Point d'attaque : repère facile près de la balise, d'où l'on part pour la trouver"],
     step: ["Bloc : suite de pas sur 32 temps", "Basic : monter un pied, puis l'autre, redescendre un pied, puis l'autre", "Tempo : vitesse de la musique, en battements par minute (BPM)", "Lead : le pied qui monte en premier", "Fréquence cardiaque : nombre de battements du cœur par minute, repère de l'intensité"],
-    basket: ["Dribble : faire rebondir le ballon pour se déplacer", "Marcher : faute, plus de deux appuis ballon en main sans dribbler", "Reprise de dribble : faute, redribbler après s'être arrêté", "Démarquage : se libérer de son défenseur pour recevoir", "Rebond : récupérer le ballon après un tir manqué"] };
+    basket: ["Dribble : faire rebondir le ballon pour se déplacer", "Marcher : faute, plus de deux appuis ballon en main sans dribbler", "Reprise de dribble : faute, redribbler après s'être arrêté", "Démarquage : se libérer de son défenseur pour recevoir", "Rebond : récupérer le ballon après un tir manqué"],
+    ultimate: ["Disque : l'objet du jeu (175 grammes), qu'on appelle aussi frisbee", "En-but : la zone où il faut attraper le disque pour marquer", "Revers : lancer de base, le disque part du côté opposé à la main qui lance", "Coup droit : lancer du côté de la main qui lance, avec un coup de poignet", "Pied de pivot : le pied qui reste au sol quand on a le disque", "Compté : le défenseur compte à voix haute le temps du lanceur", "Disque perdu : le disque change d'équipe (tombé, sorti, intercepté, lanceur compté)", "Esprit du jeu : jouer sans arbitre, en respectant les règles et l'adversaire", "Appel : course pour se démarquer et demander le disque"] };
   /* 📖 Culture de l'activité (demande de l'enseignant, 28/11/2026 : « un petit icône, pas quelque chose d'imposant », à consulter en cas de temps mort ou depuis
      l'espace EPS, sans interférer avec la leçon). Texte dans eps-culture.js (EPSCULT), modifiable : paramètre culture_<dossier> (section « Culture de l'activité »),
      une ligne « Titre : texte ». Trois accès, tous discrets : la ressource « 📖 Culture et lexique » de « Choisis ta classe » (elle remplace « Lexique »),
@@ -3984,7 +3986,7 @@
     var x = bkInPage(); if (x) return { f: function () { x.click(); } };
     try { if (!own && BK_TABS.length && document.documentElement.classList.contains("epst-on") && window.EPST && EPST.cur) return { f: function () { var t = BK_TABS.pop(); BK_LAST = t; EPST.cur.go(t); } }; } catch (e) {}
     return null; }
-  function backBtn() { if (HUB) return; if (!/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step|co-eval)\//.test(location.pathname)) return; bkTabTrack();
+  function backBtn() { if (HUB) return; if (!/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|ultimate|step|co-eval)\//.test(location.pathname)) return; bkTabTrack();
     var h = document.getElementById("eps-home"), b = document.getElementById("eps-backb");
     if (!h || !h.parentNode || h.parentNode === document.body) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-backb"; b.setAttribute("aria-label", "Écran d'avant"); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>Retour</span>';
@@ -3997,8 +3999,8 @@
      Une carte par classe : appel du jour, dispensés, et pour chaque activité de la classe : leçon en cours ou prochaine leçon programmée,
      élèves évalués, auto-positionnements reçus, leçons évaluées, réussite des situations notées par les élèves, observations dictées.
      Tout est lu sur la tablette (données déjà synchronisées) : rien n'est envoyé. Toucher une activité ouvre l'appli. */
-  var OV_DIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", step: "step" };
-  var OV_NOM = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", step: "Step" };
+  var OV_DIR = { esc: "escalade", rel: "relais", ori: "orientation", vol: "volley", bad: "badminton", dan: "danse", acro: "acrosport", ct: "crosstraining", bk: "basket", ult: "ultimate", step: "step" };
+  var OV_NOM = { esc: "Escalade", rel: "Relais Vitesse", ori: "Course d'orientation", vol: "Volley-ball", bad: "Badminton", dan: "Danse", acro: "Acrosport", ct: "Cross-training", bk: "Basket-ball", ult: "Ultimate", step: "Step" };
   function ovItems(k) { var V = jget(k, null); return V && V.items ? Object.keys(V.items).map(function (i) { return V.items[i]; }).filter(function (o) { return o && !o.del; }) : []; }
   function overview() {
     var CL = []; try { CL = (window.EPSL ? EPSL.items() : []).slice().sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom), "fr", { numeric: true }); }); } catch (e) {}
@@ -4051,7 +4053,7 @@
   }
   setInterval(function () { try { beat(); } catch (e) {} }, 60000); setTimeout(function () { try { beat(); } catch (e) {} }, 8000);
   document.addEventListener("visibilitychange", function () { try { beat(); } catch (e) {} });
-  var NAPP = { accueil: "Accueil", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", relais: "Relais", escalade: "Escalade", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
+  var NAPP = { accueil: "Accueil", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", relais: "Relais", escalade: "Escalade", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", ultimate: "Ultimate", step: "Step" };
   function ago(t) { var s = Math.round((Date.now() - t) / 1000); return s < 60 ? "à l'instant" : s < 3600 ? "il y a " + Math.round(s / 60) + " min" : s < 86400 ? "il y a " + Math.round(s / 3600) + " h" : new Date(t).toLocaleDateString("fr-FR"); }
   /* ⏳ tablettes qui avaient des données pas encore envoyées à leur dernier signe de vie, et silencieuses depuis plus de 10 min */
   function tabsWaiting() { var me = devInfo().id, V = stLd(KTB); return Object.keys(V.items).map(function (k) { return V.items[k]; }).filter(function (x) { return x && x.id !== me && x.pend > 0 && x.at && Date.now() - x.at > 10 * 60000 && Date.now() - x.at < 7 * 864e5; }).sort(function (a, b) { return b.at - a.at; }); }
@@ -4141,7 +4143,7 @@
       try { var cc = window.epsCurrentClass && window.epsCurrentClass(); CLS = cc && typeof cc === "object" ? cc.nom || "" : cc || ""; } catch (e) {}
       /* les messages de la leçon en cours (« Il vous reste 5 minutes », « Changement de situation »…) s'ajoutent aux messages rapides : un seul endroit pour écrire aux élèves */
       try { var LMs = window.EPSLC && EPSLC.ctl && CLS ? EPSLC.ctl.state(CLS) : null; if (LMs && LMs.on && Array.isArray(LMs.msgs)) { P = P.slice(); LMs.msgs.forEach(function (t) { t = String(t || "").trim(); if (t && P.indexOf(t) < 0) P.push(t); }); } } catch (e) {}
-      var canSit = !!(window.EPSLC && EPSLC.ctl && EPSLC.ctl.sitSend), canPl = !!(EPSD.planche && /^(volley|badminton|basket)$/.test(appDir()));
+      var canSit = !!(window.EPSLC && EPSLC.ctl && EPSLC.ctl.sitSend), canPl = !!(EPSD.planche && /^(volley|badminton|basket|ultimate)$/.test(appDir()));
       var html = '<div class="sdd">' + (NT ? H6("À qui") + '<div class="sdd-seg" data-ter>' + ["Tous"].concat(Array.apply(null, { length: NT }).map(function (x, i) { return "T" + (i + 1); })).map(function (t, i) { return '<button type="button" data-tv="' + i + '" class="' + (i ? "" : "on") + '">' + t + "</button>"; }).join("") + "</div>" : "") +
         (on ? '<div class="sdd-cur">En cours : <b>' + esc(cur.txt) + '</b><button type="button" data-stop>Arrêter</button></div>' : "") +
         H6("Faire venir") + '<div class="sdd-big">' + (iR >= 0 ? '<button type="button" class="r" data-p="' + iR + '"><b>Rassemblement</b><small>' + esc(P[iR].replace(/^[^A-Za-zÀ-ÿ]+/, "").replace(/^rassemblement\s*/i, "") || "temps de consigne") + "</small></button>" : "") + (EPSD.look ? '<button type="button" class="l" data-look><b>' + (lkOn ? "Libérer les tablettes" : "Regardez-moi") + "</b><small>" + (lkOn ? "fin de « Regardez-moi »" : "écrans bloqués, je montre quelque chose") + "</small></button>" : "") + "</div>" +
@@ -4228,7 +4230,7 @@
   /* 📲 Préparer les tablettes (29/11/2026, demande de l'enseignant) : l'enseignant envoie l'activité et la classe ; chaque tablette élève
      (accueil ou autre appli) ouvre l'activité puis choisit d'elle-même la classe sur « Choisis ta classe ». Élément « prep » du magasin
      des signaux {app, cls, at, until (+20 min), from} ; appliqué une fois par tablette (eps.prep.seen). */
-  var PREP_APPS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step", ccf: "CCF", tournoi: "Tournoi" };
+  var PREP_APPS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", crosstraining: "Cross-training", basket: "Basket-ball", ultimate: "Ultimate", step: "Step", ccf: "CCF", tournoi: "Tournoi" };
   function prepOpen() {
     var cur = appDir(), cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
     var CL = []; try { CL = EPSL.items().map(function (x) { return x.nom; }).filter(function (n) { return !/fictive/i.test(n); }); } catch (e) {}
@@ -4404,7 +4406,7 @@
      L'appel est un élément du magasin des signaux (sg|call|<id tablette>, relevé toutes les 8 s avec le signal : aucun autre relevé) :
      {k:"call", app, cls, who[], eq, tab, lieu, motif, at, st: 0 envoyé · 1 « J'y vais » · 2 terminé, from}. Un seul appel par tablette.
      Côté enseignant : pastille « ✋ N » dans le bandeau (son réglable), file d'attente dans 🧭 Pilotage de leçon (eps-lecons.js). */
-  var CALL_APPS = ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "step"];
+  var CALL_APPS = ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "ultimate", "step"];
   function callP(id, label, type, def) { try { if (window.EPSP) return EPSP.p({ id: id, sec: "Pilotage de leçon", label: label, type: type, def: def }); } catch (e) {} return def; }
   function callMotifs() { var d = ["🆘 Je suis bloqué", "🛡 Vérification sécurité", "✅ J'ai terminé", "🧰 Problème de matériel", "❓ J'ai une question"], v = callP("appel_motifs", "✋ Appeler l'enseignant : motifs proposés aux élèves (une icône puis l'intitulé)", "list", d);
     v = (Array.isArray(v) ? v : d).map(function (x) { return String(x).trim(); }).filter(Boolean); return v.length ? v : d; }
@@ -4587,7 +4589,7 @@
       /* fond « vrai terrain » : tracé discret, sous le texte ; le terrain de basket prend ses proportions réelles (28 × 15) */
       ".epsct-bg{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);stroke:var(--ct,#14171C);opacity:.22;pointer-events:none}.epsct-bg *{vector-effect:non-scaling-stroke;stroke-width:1.5px}.epsct-bg [stroke-width]{stroke-width:3px}.epsct-t.sp:before{display:none}.epsct-t.sp>:not(.epsct-bg){position:relative}.epsct-t.ferme .epsct-bg{display:none}" +
       ".epsct-bg.v2{display:none}@media (max-width:620px){.epsct.bad5 .epsct-bg.v1{display:none}.epsct.bad5 .epsct-bg.v2{display:block}}" +
-      ".epsct.duo.sp-basket{align-items:center}.epsct.duo.sp-basket .epsct-t{flex:0 0 auto;width:min(460px,calc(100% - 106px));aspect-ratio:28/15;min-height:0;padding:10px 14px}.epsct.duo.sp-basket .epsct-o{flex:0 0 96px;max-width:96px}.epsct.duo.sp-basket>.epsct-w{justify-content:flex-start}.epsct.sp-basket .epsct-m b{font-size:17px}.epsct.sp-basket .epsct-m i{font-size:30px}" +
+      ".epsct.duo:is(.sp-basket,.sp-ultimate,.sp-handball){align-items:center}.epsct.duo:is(.sp-basket,.sp-ultimate,.sp-handball) .epsct-t{flex:0 0 auto;width:min(460px,calc(100% - 106px));aspect-ratio:28/15;min-height:0;padding:10px 14px}.epsct.duo:is(.sp-basket,.sp-ultimate,.sp-handball) .epsct-o{flex:0 0 96px;max-width:96px}.epsct.duo:is(.sp-basket,.sp-ultimate,.sp-handball)>.epsct-w{justify-content:flex-start}.epsct:is(.sp-basket,.sp-ultimate,.sp-handball) .epsct-m b{font-size:17px}.epsct:is(.sp-basket,.sp-ultimate,.sp-handball) .epsct-m i{font-size:30px}" +
       /* demi4 : 4 demi-terrains de basket (3 contre 3), par paires accolées qui forment 2 terrains ; équipes l'une au-dessus de l'autre */
       ".epsct.demi4{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 16px minmax(0,1fr) minmax(0,1fr);gap:10px 4px;align-items:start}.epsct.demi4>:nth-child(1){grid-column:1}.epsct.demi4>:nth-child(2){grid-column:2}.epsct.demi4>:nth-child(3){grid-column:4}.epsct.demi4>:nth-child(4){grid-column:5}.epsct.demi4>.epsct-w{align-items:flex-start}.epsct.demi4>:nth-child(odd){align-items:flex-end}" +
       ".epsct.demi4 .epsct-t{flex:none;width:100%;max-width:240px;aspect-ratio:14/15;min-height:0;box-sizing:border-box}.epsct.demi4 .epsct-o{max-width:240px;width:100%}.epsct.demi4 .epsct-m{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr;justify-items:center}.epsct.demi4 .epsct-m b{font-size:16px}.epsct.demi4 .epsct-m i{font-size:28px}.epsct.demi4 .epsct-h{flex-wrap:wrap}" +
@@ -4599,7 +4601,7 @@
       ".epsct-m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;flex:1;position:relative}.epsct-m b{font:800 15px system-ui,sans-serif;overflow-wrap:anywhere}.epsct-m i{font:900 24px system-ui,sans-serif;font-style:normal;background:#fff;padding:0 6px;border-radius:8px;white-space:nowrap}" +
       ".epsct-s{font-size:12.5px;color:#5b6a72;position:relative;background:#ffffffcc;border-radius:6px}.epsct-t.al{border-color:#B4232B;animation:epsctal 1.2s ease-in-out infinite}.epsct-t.call{border-color:#B4232B;background:#FDECEC}" +
       "@keyframes epsctal{50%{box-shadow:0 0 0 5px #B4232B40;border-color:#F3B4B4}}@media (prefers-reduced-motion:reduce){.epsct-t.al{animation:none;box-shadow:0 0 0 4px #B4232B40}}" +
-      "@media (max-width:620px){.epsct.bad5,.epsct.duo{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.epsct.duo.sp-basket .epsct-t{width:100%}.epsct.duo.sp-basket .epsct-o{flex:none;max-width:none}.epsct.duo>.epsct-w{flex-direction:column!important}.epsct.duo .epsct-o{flex-direction:row;flex-wrap:wrap;max-width:none}.epsct.bad5>*{grid-column:auto!important;grid-row:auto!important;flex-direction:column!important}.epsct.bad5 .epsct-t,.epsct.bad5>:nth-child(3) .epsct-t{width:auto;height:auto;min-height:132px}.epsct.bad5 .epsct-o{flex-direction:row!important;flex-wrap:wrap!important;max-width:none!important}" +
+      "@media (max-width:620px){.epsct.bad5,.epsct.duo{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.epsct.duo:is(.sp-basket,.sp-ultimate,.sp-handball) .epsct-t{width:100%}.epsct.duo:is(.sp-basket,.sp-ultimate,.sp-handball) .epsct-o{flex:none;max-width:none}.epsct.duo>.epsct-w{flex-direction:column!important}.epsct.duo .epsct-o{flex-direction:row;flex-wrap:wrap;max-width:none}.epsct.bad5>*{grid-column:auto!important;grid-row:auto!important;flex-direction:column!important}.epsct.bad5 .epsct-t,.epsct.bad5>:nth-child(3) .epsct-t{width:auto;height:auto;min-height:132px}.epsct.bad5 .epsct-o{flex-direction:row!important;flex-wrap:wrap!important;max-width:none!important}" +
       ".epsct.bad5>:nth-child(3) .epsct-m{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:none}.epsct.bad5>:nth-child(3) .epsct-t:before{top:34px;bottom:8px;left:50%;right:auto;border-top:0;border-left:2px dashed var(--ct,#14171C)}}";
     document.head.appendChild(st); }
   /* 🚫 terrains fermés (demande de l'enseignant : pouvoir désactiver des terrains) : élément ct|<dossier> du magasin des signaux
@@ -4660,6 +4662,8 @@
       '<rect x="220" y="50.5" width="58" height="49"/><path d="M220 57a18 18 0 0 0 0 36"/><path d="M278 9H250A67.5 67.5 0 0 0 250 141H278"/><circle cx="264.2" cy="75" r="2.3"/>'],
     /* demi-terrain du 3 contre 3 (14 × 15 m), panier à gauche ; retourné une fois sur deux pour que deux demi-terrains forment un terrain */
     basket3: [140, 150, '<rect x="2" y="2" width="136" height="146"/><rect x="2" y="50.5" width="58" height="49"/><path d="M60 57a18 18 0 0 1 0 36"/><path d="M2 9H30A67.5 67.5 0 0 1 30 141H2"/><circle cx="15.8" cy="75" r="2.3"/><path d="M138 57a18 18 0 0 0 0 36"/>'],
+    /* ultimate en salle (40 × 20 m), deux en-buts de 6 m */
+    ultimate: [400, 200, '<rect x="2" y="2" width="396" height="196"/><path d="M60 2V198M340 2V198"/>'],
     volley: [180, 90, '<rect x="2" y="2" width="176" height="86"/><path d="M90 2V88" stroke-width="3"/><path d="M60 2V88M120 2V88"/>'],
     badminton: [134, 61, '<rect x="1.5" y="1.5" width="131" height="58"/><path d="M67 1.5V59.5" stroke-width="2.4"/><path d="M47.2 1.5V59.5M86.8 1.5V59.5"/><path d="M1.5 6.1H132.5M1.5 54.9H132.5"/><path d="M9.1 1.5V59.5M124.9 1.5V59.5"/><path d="M1.5 30.5H47.2M86.8 30.5H132.5"/>']
   };
@@ -4698,7 +4702,7 @@
   EPSD.appels = { html: callHtml, list: function (app) { return callAll().filter(function (c) { return !app || c.app === app; }); }, take: function (id) { var p = callSet(id, 1); callDraw(); return p; }, done: function (id) { var p = callSet(id, 2); callDraw(); return p; }, nom: callNom, ask: callAsk };
   /* ouvre la planche par-dessus la page (cadre), sans quitter la leçon en cours */
   EPSD.planche = function (o) { o = o || {}; var old = document.getElementById("eps-planche"); if (old) old.remove();
-    var sp = o.sport || ({ volley: "volley", badminton: "badminton", basket: "basket3" }[appDir()] || ""), f = document.createElement("div"); f.id = "eps-planche"; f.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#F5F3EE";
+    var sp = o.sport || ({ volley: "volley", badminton: "badminton", basket: "basket3", ultimate: "ultimate" }[appDir()] || ""), f = document.createElement("div"); f.id = "eps-planche"; f.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#F5F3EE";
     f.innerHTML = '<iframe title="Planche tactique" src="' + BASE + "tactique/?embed=1" + (sp ? "&sport=" + encodeURIComponent(sp) : "") + (o.cls ? "&cls=" + encodeURIComponent(o.cls) : "") + '" style="border:0;width:100%;height:100%;display:block"></iframe>'; document.body.appendChild(f); return f; };
   window.addEventListener("message", function (ev) { if (ev.origin === location.origin && ev.data && ev.data.epsPlanche === "close") { var f = document.getElementById("eps-planche"); if (f) f.remove(); } });
   function overviewBtn() {
@@ -4776,14 +4780,14 @@
     var goL = function () { setTimeout(function () { collectLists().then(applyLocal).catch(function () {}); }, 600); setInterval(function () { collectLists().catch(function () {}); }, 5000); };
     try { simBoot(); } catch (e) {} /* 🧪 simulation : bandeau, classe fictive au premier chargement */
     /* leçons communes (eps-lecons.js) : dans les applis d'activité seulement */
-    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSLC) { var lc = document.createElement("script"); lc.src = BASE + "eps-lecons.js"; document.head.appendChild(lc); }
+    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|ultimate|step)\//.test(location.pathname) && !window.EPSLC) { var lc = document.createElement("script"); lc.src = BASE + "eps-lecons.js"; document.head.appendChild(lc); }
     /* 🥇 Partenaire en or (eps-or.js) : toutes les tablettes des applis d'activité (élèves et enseignant), 06/12/2026 */
-    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSOR && !document.getElementById("eps-or-js")) { var orj = document.createElement("script"); orj.id = "eps-or-js"; orj.src = BASE + "eps-or.js"; document.head.appendChild(orj); }
+    if (!HUB && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|ultimate|step)\//.test(location.pathname) && !window.EPSOR && !document.getElementById("eps-or-js")) { var orj = document.createElement("script"); orj.id = "eps-or-js"; orj.src = BASE + "eps-or.js"; document.head.appendChild(orj); }
     /* ⚡ allègement (29/11/2026) : observations dictées (eps-obs.js) et relevé du référentiel (eps-ref.js) ne servent qu'à l'enseignant :
        chargés seulement en mode enseignant (tout de suite, ou dès qu'il le devient), jamais sur une tablette d'élèves */
     var teachMods = function () { if (HUB || window.EPS_VUE_ELEVE || !(isTeacher() || hubTeach())) return false;
-      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//.test(location.pathname) && !window.EPSOB && !document.getElementById("eps-obs-js")) { var ob = document.createElement("script"); ob.id = "eps-obs-js"; ob.src = BASE + "eps-obs.js"; document.head.appendChild(ob); }
-      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|step|co-eval)\//.test(location.pathname) && !window.EPSREF && !document.getElementById("eps-ref-js")) { var rf = document.createElement("script"); rf.id = "eps-ref-js"; rf.src = BASE + "eps-ref.js"; document.head.appendChild(rf); }
+      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|ultimate|step)\//.test(location.pathname) && !window.EPSOB && !document.getElementById("eps-obs-js")) { var ob = document.createElement("script"); ob.id = "eps-obs-js"; ob.src = BASE + "eps-obs.js"; document.head.appendChild(ob); }
+      if (/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|ultimate|step|co-eval)\//.test(location.pathname) && !window.EPSREF && !document.getElementById("eps-ref-js")) { var rf = document.createElement("script"); rf.id = "eps-ref-js"; rf.src = BASE + "eps-ref.js"; document.head.appendChild(rf); }
       return true; };
     if (!teachMods()) { var tmI = setInterval(function () { if (teachMods()) clearInterval(tmI); }, 3000); }
     if (window.EPSL) goL(); else { var ls = document.createElement("script"); ls.src = BASE + "eps-lists.js"; ls.onload = goL; document.head.appendChild(ls); }

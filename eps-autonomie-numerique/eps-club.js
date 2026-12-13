@@ -36,6 +36,7 @@
   function mercato() { return +P("club_mercato", 1, "number", "Mercato : échanger un joueur entre deux clubs après validation de la composition (1 = oui, 0 = non) ; demandé par les élèves, validé par l'enseignant") !== 0; }
   function elevesFeuille() { return +P("club_eleves", 1, "number", "Les élèves modifient la feuille de match de leur club (A / B, motif noté) depuis leur tablette (1 = oui, 0 = lecture seule)") !== 0; }
   var ELDEF = { basket: ["Arriver au tir en position favorable", "Conserver la balle (moins de pertes)", "Se démarquer pour recevoir", "Contre-attaquer vite", "Prendre le rebond", "Défendre son panier", "Gêner le porteur sans faute"],
+    ultimate: ["Marquer dans plus de possessions", "Perdre moins de disques", "Se démarquer pour recevoir", "Jouer long après une récupération", "Défendre sur son joueur", "Compter le lanceur à voix haute", "Mieux régler nos désaccords"],
     volley: ["Construire en 3 touches", "Renvoyer dans les espaces libres", "Réception en manchette", "Réussir son service", "Couvrir le terrain en défense", "Communiquer (« J'ai ! »)", "Attaquer près du filet"] };
   function elements() { var s = sport(); return P("club_elements_" + s, ELDEF[s] || ["Conserver le ballon", "Progresser vers la cible", "Marquer", "Défendre", "Communiquer"], "list", "Éléments que les équipes peuvent choisir de travailler après leurs matchs (" + s + ")"); }
   var BQ = { basket: "bk", volley: "vol", handball: "hb", football: "foot", ultimate: "ult", rugby: "rug" };

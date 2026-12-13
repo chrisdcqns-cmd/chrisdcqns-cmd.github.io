@@ -15,7 +15,7 @@ SEED = "try{" + LISTE + "localStorage.setItem('eps.teach.until',String(Date.now(
 SEED_EL = "try{if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'" + CL + "',el:" + json.dumps(NOMS) + ",u:1},d1:{id:'d1',nom:'DÉMO (fictive)',el:['Léa Démo','Hugo Démo','Inès Démo','Tom Démo'],demo:1,man:1,u:2}},pend:{},since:0}));localStorage.setItem('eps.demo.v1',JSON.stringify({t:1}));}catch(e){}"
 # appli, texte attendu dans la vue élève (l'élève peut avancer : groupe, équipe, leçon…)
 APPS = [("escalade", "Forme ton groupe"), ("relais", "Leçon en cours"), ("volley", "quipe"), ("badminton", "groupe"), ("danse", "Groupe 1"), ("acrosport", "Mon enchaînement"),
-        ("ccf", "Équipe 1"), ("crosstraining", "Avec qui travailles-tu"), ("basket", "Rouges"), ("step", "Qui est dans ton groupe")]
+        ("ccf", "Équipe 1"), ("crosstraining", "Avec qui travailles-tu"), ("basket", "Rouges"), ("ultimate", "Rouges"), ("step", "Qui est dans ton groupe")]
 REEL = "JSON.stringify([localStorage.getItem('ccf.e'),localStorage.getItem('eps_bad_terrain'),localStorage.getItem('eps_volley_coach_v1'),((JSON.parse(localStorage.getItem('escalade.cf')||'{}').sea||{}).cl)||null,Object.keys(sessionStorage).filter(function(k){return (/^(step_|ct_|acro\\.class|eps\\.lcwho)/.test(k)||k==='bk_eq')&&(!/^(ct_classe|acro\\.class)$/.test(k)||/D[ÉE]MO/i.test(sessionStorage[k]))}).join(','),Object.keys(localStorage).filter(function(k){return /gate\\.last/.test(k)}).join(',')])"
 async def main():
     out = []; errs = []
@@ -35,7 +35,7 @@ async def main():
                     except Exception: t = ""
                     if txt in t and not await F[0].evaluate("!!document.querySelector('.epsg')"): break
             ban = await p.evaluate("((document.querySelector('.epst-vue .h')||{getAttribute:function(){return ''}}).getAttribute('aria-label')||'').toLowerCase()")  # bandeau réduit à un filet (29/11/2026)
-            out.append((app + " : la vue élève arrive sur la classe fictive, prête (« " + txt + " »)", bool(F) and txt in t and ("DÉMO" in t or "Démo" in t or app == "basket"), t[:160].replace("\n", " | ")))
+            out.append((app + " : la vue élève arrive sur la classe fictive, prête (« " + txt + " »)", bool(F) and txt in t and ("DÉMO" in t or "Démo" in t or app in ("basket", "ultimate", "handball")), t[:160].replace("\n", " | ")))
             out.append((app + " : aucune vraie classe à l'écran, bandeau « classe fictive »", CL not in t and "classe fictive" in ban, (ban, CL in t)))
             r = json.loads(await p.evaluate(REEL))
             out.append((app + " : la classe en cours de la tablette n'est pas touchée", r == [None, None, None, None, "", ""], r))

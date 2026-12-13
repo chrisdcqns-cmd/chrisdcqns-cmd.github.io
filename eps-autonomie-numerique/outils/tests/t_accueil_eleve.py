@@ -6,7 +6,7 @@ import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8893", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8893/eps-autonomie-numerique/"
-APPS = ["escalade", "volley", "badminton", "danse", "crosstraining", "basket", "step"]
+APPS = ["escalade", "volley", "badminton", "danse", "crosstraining", "basket", "ultimate", "step"]
 async def main():
     out = []; errs = []
     def ok(t, c, d=""): out.append(bool(c)); print(("✅ " if c else "❌ ") + t + ("" if c else "  → " + str(d)[:500]), flush=True)

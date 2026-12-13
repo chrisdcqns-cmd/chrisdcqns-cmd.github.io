@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
+<script src="../eps-eval.js"></script>
+<script src="../eps-club.js"></script>
+<script src="../eps-shell.js"></script>
+<script src="../eps-tactique.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14171C">
+<title>Ultimate · EPS Autonomie et Numérique</title>
+<style>
+:root{--fond:#F5F3EE;--carte:#fff;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--app:#0277BD;--clair:#E3F1FA;--ok:#1E8A4C;--ok-c:#E6F5EC;--or:#B45309;--or-c:#FDF0D9;--ko:#C0392B;--ko-c:#FBEAE8;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:#14171C;color:#fff;padding:10px 14px 14px;display:flex;align-items:center;gap:12px;box-shadow:inset 0 -4px 0 var(--app)}
+header .mk{width:36px;height:36px;border-radius:10px;background:var(--app);padding:6px;flex:none}
+header h1{font-size:20px;margin:0;line-height:1.1;font-weight:800}
+header small{display:block;color:#A9AEB8;font-weight:500;font-size:13px}
+header{flex-wrap:wrap}
+header [data-eps-bar]{display:flex;gap:6px;align-items:center}
+.modes{margin-left:auto;display:flex;border:1.5px solid #3A3F47;border-radius:10px;overflow:hidden;height:40px;flex:none}
+.modes button{border:0;background:transparent;color:#D5D8DE;font-weight:800;padding:0 13px;font-size:15px;white-space:nowrap}
+.modes button.on{background:var(--app);color:#fff}
+.modes.fixe button:not(.on){opacity:.4}
+.hb{height:40px;min-width:44px;border:1.5px solid #3A3F47;border-radius:10px;background:transparent;font-size:18px;flex:none}
+@media (max-width:620px){header small{display:none}header h1{font-size:17px}.modes button{padding:0 9px;font-size:14px}}
+html:not(.eps-teach) body.gate main{visibility:hidden}
+main{max-width:1040px;margin:0 auto;padding:14px 14px 90px}
+h2{font-size:22px;margin:4px 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);padding:14px;margin-bottom:12px;overflow-x:auto}
+.doux{color:var(--doux)}.petit{font-size:14px}
+.ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--encre);color:#fff}
+.btn.app{background:var(--app)}.btn.clair{background:#EFECE6;color:var(--encre)}.btn.contour{background:#fff;border:1.5px solid var(--ligne);color:var(--encre)}
+.btn.danger{background:var(--ko-c);color:var(--ko)}.btn.plein{width:100%}.btn:disabled{opacity:.45}.btn.gros{min-height:60px;font-size:19px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid var(--ligne);border-radius:10px;padding:9px 10px;background:#fff;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+.retour{border:0;background:none;font-weight:700;color:var(--doux);padding:8px 4px;min-height:44px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tuile{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:16px;text-align:left;display:flex;gap:12px;align-items:center;min-height:84px}
+.tuile i{font-style:normal;font-size:30px;flex:none}.tuile b{display:block;font-size:17px}.tuile small{color:var(--doux);font-size:13px}
+.tuile.fort{background:var(--app);color:#fff;border-color:var(--app)}.tuile.fort small{color:#D6ECF9}
+.pastille{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--clair);color:var(--app)}
+.rond{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none;border:1.5px solid rgba(0,0,0,.25)}
+.puce{border:1.5px solid var(--ligne);background:#fff;border-radius:99px;padding:7px 13px;font-weight:600;min-height:40px}
+.puce.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.bascule{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bascule button{border:2px solid var(--ligne);background:#fff;border-radius:14px;padding:14px;text-align:left;min-height:86px}
+.bascule button.on{border-color:var(--app);background:var(--clair)}
+.bascule b{font-size:22px;display:block}.bascule small{color:var(--doux)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);padding:6px}
+table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-align:center}
+.eq{border-left:8px solid #999}
+/* match */
+.marque{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cote{background:#fff;border:1px solid var(--ligne);border-top:10px solid #999;border-radius:var(--r);padding:12px;text-align:center}
+.cote .nom{font-weight:800;font-size:19px}.cote .sc{font-size:clamp(64px,13vw,120px);font-weight:900;line-height:1;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.cote .pts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cote .pts button{min-width:76px;min-height:64px;border-radius:14px;border:0;background:var(--encre);color:#fff;font-size:24px;font-weight:900}
+.cote .pts button.bo{background:var(--or-c);color:var(--or);font-size:17px}
+.cote .fa{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:center}
+.chrono{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.chrono .tps{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+.chrono .poss{font-size:26px;font-weight:900;min-width:60px;text-align:center;border-radius:12px;padding:4px 10px;background:#fff;border:1.5px solid var(--ligne)}
+.chrono .poss.fin{background:var(--ko-c);color:var(--ko);border-color:var(--ko)}
+/* observation */
+.cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cpt{border:0;border-radius:var(--r);padding:14px 10px;min-height:118px;background:#fff;border:2px solid var(--ligne);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.cpt b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.cpt span{font-weight:700;text-align:center}
+.cpt.v{border-color:var(--ok);background:var(--ok-c)}.cpt.r{border-color:var(--ko);background:var(--ko-c)}
+.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.ind div{border-radius:14px;padding:10px 12px;background:#fff;border:1px solid var(--ligne)}
+.ind b{display:block;font-size:26px}.ind small{color:var(--doux);font-size:13px}
+.ind .g{background:var(--ok-c);border-color:var(--ok)}.ind .o{background:var(--or-c);border-color:var(--or)}.ind .k{background:var(--ko-c);border-color:var(--ko)}
+.terrain{background:#fff;border:1px solid var(--ligne);border-radius:var(--r);padding:8px;max-width:620px;margin:0 auto}
+.outils{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.outils button{border:1.5px solid var(--ligne);background:#fff;border-radius:10px;min-height:44px;padding:6px 12px;font-weight:700}
+.outils button.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.vign{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vign button{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:8px;text-align:left}
+.vign b{display:block;margin:6px 4px 0}.vign small{display:block;margin:0 4px 4px;color:var(--doux)}
+/* fenêtre */
+#calque:empty{display:none}
+#calque{position:fixed;inset:0;z-index:2147482200;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.feuille{background:#fff;border-radius:20px;padding:18px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.feuille h3{font-size:19px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14171C;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:400;max-width:92vw;text-align:center}
+#impr{display:none}
+@media print{body>*:not(#impr){display:none!important}#impr{display:block;padding:0;font-size:12pt}#impr table{width:100%;border-collapse:collapse}#impr td,#impr th{border:1px solid #000;padding:6px;text-align:left}#impr .case{height:46px}#impr h2{margin:8px 0}}
+@media (max-width:560px){.cote .pts button{min-width:62px;min-height:56px}.chrono .tps{font-size:32px}}
+.ktray,.kslot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;border:1.5px dashed #C9C3B6;padding:6px;background:#fff;margin:8px 0}.kters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kter{border:2px solid #E6E1D6;padding:8px;margin:0 -2px -2px 0;background:#FBFAF7}
+.kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
+</style>
+<style>
+.heure{display:flex;flex-wrap:wrap;margin:0 0 12px;border:1px solid var(--ligne);background:#fff}
+.heure span{flex:1 1 150px;padding:8px 12px;border-right:1px solid var(--ligne);font-size:14px;line-height:1.25}
+.heure span:last-child{border-right:0}.heure b{display:block}.heure i{font-style:normal;color:var(--doux);font-size:13px}
+.rang2{display:flex;flex-wrap:wrap;margin-top:14px}
+.rang2 button{flex:1 1 150px;min-height:52px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700;font-size:16px;padding:6px 10px}
+.tuile.esp{border-color:var(--app);background:var(--clair)}
+.cote.disque{box-shadow:inset 0 0 0 3px var(--app)}
+.cote .nom .pastille{font-size:13px;padding:2px 10px;vertical-align:middle}
+.cote .pts button{min-width:128px;min-height:92px;font-size:34px;line-height:1}
+.cote .pts button small{display:block;font-size:14px;font-weight:700;margin-top:6px}
+.cote .pts button.tu{background:var(--or-c);color:var(--or)}
+.sg{display:flex;margin:5px 0 0}.sg button{flex:1 1 0;min-height:46px;border:1px solid #C9CDD3;margin:0 -1px 0 0;background:#fff;font-weight:800;font-size:20px;border-radius:0}
+.sg button.on{background:#14171C;border-color:#14171C;color:#fff}
+.espl{padding:7px 0;border-top:1px solid var(--ligne)}.espl small{display:block;color:var(--doux);font-size:13px;line-height:1.25}
+.feuille{width:min(640px,100%);max-height:94vh}
+@media (max-width:560px){.cote .pts button{min-width:100px;min-height:76px;font-size:28px}}
+</style>
+<style>.ulcs{display:inline-flex;flex-wrap:wrap}.ulcs button{min-height:42px;padding:0 14px;border:1px solid #C9CDD3;margin:0 0 -1px -1px;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer}.ulcs button.on{background:#232830;border-color:#232830;color:#fff}</style>
+</head>
+<body>
+<header>
+  <svg class="mk" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="13" cy="11" rx="8.5" ry="4.2" transform="rotate(-18 13 11)"/><ellipse cx="13" cy="11" rx="4" ry="1.8" transform="rotate(-18 13 11)"/><path d="M3 18.5l3.5-1.6"/><path d="M5.5 21.5l3.5-1.6"/></svg>
+  <div><h1>Ultimate<small id="sousTitre">CA4 · en construction</small></h1></div>
+  <div class="modes" id="modeBar" role="group" aria-label="Forme de jeu"><button type="button" data-act="modeBar" data-m="3">3 c 3</button><button type="button" data-act="modeBar" data-m="4">4 c 4</button><button type="button" data-act="modeBar" data-m="5">5 c 5</button></div>
+  <button type="button" class="hb" data-act="planBar" title="Planche tactique" aria-label="Planche tactique">📋</button>
+  <span data-eps-bar></span>
+</header>
+<main id="vue"></main>
+<div id="calque"></div>
+<div id="impr"></div>
+
+<script>
+"use strict";
+/* ======================= ULTIMATE (CA4) : 3 contre 3, 4 contre 4, 5 contre 5 =======================
+   Modèle commun des applis EPS (voir ../CLAUDE.md et CLAUDE.md de ce dossier). Code d'appli « ult », dossier « ultimate ». Construite sur l'appli Basket-ball.
+   Une tablette par équipe : rencontres du jour, table de marque (points, disques perdus, appels), feuille d'esprit du jeu, fiches d'observation,
+   planche tactique, bilan d'équipe. Pas d'arbitre : auto-arbitrage et cercle d'esprit du jeu après chaque match.
+   Magasin partagé « ult.v1 » (EPSD.store, préfixe « ult| ») :
+     e|<classe>                équipes de la classe {cls, eq:[{id, nom, col, j:[noms]}]}
+     j|<classe>|<jour>         leçon du jour {cls, day, mode:'3'|'4'|'5', libre, nt, bon:[n° de bonus], r:[rotations]}
+     m|<classe>|<jour>|<n°>    match {cls, day, mode, ter, rot, a, b, sa, sb, ev:[{e, k:'p'|'b'|'t'|'f', v, l, j, c}], st, t:{d,left,at}, by}
+     s|<classe>|<jour>|<n°>|<équipe notée>  esprit du jeu {cls, day, m, eq, by, n:[5 notes de 0 à 4]}
+     o|<classe>|<jour>|<n°>    observation {cls, day, mode, ty:'coll'|'ind'|'carte', eq, who, par, c:[], pos:[[x,y,point]], st}
+     p|<classe>|<équipe>|<n°>  schéma d'une équipe {cls, eq, nom, d:{sport, items}}
+     b|<classe>|<jour>|<équipe> bilan d'équipe {cls, day, eq, r:[3 réponses], ct} */
+const COL="#0277BD", DIR="ultimate", CODE="ult", KST="ult.v1";
+const $=s=>document.querySelector(s);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nk=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+const SS={get:k=>{try{return sessionStorage.getItem("ult_"+k)||""}catch(e){return ""}}, set:(k,v)=>{try{sessionStorage.setItem("ult_"+k,v)}catch(e){}}, del:k=>{try{sessionStorage.removeItem("ult_"+k)}catch(e){}}};
+const auj=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dateFR=s=>s?new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
+const pct=(a,b)=>b?Math.round(a/b*100):null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function estProf(){ if(window.EPS_VUE_ELEVE) return false; try{ return Date.now() < +(localStorage.getItem("eps.teach.until")||0); }catch(e){ return false; } }
+/* 🔄 visible en mode enseignant (30/11/2026) : eps-home.js pose html.eps-teach d'après window.epsIsTeacher ; sans lui, le 🔄 restait masqué */
+window.epsIsTeacher=()=>estProf();
+function devId(){ try{ const d=JSON.parse(localStorage.getItem("eps.dev.v1")||"null"); if(d&&d.id) return d.id; }catch(e){} let x=SS.get("dev"); if(!x){ x="t"+uid(); SS.set("dev",x); } return x; }
+function bip(n){ try{ const C=window.AudioContext||window.webkitAudioContext, a=bip.a||(bip.a=new C()); for(let i=0;i<(n||1);i++){ const o=a.createOscillator(), g=a.createGain(); o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25,a.currentTime+i*.35); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+i*.35+.3); o.start(a.currentTime+i*.35); o.stop(a.currentTime+i*.35+.3); } }catch(e){} }
+
+/* ======================= PARAMÈTRES (tout est réglable : ⚙ Réglages → 🎛 Paramètres) ======================= */
+const PRM=d=>{ try{ return window.EPSP?EPSP.p(d):d.def; }catch(e){ return d.def; } };
+const DEFS=[
+ {id:"m3_duree",sec:"3 contre 3",label:"Durée d'un match (minutes)",type:"number",def:4},
+ {id:"m3_cible",sec:"3 contre 3",label:"Score qui arrête le match (0 = au temps seulement)",type:"number",def:0},
+ {id:"m3_poss",sec:"3 contre 3",label:"Compte du défenseur sur le lanceur, en secondes (0 = pas de compte)",type:"number",def:0},
+ {id:"m3_terrain",sec:"3 contre 3",label:"Terrain (affiché aux élèves)",type:"text",def:"10 m × 20 m, deux en-buts de 3 m"},
+ {id:"m3_regles",sec:"3 contre 3",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "3 joueurs sur le terrain, les autres remplacent après chaque point.",
+  "Un point : j'attrape le disque dans l'en-but adverse.",
+  "Je ne marche pas avec le disque : je m'arrête et je garde un pied de pivot au sol.",
+  "Pas de contact, jamais. Le défenseur reste à un bras du lanceur.",
+  "Pas de compte : je prends le temps de choisir ma passe.",
+  "Le disque change d'équipe s'il tombe, s'il sort ou s'il est intercepté. On rejoue tout de suite.",
+  "Pas d'arbitre : celui qui subit une faute dit « Faute ! ». L'équipe au repos peut aider à se mettre d'accord.",
+  "Après un point : l'équipe qui a marqué engage et on change de sens d'attaque.",
+  "Fin du match : les deux équipes font le cercle et se notent sur l'esprit du jeu."]},
+ {id:"m4_duree",sec:"4 contre 4",label:"Durée d'un match (minutes)",type:"number",def:5},
+ {id:"m4_cible",sec:"4 contre 4",label:"Score qui arrête le match (0 = au temps seulement)",type:"number",def:0},
+ {id:"m4_poss",sec:"4 contre 4",label:"Compte du défenseur sur le lanceur, en secondes (0 = pas de compte)",type:"number",def:8},
+ {id:"m4_terrain",sec:"4 contre 4",label:"Terrain (affiché aux élèves)",type:"text",def:"20 m × 40 m (terrain de handball), deux en-buts de 6 m"},
+ {id:"m4_regles",sec:"4 contre 4",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "4 joueurs sur le terrain, les autres remplacent après chaque point.",
+  "Un point : j'attrape le disque dans l'en-but adverse.",
+  "Je ne marche pas avec le disque : je m'arrête en quelques appuis et je garde un pied de pivot au sol.",
+  "Pas de contact, jamais. Le défenseur reste à un bras du lanceur.",
+  "Un seul défenseur sur le lanceur. Il compte à voix haute : « Compté 1, 2… 8 ». À 8, le disque change d'équipe.",
+  "Le disque change d'équipe s'il tombe, s'il sort, s'il est intercepté ou si le lanceur est compté. On rejoue tout de suite.",
+  "Pas d'arbitre : celui qui subit une faute dit « Faute ! ». Pas d'accord ? « Contesté » : le disque revient au lanceur.",
+  "On ne donne pas le disque de la main à la main et on ne l'arrache pas des mains.",
+  "Après un point : l'équipe qui a marqué engage et on change de sens d'attaque.",
+  "Fin du match : les deux équipes font le cercle et se notent sur l'esprit du jeu."]},
+ {id:"m5_duree",sec:"5 contre 5",label:"Durée d'un match (minutes)",type:"number",def:7},
+ {id:"m5_cible",sec:"5 contre 5",label:"Score qui arrête le match (0 = au temps seulement)",type:"number",def:0},
+ {id:"m5_poss",sec:"5 contre 5",label:"Compte du défenseur sur le lanceur, en secondes (0 = pas de compte)",type:"number",def:10},
+ {id:"m5_terrain",sec:"5 contre 5",label:"Terrain (affiché aux élèves)",type:"text",def:"25 m × 50 m en extérieur, deux en-buts de 8 m"},
+ {id:"m5_regles",sec:"5 contre 5",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "5 joueurs sur le terrain, les autres remplacent après chaque point.",
+  "Un point : j'attrape le disque dans l'en-but adverse, premier appui dans la zone.",
+  "Je ne marche pas avec le disque : je m'arrête en quelques appuis et je garde un pied de pivot au sol.",
+  "Pas de contact, jamais. Le défenseur reste à une longueur de disque du lanceur, sans enjamber son pied de pivot.",
+  "Un seul défenseur à moins de 3 m du lanceur (sinon « Double ! »). Il compte à voix haute jusqu'à 10 : à 10, le disque change d'équipe.",
+  "Le disque change d'équipe s'il tombe, s'il sort, s'il est intercepté ou si le lanceur est compté. On rejoue tout de suite.",
+  "Je ne coupe pas la course d'un défenseur pour le gêner (« Pick ! ») et je n'arrache pas le disque des mains (« Strip ! »).",
+  "Pas d'arbitre : celui qui subit une faute dit « Faute ! ». Pas d'accord ? « Contesté » : le disque revient au lanceur et le défenseur fait le « check ».",
+  "Après un point : l'équipe qui a marqué engage et on change de sens d'attaque. Les deux équipes lèvent la main quand elles sont prêtes.",
+  "Fin du match : les deux équipes font le cercle et se notent sur l'esprit du jeu."]},
+ {id:"bonus",sec:"Points bonus",label:"Règles de points bonus (intitulé ; points). Tu choisis celles du jour dans Leçon du jour.",type:"list",def:["Tous les joueurs de l'équipe ont touché le disque avant le point ; 1","Point marqué sur une passe longue ; 1","Point marqué en contre-attaque (3 passes au plus après la récupération) ; 2","Point marqué sans aucun disque perdu depuis l'engagement ; 1","Disque intercepté dans l'en-but attaqué ; 1"]},
+ {id:"appels",sec:"Auto-arbitrage",label:"Appels proposés à la table de marque (un par ligne)",type:"list",def:["Faute (contact)","Marcher","Compté","Double (deux défenseurs sur le lanceur)","Pick (course coupée)","Strip (disque arraché)","Dedans ou dehors ?"]},
+ {id:"arbitrage",sec:"Auto-arbitrage",label:"Comment régler un désaccord (affiché aux élèves, une étape par ligne)",type:"list",def:[
+  "Je dis « Faute ! » (ou le nom de la faute) tout de suite, assez fort.",
+  "Le jeu s'arrête : chacun reste à sa place.",
+  "On s'explique calmement, en 30 secondes au plus, entre les deux joueurs concernés.",
+  "D'accord : le disque va au joueur qui a subi la faute.",
+  "Pas d'accord : « Contesté ». Le disque revient au dernier lanceur.",
+  "Le défenseur touche le disque (« check ») et le jeu reprend."]},
+ {id:"mots",sec:"Auto-arbitrage",label:"Les mots du jeu (mot : explication)",type:"list",def:["Faute : contact entre deux adversaires. Seul celui qui la subit l'appelle.","Contesté : je ne suis pas d'accord avec l'appel. Le disque revient au lanceur.","Compté : le défenseur annonce qu'il commence à compter le lanceur.","Marcher : le lanceur a bougé son pied de pivot ou fait trop d'appuis après la réception.","Double : deux défenseurs sont à moins de 3 m du lanceur.","Pick : un joueur a coupé la course d'un défenseur.","Strip : le disque a été arraché des mains.","Check : le défenseur touche le disque pour dire que le jeu reprend.","Disque perdu (turnover) : le disque change d'équipe, on rejoue tout de suite."]},
+ {id:"esprit_crit",sec:"Esprit du jeu",label:"Les 5 critères de la feuille d'esprit du jeu (fédération mondiale WFDF)",type:"list",fixed:5,def:["Connaissance et application des règles","Fautes et contacts","Honnêteté et fair-play","Attitude positive et maîtrise de soi","Communication"]},
+ {id:"esprit_aide",sec:"Esprit du jeu",label:"Aide affichée sous chaque critère (même ordre)",type:"list",fixed:5,def:["Ils connaissent les règles, ne les détournent pas et les expliquent quand il le faut.","Ils évitent les contacts et les actions dangereuses.","Ils reconnaissent leurs fautes, retirent un appel qui était faux, n'appellent que ce qui compte.","Ils restent calmes, polis, félicitent les belles actions des deux équipes.","Ils s'expliquent calmement, écoutent l'autre et règlent vite les désaccords."]},
+ {id:"esprit_niv",sec:"Esprit du jeu",label:"Les 5 notes (de 0 à 4 ; 2 = normal)",type:"list",fixed:5,def:["Mauvais","Pas très bon","Bon (normal)","Très bon","Excellent"]},
+ {id:"cercle",sec:"Esprit du jeu",label:"Le cercle de fin de match (une étape par ligne)",type:"list",def:["Les deux équipes en cercle, joueurs mélangés.","Le capitaine de l'équipe qui a perdu parle en premier, puis l'autre capitaine.","On parle de l'esprit du jeu, puis du jeu de chaque équipe.","On se remercie, puis chaque équipe note l'autre."]},
+ {id:"seuil_esprit",sec:"Esprit du jeu",label:"Total d'esprit du jeu sur 20 (seuil orange ; seuil vert)",type:"text",def:"8 ; 10"},
+ {id:"obs_coll",sec:"Fiches d'observation",label:"Fiche collective : intitulés des 6 compteurs (la fiche simplifiée garde les 3 premiers)",type:"list",fixed:6,def:["Point marqué","Disque perdu","Passe réussie","Passe vers l'avant","Passe longue réussie","Disque gagné en défense"]},
+ {id:"obs_ind",sec:"Fiches d'observation",label:"Fiche joueur : intitulés des 8 compteurs (la fiche simplifiée garde les 4 premiers)",type:"list",fixed:8,def:["Passe réussie","Passe ratée","Disque attrapé","Disque échappé","Point marqué","Passe décisive","Disque gagné en défense","Appel pour se démarquer"]},
+ {id:"seuil_marque",sec:"Fiches d'observation",label:"Possessions qui finissent par un point, en % (seuil orange ; seuil vert)",type:"text",def:"20 ; 40"},
+ {id:"seuil_cons",sec:"Fiches d'observation",label:"Passes réussies pour un disque perdu (seuil orange ; seuil vert)",type:"text",def:"2 ; 4"},
+ {id:"seuil_avant",sec:"Fiches d'observation",label:"Passes vers l'avant, en % des passes réussies (seuil orange ; seuil vert)",type:"text",def:"30 ; 50"},
+ {id:"seuil_passe",sec:"Fiches d'observation",label:"Réussite des passes du joueur, en % (seuil orange ; seuil vert)",type:"text",def:"60 ; 80"},
+ {id:"seuil_recep",sec:"Fiches d'observation",label:"Disques attrapés par le joueur, en % (seuil orange ; seuil vert)",type:"text",def:"60 ; 80"},
+ {id:"seuil_arriere",sec:"Fiches d'observation",label:"Disques perdus près de son en-but, en % des disques perdus (seuil orange ; seuil vert : moins, c'est mieux)",type:"text",def:"40 ; 25"},
+ {id:"chasubles",sec:"Équipes",label:"Chasubles (nom ; couleur)",type:"list",def:["Rouges ; #D64545","Bleus ; #2F6FDB","Jaunes ; #E0A800","Verts ; #2E9E5B","Orange ; #E8701A","Violets ; #8A3FD1","Noirs ; #14171C","Blancs ; #C9CDD3"]},
+ {id:"class_pts",sec:"Équipes",label:"Points au classement (victoire ; nul ; défaite)",type:"text",def:"3 ; 2 ; 1"},
+ {id:"bilan_q",sec:"Bilan d'équipe",label:"Les 3 questions du bilan d'équipe",type:"list",fixed:3,def:["Ce qui a bien marché","Ce qu'on doit améliorer","Notre projet pour le prochain match"]},
+ {id:"deroule",sec:"Leçon d'une heure",label:"Déroulé affiché aux élèves et à l'enseignant (étape ; minutes). Vide = rien d'affiché.",type:"list",def:["Terrains et lancers à deux ; 6","Situation du jour ; 12","Matchs ; 24","Cercle, bilan, rangement ; 8"]},
+ {id:"echauf",sec:"Échauffement",label:"Étapes de l'échauffement (une par ligne)",type:"list",def:[
+  "Par deux, en trottinant autour du terrain : passes courtes en revers sans s'arrêter (1 min)",
+  "Face à face à 6 m : 10 revers chacun, disque à plat, attrapé à deux mains « en crocodile » (1 min)",
+  "Face à face à 8 m : 10 coups droits chacun, deux doigts sous le disque, coup de poignet (1 min 30)",
+  "Pivot : pied de pivot au sol, je feinte en revers et je lance en coup droit, puis l'inverse (1 min)",
+  "Je lance devant mon partenaire qui court : il attrape sans s'arrêter, puis on inverse (1 min 30)"]}
+];
+const D0={}; DEFS.forEach(d=>{ D0[d.id]=d; PRM(d); });
+const P=id=>PRM(D0[id]);
+const duo=(s,a,b)=>{ const x=String(s||"").split(";").map(v=>parseFloat(String(v).replace(",","."))); return [isFinite(x[0])?x[0]:a, isFinite(x[1])?x[1]:b]; };
+const paire=s=>{ const i=String(s||"").indexOf(";"); return i<0?[String(s||"").trim(),""]:[s.slice(0,i).trim(), s.slice(i+1).trim()]; };
+const MODES={ "3":{id:"3",nom:"3 contre 3",court:"ultimate",n:3,sub:"Petit terrain · pour débuter"}, "4":{id:"4",nom:"4 contre 4",court:"ultimate",n:4,sub:"Gymnase ou terrain de handball"}, "5":{id:"5",nom:"5 contre 5",court:"ultimate",n:5,sub:"Terrain extérieur"} };
+const MODE0="4";
+function modeCfg(m){ m=MODES[m]?m:MODE0;
+  return Object.assign({}, MODES[m], {duree:Math.max(0,+P("m"+m+"_duree")||0), cible:Math.max(0,+P("m"+m+"_cible")||0), poss:Math.max(0,+P("m"+m+"_poss")||0), terrain:String(P("m"+m+"_terrain")||""), pts:[{v:1,l:"Point"}], regles:P("m"+m+"_regles")}); }
+const bonusList=()=>P("bonus").map(paire).map(x=>({l:x[0], v:parseFloat(String(x[1]).replace(",","."))||1}));
+const deroule=()=>P("deroule").map(paire).map(x=>({l:x[0], m:parseFloat(String(x[1]).replace(",","."))||0})).filter(x=>x.l);
+const derouleHtml=()=>{ const D=deroule(); return D.length?`<div class="heure" aria-label="Déroulé de la leçon">${D.map(x=>`<span><b>${h(x.l)}</b>${x.m?`<i>${x.m} min</i>`:""}</span>`).join("")}</div>`:""; };
+const chasubles=()=>P("chasubles").map(paire).map(x=>({nom:x[0], col:/^#[0-9a-f]{3,8}$/i.test(x[1])?x[1]:"#6A6F78"}));
+
+/* ======================= DONNÉES PARTAGÉES ENTRE TABLETTES ======================= */
+function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||typeof v!=="object"||!v.items||typeof v.items!=="object") v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
+function stPut(id,obj){ const v=stLd(); obj.id=id; obj.u=Math.max(Date.now(),((v.items[id]||{}).u||0)+1); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){ toast("Mémoire de la tablette pleine"); } try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
+const stGet=id=>{ const o=stLd().items[id]; return o&&!o.del?o:null; };
+const stDel=id=>{ const o=stLd().items[id]; if(o) stPut(id,{del:1,cls:o.cls}); };
+const stItems=pre=>Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del).map(x=>x[1]);
+(function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"ult|", key:KST, onChange:()=>{ const f=document.activeElement, saisie=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if(!$("#calque").innerHTML && !saisie && ["prof","home","prog","eq"].includes(S.vue)) rendre(); else if(S.vue==="match"){ const m=matchCur(); if(m&&m.by!==devId()) rendre(); } }}); } else if(n<60) setTimeout(()=>brancher(n+1),250); })(0);
+
+/* relevé rapide (toutes les 6 s, comme la leçon en cours) : scores, équipes et rencontres arrivent sans attendre le relevé général */
+let ulLastSync=0; setInterval(()=>{ try{ const n=Date.now(); if(n-ulLastSync<((window.EPSD&&EPSD.fast&&EPSD.fast())?2500:6000)) return; if(document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne){ ulLastSync=n; EPSD.syncOne(KST); } }catch(e){} },1000); /* ⚡ 2,5 s avec un script commun à jour (05/12/2026) */
+/* ======================= CLASSES, ÉLÈVES, ÉQUIPES ======================= */
+/* classe fictive : lue directement (eps-home.js arrive après le premier affichage, sinon « Aucune classe » en mode enseignant) */
+function demoActif(){ try{ return !!JSON.parse(localStorage.getItem("eps.demo.v1")||"null"); }catch(e){ return false; } }
+function classesUL(){ try{ return (window.EPSL?EPSL.items():[]).filter(it=>it&&it.nom&&!it.del&&!(it.demo&&!demoActif())&&!(it.off||[]).includes(CODE)); }catch(e){ return []; } }
+const S={classe:SS.get("classe"), eq:SS.get("eq"), vue:"home", pick:"", mid:SS.get("mid"), oid:"", pid:"", sys:"", obsTy:"coll", bilC:"", bilJ:""};
+const aClasse=()=>!!S.classe&&S.classe!=="-";
+const clsObj=()=>classesUL().find(x=>x.id===S.classe)||null;
+const nomClasse=()=>{ const c=clsObj(); return c?c.nom:""; };
+function personnes(cls){ const it=classesUL().find(x=>x.nom===cls); try{ return it&&window.EPSL?EPSL.people(it).map(p=>p.full||((p.prenom||"")+" "+(p.nom||"")).trim()).filter(Boolean):(it?it.el||[]:[]); }catch(e){ return it?it.el||[]:[]; } }
+const absent=(n,cls)=>{ try{ return !!(window.epsAbsJour&&epsAbsJour(n,cls)); }catch(e){ return false; } };
+const presents=cls=>personnes(cls).filter(n=>!absent(n,cls));
+const prenom=n=>{ const p=String(n||"").trim().split(/\s+/), i=p.findIndex(w=>w.length>1&&w!==w.toUpperCase()); return i>=0?p[i]:p[0]||""; };
+function eqsBase(cls){ const o=stGet("e|"+nk(cls)); return o&&Array.isArray(o.eq)?o.eq.filter(e=>e&&e.id&&Array.isArray(e.j)):[]; }
+/* ✂ demi-groupes du jour (04/12/2026, comme au volley) : enregistrement d|classe|jour = {demi:{équipe:{a:[noms],b:[noms]}}} ; chaque moitié devient une équipe
+   du jour « Les Bleus A » / « Les Bleus B » (id équipe-a / équipe-b) : placée sur les terrains, choisie sur la tablette, comptée dans les matchs */
+const demiOf=cls=>(stGet("d|"+nk(cls)+"|"+auj())||{}).demi||{};
+/* ✂ en 2, 3, 4… morceaux (04/12/2026) : demi[équipe] = {a:[],b:[],c:[],…} */
+const DMK="abcdefgh", dmKeys=D=>DMK.split("").filter(k=>D&&Array.isArray(D[k])), dmParts=(n,P)=>{ const o={}; for(let i=0;i<n;i++) o[DMK[i]]=[]; P.forEach((x,i)=>o[DMK[i%n]].push(x)); return o; };
+function eqs(cls){ const B=eqsBase(cls), D=demiOf(cls); return B.concat(B.filter(e=>D[e.id]).flatMap(e=>dmKeys(D[e.id]).map(k=>({id:e.id+"-"+k, nom:e.nom+" "+k.toUpperCase(), col:e.col, j:(D[e.id][k]||[]).slice(), demi:1})))); }
+function eqSave(cls,L){ L=L.filter(e=>!e.demi); stPut("e|"+nk(cls),{cls:cls,eq:L}); try{ window.epsGroupesLog&&epsGroupesLog(DIR,cls,L.map(e=>e.j),"equipes"); }catch(e){} }
+const eqDe=(cls,id)=>eqs(cls).find(e=>e.id===id)||null;
+const eqNom=(cls,id)=>{ const e=eqDe(cls,id); return e?e.nom:id==="prof"?"Enseignant":"Équipe"; };
+const eqCol=(cls,id)=>{ const e=eqDe(cls,id); return e?e.col:"#6A6F78"; };
+function eqFaire(cls,G){ const C=chasubles(); eqSave(cls,G.filter(g=>g&&g.length).map((g,i)=>({id:"q"+uid()+i, nom:(C[i%C.length]||{}).nom||("Équipe "+(i+1)), col:(C[i%C.length]||{}).col||"#6A6F78", j:g.slice()}))); }
+function jourId(cls,d){ return "j|"+nk(cls)+"|"+(d||auj()); }
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {cls:cls, day:d||auj(), mode:MODES[o.mode]?o.mode:MODE0, libre:!!o.libre, simple:!!o.simple, ntm:!!o.ntm, nt:Math.max(1,Math.min(8,(o.ntm&&+o.nt)||(o.mode==="3"?4:2))), /* nombre de terrains : celui choisi par l'enseignant (ntm), sinon 4 petits terrains en 3 contre 3 et 2 terrains en 4 contre 4 ou 5 contre 5 */ bon:Array.isArray(o.bon)?o.bon:[], r:Array.isArray(o.r)?o.r:null}; }
+function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); if(ch&&"nt" in ch) j.ntm=true; else if(!j.ntm) delete j.nt; stPut(jourId(cls),j); }
+const modeJour=()=>{ const j=jour(nomClasse()); return j.libre&&MODES[SS.get("mode")]?SS.get("mode"):j.mode; };
+/* forme de jeu affichée (bouton de la barre du haut) : celle du jour de la classe ; sans classe, un choix local pour lire les règles et les schémas */
+function modeVu(){ const loc=MODES[S.modeLoc]?S.modeLoc:MODE0; if(estProf()){ const c=clsProf(); return c?jour(c).mode:loc; } return aClasse()?modeJour():loc; }
+function majBarre(){ const b=$("#modeBar"); if(!b) return; const m=modeVu(); b.querySelectorAll("button").forEach(x=>{ x.classList.toggle("on",x.dataset.m===m); x.setAttribute("aria-pressed",x.dataset.m===m?"true":"false"); }); b.classList.toggle("fixe",!estProf()&&aClasse()&&!jour(nomClasse()).libre); }
+
+/* rencontres : toutes les équipes se rencontrent ; à chaque rotation, les équipes qui ne jouent pas arbitrent et observent un terrain */
+/* 🚫 terrains fermés par l'enseignant (🏟 Terrains de la leçon du jour) : terA(j) = numéros des terrains utilisés ; le match n° mi d'une rotation
+   se joue sur le terrain terN(j,mi). Fermer un terrain après avoir créé les rencontres : les refaire (↺ Refaire). */
+function terA(j){ let off=[]; try{ off=window.EPSD&&EPSD.courtsOff?EPSD.courtsOff("ultimate"):[]; }catch(e){} const A=Array.from({length:j.nt},(x,i)=>i+1).filter(n=>!off.includes(n)); return A.length?A:[1]; }
+function terN(j,mi){ const A=terA(j); return A[mi]||mi+1; }
+function rencontres(ids,nt){
+  const T=ids.slice(); if(T.length<2) return []; if(T.length%2) T.push(null);
+  const n=T.length, M=[]; for(let r=0;r<n-1;r++){ for(let i=0;i<n/2;i++){ const a=T[i], b=T[n-1-i]; if(a&&b) M.push(r%2?[b,a]:[a,b]); } T.splice(1,0,T.pop()); }
+  const R=[], repos={}; ids.forEach(i=>repos[i]=0);
+  while(M.length){ const rot={m:[],off:[]}, pris=new Set();
+    M.sort((x,y)=>(repos[y[0]]+repos[y[1]])-(repos[x[0]]+repos[x[1]]));
+    for(let i=0;i<M.length&&rot.m.length<nt;){ const x=M[i]; if(!pris.has(x[0])&&!pris.has(x[1])){ rot.m.push(x); pris.add(x[0]); pris.add(x[1]); M.splice(i,1); } else i++; }
+    ids.forEach(i=>{ if(pris.has(i)) repos[i]=0; else repos[i]++; });
+    ids.filter(i=>!pris.has(i)).forEach((i,k)=>rot.off.push([i,(k%rot.m.length)+1])); R.push(rot); }
+  return R;
+}
+const matchId=(cls,d,ri,mi)=>"m|"+nk(cls)+"|"+d+"|r"+ri+"t"+mi;
+const matchsDe=(cls,d)=>stItems("m|"+nk(cls)+"|"+(d?d+"|":"")).filter(m=>m.a&&m.b);
+const matchCur=()=>S.mid?stGet(S.mid):null;
+/* événements d'un match : k = "p" point, "b" point bonus, "t" disque perdu (par l'équipe e), "f" appel d'auto-arbitrage (par l'équipe e, c = 1 contesté) */
+function score(m){ let a=0,b=0,fa=0,fb=0,ta=0,tb=0,ca=0,cb=0; (m.ev||[]).forEach(e=>{ if(e.k==="f"){ if(e.e){ fb++; if(e.c) cb++; } else { fa++; if(e.c) ca++; } } else if(e.k==="t"){ if(e.e) tb++; else ta++; } else { if(e.e) b+=e.v; else a+=e.v; } }); return {a:a,b:b,fa:fa,fb:fb,ta:ta,tb:tb,ca:ca,cb:cb}; }
+/* à qui est le disque : après un point de l'équipe e ou un disque perdu par l'équipe e, il passe à l'autre équipe (null tant que rien n'est noté) */
+function possession(m){ const E=(m.ev||[]).filter(e=>e.k!=="f"&&e.k!=="b"), d=E[E.length-1]; return d?1-(d.e?1:0):null; }
+/* possessions d'une équipe dans un match = ses points (hors bonus) + ses disques perdus ; part des possessions qui finissent par un point */
+function possMatch(m,e){ const pts=(m.ev||[]).filter(x=>x.k==="p"&&(x.e?1:0)===e).length, tu=(m.ev||[]).filter(x=>x.k==="t"&&(x.e?1:0)===e).length; return {pts:pts,tu:tu,poss:pts+tu,pc:pct(pts,pts+tu)}; }
+/* 🤝 esprit du jeu : s|<classe>|<jour>|<match>|<équipe notée> = {cls, day, m, eq, by, n:[5 notes de 0 à 4]} */
+const espritId=(m,eq)=>"s|"+String(m.id).slice(2)+"|"+eq;
+const espritTot=s=>s&&Array.isArray(s.n)?s.n.reduce((t,v)=>t+(+v||0),0):null;
+const espritsDe=(cls,d)=>stItems("s|"+nk(cls)+"|"+(d?d+"|":"")).filter(s=>Array.isArray(s.n)&&s.eq);
+function espritEq(cls,d){ const R={}; espritsDe(cls,d).forEach(s=>{ const r=R[s.eq]=R[s.eq]||{n:0,t:0,c:[0,0,0,0,0]}; r.n++; r.t+=espritTot(s); s.n.forEach((v,i)=>{ if(i<5) r.c[i]+=(+v||0); }); }); Object.keys(R).forEach(k=>{ R[k].moy=Math.round(R[k].t/R[k].n*10)/10; R[k].c=R[k].c.map(v=>Math.round(v/R[k].n*10)/10); }); return R; }
+function mLeft(m){ const t=m.t||{}; if(!t.d) return null; return Math.max(0, t.at?t.left-(Date.now()-t.at)/1000:t.left); }
+const mmss=s=>{ s=Math.max(0,Math.ceil(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+function classement(cls,d){ const E=eqs(cls), [pv,pn,pd]=(()=>{ const x=String(P("class_pts")).split(";").map(v=>parseFloat(v)); return [isFinite(x[0])?x[0]:3, isFinite(x[1])?x[1]:2, isFinite(x[2])?x[2]:1]; })();
+  const R={}; E.forEach(e=>R[e.id]={id:e.id,nom:e.nom,col:e.col,j:0,v:0,n:0,d:0,p:0,c:0,pts:0});
+  matchsDe(cls,d).filter(m=>m.st===1).forEach(m=>{ const s=score(m), A=R[m.a], B=R[m.b]; if(!A||!B) return; A.j++; B.j++; A.p+=s.a; A.c+=s.b; B.p+=s.b; B.c+=s.a;
+    if(s.a>s.b){ A.v++; B.d++; A.pts+=pv; B.pts+=pd; } else if(s.a<s.b){ B.v++; A.d++; B.pts+=pv; A.pts+=pd; } else { A.n++; B.n++; A.pts+=pn; B.pts+=pn; } });
+  return Object.values(R).sort((x,y)=>y.pts-x.pts||(y.p-y.c)-(x.p-x.c)||y.p-x.p); }
+const estPt=e=>e.k==="p"||e.k==="b";
+function marqueurs(cls,d,eq){ const T={}; matchsDe(cls,d).forEach(m=>(m.ev||[]).forEach(e=>{ if(!estPt(e)||!e.j) return; const id=e.e?m.b:m.a; if(eq&&id!==eq) return; T[e.j]=(T[e.j]||0)+e.v; })); return Object.entries(T).sort((a,b)=>b[1]-a[1]); }
+
+/* ======================= OBSERVATION : indicateurs ======================= */
+const OBS={ coll:{ico:"👥",nom:"Notre attaque",sub:"Points, disques perdus, passes"}, ind:{ico:"👤",nom:"Un joueur",sub:"Passes, réceptions, actions décisives"}, carte:{ico:"🗺",nom:"Carte des possessions",sub:"Où perd-on le disque ? Où marque-t-on ?"} };
+/* seuils « orange ; vert » : si le premier est plus grand que le second, plus petit = mieux (disques perdus près de son en-but) */
+const couleur=(v,seuil)=>{ if(v==null) return ""; const [o,g]=duo(seuil,50,70); return o>g?(v<=g?"g":v<=o?"o":"k"):(v>=g?"g":v>=o?"o":"k"); };
+/* terrain « ultimate » d'eps-tactique.js : 200 × 74, en-buts à gauche de 36 et à droite de 164 ; l'équipe observée attaque vers la droite */
+function zonePos(x){ return x<78.7?0:x<121.3?1:2; }
+const ZONES=["Près de notre en-but","Au milieu","Près de leur en-but"];
+const rat=(a,b)=>b?Math.round(a/b*10)/10:(a?a:null);
+function indic(o){ const c=o.c||[], n=i=>+c[i]||0;
+  if(o.ty==="coll"){ const poss=n(0)+n(1), cons=rat(n(2),n(1)), av=n(2)?Math.min(100,pct(n(3),n(2))):null;
+    const R=[{k:"poss",l:"Possessions",v:poss,u:""},{k:"marque",l:"Possessions qui marquent",v:pct(n(0),poss),u:"%",c:couleur(pct(n(0),poss),P("seuil_marque"))},{k:"cons",l:"Passes pour un disque perdu",v:cons,u:"",c:couleur(cons,P("seuil_cons"))}];
+    return o.simple?R:R.concat([{k:"avant",l:"Passes vers l'avant",v:av,u:"%",c:couleur(av,P("seuil_avant"))},{k:"long",l:"Passes longues réussies",v:n(4),u:""},{k:"gain",l:"Disques gagnés en défense",v:n(5),u:""}]); }
+  if(o.ty==="ind"){ const lances=n(0)+n(1), recus=n(2)+n(3); const R=[{k:"joues",l:"Disques joués",v:lances+recus,u:""},{k:"eff",l:"Passes réussies",v:pct(n(0),lances),u:"%",c:couleur(pct(n(0),lances),P("seuil_passe"))},{k:"recep",l:"Disques attrapés",v:pct(n(2),recus),u:"%",c:couleur(pct(n(2),recus),P("seuil_recep"))}];
+    return o.simple?R:R.concat([{k:"dec",l:"Points et passes décisives",v:n(4)+n(5),u:""},{k:"gain",l:"Disques gagnés et appels",v:n(6)+n(7),u:""}]); }
+  const T=Array.isArray(o.pos)?o.pos:[], K=T.filter(x=>!x[2]), Z=[0,1,2].map(z=>{ const t=K.filter(x=>zonePos(x[0])===z).length; return {k:"z"+z,l:"Perdus : "+ZONES[z].toLowerCase(),v:pct(t,K.length),u:"%",n:t,c:z===0?couleur(pct(t,K.length),P("seuil_arriere")):""}; });
+  return [{k:"poss",l:"Possessions",v:T.length,u:""},{k:"marque",l:"Possessions qui marquent",v:pct(T.length-K.length,T.length),u:"%",c:couleur(pct(T.length-K.length,T.length),P("seuil_marque"))}].concat(Z.map(z=>({k:z.k,l:z.l+" ("+z.n+")",v:z.v,u:"%",c:z.c}))); }
+const indHtml=o=>`<div class="ind">${indic(o).map(i=>`<div class="${i.c||""}"><b>${i.v==null?"—":String(i.v).replace(".",",")+(i.u?" "+i.u:"")}</b><small>${h(i.l)}</small></div>`).join("")}</div>`;
+const obsDe=(cls,d)=>stItems("o|"+nk(cls)+"|"+(d?d+"|":""));
+function obsSomme(L,ty){ const K=L.filter(x=>x.ty===ty), o={ty:ty,c:[],pos:[],simple:K.length>0&&K.every(x=>x.simple)}; K.forEach(x=>{ (x.c||[]).forEach((v,i)=>o.c[i]=(o.c[i]||0)+(+v||0)); if(Array.isArray(x.pos)) o.pos=o.pos.concat(x.pos); }); return o; }
+function terrainPos(pos,extra){ const pts=(pos||[]).map(t=>t[2]?`<circle cx="${t[0]}" cy="${t[1]}" r="3.4" fill="#1E8A4C" stroke="#fff" stroke-width="1"/>`:`<path d="M${t[0]-3},${t[1]-3} l6,6 M${t[0]+3},${t[1]-3} l-6,6" stroke="#C0392B" stroke-width="2" stroke-linecap="round"/>`).join("");
+  const fl=`<path d="M84 6 H112 M106 2 l6 4 l-6 4" fill="none" stroke="#14171C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="M78.7 0 V74 M121.3 0 V74" stroke="#14171C" stroke-width=".6" stroke-dasharray="3 3" opacity=".35"/>`;
+  return EPSTAC.svg({sport:"ultimate",items:[]},{extra:fl+pts+(extra||"")}); }
+
+/* ======================= SYSTÈMES DE JEU (planches prêtes, à ouvrir, modifier, envoyer) ======================= */
+const J=(e,n,x,y)=>({t:"p",e:e,n:String(n),x:x,y:y}), FL=(k,a,b,c,d)=>({t:"a",k:k,p:[a,b,c,d]}), BAL=(x,y)=>({t:"b",x:x,y:y}), TX=(x,y,s)=>({t:"x",x:x,y:y,s:s});
+const SYS=[
+ {id:"engage",m:"*",nom:"L'engagement",txt:"Chaque équipe sur sa ligne d'en-but. On lève la main quand on est prêt, puis l'équipe qui a marqué lance le disque.",d:{sport:"ultimate",items:[J(0,1,33,14),J(0,2,33,30),J(0,3,33,46),J(0,4,33,62),J(1,1,167,14),J(1,2,167,30),J(1,3,167,46),J(1,4,167,62),BAL(39,26),FL("p",40,30,150,36)]}},
+ {id:"appui",m:"*",nom:"Appui et soutien",txt:"Le lanceur a toujours une solution devant lui (appui) et une solution à côté ou derrière (soutien).",d:{sport:"ultimate",items:[J(0,1,88,40),J(1,1,97,40),J(0,2,124,20),J(0,3,76,60),BAL(84,34),FL("p",91,36,120,22),FL("p",86,44,78,57),TX(136,12,"Appui"),TX(62,68,"Soutien")]}},
+ {id:"contre",m:"*",nom:"Appel et contre-appel",txt:"Je pars loin du lanceur pour emmener mon défenseur, puis je reviens vite chercher le disque.",d:{sport:"ultimate",items:[J(0,1,62,40),J(0,2,104,36),J(1,2,110,40),BAL(58,34),{t:"f",p:[107,33,132,26,122,18,94,22]},FL("p",65,37,91,23)]}},
+ {id:"longue",m:"*",nom:"La passe longue dans la course",txt:"Mon partenaire part vers l'en-but : je lance devant lui, dans l'espace libre.",d:{sport:"ultimate",items:[J(0,1,72,52),J(0,2,104,24),J(1,2,100,30),BAL(68,46),FL("m",108,23,174,20),FL("p",76,49,170,22)]}},
+ {id:"swing",m:"*",nom:"Changer de côté",txt:"Bloqué d'un côté : une passe en retrait, puis une passe de l'autre côté du terrain.",d:{sport:"ultimate",items:[J(0,1,104,14),J(1,1,113,16),J(0,2,82,38),J(0,3,106,60),BAL(100,8),FL("p",101,18,85,35),FL("p",86,42,103,57),FL("m",110,61,150,56)]}},
+ {id:"stackv",m:"*",nom:"La colonne (stack vertical)",txt:"Les attaquants en colonne au milieu du terrain : les deux côtés sont libres pour les appels, un joueur à la fois.",d:{sport:"ultimate",items:[J(0,1,60,37),BAL(56,31),J(0,2,96,37),J(0,3,112,37),J(0,4,128,37),{t:"f",p:[128,41,138,56,120,62,98,58]},FL("p",64,40,96,57),TX(132,10,"Côté libre"),TX(150,68,"Côté libre")]}},
+ {id:"defind",m:"*",nom:"Défense individuelle",txt:"Chacun son joueur : je me place entre mon joueur et l'en-but, je regarde le disque et mon joueur.",d:{sport:"ultimate",items:[J(0,1,80,37),BAL(76,31),J(0,2,114,16),J(0,3,114,58),J(0,4,140,37),J(1,1,89,37),J(1,2,122,19),J(1,3,122,55),J(1,4,148,37),TX(100,71,"Entre mon joueur et l'en-but")]}},
+ {id:"force",m:"5",nom:"La force",txt:"Le défenseur du lanceur ferme un côté du terrain : toute l'équipe défend du côté laissé ouvert.",d:{sport:"ultimate",items:[J(0,1,80,37),BAL(76,43),J(1,1,87,31),J(0,2,118,22),J(1,2,114,30),J(0,3,120,52),J(1,3,116,58),TX(112,8,"Côté fermé"),TX(112,70,"Côté ouvert")]}}
+];
+/* ======================= SITUATIONS D'ULTIMATE =======================
+   Propositions rédigées d'après des ressources fédérales et institutionnelles (source indiquée sur chaque situation, relevées le 13/12/2026) :
+   carnet de situations de la Fédération Flying Disc France, ressources éduscol du champ d'apprentissage 4, livret UNSS du jeune officiel,
+   référentiel lycée de l'académie de Nancy-Metz. Textes reformulés, seuils de réussite proposés : à relire par l'enseignant.
+   Critères de réussite = ce qu'il y a à faire pour être en réussite ; critères de réalisation = ce qu'il y a à faire pour faire.
+   Jamais montrées aux élèves sans le choix de l'enseignant (« 👁 Montrer aux élèves », élément c|sits du magasin). */
+const FFFD="D'après le carnet de situations de la Fédération Flying Disc France (commission jeune et scolaire, 2023)", EDU="D'après éduscol, ressources ultimate du champ d'apprentissage 4 (repères d'évaluation et illustrations)", UNSS="D'après le livret UNSS « Je suis jeune officiel en ultimate »", NANCY="D'après l'académie de Nancy-Metz, référentiel ultimate du lycée (2023)";
+const SITS=[
+ {id:"horloge",m:"*",th:"Lancer et attraper",nom:"L'horloge",but:"Enchaîner 20 passes sans que le disque tombe.",disp:"Par 4 ou 5 en cercle de 8 m, un disque. Un groupe chronomètre l'autre.",cons:"Le disque fait le tour du cercle : en revers dans un sens, en coup droit dans l'autre. Un disque tombé : on repart de 0.",pts:"",crQ:"20 réceptions de suite.",crR:"Disque à plat, je vise la poitrine. J'attrape à deux mains, une dessus, une dessous (« crocodile »).",simp:"Cercle de 5 m ; revers seulement.",comp:"Cercle de 12 m ; le plus vite possible.",src:FFFD,
+  d:{sport:"ultimate",items:[J(0,1,100,12),J(0,2,126,30),J(0,3,116,60),J(0,4,84,60),J(0,5,74,30),BAL(104,7),FL("p",104,14,123,27),FL("p",126,35,119,56),FL("p",111,62,89,62),FL("p",81,57,75,35),FL("p",77,27,96,14)]}},
+ {id:"tourmonde",m:"*",th:"Lancer et attraper",nom:"Le tour du monde",but:"Toucher la cible depuis 10 positions.",disp:"Par 3 ou 4. Une cible (cerceau tenu par un partenaire, cage ou poteau) et 10 plots de lancer, de plus en plus loin.",cons:"Chacun lance depuis les 10 plots, dans l'ordre. Premier tour en revers, second tour en coup droit.",pts:"1 point par cible touchée.",crQ:"6 cibles touchées sur 10.",crR:"Épaule tournée vers la cible. Je finis le bras tendu vers elle, avec un coup de poignet.",simp:"Plots plus proches ; cible plus grande.",comp:"Coup droit seulement ; cible plus petite.",src:FFFD},
+ {id:"pva",m:"*",th:"Lancer et attraper",nom:"Passe et va en colonnes",but:"Réussir le plus de passes en 1 minute.",disp:"Deux colonnes face à face à 5 m, un disque par groupe de 4 à 6.",cons:"Je lance au premier de la colonne d'en face, puis je cours me placer derrière cette colonne.",pts:"1 point par passe attrapée.",crQ:"15 passes attrapées en 1 minute.",crR:"Je lance, puis je pars. Le receveur montre ses deux mains.",simp:"Colonnes à 3 m.",comp:"Colonnes à 8 m ; coup droit.",src:FFFD,
+  d:{sport:"ultimate",items:[J(0,1,80,37),J(0,2,70,37),J(0,3,60,37),J(0,4,120,37),J(0,5,130,37),J(0,6,140,37),BAL(84,31),FL("p",84,37,116,37),{t:"f",p:[80,42,100,56,130,58,146,44]}]}},
+ {id:"contreappel",m:"*",th:"Progresser",nom:"Appel et contre-appel",but:"Se démarquer pour recevoir face à un défenseur.",disp:"Par 3 : un lanceur, un receveur, un défenseur sur le receveur. 10 passages, puis on tourne.",cons:"Le receveur part loin du lanceur, change de direction d'un coup et revient chercher le disque. Le lanceur lance quand le receveur a pris un mètre d'avance.",pts:"",crQ:"7 passes attrapées sur 10.",crR:"Je cours vraiment dans la première direction. Je bloque mon appui et je repars à l'opposé. Le lanceur vise devant le receveur.",simp:"Le défenseur part avec un mètre de retard.",comp:"Un défenseur aussi sur le lanceur, qui compte jusqu'à 8.",src:FFFD,
+  d:{sport:"ultimate",items:[J(0,1,62,40),J(0,2,104,36),J(1,2,110,40),BAL(58,34),{t:"f",p:[107,33,132,26,122,18,94,22]},FL("p",65,37,91,23)]}},
+ {id:"troisun",m:"*",th:"Conserver",nom:"3 contre 1 de zone à zone",but:"Faire passer le disque d'une zone à l'autre malgré le défenseur.",disp:"Deux zones face à face à 8 m. Deux attaquants dans une zone, un dans l'autre, un défenseur entre les deux. 2 minutes, puis on change de défenseur.",cons:"Le disque va d'une zone à l'autre. Celui qui vient de lancer rejoint l'autre zone pour offrir une nouvelle solution. Le défenseur essaie d'intercepter.",pts:"1 point par passe attrapée dans la zone d'en face.",crQ:"25 passes en 2 minutes.",crR:"Je pivote pour ouvrir un angle de passe. Je lance du côté où le défenseur n'est pas.",simp:"Le défenseur marche.",comp:"2 défenseurs.",src:FFFD,
+  d:{sport:"ultimate",items:[{t:"l",p:[70,4,70,70]},{t:"l",p:[130,4,130,70]},J(0,1,56,26),J(0,2,56,50),J(0,3,144,37),J(1,1,100,37),BAL(52,20),FL("p",60,28,140,36),FL("m",58,54,138,56)]}},
+ {id:"p10",m:"*",th:"Conserver",nom:"La passe à 10 avec le compte",but:"Garder le disque : 10 passes de suite.",disp:"Un carré de 15 m, 4 contre 4 (ou 4 contre 3). L'équipe au repos compte les passes.",cons:"10 passes de suite sans que le disque tombe : 1 point. Le défenseur du lanceur compte à voix haute jusqu'à 8.",pts:"1 point par série de 10 passes.",crQ:"2 séries de 10 passes en 4 minutes.",crR:"Sans le disque, je m'éloigne de mon défenseur puis je reviens. Avec le disque, je pivote et je choisis le partenaire libre le plus proche.",simp:"4 contre 3 ; 6 passes.",comp:"Carré de 12 m ; pas de retour au passeur.",src:"Situation classique des sports collectifs, adaptée à l'ultimate (compte du défenseur : livret UNSS du jeune officiel)"},
+ {id:"points100",m:"*",th:"Progresser",nom:"100, 10 ou 1 point",but:"Avancer jusqu'à l'en-but à 3 contre 1.",disp:"Un couloir de 20 m coupé en 3 zones, la dernière est l'en-but. 3 attaquants contre 1 défenseur. 10 attaques par équipe.",cons:"L'attaque avance par les passes. Un disque tombé ou intercepté arrête l'attaque.",pts:"Attaque arrêtée dans la 1re zone : 1 point. Dans la 2e zone : 10 points. Disque attrapé dans l'en-but : 100 points.",crQ:"500 points en 10 attaques.",crR:"Toujours une solution devant le lanceur et une solution à côté. Après ma passe, je repars vers l'avant.",simp:"Le défenseur ne défend que dans la 2e zone.",comp:"3 contre 2 ; compte jusqu'à 8.",src:FFFD,
+  d:{sport:"ultimate",items:[{t:"l",p:[100,0,100,74]},J(0,1,50,37),J(0,2,72,16),J(0,3,72,58),J(1,1,110,37),BAL(46,31),FL("p",54,34,70,19),FL("m",76,15,140,18),FL("m",76,59,150,56),TX(68,70,"1 point"),TX(132,70,"10 points"),TX(182,70,"100")]}},
+ {id:"capitaines",m:"3",th:"Progresser",nom:"Les capitaines",but:"Faire arriver le disque à son capitaine, dans l'en-but.",disp:"Terrain de 18 m × 30 m, en-buts de 5 m. 3 contre 3, plus un capitaine de chaque équipe qui reste dans l'en-but attaqué. 3 manches de 6 points.",cons:"Un point : passe réussie à son capitaine. Le capitaine ne sort pas de l'en-but. L'équipe au repos compte les disques perdus.",pts:"1 point par passe attrapée par le capitaine.",crQ:"Au moins 3 points par manche, et pas plus de 2 disques perdus par point marqué.",crR:"Le capitaine se déplace dans l'en-but pour s'éloigner des défenseurs. Les autres avancent par des passes courtes et sûres.",simp:"Chaque capitaine reçoit des deux équipes (plus de solutions).",comp:"Compte jusqu'à 8.",src:EDU,
+  d:{sport:"ultimate",items:[J(0,1,70,37),J(0,2,100,16),J(0,3,104,58),J(1,1,80,37),J(1,2,108,20),J(1,3,112,54),J(0,"C",182,37),BAL(66,31),FL("p",74,34,97,19),FL("p",104,15,178,34)]}},
+ {id:"zones",m:"4",th:"Match",nom:"Le match à zones",but:"Faire avancer le disque zone après zone jusqu'à l'en-but.",disp:"Terrain de 20 m × 40 m, en-buts de 6 m, terrain coupé en 3 zones. 4 contre 4, matchs de 6 minutes, sans arbitre. L'équipe au repos compte les points de chaque possession.",cons:"À chaque possession, l'équipe marque selon les zones franchies.",pts:"2 points par zone franchie, 5 points pour le disque attrapé dans l'en-but : de 0 à 11 points par possession.",crQ:"L'en-but est atteint dans au moins 1 possession sur 5.",crR:"Après une récupération, je regarde d'abord loin devant. Sans solution, je joue court et sûr.",simp:"Défenseurs à 2 m du lanceur.",comp:"Compte jusqu'à 8 ; un joueur ne retouche pas le disque avant deux passes.",src:EDU,
+  d:{sport:"ultimate",items:[{t:"l",p:[78.7,0,78.7,74]},{t:"l",p:[121.3,0,121.3,74]},TX(57,70,"Zone 1"),TX(100,70,"Zone 2"),TX(143,70,"Zone 3"),TX(182,70,"5 points"),J(0,1,50,37),J(0,2,70,18),J(0,3,72,56),J(0,4,96,37),BAL(46,31)]}},
+ {id:"contreatt",m:"4",th:"Jeu long",nom:"La contre-attaque compte triple",but:"Marquer vite après avoir récupéré le disque.",disp:"Terrain de 20 m × 40 m, en-buts de 7 m. 4 contre 4 et une équipe d'observateurs. 3 manches de 6 minutes (ou de 8 points).",cons:"Un point marqué en contre-attaque, juste après une récupération, compte triple. Les observateurs notent les points simples et les points triples.",pts:"Point : 1. Point en contre-attaque : 3.",crQ:"Au moins un tiers de nos points vient de contre-attaques.",crR:"Dès la récupération, un joueur part vers l'en-but et le lanceur regarde loin. Les autres offrent un appui.",simp:"Les défenseurs touchent une coupelle du pied avant de revenir défendre.",comp:"8 secondes au plus pour marquer après la récupération.",src:EDU},
+ {id:"longue",m:"*",th:"Jeu long",nom:"La longue dans la course",but:"Réussir une passe longue vers un partenaire qui court.",disp:"Une colonne de lanceurs, une colonne de receveurs à côté. Une zone de marque à 20 m.",cons:"Le receveur part en sprint. Le lanceur envoie le disque devant lui : il doit l'attraper dans la zone.",pts:"",crQ:"6 réussites sur 10.",crR:"Le lanceur lance haut et devant la course. Le receveur court en regardant le disque et l'attrape le plus haut possible.",simp:"Zone à 12 m.",comp:"Un défenseur part 5 m derrière le receveur.",src:FFFD,
+  d:{sport:"ultimate",items:[J(0,1,50,50),J(0,2,58,24),BAL(46,44),FL("m",62,23,170,20),FL("p",54,47,166,22),TX(182,70,"Zone")]}},
+ {id:"deuxun",m:"*",th:"Jeu long",nom:"Finir à 2 contre 1",but:"Profiter du surnombre après une passe longue.",disp:"Un demi-terrain. Deux attaquants partent du milieu, un défenseur devant l'en-but. Séries de 3 minutes.",cons:"Le premier attaquant reçoit une passe longue de l'enseignant ou d'un partenaire, puis les deux attaquants jouent le 2 contre 1 jusqu'à l'en-but.",pts:"1 point par disque attrapé dans l'en-but.",crQ:"6 points en 3 minutes.",crR:"Le porteur regarde le défenseur : s'il vient sur moi, je donne ; s'il reste sur mon partenaire, celui-ci change de direction.",simp:"Le défenseur part de la ligne de fond.",comp:"Un second défenseur revient de derrière.",src:FFFD},
+ {id:"couloir",m:"*",th:"Progresser",nom:"Court ou long ?",but:"Choisir entre le jeu court et le jeu long selon le défenseur.",disp:"3 contre 1 dans un couloir de 25 m : un lanceur, un partenaire proche, un partenaire loin. 10 attaques.",cons:"Le défenseur choisit de gêner près ou loin. Le lanceur joue là où le défenseur n'est pas.",pts:"1 point si le disque arrive dans l'en-but en 3 passes au plus.",crQ:"7 points sur 10 attaques.",crR:"Je lève la tête avant de recevoir. Défenseur près de moi : je joue long. Défenseur loin : je joue court et on avance.",simp:"Le défenseur annonce son choix.",comp:"3 contre 2.",src:FFFD},
+ {id:"marque",m:"*",th:"Défendre",nom:"Défendre sur le lanceur : le compte",but:"Gêner le lanceur sans le toucher, en comptant à voix haute.",disp:"Par 3 : un lanceur, un défenseur sur lui, un receveur à 8 m. 5 lancers, puis on tourne.",cons:"Le défenseur se place à un bras du lanceur, bras écartés, et compte jusqu'à 8. Le lanceur pivote et feinte pour passer.",pts:"Lanceur : 1 point par passe attrapée. Défenseur : 1 point par disque touché ou lanceur compté.",crQ:"Défenseur : 2 points sur 5 lancers.",crR:"Jambes fléchies, sur l'avant des pieds, je suis le disque avec mes mains sans toucher le lanceur.",simp:"Compte jusqu'à 10.",comp:"Le receveur a lui aussi un défenseur.",src:FFFD,
+  d:{sport:"ultimate",items:[J(0,1,80,37),J(1,1,89,37),J(0,2,130,37),BAL(76,31),FL("p",82,44,126,42),TX(86,16,"Compté 1, 2… 8")]}},
+ {id:"indiv",m:"*",th:"Défendre",nom:"Chacun son joueur",but:"Récupérer le disque en défense individuelle.",disp:"Match sur le terrain du jour. Avant chaque engagement, chaque défenseur annonce le prénom de son joueur.",cons:"Un disque gagné par la défense (intercepté, lanceur compté) rapporte 1 point à l'équipe qui défend, en plus des points marqués.",pts:"Point : 1. Disque gagné en défense : 1.",crQ:"4 disques gagnés par match.",crR:"Je me place entre mon joueur et l'en-but. Je regarde le disque, puis mon joueur, puis le disque.",simp:"Matchs plus courts, récupération plus longue.",comp:"Changer de joueur à chaque point.",src:EDU},
+ {id:"stack",m:"5",th:"Progresser",nom:"La colonne : le premier appel",but:"Réussir la première passe depuis la colonne.",disp:"Un lanceur, 4 attaquants en colonne au milieu du terrain, numérotés de 1 à 4, chacun avec son défenseur. 5 attaques, puis 5 défenses.",cons:"Le lanceur annonce un numéro : ce joueur fait son appel d'un côté. La passe doit être attrapée avant la fin du compte de 8.",pts:"1 point par passe attrapée.",crQ:"3 attaques réussies sur 5.",crR:"Un seul joueur bouge à la fois. Je pars du côté libre, à fond, et je montre ma main.",simp:"Défenseurs un genou au sol au départ.",comp:"Le défenseur du lanceur ferme un côté ; enchaîner une deuxième passe.",src:FFFD,
+  d:{sport:"ultimate",items:[J(0,"L",60,37),BAL(56,31),J(0,1,96,37),J(0,2,110,37),J(0,3,124,37),J(0,4,138,37),{t:"f",p:[110,41,116,58,100,62,88,56]},FL("p",64,40,88,53)]}},
+ {id:"vraifaux",m:"*",th:"Esprit du jeu",nom:"Vrai ou faux ?",but:"Connaître les règles pour jouer sans arbitre.",disp:"Par équipes, sur une ligne. À 10 m, deux plots : vert = vrai, rouge = faux.",cons:"Un élève lit une règle. L'équipe se met d'accord, puis un joueur court toucher le bon plot.",pts:"1 point par bonne réponse.",crQ:"8 bonnes réponses sur 10.",crR:"On se met d'accord avant de partir. En cas de doute, on relit les règles sur la tablette.",simp:"Règles lues deux fois.",comp:"Le premier arrivé au bon plot marque 2 points.",src:FFFD},
+ {id:"fautes",m:"*",th:"Esprit du jeu",nom:"Trois équipes, deux fautes",but:"Jouer sans contact.",disp:"3 équipes sur un terrain : deux jouent, une attend au bord et observe les contacts.",cons:"Match normal. L'équipe qui fait deux fautes sort, perd un point et laisse sa place à l'équipe qui attend.",pts:"Point : 1. Sortie pour deux fautes : −1.",crQ:"Rester sur le terrain pendant 3 minutes sans sortir.",crR:"Je défends avec mes pieds : je me déplace pour être devant, je ne tends pas le bras sur le joueur.",simp:"Trois fautes avant de sortir.",comp:"Marcher compte aussi comme une faute.",src:FFFD},
+ {id:"gestes",m:"*",th:"Esprit du jeu",nom:"Le mot et le geste",but:"Annoncer ses appels clairement, avec le mot et le geste.",disp:"Match sur le terrain du jour.",cons:"Chaque appel se fait avec le mot et le geste : faute, marcher, contesté, point, dehors. Un appel sans geste : l'équipe recule de 10 m.",pts:"",crQ:"Tous nos appels sont faits avec le mot et le geste.",crR:"Je parle fort et calmement, je montre le geste, j'attends que tout le monde s'arrête.",simp:"Trois appels seulement : faute, marcher, dehors.",comp:"L'équipe au repos note les appels sur la tablette.",src:FFFD},
+ {id:"calme",m:"*",th:"Esprit du jeu",nom:"Garder son calme",but:"Répondre calmement à un appel, même injuste.",disp:"Match sur le terrain du jour. Avant le match, l'enseignant désigne en secret un joueur par équipe.",cons:"Le joueur désigné fait parfois un appel qui n'existe pas. Les autres répondent calmement : « D'accord » ou « Contesté », sans s'énerver.",pts:"",crQ:"Aucun joueur ne hausse le ton pendant le match.",crR:"J'écoute, je réponds en une phrase, je remets le disque en jeu.",simp:"Appels simples : marcher, compté trop vite.",comp:"Appels plus difficiles : contact, course coupée.",src:FFFD},
+ {id:"cercle",m:"*",th:"Esprit du jeu",nom:"Le cercle d'esprit du jeu",but:"Faire le bilan du match avec l'adversaire.",disp:"À la fin de chaque match, les deux équipes en cercle, joueurs mélangés.",cons:"Le capitaine de l'équipe qui a perdu parle en premier, puis l'autre capitaine : l'esprit du jeu, le jeu de chaque équipe, les remerciements. Puis chaque équipe note l'autre sur la tablette.",pts:"5 critères notés de 0 à 4 (2 = normal).",crQ:"Chaque équipe dit un point positif sur l'adversaire et reçoit un conseil.",crR:"Je parle de ce que j'ai vu, sans accuser. J'écoute sans couper la parole.",simp:"L'enseignant anime le premier cercle.",comp:"Un capitaine différent à chaque match.",src:UNSS},
+ {id:"reference",m:"*",th:"Match",nom:"Le match en deux mi-temps",but:"Faire mieux en deuxième mi-temps grâce au temps de coaching.",disp:"Matchs en 2 mi-temps de 7 minutes, avec 2 minutes de coaching entre les deux. Les joueurs gèrent eux-mêmes leurs remplacements. Chaque joueur joue au moins la moitié du temps.",cons:"À la mi-temps, l'équipe regarde ses chiffres (points, disques perdus) et décide d'un changement. Pas de match nul : en cas d'égalité, le premier point gagne.",pts:"",crQ:"Notre score de la 2e mi-temps est meilleur que celui de la 1re.",crR:"Au coaching : un point fort à garder, un point à changer, dit en une phrase à toute l'équipe.",simp:"L'enseignant aide à lire les chiffres.",comp:"Le coach change à chaque match.",src:NANCY}
+];
+/* les mêmes situations dans la banque commune (🏦 Banque & apprentissages → 📚 Propositions vérifiées, ajoutées en brouillon) */
+try{ (window.EPS_REMED_APP=window.EPS_REMED_APP||{}).ultimate=SITS.map(x=>({ap:x.th.toLowerCase()+(x.m==="*"?"":", "+MODES[x.m].nom),afl:"CA4",t:x.nom,cons:[x.disp,x.cons,x.pts].filter(Boolean).join(" "),crQ:x.crQ,crQl:"",crR:x.crR,simp:x.simp,comp:x.comp,src:x.src})); if(window.EPS_REMED_REF) EPS_REMED_REF.ultimate=EPS_REMED_APP.ultimate; }catch(e){}
+const schemas=(cls,eq)=>stItems("p|"+nk(cls)+"|"+(eq?eq+"|":"")).filter(p=>p.d);
+
+/* ======================= NAVIGATION ======================= */
+function aller(v){ S.vue=v; fermer(); try{ window.EPSTUL&&EPSTUL.closePanel&&EPSTUL.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
+function fermer(){ $("#calque").innerHTML=""; }
+function feuille(html){ $("#calque").innerHTML=`<div class="feuille">${html}</div>`; }
+let ED=null;
+function rendre(){
+  const prof=estProf(), V=$("#vue"); document.body.classList.toggle("gate",!prof&&!S.classe); ED=null;
+  if(prof&&["home","eq"].includes(S.vue)) S.vue="prof";
+  if(!prof&&S.vue==="prof") S.vue="home";
+  if(!prof&&!S.classe){ V.innerHTML=""; majBarre(); return; }
+  if(!prof&&aClasse()&&!clsObj()){ S.classe=""; SS.del("classe"); V.innerHTML=""; return; }
+  if(!prof&&aClasse()&&!eqDe(nomClasse(),S.eq)&&!["regles","sys","echauf","planEd","esprit"].includes(S.vue)) S.vue="eq";
+  if(!prof&&!aClasse()&&!["regles","sys","echauf","planEd","esprit"].includes(S.vue)) S.vue="regles";
+  const f={prof:vProf,eq:vEq,home:vHome,prog:vProg,match:vMatch,obs:vObs,obsRun:vObsRun,plan:vPlan,planEd:vPlanEd,sys:vSys,regles:vRegles,esprit:vEsprit,echauf:vEchauf,bilan:vBilan,sits:vSits,sit:vSit}[S.vue]||vHome;
+  V.innerHTML=f(); majBarre(); if(S.vue==="planEd") monterEditeur(); if(S.vue==="match") tic();
+}
+const retour=(v,l)=>`<button class="retour" data-act="aller" data-v="${v}">← ${l||"Retour"}</button>`;
+const retourEleve=()=>estProf()?retour("prof","Leçon du jour"):aClasse()?retour("home","Mon équipe"):`<button class="retour" data-act="quitter">← Retour</button>`;
+
+/* ======================= ÉLÈVE : équipe, accueil ======================= */
+function vEq(){ const cls=nomClasse(), E=eqs(cls);
+  return `<h2>Quelle est ton équipe ?</h2>`+(E.length?`<div class="tuiles">${E.map(e=>`<button class="tuile eq" style="border-left-color:${h(e.col)}" data-act="eq" data-id="${h(e.id)}"><span><b>${h(e.nom)}</b><small>${e.j.filter(n=>!absent(n,cls)).map(prenom).map(h).join(", ")||"—"}</small></span></button>`).join("")}</div>`
+   :`<div class="carte"><b>Les équipes ne sont pas encore faites.</b><p class="doux">Ton enseignant les prépare : reviens dans un instant.</p></div>`)+
+   `<p style="margin-top:14px"><button class="btn contour" data-act="aller" data-v="regles">📏 Les règles</button> <button class="btn contour" data-act="aller" data-v="esprit">🤝 L'esprit du jeu</button> <button class="btn contour" data-act="aller" data-v="echauf">🔥 L'échauffement</button></p>`; }
+function prochain(cls,eq){ const j=jour(cls); if(!j.r) return null;
+  for(let ri=0;ri<j.r.length;ri++){ const rot=j.r[ri]; if(!rot||!Array.isArray(rot.m)) continue; const tous=rot.m.every((x,mi)=>{ if(!x) return true; const m=stGet(matchId(cls,j.day,ri,mi)); return m&&m.st===1; }); if(tous) continue;
+    const mi=rot.m.findIndex(x=>x&&(x[0]===eq||x[1]===eq)); if(mi>=0) return {ri:ri,mi:mi,ter:terN(j,mi),a:rot.m[mi][0],b:rot.m[mi][1],joue:true};
+    const o=(rot.off||[]).find(x=>x[0]===eq); if(o&&rot.m[o[1]-1]) return {ri:ri,mi:o[1]-1,ter:terN(j,o[1]-1),a:rot.m[o[1]-1][0],b:rot.m[o[1]-1][1],joue:false};
+    return {ri:ri,repos:true}; }
+  return {fini:true}; }
+function vHome(){ const cls=nomClasse(), e=eqDe(cls,S.eq), j=jour(cls), md=modeCfg(modeJour()), n=prochain(cls,S.eq);
+  let lv=null; try{ lv=window.EPSLC&&EPSLC.liveFor&&EPSLC.liveFor(cls); }catch(x){}
+  let suite="";
+  if(n&&n.joue) suite=`<button class="tuile fort" data-act="matchRot" data-ri="${n.ri}" data-mi="${n.mi}"><i>🥏</i><span><b>Ton match · terrain ${n.ter}</b><small>${h(eqNom(cls,n.a))} – ${h(eqNom(cls,n.b))} · rotation ${n.ri+1}</small></span></button>`;
+  else if(n&&n.ri!=null&&!n.repos) suite=`<button class="tuile fort" data-act="matchRot" data-ri="${n.ri}" data-mi="${n.mi}"><i>📋</i><span><b>Tu tiens la marque et tu observes · terrain ${n.ter}</b><small>${h(eqNom(cls,n.a))} – ${h(eqNom(cls,n.b))} · rotation ${n.ri+1}</small></span></button>`;
+  else if(n&&n.fini) suite=`<div class="tuile"><i>🏁</i><span><b>Rencontres terminées</b><small>Fais le bilan de ton équipe.</small></span></div>`;
+  else suite=`<button class="tuile fort" data-act="matchLibre"><i>🥏</i><span><b>Jouer un match</b><small>Choisis l'adversaire et le terrain</small></span></button>`;
+  const anoter=matchsDe(cls,auj()).filter(m=>m.st===1&&(m.a===S.eq||m.b===S.eq)&&!stGet(espritId(m,m.a===S.eq?m.b:m.a)))[0];
+  return `<div class="ligne" style="margin-bottom:12px"><span class="rond" style="background:${h(e.col)};width:22px;height:22px"></span><h2 style="margin:0">${h(e.nom)}</h2><span class="pastille">${md.nom}</span>
+    <button class="btn clair" data-act="changerEq" style="margin-left:auto">Changer d'équipe</button></div>
+   <p class="doux petit" style="margin:-6px 0 10px">${e.j.map(n=>absent(n,cls)?`<s>${h(prenom(n))}</s>`:h(prenom(n))).join(" · ")}</p>
+   ${derouleHtml()}
+   <div class="tuiles">
+    ${lv?`<button class="tuile" data-act="lecon"><i>📅</i><span><b>Leçon du jour</b><small>${h(lv.titre)}</small></span></button>`:""}
+    ${suite}
+    ${anoter?`<button class="tuile esp" data-act="espritDe" data-id="${h(anoter.id)}"><i>🤝</i><span><b>Esprit du jeu : note ${h(eqNom(cls,anoter.a===S.eq?anoter.b:anoter.a))}</b><small>Après le cercle, 5 critères</small></span></button>`:""}
+    <button class="tuile" data-act="aller" data-v="obs"><i>👁</i><span><b>Observer</b><small>3 fiches d'observation</small></span></button>
+    <button class="tuile" data-act="aller" data-v="bilan"><i>📊</i><span><b>Bilan de l'équipe</b><small>Matchs, esprit du jeu, projet</small></span></button>
+   </div>
+   <div class="rang2">
+    ${j.r?`<button data-act="aller" data-v="prog">🗓 Rencontres</button>`:""}
+    <button data-act="aller" data-v="regles">📏 Règles</button>
+    <button data-act="aller" data-v="esprit">🤝 Esprit du jeu</button>
+    <button data-act="aller" data-v="echauf">🔥 Échauffement</button>
+    <button data-act="aller" data-v="plan">📋 Planche</button>
+    ${SITS.some(x=>sitsVus().includes(x.id)&&(x.m==="*"||x.m===modeVu()))?`<button data-act="aller" data-v="sits">🎯 Situations</button>`:""}
+   </div>`; }
+function rotHtml(cls,j,moi){ return (j.r||[]).map((rot,ri)=>`<div class="carte"><h3>Rotation ${ri+1}</h3><table class="t">${(rot.m||[]).map((x,mi)=>{ if(!x) return ""; const m=stGet(matchId(cls,j.day,ri,mi)), s=m?score(m):null;
+    return `<tr><td style="width:96px"><b>Terrain ${terN(j,mi)}</b></td><td>${[x[0],x[1]].map(id=>`<span class="rond" style="background:${h(eqCol(cls,id))}"></span> ${id===moi?`<b>${h(eqNom(cls,id))}</b>`:h(eqNom(cls,id))}`).join(" &nbsp;–&nbsp; ")}</td><td class="c" style="width:90px;font-weight:800">${s?s.a+" – "+s.b:"—"}</td><td class="c" style="width:120px">${m?(m.st===1?"Terminé":"En cours"):""} <button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="matchRot" data-ri="${ri}" data-mi="${mi}">Ouvrir</button></td></tr>`; }).join("")}</table>
+    ${(rot.off||[]).length?`<p class="doux petit" style="margin:8px 0 0">Table de marque et observation : ${rot.off.map(o=>`${o[0]===moi?"<b>":""}${h(eqNom(cls,o[0]))}${o[0]===moi?"</b>":""} (terrain ${terN(j,o[1]-1)})`).join(", ")}</p>`:""}</div>`).join(""); }
+function vProg(){ const cls=nomClasse(), j=jour(cls); return retourEleve()+`<h2>🗓 Rencontres du jour</h2>`+(j.r?rotHtml(cls,j,S.eq):`<div class="carte doux">Pas de rencontres prévues aujourd'hui.</div>`)+classHtml(cls,j.day); }
+function classHtml(cls,d){ const C=classement(cls,d); if(!C.some(x=>x.j)) return ""; const E=espritEq(cls,d), N=P("esprit_crit").length*4, es=id=>E[id]?String(E[id].moy).replace(".",","):"—";
+  const ES=Object.keys(E).map(id=>({id:id,nom:eqNom(cls,id),col:eqCol(cls,id),moy:E[id].moy,n:E[id].n})).sort((a,b)=>b.moy-a.moy);
+  return `<div class="carte"><h3>🏆 Classement${d?" du jour":" de la séquence"}</h3><table class="t"><tr><th>Équipe</th><th class="c">J</th><th class="c">V</th><th class="c">N</th><th class="c">D</th><th class="c">Pour</th><th class="c">Contre</th><th class="c">Pts</th><th class="c">🤝 Esprit / ${N}</th></tr>${C.map(x=>`<tr><td><span class="rond" style="background:${h(x.col)}"></span> ${h(x.nom)}</td><td class="c">${x.j}</td><td class="c">${x.v}</td><td class="c">${x.n}</td><td class="c">${x.d}</td><td class="c">${x.p}</td><td class="c">${x.c}</td><td class="c"><b>${x.pts}</b></td><td class="c">${es(x.id)}</td></tr>`).join("")}</table>
+   ${ES.length?`<p style="margin:10px 0 0"><b>🤝 Classement de l'esprit du jeu :</b> ${ES.map((x,i)=>`${i+1}. <span class="rond" style="background:${h(x.col)}"></span> ${h(x.nom)} <span class="doux">${String(x.moy).replace(".",",")}</span>`).join(" &nbsp;·&nbsp; ")}</p>`:""}</div>`; }
+
+/* ======================= MATCH : table de marque ======================= */
+function matchOuvrir(id,base){ let m=stGet(id); if(!m){ const md=modeCfg(base.mode); m=Object.assign({ev:[],st:0,t:{d:md.duree*60,left:md.duree*60,at:0},by:devId()},base); stPut(id,m); } S.mid=id; SS.set("mid",id); aller("match"); }
+/* 🤝 esprit du jeu d'un match terminé : notes reçues par chaque équipe, bouton pour noter l'adversaire (ou les deux, à la table de marque) */
+function espritCarte(m){ const cls=m.cls, N=P("esprit_crit"), ligne=eq=>{ const s=stGet(espritId(m,eq)), t=espritTot(s), c=t==null?"":couleur(t,P("seuil_esprit")); return `<div class="ligne" style="padding:8px 0;border-top:1px solid var(--ligne)"><span class="rond" style="background:${h(eqCol(cls,eq))}"></span><b>${h(eqNom(cls,eq))}</b>${t==null?`<span class="doux petit">pas encore notée</span>`:`<span class="pastille" style="${c==="g"?"background:var(--ok-c);color:var(--ok)":c==="o"?"background:var(--or-c);color:var(--or)":"background:var(--ko-c);color:var(--ko)"}">${t} / ${N.length*4}</span>`}
+    ${(S.eq&&S.eq!==eq&&(S.eq===m.a||S.eq===m.b))||(!S.eq||(S.eq!==m.a&&S.eq!==m.b))?`<button class="btn ${t==null?"app":"contour"}" style="margin-left:auto" data-act="esprit" data-eq="${h(eq)}">${t==null?"🤝 Noter":"Modifier"}</button>`:""}</div>`; };
+  return `<div class="carte"><h3>🤝 Esprit du jeu</h3><ol class="doux petit" style="margin:0 0 8px;padding-left:20px">${P("cercle").map(x=>`<li>${h(x)}</li>`).join("")}</ol>${ligne(m.a)}${ligne(m.b)}</div>`; }
+function vMatch(){ const m=matchCur(); if(!m) return retourEleve()+`<div class="carte doux">Ce match n'existe plus.</div>`;
+  const cls=m.cls, md=modeCfg(m.mode), s=score(m), moi=m.by===devId(), fin=m.st===1, j=jour(cls,m.day), B=bonusList().filter((b,i)=>j.bon.includes(i)), L=mLeft(m), po=fin?null:possession(m);
+  const cote=(e,id,sc,tu,ap)=>{ const pm=possMatch(m,e); return `<div class="cote${po===e?" disque":""}" style="border-top-color:${h(eqCol(cls,id))}"><div class="nom">${h(eqNom(cls,id))}${po===e?` <span class="pastille">🥏 a le disque</span>`:""}</div><div class="sc">${sc}</div>
+    ${moi&&!fin?`<div class="pts"><button data-act="pt" data-e="${e}" aria-label="Un point pour ${h(eqNom(cls,id))}">+1<small>Point</small></button><button class="tu" data-act="perdu" data-e="${e}" aria-label="Disque perdu par ${h(eqNom(cls,id))}">↺<small>Disque perdu</small></button></div>
+    <div class="fa">${B.length?`<button class="btn clair" data-act="bonus" data-e="${e}">⭐ Bonus</button>`:""}<button class="btn clair" data-act="appel" data-e="${e}">📣 Appel</button></div>`:""}
+    <div class="doux petit" style="margin-top:8px">Disques perdus : <b>${tu}</b> · Appels : <b>${ap}</b>${pm.poss?` · marque <b>${pm.pts}</b> possession${pm.pts>1?"s":""} sur <b>${pm.poss}</b>`:""}</div></div>`; };
+  return retourEleve()+`<div class="ligne" style="margin-bottom:8px"><span class="pastille">${md.nom}</span>${m.ter?`<span class="pastille" style="background:#EFECE6;color:#14171C">Terrain ${m.ter}</span>`:""}${md.poss?`<span class="pastille" style="background:#EFECE6;color:#14171C">Compte : ${md.poss} s</span>`:""}${fin?`<span class="pastille" style="background:var(--ok-c);color:var(--ok)">Match terminé</span>`:""}</div>
+   ${L!=null?`<div class="chrono"><span class="tps" id="mTps">${mmss(L)}</span>${moi&&!fin?`<button class="btn app" data-act="chrono">${(m.t||{}).at?"⏸ Pause":"▶ Jouer"}</button>`:""}</div>`:""}
+   <div class="marque">${cote(0,m.a,s.a,s.ta,s.fa)}${cote(1,m.b,s.b,s.tb,s.fb)}</div>
+   ${md.cible?`<p class="doux petit" style="text-align:center;margin:8px 0 0">Le match s'arrête à ${md.cible} points.</p>`:""}
+   <div class="ligne" style="margin-top:12px;justify-content:center">
+    ${moi&&!fin?`<button class="btn clair" data-act="annulerEv" ${(m.ev||[]).length?"":"disabled"}>↩ Annuler</button>`:""}
+    <button class="btn contour" data-act="feuilleMatch">📜 Feuille de match</button>
+    ${moi&&!fin?`<button class="btn app" data-act="finMatch">🏁 Fin du match</button>`:""}
+    ${!moi&&!fin?`<button class="btn contour" data-act="tenir">Tenir la marque sur cette tablette</button>`:""}
+    ${fin&&estProf()?`<button class="btn clair" data-act="rouvrir">Rouvrir le match</button>`:""}
+    <button class="btn contour" data-act="obsMatch">👁 Observer ce match</button>
+   </div>${!moi&&!fin?`<p class="doux petit" style="text-align:center">La marque est tenue sur une autre tablette : le score se met à jour tout seul.</p>`:""}
+   ${fin?espritCarte(m):""}`; }
+function mMaj(f){ const m=matchCur(); if(!m) return null; f(m); const s=score(m); m.sa=s.a; m.sb=s.b; stPut(S.mid,m); return m; }
+let TIC=0;
+function tic(){ clearInterval(TIC); TIC=setInterval(()=>{ if(S.vue!=="match"){ clearInterval(TIC); return; } const m=matchCur(); if(!m) return; const L=mLeft(m), el=$("#mTps"); if(el&&L!=null) el.textContent=mmss(L);
+  if(L===0&&(m.t||{}).at&&m.by===devId()){ mMaj(x=>{ x.t.left=0; x.t.at=0; }); bip(3); toast("Temps écoulé : on finit le point en cours"); rendre(); } },250); }
+/* 🤝 feuille d'esprit du jeu : 5 critères, de 0 à 4, 2 = normal (feuille de la fédération mondiale) ; une équipe note l'autre */
+let ESP=null;
+function espritOuvrir(m,eq){ const s=stGet(espritId(m,eq)), N=P("esprit_crit"); ESP={mid:m.id,eq:eq,n:N.map((x,i)=>s&&Array.isArray(s.n)&&isFinite(+s.n[i])?+s.n[i]:2)}; espritDessin(); }
+function espritDessin(){ if(!ESP) return; const m=stGet(ESP.mid); if(!m){ ESP=null; return fermer(); } const N=P("esprit_crit"), A=P("esprit_aide"), V=P("esprit_niv"), tot=ESP.n.reduce((t,v)=>t+v,0);
+  feuille(`<h3 style="margin:0 0 2px">🤝 Esprit du jeu de l'équipe ${h(eqNom(m.cls,ESP.eq))}</h3><p class="doux petit" style="margin:0 0 6px">On décide en équipe. ${V.map((v,i)=>`<b>${i}</b> ${h(v)}`).join(" · ")}</p>
+   ${N.map((c,i)=>`<div class="espl"><b>${i+1}. ${h(c)}</b><small>${h(A[i]||"")}</small><div class="sg" role="group" aria-label="${h(c)}">${[0,1,2,3,4].map(v=>`<button type="button" data-act="espritN" data-i="${i}" data-v="${v}" class="${ESP.n[i]===v?"on":""}" aria-pressed="${ESP.n[i]===v}" aria-label="${v} : ${h(V[v]||"")}">${v}</button>`).join("")}</div></div>`).join("")}
+   <div class="ligne" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--ligne)"><b style="font-size:22px">${tot} / ${N.length*4}</b><span style="margin-left:auto" class="ligne"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" data-act="espritOk">✓ Enregistrer</button></span></div>`); }
+
+/* ======================= OBSERVATION ======================= */
+function vObs(){ const cls=nomClasse(), L=obsDe(cls,auj()).filter(o=>o.par===S.eq||estProf());
+  return retourEleve()+`<h2>👁 Fiches d'observation</h2><div class="tuiles">${Object.keys(OBS).map(k=>`<button class="tuile" data-act="obsNew" data-ty="${k}"><i>${OBS[k].ico}</i><span><b>${OBS[k].nom}</b><small>${OBS[k].sub}</small></span></button>`).join("")}</div>
+   <p style="margin:12px 0"><button class="btn contour" data-act="imprObs">🖨 Imprimer les fiches (sans tablette)</button></p>
+   ${L.length?`<div class="carte"><h3>Observations d'aujourd'hui</h3>${L.sort((a,b)=>b.u-a.u).map(o=>`<div class="ligne" style="padding:8px 0;border-top:1px solid var(--ligne)"><span>${OBS[o.ty].ico} <b>${h(o.who||eqNom(cls,o.eq))}</b> <span class="doux petit">${OBS[o.ty].nom}${o.who?" · "+h(eqNom(cls,o.eq)):""}</span></span><button class="btn contour" style="margin-left:auto;min-height:40px;padding:6px 12px" data-act="obsOuvrir" data-id="${h(o.id)}">${o.st===1?"Voir":"Reprendre"}</button></div>`).join("")}</div>`:""}`; }
+function vObsRun(){ const o=stGet(S.oid); if(!o) return retour("obs")+`<div class="carte doux">Fiche introuvable.</div>`;
+  const cls=o.cls, fin=o.st===1, lab=(o.ty==="coll"?P("obs_coll"):P("obs_ind")).slice(0,o.simple?(o.ty==="coll"?3:4):99), cl=o.ty==="coll"?["v","r","","","v","v"]:["v","r","v","r","v","v","v",""], cs=conseilSit(o);
+  const tete=`<div class="ligne" style="margin-bottom:10px"><span class="rond" style="background:${h(eqCol(cls,o.eq))};width:20px;height:20px"></span><h2 style="margin:0">${OBS[o.ty].ico} ${h(o.who||eqNom(cls,o.eq))}</h2><span class="doux">${OBS[o.ty].nom}${o.who?" · "+h(eqNom(cls,o.eq)):""}</span></div>`;
+  let corps;
+  if(o.ty==="carte") corps=`<p class="doux petit">${fin?"":"L'équipe observée attaque vers la droite. Touche l'endroit où la possession se termine, puis dis comment."}</p><div class="terrain" id="posZone" style="max-width:min(860px,96vw)" ${fin?"":'data-act="posOu"'}>${terrainPos(o.pos, S.posTmp?`<circle cx="${S.posTmp[0]}" cy="${S.posTmp[1]}" r="4.6" fill="#F0A030" stroke="#14171C" stroke-width="1.2"/>`:"")}</div>
+    ${S.posTmp&&!fin?`<div class="ligne" style="justify-content:center;margin-top:10px"><button class="btn gros" style="background:var(--ok)" data-act="posOk" data-ok="1">✓ Point marqué</button><button class="btn gros" style="background:var(--ko)" data-act="posOk" data-ok="0">✗ Disque perdu</button></div>`:""}`;
+  else corps=`<div class="cpts">${lab.map((l,i)=>`<button class="cpt ${cl[i]||""}" ${fin?"disabled":""} data-act="cpt" data-i="${i}"><b>${+(o.c||[])[i]||0}</b><span>${h(l)}</span></button>`).join("")}</div>${o.ty==="coll"&&!o.simple&&!fin?`<p class="doux petit" style="margin:8px 0 0">« ${h(lab[3])} » et « ${h(lab[4])} » se touchent en plus de « ${h(lab[2])} ».</p>`:""}`;
+  const apres=fin?`${o.pf||o.cs?`<div class="carte"><h3>💬 Bilan avec le joueur</h3>${o.pf?`<p style="margin:4px 0"><b>Point fort :</b> ${h(o.pf)}</p>`:""}${o.cs?`<p style="margin:4px 0"><b>Conseil :</b> ${h(o.cs)}</p>`:""}</div>`:""}${cs?`<p style="text-align:center"><button class="btn contour" data-act="sitOuvrir" data-id="${cs.id}">🎯 Situation conseillée : ${h(cs.nom)}</button></p>`:""}`:"";
+  return retour("obs","Fiches")+tete+corps+indHtml(o)+apres+`<div class="ligne" style="justify-content:center">${fin?"":`<button class="btn clair" data-act="obsAnnuler">↩ Annuler</button><button class="btn app" data-act="obsFin">✓ Terminer la fiche</button>`}${fin&&estProf()?`<button class="btn danger" data-act="obsSuppr">Supprimer</button>`:""}</div>`; }
+
+/* ======================= PLANCHE TACTIQUE ======================= */
+function vSys(){ const m=modeVu(), L=SYS.filter(s=>s.m==="*"||s.m===m);
+  return retourEleve()+`<h2>📋 Schémas de jeu · ${MODES[m].nom}</h2>
+   <div class="vign">${L.map(s=>`<button data-act="sysOuvrir" data-id="${s.id}">${EPSTAC.svg(s.d)}<b>${h(s.nom)}</b><small>${h(s.txt)}</small></button>`).join("")}</div>`; }
+function vPlan(){ const cls=nomClasse(), L=estProf()?schemas(cls):schemas(cls,S.eq);
+  return retourEleve()+`<h2>📋 Planche tactique</h2><div class="tuiles" style="margin-bottom:12px">
+    <button class="tuile" data-act="aller" data-v="sys"><i>📚</i><span><b>Schémas de jeu</b><small>${SYS.length} schémas prêts à travailler</small></span></button>
+    <button class="tuile fort" data-act="planNew"><i>✏️</i><span><b>Dessiner notre schéma</b><small>Joueurs, passes, déplacements</small></span></button></div>
+   ${L.length?`<h3>${estProf()?"Schémas des équipes":"Nos schémas"}</h3><div class="vign">${L.sort((a,b)=>b.u-a.u).map(p=>`<button data-act="planOuvrir" data-id="${h(p.id)}">${EPSTAC.svg(p.d)}<b>${h(p.nom||"Schéma")}</b><small>${estProf()?h(eqNom(cls,p.eq)):""}</small></button>`).join("")}</div>`:`<p class="doux">Aucun schéma enregistré pour l'instant.</p>`}`; }
+const OUT=[["sel","☝️ Déplacer"],["pa","🔵 Attaquant"],["pb","🟠 Défenseur"],["b","🥏 Disque"],["am","➡ Déplacement"],["ap","⇢ Passe"],["f","〰 Course"],["c","🔺 Plot"],["x","🔤 Texte"]];
+function vPlanEd(){ const p=S.plan||{}; return retour(S.planDe||"plan")+`<div class="ligne" style="margin-bottom:6px"><input type="text" id="planNom" value="${h(p.nom||"")}" placeholder="Nom du schéma" style="max-width:340px" aria-label="Nom du schéma">${p.txt?`<span class="doux petit">${h(p.txt)}</span>`:""}</div>
+   <div class="outils" id="planOut">${OUT.map((o,i)=>`<button data-act="planTool" data-t="${o[0]}" class="${i?"":"on"}">${o[1]}</button>`).join("")}</div>
+   <div class="terrain" style="max-width:900px" id="planZone"></div>
+   <div class="outils" style="justify-content:center"><button data-act="planUndo">↩ Annuler</button><button data-act="planDel">🗑 Effacer l'élément</button>
+    ${aClasse()&&(S.eq||estProf())?`<button data-act="planSave" style="background:var(--app);color:#fff;border-color:var(--app)">💾 Enregistrer</button>`:""}
+    ${estProf()?`<button data-act="planEnvoi">📤 Envoyer aux tablettes</button>`:""}${p.id&&(estProf()||p.eq===S.eq)?`<button data-act="planSuppr">Supprimer</button>`:""}</div>`; }
+function monterEditeur(){ const z=$("#planZone"); if(!z||!window.EPSTAC) return; ED=EPSTAC.editor(z,(S.plan||{}).d||EPSTAC.depart("ultimate"),{maxh:"62vh",askText:cb=>{ feuille(`<h3>Texte à écrire</h3><input type="text" id="txtPl" maxlength="60"><div class="ligne" style="margin-top:12px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="txtOk">OK</button></div>`); $("#txtOk").onclick=()=>{ const v=$("#txtPl").value; fermer(); cb(v); }; $("#txtPl").focus(); }}); }
+function planOuvrir(p,de){ S.plan=JSON.parse(JSON.stringify(p)); S.planDe=de||"plan"; aller("planEd"); }
+
+/* ======================= RÈGLES, ÉCHAUFFEMENT, BILAN ======================= */
+function vRegles(){ const m=modeVu(), md=modeCfg(m);
+  return retourEleve()+`<h2>📏 Règles · ${md.nom}</h2><p class="doux petit" style="margin:-6px 0 12px">${md.sub}</p>
+   <div class="carte"><div class="ligne doux petit" style="margin-bottom:6px"><span>📐 ${h(md.terrain)}</span><span>· ⏱ ${md.duree} min</span>${md.cible?`<span>· 🏁 ${md.cible} points</span>`:""}${md.poss?`<span>· compte jusqu'à ${md.poss}</span>`:`<span>· sans compte</span>`}</div>
+   <ol style="margin:0;padding-left:22px">${md.regles.map(r=>`<li style="margin:6px 0">${h(r)}</li>`).join("")}</ol></div>
+   ${!aClasse()&&!estProf()?`<p><button class="btn contour" data-act="aller" data-v="esprit">🤝 Esprit du jeu</button> <button class="btn contour" data-act="aller" data-v="sys">📋 Schémas de jeu</button> <button class="btn contour" data-act="aller" data-v="echauf">🔥 Échauffement</button></p>`:""}`; }
+/* 🤝 Esprit du jeu : ce qui fait l'ultimate (pas d'arbitre), comment régler un désaccord, les mots, les 5 critères de la feuille */
+function vEsprit(){ const N=P("esprit_crit"), A=P("esprit_aide");
+  return retourEleve()+`<h2>🤝 Esprit du jeu</h2><p class="doux" style="margin:-6px 0 12px">En ultimate, il n'y a pas d'arbitre : ce sont les joueurs qui font respecter les règles.</p>
+   <div class="carte"><h3>Un désaccord ? 6 étapes</h3><ol style="margin:0;padding-left:22px">${P("arbitrage").map(r=>`<li style="margin:6px 0">${h(r)}</li>`).join("")}</ol></div>
+   <div class="carte"><h3>Les mots du jeu</h3>${P("mots").map(paireMot).map(x=>`<p style="margin:6px 0"><b>${h(x[0])}</b>${x[1]?" : "+h(x[1]):""}</p>`).join("")}</div>
+   <div class="carte"><h3>Après le match : le cercle</h3><ol style="margin:0 0 10px;padding-left:22px">${P("cercle").map(r=>`<li style="margin:6px 0">${h(r)}</li>`).join("")}</ol>
+    <h3>Les ${N.length} critères notés de 0 à 4</h3>${N.map((c,i)=>`<p style="margin:6px 0"><b>${i+1}. ${h(c)}</b><br><span class="doux petit">${h(A[i]||"")}</span></p>`).join("")}</div>`; }
+const paireMot=s=>{ const i=String(s||"").indexOf(":"); return i<0?[String(s||"").trim(),""]:[s.slice(0,i).trim(), s.slice(i+1).trim()]; };
+/* ======================= SITUATIONS (3 contre 3, 4 contre 4) ======================= */
+const TH=["Match","Lancer et attraper","Conserver","Progresser","Jeu long","Défendre","Esprit du jeu"];
+function sitsVus(){ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; }
+const sitsListe=()=>{ const m=modeVu(), on=sitsVus(); return SITS.filter(x=>(x.m==="*"||x.m===m)&&(estProf()||on.includes(x.id))&&(!S.sitTh||x.th===S.sitTh)); };
+function vSits(){ const L=sitsListe(), on=sitsVus();
+  return retourEleve()+`<h2>🎯 Situations · ${MODES[modeVu()].nom}</h2>${estProf()?`<p class="doux petit" style="margin:-6px 0 10px">Propositions rédigées d'après la fédération (FFFD), éduscol, l'UNSS et l'académie de Nancy-Metz : à relire. Les élèves ne voient que celles que tu montres (👁).</p>`:""}
+   <div class="ligne" style="margin-bottom:12px"><button class="puce ${S.sitTh?"":"on"}" data-act="sitTh" data-t="">Toutes</button>${TH.map(t=>`<button class="puce ${S.sitTh===t?"on":""}" data-act="sitTh" data-t="${t}">${t}</button>`).join("")}</div>
+   ${L.length?`<div class="tuiles">${L.map(x=>`<button class="tuile" data-act="sitOuvrir" data-id="${x.id}"><span><b>${h(x.nom)}</b><small>${x.th}${x.m==="*"?"":" · "+MODES[x.m].nom}${estProf()?(on.includes(x.id)?" · 👁 montrée":""):""}</small></span></button>`).join("")}</div>`:`<div class="carte doux">${estProf()?"Aucune situation pour ce thème.":"Ton enseignant n'a pas encore choisi de situation pour cette forme de jeu."}</div>`}`; }
+function vSit(){ const x=SITS.find(y=>y.id===S.sit); if(!x||(!estProf()&&!sitsVus().includes(x.id))) return retour("sits","Situations")+`<div class="carte doux">Situation indisponible.</div>`;
+  const on=sitsVus().includes(x.id), l=(t,v)=>v?`<p style="margin:10px 0 0"><b>${t}</b><br>${h(v)}</p>`:"";
+  return retour("sits","Situations")+`<h2>${h(x.nom)}</h2><div class="ligne" style="margin-bottom:10px"><span class="pastille">${x.m==="*"?"Toutes les formes de jeu":MODES[x.m].nom}</span><span class="pastille" style="background:#EFECE6;color:#14171C">${x.th}</span></div>
+   ${x.d?`<div class="terrain" style="max-width:720px;margin-bottom:12px">${EPSTAC.svg(x.d)}</div>`:""}
+   <div class="carte">${l("🎯 But",x.but)}${l("📐 Dispositif",x.disp)}${l("📣 Consigne",x.cons)}${l("🔢 Points",x.pts)}</div>
+   <div class="carte">${l("✅ Je suis en réussite si…",x.crQ)}${(window.EPSLC&&EPSLC.cfOk?EPSLC.cfOk():true)?l("💡 Comment faire…",x.crR):""}</div>
+   <div class="carte">${l("➖ Plus simple",x.simp)}${l("➕ Plus difficile",x.comp)}<p class="doux petit" style="margin:10px 0 0">${h(x.src)}</p></div>
+   ${estProf()?`<div class="ligne"><button class="btn ${on?"clair":"app"}" data-act="sitVoir" data-id="${x.id}">${on?"🙈 Ne plus montrer aux élèves":"👁 Montrer aux élèves"}</button>${x.d?`<button class="btn contour" data-act="sitPlan" data-id="${x.id}">📋 Ouvrir le schéma (modifier, envoyer)</button>`:""}</div>`:""}`; }
+function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol style="margin:0;padding-left:22px">${P("echauf").map(r=>`<li style="margin:8px 0">${h(r)}</li>`).join("")}</ol></div>`; }
+function statsEq(cls,eq,d){ const M=matchsDe(cls,d).filter(m=>m.st===1&&(m.a===eq||m.b===eq)); let v=0,n=0,de=0,p=0,c=0; M.forEach(m=>{ const s=score(m), mo=m.a===eq?s.a:s.b, ad=m.a===eq?s.b:s.a; p+=mo; c+=ad; if(mo>ad) v++; else if(mo<ad) de++; else n++; }); return {M:M,v:v,n:n,d:de,p:p,c:c}; }
+function vBilan(){ const cls=nomClasse(), eq=S.eq, d=S.bilT?"":auj(), st=statsEq(cls,eq,d), O=obsDe(cls,d).filter(o=>o.eq===eq), Q=P("bilan_q"), b=stGet("b|"+nk(cls)+"|"+auj()+"|"+eq)||{r:[]}, mq=marqueurs(cls,d,eq);
+  const bloc=ty=>{ const L=O.filter(o=>o.ty===ty); if(!L.length) return ""; const s=obsSomme(L,ty); return `<div class="carte"><h3>${OBS[ty].ico} ${OBS[ty].nom} <span class="doux petit">${L.length} fiche${L.length>1?"s":""}</span></h3>${ty==="carte"?`<div class="terrain" style="max-width:640px">${terrainPos(s.pos)}</div>`:""}${indHtml(s)}</div>`; };
+  const ind=(()=>{ const L=O.filter(o=>o.ty==="ind"), N={}; L.forEach(o=>(N[o.who]=N[o.who]||[]).push(o)); const K=Object.keys(N); if(!K.length) return ""; return `<div class="carte"><h3>👤 Joueurs observés</h3><table class="t"><tr><th>Joueur</th>${indic(obsSomme(L,"ind")).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}</tr>${K.map(k=>{ const i=indic(Object.assign(obsSomme(N[k],"ind"),{simple:obsSomme(L,"ind").simple})); return `<tr><td>${h(prenom(k))}</td>${i.map(x=>`<td class="c">${x.v==null?"—":x.v+(x.u?" "+x.u:"")}</td>`).join("")}</tr>`; }).join("")}</table></div>`; })();
+  const CT=[["marque","Possessions qui marquent (%)"],["cons","Passes pour un disque perdu"],["avant","Passes vers l'avant (%)"]], ct=b.ct&&CT.some(x=>x[0]===b.ct.k)?b.ct:null, fait=ct?(indic(Object.assign(obsSomme(obsDe(cls,auj()).filter(o=>o.eq===eq),"coll"),{simple:false})).find(i=>i.k===ct.k)||{}).v:null, tenu=ct&&fait!=null?fait>=ct.v:null;
+  const pm=st.M.reduce((t,m)=>{ const x=possMatch(m,m.a===eq?0:1); t.p+=x.pts; t.n+=x.poss; return t; },{p:0,n:0}), pmc=pct(pm.p,pm.n), E=espritEq(cls,d)[eq], NC=P("esprit_crit");
+  return retourEleve()+`<h2>📊 Bilan de l'équipe · ${h(eqNom(cls,eq))}</h2><div class="ligne" style="margin-bottom:12px"><button class="puce ${S.bilT?"":"on"}" data-act="bilT" data-t="">Aujourd'hui</button><button class="puce ${S.bilT?"on":""}" data-act="bilT" data-t="1">Toute la séquence</button></div>
+   <div class="ind"><div><b>${st.M.length}</b><small>Matchs joués</small></div><div class="g"><b>${st.v}</b><small>Victoires</small></div><div><b>${st.n}</b><small>Nuls</small></div><div><b>${st.d}</b><small>Défaites</small></div><div><b>${st.p} – ${st.c}</b><small>Points marqués – encaissés</small></div>${pm.n?`<div class="${couleur(pmc,P("seuil_marque"))}"><b>${pmc} %</b><small>Possessions qui marquent (${pm.p} sur ${pm.n})</small></div>`:""}</div>
+   ${E?`<div class="carte"><h3>🤝 Notre esprit du jeu, vu par les autres équipes <span class="doux petit">${E.n} match${E.n>1?"s":""}</span></h3><div class="ind"><div class="${couleur(E.moy,P("seuil_esprit"))}"><b>${String(E.moy).replace(".",",")} / ${NC.length*4}</b><small>Moyenne</small></div>${NC.map((c,i)=>`<div><b>${String(E.c[i]).replace(".",",")}</b><small>${h(c)}</small></div>`).join("")}</div></div>`:""}
+   ${mq.length?`<div class="carte"><h3>🥏 Points marqués</h3><div class="ligne">${mq.map(x=>`<span class="pastille">${h(prenom(x[0]))} · ${x[1]}</span>`).join("")}</div></div>`:""}
+   ${bloc("coll")}${bloc("carte")}${ind}
+   ${S.bilT?"":`<div class="carte"><h3>🎯 Notre contrat</h3><div class="ligne" id="ctKs"><button class="puce ${ct?"":"on"}" data-act="ctK" data-k="">Pas de contrat</button>${CT.map(x=>`<button class="puce ${ct&&ct.k===x[0]?"on":""}" data-act="ctK" data-k="${x[0]}">${x[1]}</button>`).join("")}</div>
+     <div class="ligne" style="margin-top:8px"><span>On vise au moins</span><input type="text" inputmode="decimal" id="ctV" value="${ct?String(ct.v).replace(".",","):""}" style="width:92px" aria-label="Valeur visée">
+     ${tenu==null?(ct?`<span class="doux petit">Pas encore de fiche « Notre attaque » aujourd'hui.</span>`:""):`<span class="pastille" style="${tenu?"background:var(--ok-c);color:var(--ok)":"background:var(--or-c);color:var(--or)"}">${tenu?"✓ Contrat tenu":"Pas encore"} · ${String(fait).replace(".",",")}</span>`}</div></div>
+   <div class="carte"><h3>✍️ Notre bilan du jour</h3>${Q.map((q,i)=>`<label class="doux petit" style="display:block;margin:10px 0 4px;font-weight:700">${h(q)}</label><textarea data-bq="${i}" maxlength="400">${h((b.r||[])[i]||"")}</textarea>`).join("")}<p style="margin:12px 0 0"><button class="btn app" data-act="bilSave">💾 Enregistrer le bilan</button></p></div>`}`; }
+
+/* ======================= ENSEIGNANT : leçon du jour (onglet Séquence) ======================= */
+function clsProf(){ const C=classesUL(); if(!C.some(c=>c.id===S.classe)){ let cc=null; try{ cc=C.find(c=>c.nom===(localStorage.getItem("eps.eval.cls.ult")||"")); }catch(e){} S.classe=(cc||C[0]||{}).id||""; SS.set("classe",S.classe); } return nomClasse(); }
+/* 07/12/2026 : classe en segments carrés (plus de liste déroulante Android) */
+const selCls=()=>`<span class="ulcs" role="group" aria-label="Classe">${classesUL().map(c=>`<button type="button" data-chcls="${h(c.id)}" class="${c.id===S.classe?"on":""}">${h(c.nom)}</button>`).join("")}</span>`;
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-chcls]");if(!b)return;S.classe=b.dataset.chcls;SS.set("classe",S.classe);S.pick="";try{localStorage.setItem("eps.eval.cls.ult",nomClasse())}catch(e){}refaire()});
+/* 🏟 les terrains du jour pour le suivi de l'enseignant : match en cours sur chaque terrain, sinon le prochain match de la rotation */
+function terrainsUL(cls,j,M){ const A=terA(j), E=eqs(cls), mb=id=>((E.find(e=>e.id===id)||{}).j||[]).map(n=>n+(absent(n,cls)?" (absent)":"")); /* mb = joueurs d'une équipe, pour la petite fenêtre ouverte en touchant son nom */
+  return Array.from({length:j.nt},(x,i)=>{ const t=i+1, k=A.indexOf(t), m=M.filter(m=>+m.ter===t&&m.st!==1).sort((a,b)=>(b.u||0)-(a.u||0))[0];
+  const off=ri=>(((j.r||[])[ri]||{}).off||[]).filter(x=>+x[1]===k+1).map(x=>({n:eqNom(cls,x[0]),m:mb(x[0])}));
+  if(m){ const s=score(m); return {n:t,ma:mb(m.a),mb:mb(m.b),a:eqNom(cls,m.a),b:eqNom(cls,m.b),sc:s.a+" – "+s.b,etat:"jeu",sub:m.rot!=null?"Rotation "+(m.rot+1):"",obs:m.rot!=null&&k>=0?off(m.rot):[]}; }
+  const R=j.r||[]; if(k>=0) for(let ri=0;ri<R.length;ri++){ const x=(R[ri].m||[])[k]; if(!x) continue; const d=stGet(matchId(cls,j.day,ri,k)); if(d&&d.st===1) continue; return {n:t,ma:mb(x[0]),mb:mb(x[1]),a:eqNom(cls,x[0]),b:eqNom(cls,x[1]),sc:"",etat:"attente",sub:"Rotation "+(ri+1)+" à jouer",obs:off(ri)}; }
+  return {n:t,a:"",b:"",etat:"libre"}; }); }
+/* 🏀 Placer les équipes à la main (04/12/2026, comme au volley) : on glisse les équipes (ou demi-groupes) sur les terrains, puis « 📤 Envoyer » ajoute
+   une rotation (j.r, man:1) : les tablettes des équipes affichent aussitôt leur terrain et leur adversaire ; les équipes non placées arbitrent / observent. */
+let ULB=null, KSEL=null;
+function ulBoardOf(cls,j){ if(!ULB||ULB.cls!==cls||ULB.day!==j.day) ULB={cls:cls,day:j.day,m:Array.from({length:j.nt},()=>["",""])}; while(ULB.m.length<j.nt) ULB.m.push(["",""]); ULB.m.length=j.nt; return ULB; }
+function kChip(cls,id,src,x){ return `<span class="kchip${KSEL&&KSEL.id===id&&KSEL.src===src?" sel":""}" data-kdrag="${h(id)}" data-ksrc="${src}" style="border-left:8px solid ${h(eqCol(cls,id))}">${h(eqNom(cls,id))}${x?`<button data-kx="${src}" aria-label="Retirer">✕</button>`:""}</span>`; }
+function ulPlace(cls,j){ const B=ulBoardOf(cls,j), D=demiOf(cls), E=eqs(cls).filter(e=>!D[e.id]&&e.j.some(n=>!absent(n,cls))), used=new Set(B.m.flat().filter(Boolean));
+  return `<div class="carte kplace"><div class="ligne"><h3 style="margin:0">🥏 Placer les équipes</h3><span class="doux petit">glisse les équipes sur les terrains, puis envoie la rotation</span></div>
+   <div class="ktray" data-kdrop="0"><b>Équipes</b> ${E.filter(e=>!used.has(e.id)).map(e=>kChip(cls,e.id,"0")).join("")||'<span class="doux">Toutes placées.</span>'}${KSEL?' <span class="doux"><b>Touche une place</b></span>':""}</div>
+   ${window.epsBureau?epsBureau("haut"):""}<div class="kters" data-plan>${B.m.map((x,mi)=>`<div class="kter" data-ter="${terN(j,mi)}"><b>Terrain ${terN(j,mi)}</b><div class="eps-court" data-sp="ult"><div class="kslot" data-kdrop="${mi}:0">${x[0]?kChip(cls,x[0],mi+":0",1):'<span class="doux">Glisse une équipe</span>'}</div><span class="doux eps-net">contre</span><div class="kslot" data-kdrop="${mi}:1">${x[1]?kChip(cls,x[1],mi+":1",1):'<span class="doux">Glisse une équipe</span>'}</div></div></div>`).join("")}</div>${window.epsBureau?epsBureau("bas"):""}
+   <div class="ligne" style="margin-top:10px"><button class="btn app" data-act="kEnv">📤 Envoyer cette rotation aux tablettes</button>${(j.r||[]).length?`<button class="btn contour" data-act="kPrev">↺ Comme la dernière rotation</button>`:""}<button class="btn clair" data-act="kVide">Vider</button><button class="btn contour" data-act="kRot" data-m="tour">🔁 Tourner</button><button class="btn contour" data-act="kRot" data-m="md">⬆⬇ Montante-descendante</button></div>
+   <div class="ligne" style="margin-top:10px"><span class="doux">✂ Découper une équipe :</span>${eqsBase(cls).map(e=>`<button class="puce ${D[e.id]?"on":""}" data-act="kDemi" data-id="${h(e.id)}">${D[e.id]?"✂ ":""}${h(e.nom)}${D[e.id]?" ÷"+dmKeys(D[e.id]).length:""}</button>`).join("")}</div>
+   ${Object.keys(D).length?`<div class="ligne" style="margin-top:6px;align-items:flex-start">${eqsBase(cls).filter(e=>D[e.id]).map(e=>`<div class="kdm"><b>${h(e.nom)}</b> <span>${[2,3,4,5].map(n=>`<button class="puce ${dmKeys(D[e.id]).length===n?"on":""}" data-act="kDemiN" data-id="${h(e.id)}" data-nb="${n}">${n} morceaux</button>`).join("")}</span>${dmKeys(D[e.id]).map(k=>`<div data-kdmz="${h(e.id)}|${k}" style="min-height:40px;border:1.5px dashed #C9C3B6;padding:4px;margin-top:4px"><small><b>${k.toUpperCase()}</b> · ${(D[e.id][k]||[]).length}</small> ${(D[e.id][k]||[]).map(n=>`<button class="puce" data-act="kSwap" data-id="${h(e.id)}" data-n="${h(n)}" data-kdme="${h(e.id)}|${h(n)}">${h(prenom(n))}</button>`).join("")}</div>`).join("")}</div>`).join("")}</div><p class="doux petit">Glisse un élève d'un morceau à l'autre (ou touche-le : il passe au suivant). Glisse ensuite chaque morceau (A, B, C…) sur un terrain.</p>`:""}</div>`; }
+function kDrop(dst,id,src){ const cls=clsProf(), j=jour(cls), B=ulBoardOf(cls,j); B.m.forEach(x=>{ if(x[0]===id) x[0]=""; if(x[1]===id) x[1]=""; }); if(dst!=="0"){ const [mi,k]=dst.split(":").map(Number), occ=B.m[mi][k]; B.m[mi][k]=id; if(occ&&src&&src!=="0"){ const [m2,k2]=src.split(":").map(Number); B.m[m2][k2]=occ; } } KSEL=null; refaire(); }
+/* 📋 résultats du jour : score, fautes, marqueurs, indicateurs des fiches d'observation */
+function mtListUL(cls,j,M,O){ const F=M.filter(m=>m.st===1||(m.ev||[]).length); if(!F.length) return ""; const ind=eq=>["coll","carte"].map(ty=>{ const L=O.filter(o=>o.eq===eq&&o.ty===ty); return L.length?indic(obsSomme(L,ty)).slice(0,3).map(i=>`${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}`).join(" · "):""; }).filter(Boolean).join(" · ");
+  const mq=(m,eq)=>{ const T={}; (m.ev||[]).forEach(e=>{ if(!estPt(e)||!e.j) return; if((e.e?m.b:m.a)!==eq) return; T[e.j]=(T[e.j]||0)+e.v; }); return Object.entries(T).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>prenom(x[0])+" "+x[1]).join(", "); };
+  return `<div class="carte"><h3>📋 Résultats des matchs du jour</h3>${F.map(m=>{ const s=score(m), r=m.st!==1?"🔴":s.a>s.b?"✅":s.a<s.b?"❌":"➖"; return `<div class="kres"><div><span>${r}</span> <b>${h(eqNom(cls,m.a))}</b> <b class="sc">${s.a} – ${s.b}</b> <b>${h(eqNom(cls,m.b))}</b> <span class="doux petit">${m.ter?"terrain "+m.ter:""}${m.rot!=null?" · rotation "+(m.rot+1):""}${m.st!==1?" · en cours":""} · disques perdus ${s.ta} / ${s.tb} · appels ${s.fa+s.fb}${s.ca+s.cb?" (dont "+(s.ca+s.cb)+" contesté"+(s.ca+s.cb>1?"s":"")+")":""}${m.st===1?" · 🤝 "+[m.a,m.b].map(q=>{ const t=espritTot(stGet(espritId(m,q))); return t==null?"—":t; }).join(" / "):""}</span></div>
+     ${[m.a,m.b].map(eq=>{ const q=mq(m,eq), i=ind(eq); return q||i?`<div class="doux petit"><b>${h(eqNom(cls,eq))}</b>${q?" · marqueurs : "+h(q):""}${i?" · 👁 "+i:""}</div>`:""; }).join("")}</div>`; }).join("")}</div>`; }
+(function kDnd(){ let D=null;
+  document.addEventListener("pointerdown",e=>{ const x=e.target.closest("[data-kx]"); if(x){ e.preventDefault(); const c=x.closest("[data-kdrag]"); kDrop("0",c.dataset.kdrag,x.dataset.kx); return; }
+    const ch=e.target.closest("[data-kdrag]"); if(ch){ D={id:ch.dataset.kdrag,src:ch.dataset.ksrc,x:e.clientX,y:e.clientY,el:ch,g:null}; return; } const z=e.target.closest("[data-kdrop]"); if(z&&KSEL) D={drop:z.dataset.kdrop}; },true);
+  document.addEventListener("pointermove",e=>{ if(!D||!D.id) return; if(!D.g&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<8) return; if(!D.g){ D.g=D.el.cloneNode(true); D.g.className="kchip kghost"; document.body.appendChild(D.g); }
+    D.g.style.left=e.clientX+"px"; D.g.style.top=e.clientY+"px"; e.preventDefault(); const ed=70, dy=e.clientY<ed?-(ed-e.clientY):e.clientY>innerHeight-ed?(e.clientY-innerHeight+ed):0; if(dy) scrollBy(0,Math.round(dy/3));
+    document.querySelectorAll(".kover").forEach(z=>z.classList.remove("kover")); const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) z.classList.add("kover"); },{passive:false});
+  document.addEventListener("pointerup",e=>{ const d=D; D=null; if(!d) return; if(d.drop){ if(KSEL) kDrop(d.drop,KSEL.id,KSEL.src); return; }
+    if(d.g){ d.g.remove(); document.querySelectorAll(".kover").forEach(z=>z.classList.remove("kover")); try{navigator.vibrate&&navigator.vibrate(15)}catch(x){} const u=document.elementFromPoint(e.clientX,e.clientY), z=u&&u.closest("[data-kdrop]"); if(z) kDrop(z.dataset.kdrop,d.id,d.src); return; }
+    KSEL=KSEL&&KSEL.id===d.id&&KSEL.src===d.src?null:{id:d.id,src:d.src}; refaire(); });
+  document.addEventListener("pointercancel",()=>{ if(D&&D.g) D.g.remove(); D=null; }); })();
+function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour l'ultimate</h3><p class="doux">Attribue l'activité à une classe : onglet Équipes → Élèves → Listes d'élèves.</p></div>`;
+  const j=jour(cls), E=eqs(cls), md=modeCfg(j.mode), B=bonusList(), M=matchsDe(cls,j.day).sort((a,b)=>(a.rot||0)-(b.rot||0)||(a.ter||0)-(b.ter||0)), O=obsDe(cls,j.day), PL=schemas(cls), pr=presents(cls), places=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!places.has(n)), SV=!!S.suivi, si=x=>SV?x:"", se=x=>SV?"":x; /* 📡 Suivi (terrains, rotations, matchs, classement, observations) ou 📅 Séquence (réglages du jour, équipes, rencontres, schémas) */
+  return `<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(j.day)} · ${pr.length} présent${pr.length>1?"s":""}</span></div>
+   ${si(`${(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):'')}${window.EPSD&&EPSD.appels?EPSD.appels.html("ultimate"):""}${window.EPSD&&EPSD.courts?EPSD.courts({dispo:j.nt===2?"duo":"ligne",sport:"ultimate",app:"ultimate",color:COL,cfg:1,redraw:"rendre",cts:terrainsUL(cls,j,M)}):""}`)}
+   ${se(`<div class="carte"><div class="ligne"><h3 style="margin:0">🥏 ${md.nom}</h3><span class="doux petit">${h(md.terrain)} · matchs de ${md.duree} min${md.cible?" ou "+md.cible+" pts":""}${md.poss?" · compte jusqu'à "+md.poss:" · sans compte"} · se change avec le bouton de la barre du haut</span></div>
+    ${derouleHtml()?`<div style="margin-top:12px">${derouleHtml()}</div>`:""}
+    <div class="ligne" style="margin-top:12px"><label class="ligne"><input type="checkbox" data-ch="libre" ${j.libre?"checked":""} style="width:22px;height:22px"> Les équipes peuvent changer de forme</label>
+     <label class="ligne"><input type="checkbox" data-ch="simple" ${j.simple?"checked":""} style="width:22px;height:22px"> Fiches d'observation simplifiées</label>
+     <span style="margin-left:auto" class="ligne">Terrains <button class="btn clair" data-act="nt" data-d="-1" aria-label="Un terrain de moins">−</button><b style="min-width:24px;text-align:center">${j.nt}</b><button class="btn clair" data-act="nt" data-d="1" aria-label="Un terrain de plus">+</button></span></div>
+    ${B.length?`<p class="doux petit" style="margin:12px 0 6px">⭐ Points bonus du jour</p><div class="ligne">${B.map((b,i)=>`<button class="puce ${j.bon.includes(i)?"on":""}" data-act="bon" data-i="${i}">${h(b.l)} · +${b.v}</button>`).join("")}</div>`:""}</div>
+   <div class="carte"><div class="ligne"><h3 style="margin:0">👥 Équipes</h3><span class="doux petit">${E.length} équipe${E.length>1?"s":""}${sans.length?` · ${sans.length} élève${sans.length>1?"s":""} sans équipe`:""}</span><button class="btn contour" style="margin-left:auto" data-act="equipes">👥 Modifier dans Classe</button></div>
+    ${E.length?`<div class="ligne" style="margin-top:10px">${E.map(e=>`<span class="puce" style="border-left:8px solid ${h(e.col)}"><b>${h(e.nom)}</b> <span class="doux">${e.j.filter(n=>!absent(n,cls)).length}</span></span>`).join("")}</div>`:""}</div>
+   <div class="carte"><div class="ligne"><h3 style="margin:0">🗓 Rencontres</h3><span class="doux petit">${j.r?j.r.length+" rotations":"pas encore créées"}</span>
+    <span style="margin-left:auto" class="ligne">${j.r?`<button class="btn clair" data-act="rencSuppr">Effacer</button>`:""}<button class="btn ${j.r?"contour":"app"}" data-act="renc" ${E.length<2?"disabled":""}>${j.r?"↺ Refaire":"Créer les rencontres"}</button></span></div></div>`)}
+   ${si(`${E.length>=2?ulPlace(cls,j):""}${E.length>=2&&j.r?"":`<p class="doux" style="margin:0 0 12px">${E.length<2?"Fais d'abord les équipes dans l'onglet Équipes : les matchs s'affichent ensuite sur les terrains.":"Place les équipes sur les terrains ci-dessus, puis envoie la rotation."}</p>`}${j.r?rotHtml(cls,j,""):""}
+   ${M.filter(m=>m.rot==null).length?`<div class="carte"><h3>Matchs libres</h3><table class="t">${M.filter(m=>m.rot==null).map(m=>{ const s=score(m); return `<tr><td>${m.ter?"Terrain "+m.ter:""}</td><td>${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))}</td><td class="c"><b>${s.a} – ${s.b}</b></td><td class="c">${m.st===1?"Terminé":"En cours"} <button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="matchVoir" data-id="${h(m.id)}">Ouvrir</button></td></tr>`; }).join("")}</table></div>`:""}
+   ${si(window.EPSCLUB?EPSCLUB.mini(cls):'')}${si(mtListUL(cls,j,M,O))}${classHtml(cls,j.day)}
+   ${O.length?`<div class="carte"><h3>👁 Observations du jour</h3><table class="t"><tr><th>Équipe</th><th>Fiche</th><th>Indicateurs</th></tr>${E.map(e=>["coll","carte"].map(ty=>{ const L=O.filter(o=>o.eq===e.id&&o.ty===ty); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td><td>${OBS[ty].ico} ${OBS[ty].nom} (${L.length})</td><td>${indic(obsSomme(L,ty)).slice(0,3).map(i=>`<span class="pastille" style="${i.c==="g"?"background:var(--ok-c);color:var(--ok)":i.c==="o"?"background:var(--or-c);color:var(--or)":i.c==="k"?"background:var(--ko-c);color:var(--ko)":"background:#EFECE6;color:#14171C"}">${h(i.l)} ${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</span>`).join(" ")}</td></tr>`; }).join("")).join("")}</table>${O.filter(o=>o.ty==="ind").length?`<p class="doux petit" style="margin:8px 0 0">${O.filter(o=>o.ty==="ind").length} fiche(s) joueur : voir 📄 Bilans.</p>`:""}</div>`:""}`)}
+   ${se(`${PL.length?`<div class="carte"><h3>📋 Schémas des équipes</h3><div class="vign">${PL.sort((a,b)=>b.u-a.u).slice(0,8).map(p=>`<button data-act="planOuvrir" data-id="${h(p.id)}">${EPSTAC.svg(p.d)}<b>${h(p.nom||"Schéma")}</b><small>${h(eqNom(cls,p.eq))}</small></button>`).join("")}</div></div>`:""}`)}`; }
+
+/* 👥 Classe : équipes de la classe */
+function panneauClasses(el){ const cls=clsProf(), L=classesUL();
+  if(!cls){ el.innerHTML=`<h2>👥 Classe</h2><p class="mut">Aucune classe n'est attribuée à l'ultimate pour l'instant.</p><div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`; }
+  else { const E=eqs(cls), pr=presents(cls), places=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!places.has(n)), j=jour(cls), md=modeCfg(j.mode), conseil=Math.max(2,Math.round(pr.length/(md.n+1)));
+   el.innerHTML=`<h2>👥 Classe · équipes</h2><div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${pr.length} présents · ${md.nom} : ${conseil} équipes de ${md.n} à ${md.n+1} conseillées</span></div>
+    ${window.EPSCLUB?EPSCLUB.card(cls):''}
+    ${window.EPSCLUB&&EPSCLUB.on(cls)?'':`<div class="ligne" style="margin-bottom:12px"><label class="ligne">Équipes <input type="number" id="eqN" min="2" max="12" value="${E.length||conseil}" style="width:84px"></label>
+     <button class="btn app" data-act="eqHasard">🎲 Au hasard</button><button class="btn contour" data-act="eqJour">👥 Groupes du jour</button><button class="btn contour" data-act="eqNiv">🧩 Niveaux / affinités</button><button class="btn contour" data-act="eqPlus">＋ Équipe</button></div>`}
+    ${S.pick?`<div class="carte" style="border-color:var(--app)"><b>${h(S.pick)}</b> : touche « Placer ici » dans une équipe. <button class="btn clair" data-act="pick" data-n="">Annuler</button></div>`:""}
+    ${sans.length?`<div class="carte"><h3>Sans équipe</h3><div class="ligne">${sans.map(n=>`<button class="puce ${S.pick===n?"on":""}" data-act="pick" data-n="${h(n)}">${h(n)}</button>`).join("")}</div></div>`:""}
+    ${E.map((e,i)=>`<div class="carte eq" style="border-left-color:${h(e.col)}"><div class="ligne"><input type="text" data-ch="eqNom" data-i="${i}" value="${h(e.nom)}" style="max-width:220px;font-weight:800" aria-label="Nom de l'équipe"><span class="doux">${e.j.length} joueur${e.j.length>1?"s":""}</span>
+      <span style="margin-left:auto" class="ligne">${S.pick?`<button class="btn app" data-act="placer" data-i="${i}">Placer ici</button>`:""}<button class="btn clair" data-act="eqCol" data-i="${i}">🎽 Chasuble</button><button class="btn danger" data-act="eqSuppr" data-i="${i}">Supprimer</button></span></div>
+      <div class="ligne" style="margin-top:10px">${e.j.map(n=>`<button class="puce ${S.pick===n?"on":""}" data-act="pick" data-n="${h(n)}">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s> (absent)":""}</button>`).join("")||`<span class="doux">Personne pour l'instant.</span>`}</div></div>`).join("")}
+    <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`; }
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ if(!window.EPSD) return; b.dataset.x==="edit"?EPSD.editLists():EPSD.importList(); });
+  PAN=()=>panneauClasses(el); }
+let PAN=null;
+/* 📄 Bilans : classement, marqueurs, observations, bilans d'équipe, puis évaluation commune */
+function panneauBilans(el){ const cls=clsProf(), C=classesUL(); if(!cls){ el.innerHTML=`<h2>📄 Bilans</h2><p class="mut">Aucune classe pour l'ultimate.</p>`; return; }
+  const jours=[...new Set(matchsDe(cls).map(m=>m.day).concat(obsDe(cls).map(o=>o.day)))].sort().reverse(), d=jours.includes(S.bilJ)?S.bilJ:"", E=eqs(cls), mq=marqueurs(cls,d), O=obsDe(cls,d), BE=stItems("b|"+nk(cls)+"|"+(d?d+"|":""));
+  const N={}; O.filter(o=>o.ty==="ind"&&o.who).forEach(o=>(N[o.who]=N[o.who]||[]).push(o));
+  el.innerHTML=`<h2>📄 Bilans</h2><div class="ligne" style="margin-bottom:12px">${selCls()}<button class="btn contour" data-act="csv">⬇ Tableur (.csv)</button></div>
+   <div class="ligne" style="margin-bottom:12px"><button class="puce ${d?"":"on"}" data-act="bilJ" data-j="">Toute la séquence</button>${jours.slice(0,12).map(x=>`<button class="puce ${x===d?"on":""}" data-act="bilJ" data-j="${x}">${dateFR(x)}</button>`).join("")}</div>
+   ${classHtml(cls,d)||`<p class="mut">Aucun match terminé sur cette période.</p>`}
+   ${mq.length?`<div class="carte"><h3>🥏 Points marqués par joueur</h3><div class="ligne">${mq.map(x=>`<span class="pastille">${h(x[0])} · ${x[1]}</span>`).join("")}</div></div>`:""}
+   ${E.some(e=>O.some(o=>o.eq===e.id))?`<div class="carte"><h3>👁 Observations par équipe</h3><table class="t"><tr><th>Équipe</th>${indic({ty:"coll"}).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}</tr>${E.map(e=>{ const L=O.filter(o=>o.eq===e.id&&o.ty==="coll"); if(!L.length) return ""; return `<tr><td><span class="rond" style="background:${h(e.col)}"></span> ${h(e.nom)}</td>${indic(Object.assign(obsSomme(L,"coll"),{simple:false})).map(i=>`<td class="c">${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</td>`).join("")}</tr>`; }).join("")}</table></div>`:""}
+   ${Object.keys(N).length?`<div class="carte"><h3>👤 Joueurs observés</h3><table class="t"><tr><th>Joueur</th><th class="c">Fiches</th>${indic({ty:"ind"}).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}<th>Dernier conseil reçu</th></tr>${Object.keys(N).sort().map(k=>`<tr><td>${h(k)}</td><td class="c">${N[k].length}</td>${indic(Object.assign(obsSomme(N[k],"ind"),{simple:false})).map(i=>`<td class="c">${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</td>`).join("")}<td class="petit">${h((N[k].filter(o=>o.cs).sort((a,b)=>b.u-a.u)[0]||{}).cs||"")}</td></tr>`).join("")}</table></div>`:""}
+   ${BE.length?`<div class="carte"><h3>✍️ Bilans des équipes</h3>${BE.sort((a,b)=>String(b.day).localeCompare(a.day)).map(b=>`<p style="margin:8px 0"><b>${h(eqNom(cls,b.eq))}</b> <span class="doux petit">${dateFR(b.day)}</span><br>${b.ct?`<span class="doux petit">Contrat :</span> ${h(({marque:"possessions qui marquent (%)",cons:"passes pour un disque perdu",avant:"passes vers l'avant (%)"})[b.ct.k]||"")} ≥ ${String(+b.ct.v).replace(".",",")}<br>`:""}${P("bilan_q").map((q,i)=>(b.r||[])[i]?`<span class="doux petit">${h(q)} :</span> ${h(b.r[i])}<br>`:"").join("")}</p>`).join("")}</div>`:""}
+   <div id="bil-ev"></div>`;
+  if(window.EVUL) try{ EVUL.mount(el.querySelector("#bil-ev"),["bilan"],cls); }catch(e){}
+  PAN=()=>panneauBilans(el); }
+function csv(){ const cls=clsProf(), L=[["Date","Forme","Terrain","Équipe A","Score A","Score B","Équipe B","Disques perdus A","Disques perdus B","Appels A","Appels B","Appels contestés","Esprit reçu A","Esprit reçu B","État"]]; matchsDe(cls).sort((a,b)=>String(a.day).localeCompare(b.day)).forEach(m=>{ const s=score(m), es=q=>{ const t=espritTot(stGet(espritId(m,q))); return t==null?"":t; }; L.push([m.day,MODES[m.mode]?MODES[m.mode].nom:"",m.ter||"",eqNom(cls,m.a),s.a,s.b,eqNom(cls,m.b),s.ta,s.tb,s.fa,s.fb,s.ca+s.cb,es(m.a),es(m.b),m.st===1?"terminé":"en cours"]); });
+  L.push([]); L.push(["Date","Fiche","Équipe","Joueur","Compteurs","Possessions notées","Points notés"]); obsDe(cls).forEach(o=>L.push([o.day,(OBS[o.ty]||{}).nom||"",eqNom(cls,o.eq),o.who||"",(o.c||[]).join(" / "),(o.pos||[]).length||"",(o.pos||[]).filter(t=>t[2]).length||""]));
+  const t="﻿"+L.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(";")).join("\r\n"), a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"})); a.download="Ultimate_"+cls.replace(/[^A-Za-z0-9_-]+/g,"_")+"_"+auj()+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+
+/* 🖨 fiches d'observation à imprimer (quand il n'y a pas assez de tablettes) */
+function imprimer(){ let tete=""; try{ tete=window.EPSR&&EPSR.htmlHead?EPSR.htmlHead({act:"Ultimate",titre:"Fiches d'observation et feuille d'esprit du jeu",ca:"CA4",classe:nomClasse()}):""; }catch(e){}
+  const tab=(titre,L)=>`<h2>${h(titre)}</h2><p>Équipe observée : ……………………… &nbsp; Observateur : ……………………… &nbsp; Match : ………</p><table><tr>${L.map(l=>`<th>${h(l)}</th>`).join("")}</tr><tr>${L.map(()=>`<td class="case"></td>`).join("")}</tr><tr>${L.map(()=>`<td>Total : </td>`).join("")}</tr></table><p>Un bâton par action. À la fin : possessions = points marqués + disques perdus.</p>`;
+  $("#impr").innerHTML=tete+tab("Notre attaque (fiche collective)",P("obs_coll"))+tab("Un joueur (nom : ………………………)",P("obs_ind"))+`<h2>Carte des possessions</h2><p>L'équipe observée attaque vers la droite. Un rond pour un point marqué, une croix à l'endroit où le disque est perdu.</p><div style="max-width:560px">${terrainPos([])}</div>`
+   +`<h2>Feuille d'esprit du jeu</h2><p>Équipe notée : ……………………… &nbsp; par : ……………………… &nbsp; Match : ………</p><table><tr><th>Critère</th>${P("esprit_niv").map((v,i)=>`<th>${i} · ${h(v)}</th>`).join("")}</tr>${P("esprit_crit").map(c=>`<tr><td>${h(c)}</td>${P("esprit_niv").map(()=>`<td></td>`).join("")}</tr>`).join("")}</table><p>Une croix par ligne. 2 = normal. Total sur ${P("esprit_crit").length*4} : ………</p>`;
+  setTimeout(()=>window.print(),120); }
+
+/* ======================= ACTIONS ======================= */
+const refaire=()=>{ if(PAN&&document.documentElement.classList.contains("epst-pan")) PAN(); else rendre(); };
+const A={
+ aller:b=>aller(b.dataset.v), fermer:()=>fermer(),
+ quitter:()=>{ S.classe=""; SS.del("classe"); S.vue="home"; rendre(); },
+ eq:b=>{ S.eq=b.dataset.id; SS.set("eq",S.eq); aller("home"); },
+ changerEq:()=>{ S.eq=""; SS.del("eq"); aller("eq"); },
+ lecon:()=>{ try{ const lv=EPSLC.liveFor(nomClasse()); lv&&lv.open(); }catch(e){} },
+ modeBar:b=>{ const m=b.dataset.m; if(!MODES[m]) return;
+   if(estProf()){ const c=clsProf(); if(c) jourSet(c,{mode:m}); else S.modeLoc=m; }
+   else if(!aClasse()) S.modeLoc=m;
+   else if(jour(nomClasse()).libre) SS.set("mode",m);
+   else return toast("La forme de jeu est choisie par ton enseignant");
+   refaire(); majBarre(); },
+ planBar:()=>{ if(estProf()){ try{ EPSD.planche({sport:"ultimate",cls:clsProf()}); }catch(e){} } else aller(aClasse()&&S.eq?"plan":"sys"); },
+ bilT:b=>{ S.bilT=b.dataset.t; rendre(); }, bilJ:b=>{ S.bilJ=b.dataset.j; refaire(); },
+ ctK:b=>{ document.querySelectorAll("#ctKs .puce").forEach(x=>x.classList.toggle("on",x===b)); }, sitTh:b=>{ S.sitTh=b.dataset.t; rendre(); },
+ /* match */
+ matchRot:b=>{ const cls=nomClasse(), j=jour(cls), ri=+b.dataset.ri, mi=+b.dataset.mi, x=((j.r||[])[ri]||{m:[]}).m[mi]; if(!x) return; matchOuvrir(matchId(cls,j.day,ri,mi),{cls:cls,day:j.day,mode:j.mode,ter:terN(j,mi),rot:ri,a:x[0],b:x[1]}); },
+ matchVoir:b=>{ S.mid=b.dataset.id; SS.set("mid",S.mid); aller("match"); },
+ matchLibre:()=>{ const cls=nomClasse(), E=eqs(cls).filter(e=>e.id!==S.eq), j=jour(cls); if(!E.length) return toast("Il faut au moins deux équipes");
+   feuille(`<h3>Jouer un match · ${modeCfg(modeJour()).nom}</h3><p class="doux petit">Contre qui ?</p><div class="ligne" id="advs">${E.map((e,i)=>`<button class="puce ${i?"":"on"}" data-act="adv" data-id="${h(e.id)}" style="border-left:8px solid ${h(e.col)}">${h(e.nom)}</button>`).join("")}</div>
+    <p class="doux petit" style="margin-top:12px">Sur quel terrain ?</p><div class="ligne" id="ters">${terA(j).map((t,i)=>`<button class="puce ${i?"":"on"}" data-act="terr" data-t="${t}">Terrain ${t}</button>`).join("")}</div>
+    <div class="ligne" style="margin-top:16px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" data-act="matchGo">▶ Commencer</button></div>`); },
+ adv:b=>{ document.querySelectorAll("#advs .puce").forEach(x=>x.classList.toggle("on",x===b)); }, terr:b=>{ document.querySelectorAll("#ters .puce").forEach(x=>x.classList.toggle("on",x===b)); },
+ matchGo:()=>{ const cls=nomClasse(), a=$("#advs .on"), t=$("#ters .on"); if(!a) return; matchOuvrir("m|"+nk(cls)+"|"+auj()+"|x"+uid(),{cls:cls,day:auj(),mode:modeJour(),ter:t?+t.dataset.t:0,a:S.eq,b:a.dataset.id}); },
+ pt:b=>{ const m=matchCur(); if(!m) return; quiMarque(+b.dataset.e,{k:"p",v:1,l:"Point"}); },
+ perdu:b=>{ if(!matchCur()) return; evAjout({e:+b.dataset.e,k:"t",v:0,l:"Disque perdu"}); },
+ appel:b=>{ const m=matchCur(); if(!m) return; const e=+b.dataset.e; feuille(`<h3>📣 Appel de l'équipe ${h(eqNom(m.cls,e?m.b:m.a))}</h3><div style="display:grid;gap:8px">${P("appels").map((x,i)=>`<button class="btn clair plein" style="text-align:left" data-act="appelTy" data-e="${e}" data-i="${i}">${h(x)}</button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ appelTy:b=>{ const x=P("appels")[+b.dataset.i]; if(!x) return; feuille(`<h3>📣 ${h(x)}</h3><p class="doux">Les deux joueurs sont-ils d'accord ?</p><div class="bascule"><button data-act="appelOk" data-e="${+b.dataset.e}" data-i="${+b.dataset.i}" data-c="0"><b>D'accord</b><small>Le jeu reprend avec la bonne décision</small></button><button data-act="appelOk" data-e="${+b.dataset.e}" data-i="${+b.dataset.i}" data-c="1"><b>Contesté</b><small>Le disque revient au lanceur</small></button></div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ appelOk:b=>{ const x=P("appels")[+b.dataset.i]; if(!x) return; fermer(); evAjout({e:+b.dataset.e,k:"f",v:0,l:x,c:+b.dataset.c?1:0}); },
+ esprit:b=>{ const m=matchCur(); if(m&&m.st===1) espritOuvrir(m,b.dataset.eq); },
+ espritDe:b=>{ const m=stGet(b.dataset.id); if(!m) return; S.mid=m.id; SS.set("mid",m.id); S.vue="match"; rendre(); espritOuvrir(m,m.a===S.eq?m.b:m.a); },
+ espritN:b=>{ if(!ESP) return; ESP.n[+b.dataset.i]=Math.max(0,Math.min(4,+b.dataset.v||0)); espritDessin(); },
+ espritOk:()=>{ if(!ESP) return; const m=stGet(ESP.mid); if(!m){ ESP=null; return fermer(); } stPut(espritId(m,ESP.eq),{cls:m.cls,day:m.day,m:m.id,eq:ESP.eq,by:ESP.eq===m.a?m.b:m.a,n:ESP.n.slice()}); ESP=null; fermer(); toast("Esprit du jeu enregistré"); rendre(); },
+ bonus:b=>{ const m=matchCur(); if(!m) return; const j=jour(m.cls,m.day), e=+b.dataset.e, B=bonusList().map((x,i)=>Object.assign({i:i},x)).filter(x=>j.bon.includes(x.i));
+   feuille(`<h3>⭐ Point bonus · ${h(eqNom(m.cls,e?m.b:m.a))}</h3><div style="display:grid;gap:8px">${B.map(x=>`<button class="btn clair plein" style="text-align:left" data-act="bonusOk" data-e="${e}" data-i="${x.i}">${h(x.l)} <b style="float:right">+${x.v}</b></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ bonusOk:b=>{ const x=bonusList()[+b.dataset.i]; if(!x) return; evAjout({e:+b.dataset.e,k:"b",v:x.v,l:x.l}); fermer(); },
+ qui:b=>{ const ev=S.evTmp; if(!ev) return; ev.j=b.dataset.n||""; S.evTmp=null; fermer(); evAjout(ev); },
+ annulerEv:()=>{ mMaj(m=>{ (m.ev=m.ev||[]).pop(); }); rendre(); },
+ chrono:()=>{ mMaj(m=>{ const L=mLeft(m); if(m.t.at){ m.t.left=L; m.t.at=0; } else if(L>0){ m.t.left=L; m.t.at=Date.now(); } }); rendre(); },
+ feuilleMatch:()=>{ const m=matchCur(); if(!m) return; const cls=m.cls, mq={}; (m.ev||[]).forEach(e=>{ if(estPt(e)&&e.j) mq[e.j]=(mq[e.j]||0)+e.v; });
+   feuille(`<h3>📜 Feuille de match</h3>${Object.keys(mq).length?`<div class="ligne" style="margin-bottom:10px">${Object.entries(mq).sort((a,b)=>b[1]-a[1]).map(x=>`<span class="pastille">${h(prenom(x[0]))} · ${x[1]}</span>`).join("")}</div>`:""}
+    ${(m.ev||[]).length?`<table class="t">${m.ev.map(e=>`<tr><td><span class="rond" style="background:${h(eqCol(cls,e.e?m.b:m.a))}"></span> ${h(eqNom(cls,e.e?m.b:m.a))}</td><td>${e.k==="f"?"📣 "+h(e.l)+(e.c?" · contesté":" · d'accord"):e.k==="t"?"↺ Disque perdu":e.k==="b"?"⭐ "+h(e.l):h(e.l)}${e.j?" · "+h(prenom(e.j)):""}</td><td class="c"><b>${estPt(e)?"+"+e.v:""}</b></td></tr>`).join("")}</table>`:`<p class="doux">Rien pour l'instant.</p>`}<p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Fermer</button></p>`); },
+ finMatch:()=>{ const m=matchCur(), s=score(m); feuille(`<h3>Terminer le match ?</h3><p style="font-size:22px;font-weight:800;text-align:center">${h(eqNom(m.cls,m.a))} ${s.a} – ${s.b} ${h(eqNom(m.cls,m.b))}</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Pas encore</button><button class="btn app" data-act="finOk">🏁 Oui, terminer</button></div>`); },
+ finOk:()=>{ const m=mMaj(m=>{ m.st=1; m.t.left=mLeft(m)||0; m.t.at=0; }); fermer(); rendre(); toast("Match enregistré : place au cercle"); if(m&&S.eq&&(S.eq===m.a||S.eq===m.b)) espritOuvrir(m,S.eq===m.a?m.b:m.a); },
+ rouvrir:()=>{ mMaj(m=>{ m.st=0; m.by=devId(); }); rendre(); },
+ tenir:()=>{ mMaj(m=>{ m.by=devId(); }); rendre(); },
+ obsMatch:()=>{ const m=matchCur(); if(!m) return; S.obsM=m.id; feuille(`<h3>👁 Observer ce match</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${Object.keys(OBS).map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsNew" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom} <span class="doux petit">· ${OBS[k].sub}</span></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ /* observation */
+ obsNew:b=>{ const cls=nomClasse(), ty=b.dataset.ty, m=S.obsM?stGet(S.obsM):null, E=eqs(cls).filter(e=>!m||e.id===m.a||e.id===m.b); if(!E.length) return toast("Il faut des équipes"); S.obsTy=ty; S.obsEq=(E.find(e=>e.id!==S.eq)||E[0]).id; S.obsWho=""; obsChoix(); },
+ obsEq:b=>{ S.obsEq=b.dataset.id; S.obsWho=""; obsChoix(); }, obsWho:b=>{ S.obsWho=b.dataset.n; obsChoix(); },
+ obsGo:()=>{ const cls=nomClasse(); if(S.obsTy==="ind"&&!S.obsWho) return toast("Choisis le joueur observé"); const id="o|"+nk(cls)+"|"+auj()+"|"+uid(); stPut(id,{cls:cls,day:auj(),mode:modeJour(),simple:jour(cls).simple,ty:S.obsTy,eq:S.obsEq,who:S.obsTy==="ind"?S.obsWho:"",par:S.eq||"",mi:S.obsM||"",c:[],pos:[],h:[],st:0}); S.obsM=""; S.oid=id; S.posTmp=null; aller("obsRun"); },
+ obsOuvrir:b=>{ S.oid=b.dataset.id; S.posTmp=null; aller("obsRun"); },
+ cpt:b=>{ const o=stGet(S.oid); if(!o||o.st===1) return; const i=+b.dataset.i; o.c=o.c||[]; o.c[i]=(+o.c[i]||0)+1; (o.h=o.h||[]).push(i); if(o.h.length>80) o.h.shift(); stPut(S.oid,o); rendre(); },
+ posOu:(b,ev)=>{ const s=b.querySelector("svg"); if(!s) return; const q=s.createSVGPoint(); q.x=ev.clientX; q.y=ev.clientY; const p=q.matrixTransform(s.getScreenCTM().inverse()); S.posTmp=[Math.round(Math.max(0,Math.min(200,p.x))*10)/10, Math.round(Math.max(0,Math.min(74,p.y))*10)/10]; rendre(); },
+ posOk:b=>{ const o=stGet(S.oid); if(!o||!S.posTmp) return; (o.pos=Array.isArray(o.pos)?o.pos:[]).push([S.posTmp[0],S.posTmp[1],+b.dataset.ok]); S.posTmp=null; stPut(S.oid,o); rendre(); },
+ obsAnnuler:()=>{ const o=stGet(S.oid); if(!o) return; if(o.ty==="carte"){ if(S.posTmp) S.posTmp=null; else (o.pos||[]).pop(); } else { const i=(o.h||[]).pop(); if(i==null) return; o.c[i]=Math.max(0,(+o.c[i]||0)-1); } stPut(S.oid,o); rendre(); },
+ obsFin:()=>{ const o=stGet(S.oid); if(!o) return; o.st=1; delete o.h; stPut(S.oid,o); toast("Fiche enregistrée"); rendre();
+   if(o.ty==="ind") feuille(`<h3>💬 Fais le bilan avec ${h(prenom(o.who))}</h3><label class="doux petit" style="display:block;font-weight:700;margin:8px 0 4px">Son point fort</label><input type="text" id="obsPf" maxlength="140"><label class="doux petit" style="display:block;font-weight:700;margin:10px 0 4px">Ton conseil</label><input type="text" id="obsCs" maxlength="140"><div class="ligne" style="margin-top:14px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Passer</button><button class="btn app" data-act="obsCons">Enregistrer</button></div>`); },
+ obsCons:()=>{ const o=stGet(S.oid); if(!o) return; o.pf=$("#obsPf").value.trim().slice(0,140); o.cs=$("#obsCs").value.trim().slice(0,140); stPut(S.oid,o); fermer(); rendre(); },
+ obsSuppr:()=>{ stDel(S.oid); aller("obs"); },
+ imprObs:()=>imprimer(),
+ /* planche */
+ sysOuvrir:b=>{ const s=SYS.find(x=>x.id===b.dataset.id); if(s) planOuvrir({nom:s.nom,txt:s.txt,d:s.d},"sys"); },
+ planNew:()=>planOuvrir({nom:"",d:EPSTAC.depart("ultimate",MODES[modeVu()].nom)},"plan"),
+ sitOuvrir:b=>{ S.sit=b.dataset.id; aller("sit"); },
+ sitVoir:b=>{ const on=sitsVus(), id=b.dataset.id; stPut("c|sits",{cls:"",on:on.includes(id)?on.filter(x=>x!==id):on.concat(id)}); rendre(); },
+ sitPlan:b=>{ const x=SITS.find(y=>y.id===b.dataset.id); if(x&&x.d) planOuvrir({nom:x.nom,txt:x.but,d:x.d},"sit"); },
+ planOuvrir:b=>{ const p=stGet(b.dataset.id); if(p) planOuvrir(p,estProf()&&S.vue==="prof"?"prof":"plan"); },
+ planTool:b=>{ if(!ED) return; ED.tool(b.dataset.t); document.querySelectorAll("#planOut button").forEach(x=>x.classList.toggle("on",x===b)); },
+ planUndo:()=>ED&&ED.undo(), planDel:()=>ED&&ED.del(),
+ planSave:()=>{ if(!ED) return; const cls=nomClasse(), p=S.plan, eq=p.eq||S.eq||"prof", id=p.id&&(estProf()||p.eq===S.eq)?p.id:"p|"+nk(cls)+"|"+eq+"|"+uid(); stPut(id,{cls:cls,eq:eq,nom:($("#planNom").value||"Schéma").slice(0,60),d:ED.get()}); toast("Schéma enregistré"); aller("plan"); },
+ planSuppr:()=>{ if(S.plan&&S.plan.id){ stDel(S.plan.id); aller("plan"); } },
+ planEnvoi:()=>{ if(!ED) return; if(!(window.EPSD&&EPSD.plan&&EPSD.plan.ready&&EPSD.plan.ready())) return toast("Règle d'abord le partage entre tablettes (Réglages communs)");
+   const T=EPSD.plan.tabs().filter(t=>!nomClasse()||!t.cls||nk(t.cls)===nk(nomClasse()));
+   feuille(`<h3>📤 Envoyer ce schéma</h3><p class="doux petit">Il s'affiche en plein écran sur les tablettes, pendant 10 minutes.</p><div style="display:grid;gap:8px"><button class="btn app plein" data-act="planEnvoiOk" data-to="*">À toutes les tablettes</button>${T.map(t=>`<button class="btn clair plein" style="text-align:left" data-act="planEnvoiOk" data-to="${h(t.id)}">${h(t.nom)}</button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ planEnvoiOk:b=>{ const to=b.dataset.to==="*"?"*":[b.dataset.to]; try{ EPSD.plan.send({nom:$("#planNom")?$("#planNom").value:"",d:ED.get()},to,10); toast("Schéma envoyé"); }catch(e){ toast("Envoi impossible"); } fermer(); },
+ bilSave:()=>{ const cls=nomClasse(), r=[...document.querySelectorAll("[data-bq]")].map(t=>t.value.trim().slice(0,400)), kb=$("#ctKs .on"), k=kb?kb.dataset.k:"", v=parseFloat(String($("#ctV")?$("#ctV").value:"").replace(",","."));
+   if(k&&!(isFinite(v)&&v>=0&&v<=100)) return toast("Contrat : écris un nombre entre 0 et 100");
+   stPut("b|"+nk(cls)+"|"+auj()+"|"+S.eq,{cls:cls,day:auj(),eq:S.eq,r:r,ct:k?{k:k,v:v}:null}); toast("Bilan enregistré"); rendre(); },
+ /* enseignant */
+ nt:b=>{ const cls=clsProf(), j=jour(cls); jourSet(cls,{nt:Math.max(1,Math.min(8,j.nt+(+b.dataset.d)))}); rendre(); },
+ bon:b=>{ const cls=clsProf(), j=jour(cls), i=+b.dataset.i; jourSet(cls,{bon:j.bon.includes(i)?j.bon.filter(x=>x!==i):j.bon.concat(i)}); rendre(); },
+ equipes:()=>{ try{ EPSTUL.go("cls"); }catch(e){} },
+ kEnv:()=>{ const cls=clsProf(), j=jour(cls), B=ulBoardOf(cls,j), m=B.m.map(x=>x[0]&&x[1]?[x[0],x[1]]:null); if(!m.some(Boolean)) return toast("Place au moins deux équipes sur un terrain");
+   const used=new Set(m.filter(Boolean).flat()), D=demiOf(cls), off=eqs(cls).filter(e=>!D[e.id]&&!used.has(e.id)&&e.j.some(n=>!absent(n,cls))).map((e,k)=>{ const T=m.map((x,i)=>x?i:-1).filter(i=>i>=0); return [e.id,T[k%T.length]+1]; });
+   jourSet(cls,{r:(j.r||[]).concat([{m:m,off:off,man:1}])}); ULB=null; toast("📤 Rotation envoyée aux tablettes"); refaire(); },
+ kPrev:()=>{ const cls=clsProf(), j=jour(cls), R=(j.r||[]), x=R[R.length-1]; if(!x) return; const B=ulBoardOf(cls,j); B.m=B.m.map((_,i)=>x.m[i]?x.m[i].slice():["",""]); refaire(); },
+ kVide:()=>{ ULB=null; refaire(); },
+ kDemi:b=>{ const cls=clsProf(), id=b.dataset.id, rec=stGet("d|"+nk(cls)+"|"+auj())||{demi:{}}, D=rec.demi||{}; if(D[id]) delete D[id]; else { const e=eqsBase(cls).find(x=>x.id===id); if(!e) return; const P=e.j.filter(n=>!absent(n,cls)); D[id]=dmParts(2,P); } stPut("d|"+nk(cls)+"|"+auj(),{demi:D}); ULB=null; refaire(); },
+ /* 🔁 rotations en un appui (04/12/2026) : « Tourner » = les équipes de gauche avancent d'un terrain ; « Montante-descendante » = d'après le dernier
+    match de la journée entre les deux équipes du terrain, le gagnant monte, le perdant descend (terrain 1 en haut) */
+ kRot:b=>{ const cls=clsProf(), j=jour(cls), B=ulBoardOf(cls,j), I=B.m.map((x,i)=>i).filter(i=>B.m[i][0]||B.m[i][1]); if(I.length<2){ toast("Il faut au moins 2 terrains occupés"); return; } const T=I.map(i=>B.m[i].slice());
+   if(b.dataset.m==="tour"){ I.forEach((mi,k)=>{ B.m[mi]=[T[(k-1+I.length)%I.length][0]||"",T[k][1]||""]; }); }
+   else { const W=[],L=[]; for(let k=0;k<I.length;k++){ const [a,c]=T[k]; if(!a||!c){ toast("Terrain "+terN(j,I[k])+" : il manque une équipe"); return; } const M=matchsDe(cls,auj()).filter(m=>(m.a===a&&m.b===c)||(m.a===c&&m.b===a)).sort((x,y)=>(x.u||0)-(y.u||0)).pop(); if(!M){ toast("Terrain "+terN(j,I[k])+" : pas encore de match"); return; } const s=score(M), da=M.a===a?s.a-s.b:s.b-s.a; W.push(da>=0?a:c); L.push(da>=0?c:a); }
+     I.forEach((mi,k)=>{ B.m[mi]=k===0?[W[0],W[1]||L[0]]:k===I.length-1?[L[k-1],L[k]]:[L[k-1],W[k+1]]; }); }
+   KSEL=null; refaire(); toast(b.dataset.m==="tour"?"🔁 Les équipes de gauche avancent d'un terrain : touche « Envoyer » pour les tablettes":"⬆⬇ Gagnants montent, perdants descendent : touche « Envoyer »"); },
+ kDemiN:b=>{ const cls=clsProf(), id=b.dataset.id, rec=stGet("d|"+nk(cls)+"|"+auj())||{demi:{}}, D=rec.demi||{}, e=eqsBase(cls).find(x=>x.id===id); if(!e) return; D[id]=dmParts(+b.dataset.nb||2,e.j.filter(n=>!absent(n,cls))); stPut("d|"+nk(cls)+"|"+auj(),{demi:D}); ULB=null; refaire(); },
+ kSwap:b=>{ const cls=clsProf(), id=b.dataset.id, n=b.dataset.n, rec=stGet("d|"+nk(cls)+"|"+auj()), D=rec&&rec.demi&&rec.demi[id]; if(!D) return; const K=dmKeys(D), f=K.find(k=>D[k].includes(n)); if(!f) return; const to=b.dataset.to&&D[b.dataset.to]?b.dataset.to:K[(K.indexOf(f)+1)%K.length]; if(to===f) return; D[f]=D[f].filter(x=>x!==n); D[to].push(n); stPut("d|"+nk(cls)+"|"+auj(),{demi:rec.demi}); refaire(); },
+ renc:()=>{ const cls=clsProf(), j=jour(cls), E=eqs(cls).filter(e=>e.j.some(n=>!absent(n,cls))); if(E.length<2) return toast("Il faut au moins deux équipes");
+   const go=()=>{ jourSet(cls,{r:(window.EPSCLUB&&EPSCLUB.on(cls))?EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id)):rencontres(E.map(e=>e.id),terA(j).length)}); /* 🏟 mode club : A contre A, B contre B */ fermer(); rendre(); };
+   if(j.r&&matchsDe(cls,j.day).some(m=>m.rot!=null)){ feuille(`<h3>Refaire les rencontres ?</h3><p>Des matchs ont déjà commencé : leurs scores restent rattachés à l'ancien programme.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="rencOk">Refaire</button></div>`); $("#rencOk").onclick=go; } else go(); },
+ rencSuppr:()=>{ jourSet(clsProf(),{r:null}); rendre(); },
+ pick:b=>{ S.pick=S.pick===b.dataset.n?"":b.dataset.n; refaire(); },
+ placer:b=>{ const cls=clsProf(), E=eqs(cls), n=S.pick; if(!n) return; E.forEach(e=>e.j=e.j.filter(x=>x!==n)); if(E[+b.dataset.i]) E[+b.dataset.i].j.push(n); S.pick=""; eqSave(cls,E); refaire(); },
+ eqPlus:()=>{ const cls=clsProf(), E=eqs(cls), C=chasubles(), c=C.find(x=>!E.some(e=>e.nom===x.nom))||C[E.length%C.length]||{nom:"Équipe "+(E.length+1),col:"#6A6F78"}; E.push({id:"q"+uid(),nom:c.nom,col:c.col,j:[]}); eqSave(cls,E); refaire(); },
+ eqSuppr:b=>{ const cls=clsProf(), E=eqs(cls), i=+b.dataset.i; if(!E[i]) return; feuille(`<h3>Supprimer l'équipe ${h(E[i].nom)} ?</h3><p class="doux">Ses joueurs redeviennent « sans équipe ». Les matchs déjà joués sont gardés.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn danger" id="supOk">Supprimer</button></div>`); $("#supOk").onclick=()=>{ E.splice(i,1); eqSave(cls,E); fermer(); refaire(); }; },
+ eqCol:b=>{ const i=+b.dataset.i; feuille(`<h3>🎽 Chasuble</h3><div class="ligne">${chasubles().map((c,k)=>`<button class="puce" data-act="eqColOk" data-i="${i}" data-k="${k}" style="border-left:10px solid ${h(c.col)}">${h(c.nom)}</button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ eqColOk:b=>{ const cls=clsProf(), E=eqs(cls), c=chasubles()[+b.dataset.k], e=E[+b.dataset.i]; if(!c||!e) return; if(chasubles().some(x=>x.nom===e.nom)) e.nom=c.nom; e.col=c.col; eqSave(cls,E); fermer(); refaire(); },
+ eqHasard:()=>{ const cls=clsProf(), n=nbEq(); if(!n) return; const L=presents(cls).slice(); for(let i=L.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [L[i],L[k]]=[L[k],L[i]]; } const G=Array.from({length:n},()=>[]); L.forEach((x,i)=>G[i%n].push(x)); eqConfirme(cls,G); },
+ eqJour:()=>{ const cls=clsProf(); let G=null; try{ G=window.epsGroupesJour&&epsGroupesJour(cls); }catch(e){} if(!G||!G.length) return toast("Pas de groupes du jour : forme-les dans 📡 Leçon en cours"); const L=personnes(cls); eqConfirme(cls,G.map(g=>g.map(n=>{ const m=window.epsMatchNom?epsMatchNom(L,n):null; return m||n; }))); },
+ eqNiv:()=>{ const cls=clsProf(); if(!window.EPSGR) return toast("Module des groupes pas encore chargé"); EPSGR.open({dir:DIR,cls:cls,tab:"grp",mode:"melange",n:nbEq()||4,noDay:false,useLabel:"🥏 En faire les équipes",onUse:G=>{ const L=personnes(cls); eqFaire(cls,(G||[]).map(g=>(g.membres||g||[]).map(n=>{ const m=window.epsMatchNom?epsMatchNom(L,n):null; return m||n; }))); refaire(); }}); },
+ csv:()=>csv()
+};
+function nbEq(){ const f=$("#eqN"), v=parseInt(f?f.value:"",10); if(!isFinite(v)||v<2||v>12){ toast("Nombre d'équipes : entre 2 et 12"); return 0; } return v; }
+function eqConfirme(cls,G){ const go=()=>{ eqFaire(cls,G); fermer(); refaire(); }; if(!eqs(cls).length) return go();
+  feuille(`<h3>Remplacer les équipes ?</h3><p class="doux">Les équipes actuelles sont remplacées. Les matchs déjà joués restent dans les bilans.</p><div class="ligne" style="justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" id="eqOk">Remplacer</button></div>`); $("#eqOk").onclick=go; }
+function quiMarque(e,ev){ const m=matchCur(), cls=m.cls, t=eqDe(cls,e?m.b:m.a), Jo=t?t.j.filter(n=>!absent(n,cls)):[]; ev.e=e; if(!Jo.length) return evAjout(ev); S.evTmp=ev;
+  feuille(`<h3>+${ev.v} · ${h(eqNom(cls,e?m.b:m.a))}</h3><p class="doux petit">Qui a marqué ?</p><div class="ligne">${Jo.map(n=>`<button class="puce" style="min-height:52px;font-size:18px" data-act="qui" data-n="${h(n)}">${h(prenom(n))}</button>`).join("")}</div><p style="text-align:right;margin:14px 0 0"><button class="btn clair" data-act="qui" data-n="">Passer</button></p>`); }
+function evAjout(ev){ const m=mMaj(x=>{ ev.at=Date.now(); (x.ev=x.ev||[]).push(ev); }); if(!m) return; const md=modeCfg(m.mode), s=score(m); rendre(); if(estPt(ev)&&md.cible&&Math.max(s.a,s.b)>=md.cible){ bip(2); A.finMatch(); } }
+function obsChoix(){ const cls=nomClasse(), m=S.obsM?stGet(S.obsM):null, E=eqs(cls).filter(e=>!m||e.id===m.a||e.id===m.b), e=eqDe(cls,S.obsEq)||E[0];
+  feuille(`<h3>${OBS[S.obsTy].ico} ${OBS[S.obsTy].nom}</h3><p class="doux petit">Quelle équipe observes-tu ?</p><div class="ligne">${E.map(x=>`<button class="puce ${x.id===e.id?"on":""}" data-act="obsEq" data-id="${h(x.id)}" style="border-left:8px solid ${h(x.col)}">${h(x.nom)}</button>`).join("")}</div>
+   ${S.obsTy==="ind"?`<p class="doux petit" style="margin-top:12px">Quel joueur ?</p><div class="ligne">${e.j.filter(n=>!absent(n,cls)).map(n=>`<button class="puce ${S.obsWho===n?"on":""}" data-act="obsWho" data-n="${h(n)}">${h(prenom(n))}</button>`).join("")}</div>`:""}
+   <p class="doux petit" style="margin-top:12px">À deux, c'est plus sûr : l'un regarde et annonce, l'autre touche l'écran.</p>
+   <div class="ligne" style="margin-top:10px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" data-act="obsGo">▶ Commencer</button></div>`); }
+/* situation conseillée d'après l'indicateur le plus faible de la fiche : proposée à l'enseignant seulement (demande du 13/12/2026) */
+function conseilSit(o){ if(!o||o.st!==1||!estProf()) return null; const I={}; indic(o).forEach(i=>I[i.k]=i); const bas=k=>I[k]&&(I[k].c==="k"||I[k].c==="o"); let id="";
+  if(o.ty==="coll") id=bas("cons")?"p10":bas("marque")?"points100":bas("avant")?"couloir":(I.long&&I.long.v===0)?"longue":(I.gain&&I.gain.v===0)?"indiv":"";
+  else if(o.ty==="ind") id=bas("eff")?"tourmonde":bas("recep")?"pva":(I.gain&&I.gain.v===0)?"contreappel":"";
+  else { const T=Array.isArray(o.pos)?o.pos:[], K=T.filter(x=>!x[2]), z=[0,1,2].map(n=>K.filter(x=>zonePos(x[0])===n).length), mx=Math.max(z[0],z[1],z[2]); id=T.length<4||!K.length?"":z[0]===mx?"troisun":z[1]===mx?"points100":"capitaines"; }
+  return SITS.find(y=>y.id===id)||null; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
+document.addEventListener("change",ev=>{ const t=ev.target, k=t.dataset&&t.dataset.ch; if(!k) return;
+  if(k==="cls"){ S.classe=t.value; SS.set("classe",S.classe); S.pick=""; try{ localStorage.setItem("eps.eval.cls.ult",nomClasse()); }catch(e){} refaire(); }
+  else if(k==="libre"){ jourSet(clsProf(),{libre:t.checked}); }
+  else if(k==="simple"){ jourSet(clsProf(),{simple:t.checked}); }
+  else if(k==="ctK"||k==="ctV"){ /* contrat : enregistré avec le bilan */ }
+  else if(k==="bilJ"){ S.bilJ=t.value; refaire(); }
+  else if(k==="eqNom"){ const cls=clsProf(), E=eqs(cls), e=E[+t.dataset.i], v=t.value.trim().slice(0,30); if(e&&v){ e.nom=v; eqSave(cls,E); } else if(e) t.value=e.nom; } });
+
+/* ======================= BRANCHEMENTS COMMUNS ======================= */
+window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
+/* 🏟 mode club (eps-club.js, 06/12/2026) : les équipes de la classe deviennent celles des clubs (A, B…), rencontres A contre A et B contre B */
+window.epsClubApp={sport:"ultimate", color:COL,
+ members:cls=>personnes(cls).map(n=>({k:n,n:n})), absent:(cls,k)=>absent(k,cls),
+ teams:cls=>eqsBase(cls).map(e=>({id:e.id, club:e.club||"", nom:e.nom})),
+ setTeams:(cls,L)=>{ const B=eqsBase(cls), used=new Set(), out=[];
+   L.forEach((t,i)=>{ const e=B.find(x=>x.club===t.club&&!used.has(x.id))||B.find(x=>!x.club&&!used.has(x.id)); const id=e?e.id:"q"+uid()+i; used.add(id); out.push(Object.assign({},e||{},{id:id, club:t.club, nom:t.nom, col:t.col, j:t.k.slice()})); });
+   eqSave(cls,out); },
+ results:cls=>matchsDe(cls).filter(m=>m.st===1).map(m=>{ const s=score(m); return {day:m.day, a:m.a, b:m.b, sa:s.a, sb:s.b}; }),
+ plan:cls=>{ const j=jour(cls), E=eqs(cls).filter(e=>!e.demi&&e.j.some(n=>!absent(n,cls))); if(E.length<2) return; jourSet(cls,{r:EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id))}); },
+ redraw:()=>{ try{ refaire(); }catch(e){} }};
+window.epsTabInfo=()=>{ try{ if(!estProf()&&aClasse()&&S.eq){ const m=matchCur(); const e0=eqDe(nomClasse(),S.eq); return {mode:"équipe", cls:nomClasse(), eq:eqNom(nomClasse(),S.eq), who:e0&&Array.isArray(e0.j)?e0.j.slice():[], lieu:m&&m.ter&&m.st!==1?"Terrain "+m.ter:""}; } }catch(e){} return {}; };
+/* un seul écran de suivi en ultimate : la leçon du jour de l'enseignant (terrains dessinés, ✋ appels en tête) ; le pilotage commun n'est pas proposé */
+window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesUL().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
+/* 🧩 niveau proposé pour les groupes : points marqués et efficacité observée */
+window.epsNiveaux=function(cls){ try{ const mq=marqueurs(cls), mx=Math.max(1,...mq.map(x=>x[1])), N={}; obsDe(cls).filter(o=>o.ty==="ind"&&o.who).forEach(o=>(N[o.who]=N[o.who]||[]).push(o)); const R=personnes(cls).map(n=>{ const p=(mq.find(x=>x[0]===n)||[0,0])[1], i=N[n]?indic(obsSomme(N[n],"ind"))[1].v:null; if(!p&&i==null) return null; const s=i==null?p/mx:p?(p/mx+i/100)/2:i/100; return {full:n,s:Math.max(0,Math.min(1,s)),t:(p?p+" pts":"")+(i!=null?(p?" · ":"")+i+" % de passes réussies":"")}; }).filter(Boolean); return R.length?R:null; }catch(e){ return null; } };
+/* ✅ « Tout est prêt ? » */
+window.epsCheck=function(cls){ const R=[], c=classesUL().find(x=>nk(x.nom)===nk(cls)); if(!c){ R.push({ok:false,t:"Classe "+(cls||"")+" absente de l'ultimate",d:"Attribue-lui l'activité (Réglages → Listes d'élèves)."}); return R; }
+  const E=eqs(c.nom), j=jour(c.nom), pr=presents(c.nom), pl=new Set(E.flatMap(e=>e.j)), sans=pr.filter(n=>!pl.has(n)), ouvrir=()=>{ S.classe=c.id; SS.set("classe",c.id); try{ EPSTUL.go("cls"); }catch(e){} };
+  R.push({ok:true,t:"Ultimate : "+c.nom+" · "+MODES[j.mode].nom+" · "+j.nt+" terrain(s)"});
+  R.push(E.length<2?{ok:false,t:"Pas encore d'équipes",d:"Les tablettes s'ouvrent par équipe.",fix:{label:"👥 Équipes",go:ouvrir}}:sans.length?{ok:false,t:sans.length+" élève(s) sans équipe",d:sans.map(prenom).join(", "),fix:{label:"👥 Équipes",go:ouvrir}}:{ok:true,t:E.length+" équipes, tous les présents placés"});
+  R.push(j.r?{ok:true,t:j.r.length+" rotations de rencontres prêtes"}:{ok:null,t:"Rencontres du jour pas encore créées",d:"Séquence → Créer les rencontres (ou matchs libres)."});
+  return R; };
+const ICONE_UL='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="13" cy="11" rx="8.5" ry="4.2" transform="rotate(-18 13 11)"/><ellipse cx="13" cy="11" rx="4" ry="1.8" transform="rotate(-18 13 11)"/><path d="M3 18.5l3.5-1.6"/><path d="M5.5 21.5l3.5-1.6"/></svg>';
+/* évaluation commune (eps-eval.js) : grille CA4 proposée, modifiable ou importée (Additio) dans Évaluation → Grille */
+/* résultats d'un élève pour l'évaluation : observations individuelles (who = son nom), matchs terminés de son équipe, esprit du jeu reçu par son équipe */
+function evulItems(e,cls){ const kz=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).sort().join(" "), me=kz((e.prenom||"")+" "+(e.nom||"")), out=[];
+  try{ obsDe(cls).filter(o=>o&&o.ty==="ind"&&kz(o.who)===me).forEach(o=>{ const I=indic(o), g=k=>(I.find(x=>x.k===k)||{}).v, eff=g("eff"), j=g("joues"); if(!j) return;
+    out.push({ty:"obs",day:String(o.day||"").slice(0,10),ok:eff==null?null:Math.max(0,Math.min(1,eff/100)),txt:"Observation : "+j+" disque"+(j>1?"s":"")+" joué"+(j>1?"s":"")+" · passes réussies "+(eff==null?"—":eff+" %")+(g("recep")!=null?" · disques attrapés "+g("recep")+" %":"")}); }); }catch(x){}
+  try{ const E=eqs(cls), eq=E.find(q=>(q.j||[]).some(n=>kz(n)===me)), nomEq=id=>(E.find(q=>q.id===id)||{}).nom||"?", N=P("esprit_crit").length*4;
+    if(eq){ matchsDe(cls).filter(m=>m.st===1&&(m.a===eq.id||m.b===eq.id)).forEach(m=>{ const s=score(m), mo=m.a===eq.id?s.a:s.b, ad=m.a===eq.id?s.b:s.a, day=String(m.day||(String(m.id||"").split("|")[2])||"").slice(0,10), pm=possMatch(m,m.a===eq.id?0:1);
+      out.push({ty:"match",day:day,ok:mo>ad?1:mo<ad?0:.5,txt:"Match de son équipe contre "+nomEq(m.a===eq.id?m.b:m.a)+" : "+mo+" – "+ad+" ("+(mo>ad?"gagné":mo<ad?"perdu":"nul")+")"+(pm.poss?" · "+pm.pts+" possession"+(pm.pts>1?"s":"")+" sur "+pm.poss+" finissent par un point":"")}); });
+      espritsDe(cls).filter(s=>s.eq===eq.id).forEach(s=>{ const t=espritTot(s); out.push({ty:"esprit",day:String(s.day||"").slice(0,10),ok:Math.max(0,Math.min(1,t/N)),txt:"Esprit du jeu de son équipe, noté par "+nomEq(s.by)+" : "+t+" / "+N}); }); } }catch(x){}
+  return out.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.day)); }
+window.EVUL = window.EPSE ? EPSE.store({
+ app:CODE, nom:"Ultimate", ca:"CA4", color:COL, pfx:"ult", code:"UL1", url:"https://chrisdcqns-cmd.github.io/eps-autonomie-numerique/ultimate/", icon:ICONE_UL,
+ isTeacher:()=>estProf(), unlock:()=>Promise.resolve(true),
+ /* 📊 « Ses résultats » : ses fiches d'observation individuelles, les matchs terminés de son équipe et l'esprit du jeu reçu, rangés par leçon ;
+    💡 proposition : « tech » d'après ses passes réussies, « tact » d'après la part de matchs gagnés, « role » d'après l'esprit du jeu de son équipe.
+    Rien n'est enregistré sans « ✓ Reprendre ». */
+ resultats:(e,cls)=>({nom:"résultat",noms:"résultats",items:evulItems(e,cls).map(x=>({day:x.day,ok:x.ok,txt:x.txt}))}),
+ resultat:(cr,e,cls)=>{ const ty=cr.id==="tech"?"obs":cr.id==="tact"?"match":cr.id==="role"?"esprit":""; if(!ty) return null; const L=evulItems(e,cls).filter(x=>x.ty===ty&&x.ok!=null); if(!L.length) return null;
+   const K=EVUL.resCoef(L.map(x=>x.day),cls); let s=0,w=0; L.forEach(x=>{ const k=K[x.day]||0; s+=k*x.ok; w+=k; }); return w?s/w:null; },
+ groups:cls=>eqs(cls).map(e=>({nom:e.nom, membres:e.j.slice()})),
+ grid:{degres:["Degré 1","Degré 2","Degré 3","Degré 4"], degresEl:["Je débute","Je progresse","Je maîtrise","Je suis expert(e)"], criteres:[
+  {id:"tech",afl:"AFL1",max:6,nom:"Actions techniques d'attaque et de défense",but:"S'engager et réaliser des actions techniques d'attaque et de défense en relation avec son projet de jeu.",nomEl:"Mes actions avec et sans le disque",butEl:"Je lance, j'attrape, je me démarque et je défends pour aider mon équipe à gagner.",
+   desc:["Lanceur : se débarrasse du disque, passes imprécises, pas de pied de pivot. Non-porteur : immobile ou collé au lanceur. Défenseur : suit le disque, ne compte pas, fait des fautes de contact.","Lanceur : passes courtes en revers, pivot hésitant. Non-porteur : se montre près du disque. Défenseur : gêne le lanceur par moments, compte parfois.","Lanceur : passes courtes et longues adaptées, pivot et feinte. Non-porteur : se démarque en appui ou en soutien, attrape en mouvement. Défenseur : défend sur son joueur, compte à voix haute, dissuade les passes.","Lanceur : crée le danger (revers et coup droit, feintes, passes longues dans la course). Non-porteur : appels et contre-appels qui ouvrent des espaces. Défenseur : intercepte et se coordonne avec ses partenaires."],
+   descEl:["Je me débarrasse du disque et je bouge peu sans le disque.","Je réussis mes passes courtes et je me montre près du disque.","Je choisis entre passe courte et passe longue, je me démarque et je défends sur mon joueur en comptant.","Je crée le danger pour mon équipe et je récupère des disques en défense."]},
+  {id:"tact",afl:"AFL1",max:6,nom:"Choix au regard du rapport de force",but:"Faire des choix au regard de l'analyse du rapport de force.",nomEl:"Les choix de mon équipe",butEl:"Avec mon équipe, je choisis comment attaquer et défendre selon l'adversaire.",
+   desc:["Jeu en grappe autour du disque, nombreux disques perdus ; pas de projet collectif.","Le disque avance quand la défense est en retard ; le projet est annoncé mais peu appliqué.","Organisation collective repérable (appui et soutien, colonne, jeu long après une récupération), adaptée à l'adversaire entre deux matchs ; l'en-but est atteint dans environ une possession sur cinq.","Organisation qui s'adapte en cours de match (jeu court ou jeu long, changement de défense) ; exploite les contre-attaques et les points faibles adverses."],
+   descEl:["On joue tous autour du disque et on le perd souvent.","On avance quand c'est libre, mais on oublie notre projet.","On applique notre organisation et on la change entre deux matchs.","On s'adapte pendant le match aux forces et faiblesses de l'adversaire."]},
+  {id:"ent",afl:"AFL2",max:4,nom:"Se préparer et s'entraîner",but:"Se préparer et s'entraîner, individuellement ou collectivement, pour conduire et maîtriser un affrontement collectif.",nomEl:"Je m'entraîne pour progresser",butEl:"Je m'échauffe avec le disque, je m'engage dans les situations et j'utilise les observations pour progresser.",
+   desc:["S'engage peu ; ne permet pas à son partenaire de travailler ; échauffement absent ou inadapté.","S'engage régulièrement, partenaire d'entraînement fiable ; échauffement complet avec le disque ; lit les observations sans s'en servir.","Adapte ses lancers et ses réceptions à l'objectif de la situation ; utilise les indicateurs (disques perdus, possessions qui marquent) pour choisir un axe de travail.","Régule son travail et celui de l'équipe à partir des indicateurs ; encourage et conseille ses partenaires."],
+   descEl:["Je fais ce qu'on me dit sans chercher à progresser.","Je m'engage et j'aide mon partenaire à travailler, mais je ne me sers pas des observations.","Je me sers des observations pour choisir ce que je travaille.","J'aide mon équipe à choisir ce qu'elle doit travailler grâce aux observations."]},
+  {id:"role",afl:"AFL3",max:4,nom:"Rôles : joueur qui s'arbitre, observateur, coach",but:"Choisir et assumer les rôles qui permettent un fonctionnement collectif solidaire.",nomEl:"L'esprit du jeu et mes rôles",butEl:"Je joue sans arbitre dans l'esprit du jeu, j'observe et je conseille pour que tout le monde progresse.",
+   desc:["Ne connaît pas les règles, attend l'enseignant pour trancher ; fiche d'observation inexploitable.","Applique les règles essentielles mais se laisse influencer ou conteste souvent ; table de marque et fiche remplies en partie.","Fair-play : reconnaît ses fautes, fait ses appels calmement ; observations fiables, conseils simples au temps de coaching.","Connaît les règles et explique ses appels, accepte le désaccord, remet vite le disque en jeu ; ses observations et ses conseils font évoluer le projet de l'équipe."],
+   descEl:["J'attends que l'enseignant décide à ma place.","Je connais les règles principales, mais je conteste souvent.","Je reconnais mes fautes, j'annonce calmement, j'observe sérieusement.","J'explique mes appels, j'accepte le désaccord et mes conseils font progresser mon équipe."]}]}}) : null;
+/* 📥 trame de séquence proposée (brouillons à relire : rien n'est montré aux élèves avant « ✓ Valider »). Leçons d'une heure :
+   chaque leçon tient en quatre temps (terrains et lancers à deux, une situation, des matchs courts, le cercle et le bilan). */
+try{ const H1="Leçon d'une heure : terrains et lancers à deux (6 min), la situation (12 min), matchs courts en rotations (24 min), cercle d'esprit du jeu, bilan d'équipe et rangement (8 min).", MAT="1 disque pour 2, plots pour les en-buts, chasubles, 1 tablette par équipe.";
+ (window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:"ult-1h",seq:"Ultimate",nom:"Ultimate · séquence de 8 leçons d'une heure",sources:"Programmes d'EPS du lycée (CA4) ; carnet de situations de la Fédération Flying Disc France ; ressources éduscol ultimate ; livret UNSS du jeune officiel ; référentiel lycée de l'académie de Nancy-Metz",lecons:[
+ {num:1,titre:"Découvrir l'ultimate : lancer, attraper, jouer sans arbitre",duree:"1 h",objM:"Lancer en revers à plat et attraper à deux mains.",objMe:"Tenir la table de marque sur la tablette : points et disques perdus.",objS:"Jouer sans arbitre : annoncer ses fautes.",but:"Marquer en attrapant le disque dans l'en-but adverse.",cont:"- Revers à plat, réception « crocodile »\n- Règles : pas de contact, pas de marcher, disque perdu\n- Premier cercle d'esprit du jeu",disp:H1,mat:MAT,ech:"Par deux : passes courtes en trottinant, puis 10 revers à 6 m.",
+  sits:[{t:"L'horloge, puis matchs en 3 contre 3",cons:"L'horloge : 20 passes de suite en cercle, sans que le disque tombe. Puis matchs en 3 contre 3 : l'équipe au repos tient la marque (points et disques perdus).",crQ:"20 réceptions de suite ; en match, 1 possession sur 5 finit par un point.",crQl:"Le disque vole à plat.",crR:"Disque à plat, je vise la poitrine. J'attrape à deux mains, une dessus, une dessous.",simp:"Cercle de 5 m.",comp:"Coup droit dans un sens.",ap:"Lancer et attraper",ind:"Possessions qui marquent ; 20 ; 40 ; %"}]},
+ {num:2,titre:"Le pied de pivot et le coup droit",duree:"1 h",objM:"Pivoter pour ouvrir un angle de passe ; lancer en coup droit.",objMe:"Observer un partenaire avec la fiche « Un joueur ».",objS:"Conseiller un partenaire à partir de la fiche.",but:"Garder le disque malgré un défenseur.",cont:"- Pied de pivot, feinte\n- Coup droit\n- Le compte du défenseur",disp:H1,mat:MAT,ech:"Face à face à 8 m : 10 revers, 10 coups droits, puis feinte et lancer de l'autre côté.",
+  sits:[{t:"3 contre 1 de zone à zone",cons:"Deux zones face à face. Le disque va d'une zone à l'autre malgré le défenseur. Celui qui lance rejoint l'autre zone.",crQ:"25 passes en 2 minutes.",crQl:"Le lanceur pivote avant de lancer.",crR:"Je pivote pour ouvrir un angle. Je lance du côté où le défenseur n'est pas.",simp:"Le défenseur marche.",comp:"2 défenseurs.",ap:"Conserver",ind:"Passes en 2 minutes ; 15 ; 25 ; passes"}]},
+ {num:3,titre:"Se démarquer : appel et contre-appel",duree:"1 h",objM:"Changer de direction pour se libérer de son défenseur.",objMe:"Compter les passes réussies et ratées d'un partenaire.",objS:"Encourager et replacer ses partenaires.",but:"Offrir une solution au lanceur.",cont:"- Appel, contre-appel\n- Lancer devant la course\n- Recevoir en mouvement",disp:H1,mat:MAT,ech:"Je lance devant mon partenaire qui court : il attrape sans s'arrêter.",
+  sits:[{t:"Appel et contre-appel à trois",cons:"Un lanceur, un receveur, un défenseur. Le receveur part loin, change de direction d'un coup et revient chercher le disque. 10 passages puis on tourne.",crQ:"7 passes attrapées sur 10.",crQl:"Le receveur change vraiment de rythme.",crR:"Je cours à fond dans la première direction, je bloque mon appui, je repars à l'opposé.",simp:"Défenseur en retard d'un mètre.",comp:"Un défenseur sur le lanceur, qui compte jusqu'à 8.",ap:"Démarquage",ind:"Passes attrapées sur 10 ; 5 ; 7 ; passes"}]},
+ {num:4,titre:"Avancer ensemble : appui et soutien",duree:"1 h",objM:"Proposer une solution devant et une solution à côté du lanceur.",objMe:"Lire la fiche « Notre attaque » de son équipe.",objS:"S'organiser à plusieurs autour du lanceur.",but:"Faire avancer le disque jusqu'à l'en-but.",cont:"- Appui devant, soutien à côté\n- Passer puis repartir vers l'avant\n- Indicateur : possessions qui marquent",disp:H1,mat:MAT,ech:"Passe et va en colonnes à 5 m.",
+  sits:[{t:"100, 10 ou 1 point",cons:"3 contre 1 dans un couloir en 3 zones. Attaque arrêtée dans la 1re zone : 1 point ; dans la 2e : 10 points ; disque attrapé dans l'en-but : 100 points. 10 attaques.",crQ:"500 points en 10 attaques.",crQl:"Le lanceur a toujours deux solutions.",crR:"Une solution devant, une à côté. Après ma passe, je repars vers l'avant.",simp:"Le défenseur ne défend que dans la 2e zone.",comp:"3 contre 2.",ap:"Progresser",ind:"Points en 10 attaques ; 300 ; 500 ; points"}]},
+ {num:5,titre:"Défendre sans contact : chacun son joueur",duree:"1 h",objM:"Défendre entre son joueur et l'en-but ; compter le lanceur.",objMe:"Compter les disques gagnés en défense.",objS:"Régler un désaccord en six étapes, sans l'enseignant.",but:"Récupérer le disque sans faute.",cont:"- Défense individuelle\n- Le compte à voix haute\n- « Faute », « Contesté », « Check »",disp:H1,mat:MAT,ech:"Par trois : un lanceur, un défenseur qui compte, un receveur à 8 m.",
+  sits:[{t:"Chacun son joueur",cons:"Match sur le terrain du jour. Avant l'engagement, chaque défenseur annonce son joueur. Un disque gagné par la défense rapporte 1 point en plus.",crQ:"4 disques gagnés par match.",crQl:"Chaque attaquant a un défenseur.",crR:"Entre mon joueur et l'en-but. Je regarde le disque, mon joueur, le disque.",simp:"Matchs plus courts.",comp:"Changer de joueur à chaque point.",ap:"Défendre",ind:"Disques gagnés par match ; 2 ; 4 ; disques"}]},
+ {num:6,titre:"Jouer long après la récupération",duree:"1 h",objM:"Lancer long devant un partenaire qui court ; partir vite après une récupération.",objMe:"Repérer les points marqués en contre-attaque.",objS:"Choisir ensemble : jouer vite ou garder le disque.",but:"Marquer avant que la défense soit revenue.",cont:"- Passe longue dans la course\n- Changement de statut : je défends, je récupère, j'attaque\n- Point bonus de contre-attaque",disp:H1,mat:MAT,ech:"La longue dans la course : une colonne de lanceurs, une de receveurs.",
+  sits:[{t:"La contre-attaque compte triple",cons:"Matchs en 4 contre 4. Un point marqué juste après une récupération compte triple (point bonus dans l'appli).",crQ:"Au moins un tiers de nos points vient de contre-attaques.",crQl:"Un joueur part dès la récupération.",crR:"Dès la récupération, un joueur part vers l'en-but et le lanceur regarde loin.",simp:"Les défenseurs touchent une coupelle avant de revenir.",comp:"8 secondes au plus pour marquer.",ap:"Jeu long"}]},
+ {num:7,titre:"Observer pour choisir son projet",duree:"1 h",objM:"Adapter son jeu à l'adversaire : court ou long.",objMe:"Utiliser un chiffre pour choisir un axe de travail.",objS:"Tenir les rôles d'observateur et de coach.",but:"Faire mieux en deuxième mi-temps.",cont:"- Match en deux mi-temps avec temps de coaching\n- Un chiffre, une décision\n- Contrat d'équipe dans le bilan",disp:H1,mat:MAT,ech:"Échauffement mené par les équipes.",
+  sits:[{t:"Le match en deux mi-temps",cons:"Deux mi-temps avec 2 minutes de coaching. À la mi-temps, l'équipe lit ses chiffres (points, disques perdus) et décide d'un changement.",crQ:"Notre score de la 2e mi-temps est meilleur que celui de la 1re.",crQl:"Le changement décidé se voit sur le terrain.",crR:"Au coaching : un point fort à garder, un point à changer, dit en une phrase.",simp:"L'enseignant aide à lire les chiffres.",comp:"Le coach change à chaque match.",ap:"Projet de jeu"}]},
+ {num:8,titre:"Rencontres d'évaluation et esprit du jeu",duree:"1 h",objM:"Montrer ses acquis en match.",objMe:"Se positionner sur la grille.",objS:"Jouer, observer et noter l'esprit du jeu avec honnêteté.",but:"Gagner ses matchs dans l'esprit du jeu.",cont:"- Rencontres créées dans l'appli\n- Feuille d'esprit du jeu après chaque match\n- Auto-positionnement",disp:H1,mat:MAT,ech:"Échauffement mené par les équipes.",
+  sits:[{t:"Tournoi et classement de l'esprit du jeu",cons:"Chaque équipe joue, tient la marque, observe. Après chaque match : le cercle, puis chaque équipe note l'autre.",crQ:"",crQl:"",crR:"",simp:"",comp:"",ap:"Projet de jeu"}]}
+ ]}); }catch(e){}
+/* espace enseignant commun (eps-shell.js) */
+window.EPSTUL = window.EPST ? EPST.init({app:CODE, nom:"Ultimate", color:COL, isTeacher:()=>estProf(), anchor:"header", main:"#vue", home:"seq",
+  tabs:{ seq:{go:()=>{ S.suivi=0; aller("prof"); }, on:()=>S.vue==="prof"&&!S.suivi,
+           actions:[{main:1,ico:"📅",label:"Leçon du jour",sub:"Réglages du jour, équipes, rencontres ; appel dans 📡 Suivi",go:()=>{ S.suivi=0; aller("prof"); }},
+                    {main:1,ico:"📋",label:"Planche tactique",go:()=>{ try{ EPSD.planche({sport:"ultimate",cls:clsProf()}); }catch(e){} }},
+                    {ico:"👥",label:"Équipes",go:()=>{ try{ EPSTUL.go("cls"); }catch(e){} }}]},
+         eval:{panel:el=>{ if(window.EVUL) EVUL.mount(el,["eval","grille"],clsProf()); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
+         cls:{panel:el=>panneauClasses(el)},
+         bil:{panel:el=>panneauBilans(el)} },
+  biblio:[{ico:"📏",label:"Règles",sub:"3 contre 3, 4 contre 4, 5 contre 5 : terrain, durée, compte",go:()=>aller("regles")},
+          {ico:"🤝",label:"Esprit du jeu",sub:"régler un désaccord, les mots du jeu, le cercle, les 5 critères",go:()=>aller("esprit")},
+          {ico:"📋",label:"Schémas de jeu",sub:SYS.length+" schémas prêts à ouvrir, modifier, envoyer aux tablettes",go:()=>aller("sys")},
+          {ico:"✏️",label:"Schémas des équipes",sub:"ce que les équipes ont dessiné",go:()=>aller("plan")},
+          {ico:"🎯",label:"Situations d'ultimate",sub:SITS.length+" situations d'après la fédération, éduscol et l'UNSS ; tu choisis celles que les élèves voient",go:()=>aller("sits")},
+          {ico:"👁",label:"Fiches d'observation",sub:"notre attaque, un joueur, carte des possessions, esprit du jeu ; à l'écran ou à imprimer",go:()=>aller("obs")},
+          {ico:"🔥",label:"Échauffement",sub:"les étapes affichées aux élèves",go:()=>aller("echauf")}],
+  reglages:[]
+}) : null;
+/* écran élève commun « Choisis ta classe » : sans classe, règles, systèmes de jeu et échauffement */
+(window.EPSG_Q=window.EPSG_Q||[]).push({app:"Ultimate", sub:"CA4 · sans arbitre, dans l'esprit du jeu", color:COL, icon:ICONE_UL,
+  isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe,
+  classes:()=>classesUL().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves · "+MODES[jour(c.nom).mode].nom})),
+  current:()=>S.classe,
+  demo:n=>{ if(eqs(n).length) return; const P=personnes(n); if(P.length>=4) eqFaire(n,[P.slice(0,3),P.slice(3,6),P.slice(6)]); }, /* 👁 vue élève : la classe fictive a ses équipes */
+  select:id=>{ S.classe=id; SS.set("classe",id); S.eq=""; SS.del("eq"); aller("eq"); },
+  resources:[{ico:"📏",label:"Règles",sub:"3 contre 3, 4 contre 4, 5 contre 5",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("regles"); }},
+             {ico:"🤝",label:"Esprit du jeu",sub:"jouer sans arbitre",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("esprit"); }},
+             {ico:"📋",label:"Schémas de jeu",sub:"schémas à travailler",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("sys"); }},
+             {ico:"🔥",label:"Échauffement",sub:"les étapes",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("echauf"); }}]});
+if(S.classe==="-"){ S.classe=""; SS.del("classe"); }
+if(estProf()) S.vue="prof"; else if(aClasse()&&S.eq) S.vue=S.mid&&stGet(S.mid)&&stGet(S.mid).st!==1?"match":"home"; else if(aClasse()) S.vue="eq";
+rendre();
+</script>
+<script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) */window.epsSelectClass=function(n){const c=classesUL().find(x=>x.nom===n);if(!c)return;S.classe=c.id;SS.set('classe',S.classe);S.pick='';try{localStorage.setItem('eps.eval.cls.ult',n)}catch(e){}refaire()};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
+window.addEventListener("eps-live",()=>{try{if(S.suivi)rendre()}catch(e){}});
+</script>
+<script>/* 🧩 « ✎ Modifier les groupes » de 👥 Classe → 🧩 Groupes (05/12/2026) */window.epsGroupesOpen=()=>{try{EPST.cur.go('cls')}catch(e){}};</script>
+<script src="../eps-home.js" defer></script>
+<script>/* 🔗 carnet d'entraînement (04/12/2026, « tout relié ») : matchs de l'équipe de l'élève et ses points */
+window.epsCarnetApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),E=eqsBase(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k));if(!E.length)return "";const ids=E.map(e=>e.id),M=matchsDe(cls).filter(m=>m.st===1&&(ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0)||ids.some(i=>m.b===i||m.b.indexOf(i+"-")===0))).sort((a,b)=>String(b.day||"").localeCompare(String(a.day||"")));
+  return `<h3>🥏 Mes matchs</h3>${M.length?M.slice(0,15).map(m=>{const s=score(m),moiA=ids.some(i=>m.a===i||m.a.indexOf(i+"-")===0),pts=(m.ev||[]).filter(e=>estPt(e)&&e.j===nom).reduce((t,e)=>t+e.v,0),nous=moiA?s.a:s.b,eux=moiA?s.b:s.a;return `<div>${h(m.day||"")} · ${h(eqNom(cls,m.a))} – ${h(eqNom(cls,m.b))} : <b>${s.a} – ${s.b}</b> ${nous>eux?"✅":nous<eux?"❌":"➖"}${pts?` · mes points : <b>${pts}</b>`:""}</div>`}).join(""):"<p>Pas encore de match.</p>"}`}catch(x){return ""}};</script>
+<script>/* 👥 équipes pour 📊 Évaluer la leçon ; renommer, changer un joueur d'équipe (04/12/2026) */
+window.epsLecGroupes=function(cls){try{return eqsBase(cls).map(e=>({nom:e.nom,membres:e.j.slice()}))}catch(x){return []}};
+window.epsLecGroupesEdit={rename(cls,i,nom){const E=eqsBase(cls);if(!E[i])return;E[i].nom=String(nom).slice(0,30);eqSave(cls,E);try{refaire()}catch(x){}},
+  move(cls,nom,i){const E=eqsBase(cls),k=String(nom).toLowerCase().split(/\s+/).sort().join(" "),same=n=>String(n).toLowerCase().split(/\s+/).sort().join(" ")===k;let full=nom;E.forEach(e=>{const f=e.j.find(same);if(f)full=f;e.j=e.j.filter(n=>!same(n))});if(E[i])E[i].j.push(full);eqSave(cls,E);try{refaire()}catch(x){}}};</script>
+<script>/* 🏆 part de matchs gagnés par l'équipe de l'élève (proposition de degré, source « activite ») */
+window.epsActRateApp=function(cls,nom){try{const k=String(nom||"").toLowerCase(),ids=eqs(cls).filter(e=>e.j.some(n=>String(n).toLowerCase()===k)).map(e=>e.id);if(!ids.length)return null;
+  const M=matchsDe(cls).filter(m=>m.st===1&&(ids.includes(m.a)||ids.includes(m.b)));if(!M.length)return null;return M.reduce((t,m)=>{const s=score(m),a=ids.includes(m.a),n=a?s.a:s.b,x=a?s.b:s.a;return t+(n>x?1:n===x?.5:0)},0)/M.length}catch(x){return null}};</script>
+<script>
+/* 🏟 scores en direct pour la leçon commune (eps-lecons, 04/12/2026) */
+window.epsLiveScores=function(cls){try{const E=eqs(cls),nm=id=>(E.find(e=>e.id===id)||{}).nom||id;return matchsDe(cls,auj()).map(m=>{const s=score(m);return {ter:+m.ter||null,a:nm(m.a),b:nm(m.b),sa:s.a,sb:s.b,live:m.st!==1,t0:m.t0||m.u||0,info:''}})}catch(e){return []}};
+</script>
+<script>
+/* ✋ glisser un élève d'un morceau d'équipe à l'autre (même geste que partout, 04/12/2026) */
+(function(){let t=0;const go=()=>{t=0;try{if(window.EPSDND)EPSDND.bind(document,{item:"[data-kdme]",zone:"[data-kdmz]",drop:(it,z)=>{const [id,n]=it.dataset.kdme.split("|"),[id2,to]=z.dataset.kdmz.split("|");if(id===id2)A.kSwap({dataset:{id:id,n:n,to:to}})}})}catch(e){}};
+ try{new MutationObserver(()=>{if(!t)t=setTimeout(go,150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+</script>
+</body>
+</html>

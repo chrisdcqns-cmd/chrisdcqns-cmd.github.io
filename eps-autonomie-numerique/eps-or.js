@@ -7,19 +7,20 @@
    Données : eps.or.v1 (synchronisées, chiffrées, préfixe « or| ») : cf-<appli> (réglages), se-<id> (partie : app, cls, d, on, t0, stop, cfg), en-<id> (contrat saisi). */
 (function () {
   if (window.EPSOR) return;
-  var MA = location.pathname.match(/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|step)\//); if (!MA) return;
+  var MA = location.pathname.match(/\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|ultimate|step)\//); if (!MA) return;
   var APP = MA[1], K = "eps.or.v1", VUE = !!window.EPS_VUE_ELEVE;
-  var NOMS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", step: "Step" };
+  var NOMS = { escalade: "Escalade", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", acrosport: "Acrosport", orientation: "Course d'orientation", ccf: "CCF", crosstraining: "Cross-training", basket: "Basket-ball", ultimate: "Ultimate", step: "Step" };
   /* bibliothèques de contrats [texte, précision] ; modifiables dans les réglages */
   var LIB = {
     badminton: ["Badminton", [["10 services courts d'affilée", "Le volant tombe entre la ligne de service court et 1 m derrière"], ["10 dégagés d'affilée sans faute", "Le volant passe au-dessus de la raquette du partenaire"], ["8 échanges amorti – contre-amorti", "Le volant reste dans la zone avant"], ["10 échanges raquette haute", "Coude haut, frapper devant soi"], ["6 échanges drive en revers", "Échanges à plat à mi-court"]]],
     tt: ["Tennis de table", [["8 échanges en coup droit uniquement", "Balles lentes, au milieu de la table"], ["8 échanges en revers uniquement", "Raquette devant soi, coude près du corps"], ["6 échanges coup droit – revers alternés", "Le partenaire alterne les côtés"], ["5 services réussis d'affilée chacun", "Rebond dans la moitié adverse, service réglementaire"]]],
     volley: ["Volley-ball", [["10 passes à 10 doigts au-dessus du filet", "Ballon haut, frappe au-dessus du front"], ["8 manchettes d'affilée à deux", "Plan de frappe stable, jambes fléchies"], ["6 enchaînements manchette – passe", "Une manchette pour soi, une passe au partenaire"], ["5 services réussis d'affilée dans la moitié adverse", "Chacun son tour, le partenaire renvoie le ballon"]]],
     basket: ["Basket-ball", [["10 passes à deux en course sans faute", "Le ballon ne touche pas le sol"], ["5 paniers en double pas (un passeur, un tireur)", "On inverse les rôles à chaque panier"], ["8 passes à terre d'affilée", "Le rebond arrive à la taille du partenaire"], ["3 paniers d'affilée au lancer franc à deux", "Le rebondeur renvoie au tireur"]]],
+    ultimate: ["Ultimate", [["10 revers à plat d'affilée à 8 m", "Le disque ne touche pas le sol"], ["10 coups droits d'affilée à 6 m", "Deux doigts sous le disque, coup de poignet"], ["8 passes d'affilée, le receveur en mouvement", "Je lance devant sa course"], ["6 réceptions d'affilée à une main", "Main droite, puis main gauche"], ["5 passes longues attrapées à 15 m", "Le receveur part avant le lancer"]]],
     hand: ["Handball / football", [["10 passes à deux en course sans faute", "Le ballon ne sort pas du couloir"], ["5 tirs cadrés d'affilée à deux", "Un passeur, un tireur, on inverse"], ["8 contrôles – passes du pied faible", "Contrôle orienté puis passe"]]],
     autre: ["Autre activité", [["10 échanges d'affilée sans faute", "À adapter à l'activité"], ["8 réalisations réussies d'affilée", "Le partenaire compte à voix haute"]]]
   };
-  var DEFLIB = { badminton: "badminton", volley: "volley", basket: "basket" }[APP] || "autre";
+  var DEFLIB = { badminton: "badminton", volley: "volley", basket: "basket", ultimate: "ultimate" }[APP] || "autre";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }

@@ -7,7 +7,7 @@ import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8893", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:8893/eps-autonomie-numerique/"
-APPS = ["volley", "badminton", "basket", "danse", "escalade", "relais", "step", "acrosport", "crosstraining", "ccf"]
+APPS = ["volley", "badminton", "basket", "ultimate", "danse", "escalade", "relais", "step", "acrosport", "crosstraining", "ccf"]
 SEED = "try{localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'2GT1 TEST',el:['Lina MARTIN','Noah PETIT','Zoé DURAND','Adam LEROY'],u:1}},pend:{},since:0}))}catch(e){}"
 TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');localStorage.setItem('eps.console.ask','0')}catch(e){}"
 async def main():
