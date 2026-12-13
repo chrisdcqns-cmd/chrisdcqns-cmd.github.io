@@ -48,6 +48,9 @@ async def main():
             ok(r["nl"] and sig==0 and pl==0,"%s : signal et planche masqués (%d, %d)"%(d,sig,pl))
         # pilotage de leçon : Message à tous / Planche masqués
         f=await frame(p,"volley"); await f.evaluate("EPSLC.pilotage({})"); await p.wait_for_timeout(1200)
+        for _ in range(16):  # 13/12/2026 : après le tour de toutes les applis, l'ouverture peut prendre plus d'une seconde
+            if await f.evaluate(VIS,"[data-live]")>0: break
+            await p.wait_for_timeout(500)
         ok(await f.evaluate(VIS,"[data-live]")>0 and await f.evaluate(VIS,"[data-sig],[data-plan]")==0,"pilotage de leçon : « Message à tous » et « Planche » masqués, le reste visible")
         # réglage : les retrouver
         await p.evaluate("location.hash='perso'"); await p.wait_for_timeout(1200); await p.locator("[data-live]").check(); await p.wait_for_timeout(3000)
