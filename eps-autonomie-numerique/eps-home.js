@@ -1457,12 +1457,13 @@
       await new Promise(function (res) { setTimeout(res, 1200); });
     }
     for (var lp = 0; lp < 10; lp++) {
-      E = eget(); var q = await jsonp(cfg, { pull: 1, since: E.since || 0, pre: "edt|" });
+      /* 14/12/2026 : emploi du temps absent de la tablette (« Ton emploi du temps n'est pas encore renseigné ») : on relit tout depuis le début, même si l'ancien repère « since » est resté */
+      E = eget(); var q = await jsonp(cfg, { pull: 1, since: (E.data || E.add) ? (E.since || 0) : 0, pre: "edt|" });
       if (!q || !q.keyOk || !q.sync) break;
       var L = q.recs || [], ch = false;
       for (var i = 0; i < L.length; i++) {
         if (String(L[i][1]) !== "edt|equipe" || +L[i][3]) continue;
-        try { var o = JSON.parse(await dec(cfg.key, L[i][4])); if ((+o.u || 0) > (+E.u || 0) && !E.pend) { if (o.data) E.data = o.data; if (o.add) E.add = o.add; E.u = o.u; ch = true; } } catch (e) {}
+        try { var o = JSON.parse(await dec(cfg.key, L[i][4])); if (((+o.u || 0) > (+E.u || 0) || !E.data) && !E.pend) { if (o.data) E.data = o.data; if (o.add) E.add = o.add; E.u = o.u; ch = true; } } catch (e) {}
       }
       E.since = L.length ? +L[L.length - 1][0] : Math.max(E.since || 0, +q.seq || 0); eset(E);
       if (ch) try { window.dispatchEvent(new CustomEvent("eps-edt")); } catch (e) {}
