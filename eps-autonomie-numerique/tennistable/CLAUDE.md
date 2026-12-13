@@ -1,0 +1,27 @@
+# Tennis de table (CA4) : montée-descente, compteur de l'arbitre, situations
+
+Créée le 13/12/2026 (demande de l'enseignant). Dossier `tennistable/` (sans tiret : le nom sert de clé d'objet dans les fichiers communs), code `tt`, couleur `#B91C1C` (clair `#FBE7E7`). Page = source (`eps-source-directe`), modèle commun, bâtie sur `natation/`. Icône `icones/tennis_de_table.webp`.
+
+## Le principe : une tablette par table
+- « 🏓 Ma table » : l'arbitre touche une fois le numéro de sa table (`S.tab`, session), voit les deux joueurs du tour de la montée-descente, « ▶ Commencer le match », « Qui sert en premier ? ».
+- Compteur (`vRun`) : un appui sur la moitié d'un joueur = un point (`r.p`), le serveur est surligné (`serveur(r)` : `srv` services chacun, un seul à `pts−1` partout), annonce du score (le serveur d'abord), « ↩ Annuler le dernier point » (même après la fin, tant que le résultat n'est pas validé), `gagnant(r)` : `pts` points avec `ecart` d'écart, « ✓ Valider le résultat ».
+- « ⚔️ Match libre » : deux joueurs choisis, même compteur. Les dispensés du jour (`eps.disp.v1`) ne jouent pas (arbitres).
+
+## Montée-descente (`m|<classe>|<jour>`)
+- `mdLancer` (au hasard, ou « d'après les résultats » : victoires puis différence de points), `t` = paires par table (table 1 = la plus haute), `att` = attente.
+- `mdSuivant` : le gagnant de la table i monte en i−1 (reste en 1), le perdant descend en i+1 ; à la dernière table, le perdant part en attente et le premier qui attend entre (sans attente, il reste). Une table sans résultat : les joueurs restent (le premier compte comme gagnant). Historique `hist`.
+- Suivi enseignant : nombre de tables (− / +), points (7 / 11 / 21), tables dessinées (vert = fini, orange = en cours avec le score), « ▶ Tour suivant » (confirmation si des tables n'ont pas fini), « Arrêter », matchs du jour, **situation conseillée pour l'enseignant seulement** (`conseilJ` d'après la part de points gagnés).
+
+## Situations (15, `SITS`, thèmes = problèmes)
+Match, Renvoyer, Servir, Placer la balle, Les effets, Accélérer, Se déplacer, Double, Arbitrer. Sources : éduscol CA4 tennis de table, SNEP-FSU (2023), comité du Calvados / USEP / DSDEN 14, C. Sève (revue EP.S), ou Claude ; toutes à relire. Montrées aux élèves après « 👁 Montrer aux élèves ».
+
+## Enseignant
+Bilans : matchs, victoires, points sur la séquence, export `.csv`, export commun (`bil-ev`). Évaluation `EVTT` (CA4 : gain des matchs 6, construire le point 6, s'entraîner 4, arbitrer 4 ; proposition « gain » d'après les matchs). Trame « Tennis de table · séquence de 7 leçons » (brouillon).
+
+## Données
+Magasin `tt.v1` (`EPSD.store`, préfixe `tt|`) : `j|`, `m|`, `r|`, `c|sits`.
+
+## Outils (`window.epsOutils`)
+Le compteur de l'arbitre, un match qui se termine, ma table en montée-descente (démonstrations en mémoire `DEMO`, `MDDEMO`).
+
+Test : `outils/tests/t_tennistable.py`.

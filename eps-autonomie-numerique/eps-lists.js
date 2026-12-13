@@ -225,7 +225,7 @@ window.epsConfirm = function (msg, o) { o = o || {};
   /* 🔘 Touches en relief de l'enseignant (07/12/2026, images icones/*.webp) : logo de l'activité (bandeau, écran « Choisis ta classe »), ressources de cet écran et titres dont le mot est reconnu (TKL).
      Même principe que .eps-e : le texte de l'émoji reste dans la page (recherches, impression), seul l'affichage change. Suit le réglage icones_sobres. Nouvelle touche : image dans icones/, ligne dans TKL, nom dans /sw.js et les SHARED des autres sw.js. */
   var TKB = (function () { try { return new URL("icones/", document.currentScript.src).href; } catch (e) { return "/eps-autonomie-numerique/icones/"; } })(),
-    TKA = { volley: "volley_ball", badminton: "badminton", basket: "basket_ball", biathlon: "biathlon", natation: "natation", handball: "handball", ultimate: "ultimate", crosstraining: "cross_training", escalade: "escalade", acrosport: "acrosport", danse: "danse", step: "step", relais: "relais_vitesse", ccf: "ccf", orientation: "course_orientation", "co-eval": "co_course", terrain: "pose_des_balises" }[(location.pathname.match(/\/eps-autonomie-numerique\/([^\/]+)\//) || [])[1]] || "",
+    TKA = { volley: "volley_ball", badminton: "badminton", basket: "basket_ball", biathlon: "biathlon", natation: "natation", tennistable: "tennis_de_table", handball: "handball", ultimate: "ultimate", crosstraining: "cross_training", escalade: "escalade", acrosport: "acrosport", danse: "danse", step: "step", relais: "relais_vitesse", ccf: "ccf", orientation: "course_orientation", "co-eval": "co_course", terrain: "pose_des_balises" }[(location.pathname.match(/\/eps-autonomie-numerique\/([^\/]+)\//) || [])[1]] || "",
     TKL = [[/^coachs?\b(?! virtuel)/i, "coach"], [/^(arbitr|règles)/i, "arbitre"], [/^(observ|j'observe)/i, "observateur"], [/^(installation et )?échauffement/i, "echauffement"], [/^matchs?\b/i, "matchs"], [/^partenaires? en or/i, "partenaire_en_or"],
       [/^(groupes?\b|équipes?\b|qui utilise|niveaux? (&|et|\/) )/i, "groupes"], [/^(évalu|auto-?évalu)/i, "evaluation"], [/^(ma leçon|leçons?\b|séquence)/i, "sequence"], [/^situations?\b/i, "situations"], [/^(chrono|minuteur|métronome)/i, "chrono"], [/^suivi\b/i, "suivi_lecon"],
       [/^(mon )?bilans?\b/i, "bilan"], [/^(élèves dispens|dispens|inaptitude)/i, "dispenses"], [/^rangement/i, "rangement"], [/^tournoi/i, "tournoi"], [/^quiz/i, "quiz"], [/^(mon )?carnet/i, "carnet_eleve"], [/^culture/i, "guide"], [/^(planche tactique|systèmes? de jeu)/i, "planche_tactique"], [/^(fiches techniques|les pas\b|bibliothèque d'exercices)/i, "@"]],
@@ -656,7 +656,7 @@ window.epsApChip = function (o) {
     /* blocs principaux des applis */
     "[data-eps-dir=escalade] main#m", "[data-eps-dir=relais] .wrap", "[data-eps-dir=volley] main", "[data-eps-dir=badminton] main", "[data-eps-dir=danse] main#view",
     "[data-eps-dir=acrosport] section#home", "[data-eps-dir=orientation] #home", 
-    "[data-eps-dir=basket] main#vue", "[data-eps-dir=biathlon] main#vue", "[data-eps-dir=natation] main#vue", "[data-eps-dir=handball] main#vue", "[data-eps-dir=ultimate] main#vue", "[data-eps-dir=ccf] .wrap", "[data-eps-dir=co-eval] main#app",
+    "[data-eps-dir=basket] main#vue", "[data-eps-dir=biathlon] main#vue", "[data-eps-dir=natation] main#vue", "[data-eps-dir=tennistable] main#vue", "[data-eps-dir=handball] main#vue", "[data-eps-dir=ultimate] main#vue", "[data-eps-dir=ccf] .wrap", "[data-eps-dir=co-eval] main#app",
     "[data-eps-dir=edt] .wrap", "[data-eps-dir=appel-as] .wrap", "[data-eps-dir=course-orientation] .wrap", "[data-eps-dir=course-orientation] .in",
     "[data-eps-dir=referentiel] .wrap", "[data-eps-dir=referentiel] #nav"].map(function (s) { return C + (s.charAt(0) === "[" ? s : " " + s); }).join(",") +
     "{max-width:min(var(--epsw),100%)!important}" +
@@ -785,7 +785,7 @@ window.epsApChip = function (o) {
   var HUBP = P === B || P === B + "index.html"; /* 08/12/2026 : l'accueil aussi (il se construisait en trois fois) */
   if (P === "/" || P === "/index.html" || /\/(mon-bilan|terrain|evars|eleves|installer)\/|\/(scinde|direct)\.html$/.test(P) || window.EPSBOOT) return;
   var de = document.documentElement, t0 = Date.now(), MAX = HUBP ? 4000 : 12000 /* 08/12/2026 : 2 s montrait l'ancien écran en Wi-Fi lent ; « Chargement » s'affiche en attendant */, QUIET = 90, pret = 0, last = Date.now(), done = false, mo = null;
-  var ACT = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|biathlon|natation|handball|ultimate|step)\//.test(P);
+  var ACT = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|biathlon|natation|tennistable|handball|ultimate|step)\//.test(P);
   de.classList.add("eps-boot");
   try { var st = document.createElement("style"); st.id = "eps-boot-css";
     st.textContent = "html.eps-boot body{opacity:0!important;transition:none!important}html:not(.eps-boot) body{transition:opacity .12s ease-out}html.eps-boot{background:#F5F3EE}html.eps-boot::after{content:'Chargement…';position:fixed;left:0;right:0;top:44%;text-align:center;font:700 19px system-ui,sans-serif;color:#7A808A;opacity:0;animation:epsbootl .3s .9s forwards}@keyframes epsbootl{to{opacity:1}}";

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : cette page est LA source de l'appli, modifiée directement. Ne jamais la remplacer par une page fabriquée ailleurs (autre conversation, anciens fichiers) : repartir de cette page. Voir CLAUDE.md. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="../eps-lists.js"></script><script>window.epsOwnJour=true /* 02/12/2026 : l'appli a sa « Leçon du jour » : pas de seconde entrée commune */</script>
+<script src="../eps-eval.js"></script>
+<script src="../eps-shell.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14171C">
+<title>Tennis de table · EPS Autonomie et Numérique</title>
+<style>
+:root{--fond:#F5F3EE;--carte:#fff;--encre:#14171C;--doux:#6A6F78;--ligne:#E6E1D6;--app:#B91C1C;--clair:#FBE7E7;--ok:#1E8A4C;--ok-c:#E6F5EC;--or:#B45309;--or-c:#FDF0D9;--ko:#C0392B;--ko-c:#FBEAE8;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:#14171C;color:#fff;padding:10px 14px 14px;display:flex;align-items:center;gap:12px;box-shadow:inset 0 -4px 0 var(--app)}
+header .mk{width:36px;height:36px;border-radius:10px;background:var(--app);padding:6px;flex:none}
+header h1{font-size:20px;margin:0;line-height:1.1;font-weight:800}
+header small{display:block;color:#A9AEB8;font-weight:500;font-size:13px}
+header{flex-wrap:wrap}
+header [data-eps-bar]{display:flex;gap:6px;align-items:center}
+.modes{margin-left:auto;display:flex;border:1.5px solid #3A3F47;border-radius:10px;overflow:hidden;height:40px;flex:none}
+.modes button{border:0;background:transparent;color:#D5D8DE;font-weight:800;padding:0 13px;font-size:15px;white-space:nowrap}
+.modes button.on{background:var(--app);color:#fff}
+.modes.fixe button:not(.on){opacity:.4}
+.hb{height:40px;min-width:44px;border:1.5px solid #3A3F47;border-radius:10px;background:transparent;font-size:18px;flex:none}
+@media (max-width:620px){header small{display:none}header h1{font-size:17px}.modes button{padding:0 9px;font-size:14px}}
+html:not(.eps-teach) body.gate main{visibility:hidden}
+main{max-width:1040px;margin:0 auto;padding:14px 14px 90px}
+h2{font-size:22px;margin:4px 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);padding:14px;margin-bottom:12px;overflow-x:auto}
+.doux{color:var(--doux)}.petit{font-size:14px}
+.ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--encre);color:#fff}
+.btn.app{background:var(--app)}.btn.clair{background:#EFECE6;color:var(--encre)}.btn.contour{background:#fff;border:1.5px solid var(--ligne);color:var(--encre)}
+.btn.danger{background:var(--ko-c);color:var(--ko)}.btn.plein{width:100%}.btn:disabled{opacity:.45}.btn.gros{min-height:60px;font-size:19px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid var(--ligne);border-radius:10px;padding:9px 10px;background:#fff;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+.retour{border:0;background:none;font-weight:700;color:var(--doux);padding:8px 4px;min-height:44px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tuile{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:16px;text-align:left;display:flex;gap:12px;align-items:center;min-height:84px}
+.tuile i{font-style:normal;font-size:30px;flex:none}.tuile b{display:block;font-size:17px}.tuile small{color:var(--doux);font-size:13px}
+.tuile.fort{background:var(--app);color:#fff;border-color:var(--app)}.tuile.fort small{color:#E9E6C4}
+.pastille{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--clair);color:var(--app)}
+.rond{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none;border:1.5px solid rgba(0,0,0,.25)}
+.puce{border:1.5px solid var(--ligne);background:#fff;border-radius:99px;padding:7px 13px;font-weight:600;min-height:40px}
+.puce.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.bascule{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bascule button{border:2px solid var(--ligne);background:#fff;border-radius:14px;padding:14px;text-align:left;min-height:86px}
+.bascule button.on{border-color:var(--app);background:var(--clair)}
+.bascule b{font-size:22px;display:block}.bascule small{color:var(--doux)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);padding:6px}
+table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-align:center}
+.eq{border-left:8px solid #999}
+/* match */
+.marque{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cote{background:#fff;border:1px solid var(--ligne);border-top:10px solid #999;border-radius:var(--r);padding:12px;text-align:center}
+.cote .nom{font-weight:800;font-size:19px}.cote .sc{font-size:clamp(64px,13vw,120px);font-weight:900;line-height:1;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.cote .pts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cote .pts button{min-width:76px;min-height:64px;border-radius:14px;border:0;background:var(--encre);color:#fff;font-size:24px;font-weight:900}
+.cote .pts button.bo{background:var(--or-c);color:var(--or);font-size:17px}
+.cote .fa{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:center}
+.chrono{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.chrono .tps{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+.chrono .poss{font-size:26px;font-weight:900;min-width:60px;text-align:center;border-radius:12px;padding:4px 10px;background:#fff;border:1.5px solid var(--ligne)}
+.chrono .poss.fin{background:var(--ko-c);color:var(--ko);border-color:var(--ko)}
+/* observation */
+.cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cpt{border:0;border-radius:var(--r);padding:14px 10px;min-height:118px;background:#fff;border:2px solid var(--ligne);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.cpt b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.cpt span{font-weight:700;text-align:center}
+.cpt.v{border-color:var(--ok);background:var(--ok-c)}.cpt.r{border-color:var(--ko);background:var(--ko-c)}
+.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.ind div{border-radius:14px;padding:10px 12px;background:#fff;border:1px solid var(--ligne)}
+.ind b{display:block;font-size:26px}.ind small{color:var(--doux);font-size:13px}
+.ind .g{background:var(--ok-c);border-color:var(--ok)}.ind .o{background:var(--or-c);border-color:var(--or)}.ind .k{background:var(--ko-c);border-color:var(--ko)}
+.terrain{background:#fff;border:1px solid var(--ligne);border-radius:var(--r);padding:8px;max-width:620px;margin:0 auto}
+.outils{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.outils button{border:1.5px solid var(--ligne);background:#fff;border-radius:10px;min-height:44px;padding:6px 12px;font-weight:700}
+.outils button.on{background:var(--encre);color:#fff;border-color:var(--encre)}
+.vign{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vign button{border:1px solid var(--ligne);background:#fff;border-radius:var(--r);padding:8px;text-align:left}
+.vign b{display:block;margin:6px 4px 0}.vign small{display:block;margin:0 4px 4px;color:var(--doux)}
+/* fenêtre */
+#calque:empty{display:none}
+#calque{position:fixed;inset:0;z-index:2147482200;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.feuille{background:#fff;border-radius:20px;padding:18px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.feuille h3{font-size:19px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14171C;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:400;max-width:92vw;text-align:center}
+#impr{display:none}
+@media print{body>*:not(#impr){display:none!important}#impr{display:block;padding:0;font-size:12pt}#impr table{width:100%;border-collapse:collapse}#impr td,#impr th{border:1px solid #000;padding:6px;text-align:left}#impr .case{height:46px}#impr h2{margin:8px 0}}
+@media (max-width:560px){.cote .pts button{min-width:62px;min-height:56px}.chrono .tps{font-size:32px}}
+.ktray,.kslot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;border:1.5px dashed #C9C3B6;padding:6px;background:#fff;margin:8px 0}.kters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kter{border:2px solid #E6E1D6;padding:8px;margin:0 -2px -2px 0;background:#FBFAF7}
+.kchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:#fff;border:2px solid #14171C;font-weight:800;cursor:grab;touch-action:none;user-select:none}.kchip.sel{background:#14171C;color:#fff}.kchip button{border:0;background:none;color:#C0392B;font:inherit;cursor:pointer}.kghost{position:fixed;z-index:2147483600;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kdm{border:1.5px solid #E6E1D6;padding:6px 8px;background:#fff;margin:0 -1.5px 0 0}.kres{border:1.5px solid #E6E1D6;padding:8px 10px;margin-bottom:-1.5px;background:#fff}.kres .sc{font-size:1.15em}
+</style>
+<style>
+.rang2{display:flex;flex-wrap:wrap;margin-top:14px}
+.rang2 button{flex:1 1 150px;min-height:52px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700;font-size:16px;padding:6px 10px}
+.cote .pts button{min-width:128px;min-height:84px;font-size:32px;line-height:1}
+.cote .pts button small{display:block;font-size:14px;font-weight:700;margin-top:6px}
+@media (max-width:560px){.cote .pts button{min-width:100px;min-height:72px;font-size:28px}}
+</style>
+<style>.hbcs{display:inline-flex;flex-wrap:wrap}.hbcs button{min-height:42px;padding:0 14px;border:1px solid #C9CDD3;margin:0 0 -1px -1px;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer}.hbcs button.on{background:#232830;border-color:#232830;color:#fff}</style>
+<style>
+.bi-chr{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.bi-ph{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 16px;background:#14171C;color:#fff;border-radius:6px;margin:8px 0}.bi-ph b{font-size:26px}.bi-ph span{font-size:20px;font-weight:700;color:#E9E6C4}.bi-ph.tir{background:var(--app)}.bi-ph.tir span{color:#fff}
+.bi-pen{padding:14px 16px;border:2px solid #B3261E;background:var(--ko-c);color:var(--ko);font-weight:800;font-size:24px;border-radius:6px;margin:8px 0;text-align:center}.bi-pen.ok{border-color:var(--ok);background:var(--ok-c);color:var(--ok);font-size:18px}
+.bi-gros{display:block;width:100%;min-height:120px;font-size:30px;font-weight:800;border:2px solid var(--ligne);background:#fff;border-radius:6px;margin-top:12px}.bi-gros.app{background:var(--app);border-color:var(--app);color:#fff}.bi-gros.rate{border-color:#B3261E;color:#B3261E}
+.bi-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bi-duo .bi-gros{min-height:104px;font-size:24px}
+.bi-cible{display:block;width:100%;max-width:760px;margin:6px auto;touch-action:manipulation}
+.bi-cpt{justify-content:space-around;font-size:18px;margin:10px 0}.bi-cpt b{font-size:26px;margin-left:6px}
+.bi-noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0}.bi-nom{min-height:72px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;text-align:left;padding:8px 12px}.bi-nom b{display:block;font-size:19px}.bi-nom small{color:var(--doux)}.bi-nom:disabled{opacity:.5}
+.bi-regl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--ligne)}.bi-regl>span:first-child{flex:0 0 190px;font-weight:700}
+.bi-exos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:8px 0}.bi-exos>div{border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:14px 10px;text-align:center}.bi-exos b{display:block;font-size:44px;line-height:1;font-weight:800}.bi-exos span{display:block;margin-top:6px;font-size:19px;font-weight:700}
+.bi-lst{margin:0;padding-left:22px}.bi-lst li{margin:6px 0;font-size:17px}
+.bi-chp{display:block;margin:8px 0}.bi-chp span{display:block;font-weight:700;margin-bottom:4px}.bi-chp textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--ligne);border-radius:4px}
+@media (max-width:560px){.bi-chr{font-size:34px}.bi-gros{min-height:96px;font-size:24px}.bi-duo .bi-gros{font-size:19px}.bi-regl>span:first-child{flex-basis:100%}}
+</style>
+<style>
+.na-bras{display:block;width:100%;min-height:200px;font-size:40px;font-weight:800;border:0;background:var(--app);color:#fff;border-radius:6px;margin:10px 0;touch-action:manipulation}.na-bras small{display:block;font-size:17px;font-weight:600;opacity:.85;margin-top:6px}
+.na-obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0}.na-obs button{display:flex;gap:10px;align-items:center;text-align:left;min-height:60px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:8px 12px;font-size:15px}.na-obs button b{font-size:22px;min-width:26px;text-align:center}.na-obs button.v{background:var(--ok-c);border-color:var(--ok)}.na-obs button.r{background:var(--ko-c);border-color:var(--ko)}
+.na-et{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0}.na-et button{display:flex;gap:8px;align-items:center;text-align:left;min-height:58px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:6px 10px;font-size:14px;font-weight:600}.na-et button b{font-size:20px;color:var(--app);min-width:22px}.na-et button.on{background:var(--clair);border-color:var(--app)}
+.na-exo{margin-top:10px;padding:10px 12px;border-left:4px solid var(--app);background:var(--clair)}
+.bi-nom.fort{border-color:var(--app);background:var(--clair)}
+</style>
+<style>
+.tt-tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0}.tt-tabs button{min-height:100px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff}.tt-tabs b{font-size:44px}
+.tt-duel{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:18px;background:#fff;border:1px solid var(--ligne);margin:8px 0;font-size:26px}.tt-duel span{color:var(--doux);font-size:18px}
+.tt-score{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tt-cote{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;border:2px solid var(--ligne);background:#fff;border-radius:6px;touch-action:manipulation}.tt-cote .nom{font-size:24px;font-weight:800}.tt-cote .nom i{font-style:normal;font-size:15px;color:var(--app);display:block;text-align:center}.tt-cote .sc{font-size:clamp(90px,16vw,150px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.tt-cote small{color:var(--doux);font-weight:700}.tt-cote.srv{border-color:var(--app);background:var(--clair)}
+.tt-fin{display:flex;flex-direction:column;align-items:center;padding:20px;background:#14171C;color:#fff;border-radius:6px;margin:8px 0}.tt-fin b{font-size:30px}.tt-fin span{font-size:56px;font-weight:900}
+.tt-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0}.tt-grille>div{border:1px solid var(--ligne);margin:0 -1px -1px 0;padding:10px;background:#fff;display:flex;flex-direction:column;gap:2px}.tt-grille small{color:var(--doux);font-weight:800}.tt-grille span{font-size:14px;color:var(--doux)}.tt-grille .fin{background:var(--ok-c)}.tt-grille .jeu{background:var(--or-c)}
+@media (max-width:560px){.tt-cote{min-height:220px}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="mk" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14 14l6 6"/><circle cx="19" cy="5" r="2"/></svg>
+  <div><h1>Tennis de table<small id="sousTitre">CA4 · montée-descente, arbitrage</small></h1></div>
+  <span data-eps-bar></span>
+</header>
+<main id="vue"></main>
+<div id="calque"></div>
+<div id="impr"></div>
+<script>
+"use strict";
+/* ======================= TENNIS DE TABLE (CA4) : montée-descente, arbitrage, situations =======================
+   Modèle commun des applis EPS (voir ../CLAUDE.md et CLAUDE.md de ce dossier). Code d'appli « tt », dossier « tennistable ». Créée le 13/12/2026.
+   Une tablette par table : l'arbitre choisit la table, compte les points (le serveur change tous les 2 points), valide le résultat ;
+   l'enseignant lance la montée-descente et passe au tour suivant (le gagnant monte d'une table, le perdant descend).
+   Magasin partagé « tt.v1 » (EPSD.store, préfixe « tt| ») :
+     j|<classe>|<jour>          réglage du jour {tables, pts}
+     m|<classe>|<jour>          montée-descente {tour, t:[[a,b]…], att:[…], hist:[…]}
+     r|<classe>|<jour>|<n°>     match {a, b, tab, tour, cfg, s0, p:[…], st, w}
+     c|sits                     situations montrées aux élèves {on:[id]} */
+const COL="#B91C1C", DIR="tennistable", CODE="tt", KST="tt.v1";
+const $=s=>document.querySelector(s);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nk=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+const SS={get:k=>{try{return sessionStorage.getItem("tt_"+k)||""}catch(e){return ""}}, set:(k,v)=>{try{sessionStorage.setItem("tt_"+k,v)}catch(e){}}, del:k=>{try{sessionStorage.removeItem("tt_"+k)}catch(e){}}};
+const auj=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dateFR=s=>s?new Date(s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function estProf(){ if(window.EPS_VUE_ELEVE) return false; try{ return Date.now() < +(localStorage.getItem("eps.teach.until")||0); }catch(e){ return false; } }
+window.epsIsTeacher=()=>estProf();
+function devId(){ try{ const d=JSON.parse(localStorage.getItem("eps.dev.v1")||"null"); if(d&&d.id) return d.id; }catch(e){} let x=SS.get("dev"); if(!x){ x="t"+uid(); SS.set("dev",x); } return x; }
+function bip(n){ try{ const C=window.AudioContext||window.webkitAudioContext, a=bip.a||(bip.a=new C()); for(let i=0;i<(n||1);i++){ const o=a.createOscillator(), g=a.createGain(); o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25,a.currentTime+i*.35); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+i*.35+.3); o.start(a.currentTime+i*.35); o.stop(a.currentTime+i*.35+.3); } }catch(e){} }
+const PRM=d=>{ try{ return window.EPSP?EPSP.p(d):d.def; }catch(e){ return d.def; } };
+/* ======================= DONNÉES PARTAGÉES ENTRE TABLETTES ======================= */
+function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||typeof v!=="object"||!v.items||typeof v.items!=="object") v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
+function stPut(id,obj){ const v=stLd(); obj.id=id; obj.u=Math.max(Date.now(),((v.items[id]||{}).u||0)+1); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){ toast("Mémoire de la tablette pleine"); } try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
+const stGet=id=>{ const o=stLd().items[id]; return o&&!o.del?o:null; };
+const stItems=pre=>Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del).map(x=>x[1]);
+(function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"tt|", key:KST, onChange:()=>{ const f=document.activeElement, saisie=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if(!$("#calque").innerHTML&&!saisie&&["prof","home","res","qui","table","run"].includes(S.vue)) rendre(); try{ if(PAN&&!saisie) PAN(); }catch(e){} }}); } else if(n<80) setTimeout(()=>brancher(n+1),250); })(0);
+let ttLastSync=0; setInterval(()=>{ try{ const n=Date.now(); if(n-ttLastSync<6000) return; if(document.visibilityState!=="hidden"&&!window.EPS_SIM&&window.EPSD&&EPSD.syncOne){ ttLastSync=n; EPSD.syncOne(KST); } }catch(e){} },1500);
+/* ======================= CLASSES ET ÉLÈVES ======================= */
+function demoActif(){ try{ return !!JSON.parse(localStorage.getItem("eps.demo.v1")||"null"); }catch(e){ return false; } }
+function classesTT(){ try{ return (window.EPSL?EPSL.items():[]).filter(it=>it&&it.nom&&!it.del&&!(it.demo&&!demoActif())&&!(it.off||[]).includes(CODE)); }catch(e){ return []; } }
+function personnes(cls){ const it=classesTT().find(x=>x.nom===cls); try{ return it&&window.EPSL?EPSL.people(it).map(p=>p.full||((p.prenom||"")+" "+(p.nom||"")).trim()).filter(Boolean):(it?it.el||[]:[]); }catch(e){ return it?it.el||[]:[]; } }
+const absent=(n,cls)=>{ try{ return !!(window.epsAbsJour&&epsAbsJour(n,cls)); }catch(e){ return false; } };
+const kz=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).sort().join(" ");
+/* dispensés du jour (dispenses communes eps.disp.v1) : ils arbitrent, ils ne jouent pas */
+function dispenses(cls){ try{ const v=JSON.parse(localStorage.getItem("eps.disp.v1")||"null"), d=auj(); return Object.values((v&&v.items)||{}).filter(x=>x&&!x.del&&x.du<=d&&d<=x.au&&kz(x.classe)===kz(cls)).map(x=>x.nom); }catch(e){ return []; } }
+const dispense=(n,cls)=>dispenses(cls).some(x=>kz(x)===kz(n));
+const presents=cls=>personnes(cls).filter(n=>!absent(n,cls));
+const joueurs=cls=>presents(cls).filter(n=>!dispense(n,cls));
+const prenom=n=>{ const p=String(n||"").trim().split(/\s+/), i=p.findIndex(w=>w.length>1&&w!==w.toUpperCase()); return i>=0?p[i]:p[0]||""; };
+/* ======================= PARAMÈTRES (⚙ Réglages → 🎛 Paramètres) ======================= */
+const DEFS=[
+ {id:"tables",sec:"Montée-descente",label:"Nombre de tables (par défaut)",type:"number",def:6},
+ {id:"pts",sec:"Match",label:"Points pour gagner un match (par défaut : 11)",type:"number",def:11},
+ {id:"ecart",sec:"Match",label:"Écart minimal pour gagner (2 dans le règlement)",type:"number",def:2},
+ {id:"srv",sec:"Match",label:"Services de suite pour chaque joueur (2 dans le règlement)",type:"number",def:2},
+ {id:"regles",sec:"Règles",label:"Règles affichées aux élèves (une par ligne)",type:"list",def:[
+  "Le match se joue en 11 points, avec 2 points d'écart.","Chaque joueur sert 2 fois de suite ; à 10 partout, on change de serveur à chaque point.","Au service, la balle est lancée de la main ouverte, verticalement, puis frappée derrière la table ; elle rebondit une fois dans mon camp, puis une fois dans le camp adverse.","Une balle qui touche le filet au service et retombe chez l'adversaire est à rejouer.","Montée-descente : le gagnant monte d'une table, le perdant descend d'une table."]},
+ {id:"roles",sec:"Rôles",label:"Rôles (nom : mission)",type:"list",def:["Joueur : je joue pour gagner, je respecte l'adversaire et l'arbitre","Arbitre : je tiens la tablette, j'annonce le score à voix haute (le serveur d'abord), je vérifie le service","Coach : je repère où l'adversaire est en difficulté et je le dis à mon joueur entre deux matchs"]},
+ {id:"echauf",sec:"Échauffement",label:"Étapes de l'échauffement (une par ligne)",type:"list",def:["Mobilisation : épaules, poignets, chevilles (2 minutes)","Échanges coup droit sur coup droit, en diagonale (3 minutes)","Échanges revers sur revers (3 minutes)","Un joueur place, l'autre renvoie toujours au même endroit (2 minutes chacun)","5 services chacun, puis le retour de service"]}
+];
+const D0={}; DEFS.forEach(d=>{ D0[d.id]=d; PRM(d); });
+const P=id=>PRM(D0[id]);
+const num=(v,d)=>{ const x=parseFloat(String(v).replace(",",".")); return isFinite(x)?x:d; };
+const borne=(v,d,a,b)=>Math.max(a,Math.min(b,Math.round(num(v,d))));
+/* ======================= RÉGLAGE DU JOUR ======================= */
+const jourId=(cls,d)=>"j|"+nk(cls)+"|"+(d||auj());
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {tables:borne(o.tables!=null?o.tables:P("tables"),6,1,20), pts:[11,21,7].includes(+o.pts)?+o.pts:borne(P("pts"),11,3,21)}; }
+function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); stPut(jourId(cls),j); }
+/* ======================= MATCH : r|<classe>|<jour>|<n°> =======================
+   {cls, day, a, b, tab: n° de table (0 = libre), tour, cfg:{pts, ecart, srv}, s0: 0|1 premier serveur (a|b), p:[0|1… gagnant de chaque point], st: 0 en cours | 1 fini, w: 0|1} */
+const resDe=(cls,d)=>stItems("r|"+nk(cls)+"|"+(d?d+"|":""));
+const DEMO={}; let HIST=[];
+const rGet=id=>id?(DEMO[id]||stGet(id)):null;
+function rPut(r,sansHist){ if(!sansHist){ const o=rGet(r.id); if(o) HIST.push(JSON.stringify(o)); if(HIST.length>60) HIST.shift(); } if(r.demo) DEMO[r.id]=JSON.parse(JSON.stringify(r)); else stPut(r.id,r); }
+function rNew(cls,a,b,tab,tour,demo){ const j=jour(cls), id=(demo?"demo|":"r|")+nk(cls)+"|"+auj()+"|"+String(resDe(cls,auj()).length+1).padStart(3,"0")+uid().slice(-3); HIST=[];
+  const r={cls:cls,day:auj(),a:a,b:b,tab:tab||0,tour:tour||0,cfg:{pts:j.pts,ecart:borne(P("ecart"),2,1,5),srv:borne(P("srv"),2,1,5)},s0:-1,p:[],st:0,w:-1,dev:devId(),demo:demo?1:0}; r.id=id; rPut(r,1); return id; }
+const score=r=>{ const sa=r.p.filter(x=>x===0).length; return [sa,r.p.length-sa]; };
+function serveur(r){ if(r.s0<0) return -1; const n=r.p.length, c=r.cfg, [sa,sb]=score(r), dz=c.pts-1; if(sa>=dz&&sb>=dz){ const k=n-2*dz; return (Math.floor((2*dz)/c.srv)+k)%2===0?r.s0:1-r.s0; } return Math.floor(n/c.srv)%2===0?r.s0:1-r.s0; }
+function gagnant(r){ const [sa,sb]=score(r), c=r.cfg; if(sa>=c.pts&&sa-sb>=c.ecart) return 0; if(sb>=c.pts&&sb-sa>=c.ecart) return 1; return -1; }
+/* ======================= MONTÉE-DESCENTE : m|<classe>|<jour> =======================
+   {tour, t:[[a,b]…] table 1 en premier, att:[en attente], hist:[{tour,t,res}]} ; résultat d'une table au tour courant = match r terminé (tab, tour) */
+const mdId=(cls,d)=>"m|"+nk(cls)+"|"+(d||auj());
+let MDDEMO=null;
+const mdGet=cls=>MDDEMO&&MDDEMO.cls===cls?MDDEMO:stGet(mdId(cls));
+function mdPut(cls,m){ if(m.demo){ MDDEMO=m; return; } stPut(mdId(cls),m); }
+const melange=L=>{ const a=L.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function mdLancer(cls,ordre,demo){ const N=jour(cls).tables, L=ordre||melange(joueurs(cls)), t=[]; for(let i=0;i<N&&2*i<L.length;i++) t.push([L[2*i],L[2*i+1]||""]); const m={cls:cls,tour:1,t:t,att:L.slice(2*t.length),hist:[],demo:demo?1:0}; mdPut(cls,m); return m; }
+function mdRes(cls,m,i){ const R=(m.demo?Object.values(DEMO):resDe(cls,auj())).filter(r=>r.tab===i+1&&r.tour===m.tour&&r.st===1); return R.length?R[R.length-1]:null; }
+function mdEnCours(cls,m,i){ const R=(m.demo?Object.values(DEMO):resDe(cls,auj())).filter(r=>r.tab===i+1&&r.tour===m.tour&&r.st!==1&&r.s0>=0); return R.length?R[R.length-1]:null; }
+/* tour suivant : le gagnant monte d'une table, le perdant descend ; à la dernière table, le perdant laisse sa place au premier qui attend */
+function mdSuivant(cls){ const m=mdGet(cls); if(!m) return; const N=m.t.length, W=[], Lo=[], res={};
+  m.t.forEach((p,i)=>{ const r=mdRes(cls,m,i); let w=p[0], l=p[1]; if(!p[1]){ w=p[0]; l=""; } else if(r){ w=r.w===0?r.a:r.b; l=r.w===0?r.b:r.a; res[i]=[score(r)[0],score(r)[1]]; } W[i]=w; Lo[i]=l; });
+  const att=(m.att||[]).slice(), T=Array.from({length:N},()=>[]);
+  for(let i=0;i<N;i++){ T[i>0?i-1:0].push(W[i]); if(i<N-1) T[i+1].push(Lo[i]); else if(att.length){ if(Lo[i]) att.push(Lo[i]); } else T[i].push(Lo[i]); }
+  T.forEach(x=>{ while(x.length<2&&att.length) x.push(att.shift()); });
+  m.hist=(m.hist||[]).concat([{tour:m.tour,t:m.t,res:res}]); m.t=T.map(x=>[x[0]||"",x[1]||""]); m.att=att; m.tour++; mdPut(cls,m); }
+/* classement : ordre des tables (gagnant d'abord), puis l'attente */
+function mdClassement(cls){ const m=mdGet(cls); if(!m) return []; const L=[]; m.t.forEach((p,i)=>{ const r=mdRes(cls,m,i); const o=r?(r.w===0?[r.a,r.b]:[r.b,r.a]):p; o.filter(Boolean).forEach(n=>L.push(n)); }); return L.concat(m.att||[]); }
+/* bilan d'un joueur : matchs, victoires, points marqués / encaissés */
+function bilanJ(cls,n,d){ const R=resDe(cls,d).filter(r=>r.st===1&&(r.a===n||r.b===n)); let v=0,pm=0,pe=0; R.forEach(r=>{ const s=score(r), me=r.a===n?0:1; if(r.w===me) v++; pm+=s[me]; pe+=s[1-me]; }); return {m:R.length,v:v,pm:pm,pe:pe}; }
+/* ======================= SITUATIONS (par problème rencontré) =======================
+   Rédigées d'après des ressources lues le 13/12/2026 (source sur chacune) et complétées par Claude : toutes sont à relire. Montrées aux élèves seulement après « 👁 Montrer aux élèves ». */
+const MISE=" ; organisation rédigée par Claude le 13/12/2026, à relire", EDU="D'après éduscol, ressources CA4 tennis de table (forme scolaire de pratique, repères d'évaluation de l'AFL1)"+MISE, SNE="D'après le SNEP-FSU, programme alternatif, fiche tennis de table (2023)"+MISE, CAL="D'après le document pédagogique tennis de table du comité du Calvados, de l'USEP et de la DSDEN 14 (2014)"+MISE, SEV="D'après C. Sève, « Les effets de balle », revue EP.S n° 241 (1993)"+MISE, CLD="Proposition de Claude (13/12/2026), à relire";
+const TH=["Match","Renvoyer","Servir","Placer la balle","Les effets","Accélérer","Se déplacer","Double","Arbitrer"];
+const SITS=[
+ {id:"md",th:"Match",nom:"La montée-descente",but:"Monter le plus haut possible dans les tables.",disp:"Une table par terrain numéroté de 1 (en haut) à la dernière. Matchs en 11 points, ou au temps (3 minutes). Un arbitre par table avec la tablette.",cons:"Le gagnant monte d'une table, le perdant descend. À la dernière table, le perdant laisse sa place au premier qui attend.",pts:"Le classement final suit l'ordre des tables.",crQ:"Monter d'au moins deux tables pendant la leçon.",crR:"Je joue chaque point pour le gagner, je ne pense pas au score de l'autre table.",simp:"Matchs en 7 points.",comp:"Le perdant d'un point sert le suivant.",src:CAL},
+ {id:"ren1",th:"Renvoyer",nom:"Le roi de la régularité",but:"Faire durer l'échange.",disp:"Par deux, une demi-table chacun. Coup droit sur coup droit en diagonale.",cons:"On compte ensemble le nombre d'échanges sans faute. On recommence à zéro à chaque faute.",pts:"Le record de la paire.",crQ:"20 échanges de suite.",crR:"Raquette devant moi, je frappe la balle en haut du rebond, je finis le geste vers l'avant.",simp:"Balle qui rebondit deux fois chez moi.",comp:"Revers sur revers, puis en alternant.",src:CAL},
+ {id:"ren2",th:"Renvoyer",nom:"La balle de plus",but:"Renvoyer une balle de plus que l'adversaire.",disp:"Match en 11 points sans attaque : interdit de smasher.",cons:"Je renvoie dans la table, sans chercher à faire le point. Le point se gagne sur la faute de l'autre.",pts:"Score normal.",crQ:"Faire moins de fautes directes que mon adversaire.",crR:"Je me place face à la balle, je garde la raquette ouverte, je joue au centre de la table.",simp:"Un rebond au sol autorisé pour le débutant.",comp:"Un point bonus si je gagne l'échange après 10 renvois.",src:SNE},
+ {id:"srv1",th:"Servir",nom:"Le service réglementaire",but:"Servir juste à chaque fois.",disp:"Par deux : un serveur (10 services), un juge qui vérifie la règle.",cons:"Balle posée dans la main ouverte, lancée à la verticale, frappée derrière la table, un rebond dans mon camp, un dans le camp adverse.",pts:"1 point par service réglementaire.",crQ:"8 services sur 10.",crR:"Je lance la balle droit vers le haut et je la frappe quand elle redescend.",simp:"Lancer plus bas.",comp:"Servir dans une moitié de table choisie.",src:EDU},
+ {id:"srv2",th:"Servir",nom:"Le service qui gêne",but:"Prendre l'avantage dès le service.",disp:"Des cibles (feuilles) dans les coins de la table adverse.",cons:"Je sers dans une cible annoncée, court ou long. L'adversaire joue le point.",pts:"2 points si la cible est touchée et que je gagne le point, 1 point si je gagne le point.",crQ:"Gagner la moitié de mes points de service.",crR:"Je varie : long dans le coin, court près du filet.",simp:"Cibles plus grandes.",comp:"Service coupé dans une cible.",src:EDU},
+ {id:"pla1",th:"Placer la balle",nom:"Les deux coins",but:"Faire courir l'adversaire.",disp:"Table partagée en deux couloirs par une ligne de craie ou un ruban.",cons:"Je joue une fois dans chaque couloir, en alternance. Le partenaire renvoie toujours au centre.",pts:"1 point par alternance réussie.",crQ:"5 alternances de suite.",crR:"J'oriente ma raquette vers le coin visé au moment de la frappe.",simp:"Partenaire qui renvoie lentement.",comp:"Match : un point marqué dans un coin compte double.",src:SNE},
+ {id:"pla2",th:"Placer la balle",nom:"Jouer là où il n'est pas",but:"Gagner le point en jouant loin de l'adversaire.",disp:"Match en 11 points.",cons:"Un point gagné après une balle placée loin de l'adversaire (côté opposé à son placement) vaut 2 points.",pts:"Score avec bonus.",crQ:"Marquer au moins 3 points bonus.",crR:"Je regarde où est l'adversaire avant de frapper.",simp:"Bonus pour toute balle dans un coin.",comp:"Bonus seulement en revers de l'adversaire.",src:EDU},
+ {id:"eff1",th:"Les effets",nom:"La poussette",but:"Renvoyer une balle coupée sans la mettre au filet.",disp:"Par deux, échanges en revers, balles courtes.",cons:"Raquette ouverte vers le haut, je glisse sous la balle vers l'avant.",pts:"Le nombre de poussettes de suite.",crQ:"10 poussettes de suite.",crR:"Je frotte le dessous de la balle, je ne la frappe pas fort.",simp:"Sans effet au départ.",comp:"Poussette dans un coin annoncé.",src:SEV},
+ {id:"eff2",th:"Les effets",nom:"Le coupé qui plonge",but:"Gêner l'adversaire avec un effet coupé.",disp:"Match en 7 points, le service coupé est obligatoire.",cons:"Au service et dans l'échange, je coupe la balle. Si l'adversaire la met au filet, le point vaut double.",pts:"Score avec bonus.",crQ:"2 points gagnés sur une balle coupée mise au filet.",crR:"Raquette ouverte, je frotte le dessous de la balle de haut en bas.",simp:"Seulement au service.",comp:"Alterner coupé et lifté.",src:SEV},
+ {id:"acc1",th:"Accélérer",nom:"Attendre la bonne balle",but:"Accélérer seulement sur une balle haute.",disp:"Par deux : un distributeur envoie des balles hautes et basses au hasard.",cons:"Sur une balle basse je renvoie en sécurité ; sur une balle haute j'accélère.",pts:"2 points par accélération réussie sur balle haute, 1 point de moins par accélération ratée.",crQ:"Plus de points que d'erreurs sur 20 balles.",crR:"Je recule d'un pas, je frappe en haut du rebond, je finis le geste vers l'avant.",simp:"Balles hautes seulement.",comp:"Accélérer dans un coin annoncé.",src:CLD},
+ {id:"acc2",th:"Accélérer",nom:"Le point en trois coups",but:"Construire son point : service, placement, accélération.",disp:"Match en 11 points.",cons:"Un point gagné par une accélération après une balle placée vaut 2 points.",pts:"Score avec bonus.",crQ:"Marquer 3 points construits.",crR:"Je place d'abord, j'accélère sur le retour faible.",simp:"Accélération sur n'importe quelle balle.",comp:"Bonus seulement si j'avais servi.",src:EDU},
+ {id:"dep1",th:"Se déplacer",nom:"Le pas chassé",but:"Se replacer après chaque frappe.",disp:"Le distributeur envoie une balle à droite, une au centre, une à gauche.",cons:"Je me déplace en pas chassés pour frapper face à la balle, je reviens au centre après chaque coup.",pts:"1 point par balle renvoyée dans la table.",crQ:"8 balles sur 10.",crR:"Pieds écartés, genoux fléchis, je glisse sans croiser les jambes.",simp:"Deux zones seulement.",comp:"Zones au hasard.",src:CLD},
+ {id:"dep2",th:"Se déplacer",nom:"Coup droit partout",but:"Jouer son meilleur coup en se déplaçant.",disp:"Échanges libres, 5 minutes.",cons:"Je joue tout en coup droit, même les balles côté revers : je me déplace pour me placer.",pts:"1 point par coup droit joué côté revers.",crQ:"5 coups droits côté revers réussis.",crR:"Je décale mes pieds vers la gauche (droitier) avant que la balle arrive.",simp:"Balles lentes.",comp:"En match.",src:CLD},
+ {id:"dbl1",th:"Double",nom:"Le double en alternance",but:"Jouer en équipe en frappant chacun son tour.",disp:"Deux contre deux, une table. Matchs en 11 points.",cons:"Chaque joueur frappe une fois sur deux : je joue, je m'écarte pour laisser mon partenaire.",pts:"Score normal.",crQ:"Aucun point perdu parce que l'on se gêne.",crR:"Après ma frappe, je sors sur le côté, je reviens derrière mon partenaire.",simp:"Échanges coopératifs d'abord.",comp:"Service en diagonale obligatoire, comme en compétition.",src:EDU},
+ {id:"arb1",th:"Arbitrer",nom:"L'arbitre et sa tablette",but:"Tenir le score juste et l'annoncer.",disp:"Un arbitre par table, avec la tablette.",cons:"J'annonce le score à voix haute après chaque point, le serveur d'abord. Je vérifie que le service est réglementaire.",pts:"Le match est validé s'il n'y a aucune contestation.",crQ:"Un match entier sans erreur de score.",crR:"Je regarde la balle jusqu'au deuxième rebond, je touche la tablette puis j'annonce.",simp:"Avec un coarbitre qui vérifie.",comp:"Arbitrer un double (diagonale au service).",src:EDU}
+];
+const sitsVus=()=>{ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; };
+/* situation conseillée d'après les matchs du jour d'un joueur : POUR L'ENSEIGNANT SEULEMENT */
+function conseilJ(cls,n){ if(!estProf()) return null; const b=bilanJ(cls,n,auj()); if(!b.m) return null; const t=b.pm/Math.max(1,b.pm+b.pe); const id=t<.35?"ren2":t<.5?"pla2":b.v===b.m?"acc2":"srv2"; return SITS.find(x=>x.id===id)||null; }
+/* ======================= ÉCRANS ======================= */
+const S={classe:SS.get("classe"), vue:"home", rid:SS.get("rid"), tab:+SS.get("tab")||0, sit:"", th:"", suivi:0, lib:[]};
+const aClasse=()=>!!S.classe&&S.classe!=="-";
+const clsObj=()=>classesTT().find(x=>x.id===S.classe)||null;
+const nomClasse=()=>{ const c=clsObj(); return c?c.nom:""; };
+function clsProf(){ const C=classesTT(); if(!C.some(c=>c.id===S.classe)){ let cc=null; try{ cc=C.find(c=>c.nom===(localStorage.getItem("eps.eval.cls.tt")||"")); }catch(e){} S.classe=(cc||C[0]||{}).id||""; SS.set("classe",S.classe); } return nomClasse(); }
+function fermer(){ $("#calque").innerHTML=""; }
+function feuille(html){ $("#calque").innerHTML=`<div class="feuille">${html}</div>`; }
+function aller(v){ S.vue=v; fermer(); try{ window.EPSTTT&&EPSTTT.closePanel&&EPSTTT.closePanel(); }catch(e){} rendre(); scrollTo(0,0); }
+const retour=(v,l)=>`<button class="retour" data-act="aller" data-v="${v}">← ${l||"Retour"}</button>`;
+const retourEleve=()=>estProf()?retour("prof","Suivi"):aClasse()?retour("home","Retour"):`<button class="retour" data-act="quitter">← Retour</button>`;
+const selCls=()=>`<span class="hbcs" role="group" aria-label="Classe">${classesTT().map(c=>`<button type="button" data-act="chCls" data-id="${h(c.id)}" class="${c.id===S.classe?"on":""}">${h(c.nom)}</button>`).join("")}</span>`;
+const seg=(act,L,v)=>`<span class="hbcs">${L.map(x=>`<button type="button" data-act="${act}" data-v="${h(x[0])}" class="${String(x[0])===String(v)?"on":""}">${h(x[1])}</button>`).join("")}</span>`;
+const pas=(act,v,min,max)=>`<span class="hbcs"><button type="button" data-act="${act}" data-d="-1" ${v<=min?"disabled":""} aria-label="Moins">−</button><button type="button" disabled style="min-width:56px;font-weight:800;color:#14171C">${v}</button><button type="button" data-act="${act}" data-d="1" ${v>=max?"disabled":""} aria-label="Plus">+</button></span>`;
+function rendre(){ const prof=estProf(), V=$("#vue"); document.body.classList.toggle("gate",!prof&&!S.classe);
+  if(prof&&["home","table"].includes(S.vue)) S.vue="prof"; if(!prof&&S.vue==="prof") S.vue="home";
+  const F={home:vHome,table:vTable,libre:vLibre,run:vRun,res:vRes,regles:vRegles,echauf:vEchauf,sits:vSits,sit:vSit,prof:vProf};
+  V.innerHTML=(F[S.vue]||vHome)(); }
+function vHome(){ const cls=nomClasse(), m=mdGet(cls), r=rGet(S.rid), enc=r&&r.st!==1, n=resDe(cls,auj()).filter(x=>x.st===1).length;
+  let lv=null; try{ lv=window.EPSLC&&EPSLC.liveFor&&EPSLC.liveFor(cls); }catch(x){}
+  return `<div class="ligne" style="margin-bottom:8px"><h2 style="margin:0">${h(cls)}</h2><span class="pastille">${m?"Montée-descente · tour "+m.tour:"Matchs en "+jour(cls).pts+" points"}</span></div>
+   <div class="tuiles">
+    ${lv?`<button class="tuile" data-act="lecon"><i>📅</i><span><b>Leçon du jour</b><small>${h(lv.titre)}</small></span></button>`:""}
+    ${enc?`<button class="tuile fort" data-act="aller" data-v="run"><i>🏓</i><span><b>Reprendre le match</b><small>${h(prenom(r.a))} – ${h(prenom(r.b))}</small></span></button>`:m?`<button class="tuile fort" data-act="aller" data-v="table"><i>🏓</i><span><b>${S.tab?"Ma table : n° "+S.tab:"Ma table"}</b><small>Le match de la montée-descente</small></span></button>`:""}
+    <button class="tuile ${!m&&!enc?"fort":""}" data-act="libre"><i>⚔️</i><span><b>Match libre</b><small>Je choisis les deux joueurs</small></span></button>
+    <button class="tuile" data-act="aller" data-v="res"><i>📊</i><span><b>Résultats du jour</b><small>${n} match${n>1?"s":""}</small></span></button>
+   </div>
+   <div class="rang2"><button data-act="aller" data-v="regles">📏 Règles et rôles</button><button data-act="aller" data-v="echauf">🔥 Échauffement</button>${SITS.some(x=>sitsVus().includes(x.id))?`<button data-act="aller" data-v="sits">🎯 Situations</button>`:""}</div>`; }
+/* ma table (montée-descente) : le numéro choisi une fois, puis le match du tour */
+function vTable(){ const cls=nomClasse(), m=mdGet(cls); if(!m) return retour("home")+`<div class="carte doux">Pas de montée-descente en cours : l'enseignant la lance depuis son suivi.</div>`;
+  if(!S.tab||S.tab>m.t.length) return retour("home")+`<h2>Quelle est ta table ?</h2><p class="doux">Touche le numéro écrit sur ta table.</p><div class="tt-tabs">${m.t.map((_,i)=>`<button data-act="chTab" data-n="${i+1}"><b>${i+1}</b></button>`).join("")}</div>`;
+  const i=S.tab-1, p=m.t[i], r=mdRes(cls,m,i), e=mdEnCours(cls,m,i);
+  return retour("home")+`<div class="ligne" style="margin-bottom:8px"><h2 style="margin:0">🏓 Table ${S.tab}</h2><span class="pastille">Tour ${m.tour}</span><button class="btn clair" style="margin-left:auto" data-act="chTab" data-n="0">Changer de table</button></div>
+   <div class="tt-duel"><b>${h(p[0]||"—")}</b><span>contre</span><b>${h(p[1]||"—")}</b></div>
+   ${r?`<div class="bi-pen ok">🏁 ${h(prenom(r.w===0?r.a:r.b))} gagne ${score(r)[r.w]} – ${score(r)[1-r.w]}. ${h(prenom(r.w===0?r.a:r.b))} monte${S.tab>1?" à la table "+(S.tab-1):""}, ${h(prenom(r.w===0?r.b:r.a))} descend. Attends le tour suivant.</div>`:!p[1]?`<div class="carte doux">Pas d'adversaire à cette table pour ce tour.</div>`:e&&e.dev!==devId()?`<div class="carte">Match en cours sur une autre tablette : ${score(e).join(" – ")}.</div>`:`<button class="bi-gros app" data-act="tabGo">${e?"▶ Reprendre le match":"▶ Commencer le match"}</button>`}`; }
+function vLibre(){ const cls=nomClasse(), L=joueurs(cls);
+  return retour("home")+`<h2>⚔️ Match libre</h2><p class="doux">Touche les deux joueurs.</p><div class="bi-noms">${L.map(n=>`<button class="bi-nom ${S.lib.includes(n)?"fort":""}" data-act="libJ" data-n="${h(n)}"><b>${h(prenom(n))}</b><small>${S.lib.indexOf(n)===0?"joueur 1":S.lib.indexOf(n)===1?"joueur 2":" "}</small></button>`).join("")||`<p class="doux">Aucun joueur présent.</p>`}</div>
+   ${S.lib.length===2?`<button class="bi-gros app" data-act="libGo">▶ ${h(prenom(S.lib[0]))} contre ${h(prenom(S.lib[1]))}</button>`:""}`; }
+/* compteur de l'arbitre : un appui sur la moitié du joueur = un point pour lui */
+function vRun(){ const r=rGet(S.rid); if(!r) return retour("home")+`<div class="carte doux">Match introuvable.</div>`;
+  const tete=`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">${r.tab?"Table "+r.tab+" · tour "+r.tour:"Match libre"}</h2><span class="doux petit">${r.cfg.pts} points${r.demo?" · démonstration":""}</span><span data-eps-ownundo class="on" hidden></span></div>`;
+  if(r.s0<0) return retour(r.tab?"table":"home")+tete+`<h3>Qui sert en premier ?</h3><div class="bi-duo"><button class="bi-gros" data-act="s0" data-v="0">🏓 ${h(prenom(r.a))}</button><button class="bi-gros" data-act="s0" data-v="1">🏓 ${h(prenom(r.b))}</button></div>`;
+  const sc=score(r), g=gagnant(r), sv=serveur(r);
+  if(r.st===1||g>=0){ const w=r.st===1?r.w:g;
+    return tete+`<div class="tt-fin"><b>🏁 ${h(prenom(w===0?r.a:r.b))} gagne</b><span>${sc[w]} – ${sc[1-w]}</span></div>
+     ${r.st===1?`${r.demo?`<p class="doux">Match de démonstration : rien n'est enregistré.</p>`:""}<div class="bi-duo"><button class="bi-gros app" data-act="aller" data-v="${r.tab?"table":"home"}">${r.tab?"🏓 Ma table":"✓ Terminé"}</button><button class="bi-gros" data-act="aller" data-v="res">📊 Résultats du jour</button></div>`:`<button class="bi-gros app" data-act="valider">✓ Valider le résultat</button><div class="ligne" style="margin-top:12px"><button class="btn clair" data-act="annuler">↩ Annuler le dernier point</button></div>`}`; }
+  const cote=k=>`<button class="tt-cote ${sv===k?"srv":""}" data-act="point" data-v="${k}"><span class="nom">${h(prenom(k?r.b:r.a))}${sv===k?" <i>🏓 sert</i>":""}</span><span class="sc">${sc[k]}</span><small>+1 point</small></button>`;
+  return tete+`<div class="tt-score">${cote(0)}${cote(1)}</div>
+   <p class="doux petit" style="text-align:center;margin:8px 0">J'annonce : « ${sc[sv]} – ${sc[1-sv]} » (le serveur d'abord)</p>
+   <div class="ligne"><button class="btn clair" data-act="annuler" ${r.p.length?"":"disabled"}>↩ Annuler le dernier point</button><button class="btn clair" data-act="runStop" style="margin-left:auto">Abandonner</button></div>`; }
+function tableRes(cls,prof){ const R=resDe(cls,auj()).filter(r=>r.st===1).sort((a,b)=>(a.tour-b.tour)||(a.tab-b.tab)); if(!R.length) return `<p class="doux">Aucun match terminé.</p>`;
+  return `<table class="t"><tr><th>Tour</th><th>Table</th><th>Gagnant</th><th class="c">Score</th><th>Perdant</th></tr>${R.map(r=>{ const s=score(r); return `<tr><td>${r.tour||"libre"}</td><td>${r.tab||"—"}</td><td><b>${h(prof?(r.w===0?r.a:r.b):prenom(r.w===0?r.a:r.b))}</b></td><td class="c">${s[r.w]} – ${s[1-r.w]}</td><td>${h(prof?(r.w===0?r.b:r.a):prenom(r.w===0?r.b:r.a))}</td></tr>`; }).join("")}</table>`; }
+function vRes(){ const cls=nomClasse(), C=mdClassement(cls); return retourEleve()+`<h2>📊 Résultats du jour</h2>${C.length?`<div class="carte"><h3>🏓 Montée-descente : l'ordre des tables</h3><ol class="bi-lst">${C.map(n=>`<li>${h(prenom(n))}</li>`).join("")}</ol></div>`:""}<div class="carte">${tableRes(cls,false)}</div>`; }
+function vRegles(){ return retourEleve()+`<h2>📏 Règles et rôles</h2><div class="carte"><h3>Le match</h3><ul class="bi-lst">${P("regles").map(x=>`<li>${h(x)}</li>`).join("")}</ul></div>
+   <div class="carte"><h3>🎭 Les rôles</h3><ul class="bi-lst">${P("roles").map(x=>{ const i=String(x).indexOf(":"); return `<li>${i>0?`<b>${h(x.slice(0,i).trim())}</b> : ${h(x.slice(i+1).trim())}`:h(x)}</li>`; }).join("")}</ul></div>`; }
+function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol class="bi-lst">${P("echauf").map(x=>`<li>${h(x)}</li>`).join("")}</ol></div>`; }
+function vSits(){ const prof=estProf(), V=sitsVus(), L=SITS.filter(x=>(prof||V.includes(x.id))&&(!S.th||x.th===S.th));
+  return retourEleve()+`<h2>🎯 Situations, problème par problème</h2>${prof?`<p class="doux">Propositions rédigées d'après éduscol et des ressources académiques et fédérales, complétées par Claude : à relire. Les élèves ne voient que celles que tu montres (👁).</p>`:""}
+   <div class="ligne" style="margin-bottom:12px"><button class="puce ${S.th?"":"on"}" data-act="th" data-t="">Toutes</button>${TH.filter(t=>SITS.some(x=>x.th===t&&(prof||V.includes(x.id)))).map(t=>`<button class="puce ${S.th===t?"on":""}" data-act="th" data-t="${h(t)}">${h(t)}</button>`).join("")}</div>
+   ${L.map(x=>`<div class="carte"><div class="ligne"><b>${h(x.nom)}</b><span class="pastille">${h(x.th)}</span>${prof&&V.includes(x.id)?`<span class="pastille" style="background:var(--ok-c);color:var(--ok)">👁 montrée</span>`:""}<button class="btn contour" style="margin-left:auto" data-act="sitOuvrir" data-id="${x.id}">Ouvrir</button></div><p class="doux" style="margin:6px 0 0">${h(x.but)}</p></div>`).join("")||`<div class="carte doux">Aucune situation pour l'instant.</div>`}`; }
+function vSit(){ const x=SITS.find(y=>y.id===S.sit), prof=estProf(); if(!x||(!prof&&!sitsVus().includes(x.id))) return retour("sits")+`<div class="carte doux">Situation introuvable.</div>`;
+  const li=(t,v)=>v?`<div class="carte"><h3>${t}</h3><p style="margin:0">${h(v)}</p></div>`:"";
+  return retour("sits","Situations")+`<div class="ligne" style="margin-bottom:10px"><h2 style="margin:0">${h(x.nom)}</h2><span class="pastille">${h(x.th)}</span>${prof?`<button class="btn ${sitsVus().includes(x.id)?"app":"contour"}" style="margin-left:auto" data-act="sitVoir" data-id="${x.id}">👁 ${sitsVus().includes(x.id)?"Montrée aux élèves":"Montrer aux élèves"}</button>`:""}</div>
+   ${li("🎯 But",x.but)}${li("📐 Dispositif",x.disp)}${li("📢 Consignes",x.cons)}${li("🏅 Points",x.pts)}${li("✅ Critère de réussite",x.crQ)}${li("🔑 Critères de réalisation",x.crR)}
+   <div class="bi-duo"><div class="carte"><h3>➖ Plus simple</h3><p style="margin:0">${h(x.simp)}</p></div><div class="carte"><h3>➕ Plus difficile</h3><p style="margin:0">${h(x.comp)}</p></div></div>${prof?`<p class="doux petit">${h(x.src)}</p>`:""}`; }
+/* ---------- enseignant : 📡 suivi (tables dessinées, tour suivant, classement) ---------- */
+function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le tennis de table</h3><p class="doux">Importe la liste de la classe : elle apparaît aussitôt ici et sur les tablettes des élèves. Une classe déjà importée mais absente d'ici : « Listes d'élèves », puis coche Tennis de table dans ses activités.</p><div class="ligne"><button class="btn app" data-act="lstImp">📥 Importer une liste</button><button class="btn contour" data-act="lstEdit">✏️ Listes d'élèves</button></div></div>`;
+  const j=jour(cls), m=mdGet(cls), D=dispenses(cls);
+  let ap=""; try{ ap=window.EPSD&&EPSD.appels?EPSD.appels.html(DIR):""; }catch(e){}
+  let lb=""; try{ lb=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(cls):""; }catch(e){}
+  const fini=m?m.t.filter((p,i)=>!p[1]||mdRes(cls,m,i)).length:0;
+  return `${lb}${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${joueurs(cls).length} joueurs${D.length?" · "+D.length+" dispensé"+(D.length>1?"s":"")+" (arbitres)":""}</span></div>
+   <div class="carte"><div class="bi-regl"><span>Tables</span>${pas("jTab",j.tables,1,20)}</div><div class="bi-regl"><span>Match en</span>${seg("jPts",[[7,"7 points"],[11,"11 points"],[21,"21 points"]],j.pts)}</div></div>
+   <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">🏓 Montée-descente${m?" · tour "+m.tour+" · "+fini+" / "+m.t.length+" tables terminées":""}</h3>
+     <span style="margin-left:auto" class="ligne">${m?`<button class="btn app" data-act="mdSuiv">▶ Tour suivant</button><button class="btn clair" data-act="mdStop">Arrêter</button>`:`<button class="btn app" data-act="mdGo" data-v="h">🎲 Lancer au hasard</button>${resDe(cls).some(r=>r.st===1)?`<button class="btn contour" data-act="mdGo" data-v="c">📊 Lancer d'après les résultats</button>`:""}`}</span></div>
+    ${m?`<div class="tt-grille">${m.t.map((p,i)=>{ const r=mdRes(cls,m,i), e=mdEnCours(cls,m,i); return `<div class="${r?"fin":e?"jeu":""}"><small>Table ${i+1}</small><b>${h(p[0]||"—")}</b><b>${h(p[1]||"—")}</b><span>${r?"🏁 "+score(r)[r.w]+" – "+score(r)[1-r.w]+" · "+h(prenom(r.w===0?r.a:r.b)):e?"⏱ "+score(e).join(" – "):p[1]?"à jouer":"seul"}</span></div>`; }).join("")}</div>${(m.att||[]).length?`<p class="doux" style="margin:8px 0 0">En attente : ${m.att.map(h).join(", ")}</p>`:""}`:`<p class="doux" style="margin:0">Les élèves choisissent leur table sur la tablette ; le gagnant monte d'une table, le perdant descend.</p>`}</div>
+   <div class="carte"><h3>📊 Matchs du jour</h3>${tableRes(cls,true)}</div>
+   <div class="carte"><h3>🎯 Situation conseillée (toi seulement)</h3>${(()=>{ const L=joueurs(cls).map(n=>({n:n,x:conseilJ(cls,n)})).filter(o=>o.x); return L.length?`<table class="t">${L.map(o=>{ const b=bilanJ(cls,o.n,auj()); return `<tr><td><b>${h(o.n)}</b></td><td class="doux">${b.v} / ${b.m} victoire${b.v>1?"s":""} · ${b.pm} – ${b.pe}</td><td><button class="btn contour" style="min-height:36px;padding:4px 10px" data-act="sitOuvrir" data-id="${o.x.id}">${h(o.x.nom)}</button></td></tr>`; }).join("")}</table>`:`<p class="doux" style="margin:0">Après les premiers matchs.</p>`; })()}</div>`; }
+function panneauClasses(el){ const cls=clsProf(); el.innerHTML=`<h2>👥 Classe</h2>${cls?`<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${presents(cls).length} présents sur ${personnes(cls).length}</span></div><div class="carte"><div class="ligne">${personnes(cls).map(n=>`<span class="puce">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s>":""}${dispense(n,cls)?" 🩹":""}</span>`).join("")}</div></div>`:`<p class="mut">Aucune classe.</p>`}
+   <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`;
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ if(!window.EPSD) return; b.dataset.x==="edit"?EPSD.editLists():EPSD.importList(); }); PAN=()=>panneauClasses(el); }
+let PAN=null;
+function panneauBilans(el){ const cls=clsProf(); if(!cls){ el.innerHTML=`<h2>📄 Bilans</h2><p class="mut">Aucune classe pour le tennis de table.</p>`; return; }
+  const L=personnes(cls).map(n=>Object.assign({n:n},bilanJ(cls,n))).filter(x=>x.m).sort((a,b)=>b.v/b.m-a.v/a.m||(b.pm-b.pe)-(a.pm-a.pe));
+  el.innerHTML=`<h2>📄 Bilans</h2><div id="bil-ev"></div><div class="ligne" style="margin-bottom:12px">${selCls()}<button class="btn contour" data-act="csv">⬇ Tableur (.csv)</button></div>
+   <div class="carte"><h3>🏓 Sur la séquence</h3>${L.length?`<table class="t"><tr><th>Élève</th><th class="c">Matchs</th><th class="c">Victoires</th><th class="c">Points marqués – encaissés</th></tr>${L.map(x=>`<tr><td><b>${h(x.n)}</b></td><td class="c">${x.m}</td><td class="c">${x.v}</td><td class="c">${x.pm} – ${x.pe}</td></tr>`).join("")}</table>`:`<p class="doux">Aucun match.</p>`}</div>`;
+  if(window.EVTT) try{ EVTT.mount(el.querySelector("#bil-ev"),["bilan"],cls); }catch(e){}
+  PAN=()=>panneauBilans(el); }
+/* ======================= ACTIONS ======================= */
+const cur=()=>rGet(S.rid);
+const A={
+ aller:b=>aller(b.dataset.v), quitter:()=>{ S.classe=""; SS.del("classe"); rendre(); try{ window.EPSG&&EPSG.open&&EPSG.open(); }catch(e){} },
+ lecon:()=>{ try{ const l=EPSLC.liveFor(nomClasse()); l&&l.open&&l.open(); }catch(e){} },
+ chCls:b=>{ S.classe=b.dataset.id; SS.set("classe",S.classe); try{ localStorage.setItem("eps.eval.cls.tt",nomClasse()); }catch(e){} rendre(); if(PAN) try{ PAN(); }catch(e){} },
+ chTab:b=>{ S.tab=+b.dataset.n; SS.set("tab",String(S.tab)); rendre(); },
+ tabGo:()=>{ const cls=nomClasse(), m=mdGet(cls); if(!m||!S.tab) return; const i=S.tab-1, p=m.t[i], e=mdEnCours(cls,m,i); if(!p||!p[1]) return; S.rid=e?e.id:rNew(cls,p[0],p[1],S.tab,m.tour,m.demo); SS.set("rid",S.rid); aller("run"); },
+ libre:()=>{ S.lib=[]; aller("libre"); },
+ libJ:b=>{ const n=b.dataset.n; S.lib=S.lib.includes(n)?S.lib.filter(x=>x!==n):S.lib.concat(n).slice(-2); rendre(); },
+ libGo:()=>{ if(S.lib.length!==2) return; S.rid=rNew(nomClasse(),S.lib[0],S.lib[1],0,0); SS.set("rid",S.rid); aller("run"); },
+ s0:b=>{ const r=cur(); if(r&&r.s0<0){ r.s0=+b.dataset.v; rPut(r); rendre(); } },
+ point:b=>{ const r=cur(); if(!r||r.st===1||gagnant(r)>=0) return; r.p.push(+b.dataset.v); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
+ annuler:()=>{ const r=cur(); if(!r||r.st===1||!r.p.length) return; r.p.pop(); rPut(r,1); rendre(); },
+ valider:()=>{ const r=cur(); if(!r) return; const g=gagnant(r); if(g<0) return; r.w=g; r.st=1; rPut(r); toast(r.demo?"Démonstration : rien n'est enregistré":"Résultat enregistré"); rendre(); },
+ runStop:()=>feuille(`<h3>Abandonner ce match ?</h3><p>Il ne sera pas enregistré.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="runSuppr">Abandonner</button></div>`),
+ runSuppr:()=>{ const r=cur(); if(r&&DEMO[r.id]) delete DEMO[r.id]; else if(S.rid) stPut(S.rid,{del:1,cls:nomClasse()}); S.rid=""; SS.del("rid"); aller("home"); },
+ fermer:()=>fermer(),
+ lstImp:()=>{ try{ EPSD.importList(); }catch(e){} }, lstEdit:()=>{ try{ EPSD.editLists(); }catch(e){} },
+ th:b=>{ S.th=b.dataset.t; rendre(); }, sitOuvrir:b=>{ S.sit=b.dataset.id; aller("sit"); },
+ sitVoir:b=>{ const V=sitsVus(), id=b.dataset.id; stPut("c|sits",{on:V.includes(id)?V.filter(x=>x!==id):V.concat(id)}); rendre(); },
+ jTab:b=>{ const cls=clsProf(); jourSet(cls,{tables:jour(cls).tables+(+b.dataset.d)}); rendre(); },
+ jPts:b=>{ jourSet(clsProf(),{pts:+b.dataset.v}); rendre(); },
+ mdGo:b=>{ const cls=clsProf(); let ordre=null; if(b.dataset.v==="c"){ const J=joueurs(cls); ordre=J.slice().sort((x,y)=>{ const X=bilanJ(cls,x), Y=bilanJ(cls,y); return (Y.m?Y.v/Y.m:0)-(X.m?X.v/X.m:0)||(Y.pm-Y.pe)-(X.pm-X.pe); }); } const m=mdLancer(cls,ordre); toast("Montée-descente lancée : "+m.t.length+" tables"); rendre(); },
+ mdSuiv:()=>{ const cls=clsProf(), m=mdGet(cls); if(!m) return; const reste=m.t.filter((p,i)=>p[1]&&!mdRes(cls,m,i)).length;
+   if(reste){ feuille(`<h3>${reste} table${reste>1?"s n'ont":" n'a"} pas fini</h3><p>Sans résultat, les deux joueurs restent à leur table.</p><div class="ligne"><button class="btn clair" data-act="fermer">Attendre</button><button class="btn app" data-act="mdSuivOk">▶ Tour suivant quand même</button></div>`); return; }
+   mdSuivant(cls); rendre(); },
+ mdSuivOk:()=>{ fermer(); mdSuivant(clsProf()); rendre(); },
+ mdStop:()=>feuille(`<h3>Arrêter la montée-descente ?</h3><p>Les matchs joués restent dans les résultats.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="mdStopOk">Arrêter</button></div>`),
+ mdStopOk:()=>{ const cls=clsProf(); stPut(mdId(cls),{del:1,cls:cls}); fermer(); rendre(); },
+ csv:()=>{ const cls=clsProf(), L=[["Date","Tour","Table","Joueur 1","Joueur 2","Score 1","Score 2","Gagnant"]];
+   resDe(cls).filter(r=>r.st===1).sort((a,b)=>String(a.day).localeCompare(b.day)||a.tour-b.tour||a.tab-b.tab).forEach(r=>{ const s=score(r); L.push([r.day,r.tour||"",r.tab||"",r.a,r.b,s[0],s[1],r.w===0?r.a:r.b]); });
+   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv"})); a.download="TennisDeTable_"+nk(cls)+".csv"; a.click(); }
+};
+document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
+/* ======================= BRANCHEMENTS COMMUNS ======================= */
+window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
+window.epsSelectClass=function(n){ const c=classesTT().find(x=>x.nom===n); if(!c) return; S.classe=c.id; SS.set("classe",S.classe); rendre(); if(PAN) try{ PAN(); }catch(e){} };
+window.epsTabInfo=()=>{ try{ const r=cur(); if(!estProf()&&aClasse()&&r&&r.st!==1) return {mode:"match", cls:nomClasse(), who:[r.a,r.b], lieu:r.tab?"Table "+r.tab:"Table"}; if(!estProf()&&aClasse()&&S.tab) return {mode:"table", cls:nomClasse(), lieu:"Table "+S.tab}; }catch(e){} return {}; };
+window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesTT().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
+window.epsConseil=cls=>{ try{ return joueurs(cls).map(n=>{ const x=conseilJ(cls,n), b=bilanJ(cls,n,auj()); return x?{qui:n,pb:b.v+" victoire(s) sur "+b.m+" · points "+b.pm+" – "+b.pe,sit:x.nom}:null; }).filter(Boolean); }catch(e){ return []; } };
+window.epsRecapApp=cls=>{ try{ return resDe(cls,auj()).some(r=>r.st===1)?'<div class="lc-box"><h3>🏓 Matchs du jour</h3>'+tableRes(cls,false)+"</div>":""; }catch(e){ return ""; } };
+window.epsCheck=function(cls){ const R=[], c=classesTT().find(x=>nk(x.nom)===nk(cls)); if(!c){ R.push({ok:false,t:"Classe "+(cls||"")+" absente du tennis de table",d:"Attribue-lui l'activité (Réglages → Listes d'élèves)."}); return R; }
+  const j=jour(c.nom); R.push({ok:true,t:"Tennis de table : "+c.nom+" · "+j.tables+" tables, matchs en "+j.pts+" points"}); R.push({ok:null,t:"Tables numérotées de 1 à "+j.tables+" ?",d:"Les élèves choisissent le numéro de leur table sur la tablette."}); return R; };
+const ICONE_TT='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14 14l6 6"/><circle cx="19" cy="5" r="2"/></svg>';
+function evttItems(e,cls){ const me=kz((e.prenom||"")+" "+(e.nom||""));
+  return resDe(cls).filter(r=>r.st===1&&(kz(r.a)===me||kz(r.b)===me)&&/^\d{4}-\d\d-\d\d$/.test(String(r.day))).map(r=>{ const k=kz(r.a)===me?0:1, s=score(r); return {day:r.day,ok:r.w===k?1:0,txt:(r.w===k?"Victoire ":"Défaite ")+s[k]+" – "+s[1-k]+" contre "+(k?r.a:r.b)+(r.tab?" (table "+r.tab+")":"")}; }); }
+window.EVTT = window.EPSE ? EPSE.store({
+ app:CODE, nom:"Tennis de table", ca:"CA4", color:COL, pfx:"tt", code:"TT1", url:"https://chrisdcqns-cmd.github.io/eps-autonomie-numerique/tennistable/", icon:ICONE_TT,
+ isTeacher:()=>estProf(), unlock:()=>Promise.resolve(true),
+ resultats:(e,cls)=>({nom:"match",noms:"matchs",items:evttItems(e,cls)}),
+ resultat:(cr,e,cls)=>{ if(cr.id!=="gain") return null; const L=evttItems(e,cls); if(!L.length) return null; const K=EVTT.resCoef(L.map(x=>x.day),cls); let s=0,w=0; L.forEach(x=>{ const k=K[x.day]||0; s+=k*x.ok; w+=k; }); return w?s/w:null; },
+ grid:{degres:["Degré 1","Degré 2","Degré 3","Degré 4"], degresEl:["Je débute","Je progresse","Je maîtrise","Je suis expert(e)"], criteres:[
+  {id:"gain",afl:"AFL1",max:6,nom:"Gain des matchs",but:"S'engager pour gagner une rencontre en faisant des choix techniques et tactiques pertinents.",nomEl:"Mes matchs",butEl:"Je gagne mes matchs face à des adversaires de mon niveau.",
+   desc:["Perd la plupart de ses matchs, souvent sur ses propres fautes.","Gagne quelques matchs, surtout sur les fautes adverses.","Gagne régulièrement face à des adversaires de son niveau.","Domine la plupart de ses adversaires, y compris en fin de match serrée."],
+   descEl:["Je perds souvent sur mes fautes.","Je gagne parfois, surtout sur les fautes de l'autre.","Je gagne souvent contre mon niveau.","Je gagne la plupart de mes matchs."]},
+  {id:"jeu",afl:"AFL1",max:6,nom:"Construire le point : service, placement, rupture",but:"Prendre l'avantage par le service et le placement, rompre l'échange sur une balle favorable.",nomEl:"Je construis mon point",butEl:"Je sers pour gêner, je place, j'accélère sur la bonne balle.",
+   desc:["Le service est une simple mise en jeu ; renvois au centre, peu de déplacements.","Service varié de temps en temps ; utilise surtout un coup préférentiel.","Service qui gêne ; place la balle et rompt l'échange sur une balle favorable (placement ou accélération).","Varie effets, placement et vitesse ; prend l'avantage dès le service ou le retour."],
+   descEl:["Je mets juste la balle en jeu.","Je varie parfois mon service.","Je place et j'accélère sur la bonne balle.","Je prends l'avantage dès le service."]},
+  {id:"ent",afl:"AFL2",max:4,nom:"S'entraîner pour progresser",but:"Se préparer et s'entraîner, individuellement ou collectivement, pour conduire et maîtriser un affrontement.",nomEl:"Je m'entraîne pour progresser",butEl:"Je choisis ce que je travaille d'après mes matchs.",
+   desc:["Entraînement subi.","S'engage mais sans projet.","Choisit sa situation d'après ses matchs.","Se fixe un objectif et ajuste son entraînement."],
+   descEl:["Je joue sans chercher à progresser.","Je m'engage sans projet.","Je choisis mon exercice d'après mes matchs.","Je me fixe un objectif et je m'y tiens."]},
+  {id:"arb",afl:"AFL3",max:4,nom:"Rôles : arbitre, coach",but:"Choisir et assumer les rôles qui permettent un fonctionnement collectif solidaire.",nomEl:"J'arbitre et je conseille",butEl:"Je tiens le score juste et je donne un conseil utile.",
+   desc:["Arbitrage hésitant, score souvent faux.","Arbitre avec de l'aide.","Arbitre juste : score annoncé, service vérifié ; conseil simple.","Arbitre avec autorité ; ses conseils font progresser."],
+   descEl:["J'ai du mal à tenir le score.","J'arbitre avec de l'aide.","J'annonce le score juste et je vérifie le service.","Mes conseils font progresser mon camarade."]}]}}) : null;
+try{ (window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:"tt-7",seq:"Tennis de table · montée-descente",nom:"Tennis de table · séquence de 7 leçons",sources:"Programmes d'EPS du lycée (CA4) ; éduscol, ressources tennis de table ; SNEP-FSU (2023) ; comité du Calvados, USEP, DSDEN 14 ; proposition de Claude, à relire",lecons:[
+ {num:1,titre:"Diagnostic : la montée-descente",objM:"Renvoyer la balle dans la table.",objMe:"Arbitrer avec la tablette.",objS:"Respecter l'adversaire et l'arbitre.",but:"Se classer.",sits:[{t:"La montée-descente",cons:"Matchs en 11 points, le gagnant monte, le perdant descend.",crQ:"Monter d'au moins une table.",crQl:"Score juste.",crR:"J'annonce le score, le serveur d'abord.",simp:"7 points.",comp:"Matchs au temps.",ap:"Match"}]},
+ {num:2,titre:"Renvoyer et servir",objM:"Faire durer l'échange, servir réglementairement.",objMe:"Vérifier le service.",objS:"Coopérer.",but:"Moins de fautes directes.",sits:[{t:"Le roi de la régularité",cons:"Coup droit en diagonale, on compte les échanges.",crQ:"20 échanges.",crQl:"Régularité.",crR:"Je frappe en haut du rebond.",simp:"Deux rebonds.",comp:"Revers.",ap:"Renvoi"},{t:"Le service réglementaire",cons:"10 services, un juge vérifie.",crQ:"8 sur 10.",crQl:"Lancer vertical.",crR:"Je frappe la balle qui redescend.",simp:"Lancer bas.",comp:"Cible.",ap:"Service"}]},
+ {num:3,titre:"Placer la balle",objM:"Faire courir l'adversaire.",objMe:"Repérer où l'adversaire est gêné.",objS:"Coacher.",but:"Gagner des points par le placement.",sits:[{t:"Les deux coins",cons:"Une balle dans chaque couloir, en alternance.",crQ:"5 alternances.",crQl:"Orientation de la raquette.",crR:"J'oriente au moment de la frappe.",simp:"Renvois lents.",comp:"En match, bonus.",ap:"Placement"}]},
+ {num:4,titre:"Les effets",objM:"Couper la balle.",objMe:"Reconnaître un effet.",objS:"Encourager.",but:"Gêner avec le coupé.",sits:[{t:"La poussette",cons:"Échanges en revers, balles coupées.",crQ:"10 poussettes.",crQl:"Raquette ouverte.",crR:"Je frotte le dessous de la balle.",simp:"Sans effet.",comp:"Dans un coin.",ap:"Effets"}]},
+ {num:5,titre:"Accélérer sur la bonne balle",objM:"Rompre l'échange.",objMe:"Compter les points construits.",objS:"Coacher.",but:"Des points construits.",sits:[{t:"Attendre la bonne balle",cons:"Balles hautes et basses au hasard ; accélérer sur la haute.",crQ:"Plus de points que d'erreurs.",crQl:"Choix juste.",crR:"Je recule d'un pas.",simp:"Balles hautes.",comp:"Dans un coin.",ap:"Accélération"}]},
+ {num:6,titre:"Construire son point en match",objM:"Service, placement, accélération.",objMe:"Préparer un projet contre un adversaire.",objS:"Arbitrer.",but:"Gagner avec un projet.",sits:[{t:"Le point en trois coups",cons:"Match en 11 points, un point construit vaut 2 points.",crQ:"3 points construits.",crQl:"Projet annoncé.",crR:"Je place puis j'accélère.",simp:"Sans condition.",comp:"Après mon service.",ap:"Match"}]},
+ {num:7,titre:"Évaluation",objM:"Gagner ses matchs.",objMe:"Arbitrer et coacher.",objS:"Assumer les rôles.",but:"Le meilleur classement.",sits:[{t:"La montée-descente",cons:"Montée-descente puis matchs par groupes de niveau ; chacun arbitre.",crQ:"",crQl:"",crR:"",simp:"",comp:"",ap:"Évaluation"}]}
+ ]}); }catch(e){}
+window.EPSTTT = window.EPST ? EPST.init({app:CODE, nom:"Tennis de table", color:COL, isTeacher:()=>estProf(), anchor:"header", main:"#vue", home:"seq",
+  tabs:{ seq:{go:()=>{ S.suivi=0; aller("prof"); }, on:()=>S.vue==="prof"&&!S.suivi,
+           actions:[{main:1,ico:"🏓",label:"Montée-descente",sub:"Lancer, suivre les tables, tour suivant",go:()=>{ S.suivi=1; aller("prof"); }}]},
+         eval:{panel:el=>{ if(window.EVTT) EVTT.mount(el,["eval","grille"],clsProf()); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
+         cls:{panel:el=>panneauClasses(el)},
+         bil:{panel:el=>panneauBilans(el)} },
+  biblio:[{ico:"🎯",label:"Situations de tennis de table",sub:SITS.length+" situations, problème par problème : renvoyer, servir, placer, effets, accélérer, se déplacer, double, arbitrer",go:()=>aller("sits")},
+          {ico:"📏",label:"Règles et rôles",sub:"le match, le service, les rôles",go:()=>aller("regles")},
+          {ico:"🔥",label:"Échauffement",sub:"les étapes affichées aux élèves",go:()=>aller("echauf")}],
+  reglages:[]
+}) : null;
+/* 🧩 Outils à manipuler : démonstrations en mémoire (DEMO, MDDEMO), sur la classe fictive */
+function demoMatch(fini){ const cls=nomClasse(), J=joueurs(cls); S.rid=rNew(cls,J[0]||"Joueur 1",J[1]||"Joueur 2",0,0,1); const r=rGet(S.rid); if(fini){ r.s0=0; r.p=[0,0,1,0,1,1,0,0,0,1,0,0,1,0,0]; DEMO[r.id]=r; } aller("run"); }
+function demoMd(){ const cls=nomClasse(); mdLancer(cls,null,1); S.tab=1; aller("table"); }
+window.epsOutils=()=>[
+ {id:"compteur",ico:"🏓",nom:"Le compteur de l'arbitre",sub:"Qui sert, un appui = un point, le serveur change tous les 2 points, 11 points avec 2 d'écart",go:()=>demoMatch(0)},
+ {id:"fin",ico:"🏁",nom:"Un match qui se termine",sub:"10 – 4 : encore un point, puis « Valider le résultat »",go:()=>demoMatch(1)},
+ {id:"md",ico:"🔼",nom:"Ma table en montée-descente",sub:"Choisir sa table, voir son adversaire, jouer le match du tour",go:()=>demoMd()}];
+window.epsTuto={intro:"Ici, on joue en montée-descente : à chaque tour, le gagnant monte d'une table, le perdant descend. L'arbitre compte les points sur la tablette.",boutons:"« Ma table » : touche le numéro de ta table une fois, puis « Commencer le match »."};
+(window.EPSG_Q=window.EPSG_Q||[]).push({app:"Tennis de table", sub:"CA4 · montée-descente, arbitrage", color:COL, icon:ICONE_TT,
+  isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe,
+  classes:()=>classesTT().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves"})),
+  current:()=>S.classe,
+  select:id=>{ S.classe=id; SS.set("classe",id); aller("home"); },
+  resources:[{ico:"📏",label:"Règles et rôles",sub:"le match, le service",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("regles"); }},
+             {ico:"🔥",label:"Échauffement",sub:"les étapes",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("echauf"); }}]});
+if(S.classe==="-"){ S.classe=""; SS.del("classe"); }
+if(estProf()) S.vue="prof"; else if(aClasse()){ const r=S.rid&&stGet(S.rid); S.vue=r&&r.st!==1?"run":"home"; }
+rendre();
+
+</script>
+<script src="../eps-home.js" defer></script>
+</body>
+</html>

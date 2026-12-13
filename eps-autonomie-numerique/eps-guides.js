@@ -323,6 +323,12 @@ window.EPS_GUIDES = {
     ["📊 Suivi et bilans", "Séquence se met à jour toute seule : scores, classement du jour, observations par équipe, schémas. Bilans : classement de la séquence, points par joueur, joueurs observés, bilans écrits des équipes, export tableur, puis fiches d'évaluation."],
     ["🎛 Paramètres", "Réglages → Paramètres : durées, score qui arrête le match, boutons de points, règles affichées, points bonus, intitulés des compteurs, seuils, chasubles, questions du bilan, échauffement."]
   ] },
+  tt: { nom: "Tennis de table", items: [
+    ["🏓 Une tablette par table", "L'arbitre touche « Ma table » et le numéro de sa table une fois. Il voit les deux joueurs du tour, « Qui sert en premier ? », puis un appui sur la moitié d'un joueur = un point. Le serveur change tous les 2 points (à chaque point à 10 partout), 11 points avec 2 d'écart (réglable : 7, 11, 21)."],
+    ["🔼 Montée-descente", "Suivi : « 🎲 Lancer au hasard » ou « 📊 Lancer d'après les résultats », tables dessinées avec le score en direct, « ▶ Tour suivant » : le gagnant monte d'une table, le perdant descend ; à la dernière table, le perdant laisse sa place au premier qui attend."],
+    ["⚔️ Match libre", "Sur la tablette : deux joueurs choisis, même compteur."],
+    ["🎯 Situations", "Bibliothèque → Situations de tennis de table : 15 situations par problème (renvoyer, servir, placer, effets, accélérer, se déplacer, double, arbitrer), sources indiquées, à relire. Situation conseillée : pour toi seulement."],
+    ["📊 Bilans et évaluation", "Matchs, victoires, points sur la séquence ; export tableur. Évaluation CA4 proposée (gain des matchs, construire le point, s'entraîner, arbitrer) ; proposition « gain » d'après les matchs."]]},
   nat: { nom: "Natation", items: [
     ["👁 La tablette de l'observateur", "Une tablette par observateur, souvent un élève dispensé (dispenses du jour, « 🩹 Élèves inaptes »). « Observer un nageur » : il touche son prénom, puis l'appli propose « le prochain à observer » (ceux qui n'ont pas encore été observés passent en premier, un nageur observé sur une autre tablette est grisé)."],
     ["✋ Compter et chronométrer", "« ▶ Départ », un gros bouton « ✋ Cycle de bras » à chaque entrée de la main droite, « 💨 Respiration », « 🏁 Arrivée ». L'observateur coche ensuite ce qu'il a vu (tête dans l'eau, respiration sur le côté…)."],

@@ -58,10 +58,10 @@ th{background:#FAF8F3;font-size:13px}
   "use strict";
   /* Réglage de l'espace élève (page mon-bilan/ sur le téléphone des élèves). Magasin « eps.espace.v1 » (ep|) :
      t|<classe> {k:"todo", cls, todo:[{id, ty:'quiz'|'lien'|'txt', t, qz, url}], pub} ; r|<classe>|<clé> = retours relevés (eps-home.js espRelever). */
-  var DIRS = { acrosport: "Acrosport", escalade: "Escalade", orientation: "Course d'orientation", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", crosstraining: "Cross-training", basket: "Basket-ball", biathlon: "Biathlon", natation: "Natation", handball: "Handball", ultimate: "Ultimate", step: "Step", ccf: "CCF" };
+  var DIRS = { acrosport: "Acrosport", escalade: "Escalade", orientation: "Course d'orientation", relais: "Relais Vitesse", volley: "Volley-ball", badminton: "Badminton", danse: "Danse", crosstraining: "Cross-training", basket: "Basket-ball", biathlon: "Biathlon", natation: "Natation", tennistable: "Tennis de table", handball: "Handball", ultimate: "Ultimate", step: "Step", ccf: "CCF" };
   /* Activités pratiquées par la classe : codes comme eps-home.js (edtApply/off). On ne publie dans « Mes activités » que ce que l'élève va réaliser,
      c'est-à-dire ce que l'emploi du temps attribue à la classe (ou ce qui a été coché à la main) : off = codes des activités NON pratiquées. CCF n'est pas une activité sportive. */
-  var ACODE = { acrosport: "acro", escalade: "esc", orientation: "ori", relais: "rel", volley: "vol", badminton: "bad", danse: "dan", crosstraining: "ct", basket: "bk", biathlon: "bia", natation: "nat", handball: "hb", ultimate: "ult", step: "step" };
+  var ACODE = { acrosport: "acro", escalade: "esc", orientation: "ori", relais: "rel", volley: "vol", badminton: "bad", danse: "dan", crosstraining: "ct", basket: "bk", biathlon: "bia", natation: "nat", tennistable: "tt", handball: "hb", ultimate: "ult", step: "step" };
   var LCODE = {}; Object.keys(DIRS).forEach(function (d) { if (ACODE[d]) LCODE[DIRS[d]] = ACODE[d]; });
   var CODEL = {}, BASE8 = ["esc", "rel", "ori", "vol", "bad", "dan", "acro", "ct"]; Object.keys(LCODE).forEach(function (l) { CODEL[LCODE[l]] = l; });
   function classOff(cls) { try { var it = (window.EPSL ? EPSL.items() : []).filter(function (o) { return o && !o.del && ck(o.nom) === ck(cls); })[0]; return (it && Array.isArray(it.off)) ? it.off : []; } catch (e) { return []; } }
@@ -113,7 +113,7 @@ th{background:#FAF8F3;font-size:13px}
     var off = classOff(cls); /* uniquement les activités que la classe pratique (emploi du temps + cochage). Rien d'attribué → on n'enlève rien (repli). */
     if (off.length) { /* classe attribuée : ajouter « à venir » les activités pratiquées pas encore commencées (pas de résultat ni d'évaluation) */
       var union = {}; try { (window.EPSL ? EPSL.items() : []).forEach(function (o) { ((o && o.off) || []).forEach(function (c) { union[c] = 1; }); }); } catch (e) {}
-      BASE8.concat(["bk", "bia", "nat", "hb", "ult", "step"].filter(function (c) { return union[c]; })).forEach(function (c) { if (off.indexOf(c) < 0) { var lab = CODEL[c]; if (lab && !A[ck(lab)]) A[ck(lab)] = { nom: lab, lec: 0, pc: null, n: 0, comm: "", apr: "", apm: "", soon: 1 }; } });
+      BASE8.concat(["bk", "bia", "nat", "tt", "hb", "ult", "step"].filter(function (c) { return union[c]; })).forEach(function (c) { if (off.indexOf(c) < 0) { var lab = CODEL[c]; if (lab && !A[ck(lab)]) A[ck(lab)] = { nom: lab, lec: 0, pc: null, n: 0, comm: "", apr: "", apm: "", soon: 1 }; } });
     }
     return Object.keys(A).map(function (x) { return A[x]; }).filter(function (a) { var c = LCODE[a.nom]; return !c || off.indexOf(c) < 0; }).sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); }); }
 
