@@ -43,6 +43,7 @@ async def main():
             await p.evaluate("go('prof','%s')"%tb); await p.wait_for_timeout(400); await p.click("#eps-home"); await p.wait_for_timeout(600)
             st=await p.evaluate("[CUR.v,CUR.a[0]]"); ok(st==["prof",tb],"⌂ Accueil depuis l'onglet %s → reste sur cet onglet %s"%(tb,st))
         await p.evaluate("go('prof','corr')"); await p.wait_for_timeout(300)
+        tx=await p.inner_text("body"); ok("Balises les plus ratées" in tx and ("% ratée" in tx or "Aucune balise ratée" in tx),"🔥 balises les plus ratées dans Correction (carte %s)"%(await p.locator("#hmV").count()))
         await p.evaluate("(()=>{const x=noteList('')[0];SW=SW||{ME,RUNS};ME=x.me;RUNS=x.runs;go('full',true)})()"); await p.wait_for_timeout(600)
         v0=await p.evaluate("CUR.v"); await p.click("#eps-home"); await p.wait_for_timeout(600)
         st=await p.evaluate("[CUR.v,CUR.a[0]]"); ok(v0=="full" and st==["prof","corr"],"⌂ Accueil depuis la fiche d'un élève (correction) → onglet d'où l'on venait %s"%st)
