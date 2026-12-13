@@ -1117,6 +1117,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
     <button class="btn primary sm" id="lv-ai" style="margin-left:auto">✨ Bilan de la leçon (Claude)</button>
   </div>
   <div id="lv-calls"></div>
+  <div id="lv-cons"></div>
   <div class="card lvctl" id="lv-ctl"></div>
   <div class="lvsum" id="lv-sum"></div>
   <div class="lvw"><div class="lvw-m"><div id="lv-hist"></div>
@@ -4459,6 +4460,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-lvf]");if(
 function renderLvCtl(force){
   const box=$("#lv-ctl"),C=CL();if(!box||!C)return;
   try{$("#lv-calls").innerHTML=window.EPSD&&EPSD.appels?EPSD.appels.html("relais"):""}catch(e){}
+  try{const K=window.epsConseil(C.name),h=K.length?`<details class="card lvdet"><summary>🎯 Situations conseillées · pour toi seulement (${K.length})</summary><table class="tbl" style="width:100%"><tr><th>Binôme</th><th>Constat</th><th>Situation</th></tr>${K.map(k=>`<tr><td>${esc(k.qui)}</td><td>${esc(k.pb)}</td><td><b>${esc(k.sit)}</b></td></tr>`).join("")}</table></details>`:"",el=$("#lv-cons");if(el&&el.dataset.h!==h&&!el.querySelector("details[open]")){el.dataset.h=h;el.innerHTML=h}}catch(e){}
   if(!force&&box.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName))return;
   const K=lvCtl(),S=K?K.state(C.name):null,le=CLE();
   if(!S){box.innerHTML=`<div class="r"><span class="note">Chargement des commandes de la leçon…</span></div>`;setTimeout(()=>{if(viewNow()==="live"&&lvCtl())renderLvCtl()},1200);return}
@@ -4500,6 +4502,14 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="lv
 window.addEventListener("eps-appels",()=>{try{if(viewNow()==="live")$("#lv-calls").innerHTML=EPSD.appels.html("relais")}catch(e){}});
 setInterval(()=>{try{if(viewNow()!=="live")return;const t=$("#lv-tleft"),K=lvCtl(),S=K&&CL()?K.state(CL().name):null;if(t&&S&&S.tim)t.textContent=lvTim(S.tim);else if(t||(S&&S.tim))renderLvCtl()}catch(e){}},1000);
 /* un seul écran de suivi par activité (charte) : onglet 📡 Suivi, pastille ✋ et EPSLC.controle() ouvrent cet écran ; plus de « Pilotage de leçon » en Relais */
+/* 🎯 situation conseillée par binôme, POUR L'ENSEIGNANT SEULEMENT (13/12/2026) : d'après les courses de la dernière leçon courue (2 courses au moins) :
+   transmissions hors zone → « Zone de transmission », prise de marque à corriger → « Repère juste », receveur parti au mauvais moment ou transmission trop tôt → « Départ réactif ».
+   Situations de la banque commune (eps-banque.js, SITS.rel). Seuils proposés par Claude, à ajuster. Jamais affiché aux élèves. */
+window.epsConseil=(nom)=>{try{const C=DATA.classes.find(x=>nrm(x.name)===nrm(nom));if(!C)return [];const L=(C.lecons||[]).filter(l=>(C.courses||[]).some(c=>c.lid===l.id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).pop();if(!L)return [];
+  const B={},R=[],nmE=id=>{const e=C.eleves.find(x=>x.id===id);return e?pnm(e):""};(C.courses||[]).filter(c=>c.lid===L.id&&c.i1&&c.i2).forEach(c=>{(B[c.i1+"|"+c.i2]=B[c.i1+"|"+c.i2]||[]).push(c)});
+  Object.keys(B).forEach(k=>{const X=B[k],n=X.length;if(n<2)return;const z=X.map(c=>zK(c.zone)),hz=z.filter(x=>x===HZ).length,z1=z.filter(x=>x==="Zone 1").length,T=X.map(c=>String(c.conseil||"")),mq=T.filter(t=>/Recule|Avance/.test(t)).length,dp=T.filter(t=>/bon moment|trop tôt|trop tard/.test(t)).length;let r=null;
+    if(hz*2>=n)r=[hz+" transmission"+(hz>1?"s":"")+" hors zone sur "+n,"Zone de transmission"];else if(mq>=2)r=["Prise de marque à corriger "+mq+" fois sur "+n,"Repère juste"];else if(dp>=2||z1>=2)r=[(z1>=2?z1+" transmissions trop tôt (Zone 1)":"Départ du receveur à revoir "+dp+" fois")+" sur "+n,"Départ réactif"];
+    if(r){const [a,b]=k.split("|");R.push({qui:nmE(a)+" → "+nmE(b),pb:r[0],sit:r[1]})}});return R}catch(e){return []}};
 window.epsCtlOwn={ctl:1,on:()=>{try{return viewNow()==="live"}catch(e){return false}},open:cls=>{const c=cls&&DATA.classes.find(x=>nrm(x.name)===nrm(cls));if(c&&c.id!==DATA.cur){DATA.cur=c.id;DATA.lecon=null;persist()}go("live")}};
 function renderLive(){
   if(!CL())return;try{renderLvCtl()}catch(e){console.warn(e)}

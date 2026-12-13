@@ -2352,6 +2352,7 @@ function vsvHtml(c,T,AR,P,OLD){const E=c.equipes||[],d=today(),V=window.VSV||(na
     ${V==='t'?`<div class="vsv-pl">${plan}</div><div class="vsv-cs">${cards}</div><details class="card vsv-old" ${window.VSVO?'open':''} ontoggle="window.VSVO=this.open"><summary>Organiser la leçon : appel, installation, situations, matchs, fin</summary>${OLD}</details>`:V==='e'?OLD:tab}</div>
     <style>.vsv .dbtop .eps-lbar,.vsv .dbtop .eps-lacc,.vsv .dbtop [data-eps-sigs]{display:none!important}.vsv-lb .eps-lbar{gap:6px!important}.vsv-lb .eps-lbar>span{flex:1 1 100%!important}.vsv-lb .eps-lbar>button{flex:1 1 100%}</style><aside class="vsv-s"><div class="vsv-h">Sur les tablettes</div><div class="vsv-lb">${LB}</div>${typeof EPSD!='undefined'&&EPSD.appels?`<div class="vsv-h">À traiter</div><div class="vsv-ap">${EPSD.appels.html('volley')||'<p class="muted" style="margin:8px 14px">Rien pour l\'instant.</p>'}</div>`:''}
     ${per.length?`<div class="vsv-h">À regarder<b>${per.length}</b></div>${per.map(t=>`<div class="vsv-r"><b>${esc(t.nom)}</b><span>2 matchs perdus ou plus</span></div>`).join('')}`:''}
+    ${(K=>K.length?`<div class="vsv-h">Situation conseillée<b>${K.length}</b></div>${K.map(k=>`<div class="vsv-r"><b>${esc(k.qui)}</b><span>${esc(k.pb)} → « ${esc(k.sit)} »</span></div>`).join('')}`:'')(window.epsConseil?window.epsConseil(c.nom):[])}
     ${abs.length?`<div class="vsv-h">Repos<b>${abs.length}</b></div><div class="vsv-t2">${abs.map(e=>esc(shortName(e))).join(', ')}</div>`:''}</aside></div>`}
 function dashHtml(c){
   const E=c.equipes||[],d=today(),T={0:[]},tr=tourn(c);
@@ -2906,6 +2907,16 @@ function syncSoon(ms){if(!syOk())return;clearTimeout(syT2);syT2=setTimeout(syCyc
 /* 🔄 bouton commun : état de la file d'envoi de l'appli (eps-home.js syncBadge) */
 /* 🔁 transfert d'une équipe vers cette tablette par l'enseignant (eps-home.js asgCheck) : la classe est déjà choisie, on prend l'équipe */
 /* 📊 récap de fin de leçon (eps-lecons.js recapOpen) : par équipe, coach du jour et matchs */
+/* 🎯 situation conseillée par équipe, POUR L'ENSEIGNANT SEULEMENT (13/12/2026) : d'après les points des matchs du jour (à défaut, de la séquence), 10 points au moins.
+   Situations de la banque commune (eps-banque.js, SITS.vol). Seuils proposés par Claude, à ajuster avec l'enseignant. Jamais affiché aux élèves. */
+window.epsConseil=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c)return [];const d=today(),R=[];
+  (c.equipes||[]).forEach(t=>{let M=teamMatches(t,d);if(!M.length)M=teamMatches(t);const a=agg(M);if(a.w+a.l<10)return;
+    const pl=k=>a.l?Math.round((a.loss[k]||0)/a.l*100):0,att=(a.win.a3||0)+(a.win.a12||0);let r=null;
+    if(pl('sv')>=30)r=[pl('sv')+' % des points perdus sur service raté','Service placé'];
+    else if(pl('rc')+pl('ad')>=50)r=[(pl('rc')+pl('ad'))+' % des points perdus en réception ou sur attaque adverse','Défense et relance'];
+    else if((a.win.a12||0)>(a.win.a3||0)||pl('fa')>=40)r=[(a.win.a12||0)>(a.win.a3||0)?'Renvoie en 1 ou 2 touches plus souvent qu\'en 3':pl('fa')+' % des points perdus sur faute de l\'équipe','Construire en trois touches'];
+    else if(a.w&&att/a.w<.4)r=['Peu de points marqués en attaque ('+Math.round(att/a.w*100)+' %)','Rupture par attaque'];
+    if(r)R.push({qui:t.nom,pb:r[0],sit:r[1]})});return R}catch(e){return []}};
 window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c||!(c.equipes||[]).length)return '';const d=today();
   return '<div class="lc-box"><h3>🏐 Équipes</h3><table><thead><tr><th>Équipe</th><th>Coach</th><th>Matchs</th><th>Gagnés</th></tr></thead><tbody>'+c.equipes.map(t=>{const j=(t.jours||{})[d]||{},M=teamMatches(t,d),a=agg(M);return '<tr><td>'+esc(t.nom)+'</td><td>'+(j.coach?esc(shortName(elOf(c,j.coach))):'—')+'</td><td>'+M.length+'</td><td>'+(a.G||0)+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
 window.epsAssign=(eq)=>{try{if(!coachOn())coachStart();const c=coC();if(!c)return false;const t=(c.equipes||[]).find(x=>x.nom===eq);if(!t)return false;CO.tid=t.id;CO.tab='lecon';coSave();renderCoach();return true}catch(e){return false}};

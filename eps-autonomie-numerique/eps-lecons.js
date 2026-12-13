@@ -4535,12 +4535,18 @@
     var body = P.map(function (n) { return row(n, false); }).join("") + A.map(function (n) { return row(n, true); }).join("");
     var nRl = ro && ro.who ? Object.keys(ro.who).length : 0, app = "";
     try { if (typeof window.epsRecapApp === "function") app = window.epsRecapApp(cls) || ""; } catch (e) {}
+    app += conseilHtml(cls);
     var strip = '<div class="lc-rst"><div><b>' + P.length + " / " + R.length + "</b><span>présents" + (A.length ? " · " + A.length + " absent" + (A.length > 1 ? "s" : "") : "") + "</span></div><div><b>" + tot + "</b><span>résultat" + (tot > 1 ? "s" : "") + " notés par les élèves</span></div><div><b>" + (tot ? Math.round(100 * okT / tot) + " %" : "—") + "</b><span>de réussite</span></div><div><b>" + np + "</b><span>participation" + (np > 1 ? "s" : "") + " notée" + (np > 1 ? "s" : "") + "</span></div><div><b>" + nRl + "</b><span>rôle" + (nRl > 1 ? "s" : "") + " tenu" + (nRl > 1 ? "s" : "") + "</span></div></div>";
     var tab = R.length ? '<div class="lc-rtw"><table class="lc-rt2" data-eps-nosort><thead><tr><th>Élève</th>' + keys.map(function (k) { return "<th>" + esc(lab(k)) + "</th>"; }).join("") + "<th>Leçon</th><th>Rôles</th></tr></thead><tbody>" + body + "</tbody></table></div>" : "";
     /* 07/12/2026 : rien de noté par les élèves (ni participation, ni rôle) mais l'appli a ses résultats (grimpes, matchs…) → pas de tableau de tirets */
     if (!tot && !np && !nRl && app) { strip = '<div class="lc-rst"><div><b>' + P.length + " / " + R.length + "</b><span>présents" + (A.length ? " · " + A.length + " absent" + (A.length > 1 ? "s" : "") : "") + "</span></div></div>"; tab = ""; }
     return strip + tab + (none.length && tot ? '<p class="lc-mut" style="margin:8px 0">Rien noté : ' + esc(none.join(", ")) + "</p>" : "") +
       (v && v.rang && v.rang.g != null ? '<div class="lc-box"><h3>🧹 Rangement</h3><p>Groupe ' + (v.rang.g + 1) + (v.rang.noms ? " : " + esc(v.rang.noms.join(", ")) : "") + "</p></div>" : "") + app; }
+  /* 🎯 Situations conseillées d'après les observations (13/12/2026) : POUR L'ENSEIGNANT SEULEMENT (« tant que je n'ai rien corrigé et réglé,
+     les élèves ne doivent pas le voir »). L'appli dit ce qu'elle sait par window.epsConseil(classe) → [{qui, pb: constat, sit: situation}] ;
+     affiché dans le 📊 bilan de fin de leçon (et, par l'appli elle-même, dans son écran de suivi). Jamais dans un écran d'élève. */
+  function conseilHtml(cls) { if (!isT()) return ""; var L = []; try { L = (typeof window.epsConseil === "function" && window.epsConseil(cls)) || []; } catch (e) {} if (!L.length) return "";
+    return '<div class="lc-box"><h3>🎯 Situations conseillées <span class="lc-mut" style="font-weight:400">· d\'après les observations, pour toi seulement</span></h3><table><thead><tr><th>Qui</th><th>Constat</th><th>Situation</th></tr></thead><tbody>' + L.slice(0, 40).map(function (k) { return "<tr><td>" + esc(k.qui) + "</td><td>" + esc(k.pb) + "</td><td><b>" + esc(k.sit) + "</b></td></tr>"; }).join("") + "</tbody></table></div>"; }
   /* ✨ Bilan de la leçon préparé par Claude (06/12/2026, demande de l'enseignant) : depuis le 📊 bilan de fin de leçon, un appui envoie les
      résultats du jour (situations, élèves, présence, rôles ; noms masqués par EPSD.reformuler, mode « lecon » du script commun) et revient avec
      « Ce qui marche · À aider en priorité · Pour la prochaine leçon · Un mot pour la classe ». Rien n'est gardé sans l'enseignant : il relit,
@@ -4755,7 +4761,7 @@
     /* l'appui long qui a ouvert le menu ne déclenche pas en plus l'appui simple du bouton touché */
     document.addEventListener("click", function (e) { if (SW && Date.now() - SW < 900 && !(e.target.closest && e.target.closest("#lc-lp"))) { e.preventDefault(); e.stopPropagation(); SW = 0; } }, true);
   })();
-  window.EPSLC = { wodSet: wodSet,
+  window.EPSLC = { conseilHtml: conseilHtml, wodSet: wodSet,
     /* 📋 « Enregistrer dans la séquence » (08/12/2026, cross-training : une leçon composée pour le jour, gardée plus tard si on veut) : crée une fiche à la suite
        de la séquence de la classe (sans classe : pour toutes les classes), son WOD dans prep.wod (relancé « Avec une fiche ») ; lecWods = fiches qui portent un WOD */
     lecNew: function (o) { o = o || {}; var c = o.cls && o.cls !== "*" ? o.cls : "", L0 = lecons().filter(function (x) { return x.statut !== "brouillon" && (!c || forCls(x, c)); }), sq = "", mx = 0;

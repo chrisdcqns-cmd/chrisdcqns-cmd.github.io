@@ -1331,7 +1331,7 @@ function pjCard(st,el,who,c,eid){const p=pjProfil(st),par=pjParcHtml(c,eid,el);
   return `<div class="card pj"><div class="pjh"><div class="pje">${T.e}</div><div><div class="muted" style="font-weight:700">${el?'Mon profil de joueur':'Profil de joueur'} · sur toute la séquence${who?' · '+esc(who):''}</div><div class="pjn">${T.n}${p.sec?` <span class="pjs">${PJT[p.sec.k].e} ${esc(PJT[p.sec.k].n.replace(/^(Le |L')/,'tendance '))}</span>`:''}</div></div></div>
     <p>${esc(el?T.el:T.pr)}</p>
     <div class="pjbars">${p.sc.map(x=>`<div class="pjb"><span>${esc(x.k)}</span><i><b style="width:${Math.min(100,Math.round(x.s/1.6*100))}%" class="${x===p.main||x===p.sec?'f':x===p.low?'l':''}"></b></i></div>`).join('')}</div>
-    <div class="pjdv">${el?'🚀 Mon défi':'🚀 Axe de progrès'} : <b>${esc(PJT[p.low.k].e+' '+p.low.k)}</b> — ${esc(L.dv)}${pre&&pre.nom?` <span class="muted">Situation conseillée : « ${esc(pre.nom)} ».</span>`:''}</div>${par}</div>`}
+    <div class="pjdv">${el?'🚀 Mon défi':'🚀 Axe de progrès'} : <b>${esc(PJT[p.low.k].e+' '+p.low.k)}</b> — ${esc(L.dv)}${!el&&pre&&pre.nom?` <span class="muted">Situation conseillée : « ${esc(pre.nom)} ».</span>`:''}</div>${par}</div>`}
 /* le profil suit l'élève sur toute la séquence : un profil par leçon jouée + le profil global */
 function pjParcours(c,eid){if(!c||!eid)return [];const ms=matchesOf(c,m=>(m.a===eid||m.b===eid)&&m.pre.type!=='exo'),ds=[...new Set(ms.map(m=>m.date))].sort();
   return ds.map(d=>{const st=elStats(c,eid,d),m=ms.find(x=>x.date===d),p=pjProfil(st);return{d,n:m&&m.lec,p,t:p?(p.main?PJT[p.main.k]:{e:'🌱',n:'En construction'}):null}})}
@@ -3582,6 +3582,10 @@ function syncSoon(ms){if(!syOk())return;clearTimeout(syT2);syT2=setTimeout(syCyc
 /* 🔄 bouton commun : état de la file d'envoi de l'appli (eps-home.js syncBadge) */
 /* 🔁 transfert d'un groupe vers cette tablette par l'enseignant (eps-home.js asgCheck) : pas de code de groupe à redemander */
 /* 📊 récap de fin de leçon (eps-lecons.js recapOpen) : par groupe, coach, installation / rangement et matchs du jour */
+/* 🎯 situation conseillée par élève, POUR L'ENSEIGNANT SEULEMENT (13/12/2026) : l'axe le plus faible du profil de joueur (pjProfil) et sa situation (PJT[k].pre).
+   L'élève garde « Mon défi » dans son profil, sans la situation (pjCard : !el). */
+window.epsConseil=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c)return [];const R=[];
+  (c.eleves||[]).forEach(e=>{const p=pjProfil(elStats(c,e.id));if(!p)return;const L=PJT[p.low.k],pre=preById(L.pre);if(pre&&pre.nom)R.push({qui:shortName(e),pb:'Axe le plus faible : '+p.low.k,sit:pre.nom})});return R}catch(e){return []}};
 window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c)return '';const G=Object.values(c.groupes||{}),T=today();if(!G.length)return '';
   return '<div class="lc-box"><h3>🏸 Groupes</h3><table><thead><tr><th>Groupe</th><th>Coach</th><th>Installation</th><th>Matchs</th></tr></thead><tbody>'+G.map(g=>{const co=coachOf(c,g),I=instOf(g),n=matchesOf(c,m=>m.date===T&&m.fin&&m.pre.type!=='exo'&&(g.el.includes(m.a)||g.el.includes(m.b))).length;return '<tr><td>'+esc(g.nom)+'</td><td>'+(co?esc(shortName(co)):'—')+'</td><td>'+(I?(I.rg?'✅ rangé':I.ok?'⚠ installé, pas rangé':'⏳ pas fini'):'—')+'</td><td>'+n+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
 window.epsAssign=(eq)=>{try{if(!terrOn())terrStart();const c=classById(TERR.cls);if(!c)return false;const g=Object.values(c.groupes||{}).find(x=>x.nom===eq);if(!g)return false;TERR.grp=g.id;TERRT='jouer';terrSave();renderTerr();return true}catch(e){return false}};
