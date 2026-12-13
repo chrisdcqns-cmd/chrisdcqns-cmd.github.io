@@ -898,12 +898,12 @@ function rapSend_(x) {
   const resp = UrlFetchApp.fetch(String(x.url), { method: 'post', contentType: 'application/octet-stream', headers: h, payload: Utilities.base64Decode(String(x.b)), muteHttpExceptions: true });
   return [resp.getResponseCode(), String(resp.getContentText() || '').slice(0, 200)];
 }
-/** Déclencheur (toutes les 5 minutes) : envoie les rappels dont l'heure arrive (au plus 2 min 30 d'avance, jamais plus de 30 min de retard). */
+/** Déclencheur (chaque minute, demande du 13/12/2026 : « si tu préviens 5 minutes avant avec un délai de 5 minutes, je risque d'être prévenu en retard ») : envoie les rappels dont l'heure arrive (au plus 40 s d'avance, jamais plus de 30 min de retard). */
 function rapEnvoi() {
   const sh = rapSheet_(), L = rapRows_(sh), now = Date.now(); let last = null, E = null;
   L.forEach(function (x, i) {
     if (x[5] || !x[0]) return; const at = Number(x[1]);
-    if (at > now + 150000 || at < now - 30 * 6e4) return;
+    if (at > now + 40000 || at < now - 30 * 6e4) return;
     if (E === null) E = rapIcal_();
     const cs = Number(x[7]) || 0, ce = Number(x[8]) || cs + 3600e3;
     const ann = cs && E.some(function (e) { return e[0] < ce && Math.max(e[1], e[0] + 6e4) > cs; });
@@ -933,11 +933,13 @@ function rapIcal_() {
   return out;
 }
 function rapTrigger_() {
-  if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'rapEnvoi'; })) return;
-  ScriptApp.newTrigger('rapEnvoi').timeBased().everyMinutes(5).create();
+  const P = PropertiesService.getScriptProperties(), T = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'rapEnvoi'; });
+  if (T.length && P.getProperty('RAP_TRIG') === '1') return;
+  T.forEach(function (t) { ScriptApp.deleteTrigger(t); });   // ancien déclencheur toutes les 5 min → remplacé
+  ScriptApp.newTrigger('rapEnvoi').timeBased().everyMinutes(1).create(); P.setProperty('RAP_TRIG', '1');
 }
 /** À lancer une fois à la main si les rappels ne partent pas (le déclencheur se pose normalement tout seul). */
-function installerRappel() { rapTrigger_(); Logger.log('Rappels des dispensés : envoi vérifié toutes les 5 minutes.'); }
+function installerRappel() { rapTrigger_(); Logger.log('Rappels : envoi vérifié chaque minute.'); }
 /** État pour la tablette : rappels en attente, prochain envoi, dernière réponse du service de notification. */
 function rapEtat_() {
   const L = rapRows_(rapSheet_()), now = Date.now(), att = L.filter(function (x) { return x[0] && !x[5] && Number(x[1]) > now - 30 * 6e4; });

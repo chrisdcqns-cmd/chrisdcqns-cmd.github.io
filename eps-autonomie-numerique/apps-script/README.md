@@ -102,3 +102,5 @@ Mode `badind` (Claude Sonnet, outil `proposer_indicateurs`) : l'appli envoie la 
 ### Rappel de chaque cours et cours annulés (13/12/2026)
 
 En plus des dispensés (15 min avant), un rappel arrive 5 min avant chaque cours (heures calées sur les sonneries réglées dans ⚙ Réglages). Avant chaque envoi, le script relit l'agenda Pronote : si le cours y est annulé, rien n'est envoyé. Après avoir recopié ce Code.gs : **Déployer → Gérer les déploiements → ✏️ → Nouvelle version**.
+
+Depuis le 13/12/2026 (soir) : chaque rappel donne la 1re sonnerie, le début et la fin du cours, et le script vérifie chaque minute (il remplace tout seul l'ancien déclencheur de 5 minutes dès que l'appli renvoie le planning).

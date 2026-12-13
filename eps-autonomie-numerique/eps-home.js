@@ -1159,15 +1159,20 @@
   function rapP(id, label, type, def) { var v = pCommun({ id: id, sec: "Rappels sur le téléphone", label: label, type: type, def: def }); return v; }
   function rapDispMin() { var v = +rapP("rap_disp_min", "🩹 Rappel des dispensés : minutes avant le cours (0 = jamais)", "number", 15); return isFinite(v) && v >= 0 ? v : 15; }
   function rapCoursMin() { var v = +rapP("rap_cours_min", "🔔 Rappel de chaque cours : minutes avant la sonnerie (0 = jamais)", "number", 5); return isFinite(v) && v >= 0 ? v : 5; }
-  /* horaires du lycée à partir du 30/11/2026 (affiche des sonneries envoyée par l'enseignant) : « début-fin » de chaque cours */
-  var RAP_SON = ["8:00-8:55", "8:59-9:54", "10:09-11:04", "11:08-12:03", "12:06-13:00", "13:01-13:56", "14:00-14:55", "14:59-15:54", "16:08-17:03", "17:05-18:00"];
-  function rapSonneries() { var v = rapP("sonneries", "🔔 Horaires des cours : début et fin (« 8:00-8:55 », un cours par ligne ; vide = heures de l'emploi du temps)", "list", RAP_SON);
+  /* horaires du lycée à partir du 30/11/2026 (affiche des sonneries) : « 1re sonnerie-début (2e sonnerie)-fin » de chaque cours ;
+     après une récréation, la 1re sonnerie est la fin de la récréation (10:07, 16:06) */
+  var RAP_SON = ["7:55-8:00-8:55", "8:55-8:59-9:54", "10:07-10:09-11:04", "11:04-11:08-12:03", "12:03-12:06-13:00", "13:00-13:01-13:56", "13:56-14:00-14:55", "14:55-14:59-15:54", "16:06-16:08-17:03", "17:03-17:05-18:00"];
+  function rapSonneries() { var v = rapP("sonneries2", "🔔 Sonneries de chaque cours : 1re sonnerie, début (2e sonnerie), fin (« 7:55-8:00-8:55 », un cours par ligne ; vide = heures de l'emploi du temps)", "list", RAP_SON);
     function mn(t) { var m = String(t || "").match(/(\d{1,2})\s*[h:]\s*(\d{2})?/); return m ? +m[1] * 60 + (+m[2] || 0) : -1; }
-    return (Array.isArray(v) ? v : []).map(function (x) { var p = String(x).split(/\s*[-–à]\s*/), d = mn(p[0]), f = p[1] ? mn(p[1]) : -1; return { d: d, f: f > d ? f : -1 }; }).filter(function (x) { return x.d >= 0 && x.d < 1440; }); }
-  /* cours réel : le créneau dont le début est le plus proche de l'heure de l'emploi du temps (20 min au plus d'écart) → début et fin à la sonnerie */
+    return (Array.isArray(v) ? v : []).map(function (x) { var p = String(x).split(/\s*[-–]\s*/).map(mn).filter(function (y) { return y >= 0 && y < 1440; });
+      if (p.length >= 3) return { s1: p[0], d: p[1], f: p[2] > p[1] ? p[2] : -1 }; if (p.length === 2) return p[1] > p[0] ? { s1: p[0], d: p[0], f: p[1] } : null; return p.length ? { s1: p[0], d: p[0], f: -1 } : null; })
+      .filter(function (x) { return x && x.d >= 0; }); }
+  /* cours réel : le créneau dont le début est le plus proche de l'heure de l'emploi du temps (20 min au plus d'écart) → sonneries du créneau */
   function rapCreneau(h) { var mn = Math.round(h * 60), best = null; rapSonneries().forEach(function (b) { if (Math.abs(b.d - mn) <= 20 && (!best || Math.abs(b.d - mn) < Math.abs(best.d - mn))) best = b; }); return best; }
-  function rapSonne(d, h) { var b = rapCreneau(h), mn = b ? b.d : Math.round(h * 60); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mn / 60), mn % 60).getTime(); }
-  function rapFin(d, hs, he) { var b = rapCreneau(hs), mn = Math.round(he * 60); if (b && b.f > 0 && Math.abs(b.f - mn) <= 20) mn = b.f; return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mn / 60), mn % 60).getTime(); }
+  function rapT(d, mn) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mn / 60), mn % 60).getTime(); }
+  function rapSonne(d, h) { var b = rapCreneau(h); return rapT(d, b ? b.d : Math.round(h * 60)); }
+  function rapSonne1(d, h) { var b = rapCreneau(h); return rapT(d, b ? b.s1 : Math.round(h * 60)); }
+  function rapFin(d, hs, he) { var b = rapCreneau(hs), mn = Math.round(he * 60); if (b && b.f > 0 && Math.abs(b.f - mn) <= 20) mn = b.f; return rapT(d, mn); }
   function rU8(b) { return new Uint8Array(b); }
   function rB64u(b) { return b64(new Uint8Array(b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function rUnb64u(s) { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
@@ -1197,8 +1202,8 @@
   /* cours des prochains jours (emploi du temps de l'enseignant) qui ont au moins un dispensé ; la classe de la dispense suit les classes reliées (TPRO = TMELEC + TTBMA) */
   function rapCours(from, n) { var D = (eget() || {}).data; if (!D || !D.R || !D.w || !D.T) return []; var ti = edtMe(D); if (ti < 0) return []; var out = [], now = Date.now();
     h2Days(D, ti, from, n).forEach(function (x) { var d = x.d, ymd = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), A = activeOn(ymd);
-      x.L.forEach(function (c) { var st = rapSonne(d, c.s), en = rapFin(d, c.s, c.e); if (st < now - 5 * 6e4) return;
-        var L = A.filter(function (y) { return y.classe && clsMatch(c.cls, y.classe); }); out.push({ at: st - RAPMIN * 6e4, st: st, en: en, day: ymd, cls: c.cls, act: c.ccf ? "CCF" : c.act || "", inf: c.inf || "", L: L }); }); });
+      x.L.forEach(function (c) { var st = rapSonne(d, c.s), s1 = rapSonne1(d, c.s), en = rapFin(d, c.s, c.e); if (st < now - 5 * 6e4) return;
+        var L = A.filter(function (y) { return y.classe && clsMatch(c.cls, y.classe); }); out.push({ at: st - RAPMIN * 6e4, st: st, s1: s1, en: en, day: ymd, cls: c.cls, act: c.ccf ? "CCF" : c.act || "", inf: c.inf || "", L: L }); }); });
     return out; }
   /* tous les envois du plan : dispensés (rap_disp_min avant, seulement s'il y en a) et cours (rap_cours_min avant la sonnerie) ; s / e = début et fin du cours, en clair, pour que le script vérifie Pronote juste avant */
   function rapEnvois(C) { var dm = rapDispMin(), cm = rapCoursMin(), now = Date.now(), out = [];
@@ -1207,10 +1212,13 @@
     return out.sort(function (a, b) { return a.at - b.at; }); }
   function rapTexteCours(c, mn) { var d = new Date(c.st), hh = d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2);
     var N = c.L.slice().sort(function (a, z) { return a.nom.localeCompare(z.nom, "fr"); }).map(function (x) { return x.nom + (x.ty === "partiel" ? " (partiel)" : ""); });
-    return { t: "🔔 " + c.cls + " à " + hh + (c.act ? " · " + c.act : "") + " (dans " + mn + " min)", b: ((c.inf ? "📍 " + c.inf + "\n" : "") + (N.length ? "🩹 Dispensé" + (N.length > 1 ? "s" : "") + " : " + N.join(", ") : "Aucun dispensé.")).slice(0, 2500), g: "eps-cours-" + c.st + "-" + rHash(c.cls), u: N.length ? "/eps-autonomie-numerique/?ouvrir=dispenses&cls=" + encodeURIComponent(c.cls) : "/eps-autonomie-numerique/" }; }
+    return { t: "🔔 " + c.cls + " à " + hh + (c.act ? " · " + c.act : "") + " (dans " + mn + " min)", b: (rapHoraires(c) + "\n" + (c.inf ? "📍 " + c.inf + "\n" : "") + (N.length ? "🩹 Dispensé" + (N.length > 1 ? "s" : "") + " : " + N.join(", ") : "Aucun dispensé.")).slice(0, 2500), g: "eps-cours-" + c.st + "-" + rHash(c.cls), u: N.length ? "/eps-autonomie-numerique/?ouvrir=dispenses&cls=" + encodeURIComponent(c.cls) : "/eps-autonomie-numerique/" }; }
+  /* « 1re sonnerie 10 h 07 · début 10 h 09 · fin 11 h 04 » (demande du 13/12/2026 : rappeler la 1re, la 2e sonnerie et la fin du cours, même après la récréation) */
+  function rapHm(t) { var d = new Date(t); return d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
+  function rapHoraires(c) { return "⏱ " + (c.s1 && c.s1 < c.st ? "1re sonnerie " + rapHm(c.s1) + " · " : "") + "début " + rapHm(c.st) + (c.en > c.st ? " · fin " + rapHm(c.en) : ""); }
   function rapTexte(c) { var d = new Date(c.st), hh = d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2);
     var b = c.L.slice().sort(function (a, z) { return a.nom.localeCompare(z.nom, "fr"); }).map(function (x) { return "• " + x.nom + " : " + (x.ty === "partiel" ? "inapte partiel" : "inapte total") + ", " + (x.au === c.day ? "aujourd'hui seulement" : "jusqu'au " + fmt(x.au)) + (x.motif ? " — " + x.motif : ""); }).join("\n");
-    return { t: "🩹 " + c.cls + " à " + hh + (c.act ? " · " + c.act : "") + " : " + c.L.length + " dispensé" + (c.L.length > 1 ? "s" : ""), b: b.slice(0, 2500), g: "eps-disp-" + c.st + "-" + rHash(c.cls), u: "/eps-autonomie-numerique/?ouvrir=dispenses&cls=" + encodeURIComponent(c.cls) }; }
+    return { t: "🩹 " + c.cls + " à " + hh + (c.act ? " · " + c.act : "") + " : " + c.L.length + " dispensé" + (c.L.length > 1 ? "s" : ""), b: (rapHoraires(c) + "\n" + b).slice(0, 2500), g: "eps-disp-" + c.st + "-" + rHash(c.cls), u: "/eps-autonomie-numerique/?ouvrir=dispenses&cls=" + encodeURIComponent(c.cls) }; }
   async function rapPost(cfg, rap) { await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, rap: rap }) }); }
   var rapBusy = false;
   async function rapPlan(force) {
@@ -1245,7 +1253,7 @@
     var L = []; for (var i = 0; i < S.length; i++) L.push(await rapEnvoi1(V, S[i], Date.now(), { t: "🔔 Rappel test", b: "Les rappels des dispensés arriveront ici, " + RAPMIN + " min avant tes cours.", g: "eps-test" }));
     await rapPost(cfg, { test: 1, list: L }); await new Promise(function (r) { setTimeout(r, 7000); });
     var d = await jsonp(cfg, { rapEtat: 1 }, 15000); return d && d.rapEtat ? d.rapEtat : (d && d.keyOk ? { vieux: 1 } : null); }
-  window.EPSRAP = { envois: rapEnvois, sonne: rapSonne, fin: rapFin, plan: rapPlan, abonner: rapAbonner, desabonner: rapDesabonner, test: rapTest, subs: rapSubs, moi: rapMoi, possible: rapPossible, cours: rapCours, texte: rapTexte, chiffre: rapChiffre, jwt: rapJwt, vapid: rapVapid };
+  window.EPSRAP = { envois: rapEnvois, sonne: rapSonne, sonne1: rapSonne1, fin: rapFin, horaires: rapHoraires, plan: rapPlan, abonner: rapAbonner, desabonner: rapDesabonner, test: rapTest, subs: rapSubs, moi: rapMoi, possible: rapPossible, cours: rapCours, texte: rapTexte, chiffre: rapChiffre, jwt: rapJwt, vapid: rapVapid };
   (function () { var tm = 0, go = function (ms) { clearTimeout(tm); tm = setTimeout(function () { rapPlan(false).catch(function () {}); }, ms); };
     setTimeout(function () { go(0); }, 9000); window.addEventListener("epsd-change", function () { go(5000); }); window.addEventListener("eps-edt", function () { go(5000); });
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") go(4000); }); })();
@@ -1579,7 +1587,7 @@
         '<div class="epsr-card"><span class="epsr-ct">Partage entre tablettes</span><p class="epsr-st ' + (on ? "ok" : "warn") + '">' + (on ? "✅ Actif : réglages et listes d'élèves communs à toutes tes tablettes." : "⚠️ Pas réglé sur cette tablette : ce que tu enregistres reste sur elle.") + "</p>" +
         '<button type="button" class="epsr-btn' + (on ? "" : " p") + '" id="er-share">⚙ ' + (on ? "Partage entre tablettes" : "Régler le partage") + "</button></div>" +
         '<div class="epsr-card"><span class="epsr-ct">Tablette neuve ou remplacée</span><p class="epsr-mut">Récupère tout sur cette tablette : classes, leçons, évaluations, résultats et données de chaque appli (environ 2 minutes, partage réglé).</p><button type="button" class="epsr-btn" id="er-rest">📥 Tout récupérer sur cette tablette</button></div>' +
-        '<div class="epsr-card"><span class="epsr-ct">🔔 Rappel des dispensés sur le téléphone</span><p class="epsr-mut">' + rapDispMin() + ' min avant chaque cours où un élève est dispensé : les élèves, la fin de leur dispense et le motif. ' + rapCoursMin() + ' min avant chaque cours (à la sonnerie) : la classe, la salle et les dispensés. Rédigé et chiffré par tes appareils pour ton téléphone seul ; un cours annulé dans Pronote ne sonne pas. Minutes et horaires des cours (début et fin) : 🎛 Paramètres → « Rappels sur le téléphone ».</p><div data-rap><p class="epsr-mut">…</p></div></div>' +
+        '<div class="epsr-card"><span class="epsr-ct">🔔 Rappel des dispensés sur le téléphone</span><p class="epsr-mut">' + rapDispMin() + ' min avant chaque cours où un élève est dispensé : les élèves, la fin de leur dispense et le motif. ' + rapCoursMin() + ' min avant chaque cours (à la sonnerie) : la classe, la salle et les dispensés. Rédigé et chiffré par tes appareils pour ton téléphone seul ; un cours annulé dans Pronote ne sonne pas. Minutes et sonneries des cours (1re sonnerie, début, fin) : 🎛 Paramètres → « Rappels sur le téléphone ».</p><div data-rap><p class="epsr-mut">…</p></div></div>' +
         fld("Mode enseignant ouvert depuis l'accueil pendant", seg("er-tm", [["30", "30 min"], ["60", "1 h"], ["120", "2 h"], ["240", "4 h"]], s.teachMin)) +
         fld("Activités proposées aux élèves sur l'accueil <small>(touche pour masquer ou afficher)</small>", '<div class="epsr-tg" id="er-apps">' + APPS.map(function (a) { return '<button type="button" data-a="' + a[0] + '"' + (s.masque.indexOf(a[0]) < 0 ? ' class="on"' : "") + ">" + esc(a[1]) + "</button>"; }).join("") + "</div>");
       $("#er-share").onclick = function () { shareSettings(function () { if (root.isConnected && cur === "tab") show("tab"); }); };
