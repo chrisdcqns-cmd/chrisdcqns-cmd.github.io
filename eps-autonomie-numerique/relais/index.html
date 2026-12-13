@@ -5284,6 +5284,15 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-chrono]"))chOpe
 document.addEventListener("keydown",e=>{const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(e.key==="Escape"){if(CH.pan)chPanel("");else chClose()}else if(e.key===" "&&!CH.pan){e.preventDefault();chBig()}});
 chApplyMode();
 
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : chaque outil s'ouvre par la suite d'appuis qu'un élève ferait
+   (leçon fictive, groupe, donneur, receveur), faite à sa place sur la classe fictive. */
+(function(){const O=()=>window.EPSO, lec=()=>O().un("[data-wlec]")||(O().un("#c-go")?true:null), grp=()=>O().un("[data-g].on")?true:O().un("[data-g]"),
+  r1=()=>{const L=O().vis("[data-rp]");return L.length>=4?L[0]:null}, r2=()=>{const L=O().vis("[data-rp]");return L.length>=4?L[L.length/2+1]:null};
+ window.epsOutils=()=>[
+  {id:"course",ico:"🏃",nom:"Enregistrer une course",sub:"Donneur, receveur, marque, zone de transmission, écart : la saisie d'une course",seq:[lec,grp,r1,r2,()=>O().un("#c-go")]},
+  {id:"chrono",ico:"⏱",nom:"Le chrono",sub:"Décompte, départ et arrivée, temps cible du binôme",seq:[lec,grp,r1,r2,()=>O().txt("Chrono")]},
+  {id:"vitesses",ico:"📊",nom:"Consulter les vitesses",sub:"Le tableau des vitesses et des courses de chacun",seq:[lec,()=>O().un("[data-go=liste]")]},
+  {id:"dispositif",ico:"📐",nom:"Le dispositif du relais",sub:"Le schéma de la piste, des marques et de la zone",seq:[()=>O().txt("Dispositif")]}];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Relais Vitesse",sub:"CA1 · Vitesse et transmission",color:"#D9481F",
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
  isTeacher:()=>teachOn(),when:()=>!teachOn()&&!WAIT_CL,

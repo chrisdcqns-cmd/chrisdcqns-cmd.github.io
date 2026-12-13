@@ -2044,6 +2044,17 @@ window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',i
  reglages:[{ico:'🔑',label:'Code enseignant',sub:'Changer le code d\'Escalade',go:()=>pin()}]
 }):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier, ressources sans classe */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : le groupe de trois est formé à la place des élèves
+   sur la classe fictive, puis l'écran demandé s'ouvre directement. */
+(function(){const O=()=>window.EPSO,grp=()=>{const L=O().vis(".chip[data-n][onclick^='tgG']");if(L.length>=3){L.slice(0,3).forEach(c=>c.click());try{okG()}catch(e){}return true}return O().un("[onclick^='sitGo']")||O().un("[onclick*=\"S.t='gr'\"]")?true:null},
+  vue=t=>()=>{S.t=t;try{F.step=0}catch(e){}render();scrollTo(0,0);return true},qui=()=>O().un(".chip[data-n][onclick^='S.cg='],.chip[data-n][onclick^='S.mr=']")||true; /* « Qui es-tu ? » : le premier élève du groupe */
+ window.epsOutils=()=>[
+  {id:"grimpe",ico:"🧗",nom:"Renseigner une grimpe",sub:"Rôles, voie, hauteur atteinte, aides : la saisie d'une grimpe",seq:[grp,vue("gr")]},
+  {id:"situation",ico:"🎯",nom:"Ma réussite sur la situation",sub:"Se positionner sur les critères de la situation du jour",seq:[grp,()=>{try{sitGo()}catch(e){}return true}]},
+  {id:"carte",ico:"📇",nom:"Ma carte de grimpeur",sub:"Les voies réussies et le niveau de chacun",seq:[grp,vue("cg"),qui]},
+  {id:"cotation",ico:"📏",nom:"La cotation",sub:"Lire la difficulté d'une voie",seq:[grp,vue("cot")]},
+  {id:"assurer",ico:"🪢",nom:"Se préparer et assurer",sub:"Les vérifications avant de grimper",seq:[grp,vue("prep")]},
+  {id:"resultats",ico:"📊",nom:"Mes résultats",sub:"Les grimpes du groupe et leurs chiffres",seq:[grp,vue("mr"),qui]}];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'Escalade',sub:'CA2 · Moulinette',color:'#2E7D4F',
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l6-12 4 6 3-4 5 10z"/><path d="M14 4v6"/><circle cx="14" cy="3" r="1"/></svg>',
  isTeacher:()=>S.T,when:()=>!S.T&&['role','pickcl'].includes(S.t),

@@ -8,7 +8,7 @@ import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
 import pret  # ⚡ attentes après ouverture raccourcies (pret.py)
 ROOT = sys.argv[1]; PORT = 8876
-APPS = sys.argv[2:] or ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "step", "ccf"]
+APPS = sys.argv[2:] or ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "crosstraining", "basket", "handball", "ultimate", "biathlon", "step", "ccf"]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 B = "http://localhost:%d/eps-autonomie-numerique/" % PORT
 TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1');localStorage.setItem('orienrun.tpw','eps');localStorage.setItem('coe.tpw',JSON.stringify('eps'))}catch(e){}"

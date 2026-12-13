@@ -328,6 +328,7 @@ return epsPin; })();
   if (!/[?&]vue=eleve\b/.test(location.search)) return;
   window.EPS_VUE_ELEVE = true;
   if (/[?&]libre=1\b/.test(location.search)) window.EPS_VUE_LIBRE = true; /* 🔓 mode libre : la tablette hors leçon (aucune leçon simulée) */
+  if (/[?&]outils=1\b/.test(location.search)) { window.EPS_VUE_LIBRE = true; window.EPS_VUE_OUTILS = true; window.EPS_VUE_URL = location.href; /* gardée : certaines applis nettoient l'adresse */ } /* 🧩 outils à manipuler : classe fictive, puis la liste window.epsOutils de l'appli (eps-home.js outilsOpen) */
   var T = { "eps.teach.until": 1, "tpw": 1, "acro.tpw": 1 };
   try {
     var g = Storage.prototype.getItem, st = Storage.prototype.setItem;

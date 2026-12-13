@@ -3322,6 +3322,17 @@ window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',
   cls:{go:()=>showTab('eleves'),on:()=>['eleves','equipes'].includes(tabNow()),actions:[{ico:'👥',label:'Élèves',go:()=>showTab('eleves')},{ico:'🏐',label:'Équipes',go:()=>{DBV=false;showTab('equipes')}},{ico:'🏟',label:'Clubs',sub:'Clubs stables, équipes A et B, rencontres A contre A',go:()=>{try{EPSCLUB.open(C().nom)}catch(e){}}}]},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier, puis son équipe (tablette du coach) */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : la tablette du coach s'ouvre par la suite d'appuis d'une équipe
+   (équipe, coach, présents, terrain), faite à la place des élèves sur la classe fictive ; une étape déjà passée est sautée. */
+(function(){const O=()=>window.EPSO, pret=()=>!!O().un("[onclick*=\"CO.tab='match'\"]"), st=f=>()=>pret()?true:f(),
+  base=[st(()=>O().un(".tile[onclick*='CO.tid=']")),st(()=>O().txt("C'est bien moi")),st(()=>O().txt("Tous présents")),st(()=>O().txt("Continuer")),st(()=>O().un(".tile[onclick*='terrain=']")),st(()=>O().txt("Terrain prêt"))],
+  tab=t=>()=>O().un("[onclick*=\"CO.tab='"+t+"'\"]");
+ window.epsOutils=()=>[
+  {id:"match",ico:"🏐",nom:"Saisir un match",sub:"Point par point : qui marque, comment le point est gagné ou perdu",seq:base.concat([tab("match"),()=>O().un(".tile[onclick^='coNewMatch']")||true])},
+  {id:"obs",ico:"👀",nom:"Observer un match",sub:"La tablette d'une équipe qui observe le match des autres",seq:base.concat([tab("match"),()=>O().txt("tablette d'obser")||true])},
+  {id:"coach",ico:"🧢",nom:"La tablette du coach",sub:"La leçon de l'équipe : rôles, échauffement, situations, rangement",seq:base.concat([tab("lecon")])},
+  {id:"sit",ico:"▶",nom:"Les situations",sub:"La situation en cours, ses critères, la validation",seq:base.concat([tab("sit")])},
+  {id:"timer",ico:"⏱",nom:"Le minuteur",sub:"Le temps de chaque phase de la leçon",seq:base.concat([()=>O().un("#tmHead")])}];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'Volley-ball',sub:'CA4 · Tablette du coach',color:'#6B3FA0',
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 4 9M12 12a9 9 0 0 1-8 4.5M12 12a9 9 0 0 1 8.5 3.5"/><path d="M12 12 7.5 4.5"/></svg>',
  isTeacher:()=>isUnlocked(),when:()=>!isUnlocked()&&!coachOn()&&!apOn(),

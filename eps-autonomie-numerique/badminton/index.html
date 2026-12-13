@@ -3670,6 +3670,18 @@ window.EPSTB=window.EPST?EPST.init({app:'bad',nom:'Badminton',color:'#0B7A75',is
   cls:{go:()=>showTab('eleves'),on:()=>tabNow()==='eleves'},
   bil:{go:()=>showTab('bilan'),on:()=>tabNow()==='bilan'}}}):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen) : l'écran de l'arbitre-marqueur s'ouvre directement sur un terrain à zones,
+   avec un groupe et deux joueurs de la classe fictive choisis à la place des élèves (aucun groupe à créer, aucun code). Les terrains créés par l'enseignant
+   (identifiant « p… » de preNew) sont proposés en premier. « Créer ou modifier un terrain » ouvre l'onglet Terrain & scoring de l'enseignant (window.epsOutilProf). */
+function outilGrp(){const c=classById(TERR.cls);if(!c||(c.eleves||[]).length<2){toast('La classe fictive n\'est pas prête');return null}c.groupes=c.groupes||{};let g=Object.values(c.groupes)[0];
+  if(!g){g=c.groupes.gdemo={id:'gdemo',nom:'Groupe démo',el:c.eleves.slice(0,4).map(e=>e.id),pw:h32('grp:0000'),t:Date.now()}}TERR.grp=g.id;terrSave();save();return{c,g}}
+function outilMatch(pid){const x=outilGrp();if(!x)return;const p=preById(pid)||S.presets.find(q=>q.type!=='exo')||S.presets[0];if(!p)return;const E=x.g.el.filter(id=>x.c.eleves.some(e=>e.id===id));TERRT='jouer';quickMatch(p.id,E[0],E[1])}
+window.epsOutils=()=>{const ico=p=>p.type==='exo'?'🎯':'🏸',miens=(S.presets||[]).filter(p=>/^p[a-z0-9]{5,}$/.test(p.id)).slice(0,4).map(p=>({id:'pre-'+p.id,ico:ico(p),nom:'Mon terrain · '+p.nom,sub:'Un terrain que tu as créé, côté arbitre-marqueur',go:()=>outilMatch(p.id)})),
+  std=[['arr','Terrain à zones','Toucher où le volant est tombé : la zone arrière rapporte plus'],['degr','Zones dégressives','1000, 100, 10 ou 1 point selon la zone'],['maniere','Jouer avec la manière','Le contrat du joueur et la façon de marquer'],['libre','Match libre','Le score simple, les fautes, les côtés'],['ex_svl','Un exercice : service long','Compter les réussites sur une cible']]
+   .filter(x=>preById(x[0])).map(x=>({id:'pre-'+x[0],ico:ico(preById(x[0])),nom:x[1],sub:x[2],go:()=>outilMatch(x[0])}));
+  return miens.concat(std,[{id:'poule',ico:'🏆',nom:'La poule et le classement',sub:'Les rencontres du groupe et le tableau',go:()=>{if(outilGrp()){TERRT='poule';renderTerr()}}},
+   {id:'terrains',ico:'🛠',nom:'Créer ou modifier un terrain',sub:'Côté enseignant : zones, points, contrats (onglet Terrain & scoring)',prof:'terrain'}])};
+window.epsOutilProf=id=>{if(id==='terrain')setTimeout(()=>{try{if(window.EPSLC&&EPSLC.close)EPSLC.close()}catch(e){}try{showTab('terrain');scrollTo(0,0)}catch(e){}},400)}; /* après le retour à l'onglet Leçon, dont l'écran commun se rouvre : on le referme pour montrer Terrain & scoring */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'Badminton',sub:'CA4 · Tablette de terrain',color:'#0B7A75',
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="17.5" r="3"/><path d="M8.6 15.4 18 3l3 3-12.4 9.4"/><path d="M12 10.5 15 13M14.5 7.5 18 10"/></svg>',
  isTeacher:()=>isUnlocked(),when:()=>!isUnlocked()&&!(terrOn()&&classById(TERR.cls)),

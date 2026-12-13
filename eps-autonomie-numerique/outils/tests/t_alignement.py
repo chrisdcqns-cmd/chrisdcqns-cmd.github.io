@@ -8,7 +8,7 @@ SEED="try{if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lis
 # python3 t_alignement.py <racine du dépôt> [largeur] [hauteur] [applis séparées par des virgules]
 ROOT=sys.argv[1]
 W=int(sys.argv[2]) if len(sys.argv)>2 else 1920; H=int(sys.argv[3]) if len(sys.argv)>3 else 907
-APPS=sys.argv[4].split(",") if len(sys.argv)>4 else ["crosstraining","volley","badminton","basket","danse","escalade","relais","step","acrosport","ccf"]
+APPS=sys.argv[4].split(",") if len(sys.argv)>4 else ["crosstraining","volley","badminton","basket","handball","ultimate","biathlon","danse","escalade","relais","step","acrosport","ccf"]
 KO=[]
 PORT=8872
 G=18 if W>=700 else 10

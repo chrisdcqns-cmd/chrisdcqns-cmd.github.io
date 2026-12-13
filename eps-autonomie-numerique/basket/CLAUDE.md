@@ -23,3 +23,6 @@
 - 📡 Suivi : `bkPlace` (glisser les équipes sur les terrains, `kDnd`) → « 📤 Envoyer » ajoute une rotation `{m:[[a,b] | null par terrain], off, man:1}` (terrains vides = null, gérés par `prochain`, `rotHtml`).
 - ✂ Demi-groupes : enregistrement `d|classe|jour` ; `eqs()` ajoute « Équipe A / B » (id `équipe-a/-b`, `demi:1`) ; `eqsBase()` = équipes enregistrées ; `eqSave` ne garde jamais les demi-groupes.
 - `mtListBK` : résultats du jour (score, fautes, marqueurs, indicateurs des fiches d'observation).
+
+## 🧩 Outils à manipuler (13/12/2026)
+- 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : fiches à compteurs (une par type d'`OBS`), match, planche : `outilEq`, `outilObs`, `outilMatch`. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.

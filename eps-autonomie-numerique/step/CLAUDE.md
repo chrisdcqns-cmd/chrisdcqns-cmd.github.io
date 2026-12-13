@@ -21,3 +21,6 @@
 - **Espace élève** : `espace/index.html` `activites()` ajoute à l'activité Step de l'élève `step = {titre, noms (prénoms), classe, blocs, pas (seulement ceux utilisés)}` d'après `step.v1` (blocs dont `noms` contient l'élève) ; publié avec le reste de son espace (chiffré avec son code, bouton Publier de la page Espace élève : ne jamais publier un espace partiel depuis l'appli Step, il remplacerait l'espace de l'élève). `mon-bilan/` : bouton « 🎵 Voir et exporter ma chorégraphie » dans Mes activités → Step (`#stepgo`, charge `../step/export.js`). Tests : `outils/tests/t_step_export.py`.
 - Lecteur : nom du pas en grand et **centré** (`.pl-titre`, 34 à 72 px selon l'écran ; même chose dans la vidéo et la vue téléphone d'`export.js` : demandes de l'enseignant).
 - 📡 onglet Suivi commun = Groupes en direct (`S.onglet==="suivi"`), retiré des actions de Séquence.
+
+## 🧩 Outils à manipuler (13/12/2026)
+- 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : groupe de deux formé à la place des élèves, puis bloc, pas, métronome, observation. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.

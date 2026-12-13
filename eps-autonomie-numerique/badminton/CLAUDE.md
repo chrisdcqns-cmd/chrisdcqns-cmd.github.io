@@ -77,3 +77,6 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 - `renderLive()` : grille `.bsv` — à gauche le plan des terrains puis `bSitTab()` (une ligne par élève, rangée par terrain / groupe : réussite x / essais à chaque situation du jour, couleur rouge / orange / vert clair / vert foncé par rapport à l'objectif, matchs V / D) ; à droite `.bsv-s` « Sur les tablettes » (barre de leçon EPSLC) et « À traiter » (appels, « selon vous ? », alertes, rien saisi, sans groupe, synchro).
 - Rien n'est supprimé : groupes (coach, terrain, saisie), matchs prévus, détail des terrains, résultats et bilans, réglages sont dans des volets repliés sous le tableau.
 - Plus de bandeau « Leçon en direct » : classe, présents et heure sont dans la barre unique.
+
+## 🧩 Outils à manipuler (13/12/2026)
+- 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : quickMatch sur un terrain à zones avec un groupe et deux joueurs de la classe fictive (`outilGrp`, `outilMatch`) ; terrains créés par l'enseignant en premier ; « Créer ou modifier un terrain » ouvre Terrain & scoring côté enseignant (`window.epsOutilProf`). Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.

@@ -3295,6 +3295,14 @@ window.EPSTA=window.EPST?EPST.init({app:'acro',nom:'Acrosport',color:'#1F4FA3',i
  biblio:[['🎬','Vidéothèque','Les figures en vidéo'],['🤸','Mon enchaînement','Composer l\'enchaînement du groupe'],['👀','Observation','Observer un autre groupe'],['🥋','Ceintures','Niveaux A → D débloqués par position'],['⭐','Bonus','Défis bonus']].map(([i,l,d])=>({ico:i,label:l,sub:d+' (dans la Vue élève)',go:()=>EPSTA.go('vue')})),
  reglages:[{ico:'⚙',label:'Espace enseignant complet',sub:'En ligne, hors connexion, sauvegardes de la tablette',go:()=>acroProfAt('')}]}):null;
 /* écran élève commun (eps-home.js) : choisir sa classe en premier */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : chaque onglet de la tablette du groupe s'ouvre directement
+   (le groupe de la classe fictive est déjà formé). */
+(function(){const O=()=>window.EPSO,T=(id,ico,nom,sub,t,plus)=>({id:id,ico:ico,nom:nom,sub:sub,seq:[()=>O().un("[data-tab="+t+"]")].concat(plus||[])});
+ window.epsOutils=()=>[T("figures","🤸","Les figures et les pyramides","Choisir par position du voltigeur, formation et niveau ; voir la figure","videos"),
+  T("figure","🔎","Une figure en détail","La fiche d'une pyramide : rôles, montage, sécurité","videos",[()=>O().un(".fig[data-id]")||true]),
+  T("routine","🧩","Mon enchaînement","Composer l'enchaînement du groupe, figure après figure","routine"),
+  T("obs","👀","L'observation","Observer un autre groupe : tenue, sécurité, liaisons","obs"),
+  T("bonus","⭐","Les bonus","Les éléments qui rapportent en plus","bonus")];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Acrosport",sub:"CA3 · Figures et pyramides",color:"#1F4FA3",
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="3.5" r="1.8"/><path d="M8 7.5h8M12 7.5v3"/><circle cx="7.5" cy="11.5" r="1.8"/><circle cx="16.5" cy="11.5" r="1.8"/><path d="M7.5 13.5v7M16.5 13.5v7M5 16h5M14 16h5"/></svg>',
  isTeacher:()=>!!teacherPw||hubT(),when:()=>!teacherPw&&!hubT()&&!homeClass,

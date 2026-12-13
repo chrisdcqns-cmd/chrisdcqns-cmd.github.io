@@ -78,7 +78,7 @@
       "html.epst-vue-on .epst-vue{display:flex}", "html.epst-vue-on,html.epst-vue-on body{overflow:hidden!important}",
       "/* 👁 vue élève : plus de bandeau de texte (demande de l'enseignant, 29/11/2026), un simple filet qui sépare l'espace enseignant de la simulation ; on la quitte en touchant n'importe quel onglet */ .epst-vue:not(#epst-vue1) .h{height:6px;padding:0;overflow:hidden;font-size:0;background:repeating-linear-gradient(135deg,#F0A030 0 10px,#14171C 10px 20px);border:0}",
       ".epst-vue:not(#epst-vue1) .h button{display:none}", "#epst-vue1 .h{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#FFF6E0;border-bottom:1px solid #F0D58A;font:600 14px system-ui,sans-serif;color:#6b4e00}", "#epst-vue1 .h button{margin-left:auto;height:44px;flex:none;border-radius:4px;border:1.5px solid #D8C27A;background:#fff;font:700 14px system-ui,sans-serif;padding:0 12px;cursor:pointer}",
-      ".epst-vue iframe{flex:1;border:0;width:100%;background:#F5F3EE}",
+      ".epst-vue iframe{flex:1;border:0;width:100%;background:#F5F3EE}.epst-vue .eo{display:none;align-items:center;gap:12px;min-height:42px;padding:0 12px;background:#14171C;color:#fff;font:700 14px system-ui,sans-serif}.epst-vue .eo.on{display:flex}.epst-vue .eo span{color:#F8B567;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.epst-vue .eo button{margin-left:auto;flex:none;height:32px;padding:0 14px;border:0;border-radius:4px;background:#F0A030;color:#14171C;font:800 14px system-ui,sans-serif;cursor:pointer}",
       ".epst-vm{display:none;align-self:center;flex:none;margin:0 6px}html.epst-vue-on .epst-vm{display:inline-flex}.epst-vm button{height:34px;padding:0 10px;border:1px solid #3A3F47;background:#1F232A;color:#D5D8DE;font:700 13px system-ui,sans-serif;cursor:pointer;margin-left:-1px;white-space:nowrap}.epst-vm button:first-child{border-radius:6px 0 0 6px;margin-left:0}.epst-vm button:last-child{border-radius:0 6px 6px 0}.epst-vm button.on{background:#F0A030;border-color:#F0A030;color:#14171C}"
     ].join("\n");
     document.head.appendChild(st);
@@ -92,7 +92,17 @@
     acts.className = "epst-acts"; acts.style.setProperty("--epst", C.color);
     nav.className = "epst-nav"; nav.style.setProperty("--epst", C.color); pan.className = "epst-panel"; pan.style.setProperty("--epst", C.color);
     vue.className = "epst-vue";
-    vue.innerHTML = '<div class="h" aria-label="Vue élève (classe fictive)"><button type="button">✕ Fermer</button></div><iframe title="Vue élève · classe fictive"></iframe>';
+    vue.innerHTML = '<div class="h" aria-label="Vue élève (classe fictive)"><button type="button">✕ Fermer</button></div><div class="eo"><b>🧩 Outils à manipuler</b><span data-eon></span><button type="button" data-eol>← Tous les outils</button></div><iframe title="Vue élève · classe fictive"></iframe>';
+    /* 🧩 bande des outils (13/12/2026) : la tablette simulée reste telle que les élèves la voient ; c'est ici, côté enseignant, qu'on lit le nom de l'outil ouvert
+       et qu'on revient à la liste (le cadre est rechargé : l'appli repart de zéro). Le cadre prévient par message (eps-home.js outilsOpen). */
+    (function () { var eo = vue.querySelector(".eo"), fr = vue.querySelector("iframe");
+      eo.querySelector("[data-eol]").onclick = function () { eo.classList.remove("on"); fr.src = vueSrc(); };
+      addEventListener("message", function (e) { var d = e.data; if (!d || typeof d !== "object" || e.source !== fr.contentWindow) return;
+        if (d.epsOutilProf) { eo.classList.remove("on"); try { closeVue(); go(M.prev && M.prev !== "vue" ? M.prev : (C.home || "seq")); } catch (x) {} try { if (window.epsOutilProf) window.epsOutilProf(d.epsOutilProf); } catch (x) { console.warn(x); } return; }
+        if (!("epsOutil" in d)) return;
+        if (vueMode() !== "2") { eo.classList.remove("on"); return; } eo.classList.add("on"); eo.querySelector("[data-eon]").textContent = d.epsOutil ? String(d.epsOutil).slice(0, 60) : "choisis un outil dans la liste";
+        eo.querySelector("[data-eol]").style.display = d.epsOutil ? "" : "none"; });
+      fr.addEventListener("load", function () { if (vueMode() !== "2") eo.classList.remove("on"); }); })();
     /* 📡 Suivi (27/11/2026, demande de l'enseignant : suivre ses classes au même endroit dans toutes les applis) : onglet commun, juste après
        Séquence, dans toute appli d'activité (pas la CCF). Il ouvre l'écran de suivi de l'appli (window.epsCtlOwn = {open(classe), on()}),
        jamais dans les autres (précision de l'enseignant : « commun » ne veut pas dire toutes les applis ; Danse, Cross-training, Relais
@@ -395,14 +405,18 @@
     }
     /* 👁 Vue élève : « 📅 Avec la leçon » (classe fictive et sa leçon du jour simulée, comme avant) ou « 🔓 Mode libre » (la tablette
        telle que les élèves l'utilisent hors leçon : aucune fiche ni leçon lancée) — 02/12/2026, demande de l'enseignant. Choix gardé (eps.vue.libre). */
-    function vueLibre() { try { return localStorage.getItem("eps.vue.libre") === "1"; } catch (e) { return false; } }
-    function vueSrc() { var u = C.vueUrl || location.pathname + "?vue=eleve"; return vueLibre() ? u + (u.indexOf("?") < 0 ? "?" : "&") + "libre=1" : u; }
+    /* 🧩 Outils à manipuler (13/12/2026, demande de l'enseignant : « montrer comment fonctionne la cible, les compteurs, une course… sans passer par la leçon
+       ni le mode libre, sans renseigner de groupe ni d'élèves ») : troisième choix de la vue élève. Valeur « 2 » d'eps.vue.libre → cadre ?vue=eleve&libre=1&outils=1 :
+       eps-home.js (outilsOpen) y affiche la liste window.epsOutils de l'appli, chaque outil s'ouvre directement sur la classe fictive. */
+    function vueMode() { try { var v = localStorage.getItem("eps.vue.libre"); return v === "1" || v === "2" ? v : "0"; } catch (e) { return "0"; } }
+    function vueLibre() { return vueMode() === "1"; }
+    function vueSrc() { var u = C.vueUrl || location.pathname + "?vue=eleve", m = vueMode(); return m === "0" ? u : u + (u.indexOf("?") < 0 ? "?" : "&") + "libre=1" + (m === "2" ? "&outils=1&t=" + Date.now() : ""); }
     function vueSeg() { var vb = nav.querySelector('button[data-t="vue"]'); if (!vb) return; var s = nav.querySelector(".epst-vm");
-      if (!s) { s = document.createElement("span"); s.className = "epst-vm"; s.innerHTML = '<button type="button" data-vm="0">📅 Avec la leçon</button><button type="button" data-vm="1">🔓 Mode libre</button>';
-        s.addEventListener("click", function (e) { var b = e.target.closest("[data-vm]"); if (!b) return; e.stopPropagation(); if ((b.dataset.vm === "1") === vueLibre()) return;
+      if (!s) { s = document.createElement("span"); s.className = "epst-vm"; s.innerHTML = '<button type="button" data-vm="0">📅 Avec la leçon</button><button type="button" data-vm="1">🔓 Mode libre</button><button type="button" data-vm="2" title="Les outils de l\'activité, à manipuler directement">🧩 Outils</button>';
+        s.addEventListener("click", function (e) { var b = e.target.closest("[data-vm]"); if (!b) return; e.stopPropagation(); if (b.dataset.vm === vueMode() && b.dataset.vm !== "2") return; /* « 🧩 Outils » déjà choisi : un nouvel appui revient à la liste des outils */
           try { localStorage.setItem("eps.vue.libre", b.dataset.vm); } catch (x) {} vueSeg(); vue.querySelector("iframe").src = vueSrc(); }); }
       if (s.previousElementSibling !== vb) vb.parentNode.insertBefore(s, vb.nextSibling);
-      Array.prototype.forEach.call(s.children, function (b) { b.classList.toggle("on", (b.dataset.vm === "1") === vueLibre()); }); }
+      Array.prototype.forEach.call(s.children, function (b) { b.classList.toggle("on", b.dataset.vm === vueMode()); }); }
     function openVue() {
       var f = vue.querySelector("iframe"); try { vueSeg(); } catch (e) {} vueTop();
       /* 04/12/2026 (tablette en portrait : ⌂ et 🔓, passés dans la barre des onglets au défilement, étaient recouverts par la simulation) :
@@ -583,7 +597,7 @@
         "html.eps-1bar .epst-acts,html.eps-1bar .epst-panel,html.eps-1bar .lc-inl .lc-in,html.eps-1bar main#m,html.eps-1bar main#vue,html.eps-1bar main#view,html.eps-1bar .wrap,html.eps-1bar body>main,html.eps-1bar #app>main,html.eps-1bar body>.app{max-width:min(1440px,100%)!important}" +
         "html.eps-1bar .eps-1b #eps-upd,html.eps-1bar .eps-1b #eps-navend>#eps-upd.eps-upd-ok,html.eps-1bar .eps-1b #eps-navend>#eps-upd.eps-upd-old,html.eps-1bar .eps-1b #eps-navend>#eps-upd.eps-upd-pend,html.eps-1bar .eps-1b #eps-upd.eps-upd-ok,html.eps-1bar .eps-1b #eps-upd.eps-upd-old,html.eps-1bar .eps-1b #eps-upd.eps-upd-pend{background:transparent!important;border:0!important;border-left:1px solid rgba(255,255,255,.1)!important;border-radius:0!important;height:52px!important;margin:0!important;color:#8CC250!important;align-self:stretch!important}.eps-1b #eps-upd.eps-upd-old{color:#FF8A80!important}.eps-1b #eps-upd.eps-upd-pend{color:#F8B567!important}" +
         "html.eps-1bar.eps-1more [data-eps-1hid]{display:flex!important;position:fixed!important;top:52px!important;left:0;right:0;z-index:2147483000;box-shadow:0 8px 24px rgba(0,0,0,.35)!important;transform:none!important}" +
-        "html.eps-1bar #eps-sigb{display:none!important}html.eps-1bar .eps-1b #eps-navend>#eps-backb,html.eps-1bar .eps-1b #eps-navend>#eps-quitb,html.eps-1bar .eps-1b #eps-navend>#eps-home,html.eps-1bar .eps-1b .eps-navb{display:none!important}.eps-1b #eps-upd{height:36px!important;min-width:40px!important;margin:0 6px!important;border-radius:3px!important}.eps-1b #eps-navend{display:flex;align-items:center;flex:none}" +
+        "html.eps-1bar #eps-sigb{display:none!important}html.eps-1bar .epst-vm{display:none!important}html.eps-1bar .eps-1b #eps-navend>#eps-backb,html.eps-1bar .eps-1b #eps-navend>#eps-quitb,html.eps-1bar .eps-1b #eps-navend>#eps-home,html.eps-1bar .eps-1b .eps-navb{display:none!important}.eps-1b #eps-upd{height:36px!important;min-width:40px!important;margin:0 6px!important;border-radius:3px!important}.eps-1b #eps-navend{display:flex;align-items:center;flex:none}" +
         /* 07/12/2026 (remarque de l'enseignant) : 🔄 dans la barre unique = une case comme les autres (fond de la barre, toute la hauteur, icône centrée) */
         "html.eps-1bar .eps-1b #eps-navend{background:transparent!important;align-self:stretch!important;padding:0!important;margin:0 0 0 auto!important;border:0!important}html.eps-1bar .eps-1b #eps-navend>#eps-upd.epsb,html.eps-1bar .eps-1b #eps-navend>#eps-upd{display:flex!important;align-items:center!important;justify-content:center!important;height:52px!important;min-height:52px!important;width:56px!important;min-width:56px!important;margin:0!important;padding:0!important;border:0!important;border-left:1px solid rgba(255,255,255,.12)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}html.eps-1bar .eps-1b #eps-navend>#eps-upd svg{width:22px;height:22px}" +
         ".eps-1px{display:none}html.eps-1bar.eps-1more .eps-1px{display:flex;gap:6px;align-items:center;margin-left:auto}.eps-1px button{min-height:40px;padding:0 14px;border:1px solid #C4C8CF;background:#fff;color:#14171C;font:700 14px Inter,system-ui,sans-serif;border-radius:3px}";
@@ -646,8 +660,8 @@
         BAR.querySelector("[data-1home]").onclick = function () { var b = this; pop1(b, [
           { t: "🏠 Accueil EPS (toutes les applis)", go: function () { location.href = hubUrl(); } },
           { t: "📅 " + (C.nom || "Appli") + " : retour à Leçon", go: function () { closeVue(); try { if (window.EPSLC && EPSLC.close) EPSLC.close(); } catch (e) {} go("seq"); try { scrollTo(0, 0); } catch (e) {} } }]); };
-        BAR.querySelector("[data-1vue]").onclick = function () { var b = this, on = H.classList.contains("epst-vue-on"), lib = vueLibre(), set = function (v) { try { localStorage.setItem("eps.vue.libre", v ? "1" : "0"); } catch (x) {} var f = vue.querySelector("iframe"); if (on) f.src = vueSrc(); else f.removeAttribute("src"); go("vue"); };
-          pop1(b, [{ t: "📅 Avec la leçon", on: on && !lib, go: function () { set(0); } }, { t: "🔓 Mode libre", on: on && lib, go: function () { set(1); } }].concat(on ? [{ t: "✕ Quitter la vue élève", go: function () { closeVue(); go(M.prev || C.home || "seq"); } }] : [])); };
+        BAR.querySelector("[data-1vue]").onclick = function () { var b = this, on = H.classList.contains("epst-vue-on"), lib = vueLibre(), vm = vueMode(), set = function (v) { try { localStorage.setItem("eps.vue.libre", String(+v || 0)); } catch (x) {} var f = vue.querySelector("iframe"); if (on) f.src = vueSrc(); else f.removeAttribute("src"); go("vue"); };
+          pop1(b, [{ t: "📅 Avec la leçon", on: on && vm === "0", go: function () { set(0); } }, { t: "🔓 Mode libre", on: on && lib, go: function () { set(1); } }, { t: "🧩 Outils à manipuler", on: on && vm === "2", go: function () { set(2); } }].concat(on ? [{ t: "✕ Quitter la vue élève", go: function () { closeVue(); go(M.prev || C.home || "seq"); } }] : [])); };
         /* 08/12/2026 (capture de l'enseignant en portrait : « pas pratique, lags ») : ⋯ dépliait l'ancien bandeau par-dessus la page (doublons, boutons qui se rangent
            après coup). C'est maintenant une liste, la même dans toutes les activités et toutes les tailles ; chaque ligne touche le vrai bouton. Un bouton propre à
            une appli (3 c 3, 📱…) s'ajoute tout seul : lui donner un aria-label. */

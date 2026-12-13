@@ -16,3 +16,6 @@
 - **Planche tactique** : `eps-tactique.js` a deux terrains, `handball` (entier) et `handball2` (demi-terrain, but à gauche ; `EPSTAC.depart("handball2", "4 contre 4")` place les attaquants en arc, les défenseurs le long de la zone et un gardien). Bouton « Demi-terrain / Terrain entier » dans l'éditeur.
 - Contenus communs de l'activité : `eps-banque.js` (`hb` : situations, échauffement, indicateurs, rôles, 6 fiches techniques, fiches d'observation, grille), `eps-culture.js` (`handball`), lexique `LEX.handball` (eps-home.js), `eps-or.js` (`LIB.handball`), `eps-club.js` (`ELDEF.handball`), `eps-lecons.js` (`VDEF`, `MFORMES`, `SECDEF.hb`, `CTDEF.hb`, `BLDEF.hb`), 3 quiz dans `quiz/`, guides (`eps-guides.js` `hb`, `guide/contenu.js`).
 - Test : `outils/tests/t_handball.py <racine du dépôt> [dossier des captures]` (scénario complet enseignant puis élève, 390 px et 1440 px).
+
+## 🧩 Outils à manipuler (13/12/2026)
+- 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : fiches à compteurs (une par type d'`OBS`), match, planche : `outilEq`, `outilObs`, `outilMatch`. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.

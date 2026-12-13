@@ -2976,6 +2976,17 @@ function navBouton(){ return; const n=document.querySelector(".epst-nav"); if(!n
 addEventListener("click",()=>setTimeout(()=>{ navBouton(); navTrace(); },80),true);
 navBouton(); /* posé tout de suite, avec les onglets (rien ne bouge à l'ouverture) */ setTimeout(navTrace,1500);
 /* écran élève commun « Choisis ta classe » : sans classe, seulement la bibliothèque */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : « Qui es-tu ? » et « Avec qui travailles-tu ? »
+   sont répondus à la place de l'élève (premier élève de la classe fictive, seul), puis l'onglet demandé s'ouvre. */
+(function(){const O=()=>window.EPSO,pret=()=>!!O().un("[data-onglet=chrono],[data-onglet=wods]"),qui=()=>pret()||O().un("[data-gmode]")?true:O().un("[data-gn]"),seul=()=>pret()?true:O().un("[data-gmode=solo]"),
+  ong=t=>()=>pret()?(O().un("[data-onglet="+t+"]")||true):null,T=(id,ico,nom,sub,t)=>({id:id,ico:ico,nom:nom,sub:sub,seq:[qui,seul,ong(t)]});
+ window.epsOutils=()=>[T("chrono","⏱","Les minuteurs","AMRAP, EMOM, Tabata, « pour le temps » : régler et lancer","chrono"),
+  T("wod","🏋","Mon WOD","Le WOD du jour : compter ses tours et ses répétitions","lecon"),
+  T("biblio","▦","La bibliothèque d'exercices","Fiches par muscle, niveaux, erreurs fréquentes","biblio"),
+  T("paser","🔍","PASER","Observer un partenaire : placement, amplitude, sécurité, exécution, respiration","paser"),
+  T("mobiles","🎯","Les mobiles","Renforcement, Mental, Cardio : choisir son projet","mobiles"),
+  T("wods","📚","Les WOD","Les WOD proposés et ceux de la classe","wods"),
+  T("carnet","📒","Mon carnet","Les séances de l'élève et ses progrès","carnet")];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Cross-training", sub:"CA5 · S'entraîner", color:"#4D7C0F", icon:ICONE_CT,
   isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe && !RESS,
   classes:()=>classesCT().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves"+(stLd().items["j|"+c.nom+"|"+auj()]?" · leçon aujourd'hui":"")})),

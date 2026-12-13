@@ -1519,6 +1519,49 @@
     if (!d) { if (n < 20) setTimeout(function () { vueDemo(n + 1); }, 400); else { VUE_DEMO = 2; gateOpen(); } return; } /* classe fictive absente de cette appli : écran habituel */
     VUE_DEMO = 2; gateClose(); try { G.select(d.id); } catch (e) { console.warn(e); }
   }
+  /* 🧩 Outils à manipuler (13/12/2026) : dans la vue élève « Outils », la liste des outils propres à l'activité (window.epsOutils = function → [{id, ico, nom, sub, go}]).
+     Chaque outil s'ouvre directement, sur la classe fictive, sans choisir de groupe ni d'élève : go() fait les choix à la place de l'élève.
+     On revient à la liste par « 🧩 Outils » de la barre de l'enseignant (le cadre est rechargé). Rien n'est proposé aux élèves. */
+  function outilsOpen() {
+    var L = []; try { L = (typeof window.epsOutils === "function" ? window.epsOutils() : window.epsOutils) || []; } catch (e) { console.warn(e); }
+    var w = document.getElementById("eps-outils"); if (w) w.remove(); try { gateClose(); } catch (e) {}
+    if (!document.getElementById("eps-outils-css")) { var st = document.createElement("style"); st.id = "eps-outils-css";
+      st.textContent = "#eps-outils{position:fixed;inset:0;z-index:2147482000;background:#F3F1EA;overflow:auto;-webkit-overflow-scrolling:touch;font:16px system-ui,-apple-system,'Segoe UI',sans-serif;color:#14171C}" +
+        "#eps-outils .eo-in{max-width:820px;margin:0 auto;padding:22px 16px 40px}#eps-outils h2{margin:0 0 4px;font-size:24px}#eps-outils p{margin:0 0 16px;color:#5B6270}" +
+        "#eps-outils .eo-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0}" +
+        "#eps-outils .eo-t{display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 16px;margin:0 -1px -1px 0;border:1px solid #CFCABC;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:0}" +
+        "#eps-outils .eo-t:active{background:#EFEBDD}#eps-outils .eo-t i{font-style:normal;font-size:34px;flex:none;width:46px;text-align:center}#eps-outils .eo-t b{display:block;font-size:19px}#eps-outils .eo-t small{display:block;margin-top:3px;font-size:14.5px;color:#5B6270}";
+      document.head.appendChild(st); }
+    w = document.createElement("div"); w.id = "eps-outils"; w.setAttribute("style", "display:block!important;visibility:visible!important;opacity:1!important"); /* certaines applis masquent les blocs étrangers de la page en mode élève (Volley, tablette du coach) */
+    w.innerHTML = '<div class="eo-in"><h2>🧩 Outils à manipuler</h2><p>' + (L.length ? "Touche un outil : il s'ouvre tout de suite sur la classe fictive, sans rien renseigner. Pour revenir à cette liste : « ← Tous les outils », juste au-dessus." : "Pas d'outil à part pour cette activité : passe par « 🔓 Mode libre ».") + '</p><div class="eo-l">' +
+      L.map(function (o, i) { return '<button type="button" class="eo-t" data-eo="' + i + '"' + (o.prof ? ' data-prof="1"' : "") + '><i>' + esc(o.ico || "🧩") + '</i><span><b>' + esc(o.nom || "") + '</b><small>' + esc(o.sub || "") + '</small></span></button>'; }).join("") + '</div></div>';
+    w.addEventListener("click", function (e) { var b = e.target.closest("[data-eo]"); if (!b) return; var o = L[+b.dataset.eo]; window.EPS_OUTIL = o.id;
+      if (o.prof) { try { if (window.parent && window.parent !== window) window.parent.postMessage({ epsOutilProf: o.prof }, location.origin); } catch (x) {} return; } /* outil de l'enseignant (ex. créer un terrain) : la page de l'enseignant l'ouvre et quitte la vue élève */
+      outilDit((o.ico || "🧩") + " " + (o.nom || ""));
+      if (o.seq) { w.querySelector(".eo-in").innerHTML = '<h2>' + esc(o.ico || "🧩") + " " + esc(o.nom || "") + '</h2><p>Ouverture de l\'outil…</p>'; outilSeq(o.seq.slice(), function () { w.remove(); try { scrollTo(0, 0); } catch (x) {} }); return; }
+      w.remove(); try { o.go(); } catch (x) { console.warn(x); } try { scrollTo(0, 0); } catch (x) {} });
+    document.body.appendChild(w); outilDit("");
+  }
+  /* la barre de l'enseignant (eps-shell.js, bande « 🧩 Outils à manipuler ») affiche le nom de l'outil ouvert et le retour à la liste ; page ouverte seule (sans cadre) : bouton de secours */
+  function outilDit(nom) { try { if (window.parent && window.parent !== window) { window.parent.postMessage({ epsOutil: nom || "" }, location.origin); return; } } catch (e) {} if (nom) outilBtn(); }
+  /* « 🧩 Outils » dans le bandeau de la tablette simulée (à côté de « ✋ Enseignant », jamais flottant) : un appui revient à la liste */
+  function outilBtn() { try { var b = document.getElementById("eps-outilb"), vis = function (e) { return e && e.getClientRects().length; }; if (b && vis(b)) return; if (b) b.remove();
+      var c = document.getElementById("eps-callb"), h = (vis(c) && c.parentNode) || [].filter.call(document.querySelectorAll("[data-eps-callhost],[data-eps-bar],header"), vis)[0] || null;
+      b = document.createElement("button"); b.type = "button"; b.id = "eps-outilb"; b.className = "epsb"; b.textContent = "🧩 Outils"; b.title = "Revenir à la liste des outils"; b.setAttribute("data-eps-a11y-h", "0");
+      b.style.cssText = "background:#F0A030;color:#14171C;border:1px solid #F0A030;font-weight:800;border-radius:4px;min-height:36px;padding:0 12px;cursor:pointer" + (h ? "" : ";position:fixed;top:6px;right:6px;z-index:2147481000"); /* sans bandeau à l'écran (plein écran d'une appli) : coin haut droit, seulement dans cette vue de démonstration */
+      b.onclick = function () { try { location.replace(window.EPS_VUE_URL || location.href); } catch (e) { outilsOpen(); } }; /* cadre rechargé : l'appli repart de zéro, puis la liste */
+      if (h && vis(c) && c.parentNode === h) h.insertBefore(b, c); else if (h) h.insertBefore(b, h.firstChild); else document.body.appendChild(b);
+      if (!outilBtn.t) outilBtn.t = setInterval(outilBtn, 700); /* un écran qui redessine son bandeau : le bouton y revient */ } catch (e) {} }
+  /* Outil ouvert par une suite d'appuis (applis dont l'écran se construit par étapes) : seq = [fonction, …]. Chaque fonction rend l'élément à toucher
+     (touché à la place de l'élève), ou true quand elle a fait le travail elle-même, ou rien tant que l'écran n'est pas prêt (nouvel essai, 5 s au plus par étape). */
+  function outilSeq(Q, fin, n) { if (!Q.length) { setTimeout(fin, 150); return; } var r = null; try { r = Q[0](); } catch (e) { r = null; }
+    if (!r) { if ((n || 0) > 40) { console.warn("outil : étape sans suite", Q.length); fin(); return; } setTimeout(function () { outilSeq(Q, fin, (n || 0) + 1); }, 125); return; }
+    try { if (r !== true && r.click) r.click(); } catch (e) { console.warn(e); } Q.shift(); setTimeout(function () { outilSeq(Q, fin, 0); }, 160); }
+  /* aides pour écrire les étapes : éléments visibles hors de la liste des outils */
+  window.EPSO = { vis: function (sel) { return [].filter.call(document.querySelectorAll(sel), function (e) { return e.getClientRects().length && !e.closest("#eps-outils") && !e.disabled; }); },
+    un: function (sel, i) { var L = window.EPSO.vis(sel); return L[i < 0 ? L.length + i : (i || 0)] || null; },
+    txt: function (t, sel) { return window.EPSO.vis(sel || "button,a,[onclick],[data-act]").filter(function (e) { return (e.innerText || e.textContent || "").replace(/\s+/g, " ").indexOf(t) >= 0; })[0] || null; } };
+  window.epsOutilsOpen = outilsOpen;
   function gateRegister(cfg) {
     GATE = cfg;
     /* 🔓 vue élève en mode libre (05/12/2026, « le mode libre n'est pas accessible » : il ouvrait directement la classe fictive, comme « Avec la leçon ») :
@@ -1526,6 +1569,8 @@
     if (window.EPS_VUE_LIBRE && !VUE_DEMO && !/[?&](sim|reel)=1\b/.test(location.search)) { VUE_DEMO = 2; var go = function (n) { n = +n || 0; var G = GATE, has = false; try { if (G && G.demo) G.demo(DEMO_NOM); } catch (e) {}
         try { has = ((G.classes && G.classes()) || []).some(function (c) { return cmp(c.nom) === cmp(DEMO_NOM); }); } catch (e) {}
         if (!has && n < 20) { setTimeout(function () { go(n + 1); }, 400); return; } /* la classe fictive arrive dans la liste de l'appli (comme vueDemo) */
+        if (window.EPS_VUE_OUTILS) { var d = null; try { d = ((G.classes && G.classes()) || []).filter(function (c) { return cmp(c.nom) === cmp(DEMO_NOM); })[0]; } catch (e) {}
+          gateClose(); try { if (d) G.select(d.id); } catch (e) { console.warn(e); } setTimeout(outilsOpen, 60); return; }
         if (document.body) gateOpen(); else document.addEventListener("DOMContentLoaded", gateOpen); };
       setTimeout(function () { if (!demoOn()) demoCreate().then(go, function (e) { console.warn(e); go(); }); else go(); }, 0); return; } /* après le chargement complet du script (classe fictive définie plus bas) */
     if (window.EPS_VUE_ELEVE && !VUE_DEMO && !/[?&](sim|reel)=1\b/.test(location.search)) { VUE_DEMO = 1; setTimeout(function () { vueDemo(0); }, 0); return; }

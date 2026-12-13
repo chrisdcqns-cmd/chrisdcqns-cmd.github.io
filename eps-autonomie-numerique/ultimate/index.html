@@ -944,6 +944,14 @@ window.EPSTUL = window.EPST ? EPST.init({app:CODE, nom:"Ultimate", color:COL, is
   reglages:[]
 }) : null;
 /* écran élève commun « Choisis ta classe » : sans classe, règles, systèmes de jeu et échauffement */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen) : les fiches d'observation à compteurs, le match et la planche s'ouvrent directement
+   sur la classe fictive : l'équipe, l'équipe observée et le joueur sont choisis à la place de l'élève. */
+function outilEq(){ const cls=nomClasse(), E=eqs(cls); if(!E.length){ toast("La classe fictive n'a pas encore d'équipes"); return null; } if(!E.some(e=>e.id===S.eq)){ S.eq=E[0].id; SS.set("eq",S.eq); } return E; }
+function outilObs(ty){ const E=outilEq(); if(!E) return; const o=E.find(e=>e.id!==S.eq)||E[0]; S.obsM=""; S.obsTy=ty; S.obsEq=o.id; S.obsWho=ty==="ind"?((o.j||[])[0]||""):""; fermer(); A.obsGo(); }
+function outilMatch(){ const E=outilEq(); if(!E) return; const b=E.find(e=>e.id!==S.eq), cls=nomClasse(); if(!b){ toast("Il faut au moins deux équipes"); return; } matchOuvrir("m|"+nk(cls)+"|"+auj()+"|x"+uid(),{cls:cls,day:auj(),mode:modeJour(),ter:0,a:S.eq,b:b.id}); }
+window.epsOutils=()=>Object.keys(OBS).map(k=>({id:"obs-"+k,ico:OBS[k].ico,nom:"Compteurs · "+OBS[k].nom,sub:OBS[k].sub,go:()=>outilObs(k)})).concat([
+ {id:"match",ico:"🥏",nom:"Le match",sub:"Score, chrono et actions d'un match entre deux équipes",go:()=>outilMatch()},
+ {id:"plan",ico:"📋",nom:"Planche tactique",sub:"Placer les joueurs, tracer les déplacements",go:()=>{ if(outilEq()) aller("plan"); }}]);
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Ultimate", sub:"CA4 · sans arbitre, dans l'esprit du jeu", color:COL, icon:ICONE_UL,
   isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe,
   classes:()=>classesUL().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves · "+MODES[jour(c.nom).mode].nom})),

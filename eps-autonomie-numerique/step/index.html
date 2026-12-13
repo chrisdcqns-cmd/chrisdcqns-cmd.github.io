@@ -716,6 +716,14 @@ window.EPSTST = window.EPST ? EPST.init({app:"step", nom:"Step", color:COL, isTe
   reglages:[]
 }) : null;
 /* écran élève commun « Choisis ta classe » : sans classe, les pas et le métronome */
+/* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : le groupe (deux élèves de la classe fictive) est formé
+   à la place des élèves, puis l'onglet demandé s'ouvre. */
+(function(){const O=()=>window.EPSO,pret=()=>!!O().un("[data-onglet=metro]"),n=i=>()=>pret()?true:O().un("[data-act=grpNom]",i),ok=()=>pret()?true:O().un("[data-act=grpOk]"),
+  T=(id,ico,nom,sub,t)=>({id:id,ico:ico,nom:nom,sub:sub,seq:[n(0),n(1),ok,()=>pret()?(O().un("[data-onglet="+t+"]")||true):null]});
+ window.epsOutils=()=>[T("bloc","🧱","Composer un bloc","Ajouter des pas, régler le tempo, lancer le bloc","bloc"),
+  T("pas","👣","Les pas","La bibliothèque des pas, avec leur démonstration","pas"),
+  T("metro","🎵","Le métronome","Le tempo donné à l'oreille et à l'œil","metro"),
+  T("obs","👀","Observer","La fiche d'observation d'un autre groupe","obs")];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Step", sub:"CA5 · S'entraîner", color:COL, icon:ICONE,
   isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe,
   classes:()=>classes().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves"+(jourDe(c.nom)?" · leçon aujourd'hui":"")})),

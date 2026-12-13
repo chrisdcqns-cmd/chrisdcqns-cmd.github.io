@@ -61,3 +61,6 @@
 - Test : `outils/tests/t_volley_tour.py`.
 
 - 04/12/2026 : `window.epsPhasesOwn = true` (le volley garde ses propres phases ; les phases communes d'eps-lecons.js ne s'y affichent pas).
+
+## 🧩 Outils à manipuler (13/12/2026)
+- 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : suite d'appuis de la tablette du coach (équipe, coach, présents, terrain) puis saisie d'un match, observation, leçon, situations, minuteur. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.

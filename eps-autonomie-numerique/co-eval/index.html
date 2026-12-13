@@ -3664,6 +3664,23 @@ $("#hProf").onclick = openProf; /* 11/12/2026 (audit g19) : pas de 🔒 visible 
   addEventListener("online", sync); addEventListener("focus", sync);
 })();
 </script>
+<script>
+/* 🧩 Outils à manipuler (13/12/2026 ; Course d'orientation → 👁 Vue élève → « 🧩 Outils ») : CO Course n'a pas l'écran « Choisis ta classe » commun, la liste des outils
+   est donc ouverte ici (eps-home.js outilsOpen). Chaque outil répond à « Qui es-tu ? » à la place de l'élève (classe test de la simulation, premier élève, sans binôme). */
+(function () { var O = function () { return window.EPSO; }, ap = "#hNext,[data-p]",
+    e = function (sel, apres) { return function () { return O().un(sel) || (O().un(apres) ? true : null); }; },
+    ident = [e("[data-pf]", "[data-cl],[data-el],#mY,#bSkip," + ap), e("[data-cl]", "[data-el],#mY,#bSkip," + ap), e("[data-el]", "#mY,#bSkip," + ap), e("#mY", "#bSkip," + ap), e("#bSkip", ap)];
+  window.epsOutils = function () { return [
+    { id: "parcours", ico: "🧭", nom: "Préparer et lancer un parcours", sub: "Choisir ses balises sur la carte, les ranger, annoncer son temps, « Départ »", seq: ident.concat([function () { return O().un("[data-p]"); }]) },
+    { id: "accueil", ico: "🗺", nom: "Choisir son parcours", sub: "L'écran du coureur : parcours individuel ou collectif, carnet, SMS de secours", seq: ident },
+    { id: "carnet", ico: "📒", nom: "Mon carnet de balises", sub: "Les balises trouvées et les courses enregistrées", seq: ident.concat([function () { return O().un("#carnet"); }]) },
+    { id: "ident", ico: "👋", nom: "« Qui es-tu ? »", sub: "Ce que l'élève touche en arrivant : enseignant, classe, prénom, binôme", go: function () {} }]; };
+  /* à chaque retour à la liste, la simulation repart de zéro (window.simReset recharge la page ; le drapeau de session évite de recommencer en boucle) */
+  if (window.EPS_VUE_OUTILS) addEventListener("load", function () { var K = "coe.outils.rz", fait = false; try { fait = sessionStorage.getItem(K) === "1"; } catch (x) {}
+    if (!fait && window.simReset && Object.keys(localStorage).some(function (k) { return k.indexOf("coesim.") === 0; })) { try { sessionStorage.setItem(K, "1"); } catch (x) {} window.simReset(); return; }
+    try { sessionStorage.removeItem(K); } catch (x) {}
+    var n = 0, t = setInterval(function () { n++; if (window.epsOutilsOpen && document.querySelector("main button, .card button, [data-pf]")) { clearInterval(t); window.epsOutilsOpen(); } else if (n > 60) clearInterval(t); }, 250); }); })();
+</script>
 <script src="../eps-home.js" defer></script>
 </body>
 </html>
