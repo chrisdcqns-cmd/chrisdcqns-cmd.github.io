@@ -7,7 +7,7 @@ Créée le 13/12/2026 (demande de l'enseignant). Dossier `tennistable/` (sans ti
 - Compteur (`vRun`) : un appui sur la moitié d'un joueur = un point (`r.p`), le serveur est surligné (`serveur(r)` : `srv` services chacun, un seul à `pts−1` partout), annonce du score (le serveur d'abord), « ↩ Annuler le dernier point » (même après la fin, tant que le résultat n'est pas validé), `gagnant(r)` : `pts` points avec `ecart` d'écart, « ✓ Valider le résultat ».
 - « ⚔️ Match libre » : deux joueurs choisis, même compteur. Les dispensés du jour (`eps.disp.v1`) ne jouent pas (arbitres).
 
-## Montée-descente (`m|<classe>|<jour>`)
+## Montée-descente (ancien moteur propre, remplacé le 13/12/2026 : voir plus bas)
 - `mdLancer` (au hasard, ou « d'après les résultats » : victoires puis différence de points), `t` = paires par table (table 1 = la plus haute), `att` = attente.
 - `mdSuivant` : le gagnant de la table i monte en i−1 (reste en 1), le perdant descend en i+1 ; à la dernière table, le perdant part en attente et le premier qui attend entre (sans attente, il reste). Une table sans résultat : les joueurs restent (le premier compte comme gagnant). Historique `hist`.
 - Suivi enseignant : nombre de tables (− / +), points (7 / 11 / 21), tables dessinées (vert = fini, orange = en cours avec le score), « ▶ Tour suivant » (confirmation si des tables n'ont pas fini), « Arrêter », matchs du jour, **situation conseillée pour l'enseignant seulement** (`conseilJ` d'après la part de points gagnés).
@@ -38,3 +38,8 @@ Test : `outils/tests/t_tennistable.py`.
 - **Tables dessinées communes** : `EPSD.courts({sport:"tennistable"})`, fond `COURT_SVG.tennistable` (eps-home.js) ; l'ancienne grille reste en secours.
 - **Profil du joueur** (comme badminton / volley) : `profilJ` → zone favorite, frappe favorite, zone fragile, dans les Bilans.
 - Partenaire en or : bibliothèque « tt » par défaut.
+
+## 🏆 Montée-descente = Tournoi commun (13/12/2026)
+- Le moteur du Tournoi est sorti dans `../eps-tournoi.js` (`window.EPSTN`, même code qu'avant, `scSet` ajouté) ; `tournoi/index.html` le charge.
+- L'appli n'a plus de moteur propre : « 🎲 Lancer » crée un tournoi commun `fmt:"md"`, `act:"tennistable"` (`mdLancer`, `jour.tn`), visible et modifiable dans 🏆 Tournoi (autres formes : le gagnant reste, poules, ronde suisse, défis). `mdGet` lit le tournoi (table = terrain, `tm` = match du tournoi) ; la tablette de la table arbitre avec le compteur de l'appli (`r.tm`, `r.tid`) et dépose le score (`mdScore` → `EPSTN.scSet`) ; la tablette de l'enseignant reprend les scores (`applyScores`, toutes les 3 s) : le tour passe tout seul. « ▶ Forcer le tour suivant » (`mdForcer`), « 🏆 Ouvrir dans le Tournoi », classement = `EPSTN.classement`.
+- Action « 🏆 Tournoi » de 📅 Séquence (eps-lecons.js, code `tt`).

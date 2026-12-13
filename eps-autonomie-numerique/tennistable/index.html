@@ -7,6 +7,7 @@
 <script src="../eps-eval.js"></script>
 <script src="../eps-shell.js"></script>
 <script src="../eps-maniere.js"></script>
+<script src="../eps-tournoi.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14171C">
 <title>Tennis de table · EPS Autonomie et Numérique</title>
@@ -215,7 +216,7 @@ const num=(v,d)=>{ const x=parseFloat(String(v).replace(",",".")); return isFini
 const borne=(v,d,a,b)=>Math.max(a,Math.min(b,Math.round(num(v,d))));
 /* ======================= RÉGLAGE DU JOUR ======================= */
 const jourId=(cls,d)=>"j|"+nk(cls)+"|"+(d||auj());
-function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {reg:o.reg&&regGet(o.reg)?o.reg:"", tables:borne(o.tables!=null?o.tables:P("tables"),6,1,20), pts:[11,21,7].includes(+o.pts)?+o.pts:borne(P("pts"),11,3,21)}; }
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}; return {tn:o.tn||"", reg:o.reg&&regGet(o.reg)?o.reg:"", tables:borne(o.tables!=null?o.tables:P("tables"),6,1,20), pts:[11,21,7].includes(+o.pts)?+o.pts:borne(P("pts"),11,3,21)}; }
 function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); stPut(jourId(cls),j); }
 /* ======================= MATCH : r|<classe>|<jour>|<n°> =======================
    {cls, day, a, b, tab: n° de table (0 = libre), tour, cfg:{pts, ecart, srv}, s0: 0|1 premier serveur (a|b), p:[0|1… gagnant de chaque point], st: 0 en cours | 1 fini, w: 0|1} */
@@ -269,25 +270,34 @@ function tableSvg(g,act,opts){ opts=opts||{}; const W=600,H=334,NX=W/2,np=g.np||
   s+=`<line x1="${NX}" y1="-8" x2="${NX}" y2="${H+8}" stroke="#fff" stroke-width="7"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
   if(opts.na) s+=`<text x="${NX/2}" y="${H-12}" text-anchor="middle" font-size="22" fill="#fff" font-weight="800" opacity=".9">${h(opts.na)}</text><text x="${NX+NX/2}" y="${H-12}" text-anchor="middle" font-size="22" fill="#fff" font-weight="800" opacity=".9">${h(opts.nb)}</text>`;
   return s+`</svg>`; }
-/* ======================= MONTÉE-DESCENTE : m|<classe>|<jour> =======================
-   {tour, t:[[a,b]…] table 1 en premier, att:[en attente], hist:[{tour,t,res}]} ; résultat d'une table au tour courant = match r terminé (tab, tour) */
-const mdId=(cls,d)=>"m|"+nk(cls)+"|"+(d||auj());
-let MDDEMO=null;
-const mdGet=cls=>MDDEMO&&MDDEMO.cls===cls?MDDEMO:stGet(mdId(cls));
-function mdPut(cls,m){ if(m.demo){ MDDEMO=m; return; } stPut(mdId(cls),m); }
-const melange=L=>{ const a=L.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-function mdLancer(cls,ordre,demo){ const N=jour(cls).tables, L=ordre||melange(joueurs(cls)), t=[]; for(let i=0;i<N&&2*i<L.length;i++) t.push([L[2*i],L[2*i+1]||""]); const m={cls:cls,tour:1,t:t,att:L.slice(2*t.length),hist:[],demo:demo?1:0}; mdPut(cls,m); return m; }
-function mdRes(cls,m,i){ const R=(m.demo?Object.values(DEMO):resDe(cls,auj())).filter(r=>r.tab===i+1&&r.tour===m.tour&&r.st===1); return R.length?R[R.length-1]:null; }
-function mdEnCours(cls,m,i){ const R=(m.demo?Object.values(DEMO):resDe(cls,auj())).filter(r=>r.tab===i+1&&r.tour===m.tour&&r.st!==1&&r.s0>=0); return R.length?R[R.length-1]:null; }
-/* tour suivant : le gagnant monte d'une table, le perdant descend ; à la dernière table, le perdant laisse sa place au premier qui attend */
-function mdSuivant(cls){ const m=mdGet(cls); if(!m) return; const N=m.t.length, W=[], Lo=[], res={};
-  m.t.forEach((p,i)=>{ const r=mdRes(cls,m,i); let w=p[0], l=p[1]; if(!p[1]){ w=p[0]; l=""; } else if(r){ w=r.w===0?r.a:r.b; l=r.w===0?r.b:r.a; res[i]=[score(r)[0],score(r)[1]]; } W[i]=w; Lo[i]=l; });
-  const att=(m.att||[]).slice(), T=Array.from({length:N},()=>[]);
-  for(let i=0;i<N;i++){ T[i>0?i-1:0].push(W[i]); if(i<N-1) T[i+1].push(Lo[i]); else if(att.length){ if(Lo[i]) att.push(Lo[i]); } else T[i].push(Lo[i]); }
-  T.forEach(x=>{ while(x.length<2&&att.length) x.push(att.shift()); });
-  m.hist=(m.hist||[]).concat([{tour:m.tour,t:m.t,res:res}]); m.t=T.map(x=>[x[0]||"",x[1]||""]); m.att=att; m.tour++; mdPut(cls,m); }
-/* classement : ordre des tables (gagnant d'abord), puis l'attente */
-function mdClassement(cls){ const m=mdGet(cls); if(!m) return []; const L=[]; m.t.forEach((p,i)=>{ const r=mdRes(cls,m,i); const o=r?(r.w===0?[r.a,r.b]:[r.b,r.a]):p; o.filter(Boolean).forEach(n=>L.push(n)); }); return L.concat(m.att||[]); }
+/* ======================= MONTÉE-DESCENTE ET AUTRES FORMES : le MOTEUR COMMUN DU TOURNOI (../eps-tournoi.js, 13/12/2026) =======================
+   Plus de moteur propre à l'appli : la montée-descente est un tournoi commun (format « md », act « tennistable », classe), visible aussi dans 🏆 Tournoi,
+   où l'enseignant peut choisir une autre forme (le gagnant reste, poules, ronde suisse, défis). La tablette d'une table arbitre le match de SA table
+   avec le compteur de l'appli (règles du match comprises), puis dépose le score (EPSTN.scSet) ; la tablette de l'enseignant le reprend (applyScores)
+   et le tournoi avance tout seul (rotation de la montée-descente quand toutes les tables ont fini). jour.tn = tournoi de la classe. */
+const TN=()=>window.EPSTN||null;
+let MDDEMO=null; /* 🧩 démonstration : tournoi en mémoire, jamais enregistré */
+function tnCur(cls){ const E=TN(); if(MDDEMO&&MDDEMO.cls===cls) return MDDEMO; if(!E) return null; const j=jour(cls); let T=j.tn?E.one(j.tn):null;
+  if(!T||T.fin) T=E.all().filter(t=>t.act==="tennistable"&&t.cls===cls&&!t.fin).sort((a,b)=>(b.at||0)-(a.at||0))[0]||null; return T; }
+const pNom=(T,id)=>{ const p=(T.P||[]).find(x=>x.id===id); return p?((p.m&&p.m[0])||p.n):""; };
+function mdGet(cls){ const T=tnCur(cls); if(!T) return null; const n=+T.o.terrains||0, tm=[];
+  for(let c=1;c<=n;c++){ const L=T.M.filter(x=>x.c===c&&(x.st==="jeu"||(x.st==="fin"&&(T.fmt!=="md"||x.rd===T.rd)))); tm.push(L.length?L[L.length-1]:null); }
+  return {T:T,cls:cls,tour:T.rd||1,fmt:T.fmt,t:tm.map(m=>m?[pNom(T,m.a),pNom(T,m.b)]:["",""]),tm:tm,att:(T.q||[]).map(id=>pNom(T,id)),demo:T.demo?1:0}; }
+const mesR=(cls,m)=>m.demo?Object.values(DEMO):resDe(cls,auj());
+function mdRes(cls,m,i){ const tm=m.tm[i]; if(!tm) return null; const R=mesR(cls,m).filter(r=>r.tm===tm.id&&r.st===1); if(R.length) return R[R.length-1];
+  if(tm.st!=="fin") return null; const w=TN()?TN().winner(tm):""; /* match noté ailleurs (page Tournoi) */ return {a:pNom(m.T,tm.a),b:pNom(m.T,tm.b),w:w==="b"?1:0,p:Array(+tm.sa||0).fill(0).concat(Array(+tm.sb||0).fill(1)),x:[],st:1}; }
+function mdEnCours(cls,m,i){ const tm=m.tm[i]; if(!tm||tm.st!=="jeu") return null; const R=mesR(cls,m).filter(r=>r.tm===tm.id&&r.st!==1&&r.s0>=0); return R.length?R[R.length-1]:null; }
+function mdLancer(cls,ordre,demo){ const E=TN(); if(!E) return null; const j=jour(cls), L=ordre||E.shuffle(joueurs(cls)), P=L.map((n,i)=>({id:"p"+i,n:prenom(n),m:[n]}));
+  const T={id:(demo?"demo":"t")+uid(),k:"t",nom:"Tennis de table · montée-descente · "+cls,act:"tennistable",cls:cls,fmt:"md",P:P,o:{terrains:j.tables,cible:j.pts,duree:0,pv:1,pn:0,pd:0,or:{on:false,nom:"Balle d'or",pts:2},bonus:{on:false,nom:"Point construit",pts:1},tdm:false,poules:1,rondes:3},M:[],at:Date.now(),demo:demo?1:0};
+  if(ordre){ T.rd=1; const n=Math.min(T.o.terrains,Math.floor(P.length/2)); T.o.terrains=n; for(let k=1;k<=n;k++) E.newMatch(T,P[2*k-2].id,P[2*k-1].id,k,1); T.q=P.slice(2*n).map(p=>p.id); T.fin=0; } else E.start(T);
+  if(demo){ T.cls=cls; MDDEMO=T; } else { E.put(T); jourSet(cls,{tn:T.id}); } return T; }
+/* la tablette de la table dépose son score ; en démonstration, le tournoi en mémoire avance tout de suite */
+function mdScore(r){ const E=TN(); if(!E||!r.tid) return; const s=score(r), o={sa:s[0],sb:s[1],fin:r.st===1?1:0};
+  if(MDDEMO&&MDDEMO.id===r.tid){ const m=MDDEMO.M.find(x=>x.id===r.tm); if(m&&m.st==="jeu"){ m.sa=o.sa; m.sb=o.sb; if(o.fin) E.finish(MDDEMO,m); } return; }
+  E.scSet(r.tid,r.tm,o); try{ if(estProf()) E.applyScores(); }catch(e){} }
+/* tour suivant forcé (tables qui n'ont pas fini : le score du moment compte, à égalité le moteur tire au sort) */
+function mdForcer(cls){ const E=TN(), T=tnCur(cls); if(!E||!T) return; try{ E.applyScores(); }catch(e){} const T2=E.one(T.id)||T; T2.M.filter(m=>m.st==="jeu").forEach(m=>E.finish(T2,m)); if(!T2.demo) E.put(T2); }
+function mdClassement(cls){ const E=TN(), T=tnCur(cls); if(!E||!T) return []; return E.classement(T).map(r=>pNom(T,r.id)); }
 /* bilan d'un joueur : matchs, victoires, points marqués / encaissés */
 function bilanJ(cls,n,d){ const R=resDe(cls,d).filter(r=>r.st===1&&(r.a===n||r.b===n)); let v=0,pm=0,pe=0; R.forEach(r=>{ const s=score(r), me=r.a===n?0:1; if(r.w===me) v++; pm+=s[me]; pe+=s[1-me]; }); return {m:R.length,v:v,pm:pm,pe:pe}; }
 /* 🎯 zones et coups favoris (comme en badminton et en volley) : d'après les points notés sur la table à zones */
@@ -409,8 +419,8 @@ function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>A
   return `${lb}${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${joueurs(cls).length} joueurs${D.length?" · "+D.length+" dispensé"+(D.length>1?"s":"")+" (arbitres)":""}</span></div>
    <div class="carte"><div class="bi-regl"><span>Tables</span>${pas("jTab",j.tables,1,20)}</div><div class="bi-regl"><span>Match en</span>${seg("jPts",[[7,"7 points"],[11,"11 points"],[21,"21 points"]],j.pts)}</div>
     <div class="bi-regl"><span>Règle du match</span><span class="doux" style="flex:1 1 260px">${j.reg?"<b>"+h(regGet(j.reg).nom)+"</b> · "+h(regTxt(regGet(j.reg))):"Aucune : score simple"}</span><button class="btn contour" data-act="aller" data-v="regs">📋 Choisir ou créer une règle</button></div></div>
-   <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">🏓 Montée-descente${m?" · tour "+m.tour+" · "+fini+" / "+m.t.length+" tables terminées":""}</h3>
-     <span style="margin-left:auto" class="ligne">${m?`<button class="btn app" data-act="mdSuiv">▶ Tour suivant</button><button class="btn clair" data-act="mdStop">Arrêter</button>`:`<button class="btn app" data-act="mdGo" data-v="h">🎲 Lancer au hasard</button>${resDe(cls).some(r=>r.st===1)?`<button class="btn contour" data-act="mdGo" data-v="c">📊 Lancer d'après les résultats</button>`:""}`}</span></div>
+   <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">🏓 ${m&&m.fmt!=="md"?"Tournoi":"Montée-descente"}${m?(m.fmt==="md"?" · tour "+m.tour:"")+" · "+fini+" / "+m.t.length+" tables terminées":""}</h3>
+     <span style="margin-left:auto" class="ligne">${m?`<button class="btn contour" data-act="tournoi">🏆 Ouvrir dans le Tournoi</button>${m.fmt==="md"?`<button class="btn app" data-act="mdSuiv">▶ Forcer le tour suivant</button>`:""}<button class="btn clair" data-act="mdStop">Arrêter</button>`:`<button class="btn app" data-act="mdGo" data-v="h">🎲 Lancer au hasard</button>${resDe(cls).some(r=>r.st===1)?`<button class="btn contour" data-act="mdGo" data-v="c">📊 Lancer d'après les résultats</button>`:""}`}</span></div>
     ${m&&window.EPSD&&EPSD.courts?EPSD.courts({dispo:"ligne",sport:"tennistable",app:"tennistable",color:COL,cts:m.t.map((p,i)=>{ const r=mdRes(cls,m,i), e=mdEnCours(cls,m,i); return {n:i+1,a:p[0]?prenom(p[0]):"—",b:p[1]?prenom(p[1]):"—",ma:p[0]?[p[0]]:[],mb:p[1]?[p[1]]:[],sc:r?score(r).join(" – "):e?score(e).join(" – "):"",sub:r?"🏁 "+prenom(r.w===0?r.a:r.b)+" monte":e?"en cours":p[1]?"à jouer":"seul",etat:r?"libre":e?"jeu":"attente"}; })})+((m.att||[]).length?`<p class="doux" style="margin:8px 0 0">En attente : ${m.att.map(h).join(", ")}</p>`:""):m?`<div class="tt-grille">${m.t.map((p,i)=>{ const r=mdRes(cls,m,i), e=mdEnCours(cls,m,i); return `<div class="${r?"fin":e?"jeu":""}"><small>Table ${i+1}</small><b>${h(p[0]||"—")}</b><b>${h(p[1]||"—")}</b><span>${r?"🏁 "+score(r)[r.w]+" – "+score(r)[1-r.w]+" · "+h(prenom(r.w===0?r.a:r.b)):e?"⏱ "+score(e).join(" – "):p[1]?"à jouer":"seul"}</span></div>`; }).join("")}</div>${(m.att||[]).length?`<p class="doux" style="margin:8px 0 0">En attente : ${m.att.map(h).join(", ")}</p>`:""}`:`<p class="doux" style="margin:0">Les élèves choisissent leur table sur la tablette ; le gagnant monte d'une table, le perdant descend.</p>`}</div>
    ${window.EPSMAN?`<div class="carte">${EPSMAN.mini(cls)}</div>`:""}
    <div class="carte"><h3>📊 Matchs du jour</h3>${tableRes(cls,true)}</div>
@@ -453,7 +463,8 @@ const A={
  lecon:()=>{ try{ const l=EPSLC.liveFor(nomClasse()); l&&l.open&&l.open(); }catch(e){} },
  chCls:b=>{ S.classe=b.dataset.id; SS.set("classe",S.classe); try{ localStorage.setItem("eps.eval.cls.tt",nomClasse()); }catch(e){} rendre(); if(PAN) try{ PAN(); }catch(e){} },
  chTab:b=>{ S.tab=+b.dataset.n; SS.set("tab",String(S.tab)); rendre(); },
- tabGo:()=>{ const cls=nomClasse(), m=mdGet(cls); if(!m||!S.tab) return; const i=S.tab-1, p=m.t[i], e=mdEnCours(cls,m,i); if(!p||!p[1]) return; S.rid=e?e.id:rNew(cls,p[0],p[1],S.tab,m.tour,m.demo); SS.set("rid",S.rid); aller("run"); },
+ tabGo:()=>{ const cls=nomClasse(), m=mdGet(cls); if(!m||!S.tab) return; const i=S.tab-1, p=m.t[i], tm=m.tm[i], e=mdEnCours(cls,m,i); if(!p||!p[1]||!tm||tm.st!=="jeu") return;
+   if(e) S.rid=e.id; else { S.rid=rNew(cls,p[0],p[1],S.tab,m.tour,m.demo); const r=rGet(S.rid); r.tm=tm.id; r.tid=m.T.id; rPut(r,1); } SS.set("rid",S.rid); aller("run"); },
  libre:()=>{ S.lib=[]; aller("libre"); },
  libJ:b=>{ const n=b.dataset.n; S.lib=S.lib.includes(n)?S.lib.filter(x=>x!==n):S.lib.concat(n).slice(-2); rendre(); },
  libGo:()=>{ if(S.lib.length!==2) return; S.rid=rNew(nomClasse(),S.lib[0],S.lib[1],0,0); SS.set("rid",S.rid); aller("run"); },
@@ -464,7 +475,7 @@ const A={
  faute:b=>{ const r=cur(); if(!r||r.st===1||r.s0<0||gagnant(r)>=0) return; const k=+b.dataset.k; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null); r.p.push(1-k); r.x.push({f:k,v:1}); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
  point:b=>{ const r=cur(); if(!r||r.st===1||gagnant(r)>=0) return; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null); r.x.push(null); r.p.push(+b.dataset.v); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
  annuler:()=>{ const r=cur(); if(!r||r.st===1||!r.p.length) return; r.p.pop(); if(r.x&&r.x.length>r.p.length) r.x.length=r.p.length; rPut(r,1); rendre(); },
- valider:()=>{ const r=cur(); if(!r) return; const g=gagnant(r); if(g<0) return; r.w=g; r.st=1; r.pm=[ptsMatch(r,0),ptsMatch(r,1)]; rPut(r); toast(r.demo?"Démonstration : rien n'est enregistré":"Résultat enregistré"); rendre(); },
+ valider:()=>{ const r=cur(); if(!r) return; const g=gagnant(r); if(g<0) return; r.w=g; r.st=1; r.pm=[ptsMatch(r,0),ptsMatch(r,1)]; mdScore(r); rPut(r); toast(r.demo?"Démonstration : rien n'est enregistré":"Résultat enregistré"); rendre(); },
  runStop:()=>feuille(`<h3>Abandonner ce match ?</h3><p>Il ne sera pas enregistré.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="runSuppr">Abandonner</button></div>`),
  runSuppr:()=>{ const r=cur(); if(r&&DEMO[r.id]) delete DEMO[r.id]; else if(S.rid) stPut(S.rid,{del:1,cls:nomClasse()}); S.rid=""; SS.del("rid"); aller("home"); },
  fermer:()=>fermer(),
@@ -488,17 +499,20 @@ const A={
    if(k==="np"||k==="nl"){ const ok=z=>{ const m=/^r(\d)c(\d)$/.exec(z); return m&&+m[1]<g.np&&+m[2]<g.nl; }; Object.keys(g.z).forEach(z=>{ if(!ok(z)) delete g.z[z]; }); g.man.z=(g.man.z||[]).filter(ok); } } rendre(); },
  regSave:b=>{ A.regNomLu(); const g=S.ed; if(!g.nom){ toast("Donne un nom à la règle"); return; } const o=JSON.parse(JSON.stringify(g)); delete o.id; stPut("g|"+g.id,o); if(b.dataset.j) jourSet(clsProf(),{reg:g.id}); toast("Règle enregistrée"); aller("regs"); },
  regDel:()=>{ const g=S.ed; if(!g) return; stPut("g|"+g.id,Object.assign(JSON.parse(JSON.stringify(g)),{off:1})); if(jour(clsProf()).reg===g.id) jourSet(clsProf(),{reg:""}); toast("Règle supprimée"); aller("regs"); },
- mdGo:b=>{ const cls=clsProf(); let ordre=null; if(b.dataset.v==="c"){ const J=joueurs(cls); ordre=J.slice().sort((x,y)=>{ const X=bilanJ(cls,x), Y=bilanJ(cls,y); return (Y.m?Y.v/Y.m:0)-(X.m?X.v/X.m:0)||(Y.pm-Y.pe)-(X.pm-X.pe); }); } const m=mdLancer(cls,ordre); toast("Montée-descente lancée : "+m.t.length+" tables"); rendre(); },
+ mdGo:b=>{ const cls=clsProf(); if(!TN()) return toast("Moteur du tournoi indisponible"); let ordre=null; if(b.dataset.v==="c"){ const J=joueurs(cls); ordre=J.slice().sort((x,y)=>{ const X=bilanJ(cls,x), Y=bilanJ(cls,y); return (Y.m?Y.v/Y.m:0)-(X.m?X.v/X.m:0)||(Y.pm-Y.pe)-(X.pm-X.pe); }); } const m=mdLancer(cls,ordre); toast("Montée-descente lancée : "+m.t.length+" tables"); rendre(); },
  mdSuiv:()=>{ const cls=clsProf(), m=mdGet(cls); if(!m) return; const reste=m.t.filter((p,i)=>p[1]&&!mdRes(cls,m,i)).length;
-   if(reste){ feuille(`<h3>${reste} table${reste>1?"s n'ont":" n'a"} pas fini</h3><p>Sans résultat, les deux joueurs restent à leur table.</p><div class="ligne"><button class="btn clair" data-act="fermer">Attendre</button><button class="btn app" data-act="mdSuivOk">▶ Tour suivant quand même</button></div>`); return; }
-   mdSuivant(cls); rendre(); },
- mdSuivOk:()=>{ fermer(); mdSuivant(clsProf()); rendre(); },
+   if(reste){ feuille(`<h3>${reste} table${reste>1?"s n'ont":" n'a"} pas fini</h3><p>Le tour passe tout seul quand toutes les tables ont fini. En forçant, le score du moment compte ; à égalité, le moteur du tournoi tire au sort.</p><div class="ligne"><button class="btn clair" data-act="fermer">Attendre</button><button class="btn app" data-act="mdSuivOk">▶ Tour suivant quand même</button></div>`); return; }
+   mdForcer(cls); rendre(); },
+ mdSuivOk:()=>{ fermer(); mdForcer(clsProf()); rendre(); },
  mdStop:()=>feuille(`<h3>Arrêter la montée-descente ?</h3><p>Les matchs joués restent dans les résultats.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="mdStopOk">Arrêter</button></div>`),
- mdStopOk:()=>{ const cls=clsProf(); stPut(mdId(cls),{del:1,cls:cls}); fermer(); rendre(); },
+ mdStopOk:()=>{ const cls=clsProf(), T=tnCur(cls); if(T&&TN()){ T.fin=1; TN().put(T); } jourSet(cls,{tn:""}); fermer(); rendre(); },
+ tournoi:()=>{ location.href="../tournoi/?act=tennistable&cls="+encodeURIComponent(clsProf())+"&back=1"; },
  csv:()=>{ const cls=clsProf(), L=[["Date","Tour","Table","Joueur 1","Joueur 2","Score 1","Score 2","Gagnant"]];
    resDe(cls).filter(r=>r.st===1).sort((a,b)=>String(a.day).localeCompare(b.day)||a.tour-b.tour||a.tab-b.tab).forEach(r=>{ const s=score(r); L.push([r.day,r.tour||"",r.tab||"",r.a,r.b,s[0],s[1],r.w===0?r.a:r.b]); });
    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv"})); a.download="TennisDeTable_"+nk(cls)+".csv"; a.click(); }
 };
+/* tablette de l'enseignant : reprend les scores déposés par les tables (le tournoi avance) */
+setInterval(()=>{ try{ if(estProf()&&TN()&&document.visibilityState!=="hidden"){ const n=TN().applyScores(); if(n&&S.vue==="prof") rendre(); } }catch(e){} },3000);
 document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
 /* ======================= BRANCHEMENTS COMMUNS ======================= */
 window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };

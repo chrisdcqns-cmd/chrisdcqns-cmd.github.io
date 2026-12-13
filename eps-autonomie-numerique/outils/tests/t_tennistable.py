@@ -22,8 +22,8 @@ async def main():
         await p.click("[data-act=jTab][data-d='-1']"); await p.click("[data-act=jTab][data-d='-1']"); await p.click("[data-act=jTab][data-d='-1']"); await p.wait_for_timeout(200)
         out.append(("réglage : 3 tables",await p.evaluate("jour('2GT1 TEST').tables")==3,None))
         await p.evaluate("mdLancer('2GT1 TEST',"+json.dumps(NOMS)+")"); await p.evaluate("rendre()"); await p.wait_for_timeout(300)
-        m=await p.evaluate("mdGet('2GT1 TEST')")
-        out.append(("montée-descente : 3 tables de 2, 1 en attente",len(m["t"])==3 and m["att"]==["Inès GARCIA"],m))
+        m=await p.evaluate("(()=>{const m=mdGet('2GT1 TEST');return {t:m.t,att:m.att,fmt:m.fmt,tn:!!EPSTN.one(jour('2GT1 TEST').tn)}})()")
+        out.append(("montée-descente = tournoi commun (md) : 3 tables de 2, 1 en attente",len(m["t"])==3 and m["att"]==["Inès GARCIA"] and m["fmt"]=="md" and m["tn"],m))
         await p.screenshot(path=SHOT+"p1-md.png",full_page=True); out.append(("pas de débordement (suivi)",not await over(p),None))
         await p.evaluate("aller('sits')"); await p.wait_for_timeout(300)
         out.append(("situations : 19 par problème",await p.evaluate("document.querySelectorAll('[data-act=sitOuvrir]').length")==19,None))
@@ -54,11 +54,13 @@ async def main():
         await e.screenshot(path=SHOT+"e2-fin.png"); await e.click("[data-act=valider]"); await e.wait_for_timeout(300)
         # tables 1 et 3 jouées directement
         await p.bring_to_front()
-        await p.evaluate("(()=>{const m=mdGet('2GT1 TEST');[[1,0],[3,1]].forEach(([t,w])=>{const p=m.t[t-1];const id=rNew('2GT1 TEST',p[0],p[1],t,1);const r=rGet(id);r.s0=0;r.p=Array(11).fill(w).concat(Array(5).fill(1-w));r.w=w;r.st=1;rPut(r,1);});})()")
-        await p.evaluate("rendre()"); await p.wait_for_timeout(200); await p.click("[data-act=mdSuiv]"); await p.wait_for_timeout(300)
-        m=await p.evaluate("mdGet('2GT1 TEST')")
-        # tour 1 : T1 Lina>Noah, T2 Hugo>Emma, T3 Louis>Jade ; tour 2 : T1 [Lina,Hugo], T2 [Noah,Louis], T3 [Emma,Inès], attente [Jade]
-        out.append(("tour suivant : le gagnant monte, le perdant descend, l'attente entre en bas",m["tour"]==2 and m["t"]==[["Lina MARTIN","Hugo LEROY"],["Noah PETIT","Louis SIMON"],["Emma DURAND","Inès GARCIA"]] and m["att"]==["Jade MOREAU"],m))
+        out.append(("le score de la table 2 est déposé pour le tournoi",await p.evaluate("(()=>{const T=tnCur('2GT1 TEST');return Object.keys(JSON.parse(localStorage['eps.tournoi.v1']).items).some(k=>k.startsWith('s|'+T.id+'|'))})()"),None))
+        await p.evaluate("(()=>{const m=mdGet('2GT1 TEST');[[1,0],[3,1]].forEach(([t,w])=>{const p=m.t[t-1];const id=rNew('2GT1 TEST',p[0],p[1],t,1);const r=rGet(id);r.tm=m.tm[t-1].id;r.tid=m.T.id;r.s0=0;r.p=Array(11).fill(w).concat(Array(5).fill(1-w));r.w=w;r.st=1;rPut(r,1);mdScore(r);});EPSTN.applyScores();})()")
+        await p.evaluate("rendre()"); await p.wait_for_timeout(300)
+        m=await p.evaluate("(()=>{const m=mdGet('2GT1 TEST');return {tour:m.tour,t:m.t,att:m.att}})()")
+        # tour 1 : T1 Lina>Noah, T2 Hugo>Emma, T3 Louis>Jade ; tour 2 (moteur du tournoi) : T1 [Lina,Hugo], T2 [Louis,Noah], T3 [Emma,Inès], attente [Jade]
+        out.append(("tour suivant tout seul (moteur du tournoi) : le gagnant monte, le perdant descend, l'attente entre en bas",m["tour"]==2 and m["t"]==[["Lina MARTIN","Hugo LEROY"],["Louis SIMON","Noah PETIT"],["Emma DURAND","Inès GARCIA"]] and m["att"]==["Jade MOREAU"],m))
+        out.append(("le classement suit l'ordre des tables",sorted((await p.evaluate("mdClassement('2GT1 TEST')"))[:2])==["Hugo LEROY","Lina MARTIN"],await p.evaluate("mdClassement('2GT1 TEST')")))
         out.append(("prof : situation conseillée après les matchs",await p.evaluate("!!document.querySelector('#vue [data-act=sitOuvrir]')"),None))
         # règles du match : créer une règle (zone interdite, frappe bonifiée, manière), en faire la règle du jour
         await p.evaluate("aller('regs')"); await p.wait_for_timeout(300)
