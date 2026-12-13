@@ -887,7 +887,7 @@ function rapPut_(r) {
     const rows = keep.concat(add);
     if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 9).clearContent();
     if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
-    P.setProperty('RAP_U', String(u));
+    P.setProperty('RAP_U', String(u)); rapNext_(rows, now);
     rapTrigger_();
     return { n: add.length };
   } finally { lock.releaseLock(); }
@@ -899,7 +899,15 @@ function rapSend_(x) {
   return [resp.getResponseCode(), String(resp.getContentText() || '').slice(0, 200)];
 }
 /** Déclencheur (chaque minute, demande du 13/12/2026 : « si tu préviens 5 minutes avant avec un délai de 5 minutes, je risque d'être prévenu en retard ») : envoie les rappels dont l'heure arrive (au plus 40 s d'avance, jamais plus de 30 min de retard). */
+/** Heure du prochain rappel à envoyer (propriété RAP_NEXT, '' = aucun) : le déclencheur de chaque minute ne lit que cette propriété
+    et n'ouvre l'onglet qu'à l'heure d'un envoi (demande du 13/12/2026 : vérification chaque minute, mais pas gourmande). */
+function rapNext_(rows, now) {
+  let n = Infinity; rows.forEach(function (x) { const at = Number(x[1]); if (x[0] && !x[5] && at >= now - 30 * 6e4 && at < n) n = at; });
+  PropertiesService.getScriptProperties().setProperty('RAP_NEXT', n === Infinity ? '' : String(n));
+}
 function rapEnvoi() {
+  const P = PropertiesService.getScriptProperties(), nx = P.getProperty('RAP_NEXT'), t0 = Date.now();
+  if (nx !== null && (nx === '' || Number(nx) > t0 + 40000)) return;   // rien à envoyer pour l'instant : on s'arrête tout de suite
   const sh = rapSheet_(), L = rapRows_(sh), now = Date.now(); let last = null, E = null;
   L.forEach(function (x, i) {
     if (x[5] || !x[0]) return; const at = Number(x[1]);
@@ -908,8 +916,9 @@ function rapEnvoi() {
     const cs = Number(x[7]) || 0, ce = Number(x[8]) || cs + 3600e3;
     const ann = cs && E.some(function (e) { return e[0] < ce && Math.max(e[1], e[0] + 6e4) > cs; });
     let res; if (ann) res = [0, 'annulé (Pronote)']; else { try { res = rapSend_({ url: x[2], h: JSON.parse(x[3] || '{}'), b: x[4] }); } catch (err) { res = [0, String(err && err.message || err)]; } }
-    sh.getRange(i + 2, 6, 1, 2).setValues([[now, res[0] + ' ' + res[1]]]); last = { at: now, res: [res] };
+    sh.getRange(i + 2, 6, 1, 2).setValues([[now, res[0] + ' ' + res[1]]]); x[5] = now; last = { at: now, res: [res] };
   });
+  rapNext_(L, now);
   if (last) PropertiesService.getScriptProperties().setProperty('RAP_LAST', JSON.stringify(last));
 }
 /** Cours annulés dans l'agenda Pronote (mêmes mots que l'appli : icalKind d'eps-home.js) → [[début, fin], …] ; gardé 10 min. */
