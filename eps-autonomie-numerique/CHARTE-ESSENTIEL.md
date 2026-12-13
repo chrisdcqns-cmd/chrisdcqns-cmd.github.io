@@ -22,5 +22,8 @@ Lire ceci d'abord ; le détail et l'historique sont dans `CLAUDE.md` (charte com
 - Listes, réglages, résultats : magasins `{items, pend, since}` synchronisés et chiffrés (AES-GCM) par le script Google commun ; jamais la clé du partage sur un téléphone d'élève ; prénoms remplacés par des codes vers Claude.
 - Hors ligne : service workers (racine `/sw.js` = `eps-core-vN` : l'augmenter à chaque publication) ; bibliothèques dans `vendor/`.
 
+## Sports collectifs
+- Basket-ball, Ultimate (13/12/2026) : même squelette (`<dossier>/index.html`), une tablette par équipe, `EPSD.courts`, mode club, planche. Ultimate : pas d'arbitre (appels, feuille d'esprit du jeu), leçons d'une heure (paramètre `deroule`).
+
 ## Avant de publier
 - Augmenter `eps-core-vN`, lancer `outils/verifier.py`, `outils/tests/t_matin.py` et les tests liés au changement ; tour complet (`t_tour.py`) seulement sur demande.
