@@ -66,7 +66,8 @@ function cotRank(c){const m=/^\s*(\d)\s*([abc])\s*(\+)?/i.exec(String(c||''));re
 function escCots(W){const S={};(W||[]).forEach(L=>(L||[]).forEach(x=>{const r=cotRank(x[1]);if(r!=null)S[r]=String(x[1]).trim()}));return Object.keys(S).map(Number).sort((a,b)=>a-b).map(r=>S[r])}
 function escNivAuto(c,t){try{const R=JSON.parse(localStorage.getItem('escalade.r')||'[]');if(!Array.isArray(R)||!c||!t)return'';const nz=x=>safe(x).toLowerCase(),L=people(c).filter(p=>(t.el||[]).includes(p.k)).map(p=>[nz(p.prenom),nz(p.full),nz(p.prenom+' '+(p.nom||'').slice(0,1))]);let best=null,lab='';
   R.forEach(r=>{if(!r||+r.h<9||+r.a>0||nz(r.cl)!==nz(c.nom))return;const e=nz(r.el),k=cotRank(r.d);if(k==null||!L.some(x=>x.includes(e)))return;if(best==null||k>best){best=k;lab=String(r.d).trim()}});return lab}catch(e){return''}}
-function escNiv(S,c,t){return (t&&t.niv)||escNivAuto(c,t)}
+/* niveau réglé à la main (t.niv sans nivAuto) prioritaire ; sinon recalculé d'après les membres actuels de l'équipe (13/12/2026 : un niveau rempli à l'ouverture ne reste plus figé si l'équipe change) */
+function escNiv(S,c,t){if(t&&t.niv&&!t.nivAuto)return t.niv;return escNivAuto(c,t)||(t&&t.niv)||''}
 function escNivFill(act,cls){const c=clsById(cls);if(!c)return;sesPut(act,cls,S=>{(S.eq||[]).forEach(t=>{if(!t.niv){const a=escNivAuto(c,t);if(a){t.niv=a;t.nivAuto=1}}})})}
 function escNivPick(tid){const W=escMur(),act='esc',cls=(PX&&PX.teach&&PX.cls)||T.cls,c=clsById(cls),S=ses(act,cls),t=(S.eq||[]).find(x=>x.id===tid);if(!W||!t)return;const au=escNivAuto(c,t);document.querySelectorAll('.mdl').forEach(d=>d.remove());
  modal(`<h3>Niveau de ${esc(t.nom)}</h3><p class="mut sm">La voie la plus difficile que le meilleur de l'équipe peut réussir : le tirage au sort ne propose pas de voie plus dure.${au?' D\'après l\'appli Escalade : <b>'+esc(au)+'</b> (meilleure voie réussie au Top).':''}</p>
@@ -76,15 +77,37 @@ function escTirage(W,niv,ecart){const mx=cotRank(niv),V=[];(W||[]).forEach((L,i)
  let ok=V.filter(v=>v.r<=mx),e=Math.max(0,+ecart||0),C=[];if(ok.length<2)ok=V.slice().sort((a,b)=>a.r-b.r).slice(0,2);/* aucune voie assez facile : les 2 plus faciles du mur */
  for(;;e++){C=ok.filter(v=>v.r>=mx-e);if(C.length>=2||e>60)break}if(C.length<2)C=ok;
  const a=C[Math.floor(Math.random()*C.length)],R=C.filter(v=>v!==a),R2=R.filter(v=>v.i!==a.i),P2=R2.length?R2:R,b=P2[Math.floor(Math.random()*P2.length)];return [a.l,b.l]}
-function escTirer(){const W=escMur(),t=PX.t,F=escF(),niv=escNiv(PX.S,PX.c,t);if(!W||!niv)return;if(!PX.teach&&(F.tir||F.voies.A||F.voies.B))return;const r=escTirage(W,niv,PX.J.tirEcart);if(!r){toast('Pas assez de voies sur le mur pour tirer au sort');return}
+function escTirer(){const W=escMur(),t=PX.t,F=escF(),niv=escNiv(PX.S,PX.c,t);if(!W||!niv)return;if(!PX.teach&&(F.tir||F.voies.A||F.voies.B||escTirMode(PX.S,PX.J)===2))return;const r=escTirage(W,niv,PX.J.tirEcart);if(!r){toast('Pas assez de voies sur le mur pour tirer au sort');return}
  F.voies={A:r[0],B:r[1]};F.tir={t:Date.now(),niv};escSave(F);toast('Voies tirées au sort')}
+/* 🎲 Tirage des voies depuis l'espace enseignant (13/12/2026, demande de l'enseignant : « permets-moi de la tirer de mon espace enseignant ») :
+   J.tirage = 2 (défaut du protocole Bac pro) → seul l'enseignant tire, dans 📋 Évaluation (escTirCard) ; l'équipe voit le résultat sur sa tablette.
+   S.tirQui ('prof' | 'eq') = choix du jour sur la session, prioritaire sur le protocole (sauf tirage = 0, choix à la main). */
+function escTirMode(S,J){const t=+((J||{}).tirage);if(!t)return 0;const q=S&&S.tirQui;return q==='eq'?1:q==='prof'?2:(t===2?2:1)}
+function escTmT(cls,tid){return get('tm:esc:'+cls+':'+tid)||{}}
+function escTirOne(cls,tid){const W=escMur(),S=ses('esc',cls),c=clsById(cls),P=proto('esc',S.voie),t=(S.eq||[]).find(x=>x.id===tid);if(!W||!t||!P)return 'err';const niv=escNiv(S,c,t);if(!niv)return 'niv';
+ const r=escTirage(W,niv,P.jeu.tirEcart);if(!r)return 'mur';upd('tm:esc:'+cls+':'+tid,{},o=>{o.voies={A:r[0],B:r[1]};o.tir={t:Date.now(),niv,by:'prof'}});return 'ok'}
+function escTirT(tid){const cls=T.cls,F=escTmT(cls,tid),v=F.voies||{},go1=()=>{const r=escTirOne(cls,tid);if(r==='niv'){escNivPick(tid);return}if(r==='mur'){toast('Pas assez de voies sur le mur pour tirer au sort');return}if(r==='ok')toast('Voies tirées au sort');render()};
+ if(v.A||v.B){(window.epsConfirm?epsConfirm('Refaire le tirage de cette équipe ? Les 2 voies actuelles seront remplacées.',{titre:'Refaire le tirage',oui:'Refaire'}):Promise.resolve(confirm('Refaire le tirage ?'))).then(ok=>{if(ok)go1()})}else go1()}
+function escTirAll(){const cls=T.cls,S=ses('esc',cls);let n=0,sn=[];(S.eq||[]).forEach(t=>{const v=escTmT(cls,t.id).voies||{};if(v.A&&v.B)return;const r=escTirOne(cls,t.id);if(r==='ok')n++;else if(r==='niv')sn.push(t.nom)});
+ toast(n?n+' équipe(s) tirée(s) au sort'+(sn.length?' · niveau à régler : '+sn.join(', '):''):sn.length?'Niveau à régler : '+sn.join(', '):'Toutes les équipes ont déjà leurs voies');render()}
+function escTirQui(q){sesPut('esc',T.cls,S=>{S.tirQui=q});render()}
+function escTirCard(c,S,P){const W=escMur(),J=P.jeu,mode=escTirMode(S,J);if(!mode||!W)return '';const EQ=S.eq||[];
+ let h=`<div class="card"><div class="row wrapf"><b style="flex:1">🎲 Tirage au sort des voies</b><span class="lab">Qui tire ?</span><div class="sgm">${[['prof','Moi, ici',2],['eq','L\'équipe, sur sa tablette',1]].map(x=>`<button class="${mode===x[2]?'on':''}" onclick="escTirQui('${x[0]}')">${x[1]}</button>`).join('')}</div>
+ ${EQ.length?`<button class="b p" onclick="escTirAll()">🎲 Tirer pour les équipes sans voies</button>`:''}</div>
+ <p class="mut sm">2 voies différentes par équipe, accessibles au meilleur de l'équipe (${esc(jeuTxt('esc','tirEcart',J.tirEcart))}). Les équipes voient leurs voies sur leur tablette.</p>`;
+ if(!EQ.length)return h+`<p class="mut">Forme d'abord les équipes (👥 Classe).</p></div>`;
+ h+=`<div class="tblw"><table class="tbl" data-eps-nosort><thead><tr><th>Équipe</th><th>Niveau</th><th>Voie A</th><th>Voie B</th><th></th></tr></thead><tbody>`+EQ.map(t=>{const F=escTmT(c.id,t.id),v=F.voies||{},niv=escNiv(S,c,t),ok=v.A&&v.B;
+  return `<tr><td><b>${esc(t.nom)}</b></td><td><button class="b s" onclick="escNivPick('${t.id}')">${esc(niv||'à régler')}</button></td><td>${esc(v.A||'—')}</td><td>${esc(v.B||'—')}</td><td><button class="b s${ok?'':' p'}" onclick="escTirT('${t.id}')">${ok?'↻ Refaire':'🎲 Tirer'}</button>${F.tir?` <small class="mut">${svHM(F.tir.t)}${F.tir.by==='prof'?'':' · équipe'}</small>`:''}</td></tr>`}).join('')+`</tbody></table></div></div>`;
+ return h}
 function escVoiesCard(F){const J=PX.J,W=escMur(),t=PX.t,ed=PX.teach;
  if(!W)return `<div class="card"><b>Voies tirées au sort</b><div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div></div>`;
  const box=(v,clic)=>`<button class="b big vpk${clic?'':' fx'}" ${clic?`onclick="escVoiePick('${v}')"`:'disabled'}><span class="lab">Voie ${v}</span><b>${esc(F.voies[v]||(clic?'Choisir sur le mur':'—'))}</b></button>`;
- if(!+J.tirage)return `<div class="card"><b>Voies de l'équipe</b><div class="g2">${box('A',1)}${box('B',1)}</div></div>`;
+ const mode=escTirMode(PX.S,J);
+ if(!mode)return `<div class="card"><b>Voies de l'équipe</b><div class="g2">${box('A',1)}${box('B',1)}</div></div>`;
  const niv=escNiv(PX.S,PX.c,t),fait=!!(F.voies.A&&F.voies.B);let h=`<div class="card"><div class="row wrapf"><b style="flex:1">Voies tirées au sort</b>${niv?`<span class="mut sm">niveau de l'équipe : <b>${esc(niv)}</b></span>`:''}${ed?`<button class="b s" onclick="escNivPick('${t.id}')">${niv?'Changer le niveau':'Régler le niveau de l\'équipe'}</button>`:''}</div>`;
  if(fait)h+=`<div class="g2">${box('A',ed)}${box('B',ed)}</div>${F.tir?`<p class="mut sm">Tirage fait à ${svHM(F.tir.t)} · 2 voies différentes, accessibles au meilleur de l'équipe.</p>`:''}${ed&&niv?`<div class="row"><button class="b s" onclick="escTirer()">Refaire le tirage</button></div>`:''}`;
  else if(!niv)h+=ed?`<p class="mut">Règle le niveau de l'équipe pour tirer les voies au sort.</p>`:`<div class="card warn">Le niveau de l'équipe n'est pas encore réglé : appelle ton enseignant.</div>`;
+ else if(mode===2&&!ed)h+=`<div class="card soft">🎲 Les 2 voies sont tirées au sort par ton enseignant : elles s'afficheront ici.</div>`;
  else h+=`<button class="b p big tir" onclick="escTirer()">Tirer au sort les 2 voies</button><p class="mut sm">Un seul tirage : 2 voies différentes, accessibles au meilleur de l'équipe.</p>`;
  return h+'</div>'}
 function escSave(F,keep){tmUpd(o=>{Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,F)},keep)}

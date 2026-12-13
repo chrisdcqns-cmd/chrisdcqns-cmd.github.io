@@ -68,6 +68,12 @@ async def main():
         await p.evaluate("localStorage.setItem('escalade.r',JSON.stringify([{cl:'TTEST',el:'%s',d:'6a',h:9},{cl:'TTEST',el:'%s',d:'6c+',h:4},{cl:'AUTRE',el:'%s',d:'6c+',h:9}]));render()" % (prenom, prenom, prenom)); await p.wait_for_timeout(300)
         nv = await p.evaluate("escNiv(PX.S,PX.c,PX.t)")
         ok("niveau de l'équipe d'après Escalade : la meilleure voie au Top (pas une voie non terminée, pas une autre classe)", nv == "6a", nv)
+        # 13/12/2026 : par défaut (protocole Bac pro, tirage = 2), c'est l'enseignant qui tire depuis son espace : l'élève attend
+        t1 = await p.evaluate("document.getElementById('m').innerText")
+        await p.evaluate("escTirer()"); await p.wait_for_timeout(200)
+        v0 = await p.evaluate("(get('tm:esc:%s:%s')||{}).voies||null" % (demo, tid))
+        ok("tirage par l'enseignant (défaut) : pas de bouton côté élève, message d'attente, escTirer sans effet", "tirées au sort par ton enseignant" in t1 and (await p.evaluate("document.querySelectorAll('#m .tir').length")) == 0 and not (v0 or {}).get("A"), (t1[:200], v0))
+        await p.evaluate("sesPut('esc','%s',function(S){S.tirQui='eq'});render()" % demo); await p.wait_for_timeout(300)
         await shot("3_tirage_avant")
         await p.click("#m .tir"); await p.wait_for_timeout(400)
         vo = await p.evaluate("(get('tm:esc:%s:%s')||{voies:{}})" % (demo, tid)); A = vo["voies"]["A"]; Bv = vo["voies"]["B"]
@@ -87,6 +93,17 @@ async def main():
         ok("code enseignant : la tablette n'est pas retenue", "/escalade/" in p.url, p.url)
         await p.goto(B + "ccf/"); await p.wait_for_timeout(3000)
         ok("mode enseignant dans le CCF : verrou levé", (await p.evaluate("localStorage.getItem('eps.ccf.verrou')")) is None)
+        # 🎲 tirage depuis l'espace enseignant (13/12/2026) : carte de 📋 Évaluation, « Tirer pour les équipes sans voies »
+        await p.evaluate("go('eval',{act:'esc',cls:'%s',all:true});escTirQui('prof')" % demo); await p.wait_for_timeout(400)
+        cd = await p.evaluate("document.getElementById('m').innerText")
+        ok("Évaluation : carte « Tirage au sort des voies », qui tire = Moi, une ligne par équipe", "Tirage au sort des voies" in cd and (await p.evaluate("(document.querySelector('#m .sgm button.on')||{}).innerText")) == "Moi, ici" and (await p.evaluate("ses('esc','%s').eq.length" % demo)) == (await p.evaluate("[].filter.call(document.querySelectorAll('#m table tbody tr'),function(r){return /Tirer|Refaire/.test(r.innerText)}).length")), cd[:300])
+        tid1 = await p.evaluate("ses('esc','%s').eq[1].id" % demo)
+        await p.evaluate("escTirAll()"); await p.wait_for_timeout(300)
+        ok("sans niveau réglé : l'équipe n'est pas tirée", not ((await p.evaluate("(get('tm:esc:%s:%s')||{}).voies||{}" % (demo, tid1))) or {}).get("A"))
+        await p.evaluate("escNivSet('%s',escCots(escMur()).indexOf('6a'))" % tid1); await p.evaluate("escTirAll()"); await p.wait_for_timeout(300)
+        w1 = await p.evaluate("(get('tm:esc:%s:%s')||{})" % (demo, tid1)); w0 = await p.evaluate("(get('tm:esc:%s:%s')||{voies:{}}).voies" % (demo, tid))
+        ok("l'enseignant tire : 2 voies différentes pour l'équipe sans voies, l'équipe déjà tirée garde les siennes", w1.get("voies", {}).get("A") and w1["voies"]["A"] != w1["voies"]["B"] and w1.get("tir", {}).get("by") == "prof" and w0 == vo["voies"], (w1, w0))
+        await shot("4b_tirage_enseignant", True)
 
         # ---------- 3. l'enseignant change les accès : pas d'observation, ressources du CCF seulement
         await p.evaluate("go('eval',{act:'esc',cls:'%s',all:true})" % demo)
