@@ -98,6 +98,10 @@ async def main():
         await p.evaluate("S.suivi=1;aller('prof')"); await p.wait_for_timeout(400)
         out.append(("suivi : tables dessinées (salle placée ou terrains communs)",await p.evaluate("!!document.querySelector('#vue .epsct, #vue #ttSalle')"),None))
         await p.screenshot(path=SHOT+"p6-suivi.png",full_page=True)
+        # poules : une par table (moteur commun, option pt)
+        await p.evaluate("(()=>{const T=tnCur('2GT1 TEST');T.fin=1;EPSTN.put(T);jourSet('2GT1 TEST',{tn:''});})()")
+        pp=await p.evaluate("(()=>{const T=mdLancer('2GT1 TEST',null,0,'poule');const C=T.M.filter(m=>m.st==='jeu').map(m=>m.c+':'+m.pl);return [T.G.length,C.length,C.every(x=>+x.split(':')[0]===+x.split(':')[1]+1)]})()")
+        out.append(("poules : une par table, chaque poule joue sur sa table",pp==[3,3,True],pp))
         out.append(("aucune erreur",not errs,errs[:4]))
         await b.close()
     srv.terminate(); bad=0

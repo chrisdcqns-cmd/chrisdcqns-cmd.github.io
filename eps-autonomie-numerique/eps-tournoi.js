@@ -46,15 +46,15 @@
   function newMatch(T, a, b, c, rd) { var m = { id: uid(), a: a, b: b, sa: 0, sb: 0, c: c || 0, st: c ? "jeu" : "att", rd: rd || T.rd || 1, bo: { a: 0, b: 0 }, at: Date.now() }; T.M.push(m); return m; }
   function freeCourt(T) { var b = courtsBusy(T); for (var c = 1; c <= T.o.terrains; c++) if (!b[c]) return c; return 0; }
   /* lance les matchs en attente sur les terrains libres (poules, suisse) */
-  function fill(T) { var busy = free(T); T.M.forEach(function (m) { if (m.st !== "att" || busy[m.a] || busy[m.b]) return; var c = freeCourt(T); if (!c) return; m.c = c; m.st = "jeu"; m.at = Date.now(); busy[m.a] = busy[m.b] = 1; }); }
+  function fill(T) { var busy = free(T), cb = courtsBusy(T); T.M.forEach(function (m) { if (m.st !== "att" || busy[m.a] || busy[m.b]) return; var c = T.o.pt && m.pl != null ? (cb[m.pl + 1] ? 0 : m.pl + 1) : freeCourt(T); if (!c) return; cb[c] = 1; m.c = c; m.st = "jeu"; m.at = Date.now(); busy[m.a] = busy[m.b] = 1; }); }
   function start(T) { T.M = []; T.rd = 1; var ids = shuffle(T.P.map(function (p) { return p.id; }));
     if (T.fmt === "roi") { T.q = ids.slice(); for (var c = 1; c <= T.o.terrains && T.q.length >= 2; c++) newMatch(T, T.q.shift(), T.q.shift(), c); }
     else if (T.fmt === "md") { T.q = []; var n = Math.min(T.o.terrains, Math.floor(ids.length / 2)); T.o.terrains = n; for (var k = 1; k <= n; k++) newMatch(T, ids[(k - 1) * 2], ids[(k - 1) * 2 + 1], k); T.q = ids.slice(n * 2); }
-    else if (T.fmt === "poule") { var g = Math.max(1, Math.min(+T.o.poules || 1, Math.floor(ids.length / 2))), G = []; for (var i = 0; i < g; i++) G.push([]);
+    else if (T.fmt === "poule") { var g = Math.max(1, Math.min(T.o.pt ? +T.o.terrains || 1 : +T.o.poules || 1, Math.floor(ids.length / 2))), G = []; /* o.pt (13/12/2026) : une poule par terrain, chacun reste sur son terrain : on compte facilement */ for (var i = 0; i < g; i++) G.push([]);
       ids.forEach(function (id, i) { var r = Math.floor(i / g), x = r % 2 ? g - 1 - (i % g) : i % g; G[x].push(id); }); T.G = G;
       /* méthode de Berger : rondes de la poule, matchs mis à la suite */
-      var rounds = []; G.forEach(function (gp) { var L = gp.slice(); if (L.length % 2) L.push(null); var n2 = L.length; for (var r = 0; r < n2 - 1; r++) { rounds[r] = rounds[r] || []; for (var j = 0; j < n2 / 2; j++) { var a = L[j], b = L[n2 - 1 - j]; if (a && b) rounds[r].push([a, b]); } L.splice(1, 0, L.pop()); } });
-      rounds.forEach(function (R, r) { R.forEach(function (p) { newMatch(T, p[0], p[1], 0, r + 1); }); }); fill(T); }
+      var rounds = []; G.forEach(function (gp, gi) { var L = gp.slice(); if (L.length % 2) L.push(null); var n2 = L.length; for (var r = 0; r < n2 - 1; r++) { rounds[r] = rounds[r] || []; for (var j = 0; j < n2 / 2; j++) { var a = L[j], b = L[n2 - 1 - j]; if (a && b) rounds[r].push([a, b, gi]); } L.splice(1, 0, L.pop()); } });
+      rounds.forEach(function (R, r) { R.forEach(function (p) { newMatch(T, p[0], p[1], 0, r + 1).pl = p[2]; }); }); fill(T); }
     else if (T.fmt === "suisse") { pairSwiss(T); }
     else if (T.fmt === "atp") { T.lad = ids.slice(); }
     T.fin = 0; }

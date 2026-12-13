@@ -51,3 +51,5 @@ Test : `outils/tests/t_tennistable.py`.
 - **Tablette de la table** (`tabExtras`) : règle du jour, indicateurs du jour des deux joueurs (victoires, points, % de points gagnés au service `srvJ`, fautes), situations montrées, classement du tournoi.
 - 🗺 **Plan de la salle** (`c|salle`, écran `salle`) : tables à glisser, ↻ tourner, dimensions `salle_l` / `salle_p` ; le Suivi montre la salle avec les joueurs et le score de chaque table (sinon les terrains communs).
 - 5 situations « Coopérer à deux » (métronome, huit, duo qui accélère, défi du duo, double coopératif) : 24 situations.
+
+- 🔁 « Poules : une par table » (13/12/2026) : tournoi commun `fmt:"poule"`, `o.pt` = 1, autant de poules que de tables, chaque poule reste sur sa table.
