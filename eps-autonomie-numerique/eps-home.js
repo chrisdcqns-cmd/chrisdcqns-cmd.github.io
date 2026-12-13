@@ -358,6 +358,8 @@
     /* magasin avec fusion : lire (et fusionner) AVANT d'envoyer, sinon notre version écrase sur le serveur celle d'un autre appareil sans l'avoir vue */
     if (st.merge && !st._po && !st.pushOnly) { try { await syncStore(cfg, { key: st.key, pre: st.pre, merge: st.merge, onChange: st.onChange, _po: 1 }); } catch (e) {} }
     var V = stLd(st.key), pk = st._po ? [] : Object.keys(V.pend), sent = {};
+    /* 13/12/2026 : la classe fictive (🧪 leçon simulée, 👁 vue élève, outils) reste sur la tablette : jamais envoyée au script, donc jamais « en attente d'envoi » */
+    if (pk.length) { var dm = pk.filter(function (k) { var o = V.items[k]; return o && !o.del && (o.demo || /^demo-/.test(k)); }); if (dm.length) { dm.forEach(function (k) { delete V.pend[k]; if (V.essais) delete V.essais[k]; }); jsetS(st.key, V); pk = pk.filter(function (k) { return dm.indexOf(k) < 0; }); } }
     if (pk.length) { var recs = [];
       for (var i = 0; i < pk.length; i++) { var it = V.items[pk[i]]; if (!it) continue; sent[pk[i]] = V.pend[pk[i]]; recs.push({ k: st.pre + pk[i], u: V.pend[pk[i]], d: 0, x: await enc(cfg.key, JSON.stringify(it)) }); }
       if (recs.length) await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, sync: { dev: "eval", recs: recs } }) });
