@@ -115,6 +115,7 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 .bi-cpt{justify-content:space-around;font-size:18px;margin:10px 0}.bi-cpt b{font-size:26px;margin-left:6px}
 .bi-noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0}.bi-nom{min-height:72px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;text-align:left;padding:8px 12px}.bi-nom b{display:block;font-size:19px}.bi-nom small{color:var(--doux)}.bi-nom:disabled{opacity:.5}
 .bi-regl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--ligne)}.bi-regl>span:first-child{flex:0 0 190px;font-weight:700}
+.bi-exos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:8px 0}.bi-exos>div{border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:14px 10px;text-align:center}.bi-exos b{display:block;font-size:44px;line-height:1;font-weight:800}.bi-exos span{display:block;margin-top:6px;font-size:19px;font-weight:700}
 .bi-lst{margin:0;padding-left:22px}.bi-lst li{margin:6px 0;font-size:17px}
 .bi-chp{display:block;margin:8px 0}.bi-chp span{display:block;font-weight:700;margin-bottom:4px}.bi-chp textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--ligne);border-radius:4px}
 @media (max-width:560px){.bi-chr{font-size:34px}.bi-gros{min-height:96px;font-size:24px}.bi-duo .bi-gros{font-size:19px}.bi-regl>span:first-child{flex-basis:100%}}
@@ -173,11 +174,16 @@ const prenom=n=>{ const p=String(n||"").trim().split(/\s+/), i=p.findIndex(w=>w.
 /* ======================= PARAMÈTRES (tout est réglable : ⚙ Réglages → 🎛 Paramètres ; les réglages du jour se font par boutons dans Leçon du jour) ======================= */
 const DEFS=[
  {id:"formats",sec:"Parcours",label:"Parcours proposés (nom ; longueur d'un tour en mètres ; tours par boucle)",type:"list",def:["Parcours sur demi-terrain ; 60 ; 3","Tour de piste ; 250 ; 1"]},
+ {id:"effort",sec:"Entre les tirs",label:"Effort entre les tirs (par défaut) : 0 = course, 1 = circuit d'exercices, 2 = circuit puis course",type:"number",def:0},
+ {id:"exos",sec:"Entre les tirs",label:"Exercices proposés pour le circuit (nom ; ajoute « ; s » pour un exercice tenu en secondes)",type:"list",def:["Pompes","Abdos","Squats","Gainage ; s","Fentes","Burpees","Jumping jacks","Montées de genoux","Sauts à la corde","Montées sur le banc"]},
+ {id:"circuit",sec:"Entre les tirs",label:"Exercices du circuit (par défaut)",type:"list",def:["Pompes","Abdos","Squats","Gainage"]},
+ {id:"rep",sec:"Entre les tirs",label:"Répétitions (ou secondes) de chaque exercice du circuit (par défaut)",type:"number",def:3},
+ {id:"rep_pen",sec:"Pénalités",label:"Pénalité en exercices : répétitions (ou secondes) ajoutées à chaque exercice par tir raté (par défaut)",type:"number",def:2},
  {id:"series",sec:"Épreuve",label:"Nombre de séries de tir (par défaut)",type:"number",def:2},
  {id:"tirs",sec:"Épreuve",label:"Tirs par série (nombre de cibles)",type:"number",def:5},
  {id:"positions",sec:"Épreuve",label:"Positions de tir possibles",type:"list",def:["Assis","Accroupi","Debout","Couché"]},
  {id:"pos_series",sec:"Épreuve",label:"Position de chaque série, dans l'ordre (par défaut)",type:"list",def:["Assis","Accroupi"]},
- {id:"pen_mode",sec:"Pénalités",label:"Pénalité par tir raté : 1 = tour de pénalité, 0 = temps ajouté (par défaut)",type:"number",def:1},
+ {id:"pen_mode",sec:"Pénalités",label:"Pénalité par tir raté : 1 = tour de pénalité, 0 = temps ajouté, 2 = exercices en plus (par défaut)",type:"number",def:1},
  {id:"pen_long",sec:"Pénalités",label:"Longueur d'un tour de pénalité (mètres)",type:"number",def:30},
  {id:"pen_temps",sec:"Pénalités",label:"Temps ajouté par tir raté (secondes)",type:"number",def:15},
  {id:"chrono_tir",sec:"Épreuve",label:"Pendant le tir : 1 = le chrono continue, 0 = le chrono s'arrête (par défaut)",type:"number",def:1},
@@ -187,9 +193,9 @@ const DEFS=[
  {id:"seuil_ttir",sec:"Indicateurs",label:"Durée d'une série de tir, en secondes (seuil orange ; seuil vert)",type:"text",def:"50 ; 30"},
  {id:"seuil_reg",sec:"Indicateurs",label:"Écart entre la boucle la plus rapide et la plus lente, en % (seuil orange ; seuil vert)",type:"text",def:"25 ; 12"},
  {id:"regles",sec:"Règles et sécurité",label:"Règles de l'épreuve affichées aux élèves (une par ligne)",type:"list",def:[
-  "L'épreuve enchaîne des boucles de course et des séries de tir. Le chrono part au départ et s'arrête à l'arrivée.",
+  "L'épreuve enchaîne des efforts (course, circuit d'exercices, ou les deux) et des séries de tir. Le chrono part au départ et s'arrête à l'arrivée.",
   "À chaque série : 5 tirs sur 5 cibles, dans la position annoncée.",
-  "Chaque tir raté coûte une pénalité, annoncée par l'observateur à la fin de la série.",
+  "Chaque tir raté coûte une pénalité, annoncée par l'observateur à la fin de la série : un tour en plus, des répétitions en plus ou du temps ajouté.",
   "L'observateur touche les cibles atteintes sur la tablette, puis « Tir terminé ».",
   "Un trinôme par carabine : un coureur, un observateur qui tient la tablette, un coach qui conseille."]},
  {id:"secu",sec:"Règles et sécurité",label:"Règles de sécurité du tir (une par ligne)",type:"list",def:[
@@ -198,7 +204,7 @@ const DEFS=[
   "Je ne regarde jamais dans le canon et je ne vise pas les yeux : c'est un laser.",
   "Personne ne passe entre le pas de tir et les cibles.",
   "Je pose la carabine avant de repartir courir."]},
- {id:"roles",sec:"Rôles",label:"Rôles du trinôme (nom : mission)",type:"list",def:["Coureur-tireur : je gère mon allure pour arriver capable de viser","Observateur : je tiens la tablette, je compte les tours, je touche les cibles atteintes, j'annonce la pénalité","Coach : je donne l'allure, je rappelle la position et le souffle, je conseille après la série"]},
+ {id:"roles",sec:"Rôles",label:"Rôles du trinôme (nom : mission)",type:"list",def:["Coureur-tireur : je gère mon allure pour arriver capable de viser","Observateur : je tiens la tablette, je compte les tours, je touche les cibles atteintes, j'annonce la pénalité","Coach : je donne l'allure, je compte les répétitions des exercices, je rappelle la position et le souffle, je conseille après la série"]},
  {id:"bilan_q",sec:"Bilan",label:"Les 3 questions du bilan après l'épreuve",type:"list",fixed:3,def:["Ce qui a bien marché","Ce que je dois améliorer","Mon projet pour la prochaine épreuve"]},
  {id:"echauf",sec:"Échauffement",label:"Étapes de l'échauffement (une par ligne)",type:"list",def:[
   "Course lente en groupe, 4 minutes, en parlant",
@@ -212,51 +218,69 @@ const P=id=>PRM(D0[id]);
 const num=(v,d)=>{ const x=parseFloat(String(v).replace(",",".")); return isFinite(x)?x:d; };
 const formats=()=>{ const L=P("formats").map(s=>String(s).split(";").map(x=>x.trim())).map(x=>({n:x[0]||"Parcours",l:Math.max(1,num(x[1],100)),t:Math.max(1,Math.round(num(x[2],1)))})); return L.length?L:[{n:"Tour de piste",l:250,t:1}]; };
 const positions=()=>{ const L=P("positions").map(s=>String(s).trim()).filter(Boolean); return L.length?L:["Assis"]; };
-/* leçon du jour : j|<classe>|<jour> = {cls, day, fmt, series, tirs, pos:[…], pen:'tour'|'temps', chr:1|0} ; à défaut, les paramètres */
+/* exercices du circuit : « nom » ou « nom ; s » (tenu en secondes) */
+const exosTous=()=>{ const L=P("exos").map(x=>String(x).split(";").map(y=>y.trim())).filter(x=>x[0]).map(x=>({n:x[0],u:/^s/i.test(x[1]||"")?"s":""})); return L.length?L:[{n:"Squats",u:""}]; };
+const aCourse=c=>(c.eff||"c")!=="x", aCircuit=c=>c.eff==="x"||c.eff==="m";
+const exoTxt=(e,n)=>e.u==="s"?n+" s de "+e.n.toLowerCase():n+" "+e.n.toLowerCase();
+/* épreuve du jour : j|<classe>|<jour> = {cls, day, eff:'c' course | 'x' circuit d'exercices | 'm' circuit puis course, fmt, exos:[noms], rep, repPen, series, tirs, pos:[…],
+   pen:'tour'|'temps'|'exo', chr:1|0} ; à défaut, les paramètres. Sans course, la pénalité « tour » devient « exercices ». */
 const jourId=(cls,d)=>"j|"+nk(cls)+"|"+(d||auj());
-function jour(cls,d){ const o=stGet(jourId(cls,d))||{}, F=formats(), PS=positions(), n=Math.max(1,Math.min(6,Math.round(num(o.series!=null?o.series:P("series"),2)))), def=P("pos_series");
+const borne=(v,d,a,b)=>Math.max(a,Math.min(b,Math.round(num(v,d))));
+function jour(cls,d){ const o=stGet(jourId(cls,d))||{}, F=formats(), PS=positions(), n=borne(o.series!=null?o.series:P("series"),2,1,6), def=P("pos_series"), X=exosTous().map(e=>e.n);
   const pos=[]; for(let i=0;i<n;i++){ const p=(o.pos||[])[i]||def[i]||def[def.length-1]||PS[0]; pos.push(PS.includes(p)?p:PS[0]); }
-  return {cls:cls, day:d||auj(), fmt:Math.max(0,Math.min(F.length-1,+o.fmt||0)), series:n, tirs:Math.max(1,Math.min(5,Math.round(num(o.tirs!=null?o.tirs:P("tirs"),5)))), pos:pos, pen:o.pen||(num(P("pen_mode"),1)?"tour":"temps"), chr:o.chr!=null?+o.chr:(num(P("chrono_tir"),1)?1:0)}; }
+  const eff=["c","x","m"].includes(o.eff)?o.eff:["c","x","m"][borne(P("effort"),0,0,2)];
+  let exos=(Array.isArray(o.exos)?o.exos:P("circuit")).map(x=>String(x).split(";")[0].trim()).filter(x=>X.includes(x)); exos=X.filter(x=>exos.includes(x)); if(!exos.length) exos=X.slice(0,1);
+  let pen=["tour","temps","exo"].includes(o.pen)?o.pen:["temps","tour","exo"][borne(P("pen_mode"),1,0,2)]; if(eff==="x"&&pen==="tour") pen="exo";
+  return {cls:cls, day:d||auj(), eff:eff, fmt:Math.max(0,Math.min(F.length-1,+o.fmt||0)), exos:exos, rep:borne(o.rep!=null?o.rep:P("rep"),3,1,30), repPen:borne(o.repPen!=null?o.repPen:P("rep_pen"),2,1,20), series:n, tirs:borne(o.tirs!=null?o.tirs:P("tirs"),5,1,5), pos:pos, pen:pen, chr:o.chr!=null?+o.chr:(num(P("chrono_tir"),1)?1:0)}; }
 function jourSet(cls,ch){ const j=jour(cls); Object.assign(j,ch); stPut(jourId(cls),j); }
 /* réglages figés au départ de l'épreuve (copiés dans le résultat : un changement de réglage ne modifie pas une épreuve commencée) */
-function cfgDe(cls){ const j=jour(cls), f=formats()[j.fmt]; return {n:f.n,l:f.l,t:f.t,series:j.series,tirs:j.tirs,pos:j.pos.slice(),pen:j.pen,penL:Math.max(0,num(P("pen_long"),30)),penT:Math.max(0,num(P("pen_temps"),15)),chr:j.chr}; }
-const resume=c=>`${c.series+1} boucle${c.series?"s":""} de ${c.t} tour${c.t>1?"s":""} (${c.t*c.l} m) · ${c.series} série${c.series>1?"s":""} de ${c.tirs} tirs (${c.pos.join(", ")}) · tir raté : ${c.pen==="tour"?"1 tour de pénalité ("+c.penL+" m)":"+"+c.penT+" s"}`;
+function cfgDe(cls){ const j=jour(cls), f=formats()[j.fmt], X=exosTous(); return {n:j.eff==="x"?"Circuit d'exercices":j.eff==="m"?"Circuit + "+f.n.toLowerCase():f.n,eff:j.eff,l:f.l,t:f.t,ex:X.filter(e=>j.exos.includes(e.n)),rep:j.rep,repPen:j.repPen,series:j.series,tirs:j.tirs,pos:j.pos.slice(),pen:j.pen,penL:Math.max(0,num(P("pen_long"),30)),penT:Math.max(0,num(P("pen_temps"),15)),chr:j.chr}; }
+const phNom=c=>c.eff==="x"?"Circuit":c.eff==="m"?"Bloc":"Boucle";
+const circTxt=(c,n)=>(c.ex||[]).map(e=>exoTxt(e,n)).join(", ");
+const resume=c=>{ const nb=c.series+1, crs=`${c.t} tour${c.t>1?"s":""} (${c.t*c.l} m)`, cir=circTxt(c,c.rep);
+  return `${c.eff==="x"?nb+" circuit"+(nb>1?"s":"")+" : "+cir:c.eff==="m"?nb+" bloc"+(nb>1?"s":"")+" : "+cir+", puis "+crs:nb+" boucle"+(nb>1?"s":"")+" de "+crs} · ${c.series} série${c.series>1?"s":""} de ${c.tirs} tirs (${c.pos.join(", ")}) · tir raté : ${c.pen==="tour"?"1 tour de pénalité ("+c.penL+" m)":c.pen==="exo"?(aCircuit(c)?"+ "+c.repPen+" à chaque exercice":c.repPen+" de chaque exercice ("+(c.ex||[]).map(e=>e.n.toLowerCase()).join(", ")+")"):"+"+c.penT+" s"}`; };
 
 /* ======================= ÉPREUVE : r|<classe>|<jour>|<n°> =======================
    {cls, day, who, par, cfg, st:0 en cours | 1 finie, t0: départ (ms), pz: ms de chrono arrêté, pzAt: début de l'arrêt en cours, ph: phase (0 = boucle 1, 1 = tir 1, 2 = boucle 2…),
-    laps: tours faits dans la boucle en cours, T:[{k:'c'|'t', at: ms de chrono à la fin, tours, pen}], S:[{pos, hit:[0|1…], miss}], tot: temps final en ms (pénalités en temps comprises)} */
+    laps: tours faits dans la boucle en cours, cx: 1 = exercices du bloc faits (les exercices passent avant la course), T:[{k:'c'|'t', at: ms de chrono à la fin, tours, pen}], S:[{pos, hit:[0|1…], miss}], tot: temps final en ms (pénalités en temps comprises)} */
 const resDe=(cls,d)=>stItems("r|"+nk(cls)+"|"+(d?d+"|":""));
 const chrono=(r,now)=>!r.t0?0:Math.max(0,(r.st===1?r.fin:(r.pzAt||now||Date.now()))-r.t0-(r.pz||0));
 const fmtT=ms=>{ const s=Math.max(0,Math.round(ms/100)/10), m=Math.floor(s/60); return m+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+Math.round((s%1)*10)%10; };
 const estTir=r=>r.ph%2===1;
 const missPrec=r=>{ const s=r.S[Math.floor((r.ph-1)/2)]; return r.ph>0&&!estTir(r)&&s?s.miss:0; };
-const toursDus=r=>r.cfg.t+(r.cfg.pen==="tour"?missPrec(r):0);
+const toursDus=r=>aCourse(r.cfg)?r.cfg.t+(r.cfg.pen==="tour"?missPrec(r):0):0;
+/* répétitions dues à chaque exercice dans le bloc en cours : le circuit (plus la pénalité), ou la seule pénalité en exercices d'une épreuve de course */
+const repsPen=r=>r.cfg.pen==="exo"?missPrec(r)*(r.cfg.repPen||0):0;
+const repsDus=r=>(aCircuit(r.cfg)?(r.cfg.rep||0):0)+repsPen(r);
+const exosAFaire=r=>repsDus(r)>0&&!r.cx&&(r.cfg.ex||[]).length>0;
 function stats(r){ const c=r.cfg, S=r.S||[], tirs=S.length*c.tirs, ok=S.reduce((t,s)=>t+s.hit.filter(Boolean).length,0), miss=S.reduce((t,s)=>t+s.miss,0), T=r.T||[];
-  let prev=0, tc=0; const tt=S.reduce((t,x)=>t+(x.d||0),0), B=[]; T.forEach(x=>{ const d=x.at-prev; prev=x.at; if(x.k==="c"){ tc+=d; B.push({d:d,m:x.tours*c.l+(x.pen||0)*(c.penL-c.l)}); } });
-  const dist=B.reduce((t,b)=>t+b.m,0), vit=B.filter(b=>b.d>0&&b.m>0).map(b=>b.m/(b.d/1000)), reg=vit.length>1?Math.round((Math.max(...vit)-Math.min(...vit))/Math.max(...vit)*100):null;
-  return {tirs:tirs, ok:ok, miss:miss, reu:pct(ok,tirs), tc:tc, tt:tt, ttm:S.length?Math.round(tt/S.length/1000):null, dist:dist, kmh:tc>0?Math.round(dist/(tc/1000)*36)/10:null, reg:reg, penT:c.pen==="temps"?miss*c.penT*1000:0}; }
+  let prev=0, tc=0; const tt=S.reduce((t,x)=>t+(x.d||0),0), B=[]; T.forEach(x=>{ const d=x.at-prev; prev=x.at; if(x.k==="c"){ tc+=d; B.push({d:d,m:x.tours*c.l+(x.pen||0)*(c.penL-c.l),x:x.rep||0}); } });
+  const dist=B.reduce((t,b)=>t+b.m,0), vit=B.filter(b=>b.d>0&&b.m>0&&!b.x).map(b=>b.m/(b.d/1000)) /* régularité : seulement les boucles de course sans exercices */, reg=vit.length>1?Math.round((Math.max(...vit)-Math.min(...vit))/Math.max(...vit)*100):null;
+  return {tirs:tirs, ok:ok, miss:miss, reu:pct(ok,tirs), tc:tc, tt:tt, ttm:S.length?Math.round(tt/S.length/1000):null, dist:dist, kmh:tc>0&&dist>0&&!aCircuit(c)?Math.round(dist/(tc/1000)*36)/10:null, reg:reg, penT:c.pen==="temps"?miss*c.penT*1000:0}; }
 const coul=(v,seuil,a,b)=>{ if(v==null) return ""; const x=String(seuil||"").split(";").map(s=>num(s,NaN)), o=isFinite(x[0])?x[0]:a, g=isFinite(x[1])?x[1]:b; return o>g?(v<=g?"g":v<=o?"o":"k"):(v>=g?"g":v>=o?"o":"k"); };
-function indic(r){ const s=stats(r); return [{k:"tot",l:"Temps final",v:r.st===1?fmtT(r.tot):null,u:""},{k:"reu",l:"Réussite au tir ("+s.ok+" / "+s.tirs+")",v:s.reu,u:"%",c:coul(s.reu,P("seuil_tir"),40,70)},{k:"ttir",l:"Durée moyenne d'une série",v:s.ttm,u:"s",c:coul(s.ttm,P("seuil_ttir"),50,30)},{k:"kmh",l:"Allure de course",v:s.kmh,u:"km/h"},{k:"reg",l:"Écart entre les boucles",v:s.reg,u:"%",c:coul(s.reg,P("seuil_reg"),25,12)},{k:"pen",l:"Pénalités",v:s.miss,u:r.cfg.pen==="tour"?"tour"+(s.miss>1?"s":""):"× "+r.cfg.penT+" s"}]; }
+function indic(r){ const s=stats(r); return [{k:"tot",l:"Temps final",v:r.st===1?fmtT(r.tot):null,u:""},{k:"reu",l:"Réussite au tir ("+s.ok+" / "+s.tirs+")",v:s.reu,u:"%",c:coul(s.reu,P("seuil_tir"),40,70)},{k:"ttir",l:"Durée moyenne d'une série",v:s.ttm,u:"s",c:coul(s.ttm,P("seuil_ttir"),50,30)},{k:"kmh",l:"Allure de course",v:s.kmh,u:"km/h"},{k:"reg",l:"Écart entre les boucles",v:s.reg,u:"%",c:coul(s.reg,P("seuil_reg"),25,12)},{k:"pen",l:"Pénalités",v:s.miss,u:r.cfg.pen==="tour"?"tour"+(s.miss>1?"s":""):r.cfg.pen==="exo"?"× "+r.cfg.repPen+" rép.":"× "+r.cfg.penT+" s"}].filter(i=>!(i.v==null&&(i.k==="kmh"||i.k==="reg"))); }
 const indHtml=r=>`<div class="ind">${indic(r).map(i=>`<div class="${i.c||""}"><b>${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</b><small>${h(i.l)}</small></div>`).join("")}</div>`;
 /* actions de l'observateur : chaque action garde l'état d'avant pour « ↩ Annuler » (sur la tablette qui observe) */
 let HIST=[];
 function rPut(r,sansHist){ if(!sansHist){ const o=stGet(r.id); if(o) HIST.push(JSON.stringify(o)); if(HIST.length>30) HIST.shift(); } stPut(r.id,r); }
-function rNew(cls,who){ const n=resDe(cls,auj()).length+1, id="r|"+nk(cls)+"|"+auj()+"|"+String(n).padStart(2,"0")+uid().slice(-3); HIST=[]; const r={cls:cls,day:auj(),who:who,par:S.par||"",by:devId(),cfg:cfgDe(cls),st:0,t0:0,pz:0,pzAt:0,ph:0,laps:0,T:[],S:[]}; stPut(id,r); return id; }
-function rDepart(r){ r.t0=Date.now(); r.pz=0; r.pzAt=0; r.ph=0; r.laps=0; rPut(r); bip(1); }
-function rTour(r){ const now=Date.now(), due=toursDus(r); r.laps++; if(r.laps<due){ rPut(r); return; }
-  r.T.push({k:"c",at:chrono(r,now),tours:due,pen:r.cfg.pen==="tour"?missPrec(r):0});
+function rNew(cls,who){ const n=resDe(cls,auj()).length+1, id="r|"+nk(cls)+"|"+auj()+"|"+String(n).padStart(2,"0")+uid().slice(-3); HIST=[]; const r={cls:cls,day:auj(),who:who,par:S.par||"",by:devId(),cfg:cfgDe(cls),st:0,t0:0,pz:0,pzAt:0,ph:0,laps:0,cx:0,T:[],S:[]}; stPut(id,r); return id; }
+function rDepart(r){ r.t0=Date.now(); r.pz=0; r.pzAt=0; r.ph=0; r.laps=0; r.cx=0; rPut(r); bip(1); }
+/* fin d'un bloc d'effort (exercices et / ou tours) : arrivée, ou série de tir suivante */
+function finBloc(r,now){ r.T.push({k:"c",at:chrono(r,now),tours:toursDus(r),pen:r.cfg.pen==="tour"?missPrec(r):0,rep:repsDus(r),repPen:repsPen(r)});
   if(r.ph>=2*r.cfg.series){ r.st=1; r.fin=now; r.tot=chrono(r,now)+stats(r).penT; rPut(r); bip(2); return; }
-  r.ph++; r.laps=0; r.S.push({pos:r.cfg.pos[(r.ph-1)/2]||"",hit:Array(r.cfg.tirs).fill(0),miss:0,s0:now}); if(!r.cfg.chr) r.pzAt=now; rPut(r); }
+  r.ph++; r.laps=0; r.cx=0; r.S.push({pos:r.cfg.pos[(r.ph-1)/2]||"",hit:Array(r.cfg.tirs).fill(0),miss:0,s0:now}); if(!r.cfg.chr) r.pzAt=now; rPut(r); }
+function rCircuit(r){ if(!exosAFaire(r)) return; const now=Date.now(); if(toursDus(r)>0){ r.cx=1; rPut(r); return; } finBloc(r,now); }
+function rTour(r){ const now=Date.now(), due=toursDus(r); r.laps++; if(r.laps<due){ rPut(r); return; } finBloc(r,now); }
 function rCible(r,i){ const s=r.S[r.S.length-1]; if(!s) return; if(!s.hit[i]&&s.hit.filter(Boolean).length+s.miss>=r.cfg.tirs){ toast("Les "+r.cfg.tirs+" tirs sont déjà comptés"); return; } s.hit[i]=s.hit[i]?0:1; rPut(r); }
 function rRate(r){ const s=r.S[r.S.length-1]; if(!s) return; if(s.hit.filter(Boolean).length+s.miss>=r.cfg.tirs){ toast("Les "+r.cfg.tirs+" tirs sont déjà comptés"); return; } s.miss++; rPut(r); }
 function rFinTir(r){ const now=Date.now(), s=r.S[r.S.length-1]; if(!s) return; s.miss=r.cfg.tirs-s.hit.filter(Boolean).length; s.d=now-(s.s0||now); if(r.pzAt){ r.pz=(r.pz||0)+(now-r.pzAt); r.pzAt=0; }
-  r.T.push({k:"t",at:chrono(r,now)}); r.ph++; r.laps=0; rPut(r); bip(s.miss?2:1); }
+  r.T.push({k:"t",at:chrono(r,now)}); r.ph++; r.laps=0; r.cx=0; rPut(r); bip(s.miss?2:1); }
 /* ======================= SITUATIONS =======================
    Propositions rédigées d'après des ressources institutionnelles lues le 13/12/2026 (source sur chacune) et complétées par Claude : toutes sont à relire.
    Critère de réussite = ce qu'il y a à faire pour être en réussite ; critère de réalisation = ce qu'il y a à faire pour faire.
    Jamais montrées aux élèves sans le choix de l'enseignant (« 👁 Montrer aux élèves », élément c|sits du magasin). */
-const MISE=" ; organisation rédigée par Claude le 13/12/2026, à relire", GRE="D'après la fiche d'évaluation biathlon du bac GT (CA1) de l'académie de Grenoble, 2022"+MISE, EDU="D'après la ressource éduscol « Les activités de biathlon / duathlon en EPS » (2020)"+MISE, STR="D'après le stage « coopération en biathlon » de l'académie de Strasbourg (2021-2022) : petites boucles de remédiation"+MISE, BDX="D'après le scénario « Laser Run » de l'académie de Bordeaux (2025)"+MISE, CLD="Situation rédigée par Claude le 13/12/2026 : à relire";
-const TH=["Épreuve","Tirer","Courir","Enchaîner","Rôles"];
+const MISE=" ; organisation rédigée par Claude le 13/12/2026, à relire", GRE="D'après la fiche d'évaluation biathlon du bac GT (CA1) de l'académie de Grenoble, 2022"+MISE, EDU="D'après la ressource éduscol « Les activités de biathlon / duathlon en EPS » (2020)"+MISE, STR="D'après le stage « coopération en biathlon » de l'académie de Strasbourg (2021-2022) : petites boucles de remédiation"+MISE, BDX="D'après le scénario « Laser Run » de l'académie de Bordeaux (2025)"+MISE, CLD="Situation rédigée par Claude le 13/12/2026 : à relire", MAI="D'après la fiche « EPS, biathlon à la maison » (exercices de renforcement entre les tirs, squats de pénalité par tir manqué)"+MISE, CUS="D'après « Le biathlon scolaire », équipe EPS du lycée Valery-Larbaud de Cusset, rencontres AE-EPS 2018"+MISE;
+const TH=["Épreuve","Autres formes","Tirer","Courir","Enchaîner","Rôles"];
 const SITS=[
  {id:"ref",th:"Épreuve",nom:"L'épreuve de référence",but:"Réaliser le meilleur temps en enchaînant course et tir.",disp:"Départ groupé par vagues. Une boucle, un tir, une boucle, un tir, une boucle. Un trinôme par carabine : coureur, observateur, coach.",cons:"5 tirs par série. Un tour de pénalité par tir raté, couru avant de repartir. L'observateur tient la tablette.",pts:"Le temps final, pénalités comprises.",crQ:"Finir l'épreuve avec 6 tirs réussis sur 10 au moins.",crR:"Je ralentis sur les 30 derniers mètres avant le pas de tir. Je souffle, je vise, je tire sans me presser.",simp:"Une seule série de tir, tir assis avec appui.",comp:"Trois séries, la dernière debout.",src:GRE},
  {id:"froid",th:"Tirer",nom:"Tir à froid : ma position",but:"Trouver une position stable et réussir 5 tirs sans avoir couru.",disp:"Par trois sur un pas de tir. 3 séries de 5 tirs chacun, sans chrono. Le coach regarde la position, l'observateur note les cibles.",cons:"Carabine toujours dirigée vers les cibles. Je change de rôle après chaque série.",pts:"",crQ:"4 cibles sur 5 à la troisième série.",crR:"Trois appuis stables. La crosse calée dans le creux de l'épaule. Je bloque mon souffle une seconde, j'appuie doucement sur la détente.",simp:"Tir assis, carabine posée sur un support.",comp:"Tir debout, sans appui.",src:EDU},
@@ -267,6 +291,13 @@ const SITS=[
  {id:"choix",th:"Enchaîner",nom:"Vite ou juste ? Le pari",but:"Choisir son allure d'après ce que coûte un tir raté.",disp:"Deux épreuves courtes (une boucle, un tir, une boucle). La première : courir vite. La deuxième : courir à 80 % et soigner le tir.",cons:"Le coach compare les deux temps finaux et le nombre de pénalités.",pts:"",crQ:"Savoir dire quelle stratégie me fait gagner du temps, chiffres à l'appui.",crR:"Je compte : un tour de pénalité me coûte combien de secondes ? Combien en ai-je gagné en courant plus vite ?",simp:"Pénalité en temps ajouté, plus simple à comparer.",comp:"Trois épreuves, à trois allures.",src:CLD},
  {id:"boucles",th:"Enchaîner",nom:"Les petites boucles",but:"Travailler son point faible entre deux épreuves.",disp:"Après une épreuve, deux ateliers au choix d'après les chiffres de la tablette : « tireur » (3 séries de 5 tirs après 20 s d'effort) ou « coureur » (3 boucles à allure régulière).",cons:"Je choisis mon atelier avec mon coach. Je refais une épreuve ensuite.",pts:"",crQ:"Améliorer à la deuxième épreuve l'indicateur que j'ai travaillé.",crR:"Je lis mes chiffres : réussite au tir, durée d'une série, écart entre mes boucles.",simp:"L'enseignant désigne l'atelier.",comp:"Je fixe moi-même un objectif chiffré.",src:STR},
  {id:"duo",th:"Enchaîner",nom:"Le relais à deux",but:"Réaliser le meilleur temps à deux.",disp:"Par deux. Le coureur 1 fait une boucle et une série, puis passe le relais ; le coureur 2 fait de même. Deux passages chacun.",cons:"Le relais se donne en touchant la main dans la zone. Les pénalités se courent avant le relais.",pts:"Le temps de l'équipe.",crQ:"Battre le temps cible donné à l'équipe.",crR:"Pendant que mon partenaire court, je récupère en marchant et je prépare mon tir.",simp:"Un seul passage chacun.",comp:"La dernière série se tire à tour de rôle, un tir chacun.",src:BDX},
+ /* « Autres formes » (demande de l'enseignant, 13/12/2026) : le tir enchaîné avec autre chose que la course. « pre » = réglage de l'épreuve du jour posé par le bouton de la fiche. */
+ {id:"renfo",th:"Autres formes",nom:"Le biathlon renfo",but:"Enchaîner un circuit d'exercices et un tir précis.",disp:"Un tapis d'exercices à côté de chaque pas de tir : pas besoin de piste. Circuit, tir, circuit, tir, circuit. Par trois : tireur, observateur à la tablette, coach qui compte les répétitions.",cons:"Le circuit du jour : 3 pompes, 3 abdos, 3 squats, 3 secondes de gainage. Chaque tir raté ajoute des répétitions à chaque exercice du circuit suivant. Une répétition mal faite ne compte pas.",pts:"Le temps final.",crQ:"Finir l'épreuve avec 6 tirs réussis sur 10 au moins, toutes les répétitions validées par le coach.",crR:"Je fais mes répétitions sans me précipiter. Je souffle deux fois en m'installant. Après les pompes, je cale bien mes coudes : mes bras tremblent.",simp:"Circuit de 2 exercices, tir assis avec appui.",comp:"5 répétitions par exercice, dernière série debout.",src:MAI,pre:{eff:"x",pen:"exo",rep:3,repPen:2,exos:["Pompes","Abdos","Squats","Gainage"]}},
+ {id:"mixte",th:"Autres formes",nom:"Circuit, course et tir",but:"Tirer juste après deux efforts différents.",disp:"À chaque bloc : le circuit d'exercices au pas de tir, puis la boucle de course, puis le tir.",cons:"Les exercices d'abord, la course ensuite. Chaque tir raté ajoute des répétitions au circuit suivant.",pts:"Le temps final.",crQ:"Finir l'épreuve sans marcher, avec 6 tirs réussis sur 10 au moins.",crR:"Je garde de la marge sur le circuit pour pouvoir courir. Je ralentis avant le pas de tir.",simp:"Un seul exercice dans le circuit.",comp:"Pénalité doublée.",src:CLD,pre:{eff:"m",pen:"exo",rep:3,repPen:2}},
+ {id:"penexo",th:"Autres formes",nom:"La pénalité au tapis",but:"Courir l'épreuve sans anneau de pénalité.",disp:"L'épreuve de course habituelle. Pas de tour de pénalité : un tapis à côté du pas de tir.",cons:"Chaque tir raté se paie tout de suite au tapis, en répétitions de l'exercice du jour, avant de repartir courir.",pts:"Le temps final.",crQ:"Moins de 3 pénalités sur l'épreuve.",crR:"Je compare : combien de secondes me coûte une pénalité ? Vaut-il mieux tirer plus lentement ?",simp:"2 répétitions par tir raté.",comp:"5 répétitions par tir raté.",src:MAI,pre:{eff:"c",pen:"exo",repPen:5,exos:["Squats"]}},
+ {id:"corde",th:"Autres formes",nom:"Corde à sauter et tir",but:"Tirer avec le cœur qui bat vite, sans se déplacer.",disp:"Une corde par pas de tir. Sauts à la corde, tir, sauts, tir, sauts.",cons:"Le nombre de sauts est fixé pour tous. Chaque tir raté ajoute des sauts. Un saut raté ne compte pas, je continue.",pts:"Le temps final.",crQ:"7 tirs réussis sur 10.",crR:"Je saute bas et régulier. Je pose la corde, je souffle, puis je prends la carabine.",simp:"Montées de genoux à la place de la corde.",comp:"Sauts en double tour ou sur un pied.",src:CLD,pre:{eff:"x",pen:"exo",rep:20,repPen:5,exos:["Sauts à la corde"]}},
+ {id:"portes",th:"Autres formes",nom:"Slalom, portes et tir",but:"Enchaîner un parcours d'agilité et un tir.",disp:"Un couloir de 6 portes (deux plots) devant chaque pas de tir. 6 portes, tir, 6 portes, tir. Trois passages chronométrés.",cons:"Je franchis toutes les portes. Chaque tir raté ajoute des portes à franchir avant le tir suivant.",pts:"Le temps de chaque passage.",crQ:"Améliorer son temps au troisième passage.",crR:"Je garde des appuis courts dans le slalom. Je ralentis sur la dernière porte.",simp:"4 portes.",comp:"Portes en déplacements imposés : pas chassés, course arrière.",src:CUS},
+ {id:"eclair",th:"Autres formes",nom:"Le relais éclair",but:"Allumer ses cinq cibles le plus vite possible, en équipe.",disp:"Une équipe par pas de tir. Un plot de départ à 5 mètres du tapis de tir, un plot de pénalité.",cons:"Chacun son tour : je cours au tapis, je tire, je reviens passer le relais. Un tir raté : je contourne le plot de pénalité avant de revenir. L'équipe gagne quand ses cinq cibles sont allumées.",pts:"La première équipe qui a allumé ses cinq cibles.",crQ:"Allumer une cible à chaque passage.",crR:"Un seul tir, mais préparé : je m'installe, je souffle, je vise.",simp:"Deux tirs par passage.",comp:"Un exercice au plot de départ avant chaque passage.",src:CUS},
  {id:"juge",th:"Rôles",nom:"Observateur et coach",but:"Tenir les rôles qui font progresser le coureur.",disp:"Pendant chaque épreuve du trinôme. L'observateur tient la tablette, le coach suit le coureur des yeux.",cons:"Observateur : je compte les tours, je touche les cibles atteintes, j'annonce la pénalité à voix haute. Coach : un conseil à l'arrivée, à partir des chiffres.",pts:"",crQ:"Aucune erreur de comptage ; un conseil chiffré donné à chaque épreuve.",crR:"Je regarde la cible, pas le tireur. Je parle fort et court : « 2 tours ! ».",simp:"Deux observateurs par coureur.",comp:"Le coach annonce aussi le temps de chaque boucle.",src:GRE}
 ];
 const sitsVus=()=>{ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; };
@@ -318,16 +349,23 @@ function vRun(){ const r=S.rid&&stGet(S.rid); if(!r) return retour("home")+`<div
     <p class="doux" style="margin:8px 0">Touche chaque cible atteinte.</p>${cibleHtml(r,1)}
     <div class="ligne bi-cpt"><span>Atteintes <b>${ok}</b></span><span>Ratés <b>${s.miss}</b></span><span>Restants <b>${Math.max(0,c.tirs-ok-s.miss)}</b></span></div>
     <div class="bi-duo"><button class="bi-gros rate" data-act="rate">✗ Tir raté</button><button class="bi-gros app" data-act="finTir">✓ Tir terminé</button></div>`+bas; }
-  const due=toursDus(r), pen=c.pen==="tour"?missPrec(r):0, mp=missPrec(r), b=r.ph/2+1, dern=r.laps+1>=due, fin=r.ph>=2*c.series;
-  return tete+`<div class="bi-ph"><b>🏃 Boucle ${b} / ${c.series+1}</b><span>Tour ${Math.min(due,r.laps+1)} / ${due}${pen?` · dont ${pen} de pénalité`:""}</span></div>
-    ${mp?`<div class="bi-pen">${c.pen==="tour"?`Pénalité : ${mp} tour${mp>1?"s":""} (${mp*c.penL} m)`:`Pénalité : + ${mp*c.penT} s`}</div>`:r.ph>0?`<div class="bi-pen ok">Sans faute : pas de pénalité</div>`:""}
+  const due=toursDus(r), pen=c.pen==="tour"?missPrec(r):0, mp=missPrec(r), b=r.ph/2+1, dern=r.laps+1>=due, fin=r.ph>=2*c.series, ex=exosAFaire(r), rp=repsDus(r), rpp=repsPen(r);
+  const penal=mp?`<div class="bi-pen">${c.pen==="tour"?`Pénalité : ${mp} tour${mp>1?"s":""} (${mp*c.penL} m)`:c.pen==="exo"?(aCircuit(c)?`Pénalité : + ${rpp} à chaque exercice`:`Pénalité : ${rpp} de chaque exercice`):`Pénalité : + ${mp*c.penT} s`}</div>`:r.ph>0?`<div class="bi-pen ok">Sans faute : pas de pénalité</div>`:"";
+  /* les exercices d'abord (circuit, ou pénalité payée au tapis), la course ensuite */
+  if(ex) return tete+`<div class="bi-ph"><b>💪 ${phNom(c)} ${b} / ${c.series+1}</b><span>${aCircuit(c)?"Exercices":"Pénalité au tapis"}${due?" · puis "+due+" tour"+(due>1?"s":""):""}</span></div>${penal}
+    <div class="bi-exos">${c.ex.map(e=>`<div><b>${rp}${e.u==="s"?" s":""}</b><span>${h(e.n)}</span></div>`).join("")}</div>
+    <button class="bi-gros app" data-act="circuit">${due?"✓ Exercices terminés":fin?"🏁 Arrivée":"🎯 Arrive au pas de tir"}</button>`+bas;
+  return tete+`<div class="bi-ph"><b>🏃 ${phNom(c)} ${b} / ${c.series+1}</b><span>Tour ${Math.min(due,r.laps+1)} / ${due}${pen?` · dont ${pen} de pénalité`:""}</span></div>
+    ${r.cx?"":penal}
     <button class="bi-gros app" data-act="tour">${!dern?`✓ Tour ${r.laps+1} fini`:fin?"🏁 Arrivée":"🎯 Arrive au pas de tir"}</button>`+bas; }
 function serieHtml(r){ return `<table class="t"><tr><th>Série</th><th>Position</th><th>Cibles</th><th class="c">Atteintes</th><th class="c">Durée</th></tr>${r.S.map((s,i)=>`<tr><td>${i+1}</td><td>${h(s.pos)}</td><td>${s.hit.map(v=>v?"●":"○").join(" ")}</td><td class="c">${s.hit.filter(Boolean).length} / ${r.cfg.tirs}</td><td class="c">${s.d?Math.round(s.d/1000)+" s":"—"}</td></tr>`).join("")}</table>`; }
-function boucleHtml(r){ let p=0; const B=(r.T||[]).map(x=>{ const d=x.at-p; p=x.at; return {k:x.k,d:d,x:x}; }).filter(x=>x.k==="c"); return B.length?`<table class="t"><tr><th>Boucle</th><th class="c">Tours</th><th class="c">Temps</th></tr>${B.map((b,i)=>`<tr><td>${i+1}</td><td class="c">${b.x.tours}${b.x.pen?" (dont "+b.x.pen+" de pénalité)":""}</td><td class="c">${fmtT(b.d)}</td></tr>`).join("")}</table>`:""; }
+function boucleHtml(r){ let p=0; const c=r.cfg, B=(r.T||[]).map(x=>{ const d=x.at-p; p=x.at; return {k:x.k,d:d,x:x}; }).filter(x=>x.k==="c"); if(!B.length) return "";
+  const quoi=x=>[x.rep?x.rep+" × "+(c.ex||[]).map(e=>e.n.toLowerCase()).join(", ")+(x.repPen&&x.rep>x.repPen?" (dont "+x.repPen+" de pénalité)":x.repPen?" (pénalité)":""):"", x.tours?x.tours+" tour"+(x.tours>1?"s":"")+(x.pen?" (dont "+x.pen+" de pénalité)":""):""].filter(Boolean).join(" · ");
+  return `<table class="t"><tr><th>${phNom(c)}</th><th>Réalisé</th><th class="c">Temps</th></tr>${B.map((b,i)=>`<tr><td>${i+1}</td><td>${h(quoi(b.x))}</td><td class="c">${fmtT(b.d)}</td></tr>`).join("")}</table>`; }
 function vFin(r){ const s=stats(r), cs=conseilSit(r), Q=P("bilan_q");
   return (estProf()?retour("prof","Suivi"):retour("home"))+`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">🏁 ${h(prenom(r.who))}</h2><span class="doux petit">${dateFR(r.day)} · ${h(r.cfg.n)}</span></div>
    ${indHtml(r)}${s.penT?`<p class="doux petit">Temps de course ${fmtT(r.tot-s.penT)} + ${Math.round(s.penT/1000)} s de pénalité.</p>`:""}
-   <div class="carte"><h3>🎯 Tirs</h3>${serieHtml(r)}</div><div class="carte"><h3>🏃 Boucles</h3>${boucleHtml(r)}</div>
+   <div class="carte"><h3>🎯 Tirs</h3>${serieHtml(r)}</div><div class="carte"><h3>${aCircuit(r.cfg)?"💪":"🏃"} ${phNom(r.cfg)}s</h3>${boucleHtml(r)}</div>
    ${cs?`<div class="carte" style="border-color:var(--app)"><h3>🎯 Situation conseillée (toi seulement)</h3><button class="btn contour" data-act="sitOuvrir" data-id="${cs.id}">${h(cs.nom)}</button></div>`:""}
    ${!estProf()?`<div class="carte"><h3>✍️ Bilan avec le coureur</h3>${Q.map((q,i)=>`<label class="bi-chp"><span>${h(q)}</span><textarea data-bq="${i}" rows="2" maxlength="200">${h((r.bil||[])[i]||"")}</textarea></label>`).join("")}<button class="btn app" data-act="bilan">Enregistrer</button></div>
    <div class="bi-duo"><button class="bi-gros app" data-act="aller" data-v="qui">🎯 Nouvelle épreuve</button><button class="bi-gros" data-act="aller" data-v="res">📊 Résultats du jour</button></div>`:(r.bil||[]).some(Boolean)?`<div class="carte"><h3>✍️ Bilan</h3>${Q.map((q,i)=>(r.bil||[])[i]?`<p><b>${h(q)} :</b> ${h(r.bil[i])}</p>`:"").join("")}</div>`:""}`; }
@@ -349,28 +387,33 @@ function vSit(){ const x=SITS.find(y=>y.id===S.sit), prof=estProf(); if(!x||(!pr
   const li=(t,v)=>v?`<div class="carte"><h3>${t}</h3><p style="margin:0">${h(v)}</p></div>`:"";
   return retour("sits","Situations")+`<div class="ligne" style="margin-bottom:10px"><h2 style="margin:0">${h(x.nom)}</h2><span class="pastille">${x.th}</span>${prof?`<button class="btn ${sitsVus().includes(x.id)?"app":"contour"}" style="margin-left:auto" data-act="sitVoir" data-id="${x.id}">👁 ${sitsVus().includes(x.id)?"Montrée aux élèves":"Montrer aux élèves"}</button>`:""}</div>
    ${li("🎯 But",x.but)}${li("📐 Dispositif",x.disp)}${li("📢 Consignes",x.cons)}${li("🏅 Points",x.pts)}${li("✅ Critère de réussite",x.crQ)}${li("🔑 Critères de réalisation",x.crR)}
-   <div class="bi-duo"><div class="carte"><h3>➖ Plus simple</h3><p style="margin:0">${h(x.simp)}</p></div><div class="carte"><h3>➕ Plus difficile</h3><p style="margin:0">${h(x.comp)}</p></div></div>${prof?`<p class="doux petit">${h(x.src)}</p>`:""}`; }
+   ${prof&&x.pre?`<p><button class="btn app" data-act="sitPre" data-id="${x.id}">🎯 En faire l'épreuve du jour de ${h(clsProf()||"la classe")}</button></p>`:""}<div class="bi-duo"><div class="carte"><h3>➖ Plus simple</h3><p style="margin:0">${h(x.simp)}</p></div><div class="carte"><h3>➕ Plus difficile</h3><p style="margin:0">${h(x.comp)}</p></div></div>${prof?`<p class="doux petit">${h(x.src)}</p>`:""}`; }
 /* ---------- enseignant : leçon du jour (réglages par boutons) et 📡 suivi ---------- */
 const seg=(k,L,v)=>`<span class="hbcs">${L.map(x=>`<button type="button" data-act="jset" data-k="${k}" data-v="${h(x[0])}" class="${String(x[0])===String(v)?"on":""}">${h(x[1])}</button>`).join("")}</span>`;
 const pas=(k,v,min,max)=>`<span class="hbcs"><button type="button" data-act="jpas" data-k="${k}" data-d="-1" ${v<=min?"disabled":""} aria-label="Moins">−</button><button type="button" disabled style="min-width:56px;font-weight:800;color:#14171C">${v}</button><button type="button" data-act="jpas" data-k="${k}" data-d="1" ${v>=max?"disabled":""} aria-label="Plus">+</button></span>`;
-function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le biathlon</h3><p class="doux">Attribue l'activité à une classe : Réglages → Listes d'élèves.</p></div>`;
+function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>Aucune classe pour le biathlon</h3><p class="doux">Importe la liste de la classe : elle apparaît aussitôt ici et sur les tablettes des élèves. Une classe déjà importée mais absente d'ici : « Listes d'élèves », puis coche Biathlon dans ses activités.</p><div class="ligne"><button class="btn app" data-act="lstImp">📥 Importer une liste</button><button class="btn contour" data-act="lstEdit">✏️ Listes d'élèves</button></div></div>`;
   const c=cfgDe(cls), L=resDe(cls,auj()), enc=L.filter(r=>r.st!==1&&r.t0), att=L.filter(r=>r.st!==1&&!r.t0);
   let ap=""; try{ ap=window.EPSD&&EPSD.appels?EPSD.appels.html(DIR):""; }catch(e){}
   return `${ap}<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())} · ${presents(cls).length} présents</span></div>
    <div class="carte"><div class="ligne"><b>🎯 Épreuve du jour</b><span class="doux" style="flex:1 1 300px">${h(c.n)} · ${h(resume(c))}</span><button class="btn contour" data-act="aller" data-v="epr">Régler l'épreuve</button></div></div>
-   <div class="carte"><h3>⏱ En course (${enc.length})</h3>${enc.length?`<table class="t"><tr><th>Élève</th><th>Où en est-il ?</th><th class="c">Chrono</th><th class="c">Tir</th><th></th></tr>${enc.map(r=>{ const s=stats(r); return `<tr><td><b>${h(r.who)}</b></td><td>${estTir(r)?"🎯 Tir "+((r.ph+1)/2)+" / "+r.cfg.series:"🏃 Boucle "+(r.ph/2+1)+" / "+(r.cfg.series+1)}</td><td class="c"><span data-chr="${h(r.id)}">${fmtT(chrono(r))}</span></td><td class="c">${s.ok} / ${s.tirs}</td><td><button class="btn danger" style="min-height:40px;padding:6px 12px" data-act="resSuppr" data-id="${h(r.id)}">Supprimer</button></td></tr>`; }).join("")}</table>`:`<p class="doux" style="margin:0">Personne en course.</p>`}${att.length?`<p class="doux petit" style="margin:8px 0 0">Au départ : ${att.map(r=>h(prenom(r.who))).join(", ")}</p>`:""}</div>
+   <div class="carte"><h3>⏱ En course (${enc.length})</h3>${enc.length?`<table class="t"><tr><th>Élève</th><th>Où en est-il ?</th><th class="c">Chrono</th><th class="c">Tir</th><th></th></tr>${enc.map(r=>{ const s=stats(r); return `<tr><td><b>${h(r.who)}</b></td><td>${estTir(r)?"🎯 Tir "+((r.ph+1)/2)+" / "+r.cfg.series:(aCircuit(r.cfg)?"💪 ":"🏃 ")+phNom(r.cfg)+" "+(r.ph/2+1)+" / "+(r.cfg.series+1)}</td><td class="c"><span data-chr="${h(r.id)}">${fmtT(chrono(r))}</span></td><td class="c">${s.ok} / ${s.tirs}</td><td><button class="btn danger" style="min-height:40px;padding:6px 12px" data-act="resSuppr" data-id="${h(r.id)}">Supprimer</button></td></tr>`; }).join("")}</table>`:`<p class="doux" style="margin:0">Personne en course.</p>`}${att.length?`<p class="doux petit" style="margin:8px 0 0">Au départ : ${att.map(r=>h(prenom(r.who))).join(", ")}</p>`:""}</div>
    <div class="carte"><h3>🏁 Classement du jour</h3>${tableRes(L,true)}</div>`; }
 /* 🎯 l'épreuve du jour de la classe : tout se règle avec des boutons (aucune saisie) */
-function vEpr(){ const cls=clsProf(); if(!cls) return vProf(); const j=jour(cls), c=cfgDe(cls), F=formats(), dist=(c.series+1)*c.t*c.l;
+function vEpr(){ const cls=clsProf(); if(!cls) return vProf(); const j=jour(cls), c=cfgDe(cls), F=formats(), dist=(c.series+1)*c.t*c.l, X=exosTous(), exoVu=aCircuit(c)||j.pen==="exo";
+  const PEN=[].concat(aCourse(c)?[["tour","Tour de pénalité ("+c.penL+" m)"]]:[],[["exo",aCircuit(c)?"Répétitions en plus":"Exercices au tapis"],["temps","+ "+c.penT+" s"]]);
   return retour("prof","Suivi")+`<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="doux">${dateFR(auj())}</span></div>
-   <div class="carte"><h3>🎯 L'épreuve du jour</h3><p class="doux" style="margin:0 0 12px">${h(resume(c))} · ${dist} m sans pénalité</p>
-    <div class="bi-regl"><span>Parcours</span>${seg("fmt",F.map((f,i)=>[i,f.n+" · "+f.t+" × "+f.l+" m"]),j.fmt)}</div>
+   <div class="carte"><h3>🎯 L'épreuve du jour</h3><p class="doux" style="margin:0 0 12px">${h(resume(c))}${aCourse(c)?" · "+dist+" m sans pénalité":""}</p>
+    <div class="bi-regl"><span>Entre les tirs</span>${seg("eff",[["c","Course"],["x","Circuit d'exercices"],["m","Circuit puis course"]],j.eff)}</div>
+    ${aCourse(c)?`<div class="bi-regl"><span>Parcours</span>${seg("fmt",F.map((f,i)=>[i,f.n+" · "+f.t+" × "+f.l+" m"]),j.fmt)}</div>`:""}
+    ${exoVu?`<div class="bi-regl"><span>${aCircuit(c)?"Exercices du circuit":"Exercices de pénalité"}</span><span class="ligne">${X.map(e=>`<button class="puce ${j.exos.includes(e.n)?"on":""}" data-act="jexo" data-n="${h(e.n)}">${h(e.n)}${e.u==="s"?" (s)":""}</button>`).join("")}</span></div>`:""}
+    ${aCircuit(c)?`<div class="bi-regl"><span>Répétitions par exercice</span>${pas("rep",j.rep,1,30)}</div>`:""}
     <div class="bi-regl"><span>Séries de tir</span>${pas("series",j.series,1,6)}</div>
     <div class="bi-regl"><span>Tirs par série</span>${pas("tirs",j.tirs,1,5)}</div>
     <div class="bi-regl"><span>Position de chaque série</span><span class="ligne">${j.pos.map((p,i)=>`<button class="btn contour" data-act="jpos" data-i="${i}">${i+1} · ${h(p)}</button>`).join("")}</span></div>
-    <div class="bi-regl"><span>Tir raté</span>${seg("pen",[["tour","Tour de pénalité ("+c.penL+" m)"],["temps","+ "+c.penT+" s"]],j.pen)}</div>
+    <div class="bi-regl"><span>Tir raté</span>${seg("pen",PEN,j.pen)}</div>
+    ${j.pen==="exo"?`<div class="bi-regl"><span>${aCircuit(c)?"En plus à chaque exercice, par tir raté":"Répétitions par tir raté"}</span>${pas("repPen",j.repPen,1,20)}</div>`:""}
     <div class="bi-regl"><span>Pendant le tir</span>${seg("chr",[[1,"Le chrono continue"],[0,"Le chrono s'arrête"]],j.chr)}</div>
-    <p class="doux petit" style="margin:10px 0 0">Les tablettes prennent ces réglages au départ de chaque épreuve. Longueurs des tours, pénalités et positions possibles : ⚙ Réglages → 🎛 Paramètres.</p></div>`; }
+    <p class="doux petit" style="margin:10px 0 0">Les tablettes prennent ces réglages au départ de chaque épreuve. Longueurs des tours, liste des exercices, pénalités et positions possibles : ⚙ Réglages → 🎛 Paramètres. D'autres formes prêtes : Bibliothèque → Situations de biathlon → « Autres formes ».</p></div>`; }
 function panneauClasses(el){ const cls=clsProf(); el.innerHTML=`<h2>👥 Classe</h2>${cls?`<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${presents(cls).length} présents sur ${personnes(cls).length}</span></div><div class="carte"><div class="ligne">${personnes(cls).map(n=>`<span class="puce">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s>":""}</span>`).join("")}</div></div>`:`<p class="mut">Aucune classe n'est attribuée au biathlon pour l'instant.</p>`}
    <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`;
   el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{ if(!window.EPSD) return; b.dataset.x==="edit"?EPSD.editLists():EPSD.importList(); }); PAN=()=>panneauClasses(el); }
@@ -399,11 +442,15 @@ const A={
  runSuppr:()=>{ if(S.rid) stPut(S.rid,{del:1,cls:nomClasse()}); S.rid=""; SS.del("rid"); aller("home"); },
  runStop:()=>feuille(`<h3>Arrêter l'épreuve ?</h3><p>Elle ne sera pas comptée dans les résultats.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer l'épreuve</button><button class="btn danger" data-act="runSuppr">Arrêter et supprimer</button></div>`),
  fermer:()=>fermer(),
+ lstImp:()=>{ try{ EPSD.importList(); }catch(e){} }, lstEdit:()=>{ try{ EPSD.editLists(); }catch(e){} },
  bilan:()=>{ const r=cur(); if(!r) return; r.bil=[...document.querySelectorAll("[data-bq]")].map(t=>t.value.trim().slice(0,200)); rPut(r,1); toast("Bilan enregistré"); },
  fiche:b=>{ S.fid=b.dataset.id; try{ window.EPSTBI&&EPSTBI.closePanel&&EPSTBI.closePanel(); }catch(e){} aller("fiche"); },
  th:b=>{ S.th=b.dataset.t; rendre(); }, sitOuvrir:b=>{ S.sit=b.dataset.id; aller("sit"); },
  sitVoir:b=>{ const V=sitsVus(), id=b.dataset.id; stPut("c|sits",{on:V.includes(id)?V.filter(x=>x!==id):V.concat(id)}); rendre(); },
- jset:b=>{ const k=b.dataset.k, v=b.dataset.v; jourSet(clsProf(),{[k]:k==="pen"?v:+v}); rendre(); },
+ jset:b=>{ const k=b.dataset.k, v=b.dataset.v; jourSet(clsProf(),{[k]:k==="pen"||k==="eff"?v:+v}); rendre(); },
+ jexo:b=>{ const j=jour(clsProf()), n=b.dataset.n, L=j.exos.includes(n)?j.exos.filter(x=>x!==n):j.exos.concat(n); if(!L.length){ toast("Garde au moins un exercice"); return; } jourSet(clsProf(),{exos:L}); rendre(); },
+ circuit:()=>{ const r=cur(); if(r&&r.t0&&r.st!==1&&!estTir(r)){ rCircuit(r); rendre(); } },
+ sitPre:b=>{ const x=SITS.find(y=>y.id===b.dataset.id); if(!x||!x.pre||!clsProf()) return; jourSet(clsProf(),x.pre); S.suivi=1; aller("epr"); toast("Épreuve du jour réglée : "+x.nom); },
  jpas:b=>{ const k=b.dataset.k, j=jour(clsProf()); jourSet(clsProf(),{[k]:j[k]+(+b.dataset.d)}); rendre(); },
  jpos:b=>{ const j=jour(clsProf()), PS=positions(), i=+b.dataset.i, p=j.pos.slice(); p[i]=PS[(PS.indexOf(p[i])+1)%PS.length]; jourSet(clsProf(),{pos:p}); rendre(); },
  suivi:()=>{ S.suivi=1; aller("prof"); },
@@ -478,9 +525,9 @@ window.EPSTBI = window.EPST ? EPST.init({app:CODE, nom:"Biathlon", color:COL, is
          eval:{panel:el=>{ if(window.EVBI) EVBI.mount(el,["eval","grille"],clsProf()); else el.innerHTML="<p>Évaluation indisponible.</p>"; }},
          cls:{panel:el=>panneauClasses(el)},
          bil:{panel:el=>panneauBilans(el)} },
-  biblio:[{ico:"🎯",label:"Épreuve du jour",sub:"parcours, séries de tir, positions, pénalité : tout se règle avec des boutons",go:()=>{ S.suivi=1; aller("epr"); }},
+  biblio:[{ico:"🎯",label:"Épreuve du jour",sub:"course, circuit d'exercices ou les deux ; séries de tir, positions, pénalité : tout se règle avec des boutons",go:()=>{ S.suivi=1; aller("epr"); }},
           {ico:"📏",label:"Règles et sécurité",sub:"l'épreuve, la sécurité du tir, les rôles du trinôme",go:()=>aller("regles")},
-          {ico:"🎯",label:"Situations de biathlon",sub:SITS.length+" situations d'après éduscol et des ressources académiques ; tu choisis celles que les élèves voient",go:()=>aller("sits")},
+          {ico:"🎯",label:"Situations de biathlon",sub:SITS.length+" situations d'après éduscol et des ressources académiques, dont les « Autres formes » (circuit d'exercices, corde, slalom, relais) ; tu choisis celles que les élèves voient",go:()=>aller("sits")},
           {ico:"🔥",label:"Échauffement",sub:"les étapes affichées aux élèves",go:()=>aller("echauf")}],
   reglages:[]
 }) : null;
