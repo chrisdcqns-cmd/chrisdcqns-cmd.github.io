@@ -1580,6 +1580,32 @@
         c.parentNode.insertBefore(b, c); }
     } catch (e) {} }
   setInterval(outilsEleve, 3000); setTimeout(outilsEleve, 1500);
+  /* 👋 Tutoriel en 3 écrans (13/12/2026, demande de l'enseignant) : à la première ouverture d'une appli d'activité sur une tablette d'élève,
+     une fois la classe choisie. 1 · ce qu'on fait ici (window.epsTuto de l'appli, sinon le sous-titre de l'écran « Choisis ta classe »),
+     2 · les boutons du bandeau (✋ Enseignant, ✅ On a fini, ⌂ Accueil), 3 · les outils de l'activité (window.epsOutils). Une seule fois par
+     tablette et par appli (eps.tuto.v1, non partagé) ; paramètre commun « tuto_eleves » (1 = affiché, 0 = jamais) ; « Passer » à chaque écran. */
+  function tutoOn() { var a = appDir(); if ((navigator.webdriver && !window.EPS_TUTO_TEST) /* tests automatiques : pas de tutoriel, sauf celui qui le vérifie */ || CALL_APPS.indexOf(a) < 0 || window.EPS_VUE_ELEVE || callT() || document.querySelector(".epsg,#eps-tuto,#eps-outilf")) return false;
+    var p = 1; try { p = +EPSP.p({ id: "tuto_eleves", sec: "Tablettes", label: "👋 Tutoriel en 3 écrans à la première ouverture sur une tablette d'élève (1 = oui, 0 = non)", type: "number", def: 1 }); } catch (e) {} if (p === 0) return false;
+    try { return !(JSON.parse(localStorage.getItem("eps.tuto.v1") || "{}")[a]); } catch (e) { return false; } }
+  function tutoFait() { try { var o = JSON.parse(localStorage.getItem("eps.tuto.v1") || "{}"); o[appDir()] = Date.now(); localStorage.setItem("eps.tuto.v1", JSON.stringify(o)); } catch (e) {} }
+  function tutoOpen(force) { if (!force && !tutoOn()) return; var G = GATE || {}, nom = G.app || document.title.split("·")[0].trim(), T = null, O = [];
+    try { T = typeof window.epsTuto === "function" ? window.epsTuto() : window.epsTuto; } catch (e) {} try { O = (typeof window.epsOutils === "function" ? window.epsOutils() : []) || []; } catch (e) {}
+    O = O.filter(function (o) { return !o.prof; }).slice(0, 6);
+    var E = [{ t: "👋 Bienvenue dans " + nom, h: (T && T.intro) ? "<p>" + esc(T.intro) + "</p>" : "<p>" + esc(G.sub || "") + "</p><p>Cette tablette sert à ton groupe pendant la leçon : tu y trouves ce que tu dois faire, tu y notes tes résultats, tu observes tes camarades.</p>" },
+      { t: "🔘 Les boutons du bandeau", h: '<ul style="margin:0;padding-left:20px;line-height:1.6"><li><b>✋ Enseignant</b> : tu appelles ton enseignant, il voit ton appel sur sa tablette.</li><li><b>✅ On a fini</b> : ton groupe a terminé ce qui était demandé.</li><li><b>⌂ Accueil</b> : tu reviens à l\'écran de départ.</li></ul>' + ((T && T.boutons) ? "<p>" + esc(T.boutons) + "</p>" : "") },
+      { t: "🧩 Ce que tu vas manipuler", h: O.length ? '<ul style="margin:0;padding-left:20px;line-height:1.6">' + O.map(function (o) { return "<li><b>" + esc((o.ico || "") + " " + (o.nom || "")) + "</b> : " + esc(o.sub || "") + "</li>"; }).join("") + "</ul>" : "<p>Ton enseignant te montrera les écrans de la leçon.</p>" }];
+    var i = 0, w = document.createElement("div"); w.id = "eps-tuto";
+    w.style.cssText = "position:fixed;inset:0;z-index:2147482500;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+    var draw = function () { var x = E[i]; w.innerHTML = '<div style="background:#fff;max-width:560px;width:100%;border-radius:6px;padding:22px 22px 16px;font:16px system-ui,sans-serif;color:#14171C;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+        '<div style="display:flex;gap:0;margin:0 0 14px">' + E.map(function (_, k) { return '<span style="flex:1;height:6px;margin-right:' + (k < E.length - 1 ? 4 : 0) + 'px;background:' + (k <= i ? "#1E8449" : "#E2DED3") + '"></span>'; }).join("") + "</div>" +
+        '<h2 style="margin:0 0 10px;font-size:21px">' + esc(x.t) + "</h2>" + x.h +
+        '<div style="display:flex;gap:0;margin-top:18px"><button type="button" data-tp style="flex:1;min-height:48px;border:1px solid #CFCABC;background:#fff;font:700 16px system-ui;border-radius:4px 0 0 4px;color:#5B6270">Passer</button>' +
+        '<button type="button" data-tn style="flex:2;min-height:48px;border:0;background:#1E8449;color:#fff;font:800 17px system-ui;border-radius:0 4px 4px 0;margin-left:-1px">' + (i < E.length - 1 ? "Suivant →" : "C'est parti !") + "</button></div></div>";
+      w.querySelector("[data-tp]").onclick = function () { tutoFait(); w.remove(); };
+      w.querySelector("[data-tn]").onclick = function () { if (i < E.length - 1) { i++; draw(); } else { tutoFait(); w.remove(); } }; };
+    draw(); document.body.appendChild(w); }
+  window.epsTutoOpen = function () { tutoOpen(true); };
+  setTimeout(function () { var n = 0, t = setInterval(function () { n++; if (n > 40) { clearInterval(t); return; } var c = document.getElementById("eps-callb"); if (c && c.getClientRects().length && tutoOn()) { clearInterval(t); setTimeout(function () { tutoOpen(false); }, 800); } }, 1500); }, 2500);
   function gateRegister(cfg) {
     GATE = cfg;
     /* 🔓 vue élève en mode libre (05/12/2026, « le mode libre n'est pas accessible » : il ouvrait directement la classe fictive, comme « Avec la leçon ») :
