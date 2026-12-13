@@ -378,7 +378,8 @@
     function cards(L) { return '<div class="epst-grid">' + L.map(function (x, i) { return '<button type="button" class="epst-card" data-i="' + i + '"><i>' + (x.ico || "•") + "</i><span><b>" + esc(x.label) + "</b>" + (x.sub ? "<small>" + esc(x.sub) + "</small>" : "") + "</span></button>"; }).join("") + "</div>"; }
     function bindCards(root, L, keepTab) { root.querySelectorAll(".epst-card[data-i]").forEach(function (b) { b.onclick = function () { var x = L[+b.dataset.i]; closePanel(); mark(keepTab); run(x); }; }); }
     /* 🎛 page commune des paramètres déclarés par l'appli (EPSP.p, eps-lists.js) */
-    function params(q0) {
+    var REGC = null; /* écran ⚙ Réglages affiché (EPSR.view) : 🎛 Paramètres s'y ouvre à droite */
+    function params(q0, host) {
       var D = EPSP.defs, secs = [], K = "eps.param.v1"; q0 = typeof q0 === "string" ? q0 : "";
       D.forEach(function (d) { var x = d.sec || "Général"; if (secs.indexOf(x) < 0) secs.push(x); });
       var cur = function (d) { return EPSP.get(d.id, d.def); }, txt = function (v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); };
@@ -391,7 +392,7 @@
             (d.type === "list" ? '<textarea data-p="' + esc(d.id) + '" rows="' + Math.min(10, Math.max(3, (v || []).length + 1)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;border:2px solid #E6E1D6;border-radius:10px;padding:8px;font:15px/1.4 system-ui">' + esc(txt(v)) + "</textarea>"
               : '<input data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + (d.opts ? ' data-eps-opts="' + esc(d.opts.join("|")) + '" data-eps-optl="' + esc((d.optl || d.opts).join("|")) + '"' : "") + ' value="' + esc(txt(v)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:2px solid #E6E1D6;border-radius:10px;padding:0 10px;font:15px system-ui">') + "</div>"; }).join("") + "</details>"; }).join("") +
         '<div style="display:flex;gap:8px;margin:12px 0"><button type="button" data-save style="height:46px;border-radius:12px;border:0;background:' + C.color + ';color:#fff;font:800 15px system-ui;padding:0 18px">💾 Enregistrer et appliquer</button><button type="button" data-undo style="height:46px;border-radius:4px;border:1.5px solid #C9C4B8;background:#fff;font:700 15px system-ui;padding:0 16px">↩ Annuler mes changements</button></div><p class="mut" data-msg></p>';
-      var el = panel(h), msg = el.querySelector("[data-msg]");
+      var el = host ? (host.innerHTML = h, host) : panel(h), msg = el.querySelector("[data-msg]");
       try { if (window.EPSLE) EPSLE.all(el, D); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */
       /* 🔎 recherche d'un réglage (28/11/2026) : intitulé, section, aide et valeurs ; sans accents ni majuscules */
       var pq = el.querySelector("[data-pq]"), nz = function (t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
@@ -405,7 +406,7 @@
       function store(id, val) { var V; try { V = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {} V = V && V.items ? V : { items: {}, pend: {}, since: 0 }; V.pend = V.pend || {};
         var k = EPSP.app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); }
       el.querySelectorAll("[data-def]").forEach(function (b) { b.onclick = function () { var d = D.filter(function (x) { return x.id === b.dataset.def; })[0], f = el.querySelector('[data-p="' + d.id + '"]'); f.value = txt(d.def); if (f._leSet) f._leSet(); }; });
-      el.querySelector("[data-undo]").onclick = function () { params(pq.value); }; /* ↩ tout reprendre comme enregistré (04/12/2026) */
+      el.querySelector("[data-undo]").onclick = function () { params(pq.value, host); }; /* ↩ tout reprendre comme enregistré (04/12/2026) */
       el.querySelector("[data-save]").onclick = function () { var n = 0;
         D.forEach(function (d) { var f = el.querySelector('[data-p="' + d.id + '"]'); if (!f) return; var v = d.type === "list" ? f.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean) : d.type === "number" ? Number(String(f.value).trim().replace(",", ".")) : f.value;
           if (n < 0) return;
@@ -474,6 +475,15 @@
         var R = [{ ico: "📖", label: "Fiche d'utilisation", sub: "Tout ce que permet " + C.nom + " et les fonctions communes", go: guide }]
           .concat(window.top === window && matchMedia("(min-width: 1000px)").matches ? [{ ico: "🖥", label: "Console ordinateur", sub: "Gérer " + C.nom + " en grand, avec 🤖 Claude à côté pour demander des réglages ou des modifications", go: function () { var m = location.pathname.match(/eps-autonomie-numerique\/([a-z0-9-]+)\//); location.href = "../console/#app:" + (m ? m[1] : ""); } }] : [])
           .concat(window.EPSP && EPSP.defs.length ? [{ ico: "🎛", label: "Paramètres de l'appli", sub: "Toutes les valeurs et listes modifiables de " + C.nom + " (" + EPSP.defs.length + ")", go: params }] : []).concat(C.reglages || []).concat([{ ico: "🏫", label: "Réglages communs", sub: "Établissement, enseignant, listes d'élèves, activités des classes, partage entre tablettes", go: function () { try { EPSR.open(); } catch (e) {} } }]);
+        /* 13/12/2026 (demande de l'enseignant : « restructure l'onglet Réglages pour le rendre plus ergonomique ») : un seul écran, menu à gauche
+           (cette appli : Paramètres, ses réglages propres, fiche d'utilisation, console ; puis les rubriques communes d'EPSR.view), détail à droite */
+        if (!(window.EPSR && EPSR.view) && (M.regTry = (M.regTry || 0) + 1) <= 25) { panel('<p class="mut">Chargement…</p>'); setTimeout(function () { if (M.cur === "reg") go("reg"); }, 200); return; } /* eps-home.js (différé) pas encore arrivé */
+        if (window.EPSR && EPSR.view) { M.regTry = 0; var AI = [];
+          if (window.EPSP && EPSP.defs.length) AI.push({ id: "par", ico: "🎛", label: "Paramètres", sub: EPSP.defs.length + " réglages de " + C.nom, view: function (el, q) { params(typeof q === "string" ? q : "", el); } });
+          (C.reglages || []).forEach(function (x, i) { AI.push({ id: "x" + i, ico: x.ico, label: x.label, sub: x.sub, go: function () { REGC = null; closePanel(); mark("reg"); run(x); } }); });
+          AI.push({ id: "gui", ico: "📖", label: "Fiche d'utilisation", sub: "Ce que permet " + C.nom, view: function (el) { guide(el); } });
+          R.forEach(function (x) { if (x.ico === "🖥") AI.push({ id: "con", ico: x.ico, label: x.label, sub: "Gérer " + C.nom + " en grand", go: x.go }); });
+          var rp = panel('<div data-epsr></div>'); REGC = EPSR.view(rp.querySelector("[data-epsr]"), { app: AI, nom: C.nom, color: C.color, key: C.app || location.pathname }); return; }
         var q = panel("<h2>⚙ Réglages</h2><p class=\"mut\">Réglages de " + esc(C.nom) + " et réglages communs à toutes les applis.</p>" + cards(R)); bindCards(q, R, "reg"); return;
       }
       if (id === "ccf") { var cp = panel(window.EPSLC ? "" : '<p class="mut">Chargement…</p>'); if (!window.EPSLC) { setTimeout(function () { if (M.cur === "ccf") go("ccf"); }, 1200); return; } try { EPSLC.ccfPanel(cp); } catch (e) { console.warn(e); } return; }
@@ -543,20 +553,22 @@
       }; });
     }
     /* 📖 Fiche d'utilisation (eps-guides.js) */
-    function guide() {
+    function guide(host) {
       var show = function () {
         var G = window.EPS_GUIDES || {}, A = G[C.app] || { nom: C.nom, items: [] }, sec = function (t, L) { return "<h3 style=\"margin:18px 0 8px;font-size:18px\">" + t + "</h3>" + L.map(function (x) { return '<div style="background:#fff;border:1px solid #E6E1D6;border-radius:12px;padding:10px 14px;margin:0 0 8px"><b>' + esc(x[0]) + '</b><div style="margin-top:3px;line-height:1.45">' + esc(x[1]) + "</div></div>"; }).join(""); };
-        var p = panel('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📖 Fiche d\'utilisation · ' + esc(A.nom) + '</h2><button type="button" class="epst-b" id="epst-gb">← Retour</button><button type="button" class="epst-b" id="epst-gp">🖨 Imprimer</button></div>' +
-          sec("Dans " + esc(A.nom), A.items || []) + sec("Commun à toutes les applis", G.commun || []));
-        mark("reg"); p.querySelector("#epst-gb").onclick = function () { go("reg"); }; p.querySelector("#epst-gp").onclick = function () { window.print(); };
+        var gh = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1;margin:0">📖 Fiche d\'utilisation · ' + esc(A.nom) + '</h2>' + (host ? "" : '<button type="button" class="epst-b" id="epst-gb">← Retour</button>') + '<button type="button" class="epst-b" id="epst-gp">🖨 Imprimer</button></div>' +
+          sec("Dans " + esc(A.nom), A.items || []) + sec("Commun à toutes les applis", G.commun || []);
+        var p = host ? (host.innerHTML = gh, host) : panel(gh);
+        mark("reg"); var gb = p.querySelector("#epst-gb"); if (gb) gb.onclick = function () { go("reg"); }; p.querySelector("#epst-gp").onclick = function () { window.print(); };
       };
       if (window.EPS_GUIDES) show(); else { var sc = document.createElement("script"); sc.src = BASE + "eps-guides.js"; sc.onload = show; document.head.appendChild(sc); }
     }
+    function regPar(q) { if (REGC && REGC.root.isConnected) REGC.sel("par", q); else params(q); }
     /* lien direct depuis la recherche commune : <appli>/?ouvrir=param&q=<mot> ouvre ⚙ Réglages → 🎛 Paramètres sur ce mot */
     (function () { var pm = location.search.match(/[?&]ouvrir=param(?:&q=([^&]*))?/); if (!pm) return; (function w(n) { var t = false; try { t = !!(C.isTeacher && C.isTeacher()); } catch (e) {}
-      if (t && window.EPSP && EPSP.defs.length && document.body) { var q = ""; try { q = pm[1] ? decodeURIComponent(pm[1]) : ""; } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} try { go("reg"); params(q); } catch (e) { console.warn(e); }
+      if (t && window.EPSP && EPSP.defs.length && document.body && window.EPSR && EPSR.view) { var q = ""; try { q = pm[1] ? decodeURIComponent(pm[1]) : ""; } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} try { go("reg"); regPar(q); } catch (e) { console.warn(e); }
         /* des réglages sont déclarés un peu après l'ouverture (eps-lecons.js chargé ensuite) : on rafraîchit tant que la recherche n'a pas été modifiée */
-        var n0 = EPSP.defs.length, k0 = 0, iv = setInterval(function () { k0++; var e0 = document.querySelector("[data-pq]"); if (k0 > 28 || !e0 || e0.value !== q) { clearInterval(iv); return; } if (EPSP.defs.length !== n0) { n0 = EPSP.defs.length; try { params(q); } catch (e) {} } }, 250); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 250); })(0); })();
+        var n0 = EPSP.defs.length, k0 = 0, iv = setInterval(function () { k0++; var e0 = document.querySelector("[data-pq]"); if (k0 > 28 || !e0 || e0.value !== q) { clearInterval(iv); return; } if (EPSP.defs.length !== n0) { n0 = EPSP.defs.length; try { regPar(q); } catch (e) {} } }, 250); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 250); })(0); })();
     /* lien direct depuis le carnet de notes (29/11/2026, demande de l'enseignant : « double-clic sur une évaluation = être envoyé dessus ») :
        <appli>/?ouvrir=eval&ev=fin|jour|mod&cls=<classe>[&day=aaaa-mm-jj] ouvre 📋 Évaluer sur cette évaluation, pour cette classe
        (Leçons du jour : la date dépliée et amenée à l'écran ; 🧪 modalités : la fenêtre des modalités de la classe). */

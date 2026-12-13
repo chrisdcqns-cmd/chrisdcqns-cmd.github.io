@@ -24,11 +24,13 @@ async def main():
         await p.locator("#eps-h2 [data-tdk]").first.check(); await p.wait_for_timeout(300)
         ok("case cochée gardée", await p.evaluate("Object.keys(JSON.parse(localStorage.getItem('eps.h2.ok')||'{}')).length") == 1)
         ok("Mes activités : Badminton avec 1GT", "Badminton\n1GT" in t or "Badminton 1GT" in t.replace("\n", " "), t)
-        ok("Cette semaine", "Cette semaine" in t)
+        # 13/12/2026 : dès le vendredi 16 h et le week-end, l'aperçu montre la semaine suivante (« Semaine prochaine »)
+        nxt = d.weekday() >= 5 or (d.weekday() == 4 and datetime.datetime.now().hour >= 16); TIT = "Semaine prochaine" if nxt else "Cette semaine"
+        ok(TIT, TIT in t, t[-300:])
         await p.locator("#eps-h2 [data-npt]").first.click(); await p.locator("#eps-h2 textarea").first.fill("Ramener les volants"); await p.wait_for_timeout(1300)
         ok("note pour la prochaine fois enregistrée", "Ramener les volants" in await p.evaluate("localStorage.getItem('eps.console.v1')||''"))
         ok("ancien bloc des cours masqué", await p.evaluate("!document.getElementById('eps-day')||getComputedStyle(document.getElementById('eps-day')).display==='none'"))
-        ok("n° de la leçon dans la séquence (13/12/2026) : « Badminton 2/5 » dans Cette semaine, n/5 dans le tableau des cours", "Badminton 2/5" in t and ("Badminton 2/5" in t.split("Cette semaine")[0] or "Badminton 3/5" in t.split("Cette semaine")[0]), t)
+        ok("n° de la leçon dans la séquence (13/12/2026) : « Badminton 2/5 » dans Cette semaine, n/5 dans le tableau des cours", ("Badminton 3/5" if nxt else "Badminton 2/5") in t.split(TIT)[-1] and ("Badminton 2/5" in t.split(TIT)[0] or "Badminton 3/5" in t.split(TIT)[0]), t)
         # une case CCF de l'emploi du temps : « CCF » + activité de la séquence, lien vers l'appli CCF, pas de « préparer la leçon »
         D2 = dict(D); D2["R"] = D["R"] + [[dow, 23.95, 23.99, 0, "TMELEC", "", ",".join((["0.0"] * (1 if d.weekday() <= 4 else 2)) + ["c"] + [""] * (len(W) - (2 if d.weekday() <= 4 else 3)))]]
         await p.evaluate("(d)=>{sessionStorage.setItem('edtKeep','1');localStorage.setItem('eps.edt.v1',JSON.stringify({data:d}))}", D2); await p.reload(); await p.wait_for_timeout(3500)

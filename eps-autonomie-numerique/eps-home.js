@@ -492,9 +492,17 @@
     w.querySelector(".epsd-wtop [data-x]").onclick = function () { w.style.display = "none"; };
     document.body.appendChild(w); return w;
   }
-  function overlay(html) {
+  /* 13/12/2026 (remarque de l'enseignant : l'import de liste des Réglages « se ferme après avoir renseigné la classe, et des fois elle reste ») :
+     un appui à côté de la fenêtre la fermait toujours, même pour rentrer le clavier après la saisie ; et dans une appli, la fenêtre ouverte
+     moins de 2,5 s après « Réglages communs » est rangée sous le bandeau (eps-shell.js run → look) : son fond ressemble alors à la page.
+     Un appui à côté ne ferme plus : si un champ de saisie de la fenêtre a la main (l'appui sert à rentrer le clavier), si l'appui a commencé
+     dans la fenêtre (glisser jusqu'au fond), si la fenêtre est rangée sous le bandeau (.epst-dock) ou si elle est marquée { keep: 1 }. */
+  function overlay(html, opt) {
     var o = document.createElement("div"); o.className = "epsd-ov"; o.innerHTML = '<div class="epsd-box">' + html + "</div>";
-    o.addEventListener("click", function (e) { if (e.target === o || e.target.closest("[data-x]")) o.remove(); });
+    var bg = false, saisie = function () { var a = document.activeElement; return !!(a && a !== o && o.contains(a) && (a.tagName === "TEXTAREA" || a.isContentEditable || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|reset|file|range|color|image|hidden)$/i.test(a.type || "")))); };
+    o.addEventListener("pointerdown", function (e) { bg = e.target === o && !saisie(); }, true);
+    o.addEventListener("click", function (e) { var dehors = e.target === o && bg; bg = false;
+      if (e.target.closest("[data-x]") || (dehors && !(opt && opt.keep) && !o.classList.contains("epst-dock"))) o.remove(); });
     document.body.appendChild(o); return o;
   }
   function byClass(L) { var g = {}; L.forEach(function (x) { (g[x.classe || "Sans classe"] = g[x.classe || "Sans classe"] || []).push(x); }); return g; }
@@ -978,9 +986,11 @@
     }
     if (o.apps.ori) { var O = await oriGet(); Object.keys(O).forEach(function (kk) { if (same(kk)) delete O[kk]; }); O[nn] = L.slice(); await oriPut(O); }
   }
-  async function editLists() {
+  /* editLists(clé) (13/12/2026, Réglages → 👥 Classes) : ouvre directement la fiche de cette classe ; « ← Retour », l'enregistrement
+     ou la suppression referment alors la fenêtre (retour aux Réglages, message en bas de l'écran) ; { keep: 1 } : saisie en cours */
+  async function editLists(pre) {
     if (!(await askCode())) return;
-    var o = overlay('<div id="epsl"></div>'), box = o.querySelector("#epsl"), M = await allLists(), cur = null;
+    var o = overlay('<div id="epsl"></div>', { keep: 1 }), box = o.querySelector("#epsl"), M = await allLists(), cur = null, solo = null;
     var APPS = [["esc", "Escalade"], ["rel", "Relais Vitesse"], ["ori", "Course d'orientation"], ["vol", "Volley-ball"], ["bad", "Badminton"], ["dan", "Danse"], ["acro", "Acrosport"], ["bk", "Basket-ball"], ["bia", "Biathlon"], ["nat", "Natation"], ["tt", "Tennis de table"], ["hb", "Handball"], ["ult", "Ultimate"], ["ct", "Cross-training"], ["step", "Step"]];
     function itemOf(name) { var r = null; try { (window.EPSL ? EPSL.items() : []).forEach(function (it) { if (!r && (norm(it.nom) === norm(name) || (it.old && norm(it.old) === norm(name)))) r = it; }); } catch (e) {} return r; }
     function offOf(name) { var it = itemOf(name); return (it && it.off) || []; }
@@ -1017,6 +1027,7 @@
     }
     function after(msg) { return (shCfg() ? msg + " Les autres tablettes suivent." : msg + " (Partage entre tablettes non réglé : seulement sur cette tablette.)"); }
     function listView(msg, bad) {
+      if (solo) { o.remove(); if (msg) toastHub(msg); return; }
       var keys = Object.keys(M).sort(function (a, b) { return M[a].name.localeCompare(M[b].name, "fr"); }), sim = similar();
       box.innerHTML = "<h3>✏️ Listes d'élèves</h3><p class=\"m\">Touche une classe pour la renommer, corriger ses élèves, choisir ses activités ou la supprimer. Les changements s'appliquent dans toutes les applications et sur toutes les tablettes.</p>" +
         (msg ? '<p class="m" style="color:' + (bad ? "#C0392B" : "#2E7D4F") + ';font-weight:800">' + esc(msg) + "</p>" : "") +
@@ -1098,11 +1109,12 @@
         listView(after("✓ « " + nn + " » enregistrée" + (off.length ? " (" + (APPS.length - off.length) + " activité" + (APPS.length - off.length > 1 ? "s" : "") + ")." : " dans toutes les activités.")));
       };
     }
-    listView();
+    if (typeof pre === "string" && M[pre]) { solo = pre; cur = pre; editView(); } else listView();
   }
   async function importList() {
     if (!(await askCode())) return;
-    var o = overlay('<div id="epsi"></div>'), box = o.querySelector("#epsi"), L = [], cl = "", sel = { esc: 1, rel: 1, ori: 1, vol: 1, bad: 1, dan: 1, acro: 0 };
+    /* keep : saisie en plusieurs étapes (fichier, classe, activités) : seuls ses boutons la ferment (13/12/2026) */
+    var o = overlay('<div id="epsi"></div>', { keep: 1 }), box = o.querySelector("#epsi"), L = [], cl = "", sel = { esc: 1, rel: 1, ori: 1, vol: 1, bad: 1, dan: 1, acro: 0 };
     function step1(msg) {
       box.innerHTML = "<h3>👥 Importer une liste d'élèves</h3><p class=\"m\">Fichier Excel (.xlsx, .xls, .ods) ou CSV : colonnes « Nom » et « Prénom », ou « Élève », ou les noms dans la première colonne (export Pronote accepté).</p>" +
         (msg ? '<p class="m" style="color:#C0392B;font-weight:700">' + esc(msg) + "</p>" : "") +
@@ -1123,7 +1135,7 @@
         '<p class="m">Les élèves déjà présents dans une classe du même nom ne sont pas ajoutés deux fois.</p>' +
         (msg ? '<p class="m" style="color:#C0392B;font-weight:700">' + esc(msg) + "</p>" : "") +
         '<div class="epsd-chips" style="max-height:30vh;overflow:auto">' + L.map(function (e) { return '<span style="padding:6px 12px;border-radius:999px;background:#F3F0EA;font-weight:600">' + esc(full(e)) + (e.classe ? " <small>(" + esc(e.classe) + ")</small>" : "") + "</span>"; }).join("") + "</div>" +
-        '<div class="epsd-act"><button id="epsi-b">Autre fichier</button><button class="p" id="epsi-go">Importer</button></div>';
+        '<div class="epsd-act"><button data-x>Annuler</button><button id="epsi-b">Autre fichier</button><button class="p" id="epsi-go">Importer</button></div>';
       var ci = box.querySelector("#epsi-c"); ci.oninput = function () { cl = ci.value; };
       box.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { sel[b.dataset.t] = sel[b.dataset.t] ? 0 : 1; step2(); }; });
       box.querySelector("#epsi-b").onclick = function () { step1(); };
@@ -1140,7 +1152,7 @@
         await collectLists(); await shareList(cl, "", { esc: 1, rel: 1, ori: 1, vol: 1, bad: 1, dan: 1 });
         res.push(shCfg() ? "↗ Envoi vers les autres tablettes en cours." : "⚠ Partage entre tablettes non réglé (bouton « ⚙ Partage entre tablettes » de la carte Listes d'élèves) : la classe reste sur cette tablette.");
         box.innerHTML = "<h3>Classe « " + esc(cl) + " »</h3>" + res.map(function (r) { return '<p class="m" style="font-size:17px;color:#1B1E24">' + r + "</p>"; }).join("") +
-          '<div class="epsd-act"><button class="p" data-x>Fermer</button></div>';
+          '<div class="epsd-act"><button class="p" data-x>✓ Terminé</button></div>'; /* pas « Fermer » : rangée sous le bandeau, la fenêtre cache son « Fermer » (eps-shell.js closer) */
       };
     }
     step1();
@@ -1301,70 +1313,149 @@
     getAdd: function () { return eget().add || []; },
     setAdd: function (L) { var E = eget(); E.add = L; E.u = Math.max(Date.now(), (+E.u || 0) + 1); E.pend = E.u; eset(E); setTimeout(sync, 300); } });
   var APPS = [["acrosport", "Acrosport"], ["escalade", "Escalade"], ["orientation", "Course d'orientation"], ["relais", "Relais Vitesse"], ["volley", "Volley-ball"], ["badminton", "Badminton"], ["danse", "Danse"], ["co-eval", "CO Course"], ["crosstraining", "Cross-training"], ["basket", "Basket-ball"], ["biathlon", "Biathlon"], ["natation", "Natation"], ["tennistable", "Tennis de table"], ["handball", "Handball"], ["ultimate", "Ultimate"], ["step", "Step"]];
-  function reglages(msg) {
-    var r = rget();
-    var chips = function (L, on, attr) { return L.map(function (x) { return '<button type="button" ' + attr + '="' + esc(x[0]) + '" class="' + (on(x[0]) ? "on" : "") + '">' + esc(x[1]) + "</button>"; }).join(""); };
-    var o = overlay('<h3>⚙️ Réglages</h3>' + (msg ? '<p class="m" style="color:#2E7D4F;font-weight:800">' + esc(msg) + "</p>" : "") +
-      (shCfg() ? '<p class="m" style="background:#E7F3EC;color:#1E5A37;border-radius:12px;padding:10px 12px;font-weight:700">✅ Réglages et listes d\'élèves communs à toutes tes tablettes (partage entre tablettes actif). <button type="button" id="er-share" style="margin:8px 0 0;display:block;height:42px;padding:0 16px;border-radius:12px;border:2px solid currentColor;background:#fff;color:inherit;font:800 15px system-ui,sans-serif;cursor:pointer">⚙ Partage entre tablettes</button></p>'
-        : '<p class="m" style="background:#FDF0E1;color:#7A4A06;border-radius:12px;padding:10px 12px;font-weight:700">⚠️ Le partage entre tablettes n\'est pas réglé sur cette tablette : ce que tu enregistres ici reste sur elle. <button type="button" id="er-share" style="margin:8px 0 0;display:block;height:42px;padding:0 16px;border-radius:12px;border:2px solid currentColor;background:#fff;color:inherit;font:800 15px system-ui,sans-serif;cursor:pointer">⚙ Régler le partage</button></p>') +
-      '<div class="epsd-cls">En-tête des bilans</div>' +
-      '<p class="m">Ces informations apparaissent dans l\'en-tête de tous les bilans (PDF) de toutes les applications.</p>' +
-      '<span class="epsd-lab">Nom exact de l\'établissement</span><input class="epsd-in" id="er-etab" placeholder="Lycée …" value="' + esc(r.etab || "") + '">' +
-      '<div class="epsd-g2"><div><span class="epsd-lab">Ville (facultatif)</span><input class="epsd-in" id="er-ville" value="' + esc(r.ville || "") + '"></div>' +
-      '<div><span class="epsd-lab">Année scolaire</span><input class="epsd-in" id="er-annee" value="' + esc(r.annee) + '"></div></div>' +
-      '<span class="epsd-lab">Enseignant (tel qu\'il apparaît sur les bilans)</span><input class="epsd-in" id="er-prof" placeholder="M. …" value="' + esc(r.prof || "") + '">' +
-      '<span class="epsd-lab">Champ d\'apprentissage (CA) dans l\'en-tête</span><div class="epsd-chips" id="er-ca">' + chips([["1", "Afficher"], ["0", "Masquer"]], function (v) { return (v === "1") === !!r.ca; }, "data-v") + "</div>" +
-      '<span class="epsd-lab">Mode enseignant ouvert depuis l\'accueil pendant</span><div class="epsd-chips" id="er-tm">' + chips([["30", "30 min"], ["60", "1 h"], ["120", "2 h"], ["240", "4 h"]], function (v) { return +v === r.teachMin; }, "data-v") + "</div>" +
-      '<span class="epsd-lab">Applications visibles par les élèves sur l\'accueil</span><div class="epsd-chips" id="er-apps">' + chips(APPS, function (k) { return r.masque.indexOf(k) < 0; }, "data-a") + "</div>" +
-      '<div class="epsd-cls" style="margin-top:18px">Appel AS</div>' +
-      '<span class="epsd-lab">Lien du fichier d\'appel de l\'association sportive (Google Sheets)</span><input class="epsd-in" id="er-as" placeholder="https://docs.google.com/spreadsheets/d/…" value="' + esc(r.asSheet || "") + '">' +
-      '<div class="epsd-cls" style="margin-top:18px">Listes d\'élèves</div>' +
-      '<p class="m">Les listes sont communes : une classe importée ici ou dans n\'importe quelle application apparaît dans toutes les applications (Escalade, Relais Vitesse, OrienRun, Volley-ball, Badminton, Danse, Acrosport) et sur toutes tes tablettes.</p>' +
-      '<div id="er-cls" class="m" style="margin:6px 0 4px">…</div>' +
-      '<div class="dbtns epsd-act" style="margin-top:8px"><button type="button" id="er-edit">✏️ Modifier les listes</button><button type="button" id="er-trash">🗑 Corbeille</button><button type="button" class="p" id="er-imp">📥 Importer une liste d\'élèves</button></div>' +
-      '<div class="epsd-cls" style="margin-top:18px">🧪 Simulation</div>' +
-      '<p class="m">' + (window.EPS_SIM ? "Tu es en simulation : rien n'est partagé ni gardé. Quitte-la pour retrouver tes vraies données." : "Explore toutes les applis comme un bac à sable : tes données sont mises de côté, le partage est coupé, une classe fictive de 8 élèves est installée avec une leçon, des observations et des évaluations. Tu passes librement d'enseignant à élève. En quittant, la tablette retrouve exactement ses données.") + '</p>' +
-      '<div class="dbtns epsd-act" style="margin-top:8px">' + (window.EPS_SIM ? '<button type="button" id="er-sim-x">⏹ Quitter la simulation</button>' : '<button type="button" class="p" id="er-sim">🧪 Entrer en simulation</button>') + (demoOn() && !window.EPS_SIM ? '<button type="button" id="er-demo-x">🗑 Retirer l\'ancienne classe de démonstration</button>' : "") + '</div>' +
-      '<div class="epsd-cls" style="margin-top:18px">📥 Tablette neuve ou remplacée</div><p class="m">Une fois le partage réglé, récupère tout sur cette tablette : classes, leçons, évaluations, résultats et données de chaque appli (les applis sont ouvertes une à une, en arrière-plan ; environ 2 minutes).</p>' +
-      '<div class="dbtns epsd-act" style="margin-top:8px"><button type="button" id="er-rest">📥 Tout récupérer sur cette tablette</button></div>' +
-      '<div class="epsd-cls" style="margin-top:18px">Sauvegarde</div>' +
-      '<p class="m">Fichier de sauvegarde de toutes les applications de cette tablette (classes, leçons, évaluations, réglages), à garder sur ton ordinateur ou ta clé USB. Les vidéos et les cartes d\'OrienRun n\'y sont pas.</p>' +
-      '<p class="m">⚠ Ce fichier contient les données personnelles de tes élèves (noms, notes, dispenses) : garde-le sur un support à toi, ne l\'envoie pas.</p>' +
-      '<div class="dbtns epsd-act" style="margin-top:8px"><button type="button" id="er-save">💾 Enregistrer une sauvegarde</button><button type="button" id="er-fin">📦 Fin d\'année…</button><label style="height:50px;padding:0 20px;border-radius:14px;border:2px solid #1B1E24;display:inline-flex;align-items:center;font:800 17px system-ui,sans-serif;cursor:pointer">♻️ Restaurer<input type="file" accept=".json,.eps,application/json" id="er-load" style="display:none"></label></div>' +
-      '<div class="epsd-act"><button data-x>Fermer</button><button class="p" id="er-ok">Enregistrer les réglages</button></div>');
-    var rs = o.querySelector("#er-rest"); if (rs) rs.onclick = function () { o.remove(); restoreAll(); };
-    var sm = o.querySelector("#er-sim"); if (sm) sm.onclick = function () { sm.disabled = true; simEnter(); };
-    var sx = o.querySelector("#er-sim-x"); if (sx) sx.onclick = function () { if (confirm("Quitter la simulation ? Tout ce qui a été fait pendant la simulation est effacé.")) simExit(); };
-    var dm = o.querySelector("#er-demo"); if (dm) dm.onclick = function () { dm.disabled = true; demoCreate().then(function () { o.remove(); reglages("🧪 Classe « " + DEMO + " » créée. La fiche de leçon s'ouvre côté élève dans 2 minutes (👁 Vue élève, classe DÉMO)."); }); };
-    var dx = o.querySelector("#er-demo-x"); if (dx) dx.onclick = function () { if (!confirm("Retirer la classe de démonstration et tout ce qui la concerne (évaluations, leçons, observations), sur toutes les tablettes ?")) return; dx.disabled = true; demoRemove().then(function () { o.remove(); reglages("🗑 Classe de démonstration retirée."); }); };
-    function readForm() {
-      r.etab = o.querySelector("#er-etab").value.trim(); r.ville = o.querySelector("#er-ville").value.trim(); r.annee = o.querySelector("#er-annee").value.trim() || anneeDef();
-      r.prof = o.querySelector("#er-prof").value.replace(/\s+/g, " ").trim();
-      r.asSheet = o.querySelector("#er-as").value.trim();
+  /* ⚙ Réglages restructurés (13/12/2026, demande de l'enseignant : « restructure l'onglet Réglages pour le rendre plus ergonomique ») :
+     avant, une longue fenêtre à faire défiler (neuf rubriques mêlées) avec un bouton « Enregistrer » (fermée sans cet appui, la saisie était perdue)
+     et des boutons qui fermaient les Réglages pour ouvrir autre chose. Maintenant : menu à gauche (liste), détail à droite, comme iDoceo ;
+     cinq rubriques communes (Établissement, Classes, Tablettes, Sauvegarde, Simulation) ; tout s'enregistre seul ; import, listes, corbeille,
+     partage s'ouvrent PAR-DESSUS et la rubrique se met à jour quand ils se ferment.
+     regView(hôte, {app:[{id, ico, label, sub, view(el, arg) | go()}], nom, color, key, sec, msg}) → {sel(id, arg), flush(), root} :
+     dans l'onglet ⚙ Réglages d'une appli (eps-shell.js), les entrées de l'appli viennent en tête ; sur l'accueil, reglages(msg, sec) l'ouvre
+     dans une fenêtre win(). Identifiants d'avant gardés (er-etab, er-imp, er-fin…). Sous 720 px, le menu passe en haut. */
+  var REG_SECS = [["etab", "🏫", "Établissement", "Bilans, enseignant, AS"], ["cls", "👥", "Classes", "Listes d'élèves"], ["tab", "📱", "Tablettes", "Partage, accueil des élèves"], ["sav", "💾", "Sauvegarde", "Fichier, fin d'année"], ["sim", "🧪", "Simulation", "Bac à sable"]];
+  function regCss() { if (document.getElementById("epsr-css")) return; var st = document.createElement("style"); st.id = "epsr-css";
+    st.textContent = ".epsr{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);background:#fff;border:1px solid #E6E1D6;border-radius:4px;min-height:min(560px,calc(100vh - 150px));color:#14171C;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:left}" +
+      ".epsr .epsr-nav{display:block!important;position:static!important;background:#F7F5F0!important;border-right:1px solid #E6E1D6;padding:6px 0 14px;overflow:visible!important;height:auto!important;flex-direction:column}" +
+      ".epsr .epsr-g{font:800 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6A6F78;padding:14px 16px 6px}" +
+      ".epsr .epsr-i{display:flex!important;flex-direction:row!important;align-items:center;gap:12px;width:100%!important;height:auto!important;min-height:54px;padding:6px 14px 6px 12px!important;margin:0!important;border:0!important;border-left:4px solid transparent!important;border-radius:0!important;background:none!important;text-align:left;font:700 16px system-ui,sans-serif!important;color:#14171C!important;cursor:pointer;box-shadow:none!important;flex:none}" +
+      ".epsr .epsr-i>i{font-style:normal;width:26px;text-align:center;flex:none;font-size:19px}.epsr .epsr-i>span{min-width:0;display:block}.epsr .epsr-i b{display:block;font-weight:800}" +
+      ".epsr .epsr-i small{display:block;font:500 12.5px system-ui,sans-serif;color:#6A6F78;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".epsr .epsr-i:hover{background:#EFECE4!important}.epsr .epsr-i.on{background:#fff!important;border-left-color:var(--epsr-c)!important;box-shadow:inset 0 1px 0 #E6E1D6,inset 0 -1px 0 #E6E1D6!important}" +
+      ".epsr .epsr-main{display:block!important;padding:20px 24px 28px;min-width:0}" +
+      ".epsr .epsr-h{display:flex;align-items:center;gap:10px;margin:0 0 16px}.epsr .epsr-h h3{margin:0;flex:1;font:800 22px system-ui,sans-serif;color:#14171C}" +
+      ".epsr .epsr-ok{color:#1E7B45;font:700 13px system-ui,sans-serif;opacity:0;transition:opacity .25s}.epsr-ok.v{opacity:1}" +
+      ".epsr .epsr-q{flex:none;width:38px;height:38px;border:1.5px solid #C9C2B4;border-radius:4px;background:#fff;font:800 17px system-ui,sans-serif;color:#3A3F47;cursor:pointer}" +
+      ".epsr .epsr-help{margin:-6px 0 16px;padding:10px 12px;background:#F5F3EE;border-left:3px solid #C9C2B4;font-size:14.5px;line-height:1.45;color:#3A3F47}" +
+      ".epsr .epsr-f{margin:0 0 16px}.epsr .epsr-f>label,.epsr .epsr-ct{display:block;font:800 13.5px system-ui,sans-serif;color:#6A6F78;margin:0 0 7px}" +
+      ".epsr .epsr-in{display:block;width:100%;box-sizing:border-box;height:48px;border:1.5px solid #D8D2C4;border-radius:4px;background:#FBFAF7;padding:0 12px;font:500 17px system-ui,sans-serif;color:#14171C}" +
+      ".epsr .epsr-in:focus{outline:none;border-color:var(--epsr-c);background:#fff}.epsr-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}" +
+      ".epsr .epsr-seg{display:flex;flex-wrap:wrap}.epsr .epsr-seg>button,.epsr .epsr-tg>button{min-height:46px;padding:0 18px;margin:0 0 -1.5px -1.5px;border:1.5px solid #D8D2C4;border-radius:0;background:#fff;font:700 15.5px system-ui,sans-serif;color:#14171C;cursor:pointer;box-shadow:none}" +
+      ".epsr .epsr-seg>button:first-child{margin-left:0;border-radius:4px 0 0 4px}.epsr .epsr-seg>button:last-child{border-radius:0 4px 4px 0}" +
+      ".epsr .epsr-seg>button.on{background:#232830;border-color:#232830;color:#fff;position:relative;z-index:1}" +
+      ".epsr .epsr-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));padding-left:1.5px}.epsr .epsr-tg>button{text-align:left;padding:0 12px;color:#8A8F98;text-decoration:line-through}" +
+      ".epsr .epsr-tg>button.on{color:#14171C;text-decoration:none;background:#EEF4EF;border-color:#B9D3C0;position:relative;z-index:1}.epsr .epsr-tg>button.on::before{content:'✓ ';color:#1E7B45;font-weight:900}" +
+      ".epsr .epsr-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}" +
+      ".epsr .epsr-btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:1.5px solid #14171C;border-radius:4px;background:#fff;font:800 15.5px system-ui,sans-serif;color:#14171C;cursor:pointer;box-shadow:none;box-sizing:border-box}" +
+      ".epsr .epsr-btn.p{background:var(--epsr-c);border-color:var(--epsr-c);color:#fff}.epsr .epsr-btn:disabled{opacity:.5}" +
+      ".epsr .epsr-card{border:1px solid #E6E1D6;border-radius:4px;padding:14px 16px;margin:0 0 16px}" +
+      ".epsr .epsr-st{margin:0 0 12px;padding:10px 12px;border-radius:4px;font-weight:700;font-size:15px}.epsr-st.ok{background:#E7F3EC;color:#1E5A37}.epsr-st.warn{background:#FDF0E1;color:#7A4A06}" +
+      ".epsr .epsr-mut{color:#6A6F78;font-size:15px;line-height:1.45;margin:0 0 12px}.epsr-warn{color:#7A4A06;font-size:14px;margin:4px 0 0}" +
+      ".epsr .epsr-tab{border:1px solid #E6E1D6;border-radius:4px}.epsr-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto 96px 20px;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 14px;margin:0;border:0!important;border-bottom:1px solid #EEEAE1!important;border-radius:0!important;background:#fff;text-align:left;font:500 16px system-ui,sans-serif;color:#14171C;cursor:pointer;box-shadow:none}" +
+      ".epsr .epsr-row:last-child{border-bottom:0!important}.epsr .epsr-row:hover{background:#FAF8F4}.epsr .epsr-row b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.epsr .epsr-row span{color:#6A6F78;font-size:14.5px;white-space:nowrap}.epsr .epsr-row i{font-style:normal;color:#9AA0A8;font-size:22px}" +
+      ".epsr .epsr-tab .epsr-mut{padding:14px;margin:0}" +
+      "#epsr-w .epsd-wbody{padding:12px 14px 24px}#epsr-w .epsd-box{padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:1180px}" +
+      "@media (max-width:719px){.epsr{grid-template-columns:minmax(0,1fr);min-height:0}.epsr .epsr-nav{display:flex!important;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #E6E1D6;padding:0}.epsr .epsr-g{display:none}" +
+      ".epsr .epsr-i{flex:1 1 30%;width:auto!important;justify-content:center;min-height:48px;padding:4px 8px!important;border-left:0!important;border-bottom:3px solid transparent!important;font-size:14.5px!important;gap:6px}.epsr .epsr-i small{display:none}.epsr .epsr-i>i{width:auto;font-size:17px}" +
+      ".epsr .epsr-i.on{border-bottom-color:var(--epsr-c)!important;box-shadow:none!important}.epsr .epsr-main{padding:16px 14px 22px}.epsr .epsr-2{grid-template-columns:minmax(0,1fr)}.epsr .epsr-row{grid-template-columns:minmax(0,1fr) auto 20px}.epsr .epsr-row .epsr-v{display:none}}";
+    (document.head || document.documentElement).appendChild(st); }
+  function regView(host, opt) {
+    opt = opt || {}; regCss();
+    var A = opt.app || [], KS = "eps.regsec." + (opt.key || "hub"), cur = "", tm = 0, flush = null, msg = opt.msg || "";
+    var ids = A.map(function (x) { return x.id; }).concat(REG_SECS.map(function (x) { return x[0]; }));
+    var vue = ids.filter(function (id) { return !A.some(function (x) { return x.id === id && !x.view; }); }); /* rubriques qui s'affichent ici (pas les entrées qui ouvrent un autre écran) */
+    var item = function (id, ico, lab, sub) { return '<button type="button" class="epsr-i" data-rs="' + esc(id) + '"><i>' + ico + "</i><span><b>" + esc(lab) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span></button>"; };
+    host.innerHTML = '<div class="epsr" data-eps-compact style="--epsr-c:' + esc(opt.color || "#1F5F8B") + '"><div class="epsr-nav" role="navigation" aria-label="Rubriques des réglages">' +
+      (A.length ? '<div class="epsr-g">' + esc(opt.nom || "Cette appli") + "</div>" + A.map(function (x) { return item(x.id, x.ico || "•", x.label, x.sub); }).join("") + '<div class="epsr-g">Toutes les applis</div>' : "") +
+      REG_SECS.map(function (x) { return item(x[0], x[1], x[2], x[3]); }).join("") + '</div><div class="epsr-main" role="region"></div></div>';
+    var root = host.querySelector(".epsr"), main = root.querySelector(".epsr-main");
+    var $ = function (q) { return main.querySelector(q); };
+    function head(t, help) { var h = '<div class="epsr-h"><h3>' + t + '</h3><span class="epsr-ok" data-ok>✓ Enregistré</span>' + (help ? '<button type="button" class="epsr-q" data-q aria-label="Aide" title="Aide">?</button>' : "") + "</div>" +
+        (help ? '<p class="epsr-help" data-help hidden>' + help + "</p>" : "") + (msg ? '<p class="epsr-st ok">' + esc(msg) + "</p>" : ""); msg = ""; return h; }
+    function fld(l, h) { return '<div class="epsr-f"><label>' + l + "</label>" + h + "</div>"; }
+    function seg(id, L, on) { return '<div class="epsr-seg" id="' + id + '">' + L.map(function (x) { return '<button type="button" data-v="' + esc(x[0]) + '"' + (String(x[0]) === String(on) ? ' class="on"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div>"; }
+    function segBind(id, fn) { var g = $("#" + id); if (g) g.onclick = function (e) { var b = e.target.closest("button[data-v]"); if (!b) return; [].forEach.call(g.children, function (x) { x.classList.toggle("on", x === b); }); fn(b.getAttribute("data-v")); }; }
+    function okFlash() { var o = $("[data-ok]"); if (!o) return; o.classList.add("v"); clearTimeout(o._t); o._t = setTimeout(function () { o.classList.remove("v"); }, 1500); }
+    /* enregistrement automatique : relit les réglages enregistrés, applique le changement, partage seulement ce qui a changé */
+    function upd(fn) { var s = rget(), av = JSON.stringify(SHARED.map(function (k) { return s[k]; })); fn(s); var ch = JSON.stringify(SHARED.map(function (k) { return s[k]; })) !== av; if (!ch) return; rset(s, true); okFlash(); }
+    function secEtab() { var s = rget();
+      main.innerHTML = head("🏫 Établissement", "Ces informations figurent dans l'en-tête de tous les bilans (PDF), dans toutes les applis et sur toutes tes tablettes. Tout s'enregistre seul.") +
+        fld("Nom exact de l'établissement", '<input class="epsr-in" id="er-etab" placeholder="Lycée …" value="' + esc(s.etab || "") + '">') +
+        '<div class="epsr-2">' + fld("Ville <small>(facultatif)</small>", '<input class="epsr-in" id="er-ville" value="' + esc(s.ville || "") + '">') + fld("Année scolaire", '<input class="epsr-in" id="er-annee" value="' + esc(s.annee) + '">') + "</div>" +
+        fld("Enseignant (tel qu'il apparaît sur les bilans)", '<input class="epsr-in" id="er-prof" placeholder="M. …" value="' + esc(s.prof || "") + '">') +
+        fld("Champ d'apprentissage (CA) dans l'en-tête des bilans", seg("er-ca", [["1", "Afficher"], ["0", "Masquer"]], s.ca ? "1" : "0")) +
+        fld("Fichier d'appel de l'association sportive (lien Google Sheets)", '<input class="epsr-in" id="er-as" placeholder="https://docs.google.com/spreadsheets/d/…" value="' + esc(s.asSheet || "") + '">');
+      var F = { etab: $("#er-etab"), ville: $("#er-ville"), annee: $("#er-annee"), prof: $("#er-prof"), asSheet: $("#er-as") };
+      flush = function () { clearTimeout(tm); upd(function (s) { s.etab = F.etab.value.trim(); s.ville = F.ville.value.trim(); s.annee = F.annee.value.trim() || anneeDef(); s.prof = F.prof.value.replace(/\s+/g, " ").trim(); s.asSheet = F.asSheet.value.trim(); }); };
+      Object.keys(F).forEach(function (k) { F[k].oninput = function () { clearTimeout(tm); tm = setTimeout(flush, 800); }; F[k].onchange = flush; });
+      segBind("er-ca", function (v) { upd(function (s) { s.ca = v === "1"; }); }); }
+    function secCls() {
+      main.innerHTML = head("👥 Classes", "Les listes d'élèves sont communes : une classe importée ici ou dans une appli apparaît dans toutes les applis et sur toutes tes tablettes. Touche une classe pour la renommer, corriger ses élèves, choisir ses activités ou la supprimer.") +
+        '<div class="epsr-bar"><button type="button" class="epsr-btn p" id="er-imp">📥 Importer une liste</button><button type="button" class="epsr-btn" id="er-edit">✏️ Modifier les listes</button><button type="button" class="epsr-btn" id="er-trash">🗑 Corbeille</button></div>' +
+        '<div class="epsr-tab" id="er-cls"><p class="epsr-mut">Chargement…</p></div>';
+      $("#er-imp").onclick = function () { importList(); }; $("#er-edit").onclick = function () { editLists(); }; $("#er-trash").onclick = function () { trOpen(); };
+      var el = $("#er-cls"), draw = function () { return allLists().then(function (M) { if (!el.isConnected) return;
+        var L = Object.keys(M).map(function (k) { var x = M[k], n = 0; if (x.apps.com) n = x.apps.com.length; else Object.keys(x.apps).forEach(function (a) { n = Math.max(n, (x.apps[a] || []).length); }); return { k: k, nom: x.name, n: n }; })
+          .sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); });
+        el.innerHTML = L.length ? L.map(function (c) { var v = ""; try { v = window.epsVoie ? (epsVoie(c.nom) === "pro" ? "Voie pro" : "Voie générale") : ""; } catch (e) {}
+          return '<button type="button" class="epsr-row" data-k="' + esc(c.k) + '"><b>' + esc(c.nom) + "</b><span>" + c.n + " élève" + (c.n > 1 ? "s" : "") + '</span><span class="epsr-v">' + v + "</span><i>›</i></button>"; }).join("")
+          : '<p class="epsr-mut">Aucune classe pour l\'instant : importe une liste d\'élèves (Excel, CSV ou export Pronote).</p>';
+        [].forEach.call(el.querySelectorAll("[data-k]"), function (b) { b.onclick = function () { editLists(b.getAttribute("data-k")); }; }); }); };
+      draw().catch(function () {}); collectLists().catch(function () {}).then(draw).then(function () { return sync(); }).then(draw).catch(function () {}); }
+    function secTab() { var s = rget(), on = shCfg();
+      main.innerHTML = head("📱 Tablettes", "Le partage relie tes tablettes et ton ordinateur (réglages, listes, résultats) par ton script Google commun, chiffré avec ta clé secrète. À régler une fois sur chaque tablette.") +
+        '<div class="epsr-card"><span class="epsr-ct">Partage entre tablettes</span><p class="epsr-st ' + (on ? "ok" : "warn") + '">' + (on ? "✅ Actif : réglages et listes d'élèves communs à toutes tes tablettes." : "⚠️ Pas réglé sur cette tablette : ce que tu enregistres reste sur elle.") + "</p>" +
+        '<button type="button" class="epsr-btn' + (on ? "" : " p") + '" id="er-share">⚙ ' + (on ? "Partage entre tablettes" : "Régler le partage") + "</button></div>" +
+        '<div class="epsr-card"><span class="epsr-ct">Tablette neuve ou remplacée</span><p class="epsr-mut">Récupère tout sur cette tablette : classes, leçons, évaluations, résultats et données de chaque appli (environ 2 minutes, partage réglé).</p><button type="button" class="epsr-btn" id="er-rest">📥 Tout récupérer sur cette tablette</button></div>' +
+        fld("Mode enseignant ouvert depuis l'accueil pendant", seg("er-tm", [["30", "30 min"], ["60", "1 h"], ["120", "2 h"], ["240", "4 h"]], s.teachMin)) +
+        fld("Activités proposées aux élèves sur l'accueil <small>(touche pour masquer ou afficher)</small>", '<div class="epsr-tg" id="er-apps">' + APPS.map(function (a) { return '<button type="button" data-a="' + a[0] + '"' + (s.masque.indexOf(a[0]) < 0 ? ' class="on"' : "") + ">" + esc(a[1]) + "</button>"; }).join("") + "</div>");
+      $("#er-share").onclick = function () { shareSettings(function () { if (root.isConnected && cur === "tab") show("tab"); }); };
+      $("#er-rest").onclick = function () { restoreAll(); };
+      segBind("er-tm", function (v) { upd(function (s) { s.teachMin = +v; }); });
+      $("#er-apps").onclick = function (e) { var b = e.target.closest("button[data-a]"); if (!b) return; var k = b.getAttribute("data-a"), vis = !b.classList.contains("on"); b.classList.toggle("on", vis);
+        upd(function (s) { var i = s.masque.indexOf(k); if (vis && i >= 0) s.masque.splice(i, 1); if (!vis && i < 0) s.masque.push(k); }); }; }
+    function secSav() { var s = rget(), f = +s.lastBackup || 0, dd = function (t) { return new Date(t).toLocaleDateString("fr-FR"); }, old = function (t) { return !t || Date.now() - t > 9 * 864e5; }, xl = 0; try { xl = +localStorage.getItem("eps.cn.xlsx") || 0; } catch (e) {}
+      var drv = lastBackup ? new Date(lastBackup).getTime() : 0, ok = !old(drv) || !old(f);
+      main.innerHTML = head("💾 Sauvegarde", "Le fichier réunit toutes les applis de cette tablette (classes, leçons, évaluations, réglages), à garder sur ton ordinateur ou ta clé USB. Les vidéos et les cartes d'OrienRun n'y sont pas.") +
+        '<p class="epsr-st ' + (ok ? "ok" : "warn") + '">' + (ok ? "💾 " : "⚠️ ") + "Sauvegarde Drive : " + (drv ? dd(drv) : lastBackup === 0 ? "non installée" : "inconnue") + " · fichier sur cette tablette : " + (f ? dd(f) : "jamais") + (xl ? " · carnet Excel : " + dd(xl) : "") + "</p>" +
+        '<div class="epsr-bar"><button type="button" class="epsr-btn p" id="er-save">💾 Enregistrer une sauvegarde</button><label class="epsr-btn" id="er-loadl">♻️ Restaurer…<input type="file" accept=".json,.eps,application/json" id="er-load" hidden></label><button type="button" class="epsr-btn" id="er-fin">📦 Fin d\'année…</button></div>' +
+        '<p class="epsr-warn">⚠ Ce fichier contient les données personnelles de tes élèves (noms, notes, dispenses) : garde-le sur un support à toi, ne l\'envoie pas.</p>';
+      $("#er-save").onclick = function () { backupSave(); setTimeout(function () { if (root.isConnected && cur === "sav") show("sav"); }, 1300); };
+      $("#er-load").onchange = function (e) { var fl = e.target.files[0]; if (fl) backupLoad(fl, null); };
+      $("#er-fin").onclick = function () { finAnnee(); }; }
+    function secSim() { var sim = !!window.EPS_SIM;
+      main.innerHTML = head("🧪 Simulation", sim ? "" : "Tes données sont mises de côté, le partage est coupé, une classe fictive de 8 élèves est installée avec une leçon, des observations et des évaluations. Tu passes librement d'enseignant à élève.") +
+        '<p class="epsr-mut">' + (sim ? "Tu es en simulation : rien n'est partagé ni gardé. Quitte-la pour retrouver tes vraies données." : "Explore toutes les applis comme un bac à sable. En quittant, la tablette retrouve exactement ses données.") + "</p>" +
+        '<div class="epsr-bar">' + (sim ? '<button type="button" class="epsr-btn p" id="er-sim-x">⏹ Quitter la simulation</button>' : '<button type="button" class="epsr-btn p" id="er-sim">🧪 Entrer en simulation</button>') +
+        (demoOn() && !sim ? '<button type="button" class="epsr-btn" id="er-demo-x">🗑 Retirer l\'ancienne classe de démonstration</button>' : "") + "</div>";
+      var sm = $("#er-sim"); if (sm) sm.onclick = function () { sm.disabled = true; simEnter(); };
+      var sx = $("#er-sim-x"); if (sx) sx.onclick = function () { if (confirm("Quitter la simulation ? Tout ce qui a été fait pendant la simulation est effacé.")) simExit(); };
+      var dx = $("#er-demo-x"); if (dx) dx.onclick = function () { if (!confirm("Retirer la classe de démonstration et tout ce qui la concerne (évaluations, leçons, observations), sur toutes les tablettes ?")) return; dx.disabled = true; demoRemove().then(function () { msg = "🗑 Classe de démonstration retirée."; if (root.isConnected) show("sim"); }); }; }
+    var SEC = { etab: secEtab, cls: secCls, tab: secTab, sav: secSav, sim: secSim };
+    function show(id, arg) {
+      if (ids.indexOf(id) < 0) id = vue[0];
+      var a = A.filter(function (x) { return x.id === id; })[0];
+      if (a && !a.view) { if (flush) { try { flush(); } catch (e) {} } try { a.go(); } catch (e) { console.warn(e); } return; } /* entrée qui ouvre un écran de l'appli */
+      if (flush) { try { flush(); } catch (e) {} flush = null; }
+      cur = id; try { sessionStorage.setItem(KS, id); } catch (e) {}
+      [].forEach.call(root.querySelectorAll("[data-rs]"), function (b) { b.classList.toggle("on", b.getAttribute("data-rs") === id); });
+      if (a) { main.innerHTML = ""; try { a.view(main, arg); } catch (e) { console.warn(e); } }
+      else SEC[id]();
+      var q = $("[data-q]"), hp = $("[data-help]"); if (q && hp) q.onclick = function () { hp.hidden = !hp.hidden; };
+      if (root.getBoundingClientRect().top < 0) try { root.scrollIntoView({ block: "start" }); } catch (e) {}
     }
-    function saveNow() { var old = rget(); rset(r, SHARED.some(function (k) { return JSON.stringify(old[k]) !== JSON.stringify(r[k]); })); }
-    function tog(sel, fn) { o.querySelector(sel).addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) fn(b); }); }
-    tog("#er-ca", function (b) { r.ca = b.dataset.v === "1"; o.querySelectorAll("#er-ca button").forEach(function (x) { x.classList.toggle("on", x === b); }); });
-    tog("#er-tm", function (b) { r.teachMin = +b.dataset.v; o.querySelectorAll("#er-tm button").forEach(function (x) { x.classList.toggle("on", x === b); }); });
-    tog("#er-apps", function (b) { var k = b.dataset.a, i = r.masque.indexOf(k); if (i >= 0) r.masque.splice(i, 1); else r.masque.push(k); b.classList.toggle("on", i >= 0); });
-    o.querySelector("#er-ok").onclick = function () {
-      readForm(); saveNow(); o.remove(); toastHub("Réglages enregistrés");
-    };
-    o.querySelector("#er-share").onclick = function () { o.remove(); shareSettings(function () { reglages(); }); };
-    o.querySelector("#er-save").onclick = backupSave;
-    var fy = o.querySelector("#er-fin"); if (fy) fy.onclick = function () { o.remove(); finAnnee(); };
-    o.querySelector("#er-edit").onclick = function () { o.remove(); editLists(); };
-    var etr = o.querySelector("#er-trash"); if (etr) etr.onclick = function () { o.remove(); trOpen(); };
-    o.querySelector("#er-imp").onclick = function () { o.remove(); importList(); };
-    var showCls = function () { return allLists().then(function (M) {
-      var el = o.querySelector("#er-cls"); if (!el) return;
-      var L = Object.keys(M).map(function (k) { var x = M[k], n = 0; Object.keys(x.apps).forEach(function (a) { n = Math.max(n, (x.apps[a] || []).length); }); return [x.name, n]; })
-        .sort(function (a, b) { return a[0].localeCompare(b[0], "fr"); });
-      el.innerHTML = L.length ? L.map(function (c) { return '<span style="display:inline-block;margin:3px 6px 3px 0;padding:6px 12px;border-radius:999px;background:#F1EFE8;font-weight:700">' + esc(c[0]) + ' · ' + c[1] + ' élève' + (c[1] > 1 ? "s" : "") + "</span>"; }).join("")
-        : "Aucune liste pour l'instant.";
-    }).catch(function () {}); };
-    collectLists().catch(function () {}).then(showCls).then(function () { return sync(); }).then(showCls).catch(function () {});
-    o.querySelector("#er-load").onchange = function (e) { var f = e.target.files[0]; if (f) backupLoad(f, o); };
+    root.querySelector(".epsr-nav").onclick = function (e) { var b = e.target.closest("[data-rs]"); if (b) show(b.getAttribute("data-rs")); };
+    /* une fenêtre ouverte par-dessus (import, listes, corbeille, partage, fin d'année…) qui se ferme → la rubrique se met à jour */
+    var mo = new MutationObserver(function (L) { if (!root.isConnected) { mo.disconnect(); if (flush) try { flush(); } catch (e) {} return; }
+      if (/^(cls|tab|sav|sim)$/.test(cur) && L.some(function (m) { return [].some.call(m.removedNodes, function (n) { return n.nodeType === 1 && n.classList && n.classList.contains("epsd-ov"); }); })) show(cur); });
+    try { mo.observe(document.body, { childList: true }); } catch (e) {}
+    var s0 = opt.sec; if (!s0 || vue.indexOf(s0) < 0) { try { s0 = sessionStorage.getItem(KS); } catch (e) {} } if (!s0 || vue.indexOf(s0) < 0) s0 = vue[0];
+    show(s0, opt.arg);
+    return { sel: show, root: root, flush: function () { if (flush) try { flush(); } catch (e) {} } };
+  }
+  function reglages(msg, sec) {
+    var old = document.getElementById("epsr-w"); if (old) { try { old._ctl.flush(); } catch (e) {} old.remove(); }
+    var w = win("epsr-w", "⚙️ Réglages", "<div data-epsr></div>"), ctl = regView(w.querySelector("[data-epsr]"), { msg: msg, sec: sec, key: "hub" }); w._ctl = ctl;
+    w.querySelector(".epsd-wtop [data-x]").onclick = function () { ctl.flush(); w.remove(); };
+    return w;
   }
   function toastHub(t) {
     var d = document.createElement("div"); d.textContent = t;
@@ -2064,7 +2155,7 @@
     ov.addEventListener("click", function (e) { if (e.target === ov) ov.remove(); });
     render(); document.body.appendChild(ov);
   }
-  window.EPSR = { pronote: pronote, get: rget, set: function (o) { var r = rget(), ch = false; Object.keys(o || {}).forEach(function (k) { if (JSON.stringify(r[k]) !== JSON.stringify(o[k])) { r[k] = o[k]; if (SHARED.indexOf(k) >= 0) ch = true; } }); rset(r, ch); }, open: function () { askCode().then(function (ok) { if (ok) reglages(); }); }, pdfHead: pdfHead, htmlHead: htmlHead, head: headInfo, save: backupSave };
+  window.EPSR = { pronote: pronote, get: rget, set: function (o) { var r = rget(), ch = false; Object.keys(o || {}).forEach(function (k) { if (JSON.stringify(r[k]) !== JSON.stringify(o[k])) { r[k] = o[k]; if (SHARED.indexOf(k) >= 0) ch = true; } }); rset(r, ch); }, open: function (sec) { askCode().then(function (ok) { if (ok) reglages(null, typeof sec === "string" ? sec : ""); }); }, view: function (h, o) { return regView(h, o); }, secs: function () { return REG_SECS.map(function (x) { return x[0]; }); }, pdfHead: pdfHead, htmlHead: htmlHead, head: headInfo, save: backupSave };
   /* ===== Boîte de dépôt des auto-positionnements (lien personnel des fiches élèves) =====
      Un seul script : le script commun (dès qu'il a la version qui reçoit les dépôts, drapeau « dropv »).
      Le script de Danse (ancien réglage de Danse) n'est plus utilisé pour les nouveaux liens, mais il est encore relevé
@@ -3493,15 +3584,20 @@
       D.w.forEach(function (m, i) { var a = new Date(m + "T00:00:00"); if (d0 >= a && d0 - a < 7 * 864e5) w = i; }); if (w < 0 || (D.vac || []).indexOf(w) >= 0) { out.push({ d: d0, L: L, X: X }); continue; }
       D.R.forEach(function (r) { if (r[3] !== ti || +r[0] !== dow || (D.fer || []).some(function (x) { return x[0] === dow && x[1] === w; })) return; var t = String(r[6] || "").split(",")[w]; if (!t || /^[sou]$/.test(t)) return;
         var q = edtSeqN(D, r, w), cf = t === "c", p = t.split("~")[0].split("."), act = cf ? (q && q.act) || "" : (D.acts || [])[+p[0]] || "", inf = !cf && p[1] != null && D.inf && D.inf[+p[1]] ? D.inf[+p[1]][1] || D.inf[+p[1]][2] : "";
-        var off = icalOff(d0.getTime() + r[1] * 3600e3, d0.getTime() + r[2] * 3600e3); if (off) { X.push({ cls: r[4], why: off }); return; } L.push({ s: r[1], e: r[2], cls: r[4], act: act, code: actCode(act), inf: inf, n: q && q.n, of: q && q.of, ccf: cf ? 1 : 0 }); });
+        var off = icalOff(d0.getTime() + r[1] * 3600e3, d0.getTime() + r[2] * 3600e3); if (off) { X.push({ cls: r[4], why: off }); return; } L.push({ s: r[1], e: r[2], cls: r[4], act: act, code: actCode(act), inf: inf, n: q && q.n, of: q && q.of, cf: q && q.cf || "", ccf: cf ? 1 : 0 }); });
       L.sort(function (a, b) { return a.s - b.s; }); out.push({ d: d0, L: L, X: X }); } return out; }
   /* n° de la leçon dans la séquence (13/12/2026, demande de l'enseignant : « l'activité et le nombre de la leçon, par exemple 8 sur 10 ») : même calcul que l'appli
      Emploi du temps (seqs / lesson) : cours consécutifs de la même activité sur la ligne, vacances, fériés, stages et cases vides sautés ; une case CCF termine la séquence. */
   function edtSeqN(D, r, w) { var cells = String(r[6] || "").split(","), cur = null, out = [];
     for (var k = 0; k < D.w.length; k++) { if ((D.vac || []).indexOf(k) >= 0 || (D.fer || []).some(function (x) { return x[0] === +r[0] && x[1] === k; })) continue; var t = cells[k]; if (!t || /^[sou]$/.test(t)) continue;
       if (t === "c") { if (cur) cur.c.push(k); continue; } var a = (D.acts || [])[+t.split("~")[0].split(".")[0]] || ""; if (!cur || cur.t !== a) { cur = { t: a, w: [], c: [] }; out.push(cur); } cur.w.push(k); }
-    for (var i = 0; i < out.length; i++) { var j = out[i].w.indexOf(w); if (j >= 0) return { n: j + 1, of: out[i].w.length, act: out[i].t }; if (out[i].c.indexOf(w) >= 0) return { ccf: 1, of: out[i].w.length, act: out[i].t }; } return null; }
+    /* 13/12/2026 (demande de l'enseignant : « en escalade tu affiches juste 9/9 ») : la dernière leçon d'une séquence suivie d'un CCF dans
+       l'emploi du temps porte la date de ce CCF (cf = « 12/01 ») */
+    var cfd = function (k) { var a = new Date(D.w[k] + "T00:00:00"); a.setDate(a.getDate() + (+r[0] || 0)); return ("0" + a.getDate()).slice(-2) + "/" + ("0" + (a.getMonth() + 1)).slice(-2); };
+    for (var i = 0; i < out.length; i++) { var j = out[i].w.indexOf(w); if (j >= 0) return { n: j + 1, of: out[i].w.length, act: out[i].t, cf: j + 1 === out[i].w.length && out[i].c.length ? cfd(out[i].c[0]) : "" }; if (out[i].c.indexOf(w) >= 0) return { ccf: 1, of: out[i].w.length, act: out[i].t }; } return null; }
   function h2Nof(c) { return c.ccf ? "" : c.n && c.of ? c.n + "/" + c.of : ""; }
+  /* fin de séquence suivie d'un CCF : « · CCF le 12/01 », en or comme les cases CCF */
+  function h2Ccf(c) { return !c.ccf && c.cf ? ' <span class="h2cf" style="color:#B8860B;font-weight:800">· CCF le ' + esc(c.cf) + "</span>" : ""; }
   /* cours écartés d'après Pronote, en clair : « absent » (toute la journée), « 2GT1 annulé »… */
   function h2Why(X) { var k = {}; X.forEach(function (x) { (k[x.why] = k[x.why] || []).push(x.cls); }); return Object.keys(k).map(function (w) { return w === "Absence" ? "absent (Pronote)" : k[w].join(", ") + (w === "Classe absente" ? " : classe absente" : " : annulé"); }).join(" · "); }
   function h2Lec(dir, cls, day) { var t = "", ymd = day.getFullYear() + "-" + ("0" + (day.getMonth() + 1)).slice(-2) + "-" + ("0" + day.getDate()).slice(-2); if (!dir) return "";
@@ -3519,7 +3615,7 @@
     "#eps-h2 .act a.go{background:#6A3FA0;border-color:#6A3FA0;color:#fff;font-weight:800;min-width:140px;justify-content:center}#eps-h2 .act a.pr{font-weight:800;min-width:140px;justify-content:center}#eps-h2 tr.past td{color:#8A9099}#eps-h2 tr.np td{border-top:0;padding-top:0}#eps-h2 textarea{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #C9CDD3;border-radius:0;padding:8px;font:500 15px system-ui}",
     "#eps-h2 .todo td:first-child{width:30px}#eps-h2 .todo input{width:20px;height:20px}#eps-h2 .todo tr.ok td{color:#8A9099;text-decoration:line-through}#eps-h2 .todo td:last-child{color:#5A6270;white-space:nowrap}#eps-h2 .todo a{color:#14171C}",
     "#eps-h2 .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0}#eps-h2 .acts i{flex:none;width:40px;height:40px;display:grid;place-items:center;color:#fff;border-radius:3px}#eps-h2 .acts svg{width:26px;height:26px}#eps-h2 .acts span{min-width:0}#eps-h2 .acts a{display:flex;gap:12px;align-items:center;min-width:0;padding:12px;border-top:0;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;color:#14171C;text-decoration:none}#eps-h2 .acts a b{display:block;font-size:16px}#eps-h2 .acts a small{color:#5A6270;font-size:14px}",
-    "#eps-h2 aside{background:#fff;border:1px solid #D3D6DB}#eps-h2 aside .sh{display:flex;justify-content:space-between;background:#F5F6F8;border-bottom:1px solid #E3E5E8;padding:11px 16px;font-weight:800}#eps-h2 aside .sr{display:flex;gap:10px;padding:9px 16px;border-bottom:1px solid #E3E5E8;align-items:center}#eps-h2 aside .sr span{flex:1}#eps-h2 aside .sr small{color:#5A6270}#eps-h2 aside button{border:0;background:none;color:#6A3FA0;font:700 15px system-ui;cursor:pointer}#eps-h2 aside .wk{padding:10px 16px;line-height:1.8}#eps-h2 aside .wk .t{font-weight:800}#eps-h2 aside .wk .wl{display:block;padding-left:14px;font-weight:500;font-size:14px;line-height:1.5;color:#3A3F47}#eps-h2 aside .wk .wl b{font-weight:800;color:#14171C}#eps-h2 aside .wk .wl .nof{font-variant-numeric:tabular-nums}",
+    "#eps-h2 aside{background:#fff;border:1px solid #D3D6DB}#eps-h2 aside .sh{display:flex;justify-content:space-between;background:#F5F6F8;border-bottom:1px solid #E3E5E8;padding:11px 16px;font-weight:800}#eps-h2 aside .h2wsh{align-items:center;gap:6px;padding:6px 4px}#eps-h2 aside .h2wsh .h2wt{flex:1;min-width:0;white-space:nowrap;cursor:default}#eps-h2 aside .h2wsh .h2wt[data-h2wk]{cursor:pointer}#eps-h2 aside .h2wsh .h2wt small{color:#6A6F78;font-weight:700}#eps-h2 aside .h2wsh>b{white-space:nowrap}#eps-h2 aside .h2wa{flex:none;width:38px;height:40px;border:1px solid #D3D6DB;border-radius:4px;background:#fff;color:#14171C;font:800 24px/1 system-ui,sans-serif;cursor:pointer;padding:0 0 3px}#eps-h2 aside .h2wa:active{background:#E9EBEE}#eps-h2 aside .sr{display:flex;gap:10px;padding:9px 16px;border-bottom:1px solid #E3E5E8;align-items:center}#eps-h2 aside .sr span{flex:1}#eps-h2 aside .sr small{color:#5A6270}#eps-h2 aside button{border:0;background:none;color:#6A3FA0;font:700 15px system-ui;cursor:pointer}#eps-h2 aside .wk{padding:10px 16px;line-height:1.8}#eps-h2 aside .wk .t{font-weight:800}#eps-h2 aside .wk .wl{display:block;padding-left:14px;font-weight:500;font-size:14px;line-height:1.5;color:#3A3F47}#eps-h2 aside .wk .wl b{font-weight:800;color:#14171C}#eps-h2 aside .wk .wl .nof{font-variant-numeric:tabular-nums}",
     "html.eps-h2 #eps-day,html.eps-h2 #eps-ech,html.eps-h2 .wrap>.lab.h2act,html.eps-h2 .wrap>.grid.h2act{display:none!important}",
     "html.eps-h2 .wrap>.lab:not(.h2act),html.eps-h2 #eps-fav>.lab{margin:0;padding:12px 16px;background:#fff;border:1px solid #D3D6DB;border-bottom:0;color:#14171C;font:700 17px system-ui,sans-serif;letter-spacing:0;text-transform:none}html.eps-h2 .wrap>.grid:not(.h2act){display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:0!important;margin:0 0 14px;background:#fff;border:1px solid #D3D6DB}html.eps-h2 .wrap>.grid[style*=none]{display:none}html.eps-h2 .wrap>.grid:not(.h2act)>a.app{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:12px;min-height:66px;padding:10px 12px;border:0;border-top:0;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;border-radius:0}html.eps-h2 .wrap>.grid:not(.h2act)>a.app[style*=\"display:none\"],html.eps-h2 .wrap>.grid:not(.h2act)>a.app[style*=\"display: none\"]{display:none}html.eps-h2 .wrap>.grid:not(.h2act)>a.app .ico{width:40px;height:40px;border-radius:3px;flex:none;display:grid;place-items:center;align-self:center}html.eps-h2 .wrap>.grid:not(.h2act)>a.app .ico svg{width:26px;height:26px}html.eps-h2 .wrap>.grid:not(.h2act)>a.app .tx{padding:0;min-width:0}html.eps-h2 .wrap>.grid:not(.h2act)>a.app h2{font-size:16px;margin:0}html.eps-h2 .wrap>.grid:not(.h2act)>a.app p{font-size:13.5px}html.eps-h2 #eps-fav{margin:0 0 14px}html.eps-h2 #eps-fav>.lab{border-bottom:1px solid #E3E5E8}html.eps-h2 #eps-fav #favgrid{margin:0;padding:10px 12px;background:#fff;border:1px solid #D3D6DB;border-top:0}html.eps-h2 #eps-fav .vide{margin:0;grid-column:1/-1}html.eps-h2 #eps-fav .lab button{border-radius:0!important}html.eps-h2 #eps-fav:has(.vide) .favseg{display:none}html.eps-h2 #eps-fav:has(.vide) #favedit{margin-left:auto}html.eps-h2 .wrap>.cards{grid-template-columns:1fr;margin-bottom:14px}html.eps-h2 .cards .disp:not(.reg){display:none}html.eps-h2 .cards .disp{border-radius:0;border-color:#D3D6DB;padding:14px 16px}html.eps-h2 .cards .ico{width:40px;height:40px;border-radius:3px}html.eps-h2 .cards .ico svg{width:24px;height:24px}html.eps-h2 .dbtns{gap:0}html.eps-h2 .dbtns button{border-radius:0;margin-left:-1px;min-height:44px}",
     /* téléphone (07/12/2026, captures de l'enseignant : accueil qui débordait en largeur) : un cours = un bloc, activités sur deux colonnes */
@@ -3527,20 +3623,28 @@
     "@media(min-width:621px) and (max-width:1400px){#eps-h2 .bx:not(.todo) table,#eps-h2 .bx:not(.todo) tbody{display:block}#eps-h2 .bx:not(.todo) tr:first-child{display:none}#eps-h2 .bx:not(.todo) tr:not([hidden]):not(:first-child){display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 16px;border-top:1px solid #E3E5E8}#eps-h2 .bx:not(.todo) td{border:0;padding:0;width:auto!important;min-width:0}#eps-h2 .bx:not(.todo) td:nth-child(1):not([colspan]){flex:0 0 auto;min-width:7.2em}#eps-h2 .bx:not(.todo) td:nth-child(2):not([colspan]){flex:0 0 auto;min-width:3.6em;font-weight:800}#eps-h2 .bx:not(.todo) td:nth-child(3){flex:0 0 auto}#eps-h2 .bx:not(.todo) td:nth-child(4){flex:1 1 7em}#eps-h2 .bx:not(.todo) td:nth-child(5){flex:0 1 auto;color:#5A6270}#eps-h2 .bx:not(.todo) td:nth-child(6){flex:0 0 auto;max-width:100%;margin-left:auto}#eps-h2 .bx:not(.todo) td[colspan]{flex:1 1 100%}#eps-h2 .act{flex-wrap:wrap}}",
     "@media(max-width:400px){#eps-h2 .act a,#eps-h2 .act button{min-width:0!important;padding-left:6px!important;padding-right:6px!important}#eps-h2 .bx:not(.todo) td{min-width:0}}" +
     "@media(max-width:620px){#eps-h2{grid-template-columns:minmax(0,1fr)}#eps-h2 .bh{padding:10px 12px}#eps-h2 .bh span{font-size:13px;text-align:right}#eps-h2 .bx:first-child .bh span{display:none}#eps-h2 .bx:not(.todo) table,#eps-h2 .bx:not(.todo) tbody{display:block}#eps-h2 .bx:not(.todo) tr:first-child{display:none}#eps-h2 .bx:not(.todo) tr:not([hidden]):not(:first-child){display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 12px;border-top:1px solid #E3E5E8}#eps-h2 .bx:not(.todo) td{border:0;padding:0;width:auto!important}#eps-h2 .bx:not(.todo) tr.np td:first-child{display:none}#eps-h2 .bx:not(.todo) td:nth-child(2):not([colspan]){font-weight:800}#eps-h2 .bx:not(.todo) td[colspan],#eps-h2 .bx:not(.todo) td:nth-child(4),#eps-h2 .bx:not(.todo) td:nth-child(6){flex:1 1 100%}#eps-h2 .bx:not(.todo) td:nth-child(5){flex:1 1 100%;color:#5A6270;font-size:14px}#eps-h2 .act{margin-top:6px}#eps-h2 .act a,#eps-h2 .act button{flex:1 1 auto;justify-content:center;min-height:44px;padding:0 6px}#eps-h2 .act a.go,#eps-h2 .act a.pr{min-width:0;flex-grow:2}#eps-h2 .todo td:last-child{white-space:normal}#eps-h2 .acts{grid-template-columns:repeat(2,minmax(0,1fr))}#eps-h2 .acts a{padding:10px 8px;gap:8px}#eps-h2 .acts i{width:32px;height:32px}#eps-h2 .acts svg{width:21px;height:21px}#eps-h2 .acts a b{font-size:14.5px;line-height:1.2}#eps-h2 .acts a small{font-size:12.5px;overflow-wrap:anywhere}html.eps-h2 .wrap>.grid:not(.h2act){grid-template-columns:repeat(2,minmax(0,1fr))!important}html.eps-h2 .wrap>.grid:not(.h2act)>a.app{padding:10px 8px;gap:8px}html.eps-h2 .wrap>.grid:not(.h2act)>a.app .ico{width:32px;height:32px}html.eps-h2 .wrap>.grid:not(.h2act)>a.app .ico svg{width:21px;height:21px}html.eps-h2 .wrap>.grid:not(.h2act)>a.app h2{font-size:14.5px;line-height:1.2}html.eps-h2 .wrap>.grid:not(.h2act)>a.app p{display:none}html.eps-h2 .wrap>.lab:not(.h2act),html.eps-h2 #eps-fav>.lab{padding:10px 12px}html.eps-h2 .dbtns button{flex:1 1 auto}#eps-hsrch{font-size:15px!important}#eps-hsrch span:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}"].join("\n"); document.head.appendChild(st); }
+  /* ‹ › semaine affichée (13/12/2026, demande de l'enseignant : « passer d'une semaine à une autre avec des flèches sur les côtés ») :
+     décalage en semaines par rapport à la semaine montrée d'office, remis à zéro par un appui sur le titre ou au rechargement */
+  var h2Wk = 0;
   function h2Card() { if (!HUB) return; var host = document.getElementById("eps-h2"), H = document.documentElement;
     if (!h2On()) { if (host) host.remove(); H.classList.remove("eps-h2"); return; } h2Css(); H.classList.add("eps-h2");
     try { var la = [].filter.call(document.querySelectorAll(".wrap > .lab"), function (x) { return /^Activités$/.test(x.textContent.trim()); })[0]; if (la) { la.classList.add("h2act"); var g = la.nextElementSibling; if (g && g.classList.contains("grid")) g.classList.add("h2act"); } } catch (e) {}
     var now = new Date(), D = (eget() || {}).data, ti = D && D.R && D.w ? edtMe(D) : -1, hm = function (x) { var h = Math.floor(x), m = Math.round((x - h) * 60); return ("0" + h).slice(-2) + ":" + ("0" + m).slice(-2); };
-    var JOURL = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], dayL = null, day = now, wk = [], todo = [];
+    var JOURL = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], dayL = null, day = now, wk = [], wkNext = false, todo = [];
     if (ti >= 0) { var DD = h2Days(D, ti, now, 10); for (var i = 0; i < DD.length; i++) { var Lf = DD[i].L; /* après 18 h, cours du jour finis : on montre les prochains */ if (i === 0 && now.getHours() >= 18 && !Lf.some(function (c) { return c.e > now.getHours() + now.getMinutes() / 60; })) continue; if (Lf.length) { dayL = Lf; day = DD[i].d; break; } }
-      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)); wk = h2Days(D, ti, mon, 5); }
+      /* 13/12/2026 (demande de l'enseignant) : dès le vendredi 16 h (réglable, 0 = seulement le lundi), et le week-end, « Semaine prochaine » */
+      var jw = (now.getDay() + 6) % 7, hs = +pCommun({ id: "semaine_suivante_h", sec: "Accueil", label: "🏠 « Cette semaine » passe à la semaine suivante le vendredi à partir de … h (0 = seulement le lundi)", type: "number", def: 16 });
+      wkNext = !!hs && isFinite(hs) && (jw > 4 || (jw === 4 && now.getHours() + now.getMinutes() / 60 >= hs));
+      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - jw + 7 * ((wkNext ? 1 : 0) + h2Wk)); wk = h2Days(D, ti, mon, 5); }
+    var wkRel = (wkNext ? 1 : 0) + h2Wk, MOISC = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+      wkTit = wkRel === 0 ? "Cette semaine" : wkRel === 1 ? "Semaine prochaine" : wkRel === -1 ? "Semaine dernière" : wk.length ? "Semaine du " + wk[0].d.getDate() + " " + MOISC[wk[0].d.getMonth()] : "Semaine";
     var isT = dayL && day.toDateString() === now.toDateString(), ymd = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
     var first = dayL ? dayL.filter(function (c) { return !isT || new Date(day.getTime() + c.e * 3600e3) > now; })[0] : null;
     var rows = dayL ? dayL.map(function (c, k) { var dir = c.ccf ? "ccf" : ACTDIR[c.code], u = dir ? BASE + dir + "/" : "", cl = encodeURIComponent(c.cls), lt = c.ccf ? "CCF" + (c.act ? " · " + c.act : "") : h2Lec(dir, c.cls, day), past = isT && new Date(day.getTime() + c.e * 3600e3) < now, np = npGet(c.cls), col = h2Col(c.code);
         if (!lt && dir && !past && !c.ccf) todo.push({ k: "lec|" + c.cls + "|" + ymd(day), t: "Préparer la leçon de " + (c.act || "EPS") + " (" + c.cls + ") : pas encore de fiche", w: isT ? "aujourd'hui" : day.toLocaleDateString("fr-FR", { weekday: "long" }), h: u ? u + "?ouvrir=lec" : "" });
         if (np) todo.push({ k: "np|" + c.cls + "|" + np.d, t: c.cls + " : " + np.t, w: "note pour cette leçon" });
         try { if (!past) decroches(c.cls).forEach(function (x) { todo.push({ k: "dec|" + c.cls + "|" + x.n + "|" + ymd(day), t: "⚠ " + x.n + " (" + c.cls + ") : " + x.why.join(", "), w: "à surveiller · pour toi seulement" }); }); } catch (e) {}
-        return '<tr class="' + (past ? "past" : "") + '"><td class="hh">' + hm(c.s) + " – " + hm(c.e) + "</td><td>" + esc(c.cls) + '</td><td><span class="ac" style="color:' + (c.ccf ? "#B8860B" : col) + ';border-color:' + (c.ccf ? "#B8860B" : col) + '">' + esc(c.ccf ? "CCF" : c.act || "Cours") + (h2Nof(c) ? " " + h2Nof(c) : "") + "</span></td><td>" + (lt ? esc(lt) : '<span style="color:#8A9099">pas de fiche</span>') + "</td><td>" + esc(c.inf || "—") + '</td><td><div class="act">' +
+        return '<tr class="' + (past ? "past" : "") + '"><td class="hh">' + hm(c.s) + " – " + hm(c.e) + "</td><td>" + esc(c.cls) + '</td><td><span class="ac" style="color:' + (c.ccf ? "#B8860B" : col) + ';border-color:' + (c.ccf ? "#B8860B" : col) + '">' + esc(c.ccf ? "CCF" : c.act || "Cours") + (h2Nof(c) ? " " + h2Nof(c) : "") + h2Ccf(c) + "</span></td><td>" + (lt ? esc(lt) : '<span style="color:#8A9099">pas de fiche</span>') + "</td><td>" + esc(c.inf || "—") + '</td><td><div class="act">' +
           (c.ccf ? '<a class="pr" href="' + BASE + 'ccf/">Ouvrir le CCF</a>' : dir ? (isT && c === first ? '<a class="go" href="' + u + "?ouvrir=go&cls=" + cl + '">Lancer la leçon</a>' : '<a class="pr" href="' + u + '?ouvrir=lec">Préparer</a>') + '<a href="' + u + "?ouvrir=live&cls=" + cl + '" title="Appel et leçon en cours">Appel</a><a href="#" data-dbord="' + esc(c.cls) + '">Bilan</a>' : "") + '<button type="button" data-npt="' + k + '" title="Note pour la prochaine fois">Note</button></div></td></tr>' +
           '<tr class="np" data-npr="' + k + '"' + (np ? "" : " hidden") + '><td></td><td colspan="5"><textarea data-np="' + esc(c.cls) + '" maxlength="400" placeholder="Note pour la prochaine fois…">' + esc(np ? np.t : "") + "</textarea></td></tr>"; }).join("") : "";
     try { var C = jget("eps.cn.ech", null), T0 = today(); ((C && C.L) || []).forEach(function (x) { var n = Math.round((new Date(x.d + "T12:00:00") - new Date(T0 + "T12:00:00")) / 864e5); if (n < 0 || n > 21) return; var b = [];
@@ -3560,7 +3664,7 @@
       '<div class="bx"><div class="bh"><b>Mes activités</b><span>touche pour ouvrir</span></div><div class="acts">' + actH + "</div></div></div>" +
       '<aside><div class="sh">Dispensés aujourd\'hui<b>' + dsp.length + "</b></div>" + (dsp.length ? dsp.slice(0, 8).map(function (x) { return '<div class="sr"><span><b>' + esc(String(x.nom || x.eleve || "").replace(/["“”]+/g, " ").replace(/\s+/g, " ").trim()) + "</b>" + (x.cls || x.classe ? " (" + esc(x.cls || x.classe) + ")" : "") + "<br><small>jusqu'au " + esc(fmt(x.au)) + "</small></span></div>"; }).join("") : '<div class="sr"><small>Aucun élève dispensé aujourd\'hui</small></div>') +
       '<div class="sr"><span><i class="ico tch" data-dsi style="--t:46px;cursor:pointer" title="Saisir une dispense"><span class="fc"><img src="' + BASE + 'icones/dispenses.webp" alt="Dispenses" width="40" height="40"></span></i></span><button type="button" data-dsv>Voir</button><button type="button" data-dsm>Gérer</button></div>' +
-      (wk.length ? '<div class="sh">Cette semaine<b>' + (function (n) { return n + " leçon" + (n > 1 ? "s" : ""); })(wk.reduce(function (s, x) { return s + x.L.filter(function (c) { return !c.ccf; }).length; }, 0)) + '</b></div><div class="wk">' + wk.map(function (x, i) { var t = x.d.toDateString() === now.toDateString(); return '<div class="' + (t ? "t" : "") + '">' + JOURL[i] + " " + x.d.getDate() + (x.L.length ? "" : " · ") + (x.L.length ? x.L.map(function (c) { return '<span class="wl"><b>' + esc(c.cls) + "</b> · " + (c.ccf ? '<span style="color:#B8860B;font-weight:800">CCF</span> ' + esc(c.act || "") : esc(c.act || "Cours") + (h2Nof(c) ? ' <b class="nof">' + h2Nof(c) + "</b>" : "")) + "</span>"; }).join("") : (x.X && x.X.length ? "" : "—")) + (x.X && x.X.length ? (x.L.length ? " · " : "") + '<small style="color:#8A8F98">' + esc(h2Why(x.X)) + "</small>" : "") + "</div>"; }).join("") + "</div>" : "") + "</aside>";
+      (wk.length ? '<div class="sh h2wsh"><button type="button" class="h2wa" data-h2wk="-1" aria-label="Semaine précédente">‹</button><span class="h2wt"' + (h2Wk ? ' data-h2wk="0" title="Revenir à la semaine en cours"' : "") + ">" + wkTit + (h2Wk ? ' <small>↺</small>' : "") + '</span><b>' + (function (n) { return n + " leçon" + (n > 1 ? "s" : ""); })(wk.reduce(function (s, x) { return s + x.L.filter(function (c) { return !c.ccf; }).length; }, 0)) + '</b><button type="button" class="h2wa" data-h2wk="1" aria-label="Semaine suivante">›</button></div><div class="wk">' + wk.map(function (x, i) { var t = x.d.toDateString() === now.toDateString(); return '<div class="' + (t ? "t" : "") + '">' + JOURL[i] + " " + x.d.getDate() + (x.L.length ? "" : " · ") + (x.L.length ? x.L.map(function (c) { return '<span class="wl"><b>' + esc(c.cls) + "</b> · " + (c.ccf ? '<span style="color:#B8860B;font-weight:800">CCF</span> ' + esc(c.act || "") : esc(c.act || "Cours") + (h2Nof(c) ? ' <b class="nof">' + h2Nof(c) + "</b>" : "") + h2Ccf(c)) + "</span>"; }).join("") : (x.X && x.X.length ? "" : "—")) + (x.X && x.X.length ? (x.L.length ? " · " : "") + '<small style="color:#8A8F98">' + esc(h2Why(x.X)) + "</small>" : "") + "</div>"; }).join("") + "</div>" : "") + "</aside>";
     var ae = document.activeElement; if (host && ae && host.contains(ae) && ae.tagName === "TEXTAREA") return;
     if (!host) { host = document.createElement("div"); host.id = "eps-h2"; var w = document.querySelector(".wrap"), sr = document.getElementById("eps-hsrch"); if (!w) return; w.insertBefore(host, sr ? sr.nextSibling : w.firstChild); }
     if (host._h === html) return; host._h = html; host.innerHTML = html;
@@ -3568,6 +3672,7 @@
     [].forEach.call(host.querySelectorAll("[data-npt]"), function (b) { b.onclick = function () { var r = host.querySelector('[data-npr="' + b.getAttribute("data-npt") + '"]'); if (r) { r.hidden = !r.hidden; if (!r.hidden) try { r.querySelector("textarea").focus(); } catch (e) {} } }; });
     [].forEach.call(host.querySelectorAll("[data-np]"), function (t) { var tm = 0, sv = function () { clearTimeout(tm); npSet(t.getAttribute("data-np"), t.value.trim()); }; t.oninput = function () { clearTimeout(tm); tm = setTimeout(sv, 900); }; t.onchange = sv; });
     [].forEach.call(host.querySelectorAll("[data-tdk]"), function (c) { c.onchange = function () { var O = jget("eps.h2.ok", {}) || {}, k = c.getAttribute("data-tdk"); if (c.checked) O[k] = Date.now(); else delete O[k]; jsetS("eps.h2.ok", O); host._h = ""; h2Card(); }; });
+    [].forEach.call(host.querySelectorAll("[data-h2wk]"), function (b) { b.onclick = function () { var v = +b.getAttribute("data-h2wk"); h2Wk = v ? h2Wk + v : 0; host._h = ""; h2Card(); }; });
     var dv = host.querySelector("[data-dsv]"); if (dv) dv.onclick = function () { try { EPSD.show(); } catch (e) {} }; var dm = host.querySelector("[data-dsm]"), di = host.querySelector("[data-dsi]"); if (di && dm) di.onclick = function () { dm.click(); }; if (dm) dm.onclick = function () { try { EPSD.manage(); } catch (e) {} }; }
   /* 📝 note pour la prochaine fois (28/11/2026) : une note par classe, écrite après la leçon (accueil ou 📡 Leçon en cours), réaffichée au prochain cours ;
      magasin eps.console.v1 (« cs| », synchronisé) : np|<classe> {k:"np", cls, t, d} */

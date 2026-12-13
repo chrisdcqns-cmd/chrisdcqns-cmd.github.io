@@ -99,7 +99,7 @@ window.EPS_GUIDE = (function () {
       ["two", ["console.jpg", "La console, sur ordinateur."], ["attestation.jpg", "L'attestation, prête à imprimer."]]
     ] },
     { t: "Partage entre tablettes", b: [
-      ["flow", [["Partage", "Réglages communs : script et clé"], ["Autres tablettes", "« Régler une autre tablette » : QR 1 pour installer l'appli, QR 2 pour le partage"], ["Hors ligne", "ouvrir chaque activité une fois avec le réseau"], ["Tablette neuve", "« 📥 Tout récupérer »"]]],
+      ["flow", [["Partage", "⚙ Réglages → 📱 Tablettes : script et clé"], ["Autres tablettes", "« Régler une autre tablette » : QR 1 pour installer l'appli, QR 2 pour le partage"], ["Hors ligne", "ouvrir chaque activité une fois avec le réseau"], ["Tablette neuve", "« 📥 Tout récupérer »"]]],
       ["tab", ["Signe", "Sens", "Que faire"], [["✓", "Tout est envoyé", "Rien"], ["⏳", "Envois en attente", "Laisser l'appli ouverte avec du réseau : l'envoi repart seul et n'est retiré de l'attente qu'une fois reçu"], ["⚠", "Hors ligne, clé refusée ou script à mettre à jour", "Vérifier le réseau, puis le partage"], ["🔄 avec pastille rouge", "Nouvelle version", "Toucher le bouton (mode enseignant)"]]]
     ] }
     ,{ t: "Bloquer une tablette élève sur l'appli (épinglage d'écran)", b: [
@@ -114,7 +114,7 @@ window.EPS_GUIDE = (function () {
       ["cols", [["Réglages", ["Code enseignant : 4 chiffres, le même partout", "🔆 Affichage : contraste fort (plein soleil) ou thème sombre, par tablette", "Classe de démonstration « DÉMO (fictive) »", "🧪 Simulation : essayer sans rien envoyer"]], ["Cas particuliers", ["Les élèves n'ont aucun bouton enseignant ni bouton 🔄", "Côté élève, le retour arrière du navigateur est bloqué", "📊 Vue d'ensemble et 🔍 recherche d'élève : mode enseignant seulement"]]]]
     ] },
     { t: "Classes", b: [
-      ["steps", ["⚙ Réglages → Listes d'élèves : importe un fichier Excel ou CSV, ou colle les noms.", "La classe apparaît aussitôt dans toutes les applis et, avec le partage, sur toutes les tablettes.", "Coche les activités de la classe ; avec l'emploi du temps renseigné, elles sont déduites toutes seules (un choix à la main reste prioritaire).", "Bouton Voie : générale ou professionnelle. TGT, 2GT, 1GT sont en voie générale, les autres en voie professionnelle ; ton choix l'emporte.", "Renommer, corriger un élève, regrouper deux classes en un groupe d'EPS : même écran."]],
+      ["steps", ["⚙ Réglages → 👥 Classes → « 📥 Importer une liste » : un fichier Excel ou CSV (export Pronote accepté).", "La classe apparaît aussitôt dans toutes les applis et, avec le partage, sur toutes les tablettes.", "Coche les activités de la classe ; avec l'emploi du temps renseigné, elles sont déduites toutes seules (un choix à la main reste prioritaire).", "Bouton Voie : générale ou professionnelle. TGT, 2GT, 1GT sont en voie générale, les autres en voie professionnelle ; ton choix l'emporte.", "Renommer, corriger un élève, regrouper deux classes en un groupe d'EPS : même écran."]],
       ["cols", [["Cas particuliers", ["Une classe ou un élève qui a déjà des données n'est jamais effacé", "Supprimer une liste : double confirmation", "Noms avec apostrophe, accent ou trait d'union : acceptés partout"]], ["Appel et dispensés", ["L'appel officiel reste celui de Pronote", "🙋 Appel du jour dans 📅 Leçon du jour : sert aux groupes, au matériel, à l'évaluation de leçon", "🩹 pastille des dispensés de la classe choisie, dans le bandeau"]]]]
     ] },
     { t: "Leçon · avant", b: [
@@ -172,15 +172,15 @@ window.EPS_GUIDE = (function () {
       ["img", "console.jpg", "La console."]
     ] },
     { t: "Partage entre tablettes", b: [
-      ["steps", ["Une fois : crée le script Google commun et colle son adresse et la clé dans ⚙ Réglages → Partage.", "« Régler une autre tablette » affiche un QR code : scanne-le avec l'autre tablette, puis tape ton code enseignant.", "Chaque modification part peu après ; les autres tablettes la relèvent régulièrement. Le plus récent l'emporte, élément par élément.", "Un envoi reste « en attente » tant que le script n'a pas confirmé l'avoir reçu.", "Hors ligne : tout continue sur la tablette ; au retour du réseau, les envois repartent seuls.", "Tablette neuve : ⚙ Réglages → « 📥 Tout récupérer ».", "Mise à jour : automatique pour tous au retour de veille ; 🔄 la force (mode enseignant)."]],
+      ["steps", ["Une fois : crée le script Google commun et colle son adresse et la clé dans ⚙ Réglages → 📱 Tablettes → Partage.", "« Régler une autre tablette » affiche un QR code : scanne-le avec l'autre tablette, puis tape ton code enseignant.", "Chaque modification part peu après ; les autres tablettes la relèvent régulièrement. Le plus récent l'emporte, élément par élément.", "Un envoi reste « en attente » tant que le script n'a pas confirmé l'avoir reçu.", "Hors ligne : tout continue sur la tablette ; au retour du réseau, les envois repartent seuls.", "Tablette neuve : ⚙ Réglages → 📱 Tablettes → « 📥 Tout récupérer ».", "Mise à jour : automatique pour tous au retour de veille ; 🔄 la force (mode enseignant)."]],
       ["img", "partage.jpg", "Les réglages communs : partage, établissement, listes."],
       ["cols", [["Réglages", ["📱 Tablettes connectées : donne un nom à chaque tablette", "Sauvegarde hebdomadaire sur le Drive", "Tout ce qui part en ligne est chiffré avec la clé du partage"]], ["Hors ligne", ["Ouvre chaque activité une fois avec le réseau", "Les vidéos (acrosport, cross-training) se téléchargent par tablette"]]]]
     ] },
     { t: "Dépannage", b: [
       ["tab", ["Ce que je vois", "Cause probable", "Que faire"], [
         ["⏳ qui ne disparaît pas", "Pas de réseau, ou script qui ne confirme pas", "Laisser l'appli ouverte avec du réseau ; vérifier le partage"],
-        ["⚠ sur la pastille", "Clé refusée ou script ancien", "Réglages → Partage : refaire « Régler une autre tablette » ; recoller le script si l'appli le demande"],
-        ["Une classe absente dans une appli", "Activité non cochée pour cette classe", "Réglages → Listes d'élèves → activités de la classe"],
+        ["⚠ sur la pastille", "Clé refusée ou script ancien", "⚙ Réglages → 📱 Tablettes → Partage : refaire « Régler une autre tablette » ; recoller le script si l'appli le demande"],
+        ["Une classe absente dans une appli", "Activité non cochée pour cette classe", "⚙ Réglages → 👥 Classes → la classe → activités"],
         ["Une tablette n'affiche pas la leçon", "Autre classe choisie, ou pas de réseau", "⌂ Accueil → choisir la bonne classe ; la leçon s'ouvre au retour du réseau"],
         ["Écran peu lisible au soleil", "", "🔆 Affichage → ☀ Contraste fort dans le bandeau, ou ☀ sur « Choisis ta classe »"],
         ["Lettres « Ã© » dans un texte", "Script commun ancien", "Recoller le script commun"],

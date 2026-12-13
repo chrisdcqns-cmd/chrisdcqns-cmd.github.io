@@ -49,7 +49,7 @@ async def main():
     # 📦 archives
     await p.goto(B); await p.wait_for_timeout(3500)
     await p.evaluate("(function(){var L=JSON.parse(localStorage.getItem('eps.lists.v1'));})()")
-    await p.evaluate("EPSR.open()"); await p.wait_for_timeout(1200)
+    await p.evaluate("EPSR.open('sav')"); await p.wait_for_timeout(1200)  # 13/12/2026 : Réglages → 💾 Sauvegarde
     fb=await p.locator("#er-fin").count()
     ok("réglages : bouton 📦 Fin d'année", fb==1, str(fb))
     if fb:
