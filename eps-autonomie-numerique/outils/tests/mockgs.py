@@ -1,3 +1,4 @@
+import sys
 # Faux script Google commun (mêmes règles que Code.gs : syncPush_, syncPull_, chk) + commandes de test
 import http.server, json, urllib.parse, threading, time, re
 import os
@@ -65,4 +66,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 if 0<j<=3 and (i<0 or j<i): S["ps"][k[:j+1]]=S["seq"]
                 S["rows"][k]=[S["seq"],u,1 if r.get("d") else 0,"" if r.get("d") else str(r.get("x") or "")]
         self._send(200,"{}","application/json")
-http.server.ThreadingHTTPServer(("127.0.0.1",8899),H).serve_forever()
+class SrvCalme(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):  # navigateur qui coupe une réponse lente : rien à signaler (13/12/2026)
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)): return
+        super().handle_error(request, client_address)
+SrvCalme(("127.0.0.1",8899),H).serve_forever()

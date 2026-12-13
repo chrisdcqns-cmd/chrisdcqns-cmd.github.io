@@ -216,7 +216,7 @@
     function closer(el) { var B = Array.prototype.slice.call(el.querySelectorAll("button[data-x],button.x,button[data-close]")), f = function (re) { return B.filter(function (b) { return re.test(b.textContent); })[0]; };
       return f(/Fermer|^\s*✕\s*$/) || f(/Retour/) || null; } /* « Fermer » d'abord : un « ← Retour » de l'écran (ex. modalités) reste utilisable */
     function dockTop() { var a = shown(acts) ? acts : nav, t = Math.max(0, Math.round(a.getBoundingClientRect().bottom + (a === acts ? 8 : 0))); H.style.setProperty("--epst-dt", t + "px"); }
-    function dock(el) { if (NODOCK || el.classList.contains("epst-dock")) return; el.classList.add("epst-dock"); if (!opaque(el)) el.classList.add("epst-dock-m");
+    function dock(el) { if (NODOCK || el.classList.contains("epst-dock") || !H.classList.contains("epst-on")) return; /* 13/12/2026 : hors mode enseignant, un écran ouvert ensuite (chrono du relais) n'est plus rangé puis fermé par un regard différé */ el.classList.add("epst-dock"); if (!opaque(el)) el.classList.add("epst-dock-m");
       if (!ROOT || !shown(ROOT)) ROOT = el; dockSync(); }
     function undock(close) { docked().forEach(function (el) { el.querySelectorAll("[data-epst-x]").forEach(function (b) { b.removeAttribute("data-epst-x"); });
         if (close && shown(el)) { var b = closer(el); if (b) try { b.click(); } catch (e) {} if (shown(el)) { if (el.classList.contains("lc-ov") || el.classList.contains("gr-w")) el.style.display = "none"; else el.remove(); } }

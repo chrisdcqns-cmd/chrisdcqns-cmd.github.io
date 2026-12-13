@@ -21,7 +21,7 @@ async def main():
         for k in "1234": await p0.click(".epp [data-k='%s']" % k); await p0.wait_for_timeout(80)
         await pr; hcode = await p0.evaluate("localStorage.getItem('relais-vitesse-code-v1')")
         ok("tablette d'origine : code créé", hcode and hcode != "null", hcode)
-        a = json.dumps(["cleTest", "https://script.google.com/macros/s/TEST/exec", json.loads(hcode)])
+        a = json.dumps(["cleTest", "https://script.google.com/macros/s/TEST/exec", json.loads(hcode), int(time.time() * 1000)])  # 11/12/2026 : le lien porte sa date (valable 10 min)
         lien = "https://chrisdcqns-cmd.github.io/eps-autonomie-numerique/#partage=" + base64.urlsafe_b64encode(a.encode()).decode().rstrip("=")
         # iPhone neuf
         c = await b.new_context(service_workers="block", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)

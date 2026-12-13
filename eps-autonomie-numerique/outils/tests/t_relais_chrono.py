@@ -77,7 +77,9 @@ async def main():
     chk(await p.evaluate("chD().z1")==30 and "30 m" in await p.evaluate("document.querySelector('#chr-track').textContent"),"dispositif modifié (zone à 30 m) : la piste du chrono suit")
     await p.evaluate("EPSP.set('chr_aff_anim',0);chDraw()"); await p.wait_for_timeout(200)
     chk(await p.evaluate("!document.querySelector('#chr-ra')"),"affichage réglable (coureurs masqués)")
-    await p.evaluate("EPSP.set('chr_aff_anim',1);UNLOCK_UNTIL=0;localStorage.setItem('eps.teach.until','0');chDraw()"); await p.wait_for_timeout(200)
+    await p.evaluate("EPSP.set('chr_aff_anim',1);UNLOCK_UNTIL=0;localStorage.setItem('eps.teach.until','0');chDraw()"); await p.wait_for_timeout(600)
+    # la sortie du mode enseignant referme l'espace enseignant (et le chrono qui y était ouvert) : on le rouvre, comme sur une tablette d'élève
+    await p.evaluate("if(!document.querySelector('#chr')||!document.querySelector('#chr').classList.contains('on'))relaisChrono()"); await p.wait_for_timeout(600)
     chk(await p.evaluate("getComputedStyle(document.querySelector('#chr-cfgb')).visibility")=="hidden","⚙ Paramètres caché hors du mode enseignant")
     await p.evaluate("document.querySelector('#chr-cfgb').click()"); await p.wait_for_timeout(300)
     chk(await p.evaluate("!document.querySelector('#chr-pan').classList.contains('on')"),"⚙ Paramètres inaccessible hors du mode enseignant")
@@ -169,9 +171,10 @@ async def main():
     await p.evaluate("localStorage.removeItem('relais.tab.grp')")
     # 1 min sans action : retour au choix (groupe, binôme du chrono)
     chk(await p.evaluate("tabRelance()")==1,"retour au choix après 1 min sans action (réglage par défaut)")
-    await p.evaluate("UNLOCK_UNTIL=0;localStorage.setItem('eps.teach.until','0');relaisChrono();CH.r1=CL().eleves[0].id;CH.r2=CL().eleves[1].id;chDraw();CH.act=Date.now()-61000"); await p.wait_for_timeout(5600)
+    await p.evaluate("UNLOCK_UNTIL=0;localStorage.setItem('eps.teach.until','0')"); await p.wait_for_timeout(1500)  # sortie du mode enseignant d'abord (elle referme l'espace enseignant), puis le chrono comme sur une tablette d'élève
+    await p.evaluate("relaisChrono();CH.r1=CL().eleves[0].id;CH.r2=CL().eleves[1].id;chDraw();CH.act=Date.now()-61000"); await p.wait_for_timeout(5600)
     chk(await p.evaluate("CH.r1==null&&CH.pan==='who'"),"chrono au repos depuis 1 min : retour au choix du binôme")
-    await p.evaluate("chPanel('');chClose()")
+    await p.evaluate("if(document.querySelector('#chr-pan')){chPanel('');chClose()}")
     # le chrono remplace la saisie des courses (option)
     await p.evaluate("EPSP.set('chr_on',2);chApplyMode();go('course')"); await p.wait_for_timeout(600)
     chk(await p.evaluate("document.querySelector('#chr').classList.contains('on')&&viewNow()==='home'"),"chrono qui remplace la saisie : « Enregistrer les courses » ouvre le chrono")

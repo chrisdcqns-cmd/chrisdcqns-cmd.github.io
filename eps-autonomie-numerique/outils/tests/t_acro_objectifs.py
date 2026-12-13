@@ -34,7 +34,7 @@ async def main():
     T=await tab("localStorage.setItem('eps.teach.until',String(Date.now()+36e5));localStorage.setItem('acro.tpw','x');")
     S=lambda p,n,f=False:p.screenshot(path="/tmp/obj_"+n+".png",full_page=f)
     await T.evaluate("epsSelectClass('"+CL+"')"); await T.wait_for_timeout(800)
-    await T.evaluate("EPSLC.open('prep')"); await T.wait_for_timeout(1200); await S(T,"t0")
+    await T.evaluate("window.__ppMore=true;EPSLC.open('prep')"); await T.wait_for_timeout(1200); await S(T,"t0")
     await T.evaluate("document.querySelector('[data-ppnew]').click()"); await T.wait_for_timeout(700)
     await T.evaluate("document.querySelector('[data-pps=\"2\"]').click()"); await T.wait_for_timeout(500)
     await T.click("[data-ge='redresse|main']"); await T.wait_for_timeout(400)

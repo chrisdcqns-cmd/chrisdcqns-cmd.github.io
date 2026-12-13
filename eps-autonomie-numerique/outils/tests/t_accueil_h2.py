@@ -18,7 +18,8 @@ async def main():
         await p.goto(B); await p.wait_for_timeout(3500)
         t = await p.evaluate("(document.getElementById('eps-h2')||{}).innerText||''")
         ok("tableau « Aujourd'hui » avec les deux cours", "1GT" in t and "2GT" in t and "Badminton" in t and "Salle Jean-Juge" in t, t[:200])
-        ok("le premier cours à venir : « Lancer la leçon »", await p.locator("#eps-h2 a.go").count() == 1 and "badminton/?ouvrir=go" in (await p.locator("#eps-h2 a.go").get_attribute("href") or ""))
+        if d.weekday() <= 4: ok("le premier cours à venir : « Lancer la leçon »", await p.locator("#eps-h2 a.go").count() == 1 and "badminton/?ouvrir=go" in (await p.locator("#eps-h2 a.go").get_attribute("href") or ""))
+        else: ok("le week-end, les cours de vendredi : « Préparer » (on ne lance pas une leçon d'un autre jour)", await p.locator("#eps-h2 a.go").count() == 0 and "badminton/?ouvrir=lec" in (await p.locator("#eps-h2 a.pr").first.get_attribute("href") or ""))  # le test met les cours du jour, ou du vendredi le week-end
         ok("À faire : leçon sans fiche", "Préparer la leçon de Badminton" in t, t[:300])
         await p.locator("#eps-h2 [data-tdk]").first.check(); await p.wait_for_timeout(300)
         ok("case cochée gardée", await p.evaluate("Object.keys(JSON.parse(localStorage.getItem('eps.h2.ok')||'{}')).length") == 1)

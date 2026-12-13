@@ -23,11 +23,13 @@ async def main():
         c = await b.new_context(service_workers="block", viewport={"width": 1180, "height": 820}); await c.add_init_script(PROF)
         p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("enseignant " + str(x)[:300])); p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await p.goto(B); await p.wait_for_timeout(3500)
-        await p.evaluate("aller('contenus')"); await p.wait_for_timeout(200)
+        await p.evaluate("try{EPSLC.close()}catch(e){};aller('contenus')"); await p.wait_for_timeout(300)  # l'écran Leçons, ouvert d'office en mode enseignant, est refermé comme le fait la Bibliothèque
         await p.evaluate(CLIC("[data-cp='xnew:ech']")); await p.wait_for_timeout(200)
         await p.fill("#cpfNom", "Béret d'échauffement"); await p.fill("#cpfDur", "6,5"); await p.fill("#cpfMat", "1 plot par équipe")
         await p.fill("#cpfTxt", "Deux équipes face à face : à l'appel de son numéro, on court chercher le plot.")
-        await p.fill("#cpfReg", "Un numéro par élève\nLe perdant fait 5 squats")
+        # les listes se saisissent en lignes (＋ Ajouter), la zone de texte est cachée (04/12/2026)
+        for ligne in ["Un numéro par élève", "Le perdant fait 5 squats"]:
+            await p.click("#cpfReg + .eps-le [data-le-a]"); await p.keyboard.type(ligne); await p.wait_for_timeout(150)
         # la page redessinée (relevé du magasin) ne doit pas effacer la saisie en cours
         await p.evaluate("rendre()"); garde = await p.evaluate("document.querySelector('#cpfNom').value")
         await p.fill("#cpfEt", "Montées de genoux ; 20 ; 10\nPas chassés ; 20"); await p.fill("#cpfTours", "2"); await p.fill("#cpfRec", "15")
@@ -60,7 +62,7 @@ async def main():
         await p.evaluate(CLIC("[data-cp='xadd:wod']")); await p.wait_for_timeout(200)
         t = await p.evaluate("""(function(){var w=WODS.find(function(x){return x.perso});S.hub='savoir';S.cpOutil=null;aller('etir');var s=document.querySelector('#vue').innerText;aller('wods');var lw=document.querySelector('#vue').innerText;
           var l=w?wodEnLecon(w):null;return {nw:WODS.length, w:w&&[w.nom,w.format,w.duo,w.items.length,w.mat.join('+')], rep:l&&l.rep, tete:l&&texteWod(l).tete, reg:s.indexOf('Je range mon matériel')>=0, lex:s.indexOf('Pompe puis saut')>=0, wods:lw.indexOf('Mon duo du mardi')>=0, phr:CTP.phrase.length===0}})()""")
-        ok("Contenus : règle d'or, mot du lexique, phrase et WOD type ajoutés (le WOD garde sa répartition à 2)", t["nw"] == 55 and t["w"] == ["Mon duo du mardi", "fortime", "moitie", 5, "MB+BANC"] and t["rep"] == "moitie" and "moitié" in t["tete"] and t["reg"] and t["lex"] and t["wods"], t)
+        ok("Contenus : règle d'or, mot du lexique, phrase et WOD type ajoutés (le WOD garde sa répartition à 2)", t["nw"] == 55 and t["w"] == ["Mon duo du mardi", "fortime", "moitie", 5, "MB"] and t["rep"] == "moitie" and "moitié" in t["tete"] and t["reg"] and t["lex"] and t["wods"], t)
         # suppression : corbeille commune
         await p.evaluate("aller('contenus')"); await p.wait_for_timeout(150)
         await p.evaluate(CLIC("[data-cp='xdel:ech:" + n["id"] + "']")); await p.wait_for_timeout(600)

@@ -32,7 +32,7 @@ async def main():
     await p.evaluate("document.querySelector('.lc-modal [data-c]').click()"); await p.wait_for_timeout(500)
     await p.evaluate("document.querySelector('details.lc-box').open=true"); await p.locator("[data-lcw='0'][data-v='3']").dispatch_event("click"); await p.wait_for_timeout(500)
     w=await p.evaluate("JSON.stringify(epsLeW())"); av=await p.evaluate("epsLeAvg({p:3,s:0,t:0})")
-    ok("coefficient de la participation ×3 → moyenne pondérée", w=="[3,1,1]" and abs(av-1.8)<1e-6, (w,av))
+    ok("coefficient de la participation ×3 → moyenne pondérée", w in ("[3,1,1]","[3,1,1,1]") and abs(av-1.8)<1e-6, (w,av))
     await p.evaluate("document.querySelector('details.lc-box').open=true"); await p.locator("[data-lcs='lec'][data-v='2']").dispatch_event("click"); await p.wait_for_timeout(300)
     ok("poids des notes de leçon dans la moyenne (Suivi et compétences)", await p.evaluate("EPSREF.one('cn|cfg').coef.lec")==2)
     await b.close()

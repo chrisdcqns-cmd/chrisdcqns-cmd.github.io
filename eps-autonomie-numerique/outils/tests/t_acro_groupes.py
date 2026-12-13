@@ -17,7 +17,7 @@ async def main():
     await c.add_init_script("if(!localStorage.seed){localStorage.seed=1;localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'"+CL+"',el:"+json.dumps(NOMS)+",u:1}},pend:{},since:0}));localStorage.setItem('eps.teach.until',String(Date.now()+36e5));localStorage.setItem('acro.tpw','x')}")
     await c.route("**/script.google.com/**",faux); p=await c.new_page(); p.on("pageerror",lambda x:errs.append(str(x)[:250])); await p.goto("http://localhost:8879/eps-autonomie-numerique/acrosport/"); await p.wait_for_timeout(5000)
     S=lambda n:p.screenshot(path="/tmp/gr_"+n+".png"); frais="Object.keys(acroGrpAsked).forEach(k=>delete acroGrpAsked[k]);epsLecGroupes('"+CL+"')"
-    await p.evaluate("epsSelectClass('"+CL+"')"); await p.wait_for_timeout(600); await p.evaluate("EPSLC.open('prep')"); await p.wait_for_timeout(900)
+    await p.evaluate("epsSelectClass('"+CL+"')"); await p.wait_for_timeout(600); await p.evaluate("window.__ppMore=true;EPSLC.open('prep')"); await p.wait_for_timeout(900)
     await p.evaluate("document.querySelector('[data-ppnew]').click()"); await p.wait_for_timeout(500); await p.evaluate("document.querySelector('[data-pps=\"4\"]').click()"); await p.wait_for_timeout(500)
     t=await p.inner_text(".pp-rw"); ok("préparation sans groupe : rien à former", "par les élèves" in t and "Rien à préparer" in t and "Groupes du jour" not in t and "à former" not in t, t[:400])
     ok("pas d'étape Salle / terrains, 6 étapes numérotées de 1 à 6", await p.evaluate("[...document.querySelectorAll('.pp-hs b')].map(x=>x.textContent[0]).join('')")=="123456" and "Salle" not in await p.inner_text(".pp-hs"))

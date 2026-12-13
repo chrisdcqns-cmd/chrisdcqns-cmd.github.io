@@ -16,6 +16,7 @@ async def main():
     await p.goto("http://localhost:8879/eps-autonomie-numerique/step/"); await p.wait_for_timeout(3500)
     await p.goto("http://localhost:8879/eps-autonomie-numerique/console/#params"); await p.wait_for_timeout(3000)
     await p.evaluate("(()=>{var s=document.querySelector('[data-app]');s.value='step';s.dispatchEvent(new Event('change'))})()"); await p.wait_for_timeout(800)
+    await p.evaluate("(()=>{var b=document.querySelector('[data-pk=crit]');if(b)b.click()})()"); await p.wait_for_timeout(500)  # 🎯 critères : rangés à part des réglages techniques
     box='[data-pc="obs_crit"]'
     n0=await p.locator(box+" .eps-le-r").count(); ok("console : lignes affichées (%d)"%n0, n0>=3)
     ok("console : zone de texte cachée", not await p.locator(box+" textarea").is_visible())
