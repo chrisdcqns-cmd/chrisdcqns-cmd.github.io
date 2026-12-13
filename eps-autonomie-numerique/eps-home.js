@@ -3182,6 +3182,20 @@
      Les applis en tiennent compte : groupes (travail, rangement), matériel pour les présents, évaluation de leçon, élèves proposés sur les tablettes. */
   var KAB = "eps.appel.v1";
   STORES.push({ pre: "abs|", key: KAB });
+  /* ⚠ Élèves à surveiller (13/12/2026, demande de l'enseignant : « alerte élève décroché », pour l'enseignant seulement) : d'après les appels partagés
+     (eps.appel.v1) des 6 dernières leçons de la classe : absent au moins 3 fois, ou absent aux 2 dernières ; dispense en cours depuis plus de 14 jours.
+     Seuils réglables (paramètres communs « surv_abs », « surv_disp_j »). Affiché dans « À faire » de l'accueil, pour les cours du jour. */
+  function decroches(cls) { var I = stLd(KAB).items, c = cmp(cls), L = [], R = [], nA = 3, nJ = 14;
+    try { nA = +EPSP.p({ id: "surv_abs", sec: "Alertes", label: "⚠ À surveiller : absences sur les 6 dernières leçons (0 = jamais)", type: "number", def: 3 }); nJ = +EPSP.p({ id: "surv_disp_j", sec: "Alertes", label: "⚠ À surveiller : dispense en cours depuis (jours, 0 = jamais)", type: "number", def: 14 }); } catch (e) {}
+    Object.keys(I).forEach(function (k) { var o = I[k]; if (o && !o.del && o.day && cmp(o.cls || k.split("|")[0]) === c && o.day <= today()) L.push(o); });
+    L.sort(function (a, b) { return a.day < b.day ? 1 : -1; }); L = L.slice(0, 6); if (!L.length) return R;
+    var N = {}; L.forEach(function (o, i) { (o.abs || []).forEach(function (n) { var x = N[n] = N[n] || { n: n, a: 0, d: [] }; x.a++; x.d.push(i); }); });
+    Object.keys(N).forEach(function (n) { var x = N[n], why = []; if (nA > 0 && x.a >= nA) why.push("absent " + x.a + " fois sur les " + L.length + " dernières leçons"); else if (L.length >= 2 && x.d.indexOf(0) >= 0 && x.d.indexOf(1) >= 0) why.push("absent aux 2 dernières leçons");
+      if (why.length) R.push({ n: n, why: why }); });
+    try { if (nJ > 0) Object.keys(D.items || {}).forEach(function (k) { var o = D.items[k]; if (!o || o.del || cmp(o.classe) !== c || !o.du || o.du > today() || (o.au && o.au < today())) return; var j = Math.round((new Date(today() + "T12:00") - new Date(o.du + "T12:00")) / 864e5); if (j < nJ) return;
+        var x = R.filter(function (r) { return cmp(r.n) === cmp(o.nom); })[0], t = "dispensé depuis " + j + " jours" + (o.au ? " (jusqu'au " + o.au.split("-").reverse().slice(0, 2).join("/") + ")" : ""); if (x) x.why.push(t); else R.push({ n: o.nom, why: [t] }); }); } catch (e) {}
+    return R.slice(0, 8); }
+  window.epsDecroches = decroches;
   function abGet(c, d) { var o = stLd(KAB).items[cmp(c) + "|" + (d || today())]; return o && !o.del ? o : null; }
   function abSet(c, abs) { stPutRaw(KAB, { id: cmp(c) + "|" + today(), cls: c, day: today(), abs: (abs || []).slice(), at: Date.now() }); clearTimeout(timer); timer = setTimeout(sync, 1500); }
   function abIs(c, n, d) { var o = abGet(c, d), k = nkey(n); return !!o && (o.abs || []).some(function (x) { return nkey(x) === k; }); }
@@ -3491,6 +3505,7 @@
     var rows = dayL ? dayL.map(function (c, k) { var dir = ACTDIR[c.code], u = dir ? BASE + dir + "/" : "", cl = encodeURIComponent(c.cls), lt = h2Lec(dir, c.cls, day), past = isT && new Date(day.getTime() + c.e * 3600e3) < now, np = npGet(c.cls), col = h2Col(c.code);
         if (!lt && dir && !past) todo.push({ k: "lec|" + c.cls + "|" + ymd(day), t: "Préparer la leçon de " + (c.act || "EPS") + " (" + c.cls + ") : pas encore de fiche", w: isT ? "aujourd'hui" : day.toLocaleDateString("fr-FR", { weekday: "long" }), h: u ? u + "?ouvrir=lec" : "" });
         if (np) todo.push({ k: "np|" + c.cls + "|" + np.d, t: c.cls + " : " + np.t, w: "note pour cette leçon" });
+        try { if (!past) decroches(c.cls).forEach(function (x) { todo.push({ k: "dec|" + c.cls + "|" + x.n + "|" + ymd(day), t: "⚠ " + x.n + " (" + c.cls + ") : " + x.why.join(", "), w: "à surveiller · pour toi seulement" }); }); } catch (e) {}
         return '<tr class="' + (past ? "past" : "") + '"><td class="hh">' + hm(c.s) + " – " + hm(c.e) + "</td><td>" + esc(c.cls) + '</td><td><span class="ac" style="color:' + col + ';border-color:' + col + '">' + esc(c.act || "Cours") + "</span></td><td>" + (lt ? esc(lt) : '<span style="color:#8A9099">pas de fiche</span>') + "</td><td>" + esc(c.inf || "—") + '</td><td><div class="act">' +
           (dir ? (isT && c === first ? '<a class="go" href="' + u + "?ouvrir=go&cls=" + cl + '">Lancer la leçon</a>' : '<a class="pr" href="' + u + '?ouvrir=lec">Préparer</a>') + '<a href="' + u + "?ouvrir=live&cls=" + cl + '" title="Appel et leçon en cours">Appel</a><a href="#" data-dbord="' + esc(c.cls) + '">Bilan</a>' : "") + '<button type="button" data-npt="' + k + '" title="Note pour la prochaine fois">Note</button></div></td></tr>' +
           '<tr class="np" data-npr="' + k + '"' + (np ? "" : " hidden") + '><td></td><td colspan="5"><textarea data-np="' + esc(c.cls) + '" maxlength="400" placeholder="Note pour la prochaine fois…">' + esc(np ? np.t : "") + "</textarea></td></tr>"; }).join("") : "";
