@@ -37,6 +37,7 @@ function doPost(e) {
   if (data.bil) { try { return json_(Object.assign({ ok: true }, bilansPut_(data.bil))); } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); } }
   if (data.ct) { try { return json_(ctPost_(data.ct)); } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); } }
   if (data.lc) { try { return json_(Object.assign({ ok: true }, lecon_(data.lc))); } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); } }
+  if (data.rap) { try { return json_(Object.assign({ ok: true }, rapPut_(data.rap))); } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); } }
   return json_({ ok: false, error: 'requête' });
 }
 
@@ -56,6 +57,8 @@ function doGet(e) {
   if (res.keyOk && p.pull !== undefined) Object.assign(res, syncPull_(p));
   if (res.keyOk && p.as) { try { Object.assign(res, appelAS_(p)); } catch (err) { res.asErr = String(err && err.message || err); } }
   if (p.bil) { try { res.bil = bilansGet_(String(p.bil)); res.bilv = 1; } catch (err) { res.bilErr = String(err && err.message || err); } }
+  res.rapv = 1; /* 🔔 envoie les rappels des dispensés au téléphone (13/12/2026) */
+  if (res.keyOk && p.rapEtat !== undefined) { try { res.rapEtat = rapEtat_(); } catch (err) { res.rapErr = String(err && err.message || err); } }
   res.icalv = 1; /* 📅 sait lire l'agenda Pronote (.ics) pour l'Emploi du temps (05/12/2026) */
   if (res.keyOk && p.ical) { try { res.ical = ical_(String(p.ical)); } catch (err) { res.icalErr = String(err && err.message || err); } }
   if (res.keyOk) { const lb = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP'); res.sauv = lb ? Number(lb) : 0; }
@@ -847,5 +850,71 @@ function purge_() {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ====================================================================================================================
+   🔔 Rappel des dispensés sur le téléphone (13/12/2026, demande de l'enseignant : « tous les jours, 15 min avant le cours du dispensé ;
+   indiquer la fin de la dispense et préciser le motif s'il y a »).
+   Les tablettes de l'enseignant préparent chaque notification DÉJÀ CHIFFRÉE pour le téléphone abonné (Web Push, RFC 8291) et signée (VAPID) :
+   ce script la garde et l'envoie à l'heure, sans pouvoir la lire (aucun nom d'élève lisible ici).
+   Feuille « Rappels » : id · envoi (ms) · adresse · en-têtes (JSON) · corps (base64) · envoyé (ms) · réponse.
+   Envoi : déclencheur toutes les 5 minutes (rapEnvoi), posé tout seul au premier rappel reçu (ou installerRappel() à la main).
+   ==================================================================================================================== */
+const RAP_SHEET = 'Rappels';
+function rapSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(RAP_SHEET);
+  if (!sh) { sh = ss.insertSheet(RAP_SHEET); sh.getRange(1, 1, 1, 7).setValues([['id', 'envoi', 'adresse', 'en-têtes', 'corps (chiffré pour le téléphone)', 'envoyé', 'réponse']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function rapRows_(sh) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, 7).getValues() : []; }
+/** Reçoit le plan des rappels d'une tablette : { u, list:[{id, at, url, h, b}], test }. Le plan le plus récent (u) remplace les rappels pas encore envoyés. */
+function rapPut_(r) {
+  const P = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = rapSheet_(), now = Date.now(), L = Array.isArray(r.list) ? r.list : [];
+    if (r.test) { const out = L.slice(0, 5).map(function (x) { return rapSend_(x); }); P.setProperty('RAP_LAST', JSON.stringify({ at: now, test: 1, res: out })); return { test: out }; }
+    const u = Number(r.u) || 0, u0 = Number(P.getProperty('RAP_U') || 0);
+    if (u < u0) return { ignored: 1, u: u0 };
+    const old = rapRows_(sh), sent = {};
+    old.forEach(function (x) { if (x[5]) sent[x[0]] = x; });
+    const keep = old.filter(function (x) { return x[5] && Number(x[5]) > now - 2 * 864e5; }); /* envoyés depuis moins de 2 jours : gardés pour ne pas renvoyer */
+    const add = L.filter(function (x) { return x && x.id && x.url && x.b && !sent[x.id] && Number(x.at) > now - 30 * 6e4; })
+      .map(function (x) { return [String(x.id), Number(x.at), String(x.url), JSON.stringify(x.h || {}), String(x.b), '', '']; });
+    const rows = keep.concat(add);
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, 7).setValues(rows);
+    P.setProperty('RAP_U', String(u));
+    rapTrigger_();
+    return { n: add.length };
+  } finally { lock.releaseLock(); }
+}
+/** Envoi d'un rappel préparé (corps déjà chiffré, en-têtes déjà signés). */
+function rapSend_(x) {
+  const h = Object.assign({}, x.h || {}); delete h['Content-Type']; delete h['content-type'];
+  const resp = UrlFetchApp.fetch(String(x.url), { method: 'post', contentType: 'application/octet-stream', headers: h, payload: Utilities.base64Decode(String(x.b)), muteHttpExceptions: true });
+  return [resp.getResponseCode(), String(resp.getContentText() || '').slice(0, 200)];
+}
+/** Déclencheur (toutes les 5 minutes) : envoie les rappels dont l'heure arrive (au plus 2 min 30 d'avance, jamais plus de 30 min de retard). */
+function rapEnvoi() {
+  const sh = rapSheet_(), L = rapRows_(sh), now = Date.now(); let last = null;
+  L.forEach(function (x, i) {
+    if (x[5] || !x[0]) return; const at = Number(x[1]);
+    if (at > now + 150000 || at < now - 30 * 6e4) return;
+    let res; try { res = rapSend_({ url: x[2], h: JSON.parse(x[3] || '{}'), b: x[4] }); } catch (err) { res = [0, String(err && err.message || err)]; }
+    sh.getRange(i + 2, 6, 1, 2).setValues([[now, res[0] + ' ' + res[1]]]); last = { at: now, res: [res] };
+  });
+  if (last) PropertiesService.getScriptProperties().setProperty('RAP_LAST', JSON.stringify(last));
+}
+function rapTrigger_() {
+  if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'rapEnvoi'; })) return;
+  ScriptApp.newTrigger('rapEnvoi').timeBased().everyMinutes(5).create();
+}
+/** À lancer une fois à la main si les rappels ne partent pas (le déclencheur se pose normalement tout seul). */
+function installerRappel() { rapTrigger_(); Logger.log('Rappels des dispensés : envoi vérifié toutes les 5 minutes.'); }
+/** État pour la tablette : rappels en attente, prochain envoi, dernière réponse du service de notification. */
+function rapEtat_() {
+  const L = rapRows_(rapSheet_()), now = Date.now(), att = L.filter(function (x) { return x[0] && !x[5] && Number(x[1]) > now - 30 * 6e4; });
+  let last = null; try { last = JSON.parse(PropertiesService.getScriptProperties().getProperty('RAP_LAST') || 'null'); } catch (e) {}
+  return { att: att.length, next: att.length ? Math.min.apply(null, att.map(function (x) { return Number(x[1]); })) : 0, last: last, trig: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'rapEnvoi'; }) };
 }
 

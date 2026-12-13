@@ -1144,6 +1144,92 @@
     step1();
   }
   /* gestion (page d'accueil) : liste + nouvelle dispense en 3 étapes : classe, élève, période et motif */
+  /* 🔔 Rappel des dispensés sur le téléphone (13/12/2026, demande de l'enseignant : « tous les jours, 15 min avant le cours du dispensé ; indiquer la fin
+     de la dispense et préciser le motif s'il y a »). Web Push (iPhone : appli ouverte depuis l'écran d'accueil, iOS 16.4 ou plus ; Android, ordinateur).
+     · Abonnement (rapAbonner, appui dans ⚙ Réglages → 📱 Tablettes) : l'appareil s'inscrit (rp|s|… dans eps.console.v1, synchronisé, chiffré) ;
+       clé VAPID commune rp|vapid (créée une fois, synchronisée chiffrée).
+     · Plan (rapPlan, sur toute tablette en mode enseignant, à l'ouverture et à chaque changement de dispense ou d'emploi du temps) : pour les cours des
+       21 prochains jours (emploi du temps « moi », cours annulés de Pronote écartés) qui ont un dispensé, une notification rédigée (élèves, inapte total
+       ou partiel, fin, motif), CHIFFRÉE pour chaque appareil abonné (RFC 8291) et signée (VAPID ES256), à envoyer 15 min avant le début.
+     · Le script commun garde ces envois et les poste à l'heure (rapEnvoi, toutes les 5 min) : il ne peut rien lire. Le plan le plus récent (u) l'emporte. */
+  var RAPK = "eps.console.v1", RAPJ = 21, RAPMIN = 15;
+  function rU8(b) { return new Uint8Array(b); }
+  function rB64u(b) { return b64(new Uint8Array(b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function rUnb64u(s) { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function rCat() { var a = [].slice.call(arguments), n = 0, i = 0; a.forEach(function (x) { n += x.length; }); var o = new Uint8Array(n); a.forEach(function (x) { o.set(x, i); i += x.length; }); return o; }
+  function rHash(t) { var h = 5381; t = String(t); for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function rapSubs() { var V = stLd(RAPK).items; return Object.keys(V).map(function (k) { return V[k]; }).filter(function (x) { return x && !x.del && x.k === "rps" && x.ep && x.p256dh && x.auth; }); }
+  async function rapVapid(create) {
+    var v = stLd(RAPK).items["rp|vapid"];
+    if ((!v || v.del || !v.jwk) && create) { var kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      v = { id: "rp|vapid", k: "rpv", pub: rB64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey) }; stPutRaw(RAPK, v); setTimeout(sync, 300); }
+    if (!v || v.del || !v.jwk) return null;
+    return { pub: v.pub, key: await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]) };
+  }
+  async function rapJwt(V, aud, exp) { var te = new TextEncoder(), t = rB64u(te.encode(JSON.stringify({ typ: "JWT", alg: "ES256" }))) + "." + rB64u(te.encode(JSON.stringify({ aud: aud, exp: Math.floor(exp / 1000), sub: "https://chrisdcqns-cmd.github.io" })));
+    return t + "." + rB64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, V.key, te.encode(t))); }
+  async function rHkdf(salt, ikm, info, n) { var k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]); return rU8(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: salt, info: info }, k, n * 8)); }
+  /* corps chiffré pour un abonné (RFC 8291, aes128gcm : sel 16 · taille de bloc 4096 · clé éphémère 65 · texte chiffré) */
+  async function rapChiffre(s, txt) { var te = new TextEncoder(), ua = rUnb64u(s.p256dh), auth = rUnb64u(s.auth);
+    var as = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), asPub = rU8(await crypto.subtle.exportKey("raw", as.publicKey));
+    var uk = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []), sec = rU8(await crypto.subtle.deriveBits({ name: "ECDH", public: uk }, as.privateKey, 256));
+    var ikm = await rHkdf(auth, sec, rCat(te.encode("WebPush: info\0"), ua, asPub), 32), salt = crypto.getRandomValues(new Uint8Array(16));
+    var cek = await rHkdf(salt, ikm, te.encode("Content-Encoding: aes128gcm\0"), 16), nonce = await rHkdf(salt, ikm, te.encode("Content-Encoding: nonce\0"), 12);
+    var k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]), ct = rU8(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, rCat(te.encode(txt), new Uint8Array([2]))));
+    return rCat(salt, new Uint8Array([0, 0, 16, 0, 65]), asPub, ct); }
+  async function rapEnvoi1(V, s, at, p) { var b = await rapChiffre(s, JSON.stringify(p)), jwt = await rapJwt(V, new URL(s.ep).origin, Math.max(at, Date.now()) + 12 * 3600e3);
+    return { id: rHash(s.ep + "|" + at + "|" + (p.g || "")), at: at, url: s.ep, h: { Authorization: "vapid t=" + jwt + ", k=" + V.pub, TTL: "1800", Urgency: "high", "Content-Encoding": "aes128gcm" }, b: b64(b) }; }
+  /* cours des prochains jours (emploi du temps de l'enseignant) qui ont au moins un dispensé ; la classe de la dispense suit les classes reliées (TPRO = TMELEC + TTBMA) */
+  function rapCours(from, n) { var D = (eget() || {}).data; if (!D || !D.R || !D.w || !D.T) return []; var ti = edtMe(D); if (ti < 0) return []; var out = [], now = Date.now();
+    h2Days(D, ti, from, n).forEach(function (x) { var d = x.d, ymd = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), A = activeOn(ymd);
+      x.L.forEach(function (c) { var st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(c.s), Math.round((c.s % 1) * 60)).getTime(), at = st - RAPMIN * 6e4; if (at < now - 5 * 6e4) return;
+        var L = A.filter(function (y) { return y.classe && clsMatch(c.cls, y.classe); }); if (L.length) out.push({ at: at, st: st, day: ymd, cls: c.cls, act: c.ccf ? "CCF" : c.act || "", L: L }); }); });
+    return out; }
+  function rapTexte(c) { var d = new Date(c.st), hh = d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2);
+    var b = c.L.slice().sort(function (a, z) { return a.nom.localeCompare(z.nom, "fr"); }).map(function (x) { return "• " + x.nom + " : " + (x.ty === "partiel" ? "inapte partiel" : "inapte total") + ", " + (x.au === c.day ? "aujourd'hui seulement" : "jusqu'au " + fmt(x.au)) + (x.motif ? " — " + x.motif : ""); }).join("\n");
+    return { t: "🩹 " + c.cls + " à " + hh + (c.act ? " · " + c.act : "") + " : " + c.L.length + " dispensé" + (c.L.length > 1 ? "s" : ""), b: b.slice(0, 2500), g: "eps-disp-" + c.st + "-" + rHash(c.cls), u: "/eps-autonomie-numerique/?ouvrir=dispenses&cls=" + encodeURIComponent(c.cls) }; }
+  async function rapPost(cfg, rap) { await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, rap: rap }) }); }
+  var rapBusy = false;
+  async function rapPlan(force) {
+    var cfg = shCfg(); if (!cfg || window.EPS_SIM || rapBusy || !(window.crypto && crypto.subtle) || !isTeacher() || navigator.onLine === false) return null;
+    rapBusy = true;
+    try { var S = rapSubs(), V = S.length ? await rapVapid(false) : null, t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      var C = V ? rapCours(t0, RAPJ) : [], u = 0; Object.keys(D.items).forEach(function (k) { u = Math.max(u, +(D.items[k] && D.items[k].upd) || 0); }); u = Math.max(u, +((eget() || {}).u) || 0); S.forEach(function (s) { u = Math.max(u, +s.at || 0); });
+      var sig = JSON.stringify([u, S.map(function (s) { return s.ep; }), C.map(function (c) { var p = rapTexte(c); return [c.at, p.t, p.b]; })]), old = ""; try { old = localStorage.getItem("eps.rap.sig") || ""; } catch (e) {}
+      if (!force && sig === old) return null; if (!S.length && !old) return null;
+      var list = []; for (var i = 0; i < C.length; i++) { var p = rapTexte(C[i]); for (var j = 0; j < S.length; j++) list.push(await rapEnvoi1(V, S[j], C[i].at, p)); }
+      await rapPost(cfg, { u: u, list: list }); try { localStorage.setItem("eps.rap.sig", sig); localStorage.setItem("eps.rap.next", C.length ? JSON.stringify({ at: C[0].at, cls: C[0].cls, n: C[0].L.length }) : ""); } catch (e) {}
+      return list.length;
+    } finally { rapBusy = false; } }
+  function rapReg() { return navigator.serviceWorker.getRegistration("/eps-autonomie-numerique/").then(function (r) { return r || navigator.serviceWorker.register("/sw.js"); }).then(function (r) {
+    return r.active ? r : new Promise(function (res) { var w = r.installing || r.waiting; if (!w) return res(r); w.addEventListener("statechange", function () { if (w.state === "activated") res(r); }); }); }); }
+  function rapPossible() { var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), st = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return ios && !st ? "Sur iPhone, ouvre l'appli depuis son icône de l'écran d'accueil (iOS 16.4 ou plus récent)." : "Cet appareil ne permet pas les notifications de l'appli.";
+    if (ios && !st) return "Sur iPhone, ouvre l'appli depuis son icône de l'écran d'accueil (pas depuis Safari)."; return ""; }
+  async function rapMoi() { try { if (rapPossible()) return null; var r = await navigator.serviceWorker.getRegistration("/eps-autonomie-numerique/"); var s = r && await r.pushManager.getSubscription(); return s && rapSubs().some(function (x) { return x.ep === s.endpoint; }) ? s : null; } catch (e) { return null; } }
+  async function rapAbonner() {
+    var perm = await Notification.requestPermission(); /* en premier : l'iPhone ne demande que pendant l'appui */
+    if (perm !== "granted") throw new Error("Notifications refusées. Sur iPhone : Réglages → Notifications → l'appli EPS → Autoriser.");
+    if (!shCfg()) throw new Error("Règle d'abord le partage entre tablettes sur cet appareil.");
+    var V = await rapVapid(true), reg = await rapReg(), s = await reg.pushManager.getSubscription();
+    if (s) { var k = s.options && s.options.applicationServerKey ? rB64u(s.options.applicationServerKey) : ""; if (k && k !== V.pub) { await s.unsubscribe(); s = null; } }
+    if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: rUnb64u(V.pub) });
+    var j = s.toJSON(), ua = navigator.userAgent, dev = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Ordinateur";
+    stPutRaw(RAPK, { id: "rp|s|" + rHash(j.endpoint), k: "rps", ep: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, at: Date.now(), dev: dev }); setTimeout(sync, 300);
+    return rapPlan(true); }
+  async function rapDesabonner() { var s = await rapMoi(); if (s) { stPutRaw(RAPK, { id: "rp|s|" + rHash(s.endpoint), del: 1 }); try { await s.unsubscribe(); } catch (e) {} setTimeout(sync, 300); } return rapPlan(true); }
+  async function rapTest() { var cfg = shCfg(), S = rapSubs(), V = await rapVapid(false); if (!cfg || !S.length || !V) throw new Error("Aucun appareil abonné.");
+    var L = []; for (var i = 0; i < S.length; i++) L.push(await rapEnvoi1(V, S[i], Date.now(), { t: "🔔 Rappel test", b: "Les rappels des dispensés arriveront ici, " + RAPMIN + " min avant tes cours.", g: "eps-test" }));
+    await rapPost(cfg, { test: 1, list: L }); await new Promise(function (r) { setTimeout(r, 7000); });
+    var d = await jsonp(cfg, { rapEtat: 1 }, 15000); return d && d.rapEtat ? d.rapEtat : (d && d.keyOk ? { vieux: 1 } : null); }
+  window.EPSRAP = { plan: rapPlan, abonner: rapAbonner, desabonner: rapDesabonner, test: rapTest, subs: rapSubs, moi: rapMoi, possible: rapPossible, cours: rapCours, texte: rapTexte, chiffre: rapChiffre, jwt: rapJwt, vapid: rapVapid };
+  (function () { var tm = 0, go = function (ms) { clearTimeout(tm); tm = setTimeout(function () { rapPlan(false).catch(function () {}); }, ms); };
+    setTimeout(function () { go(0); }, 9000); window.addEventListener("epsd-change", function () { go(5000); }); window.addEventListener("eps-edt", function () { go(5000); });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") go(4000); }); })();
+  /* lien de la notification : <accueil>/?ouvrir=dispenses[&cls=…] ouvre la fenêtre 🩹 Dispenses sur la classe du cours */
+  (function () { var m = location.search.match(/[?&]ouvrir=dispenses(?:&cls=([^&]*))?/); if (!m) return; var cls = ""; try { cls = m[1] ? decodeURIComponent(m[1]) : ""; } catch (e) {}
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    setTimeout(function () { if (isTeacher()) dispOpen({ manage: 1, cls: cls }); else manage({ cls: cls }); }, 800); })();
   /* gestion : même fenêtre que la liste, en mode enseignant (code demandé) ; opt = {cls, nouveau} */
   async function manage(opt) {
     if (!(await askCode())) return;
@@ -1402,6 +1488,26 @@
       ".epsr .epsr-i{flex:1 1 30%;width:auto!important;justify-content:center;min-height:48px;padding:4px 8px!important;border-left:0!important;border-bottom:3px solid transparent!important;font-size:14.5px!important;gap:6px}.epsr .epsr-i small{display:none}.epsr .epsr-i>i{width:auto;font-size:17px}" +
       ".epsr .epsr-i.on{border-bottom-color:var(--epsr-c)!important;box-shadow:none!important}.epsr .epsr-main{padding:16px 14px 22px}.epsr .epsr-2{grid-template-columns:minmax(0,1fr)}.epsr .epsr-row{grid-template-columns:minmax(0,1fr) auto 20px}.epsr .epsr-row .epsr-v{display:none}}";
     (document.head || document.documentElement).appendChild(st); }
+  /* 🔔 carte « Rappel des dispensés » de ⚙ Réglages → 📱 Tablettes (activer sur cet appareil, test, prochain rappel) */
+  function rapUi(el) { if (!el) return; var poss = rapPossible(), S = rapSubs(), nx = null; try { nx = JSON.parse(localStorage.getItem("eps.rap.next") || "null"); } catch (e) {}
+    rapMoi().then(function (me) { if (!el.isConnected) return;
+      var nd = nx && nx.at ? new Date(nx.at + RAPMIN * 6e4) : null, iso = nd ? nd.getFullYear() + "-" + ("0" + (nd.getMonth() + 1)).slice(-2) + "-" + ("0" + nd.getDate()).slice(-2) : "";
+      el.innerHTML = (poss ? '<p class="epsr-st warn">' + esc(poss) + "</p>" : "") + (!shCfg() ? '<p class="epsr-st warn">Règle d\'abord le partage entre tablettes (ci-dessus).</p>' : "") +
+        '<p class="epsr-mut">' + (me ? "✅ Activé sur cet appareil." : "Pas activé sur cet appareil.") + (S.length ? " Appareils qui reçoivent les rappels : " + esc(S.map(function (x) { return x.dev || "appareil"; }).join(", ")) + "." : "") +
+        (nd ? " Prochain rappel : " + esc(fmt(iso)) + " avant le cours de " + nd.getHours() + " h " + ("0" + nd.getMinutes()).slice(-2) + " (" + esc(nx.cls) + ")." : "") + "</p>" +
+        '<div class="epsr-bar">' + (!poss && shCfg() ? (me ? '<button type="button" class="epsr-btn" id="er-rap-off">🔕 Désactiver sur cet appareil</button>' : '<button type="button" class="epsr-btn p" id="er-rap-on">🔔 Activer sur cet appareil</button>') : "") +
+        (S.length && shCfg() ? '<button type="button" class="epsr-btn" id="er-rap-test">📨 Envoyer un rappel test</button>' : "") + '</div><p class="epsr-mut" data-rapm></p>';
+      var m = el.querySelector("[data-rapm]"), say = function (t, bad) { m.textContent = t; m.style.color = bad ? "#9C2B10" : "#1E5A37"; m.style.fontWeight = "700"; };
+      var on = el.querySelector("#er-rap-on"); if (on) on.onclick = function () { on.disabled = true; rapAbonner().then(function () { rapUi(el); }, function (e) { on.disabled = false; say(e && e.message || String(e), true); }); };
+      var off = el.querySelector("#er-rap-off"); if (off) off.onclick = function () { if (!confirm("Ne plus recevoir les rappels des dispensés sur cet appareil ?")) return; rapDesabonner().then(function () { rapUi(el); }, function () { rapUi(el); }); };
+      var ts = el.querySelector("#er-rap-test"); if (ts) ts.onclick = function () { ts.disabled = true; say("Envoi en cours…");
+        rapTest().then(function (r) { ts.disabled = false; var L = r && r.last && r.last.test && r.last.res || [];
+          if (!r) say("Pas de réponse du script commun (réseau ?).", true);
+          else if (r.vieux) say("Ton script Google n'est pas encore à jour : recolle Code.gs dans Apps Script puis « Gérer les déploiements » → nouvelle version.", true);
+          else if (L.length && L.every(function (x) { return x[0] >= 200 && x[0] < 300; })) say("✅ Envoyé : la notification doit arriver dans la minute sur " + L.length + " appareil" + (L.length > 1 ? "s" : "") + ".");
+          else say("⚠ Envoi refusé : " + (L.map(function (x) { return x[0] + " " + x[1]; }).join(" · ") || "aucune réponse"), true);
+        }, function (e) { ts.disabled = false; say(e && e.message || String(e), true); }); };
+    }); }
   function regView(host, opt) {
     opt = opt || {}; regCss();
     var A = opt.app || [], KS = "eps.regsec." + (opt.key || "hub"), cur = "", tm = 0, flush = null, msg = opt.msg || "";
@@ -1450,10 +1556,12 @@
         '<div class="epsr-card"><span class="epsr-ct">Partage entre tablettes</span><p class="epsr-st ' + (on ? "ok" : "warn") + '">' + (on ? "✅ Actif : réglages et listes d'élèves communs à toutes tes tablettes." : "⚠️ Pas réglé sur cette tablette : ce que tu enregistres reste sur elle.") + "</p>" +
         '<button type="button" class="epsr-btn' + (on ? "" : " p") + '" id="er-share">⚙ ' + (on ? "Partage entre tablettes" : "Régler le partage") + "</button></div>" +
         '<div class="epsr-card"><span class="epsr-ct">Tablette neuve ou remplacée</span><p class="epsr-mut">Récupère tout sur cette tablette : classes, leçons, évaluations, résultats et données de chaque appli (environ 2 minutes, partage réglé).</p><button type="button" class="epsr-btn" id="er-rest">📥 Tout récupérer sur cette tablette</button></div>' +
+        '<div class="epsr-card"><span class="epsr-ct">🔔 Rappel des dispensés sur le téléphone</span><p class="epsr-mut">' + RAPMIN + ' min avant chacun de tes cours où un élève est dispensé : une notification avec les élèves, la fin de leur dispense et le motif. Elle est rédigée et chiffrée par tes appareils pour ton téléphone seul.</p><div data-rap><p class="epsr-mut">…</p></div></div>' +
         fld("Mode enseignant ouvert depuis l'accueil pendant", seg("er-tm", [["30", "30 min"], ["60", "1 h"], ["120", "2 h"], ["240", "4 h"]], s.teachMin)) +
         fld("Activités proposées aux élèves sur l'accueil <small>(touche pour masquer ou afficher)</small>", '<div class="epsr-tg" id="er-apps">' + APPS.map(function (a) { return '<button type="button" data-a="' + a[0] + '"' + (s.masque.indexOf(a[0]) < 0 ? ' class="on"' : "") + ">" + esc(a[1]) + "</button>"; }).join("") + "</div>");
       $("#er-share").onclick = function () { shareSettings(function () { if (root.isConnected && cur === "tab") show("tab"); }); };
       $("#er-rest").onclick = function () { restoreAll(); };
+      rapUi($("[data-rap]"));
       segBind("er-tm", function (v) { upd(function (s) { s.teachMin = +v; }); });
       $("#er-apps").onclick = function (e) { var b = e.target.closest("button[data-a]"); if (!b) return; var k = b.getAttribute("data-a"), vis = !b.classList.contains("on"); b.classList.toggle("on", vis);
         upd(function (s) { var i = s.masque.indexOf(k); if (vis && i >= 0) s.masque.splice(i, 1); if (!vis && i < 0) s.masque.push(k); }); }; }

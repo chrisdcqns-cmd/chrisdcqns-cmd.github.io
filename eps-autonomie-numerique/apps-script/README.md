@@ -90,3 +90,12 @@ Mode `badind` (Claude Sonnet, outil `proposer_indicateurs`) : l'appli envoie la 
 
 ## Confirmation de réception (26/11/2026)
 - `?chk=["clé",…]` (avec la clé) renvoie `chk: {clé: u}` : la version que la feuille détient. Les tablettes ne retirent un envoi de leur file d'attente qu'après cette confirmation (`res.chkv = 1` signale que le script sait le faire). Sans cette version du script, les applis gardent l'ancien comportement.
+
+## 🔔 Rappel des dispensés sur le téléphone (13/12/2026)
+
+15 min avant chacun de tes cours où un élève est dispensé, ton téléphone reçoit une notification (élèves, inapte total ou partiel, fin de la dispense, motif).
+- Tes tablettes préparent chaque notification **déjà chiffrée pour ton téléphone seul** ; le script la garde (onglet « Rappels ») et l'envoie à l'heure : il ne peut pas la lire.
+- Après avoir recollé ce Code.gs : **Déployer → Gérer les déploiements → ✏️ → Version : nouvelle version → Déployer** (l'adresse ne change pas). Aucune autorisation nouvelle.
+- Le déclencheur « rapEnvoi » (toutes les 5 minutes) se pose tout seul au premier rappel reçu ; sinon, lance une fois `installerRappel`.
+- Sur l'iPhone : ouvre l'appli depuis son icône de l'écran d'accueil → ⚙ Réglages → 📱 Tablettes → « 🔔 Activer sur cet appareil », puis « 📨 Envoyer un rappel test ».
+

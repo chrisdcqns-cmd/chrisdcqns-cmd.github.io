@@ -45,3 +45,17 @@ var EPSW = (function () {
     return st; }
   return { installe: installe, mode: mode, commun: commun, vieux: vieux, marque: marque, vu: function (e, m) { var id = e.request.mode === "navigate" ? e.resultingClientId : e.clientId; if (id) M.set(id, Promise.resolve(m)); }, oublie: function () { PUB = {}; } };
 })();
+/* 🔔 Rappel des dispensés (13/12/2026, demande de l'enseignant : « 15 min avant le cours du dispensé, la fin de la dispense et le motif s'il y a ») :
+   la notification arrive déjà rédigée, chiffrée pour ce téléphone seul (préparée par les tablettes de l'enseignant, envoyée par le script commun) ;
+   le navigateur la déchiffre, on l'affiche. Un appui ouvre la fenêtre 🩹 Dispenses de l'accueil sur la classe du cours. Partagé par tous les service workers. */
+self.addEventListener("push", function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (er) { try { d = { b: e.data.text() }; } catch (er2) {} }
+  e.waitUntil(self.registration.showNotification(d.t || "🩹 Dispensés", { body: d.b || "Ouvre l'appli pour voir les dispensés du jour.", tag: d.g || "eps-disp", renotify: true, icon: "/eps-autonomie-numerique/icones/dispenses.webp", badge: "/eps-autonomie-numerique/icones/dispenses.webp", data: { u: d.u || "/eps-autonomie-numerique/?ouvrir=dispenses" } }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close(); var u = (e.notification.data && e.notification.data.u) || "/eps-autonomie-numerique/?ouvrir=dispenses";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (L) {
+    for (var i = 0; i < L.length; i++) if (L[i].url.indexOf("/eps-autonomie-numerique/") >= 0 && "navigate" in L[i]) return L[i].navigate(u).then(function (c) { return c && c.focus(); });
+    return self.clients.openWindow(u);
+  }));
+});
