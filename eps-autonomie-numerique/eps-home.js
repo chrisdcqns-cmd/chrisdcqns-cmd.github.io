@@ -1562,6 +1562,24 @@
     un: function (sel, i) { var L = window.EPSO.vis(sel); return L[i < 0 ? L.length + i : (i || 0)] || null; },
     txt: function (t, sel) { return window.EPSO.vis(sel || "button,a,[onclick],[data-act]").filter(function (e) { return (e.innerText || e.textContent || "").replace(/\s+/g, " ").indexOf(t) >= 0; })[0] || null; } };
   window.epsOutilsOpen = outilsOpen;
+  /* 📲 outils ouverts aux élèves (13/12/2026) : tant que l'enseignant les a ouverts (EPSP « outils_eleves », heure de fin), la tablette d'élève a
+     « 🧩 Outils » dans son bandeau ; un appui ouvre la liste dans un cadre plein écran (même vue que l'aperçu de l'enseignant : classe fictive,
+     rien de la vraie classe n'est touché). À l'heure de fin, le bouton et le cadre disparaissent. */
+  function outilsEleve() { try {
+      var u = 0; try { u = +(window.EPSP && EPSP.get("outils_eleves", 0)) || 0; } catch (e) {}
+      var on = u > Date.now() && typeof window.epsOutils !== "undefined" && !window.EPS_VUE_ELEVE && !callT(), b = document.getElementById("eps-outile"), f = document.getElementById("eps-outilf");
+      if (!on) { if (b) b.remove(); if (f) f.remove(); return; }
+      if (!b) { var c = document.getElementById("eps-callb"); if (!c || !c.parentNode || !c.getClientRects().length) return;
+        b = document.createElement("button"); b.type = "button"; b.id = "eps-outile"; b.className = "epsb"; b.textContent = "🧩 Outils"; b.setAttribute("data-eps-a11y-h", "0");
+        b.style.cssText = "background:#F0A030;color:#14171C;border:1px solid #F0A030;font-weight:800";
+        b.onclick = function () { if (document.getElementById("eps-outilf")) return; var w = document.createElement("div"); w.id = "eps-outilf";
+          w.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#F3F1EA;display:flex;flex-direction:column";
+          w.innerHTML = '<div style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;background:#14171C;color:#fff;font:800 16px system-ui,sans-serif"><span style="flex:1">🧩 Outils · pour t\'entraîner (rien n\'est noté)</span><button type="button" style="min-height:40px;padding:0 16px;border:0;border-radius:4px;background:#F0A030;color:#14171C;font:800 15px system-ui,sans-serif">✕ Fermer</button></div><iframe title="Outils" style="flex:1;border:0;width:100%"></iframe>';
+          w.querySelector("button").onclick = function () { w.remove(); };
+          w.querySelector("iframe").src = location.pathname + "?vue=eleve&libre=1&outils=1&t=" + Date.now(); document.body.appendChild(w); };
+        c.parentNode.insertBefore(b, c); }
+    } catch (e) {} }
+  setInterval(outilsEleve, 3000); setTimeout(outilsEleve, 1500);
   function gateRegister(cfg) {
     GATE = cfg;
     /* 🔓 vue élève en mode libre (05/12/2026, « le mode libre n'est pas accessible » : il ouvrait directement la classe fictive, comme « Avec la leçon ») :
