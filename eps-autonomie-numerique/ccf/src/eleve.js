@@ -7,7 +7,10 @@ function renderE(m){
  /* pas de ressources « sans classe » dans le CCF (07/12/2026) : le jour de l'épreuve, rien d'autre que ce que l'enseignant autorise */
  if(!E.cls){verrouSet(false);if(E.tab==='res'){E.tab='pra';E.act='';saveE()}
   m.innerHTML=`<div class="wrap"><div class="empty"><h2>Choisis ta classe</h2><p class="mut">Le CCF s'affiche quand ton enseignant l'ouvre pour ta classe.</p><button class="b p" onclick="eleveClasse()">Choisir ma classe</button></div></div>`;
-  setTimeout(()=>{if(!isT()&&!E.cls&&!document.querySelector('.epsg'))try{EPSG.open()}catch(e){}},50);return}
+  /* 14/12/2026 : l'écran « Choisis ta classe » déjà ouvert est mis à jour quand un CCF s'ouvre (avant : il gardait l'ancienne liste, sans la classe) */
+  setTimeout(()=>{if(!isT()&&!E.cls)try{EPSG.open()}catch(e){}},50);return}
+ /* classe d'origine d'une classe réunie (ex. TMELEC, choisie avant la réunion) : la tablette passe sur la classe réunie dont le CCF est ouvert */
+ if(!openActs(E.cls).length){const g=cgAll().find(g=>g.parts.includes(E.cls)&&openActs(g.id).length);if(g){E.cls=g.id;E.team='';E.act='';saveE()}}
  const c=clsById(E.cls),A=openActs(E.cls);
  if(!c||!A.length){verrouSet(false);m.innerHTML=`<div class="wrap"><div class="empty"><h2>Le CCF n'est pas ouvert</h2><p class="mut">Ton enseignant ne l'a pas encore ouvert pour ${esc(c?c.nom:'ta classe')}.</p><button class="b p" onclick="eleveClasse()">Changer de classe</button></div></div>`;return}
  if(!A.includes(E.act)){if(A.length===1){E.act=A[0];saveE()}else{m.innerHTML=`<div class="wrap"><h2 class="h2">Quelle activité ?</h2><div class="tiles">${A.map(a=>`<button class="tile" style="--c:${ACTS[a].color}" onclick="E.act='${a}';E.team='';saveE();render()"><span class="ti">${svgIco(ACTS[a].icon)}</span><span><b>${esc(ACTS[a].nom)}</b><small>CCF</small></span></button>`).join('')}</div></div>`;return}}

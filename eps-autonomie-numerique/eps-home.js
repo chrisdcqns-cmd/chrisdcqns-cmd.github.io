@@ -4715,6 +4715,10 @@
     if (appDir() !== c.app) { try { localStorage.setItem("eps.prep.go", String(c.at)); } catch (e) {} location.href = BASE + c.app + "/"; return; }
     if (!c.cls) { try { localStorage.setItem("eps.prep.seen", String(c.at)); } catch (e) {} return; }
     var G = GATE; if (!G || !G.classes) return; var L = []; try { L = G.classes() || []; } catch (e) {} var d = L.filter(function (x) { return cmp(x.nom) === cmp(c.cls); })[0];
+    /* 14/12/2026 (CCF : « je ne vois pas le CCF que j'ai lancé sur les applications des élèves ») : le signal arrive souvent avant les données de l'appli
+       (CCF ouvert pour la classe) ; tant que la classe n'est pas dans la liste, on relève les données (toutes les 5 s, 3 min au plus) au lieu d'abandonner */
+    if (!d) { if (!prepCheck.w || prepCheck.w.at !== c.at) prepCheck.w = { at: c.at, t0: Date.now(), ls: 0 }; var W = prepCheck.w;
+      if (Date.now() - W.t0 < 180000) { if (Date.now() - W.ls > 5000) { W.ls = Date.now(); try { EPSD.syncNow(); } catch (e) {} try { if (window.EPSG_REFRESH && document.querySelector(".epsg")) window.EPSG_REFRESH(); } catch (e) {} } return; } }
     try { localStorage.setItem("eps.prep.seen", String(c.at)); } catch (e) {}
     if (!d) return; var cu = ""; try { cu = G.current ? G.current() : ""; } catch (e) {} if (cu === d.id) return;
     try { gateClose(); G.select(d.id); toastHub("📲 " + c.cls + " : ta tablette est prête."); } catch (e) { console.warn(e); } }

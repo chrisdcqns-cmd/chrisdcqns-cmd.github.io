@@ -45,7 +45,7 @@ let wasT=isT();setInterval(()=>{const t=isT();if(t!==wasT){wasT=t;render()}},150
 /* tablette élève : les feuilles d'équipe des autres tablettes arrivent par la synchronisation */
 setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&&(MATCH||SUB[E.act]==='class'||E.tab==='eq')){const before=JSON.stringify(DB.items);DB=ld();if(JSON.stringify(DB.items)!==before)render()}},5000);
 /* 📡 En direct : le magasin est relevé toutes les 6 s sur l'écran de suivi et les feuilles (enseignant) et sur la tablette élève d'une classe */
-setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls','pres'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
+setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls','pres'].includes(T.view):true)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher ; 14/12/2026 : aussi sur « Choisis ta classe » (le CCF qui s'ouvre y apparaît en quelques secondes) */
 render();
 /* ▶ temps de l'étape en cours (Suivi, tablettes élèves) : seul le texte change, sans redessiner */
 setInterval(()=>{document.querySelectorAll('[data-stcd]').forEach(x=>{const e=+x.dataset.stcd,t=cdTxt(e);if(x.textContent!==t)x.textContent=t;x.classList.toggle('over',Date.now()>e)})},1000);
