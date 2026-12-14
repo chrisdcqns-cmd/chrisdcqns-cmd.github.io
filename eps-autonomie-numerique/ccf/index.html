@@ -171,6 +171,7 @@ html.ccf-verrou #eps-home{display:none!important}
 .emg2 th{font-size:11px;text-align:center}.emg2 td{height:12mm;padding:1px 4px;vertical-align:middle;font-size:12px}.emg2 td.sg{width:26%;padding:1px}.emg2 .emps{width:100%;height:11mm;display:block}
 .emg2 thead{display:table-header-group}.emg2 tr{break-inside:avoid;page-break-inside:avoid}
 @media print{html.prt .emprint{display:block!important}.emg2 .emps path{stroke:#000}html.prt .eps-1b,html.prt #eps-undo,html.prt .toast{display:none!important}}/* barre unique de l'espace enseignant : jamais sur le papier (tous les documents de la CCF) */
+.epr{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:10px 0 12px}.epr .epr-acc{margin-left:auto}.epr .sgm{margin:0}@media(max-width:600px){.epr .epr-acc{margin-left:0;flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -605,10 +606,7 @@ function noProto(S){return `<div class="card warn"><b>Pas encore de protocole ${
 /* ---------- 📋 Évaluation : la classe ---------- */
 function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const S=ses(T.act,c.id),P=proto(T.act,S.voie),L=people(c);
  let h=`<div class="wrap"><div class="row"><h2 class="h2" style="flex:1">📋 Évaluation · ${esc(ACTS[T.act].nom)}</h2><button class="b s" onclick="OBS={k:'',by:'',v:{}};go('obs',{el:''})">👁 Observer</button></div>${clsChips()}
- <div class="card row wrapf"><span class="lab">Voie</span>${['pro','gt'].map(v=>`<button class="b s${S.voie===v?' p':''}" onclick="sesSet('voie','${v}')">${VOIES[v]}</button>`).join('')}
- <span class="lab" style="margin-left:10px">Date du CCF</span><input type="date" value="${esc(S.date||today())}" onchange="sesSet('date',this.value)">
- <label class="tg big"><input type="checkbox" ${S.open?'checked':''} onchange="sesSet('open',this.checked)"> Ouvert sur les tablettes élèves</label>
- <button class="b s" style="margin-left:auto" onclick="accOpen()">Accès des élèves · ${esc(accTxt(S))}</button></div>`;
+ <div class="epr">${eprBar(S)}</div>`;
  if(T.act==='ori')h+=coImportCard(c);
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
  if(T.act==='esc')h+=escTirCard(c,S,P);
@@ -618,6 +616,17 @@ function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const 
  L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),t=teamOf(S,p.k),dz=dispOf(c.nom,p.full),rep=repOf(P,ev,ix);
   return `<tr onclick="go('fiche',{el:'${p.k}',sq:false,back:'eval'})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
  m.innerHTML=h}
+/* ---------- réglages de l'épreuve sur une ligne (14/12/2026, demande de l'enseignant : « simplifier, moins de surcharge visuelle ») :
+   [⚙ Bac pro · lun. 14 déc.] → fenêtre (voie + date) · [Ouvert / Fermé sur les tablettes] · [Accès des élèves · …] ---------- */
+function eprDate(d){try{return new Date((d||today())+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}catch(e){return d||''}}
+function eprBar(S){return `<button class="b s epr-reg" onclick="eprOpen()">⚙ ${esc(VOIES[S.voie])} · ${esc(eprDate(S.date))}</button>
+ <span class="sgm epr-op"><button class="${S.open?'on':''}" onclick="sesSet('open',true)">✓ Ouvert aux élèves</button><button class="${S.open?'':'on'}" onclick="sesSet('open',false)">Fermé</button></span>
+ <button class="b s epr-acc" onclick="accOpen()">Accès des élèves · ${esc(accTxt(S))}</button>`}
+function eprSet(k,v){sesSet(k,v);eprOpen()}
+function eprOpen(){document.querySelectorAll('.mdl').forEach(x=>x.remove());const S=ses(T.act,T.cls);
+ modal(`<h3>Réglages de l'épreuve</h3><div class="accl"><div><b>Voie</b><div class="sgm">${['pro','gt'].map(v=>`<button class="${S.voie===v?'on':''}" onclick="eprSet('voie','${v}')">${VOIES[v]}</button>`).join('')}</div></div>
+ <div><b>Date du CCF</b><input type="date" value="${esc(S.date||today())}" onchange="eprSet('date',this.value)"></div></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="b p" data-x>✓ Terminé</button></div>`)}
 /* ---------- 🔒 accès des élèves pendant l'épreuve ---------- */
 function accTxt(S){const a=accOf(S),n=['proto','obs','choix'].filter(k=>+a[k]).length+(a.res!=='non'?1:0);return (n===0?'épreuve seule':'épreuve + '+n)+(+a.verrou?' · tablette gardée':'')}
 function accSet(k,v){sesPut(T.act,T.cls,S=>{S.acc=Object.assign(accOf(S),{[k]:v})});accOpen()}

@@ -116,6 +116,7 @@ label.champ{display:block;font-size:12px;font-weight:700;color:var(--doux);margi
 
 /* Grille d'exercices */
 .grille{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.bib-plus{margin:2px 0 8px}.bib-plus button{width:100%;text-align:left;min-height:40px;padding:0 12px;border:1px solid #D3D6DB;background:#fff;color:#14171C;font:700 14px Inter,system-ui,sans-serif;border-radius:3px;cursor:pointer}.bib-plus button b{color:#1F5F8B}@media (min-width:600px){.bib-g{grid-template-columns:repeat(3,1fr)}}
 .ex{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
 .vign{aspect-ratio:3/4;background:#2a2d34 center/cover no-repeat;position:relative;display:grid;place-items:center;color:#fff}
 .vign .sans{font-size:34px;opacity:.5}
@@ -351,6 +352,11 @@ html:not(.ct-sombre) .bb-tabbar button.on{color:var(--app)}html:not(.ct-sombre) 
 .bb-px{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0 14px;border-radius:6px;overflow:hidden}.bb-px>div{background:var(--c);color:#14171C;display:flex;flex-direction:column;align-items:center;padding:10px 4px}.bb-px b{font:800 44px/1 "Bebas Neue","Oswald","Roboto Condensed",sans-serif-condensed,system-ui}.bb-px span{font-weight:800;font-size:13px;text-transform:uppercase}
 .bb-pxc .bb-go{cursor:default}.bb-pxc .bb-d{font-size:34px}.bb-pxkv{margin:8px 0 0}.bb-pxkv b{font-weight:600;font-size:14.5px}
 .bb-pxex>button{font-size:13px;min-height:38px;padding:6px 10px}
+/* 14/12/2026 : PASER — lettres en onglets, choix de l'exercice en fenêtre */
+.bb-pxt{gap:0}.bb-pxt>button{background:var(--c);color:#14171C;display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:0;border-right:1px solid rgba(0,0,0,.15);opacity:.45;cursor:pointer;font:inherit;min-height:0}.bb-pxt>button:last-child{border-right:0}.bb-pxt>button.on{opacity:1;box-shadow:inset 0 -5px 0 #14171C}
+.bb-pxsel{display:flex;flex-wrap:wrap;gap:0}.bb-pxsel>.bb-b{margin:0;border-radius:0}.bb-pxsel>.bb-b:first-child{flex:1 1 auto;justify-content:flex-start;text-align:left;font-weight:800}.bb-pxsel small{font-weight:600;opacity:.7}
+.bb-t tr.bb-pxon td{background:rgba(0,0,0,.05)}
+.bb-pxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;border-top:1px solid #D3D6DB;border-left:1px solid #D3D6DB}.bb-pxg>button{min-height:46px;padding:6px 10px;border:0;border-right:1px solid #D3D6DB;border-bottom:1px solid #D3D6DB;background:#fff;color:#14171C;font:700 14px Inter,system-ui,sans-serif;text-align:left;cursor:pointer;border-radius:0}.bb-pxg>button.on{background:#232830;color:#fff}
 .bb-hero{border-left:8px solid var(--c);padding:6px 0 6px 14px;margin:0 0 12px}.bb-hero h2{margin:2px 0;font:800 34px/1.05 "Bebas Neue","Oswald","Roboto Condensed",sans-serif-condensed,system-ui}.bb-hero p{margin:0;color:var(--doux)}
 .bb-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0;border:1px solid var(--ligne);border-radius:6px;background:var(--carte);margin-bottom:12px;overflow:hidden}
 .bb-kv>div{display:flex;flex-direction:column;padding:10px 12px;border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}.bb-kv span{font-size:12px;color:var(--doux);font-weight:700;text-transform:uppercase;letter-spacing:.4px}.bb-kv b{font-size:16px}.bb-kv small{font-size:13px;color:var(--doux)}
@@ -983,9 +989,12 @@ function vueBiblio(){
   $("#vue").innerHTML = BIB.nav() + carteHorsLigne() + `
     <section class="bloc bib-f" style="padding:12px 12px 6px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
     ${ligne("Zone du corps", seg("zn","","Tout",null)+BIB.ZN.map(([k,t])=>seg("zn",k,t)).join(""))}
+    ${(()=>{ /* 14/12/2026 (demande de l'enseignant : moins d'éléments qui prennent de la place) : muscle, « pour » et matériel repliés derrière « Plus de filtres » */
+      const nA=["musc","theme","materiel"].filter(k=>f[k]).length, ouv=LS.get("bib_filtres","")==="1";
+      return `<div class="bib-plus"><button class="${ouv?"on":""}" data-act="bfiltres">${ouv?"▾":"▸"} Plus de filtres : muscle, pour, matériel${nA?` <b>· ${nA} choisi${nA>1?"s":""}</b>`:""}</button></div>`+(ouv?`
     ${ligne("Muscle principal", seg("musc","","Tous",null)+BIB.GRP.map(([k,t])=>seg("musc",k,t,nb[k]||0)).join("")+(nb.autres?seg("musc","autres","Autres",nb.autres):""))}
     ${ligne("Pour", seg("theme","","Tout",null)+Object.keys(THEMES).map(k=>seg("theme",k,THEMES[k].nom)).join("")+seg("theme","E","Échauffement"))}
-    ${ligne("Matériel", seg("materiel","","Tout",null)+Object.entries(MATERIELS).map(([k,t])=>seg("materiel",k,t)).join(""))}
+    ${ligne("Matériel", seg("materiel","","Tout",null)+Object.entries(MATERIELS).map(([k,t])=>seg("materiel",k,t)).join(""))}`:""); })()}
     ${CTP.opt("qual")?`<div class="filtres"><select data-cpqual aria-label="Qualité physique ou sport" style="width:auto;max-width:100%"><option value="">Qualité physique ou sport (sans source)…</option><optgroup label="Qualité physique">${CTP.QUALITES.map(q=>`<option value="q:${q}" ${f.qual==="q:"+q?"selected":""}>${q}</option>`).join("")}</optgroup><optgroup label="Pour mon sport">${Object.keys(CTP.SPORTS).map(x=>`<option value="s:${h(x)}" ${f.qual==="s:"+x?"selected":""}>${h(x)}</option>`).join("")}</optgroup></select></div>`:""}</section>
     ${(S.prof||aClasse())&&!verrou().wod?`<div class="ligne" style="margin:0 0 10px"><span class="petit" style="flex:1">WOD en préparation : <b>${S.lecon.items.length} exercice${S.lecon.items.length>1?"s":""}</b></span><button class="btn ct petit" data-act="addEx">Ajouter des exercices au WOD</button><button class="btn contour petit" data-onglet="lecon">Voir le WOD</button></div>`:""}
     <div class="ligne" style="margin:0 0 6px;align-items:center"><p class="petit doux" style="margin:0;flex:1">${liste.length} exercice${liste.length>1?"s":""} · touche un exercice pour voir les niveaux</p>
@@ -1436,6 +1445,7 @@ document.addEventListener("click", ev=>{
   if(d.onglet){ S.onglet=d.onglet; fermer(); rendre(); scrollTo(0,0); return; }
   if(d.filtre){ S.filtre[d.filtre] = d.val; if(d.filtre==="zn") S.filtre.musc=""; vueBiblio(); return; } /* choix unique : « Tous » remet à zéro (08/12/2026) */
   if(d.act==="bvue"){ LS.set("bib_vue",d.val); return vueBiblio(); }
+  if(d.act==="bfiltres"){ LS.set("bib_filtres",LS.get("bib_filtres","")==="1"?"":"1"); return vueBiblio(); }
   if(d.exchr!=null&&d.id){ const e=exParId(d.id), [t,r,n,l]=EXCHR[+d.exchr]||EXCHR[0]; if(!e) return; fermer(); lancerGC({nom:(e.en||e.fr)+" · "+l, type:"int", travail:t, repos:r, tours:n, cycles:1, stations:1, recupTour:0, prep:10, ex:[e.en||e.fr]}); return; }
   if(d.fiche){ ouvrirFiche(d.fiche, +d.n||2); return; }
   if(d.mow){ S.filtreW={mat:"",theme:d.mow}; aller("wods"); return; }

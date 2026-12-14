@@ -2252,10 +2252,29 @@
     document.addEventListener("selectstart", function (e) { if (!eleve()) return; var t = e.target; if (t && t.closest && t.closest("input,textarea,[contenteditable]")) return; e.preventDefault(); }, true);
     if (window.top !== window) return; /* aperçu « Vue élève » dans un cadre : pas d'historique à bloquer */
     function arm() { try { if (!(history.state && history.state.epsLock)) history.pushState(Object.assign({}, history.state || {}, { epsLock: 1 }), "", location.href); } catch (e) {} }
-    window.addEventListener("popstate", function () { if (eleve()) { arm(); } }, true);
+    /* ↩ Geste « retour » d'Android (glisser depuis le bord de l'écran) en mode enseignant aussi (14/12/2026, remarque de l'enseignant :
+       « des fois, toucher simplement sur le côté fait bugger l'application ») : le geste faisait revenir le navigateur à la page d'avant
+       (une autre appli, l'accueil) au milieu du travail. Dans une appli, il agit maintenant comme dans l'appli : il ferme la fenêtre
+       ouverte par-dessus, sinon il fait « ← Retour » (écran d'avant), sinon il ne fait rien. Page d'accueil commune : seulement les fenêtres. */
+    function retourAppli() {
+      var top = haut(); if (top) { fermer(top); return true; }
+      if (HUB) return false;
+      try { var t = typeof bkTarget === "function" ? bkTarget() : null; if (t) { t.f(); setTimeout(function () { try { backBtn(); } catch (e) {} }, 150); } } catch (e) {}
+      return true; }
+    function haut() { var W = innerWidth, H = innerHeight, best = null, bz = -1;
+      [].forEach.call(document.querySelectorAll("body > *"), function (el) { if (el.id === "eps-1bar" || el.matches(".eps-1b,.epst-dock,script,style,link")) return; /* .epst-dock : écran rangé sous le bandeau, pas une fenêtre */
+        var cs = getComputedStyle(el); if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return;
+        var r = el.getBoundingClientRect(); if (r.width < W * .6 || r.height < H * .5) return;
+        if (!el.querySelector("[data-x],button") && !el.matches(".epsd-ov,.mdl")) return;
+        var z = parseInt(cs.zIndex, 10) || 0; if (z >= bz) { bz = z; best = el; } });
+      return best; }
+    function fermer(el) { var x = el.querySelector("[data-x]") || [].filter.call(el.querySelectorAll("button"), function (b) { return /^\s*(✕|×|✖|Fermer|Annuler)/.test(b.textContent || "") && b.getClientRects().length; })[0];
+      if (x) { x.click(); return; } if (el.matches(".epsd-ov,.mdl")) el.remove(); }
+    window.addEventListener("popstate", function () { if (eleve()) { retourAppli(); arm(); return; } if (retourAppli()) arm(); }, true);
     /* Chrome ne compte une entrée d'historique que si elle suit un geste : on la (re)pose au premier appui */
-    document.addEventListener("pointerdown", function () { if (eleve()) arm(); }, true);
-    setTimeout(function () { if (eleve()) arm(); }, 600);
+    document.addEventListener("pointerdown", function () { if (eleve() || !HUB) arm(); }, true);
+    setTimeout(function () { if (eleve() || !HUB) arm(); }, 600);
+    window.EPSRET = { retour: retourAppli, haut: haut };
   })();
   /* ================= Accès enseignant caché : 3 appuis rapides sur le logo (ou le maintenir 2 s) =================
      Logos : barre de l'accueil (.mark), barre de chaque appli, écran « Choisis ta classe ».

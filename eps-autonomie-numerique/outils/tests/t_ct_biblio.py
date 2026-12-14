@@ -99,10 +99,17 @@ async def main():
             w2 = await p.evaluate("[S.onglet, document.querySelector('#onglets .actif').dataset.onglet]")
             ok("WOD : petits onglets « Créer un WOD · WOD types », l'entrée WOD reste allumée", w[0] == ["lecon", "wods"] and w2 == ["wods", "lecon"], [w, w2])
             await p.evaluate("aller('paser')"); await p.wait_for_timeout(250)
-            px = await p.evaluate("({t:document.querySelector('#vue').innerText, n:document.querySelectorAll('#vue [data-pxex]').length, l:document.querySelectorAll('#vue .bb-px>div').length})")
-            await p.evaluate("document.querySelector('#vue [data-pxex=pompe]').click()"); await p.wait_for_timeout(200)
-            px2 = await p.evaluate("[document.querySelector('#vue [data-pxex].on').dataset.pxex, document.querySelector('#vue .bb-t').innerText.indexOf(exParId('pompe').paser.A)>=0]")
-            ok("fiche PASER : 5 repères (Placement, Amplitude, Sécurité, Expiration, Rythme), comment observer, PASER de chaque exercice", px["l"] == 5 and all(m.lower() in px["t"].lower() for m in ["Placement", "Amplitude", "Sécurité", "Expiration", "Rythme", "Comment observer"]) and px["n"] >= 40 and px2 == ["pompe", True], [px["n"], px2])
+            # 14/12/2026 : lettres en onglets (une à la fois), « Comment observer » et choix de l'exercice en fenêtres rangées par partie du corps
+            px = await p.evaluate("({t:document.querySelector('#vue').innerText, l:document.querySelectorAll('#vue .bb-pxt>button[data-pxl]').length, c:document.querySelectorAll('#vue .bb-pxc').length, ex:document.querySelectorAll('#vue [data-pxex]').length})")
+            await p.evaluate("document.querySelector('#vue [data-pxl=A]').click()"); await p.wait_for_timeout(150)
+            la = await p.evaluate("[document.querySelector('#vue .bb-pxt .on').dataset.pxl, document.querySelector('#vue .bb-pxc').innerText.indexOf('Amplitude')>=0]")
+            await p.evaluate("document.querySelector('#vue [data-pxch]').click()"); await p.wait_for_timeout(200)
+            fe = await p.evaluate("({n:document.querySelectorAll('#ctPick [data-pxex]').length, h:[].map.call(document.querySelectorAll('#ctPick h3'),x=>x.innerText.split(' ')[0])})")
+            await p.evaluate("document.querySelector('#ctPick [data-pxex=pompe]').click()"); await p.wait_for_timeout(200)
+            px2 = await p.evaluate("[!document.getElementById('ctPick'), document.querySelector('#vue [data-pxch]').innerText.indexOf(exParId('pompe').en||exParId('pompe').fr)>=0, document.querySelector('#vue .bb-t').innerText.indexOf(exParId('pompe').paser.A)>=0]")
+            await p.evaluate("document.querySelector('#vue [data-pxobs]').click()"); await p.wait_for_timeout(200)
+            ob = await p.evaluate("(document.getElementById('ctPick')||{innerText:''}).innerText"); await p.evaluate("ctFermer()")
+            ok("fiche PASER : 5 lettres en onglets (une carte à la fois), exercice choisi dans une fenêtre par partie du corps, comment observer en fenêtre", px["l"] == 5 and px["c"] == 1 and px["ex"] == 0 and la == ["A", True] and fe["n"] >= 40 and len(fe["h"]) >= 3 and px2 == [True, True, True] and "se placer" in ob.lower(), [px, la, fe, px2, ob[:60]])
             await p.evaluate("BIB.BB.mn='mes';aller('chrono')"); await p.wait_for_timeout(1200)
             tb = await p.evaluate("(function(){var t=document.querySelector('.bb-tabbar').getBoundingClientRect(),n=document.querySelector('nav.onglets').getBoundingClientRect();return [Math.round(n.top-t.bottom), getComputedStyle(document.body).backgroundColor]})()")
             ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond de l'appli (clair, pas blanc pur, depuis la refonte du 08/12/2026)", abs(tb[0]) <= 1 and tb[1] in ("rgb(245, 243, 238)", "rgb(28, 29, 33)"), tb)
@@ -156,7 +163,7 @@ async def main():
             ok("⏱ WOD pour mon temps : un WOD du mobile choisi qui tient dans la durée (± 2 min)", all(abs(x[3] - x[0]) <= 2 and x[4] >= 3 for x in tw) and [x[1] for x in tw] == ["C", "R", "M"], tw)
             ex = await p.evaluate("""(function(){aller('biblio');ouvrirFiche('squat',2);var n=document.querySelectorAll('#calque [data-exchr]').length;document.querySelector('#calque [data-exchr="1"]').click();var g=[GC&&GC.c.travail,GC&&GC.c.repos,GC&&GC.c.tours];clearInterval(GC.iv);gcAnnule();GC=null;fermer();return {n,g}})()""")
             ok("⏱ chrono depuis la fiche d'un exercice (option) : 5 formules, 30/30 × 5 lancé", ex["n"] == 5 and ex["g"] == [30, 30, 5], ex)
-            sl = await p.evaluate("""(function(){aller('biblio');var R={},q=function(s){return document.querySelector(s)};var t0=exFiltres().length;
+            sl = await p.evaluate("""(function(){LS.set('bib_filtres','1');aller('biblio');var R={},q=function(s){return document.querySelector(s)};var t0=exFiltres().length;
               R.grp=[].map.call(document.querySelectorAll('#vue .bib-l')[1].querySelectorAll('button'),function(b){return b.textContent.replace(/\\s*\\d+$/,'')});
               R.src=S.fiches.exercices.every(function(e){var c=BIB.cible(e);return c.src&&(BIB.GRP.some(function(g){return g[0]===c.k})||c.k==='autres')});
               q('[data-filtre=musc][data-val=quadri]').click();R.q=exFiltres().map(function(e){return e.id});R.on=!!q('[data-filtre=musc][data-val=quadri].on');

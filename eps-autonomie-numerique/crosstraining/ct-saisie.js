@@ -176,4 +176,5 @@ function demarrer() {
 }
 if (document.body) demarrer(); else document.addEventListener("DOMContentLoaded", demarrer);
 window.CTPICK = { nombre: ouvrirNombre, liste: ouvrirListe, fermer, marquer: () => marquer(document) };
+window.ctFenetre = fenetre; window.ctFermer = fermer; /* 14/12/2026 : fenêtres de la bibliothèque (PASER) */
 })();

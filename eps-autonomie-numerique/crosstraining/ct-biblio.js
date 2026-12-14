@@ -458,7 +458,10 @@ document.addEventListener("click", ev => {
   const stop = () => { ev.stopPropagation(); ev.preventDefault(); };
   if (d.onglet) { BB.wp = null; BB.PK = null; BB.mv = null; if (BB.mn === "cree") { BB.mn = ""; BB.ME = null; } return; } /* barre commune : retour aux listes */
   if (d.bwtel || d.bwaf) { stop(); const w = WODS.find(x => x.id === (d.bwtel || d.bwaf)); if (!w) return; const l = wodEnLecon(w); if (d.bwtel) CTD.ouvrir(l); else SAV.imprimer("wod", l); return; }
-  if (d.pxex) { stop(); BB.px = d.pxex; return vuePaser(); }
+  if (d.pxex) { stop(); BB.px = d.pxex; if (window.ctFermer) ctFermer(); return vuePaser(); }
+  if (d.pxl) { stop(); BB.pxl = d.pxl; return vuePaser(); }
+  if (d.pxch) { stop(); return paserChoix(); }
+  if (d.pxobs) { stop(); return paserObs(); }
   if (d.pkx) { stop(); return finPk(null); }
   if (d.pkf && BB.PK) { stop(); const [k, v] = d.pkf.split(":"); BB.PK[k] = v; return pagePk(); }
   if (d.pkex && BB.PK) { stop(); return finPk(d.pkex); }
@@ -531,22 +534,33 @@ const PASER_F = [
   ["S", "Sécurité", "#EE3A2C", "Le mouvement est-il sans danger ?", "Le mouvement est contrôlé, sans à-coup ; les articulations sont protégées ; la charge et le niveau sont adaptés ; l'espace autour est libre.", "Mouvement brusque, dos qui se cambre, réception bruyante, douleur, charge trop lourde.", "« Ralentis », « réception souple », « prends le niveau en dessous »."],
   ["E", "Expiration", "#2DD4BF", "La respiration suit-elle l'effort ?", "On souffle pendant l'effort (la poussée, la montée), on inspire au retour ; jamais en apnée.", "Bloquer sa respiration, souffler au mauvais moment, rougir en apnée.", "« Souffle en poussant », « inspire en descendant »."],
   ["R", "Rythme", "#FCE83A", "L'allure est-elle régulière ?", "Une vitesse constante du début à la fin, adaptée au mobile (contrôlée en renforcement, soutenue en cardio).", "Partir trop vite puis s'arrêter, accélérer en perdant la technique, pauses de plus en plus longues.", "« Garde la même allure », « 2 s pour descendre », « respire et repars »."]];
+/* 14/12/2026 (remarque de l'enseignant : « dans l'outil PASER, les exercices sont tous à la suite sur plusieurs lignes ; des éléments
+   pourraient être dans une fenêtre ou une catégorie ») : les 5 lettres = 5 onglets (une lettre à la fois) ; « Comment observer » dans
+   une fenêtre ; l'exercice se choisit dans une fenêtre rangée par partie du corps (BB.pxl = lettre affichée). */
+const PX_OBS = [["1 · Se placer", "De côté, à 2-3 m, pour voir tout le corps."], ["2 · Une lettre à la fois", "Une répétition pour P, la suivante pour A… puis on recommence."],
+  ["3 · Compter juste", "Une répétition qui ne respecte pas P, A ou S = No rep."], ["4 · Un conseil", "Un seul conseil à la fois, court, pendant le repos."], ["5 · Encourager", "Dire ce qui est réussi avant ce qui est à corriger."]];
+function paserExs() { return (S.fiches && S.fiches.exercices || []).filter(e => e.paser && Object.keys(e.paser).length); }
+function paserChoix() {
+  const L = paserExs(), G = {}; L.forEach(x => { let z = "autre"; try { z = zoneDe(x) || "autre"; } catch (e) {} (G[z] = G[z] || []).push(x); });
+  const ord = ZN.map(z => z[0]).concat(Object.keys(G).filter(k => !ZNN[k]));
+  const corps = ord.filter(k => G[k]).map(k => `<h3 class="bb-h" style="margin:12px 0 6px">${esc(ZNN[k] || "Autres")} <small>${G[k].length}</small></h3>
+    <div class="bb-pxg">${G[k].map(x => `<button class="${x.id === BB.px ? "on" : ""}" data-pxex="${esc(x.id)}">${esc(x.en || x.fr)}</button>`).join("")}</div>`).join("");
+  if (window.ctFenetre) ctFenetre("Choisir un exercice", corps); }
+function paserObs() { if (window.ctFenetre) ctFenetre("Comment observer", `<div class="bb-kv">${PX_OBS.map(([t, x]) => `<div><span>${esc(t)}</span><b>${esc(x)}</b></div>`).join("")}</div>`); }
 function vuePaser() {
-  const L = (S.fiches && S.fiches.exercices || []).filter(e => e.paser && Object.keys(e.paser).length);
+  const L = paserExs();
   if (!BB.px || !L.some(e => e.id === BB.px)) BB.px = (L.find(e => e.id === "squat") || L[0] || {}).id;
-  const e = L.find(x => x.id === BB.px), p = (e && e.paser) || {};
-  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="paser">🖨 Affiche PASER</button><button data-act="moPrint" data-af="paserex">🖨 PASER de l'exercice</button></span></div>
-    <p class="bb-doux">Cinq repères pour observer un camarade qui s'entraîne et lui donner un conseil utile. Le coach regarde une lettre à la fois, puis valide ou corrige.</p>
-    <div class="bb-px">${PASER_F.map(([l, m, c]) => `<div style="--c:${c}"><b>${l}</b><span>${m}</span></div>`).join("")}</div>
-    ${PASER_F.map(([l, m, c, q, ok, ko, dit]) => `<div class="bb-c bb-pxc" style="--c:${c}"><div class="bb-go"><span class="bb-l1"><span class="bb-d">${l}</span><span class="bb-n">${m}</span></span><small>${esc(q)}</small>
-      <div class="bb-kv bb-pxkv"><div><span>✅ Je vois</span><b>${esc(ok)}</b></div><div><span>❌ Erreurs fréquentes</span><b>${esc(ko)}</b></div><div><span>💬 Ce que je dis</span><b>${esc(dit)}</b></div></div></div></div>`).join("")}
-    <h3 class="bb-h">Comment observer</h3>
-    <div class="bb-kv"><div><span>1 · Se placer</span><b>De côté, à 2-3 m, pour voir tout le corps.</b></div><div><span>2 · Une lettre à la fois</span><b>Une répétition pour P, la suivante pour A… puis on recommence.</b></div>
-      <div><span>3 · Compter juste</span><b>Une répétition qui ne respecte pas P, A ou S = No rep.</b></div><div><span>4 · Un conseil</span><b>Un seul conseil à la fois, court, pendant le repos.</b></div><div><span>5 · Encourager</span><b>Dire ce qui est réussi avant ce qui est à corriger.</b></div></div>
-    <h3 class="bb-h">PASER de chaque exercice <small>${L.length} exercices · touche un exercice</small></h3>
-    <div class="bb-seg bb-pxex">${L.map(x => `<button class="${x.id === BB.px ? "on" : ""}" data-pxex="${esc(x.id)}">${esc(x.en || x.fr)}</button>`).join("")}</div>
-    ${e ? `<div class="bb-tw" style="margin-top:10px"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th></th><th>${esc(e.en || e.fr)}</th></tr></thead><tbody>${PASER_F.map(([l, m, c]) => `<tr><td class="bb-i" style="color:${c}">${l}</td><td><b>${m}</b><div>${esc(p[l] || "—")}</div></td></tr>`).join("")}</tbody></table></div>
-      <button class="bb-b plein" data-fiche="${esc(e.id)}" data-n="1">Voir la fiche de l'exercice</button>` : ""}
+  if (!BB.pxl || !PASER_F.some(f => f[0] === BB.pxl)) BB.pxl = PASER_F[0][0];
+  const e = L.find(x => x.id === BB.px), p = (e && e.paser) || {}, F = PASER_F.find(f => f[0] === BB.pxl);
+  const [l, m, c, q, ok, ko, dit] = F;
+  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><span class="bb-seg"><button data-pxobs="1">👀 Comment observer</button><button data-act="moPrint" data-af="paser">🖨 Affiche</button></span></div>
+    <p class="bb-doux">Cinq repères pour observer un camarade et lui donner un conseil utile. Touche une lettre.</p>
+    <div class="bb-px bb-pxt">${PASER_F.map(([l2, m2, c2]) => `<button style="--c:${c2}" class="${l2 === BB.pxl ? "on" : ""}" data-pxl="${l2}"><b>${l2}</b><span>${m2}</span></button>`).join("")}</div>
+    <div class="bb-c bb-pxc" style="--c:${c}"><div class="bb-go"><span class="bb-l1"><span class="bb-d">${l}</span><span class="bb-n">${m}</span></span><small>${esc(q)}</small>
+      <div class="bb-kv bb-pxkv"><div><span>✅ Je vois</span><b>${esc(ok)}</b></div><div><span>❌ Erreurs fréquentes</span><b>${esc(ko)}</b></div><div><span>💬 Ce que je dis</span><b>${esc(dit)}</b></div></div></div></div>
+    <h3 class="bb-h">PASER d'un exercice</h3>
+    <div class="bb-pxsel"><button class="bb-b" data-pxch="1">${e ? esc(e.en || e.fr) : "Choisir"} <small>· changer d'exercice (${L.length})</small></button>${e ? `<button class="bb-b" data-fiche="${esc(e.id)}" data-n="1">Fiche de l'exercice</button><button class="bb-b" data-act="moPrint" data-af="paserex">🖨</button>` : ""}</div>
+    ${e ? `<div class="bb-tw" style="margin-top:8px"><table class="bb-t" data-eps-nosort data-eps-nofreeze><tbody>${PASER_F.map(([l2, m2, c2]) => `<tr class="${l2 === BB.pxl ? "bb-pxon" : ""}"><td class="bb-i" style="color:${c2}">${l2}</td><td><b>${m2}</b><div>${esc(p[l2] || "—")}</div></td></tr>`).join("")}</tbody></table></div>` : ""}
     <p class="bb-doux" style="margin-top:14px">Pendant le WOD, le coach touche P, A, S, E ou R sous le chrono pour noter un repère ; le bilan les reprend.</p>`);
 }
 
@@ -555,5 +569,5 @@ function vuePaser() {
 const OLD_S = {"squat": "Genoux dans l'axe des pieds, poids réparti sur tout le pied.", "fente": "Alterner les jambes, même amplitude des deux côtés.", "pompe": "Coudes à 45° du corps, des deux côtés pareil.", "situp": "Monter droit, sans tourner.", "planche": "Poids réparti sur les deux bras.", "hollow": "Corps en forme de banane, symétrique.", "superman": "Lever les deux côtés à la même hauteur.", "pont": "Bassin horizontal, genoux écartés largeur de hanches.", "chaise": "Poids égal sur les deux pieds.", "ours": "Main et pied opposés avancent ensemble.", "shouldertap": "Alterner gauche/droite.", "chenille": "Avancer une main puis l'autre.", "russiantwist": "Même amplitude à gauche et à droite.", "jumpingjack": "Bras et jambes ensemble.", "grimpeur": "Alterner gauche/droite.", "burpee": "Pieds qui partent et reviennent ensemble.", "montees": "Alterner, bras opposés qui accompagnent.", "navette": "Changer de pied d'appui au demi-tour.", "patineur": "Même distance des deux côtés.", "saut": "Décollage et réception pieds joints.", "wallball": "Pousser avec les deux mains.", "slam": "Deux mains, ballon devant les pieds.", "mbclean": "Mains de chaque côté du ballon.", "chestpass": "Deux mains.", "corde": "Deux poignets qui tournent.", "cordecourse": "Alterner droite et gauche.", "doubleunder": "Deux poignets ensemble.", "kbdeadlift": "Deux mains sur la poignée.", "goblet": "Genoux dans l'axe des pieds.", "swing": "Deux mains.", "kbclean": "Changer de bras à chaque série.", "farmer": "Même charge des deux côtés (sauf niveau 3).", "gainagelat": "Même durée des deux côtés.", "birddog": "Alterner droite et gauche.", "donkey": "Même nombre de chaque côté.", "bicyclette": "Alterner droite et gauche.", "relevejambes": "Les deux jambes ensemble.", "mollets": "Poids réparti sur les deux pieds.", "hrpu": "Pousser des deux bras en même temps.", "pompedeclinee": "Coudes à 45° du corps.", "fentemarchee": "Un pas à droite, un pas à gauche.", "talonsfesses": "Alterner droite et gauche.", "sautgroupe": "Décollage et réception sur les deux pieds.", "fentebulgare": "Même nombre de chaque côté.", "echelle": "Départ pied droit puis pied gauche.", "boxjump": "Décollage et réception sur les deux pieds.", "dips": "Descendre droit, coudes vers l'arrière.", "tirageelas": "Tirer des deux côtés pareil.", "ecarteelas": "Les deux bras s'écartent en même temps.", "thruster": "Pousser des deux bras.", "pushpress": "Pousser des deux bras.", "twistmb": "Tourner autant à droite qu'à gauche."};
 function migrerS(F) { let n = 0; (F.exercices || []).forEach(e => { if (e && e.paser && e.secu && OLD_S[e.id] && e.paser.S === OLD_S[e.id]) { e.paser.S = e.secu; n++; } }); return n; }
 
-window.BIB = { choisirExs, muscles, cible, GRP, CIBLE, ZN, ZNN, zoneDe, PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
+window.BIB = { paserChoix, paserObs, choisirExs, muscles, cible, GRP, CIBLE, ZN, ZNN, zoneDe, PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
 })();

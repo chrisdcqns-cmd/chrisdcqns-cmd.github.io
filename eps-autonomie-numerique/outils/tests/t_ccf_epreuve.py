@@ -96,7 +96,7 @@ async def main():
         # 🎲 tirage depuis l'espace enseignant (13/12/2026) : carte de 📋 Évaluation, « Tirer pour les équipes sans voies »
         await p.evaluate("go('eval',{act:'esc',cls:'%s',all:true});escTirQui('prof')" % demo); await p.wait_for_timeout(400)
         cd = await p.evaluate("document.getElementById('m').innerText")
-        ok("Évaluation : carte « Tirage au sort des voies », qui tire = Moi, une ligne par équipe", "Tirage au sort des voies" in cd and (await p.evaluate("(document.querySelector('#m .sgm button.on')||{}).innerText")) == "Moi, ici" and (await p.evaluate("ses('esc','%s').eq.length" % demo)) == (await p.evaluate("[].filter.call(document.querySelectorAll('#m table tbody tr'),function(r){return /Les 2/.test(r.innerText)}).length")), cd[:300])
+        ok("Évaluation : carte « Tirage au sort des voies », qui tire = Moi, une ligne par équipe", "Tirage au sort des voies" in cd and (await p.evaluate("(document.querySelector('#m .sgm:not(.epr-op) button.on')||{}).innerText")) == "Moi, ici" and (await p.evaluate("ses('esc','%s').eq.length" % demo)) == (await p.evaluate("[].filter.call(document.querySelectorAll('#m table tbody tr'),function(r){return /Les 2/.test(r.innerText)}).length")), cd[:300])
         tid1 = await p.evaluate("ses('esc','%s').eq[1].id" % demo)
         await p.evaluate("escTirAll()"); await p.wait_for_timeout(300)
         ok("sans niveau réglé : l'équipe n'est pas tirée", not ((await p.evaluate("(get('tm:esc:%s:%s')||{}).voies||{}" % (demo, tid1))) or {}).get("A"))
