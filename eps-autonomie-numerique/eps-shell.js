@@ -16,7 +16,7 @@
    sans quitter le mode enseignant. */
 (function () {
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/eps-shell\.js.*$/, "");
-  var ORDER = [["seq", "🧭", "Préparation"], ["suivi", "📡", "Suivi"], ["vue", "👁", "Vue élève"], ["bib", "📚", "Bibliothèque"], ["eval", "📋", "Évaluer"], ["ccf", "📜", "CCF"], ["cls", "👥", "Classe"], ["bil", "📄", "Bilans"], ["reg", "⚙", "Réglages"]];
+  var ORDER = [["seq", "🧭", "Préparation"], ["suivi", "📡", "Suivi"], ["pres", "✍", "Présence"] /* CCF seulement (C.tabs.pres), 14/12/2026 */, ["vue", "👁", "Vue élève"], ["bib", "📚", "Bibliothèque"], ["eval", "📋", "Évaluer"], ["ccf", "📜", "CCF"], ["cls", "👥", "Classe"], ["bil", "📄", "Bilans"], ["reg", "⚙", "Réglages"]];
   var VUE = /[?&]vue=eleve\b/.test(location.search);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function css() {
@@ -127,7 +127,7 @@
     /* 📅 CCF (13/12/2026, remarque de l'enseignant : « pour le CCF, il ne s'agit pas d'une leçon ») : C.lecons === false = aucune leçon commune
        (pas d'actions d'eps-lecons.js, pas de « Leçon du jour », pas de situations) ; C.labels = {onglet: [icône, intitulé]} remplace les intitulés ; Bilan = onglet de l'appli. */
     var NOLEC = C.lecons === false, LBL = C.labels || {};
-    if (NOLEC) { RFL = Object.assign({}, RFL, { bil: "Bilan" }); RFO = ["seq", "cls", "bib", "eval", "suivi", "bil"]; }
+    if (NOLEC) { RFL = Object.assign({}, RFL, { bil: "Bilan" }); RFO = ["seq", "cls", "bib", "eval", "suivi", "pres", "bil"]; }
     Object.keys(LBL).forEach(function (k) { if (LBL[k] && LBL[k][1]) RFL[k] = LBL[k][1]; });
     if (RF) tabs = tabs.slice().sort(function (x, y) { var i = RFO.indexOf(x[0]), j = RFO.indexOf(y[0]); return (i < 0 ? 50 : i) - (j < 0 ? 50 : j); });
     nav.innerHTML = tabs.map(function (t) { var lb = RF && RFL[t[0]] ? RFL[t[0]] : LBL[t[0]] && LBL[t[0]][1] ? LBL[t[0]][1] : t[2]; if (LBL[t[0]] && LBL[t[0]][0]) t = [t[0], LBL[t[0]][0], t[2]]; return '<button type="button" data-t="' + t[0] + '"' + (RF && !RFL[t[0]] ? " data-1menu" : "") + (t[0] === "suivi" && !window.epsCtlOwn && !window.EPSLC && !LCAPP ? ' style="display:none"' : "") + '><span>' + t[1] + "</span>" + lb + "</button>"; }).join("") +

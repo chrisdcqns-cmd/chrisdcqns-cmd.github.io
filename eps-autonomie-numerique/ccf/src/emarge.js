@@ -1,0 +1,126 @@
+/* ================== ✍ PRÉSENCE : feuille d'émargement du CCF (14/12/2026, demande de l'enseignant) ==================
+   « À la deuxième page du procès-verbal, une feuille d'émargement avec le nom, le prénom des élèves. On clique sur une case vide, on rentre
+   l'élève, la date est celle d'aujourd'hui ; dans les cases « réception de la convocation » et « présence », l'élève signe avec son doigt
+   dans une fenêtre, valide, puis fait de même pour la deuxième case. Ça doit s'enregistrer à chaque saisie : c'est un document officiel
+   que je vais imprimer. » Onglet « ✍ Présence » de l'espace enseignant (eps-shell.js, C.tabs.pres).
+   Données : une ligne = un élément 'em:<act>:<classe>:<ligne>' = {rid, n (ordre), k (clé de l'élève, '' hors liste), nom, prenom, cl (classe
+   d'origine), d (date AAAA-MM-JJ), cv / pr = {p: tracé SVG (repère 600 × 200), t} ou pr = {abs: 1, t}}. Un élément par ligne : la synchro ne
+   dépasse jamais la taille d'une case, deux tablettes peuvent faire signer en même temps. Aucun nom d'élève dans l'identifiant.
+   Chaque écriture est relue dans la mémoire de la tablette : si elle n'y est pas, la fenêtre de signature reste ouverte avec un message. */
+const EM_W=600,EM_H=200,EM_F={cv:'réception de la convocation',pr:'présence'};
+function emPre(act,cls){return 'em:'+act+':'+cls+':'}
+function emRows(act,cls){return items(emPre(act,cls)).filter(r=>r&&r.rid).sort((a,b)=>(a.n||0)-(b.n||0)||String(a.rid).localeCompare(String(b.rid)))}
+function emRow(rid){return get(emPre(T.act,T.cls)+rid)}
+/* écriture vérifiée : relue dans localStorage (ce que retrouvera la tablette après un redémarrage) */
+function emSave(rid,f){const id=emPre(T.act,T.cls)+rid;let o=null;try{o=upd(id,{rid,n:Date.now()},f)}catch(e){}
+ let ok=false;try{const R=JSON.parse(localStorage.getItem(KEY)||'null'),x=R&&R.items&&R.items[id];ok=!!x&&!!o&&JSON.stringify(Object.assign({},x,{u:0}))===JSON.stringify(Object.assign({},o,{u:0}))}catch(e){}
+ return ok}
+function emSessLab(){const d=new Date();return String(d.getMonth()>=8?d.getFullYear()+1:d.getFullYear())}
+function emClsOf(c,k){if(c&&c.parts&&k){const M=partMap(c);if(M[k])return M[k]}return c?c.nom:''}
+function emNom(r){return [r.nom,r.prenom].filter(Boolean).join(' ')||'?'}
+/* tracé → SVG */
+function emSvg(p,cls){return `<svg class="${cls||'emsv'}" viewBox="0 0 ${EM_W} ${EM_H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><path d="${esc(p||'')}" fill="none" stroke="#14171C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function emWhen(t){if(!t)return'';const d=new Date(t);return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+function emCell(r,f){const v=r&&r[f];if(v&&v.abs)return '<span class="emab">ABSENT(E)</span>';if(v&&v.p)return emSvg(v.p);return '<span class="emph">✍ Signer</span>'}
+
+/* ---------- écran ---------- */
+function presScreen(m){const c=needCls(m,'✍ Présence');if(!c)return;const S=ses(T.act,c.id),A=ACTS[T.act],R=emRows(T.act,c.id),L=people(c);
+ const n=Math.max(L.length,R.length+1,10),nbCv=R.filter(r=>r.cv&&r.cv.p).length,nbPr=R.filter(r=>r.pr&&r.pr.p).length,nbAb=R.filter(r=>r.pr&&r.pr.abs).length;
+ const reste=L.filter(p=>!R.some(r=>r.k===p.k)).length,pend=Object.keys(DB.pend||{}).filter(k=>k.indexOf(emPre(T.act,c.id))===0).length;
+ let sh=false;try{sh=!!(window.EPSD&&EPSD.shared&&EPSD.shared())}catch(e){}
+ const etat=`<span class="emok">✓ Enregistré sur la tablette</span>`+(sh?(pend?` <span class="emwt">☁ ${pend} ligne${pend>1?'s':''} en attente d'envoi</span>`:` <span class="emok">☁ Sauvegardé en ligne</span>`):'');
+ let rows='';for(let i=0;i<n;i++){const r=R[i],rid=r?r.rid:'';
+  rows+=`<tr class="${r?'':'emv'}" data-rid="${esc(rid)}"><td class="emno">${i+1}</td><td class="emn" data-emt="nom">${r?esc(r.nom||''):'<span class="emph">＋ Élève</span>'}</td><td class="emn" data-emt="nom">${r?esc(r.prenom||''):''}</td><td class="emd">${r?esc(dFR(r.d)):''}</td><td class="ems" data-emt="cv">${emCell(r,'cv')}</td><td class="ems" data-emt="pr">${emCell(r,'pr')}</td></tr>`}
+ m.innerHTML=`<div class="wrap emw" data-eps-nolp><span data-eps-ownundo class="on" hidden></span><div class="noprint"><h2 class="h2">✍ Présence · feuille d'émargement</h2>${clsChips()}
+ <p class="mut sm">CCF ${esc(A.nom)} · ${esc(VOIES[S.voie]||'')} · ${esc(c.nom)}${c.parts?' ('+clsParts(c).map(o=>esc(o.nom)).join(' + ')+')':''} · touche une case vide : l'élève, puis les signatures au doigt.</p>
+ <div class="emtb"><div class="emst">${etat}<span class="mut sm"> · ${R.length} élève${R.length>1?'s':''} · convocation ${nbCv} · présence ${nbPr}${nbAb?' · absents '+nbAb:''}</span></div>
+ <div class="row">${reste?`<button class="b s" onclick="emFill()">＋ Toute la classe (${reste})</button>`:''}<button class="b s p" onclick="emPrint()">🖨 Imprimer</button></div></div>
+ <div class="emtw"><table class="emt" data-eps-nosort data-eps-nofreeze><thead><tr><th class="emno">N°</th><th>NOM</th><th>Prénom</th><th class="emd">Date</th><th class="ems">Émargement<br><small>réception de la convocation</small></th><th class="ems">Émargement<br><small>présence</small></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+ <div id="prdocs" class="emprint"></div></div>`;
+ m.querySelector('.emt tbody').addEventListener('click',e=>{const td=e.target.closest('[data-emt]');if(!td)return;const tr=td.closest('tr');emTap(tr.dataset.rid||'',td.dataset.emt)})}
+
+function emTap(rid,what){if(!rid){emPick(null,k=>{if(what!=='nom'&&k)emSign(k,what)});return}
+ const r=emRow(rid);if(!r)return render();if(what==='nom')return emMenu(rid);const v=r[what];if(v&&(v.p||v.abs))return emShow(rid,what);emSign(rid,what)}
+
+/* ---------- choix de l'élève (tuiles, sans clavier) ---------- */
+function emPick(rid,cb){const c=clsById(T.cls);if(!c)return;const R=emRows(T.act,c.id),used=R.filter(r=>r.rid!==rid).map(r=>r.k).filter(Boolean);
+ const so=(a,b)=>(a.nom||a.full).localeCompare(b.nom||b.full,'fr')||(a.prenom||'').localeCompare(b.prenom||'','fr');
+ const L=people(c).filter(p=>!used.includes(p.k)).sort(so),G={};L.forEach(p=>{const g=c.parts?emClsOf(c,p.k):'';(G[g]=G[g]||[]).push(p)});
+ const tiles=Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(g=>(g?`<h4 class="emg">${esc(g)}</h4>`:'')+`<div class="empk">${G[g].map(p=>`<button class="emp" data-k="${esc(p.k)}"><b>${esc(p.nom||p.full)}</b><span>${esc(p.prenom||'')}</span></button>`).join('')}</div>`).join('');
+ const d=modal(`<div class="emhd"><h3>${rid?'Changer d\'élève':'Choisis l\'élève'}</h3><button class="b s" data-x>Annuler</button></div>
+  ${L.length?tiles:'<p class="mut">Tous les élèves de la liste sont déjà sur la feuille.</p>'}
+  <details class="emhl"><summary>Élève absent de la liste</summary><div class="row wrapf"><input id="emN" placeholder="NOM" autocomplete="off"><input id="emP" placeholder="Prénom" autocomplete="off"><button class="b s p" data-hl>Ajouter</button></div></details>`,{wide:1,lock:1});
+ d.classList.add('emm');d.setAttribute('data-eps-nolp','');
+ const done=(o)=>{const id=rid||('r'+uid()),ok=emSave(id,x=>{if(rid&&(x.k!==o.k||x.nom!==o.nom||x.prenom!==o.prenom)){delete x.cv;delete x.pr}Object.assign(x,o);x.rid=id;if(!x.n)x.n=Date.now();if(!x.d)x.d=today()});
+  if(!ok){emFail(d);return}d.remove();render();if(cb)cb(id)};
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){const p=people(c).find(x=>x.k===b.dataset.k);if(p)done({k:p.k,nom:p.nom||p.full,prenom:p.prenom||'',cl:emClsOf(c,p.k)});return}
+  if(e.target.closest('[data-hl]')){const N=d.querySelector('#emN').value.trim(),P=d.querySelector('#emP').value.trim();if(!N&&!P){toast('Écris le nom de l\'élève');return}done({k:'',nom:N.toUpperCase(),prenom:P,cl:c.parts?'':c.nom})}})}
+function emFail(d){let x=d.querySelector('.emerr');if(!x){x=document.createElement('p');x.className='emerr';d.querySelector('.mdl-b').appendChild(x)}
+ x.textContent='⚠ Pas enregistré : la mémoire de la tablette est pleine ou bloquée. Ne ferme pas cette fenêtre et préviens l\'enseignant.';beep(2)}
+
+/* ---------- ligne déjà remplie : changer d'élève, retirer ---------- */
+function emMenu(rid){const r=emRow(rid);if(!r)return;const sig=!!((r.cv&&r.cv.p)||(r.pr&&(r.pr.p||r.pr.abs)));
+ const d=modal(`<h3>${esc(emNom(r))}</h3><p class="mut sm">${esc(r.cl||'')} · ${esc(dFR(r.d))}${sig?' · déjà signé':''}</p>
+  <div class="emmn"><button class="b" data-ch>Changer d'élève</button><button class="b" data-rm>Retirer cette ligne</button><button class="b" data-x>Fermer</button></div>`,{lock:1});
+ d.classList.add('emm');d.setAttribute('data-eps-nolp','');
+ d.addEventListener('click',e=>{if(e.target.closest('[data-ch]')){if(sig&&!confirm('Les signatures de '+emNom(r)+' seront effacées de cette ligne. Changer d\'élève ?'))return;d.remove();emPick(rid)}
+  if(e.target.closest('[data-rm]')){if(!confirm('Retirer '+emNom(r)+' de la feuille d\'émargement'+(sig?', avec ses signatures':'')+' ?'))return;del(emPre(T.act,T.cls)+rid);d.remove();render()}})}
+
+/* ---------- ＋ toute la classe (ordre alphabétique) ---------- */
+function emFill(){const c=clsById(T.cls);if(!c)return;const R=emRows(T.act,c.id),used=R.map(r=>r.k),t0=Date.now();
+ const L=people(c).filter(p=>!used.includes(p.k)).sort((a,b)=>(a.nom||a.full).localeCompare(b.nom||b.full,'fr')||(a.prenom||'').localeCompare(b.prenom||'','fr'));
+ let bad=0;L.forEach((p,i)=>{const id='r'+uid()+i;if(!emSave(id,x=>{Object.assign(x,{rid:id,n:t0+i,k:p.k,nom:p.nom||p.full,prenom:p.prenom||'',cl:emClsOf(c,p.k),d:today()})}))bad++});
+ render();if(bad)alert('⚠ '+bad+' ligne(s) non enregistrée(s) : la mémoire de la tablette est pleine.');else toast(L.length+' élève'+(L.length>1?'s':'')+' ajouté'+(L.length>1?'s':''))}
+
+/* ---------- signature au doigt ---------- */
+function emSign(rid,f){const r=emRow(rid);if(!r)return;document.querySelectorAll('.mdl.emm').forEach(x=>x.remove());
+ const d=modal(`<div class="emsg"><div class="emhd"><div><small>Émargement · ${esc(EM_F[f])}</small><b>${esc(emNom(r))}</b></div><span class="mut">${esc(dFR(r.d||today()))}</span></div>
+  <div class="emc"><canvas></canvas><div class="eml"></div><div class="emi">Signe ici avec ton doigt</div></div>
+  <div class="emba">${f==='pr'?'<button class="b s" data-ab>Absent(e)</button>':'<span></span>'}<div class="row"><button class="b" data-cl>Effacer</button><button class="b" data-x>Annuler</button><button class="b p" data-ok disabled>✓ Valider la signature</button></div></div></div>`,{wide:1,lock:1});
+ d.classList.add('emm','emsm');d.setAttribute('data-eps-nolp','');
+ const cv=d.querySelector('canvas'),box=d.querySelector('.emc'),ok=d.querySelector('[data-ok]'),hint=d.querySelector('.emi'),ctx=cv.getContext('2d');
+ let SK=[],cur=null,pid=null,ink=0,sc=1;
+ const size=()=>{const b=box.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);if(!b.width)return;cv.width=Math.round(b.width*dpr);cv.height=Math.round(b.height*dpr);sc=b.width/EM_W;ctx.setTransform(dpr*sc,0,0,dpr*sc,0,0);draw()};
+ const stroke=pts=>{ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#14171C';ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);if(pts.length===1)ctx.lineTo(pts[0][0]+.1,pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke()};
+ const draw=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();SK.forEach(stroke)};
+ const pos=e=>{const b=cv.getBoundingClientRect();return [Math.max(0,Math.min(EM_W,(e.clientX-b.left)/b.width*EM_W)),Math.max(0,Math.min(EM_H,(e.clientY-b.top)/b.height*EM_H))]};
+ const state=()=>{ok.disabled=ink<40;hint.style.display=SK.length?'none':''};
+ cv.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(x){}cur=[pos(e)];SK.push(cur);draw();state()});
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!cur)return;e.preventDefault();const E=e.getCoalescedEvents?e.getCoalescedEvents():[e];(E.length?E:[e]).forEach(ev=>{const p=pos(ev),l=cur[cur.length-1],dd=Math.hypot(p[0]-l[0],p[1]-l[1]);if(dd>=1.5){cur.push(p);ink+=dd;ctx.lineWidth=5;ctx.lineCap='round';ctx.strokeStyle='#14171C';ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(p[0],p[1]);ctx.stroke()}});state()});
+ const end=e=>{if(e.pointerId!==pid)return;pid=null;cur=null;state()};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+ cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+ const ro=window.ResizeObserver?new ResizeObserver(size):null;if(ro)ro.observe(box);else addEventListener('resize',size);requestAnimationFrame(size);
+ const close=()=>{if(ro)ro.disconnect();d.remove();render()};
+ d.addEventListener('click',e=>{if(e.target.closest('[data-cl]')){SK=[];ink=0;draw();state();return}if(e.target.closest('[data-x]')){if(ro)ro.disconnect();setTimeout(render,0);return}
+  if(e.target.closest('[data-ab]')){if(!confirm(emNom(r)+' absent(e) au CCF ?'))return;if(!emSave(rid,x=>{x.pr={abs:1,t:Date.now()}})){emFail(d);return}close();return}
+  if(e.target.closest('[data-ok]')){if(ink<40)return;const p=emPath(SK);if(!emSave(rid,x=>{x[f]={p,t:Date.now()};if(!x.d)x.d=today()})){emFail(d);return}close();toast('✓ Signature enregistrée')}})}
+/* tracé : nombres entiers dans le repère 600 × 200, un « M » par trait */
+function emPath(SK){return SK.filter(s=>s.length).map(s=>{const R=v=>Math.round(v);let t='M'+R(s[0][0])+' '+R(s[0][1]);if(s.length===1)return t+'h1';let lx=R(s[0][0]),ly=R(s[0][1]),q=[];
+ for(let i=1;i<s.length;i++){const x=R(s[i][0]),y=R(s[i][1]);if(x===lx&&y===ly)continue;q.push(x+' '+y);lx=x;ly=y}return q.length?t+'L'+q.join(' '):t+'h1'}).join('')}
+
+/* ---------- case déjà signée : voir, refaire ---------- */
+function emShow(rid,f){const r=emRow(rid);if(!r)return;const v=r[f]||{};
+ const d=modal(`<div class="emhd"><div><small>Émargement · ${esc(EM_F[f])}</small><h3>${esc(emNom(r))}</h3></div></div>
+  ${v.abs?'<p class="emab big">ABSENT(E) au CCF</p>':`<div class="emvw">${emSvg(v.p,'emsv')}</div>`}<p class="mut sm">${v.abs?'Marqué':'Signé'} le ${esc(emWhen(v.t))}</p>
+  <div class="emmn"><button class="b" data-re>${v.abs?'Annuler l\'absence':'Refaire la signature'}</button><button class="b p" data-x>Fermer</button></div>`,{wide:1,lock:1});
+ d.classList.add('emm');d.setAttribute('data-eps-nolp','');
+ d.addEventListener('click',e=>{if(!e.target.closest('[data-re]'))return;if(!confirm(v.abs?'Annuler l\'absence de '+emNom(r)+' ?':'Effacer la signature de '+emNom(r)+' pour la refaire ?'))return;
+  if(v.abs){if(!emSave(rid,x=>{delete x.pr})){emFail(d);return}d.remove();render();return}d.remove();emSign(rid,f)})}
+
+/* ---------- 🖨 impression (classe réunie : toute la feuille ou une classe) ---------- */
+function emPrint(){const c=clsById(T.cls);if(!c)return;const go=sel=>{const m=$('#prdocs');if(!m)return;m.innerHTML=pdEmarg(c,ses(T.act,c.id),proto(T.act,ses(T.act,c.id).voie),sel);
+  document.documentElement.classList.add('prt');setTimeout(()=>{window.print();setTimeout(()=>document.documentElement.classList.remove('prt'),800)},150)};
+ if(!c.parts)return go('');
+ const P=clsParts(c),d=modal(`<h3>Imprimer la feuille</h3><p class="mut sm">${esc(c.nom)} réunit ${P.map(o=>esc(o.nom)).join(' et ')}.</p><div class="emmn"><button class="b p" data-s="*">Une feuille par classe</button>${P.map(o=>`<button class="b" data-s="${esc(o.nom)}">${esc(o.nom)} seulement</button>`).join('')}<button class="b" data-s="">Toute la feuille ensemble</button><button class="b" data-x>Annuler</button></div>`,{lock:1});
+ d.classList.add('emm');d.setAttribute('data-eps-nolp','');d.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;d.remove();go(b.dataset.s)})}
+/* document papier : sel = '' (toute la feuille), '*' (une page par classe d'origine) ou le nom d'une classe */
+function pdEmarg(c,S,P,sel){/* papier : élèves par ordre alphabétique (NOM, prénom) ; à l'écran, l'ordre d'arrivée */const R=emRows(T.act,c.id).slice().sort((a,b)=>String(a.nom||'').localeCompare(String(b.nom||''),'fr')||String(a.prenom||'').localeCompare(String(b.prenom||''),'fr')),A=ACTS[T.act];let rg={};try{rg=window.EPSR?EPSR.get():{}}catch(e){}
+ const voie=S.voie==='gt'?'Baccalauréat général et technologique':/CAP/i.test(c.nom)?'CAP':'Baccalauréat professionnel';
+ const one=(nom,L)=>{const n=Math.max(L.length+2,12);let tr='';for(let i=0;i<n;i++){const r=L[i];tr+=`<tr><td class="c">${i+1}</td><td>${r?esc(r.nom||''):''}</td><td>${r?esc(r.prenom||''):''}</td><td class="c">${r?esc(dFR(r.d)):''}</td><td class="sg">${r&&r.cv&&r.cv.p?emSvg(r.cv.p,'emps'):''}</td><td class="sg">${r&&r.pr?(r.pr.abs?'<b>ABSENT(E)</b>':r.pr.p?emSvg(r.pr.p,'emps'):''):''}</td></tr>`}
+  const L2=[['Établissement',rg.etab||(P&&P.etab)||''],['Diplôme',voie],['Session',emSessLab()],['Activité',(P&&P.apsa||A.nom)+(P&&P.ca?' ('+P.ca+')':'')],['Classe',nom],['Enseignant',rg.prof||''],['Date de l\'épreuve',dFR(S.date&&S.date<=today()?S.date:(L[0]&&L[0].d)||today())]];
+  return `<section class="pdoc emdoc"><div class="emti">FEUILLE D'ÉMARGEMENT</div><div class="emst2">Épreuve d'éducation physique et sportive en contrôle en cours de formation (CCF)</div>
+  <table class="emin" data-eps-nosort data-eps-nofreeze>${[0,2,4,6].map(i=>`<tr><th>${esc(L2[i][0])}</th><td>${esc(L2[i][1])}</td>${L2[i+1]?`<th>${esc(L2[i+1][0])}</th><td>${esc(L2[i+1][1])}</td>`:'<th></th><td></td>'}</tr>`).join('')}</table>
+  <table class="ptb emg2" data-eps-nosort data-eps-nofreeze><thead><tr><th class="c">N°</th><th>NOM</th><th>Prénom</th><th class="c">Date</th><th class="c">Émargement<br>réception de la convocation</th><th class="c">Émargement<br>présence</th></tr></thead><tbody>${tr}</tbody></table></section>`};
+ if(c.parts&&sel==='*')return clsParts(c).map(o=>one(o.nom,R.filter(r=>r.cl===o.nom))).join('');
+ if(c.parts&&sel)return one(sel,R.filter(r=>r.cl===sel));
+ return one(c.parts?clsParts(c).map(o=>o.nom).join(' + '):c.nom,R)}

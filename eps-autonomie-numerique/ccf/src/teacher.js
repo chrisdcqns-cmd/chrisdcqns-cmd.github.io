@@ -4,7 +4,7 @@ function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let T=Object.assign({act:'',cls:'',view:'eval',el:'',all:false,pv:'pro'},lget('ccf.t',{}));
 let E=Object.assign({cls:'',act:'',team:'',tab:'pra',me:''},lget('ccf.e',{}));
 const saveT=()=>lset('ccf.t',T),saveE=()=>lset('ccf.e',E);
-const TABOF={plan:'seq',eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg',suivi:'suivi'};
+const TABOF={plan:'seq',eval:'eval',fiche:'eval',cls:'cls',team:'cls',match:'cls',bil:'bil',proto:'bib',res:'bib',print:'bib',obs:'eval',edit:'reg',act:'reg',suivi:'suivi',pres:'pres'};
 function go(v,o){Object.assign(T,o||{});if(!['fiche','bil'].includes(v))T.sq=false;T.view=v;saveT();try{if(window.EPSTCCF&&isT()){EPSTCCF.closePanel();EPSTCCF.mark(TABOF[v]||'eval')}}catch(e){}render();window.scrollTo(0,0)}
 
 /* ================== BARRE DU HAUT ================== */
@@ -20,8 +20,8 @@ function bar(){const t=isT(),A=ACTS[t?T.act:E.act],c=clsById(t?T.cls:E.cls),S=A&
 /* ================== RENDU ================== */
 function render(){DB=ld();SQ=!!(isT()&&T.sq&&['fiche','bil'].includes(T.view)&&T.act&&T.cls&&get('sq:'+T.act+':'+T.cls));bar();const m=$('#m');if(isT()){verrouSet(false);renderT(m)}else renderE(m)}
 function renderT(m){planArrive();if(T.view==='plan')return planScreen(m);if(!T.act||T.view==='act')return actScreen(m);
- if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs','suivi'].includes(T.view))T.view='eval';
- ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT,suivi:suiviScreen})[T.view](m)}
+ if(!['eval','fiche','cls','bil','proto','edit','res','team','match','print','obs','suivi','pres'].includes(T.view))T.view='eval';
+ ({eval:evalScreen,fiche:ficheScreen,cls:clsScreen,bil:bilScreen,proto:protoScreen,edit:editScreen,res:resScreen,team:teamScreenT,match:matchScreenT,print:printScreen,obs:obsScreenT,suivi:suiviScreen,pres:presScreen})[T.view](m)}
 
 /* ---------- choix de l'activité ---------- */
 function actScreen(m){

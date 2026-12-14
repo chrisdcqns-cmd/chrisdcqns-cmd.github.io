@@ -38,7 +38,7 @@ async def main():
         await p.evaluate("([L,E,t])=>{localStorage.setItem('eps.lists.v1',JSON.stringify(L));localStorage.setItem('eps.edt.v1',JSON.stringify(E));localStorage.setItem('eps.edt.moi','Moi');localStorage.setItem('escalade.w',JSON.stringify([[['Blanc','6a'],['Jaune','5b']],[['Noir','6a'],['Rouge','6a']],[['Jaune','6c+'],['Orange','5c+'],['Vert','5c']]]));localStorage.setItem('ccf.t',JSON.stringify({act:'ori',cls:t,view:'eval'}))}", [LISTS, EDT, tgt])
         await p.goto(B + "ccf/"); await p.wait_for_timeout(3500)
         tabs = await p.evaluate("[].map.call(document.querySelectorAll('.epst-nav button[data-t]'),b=>b.innerText.replace(/\\s+/g,' ').trim()).filter(x=>x)")
-        ok("onglets de la CCF : CCF · Groupes · Documents · Évaluer · Suivi · Bilan (plus de « Leçon » ni de « Situations »)", [t.split(" ")[-1] for t in tabs[:6]] == ["CCF", "Groupes", "Documents", "Évaluer", "Suivi", "Bilan"], tabs)
+        ok("onglets de la CCF : CCF · Groupes · Documents · Évaluer · Suivi · Présence · Bilan (plus de « Leçon » ni de « Situations »)", [t.split(" ")[-1] for t in tabs[:7]] == ["CCF", "Groupes", "Documents", "Évaluer", "Suivi", "Présence", "Bilan"], tabs)
         T0 = await p.evaluate("T")
         ok("arrivée sur le CCF qui vient (TPRO, pas encore relié) : aucune classe choisie au hasard, écran Mes CCF", T0["cls"] == "" and T0["pk"].startswith("esc|") and T0["view"] == "plan", T0)
         # « TPRO » de l'emploi du temps n'a pas de liste du même nom : on le relie à TMELEC + TTBMA (lien commun EPSD.edtAlias)

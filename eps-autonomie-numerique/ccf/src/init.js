@@ -3,10 +3,11 @@
 /* 📡 Suivi : l'écran de suivi de la CCF (suivi.js) est celui de l'onglet commun « Suivi » ; un seul écran de suivi, pas de pilotage en double */
 window.epsCtlOwn={on:()=>isT()&&T.view==='suivi',open:()=>{if(!T.act){go('act');return}go('suivi')}};
 window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,suivi:true,isTeacher:()=>isT(),anchor:'#hd',main:'#m',home:'seq',/* 04/12/2026 : l'appli s'ouvre sur la Séquence (avant : Évaluer, remarque de l'enseignant) */
- lecons:false,seqPlan:false,labels:{seq:['📅','CCF'],cls:['👥','Groupes'],bib:['📚','Documents']},/* 13/12/2026 : pas de leçon dans la CCF (« il ne s'agit pas d'une leçon, mais d'un CCF ») : onglet 📅 CCF = Mes CCF (plan.js) */
+ lecons:false,seqPlan:false,labels:{seq:['📅','CCF'],cls:['👥','Groupes'],bib:['📚','Documents'],pres:['✍','Présence']},/* 13/12/2026 : pas de leçon dans la CCF (« il ne s'agit pas d'une leçon, mais d'un CCF ») : onglet 📅 CCF = Mes CCF (plan.js) */
  tabs:{ccf:false,seq:{go:()=>go('plan'),on:()=>T.view==='plan'},eval:{go:()=>go(T.view==='fiche'?'fiche':'eval'),on:()=>['eval','fiche'].includes(T.view)},
   cls:{go:()=>go('cls'),on:()=>['cls','team','match'].includes(T.view)},
-  bil:{go:()=>go('bil'),on:()=>T.view==='bil'}},
+  bil:{go:()=>go('bil'),on:()=>T.view==='bil'},
+  pres:{go:()=>go('pres'),on:()=>T.view==='pres'}},/* ✍ Présence (14/12/2026) : feuille d'émargement, signatures au doigt (emarge.js) */
  biblio:[{ico:'📂',label:'Mes documents',sub:'Tes PDF et photos (fiches, protocole, consignes), gardés sur cette tablette',go:()=>docsOpen()},{ico:'🖨',label:'Documents à imprimer',sub:'Le déroulé du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici ; les élèves ne les voient que si tu l\'autorises (Accès des élèves)',go:()=>go('res')}],
  reglages:[{ico:'✏️',label:'Modifier le protocole',sub:'Textes, degrés, points, AFLP retenus, forme de pratique',go:()=>go('edit',{pv:(T.cls&&ses(T.act,T.cls).voie)||T.pv||'pro'})},{ico:'🔀',label:'Changer d\'activité',sub:'Escalade, Badminton, Cross training, Course d\'orientation',go:()=>go('act')}]}):null;
 /* 🧩 Outils à manipuler (13/12/2026, demande de l'enseignant : reprendre les outils des leçons, ex. renseigner des grimpes selon les critères du CCF ou les siens) :
@@ -44,7 +45,7 @@ let wasT=isT();setInterval(()=>{const t=isT();if(t!==wasT){wasT=t;render()}},150
 /* tablette élève : les feuilles d'équipe des autres tablettes arrivent par la synchronisation */
 setInterval(()=>{if(!isT()&&E.cls&&!isTyping()&&!document.querySelector('.mdl')&&(MATCH||SUB[E.act]==='class'||E.tab==='eq')){const before=JSON.stringify(DB.items);DB=ld();if(JSON.stringify(DB.items)!==before)render()}},5000);
 /* 📡 En direct : le magasin est relevé toutes les 6 s sur l'écran de suivi et les feuilles (enseignant) et sur la tablette élève d'une classe */
-setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
+setInterval(()=>{if(document.hidden||!window.EPSD||!EPSD.syncOne)return;if(isT()?['suivi','team','match','cls','pres'].includes(T.view):!!E.cls)try{EPSD.syncOne(KEY)}catch(e){}},6000);/* tablette élève d'une classe : CCF ouvert, équipes, niveau, résultats des autres tablettes arrivent sans rien toucher */
 render();
 /* ▶ temps de l'étape en cours (Suivi, tablettes élèves) : seul le texte change, sans redessiner */
 setInterval(()=>{document.querySelectorAll('[data-stcd]').forEach(x=>{const e=+x.dataset.stcd,t=cdTxt(e);if(x.textContent!==t)x.textContent=t;x.classList.toggle('over',Date.now()>e)})},1000);
