@@ -1933,7 +1933,43 @@
     return L.length ? h : '<p class="lc-mut">Aucune leçon dans cette séquence.</p>';
   }
   function fld(k, lab, v, ai, attrs, input) { if (PHF[k] && !/placeholder=/.test(attrs || "")) attrs = (attrs || "") + ' placeholder="' + esc(PHF[k]) + '"'; return '<label class="lc-f' + (ai ? " ai" : "") + '"><span>' + esc(lab) + "</span>" + (input ? '<input ' + attrs + ' value="' + esc(v || "") + '">' : "<textarea " + attrs + ">" + esc(v || "") + "</textarea>") + "</label>"; }
-  function imgBox(kind, ref) { var im = ref && get(KI, ref); return '<div class="lc-row">' + (im ? '<img class="lc-img" src="' + im.d + '" alt="schéma">' : "") + '<label class="lc-b s" style="display:inline-flex;align-items:center">🖼 ' + (im ? "Changer" : "Ajouter") + ' le schéma<input type="file" accept="image/*" data-img="' + kind + '" hidden></label>' + (im ? '<button type="button" class="lc-b s" data-noimg="' + kind + '">✕ Retirer</button>' : "") + "</div>"; }
+  function imgBox(kind, ref) { var im = ref && get(KI, ref); return '<div class="lc-row">' + (im ? '<img class="lc-img" src="' + im.d + '" alt="schéma">' : "") + '<label class="lc-b s" style="display:inline-flex;align-items:center">🖼 ' + (im ? "Changer" : "Ajouter") + ' le schéma<input type="file" accept="image/*" data-img="' + kind + '" hidden></label>' + (im ? '<button type="button" class="lc-b s" data-noimg="' + kind + '">✕ Retirer</button>' : "") + (/^s\d+$/.test(kind) ? '<button type="button" class="lc-b s" data-gpt="' + kind + '" title="Prompt prêt pour dessiner ce schéma avec ChatGPT">🤖 Prompt ChatGPT</button>' : "") + "</div>"; }
+  /* 🤖 Prompt ChatGPT (14/12/2026, demande de l'enseignant : « crée-moi aussi la possibilité de générer [le schéma avec] ChatGPT ») : bouton sous le
+     schéma de chaque situation de l'éditeur → fenêtre de l'appli : prompt prêt (titre, consigne, organisation, matériel + style commun des schémas),
+     « 📋 Copier le prompt », « ⬇ Schéma actuel » (image PNG à joindre dans ChatGPT). L'image obtenue revient par « 🖼 Changer le schéma ».
+     Rien n'est envoyé nulle part : l'enseignant copie, colle et choisit l'image lui-même. */
+  function gptPrompt(l, s) { var one = function (t) { return String(t || "").replace(/\s*\n+\s*/g, " ").trim(); }, P = [], mt = s.mat || (l && l.mat);
+    P.push("Dessine le schéma d'une situation d'apprentissage d'EPS (" + NOM + ", élèves de lycée) : « " + one(s.t || "Situation") + " ».");
+    if (s.cons) P.push("Déroulement : " + one(s.cons));
+    if (s.org) P.push("Organisation : " + one(s.org));
+    if (mt) P.push("Terrain et matériel : " + one(mt));
+    P.push("Si je joins une image, garde exactement sa disposition (terrain, zones, dimensions, place des joueurs, trajets du ballon, déplacements) mais redessine tout en une image neuve : ne reprends ni le texte, ni le dessin, ni les personnages de l'image.");
+    P.push("Style : illustration vectorielle propre et moderne, vue en légère perspective depuis le haut ; sol de gymnase bleu (#3A78BD), terrain bleu foncé (#23599A) aux lignes blanches, zones en couleurs claires semi-transparentes ; joueurs stylisés simples, sans visage réaliste (équipe A violette #6B3FA0, équipe B orange #D9481F) ; trajet du ballon en traits pleins jaunes numérotés 1, 2, 3 dans l'ordre ; déplacements en pointillés blancs ; étiquettes courtes en français (joueurs, zones, dimensions), lisibles sur une tablette.");
+    P.push("Format paysage 3:2, fond uni, aucun logo, aucun filigrane, aucun autre texte.");
+    return P.join("\n\n"); }
+  function gptOpen(l, i) { var s = ((l && l.sits) || [])[i] || {}, t = gptPrompt(l, s), im = s.img && get(KI, s.img), o = document.getElementById("lc-gpt"); if (o) o.remove();
+    o = document.createElement("div"); o.id = "lc-gpt"; o.setAttribute("role", "dialog");
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(20,23,28,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+    o.innerHTML = '<div style="background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:6px;padding:16px;box-sizing:border-box;font:16px/1.4 system-ui,sans-serif;color:#14171C">' +
+      '<div class="lc-row" style="margin:0 0 8px;align-items:center"><b style="flex:1;font-size:18px">🤖 Schéma avec ChatGPT · ' + esc(s.t || "Situation " + (i + 1)) + '</b><button type="button" class="lc-b s" data-gx>✕ Fermer</button></div>' +
+      '<ol style="margin:0 0 10px 22px;padding:0"><li>Copie le prompt.</li><li>Dans ChatGPT, colle-le' + (im ? " en joignant le schéma actuel (ou ta photo de la fiche)" : " (tu peux joindre ta photo de la fiche)") + ".</li><li>Enregistre l'image obtenue, puis ici : « 🖼 Changer le schéma ».</li></ol>" +
+      '<div data-gt style="white-space:pre-wrap;font-size:14px;background:#F5F3EE;border:1px solid #E6E1D6;border-radius:4px;padding:10px;max-height:46vh;overflow:auto">' + esc(t) + "</div>" +
+      '<div class="lc-row" style="margin:10px 0 0;align-items:center"><button type="button" class="lc-b p" data-gc>📋 Copier le prompt</button>' + (im ? '<button type="button" class="lc-b" data-gd>⬇ Schéma actuel (image)</button>' : "") + '<span class="lc-mut" data-gm style="margin:0"></span></div></div>';
+    document.body.appendChild(o);
+    var m = o.querySelector("[data-gm]"), close = function () { o.remove(); };
+    o.onclick = function (e) { if (e.target === o) close(); }; o.querySelector("[data-gx]").onclick = close;
+    o.querySelector("[data-gc]").onclick = function () { try { navigator.clipboard.writeText(t).then(function () { m.textContent = "✓ Prompt copié."; }, function () { prompt("Copie :", t); }); } catch (e) { prompt("Copie :", t); } };
+    var gd = o.querySelector("[data-gd]"); if (gd) gd.onclick = function () { gptImg(im.d, s.t, function (ok) { m.textContent = ok ? "✓ Image enregistrée dans tes téléchargements." : "⚠ Image impossible à enregistrer."; }); }; }
+  /* schéma → fichier image : SVG redessiné en PNG de 1600 px de large (taille fixée d'après le viewBox), autre image telle quelle */
+  function gptImg(d, titre, cb) { var nm = (String(titre || "schema").replace(/[^0-9A-Za-zÀ-ÿ ._-]+/g, " ").replace(/\s+/g, " ").trim() || "schema") + " - schema",
+      save = function (u, ext) { try { var a = document.createElement("a"); a.href = u; a.download = nm + ext; document.body.appendChild(a); a.click(); a.remove(); cb(true); } catch (e) { cb(false); } };
+    if (!/^data:image\/svg/.test(d)) { save(d, /^data:image\/png/.test(d) ? ".png" : ".jpg"); return; }
+    var x; try { var hd = d.slice(0, d.indexOf(",")), bd = d.slice(d.indexOf(",") + 1); x = /;base64/.test(hd) ? decodeURIComponent(escape(atob(bd))) : decodeURIComponent(bd); } catch (e) { save(d, ".svg"); return; }
+    var vb = (x.match(/viewBox="([^"]+)"/) || [])[1], p = vb ? vb.trim().split(/[\s,]+/).map(Number) : [0, 0, 640, 420], w = 1600, h = Math.round(w * (p[3] || 420) / (p[2] || 640));
+    x = x.replace(/<svg\b/, '<svg width="' + w + '" height="' + h + '"');
+    var u = URL.createObjectURL(new Blob([x], { type: "image/svg+xml" })), img = new Image();
+    img.onload = function () { try { var c = document.createElement("canvas"); c.width = w; c.height = h; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); save(c.toDataURL("image/png"), ".png"); } catch (e) { save(d, ".svg"); } URL.revokeObjectURL(u); };
+    img.onerror = function () { URL.revokeObjectURL(u); save(d, ".svg"); }; img.src = u; }
   function saveEdit() { if (WORK) { clearTimeout(SAVE_T); put(KL, WORK); } }
   function drawEdit() {
     var l = get(KL, EDIT); if (!l) { EDIT = null; return drawList(); }
@@ -2015,6 +2051,7 @@
     el.querySelectorAll("[data-rmsit]").forEach(function (b) { b.onclick = function () { if (!confirm("Retirer la situation " + (+b.dataset.rmsit + 1) + " ?")) return; WORK.sits.splice(+b.dataset.rmsit, 1); WORK.ai = {}; put(KL, WORK); draw(); }; });
     el.querySelectorAll("[data-img]").forEach(function (inp) { inp.onchange = function () { var f = inp.files[0]; if (!f) return; var k = inp.dataset.img;
       (function go(max, q) { shrink(f, max, q).then(function (d) { if (d.length > 30000 && max > 240) return go(Math.round(max * 0.8), Math.max(0.35, q - 0.08)); var id = uid(); put(KI, { id: id, d: d }); if (k === "ech") WORK.echImg = id; else WORK.sits[+k.slice(1)].img = id; put(KL, WORK); draw(); }).catch(function (e) { msg.textContent = "⚠ " + e.message; }); })(620, 0.6); }; });
+    el.querySelectorAll("[data-gpt]").forEach(function (b) { b.onclick = function () { saveEdit(); gptOpen(WORK, +b.dataset.gpt.slice(1)); }; });
     el.querySelectorAll("[data-noimg]").forEach(function (b) { b.onclick = function () { var k = b.dataset.noimg; if (k === "ech") WORK.echImg = ""; else WORK.sits[+k.slice(1)].img = ""; put(KL, WORK); draw(); }; });
     var vs = el.querySelector("[data-voie]"); if (vs) vs.onchange = function () { WORK.voie = vs.value; saveEdit(); };
     var ok = el.querySelector("[data-ok]"); if (ok) ok.onclick = function () { WORK.statut = "ok"; WORK.ai = {}; WORK.val = Date.now(); put(KL, WORK); draw(); };

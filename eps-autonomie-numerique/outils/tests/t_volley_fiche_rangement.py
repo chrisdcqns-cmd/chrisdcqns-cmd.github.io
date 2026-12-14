@@ -8,7 +8,7 @@ B="http://localhost:8833/eps-autonomie-numerique/volley/"; CL="2GT6"
 NOMS=["Lina MARTIN","Noah PETIT","Emma DURAND","Hugo LEROY","Jade MOREAU","Louis SIMON"]
 SEED="try{localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'"+CL+"',el:"+json.dumps(NOMS)+",u:1}},pend:{},since:0}));localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}"
 T=open(ROOT+"/eps-autonomie-numerique/volley/trame-situations.js").read()
-J=json.loads(T[T.index('push(')+5:T.rindex(')')]); X=J['lecons'][0]['sits'][0]
+J=json.JSONDecoder().raw_decode(T[T.index('push(')+5:])[0]; X=J['lecons'][0]['sits'][0]  # 1re trame seulement (une 2e a été ajoutée le 14/12/2026)
 async def main():
   R=[];E=[]
   async with async_playwright() as pw:
