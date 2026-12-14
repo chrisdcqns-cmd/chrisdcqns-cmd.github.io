@@ -3683,7 +3683,9 @@ omVirtAll();
    regles:[texte], obs:[clé de « Ce qu'on observe »], cons}. Rangée dans la fiche (situation s.sm, schéma = le terrain dessiné) ou dans les matchs
    du jour (J.m.sm), par eps-lecons.js grâce à window.epsMatchSit. Tablette du coach : la situation de la leçon lancée (smNow) est gardée dans chaque
    match (m.sm) : bandeau (terrain, règles, fin du match, points bonus), zones de la situation à toucher pour chaque point (★ = points bonus,
-   ⛔ = point à l'adversaire) ; « Ce qu'on observe » repris quand rien n'est choisi dans 🏐 Matchs. */
+   ⛔ = point à l'adversaire) ; « Ce qu'on observe » repris quand rien n'est choisi dans 🏐 Matchs.
+   Les deux façons de compter (📱 Tablettes : une par équipe / une par terrain) : la tablette de chaque équipe compte son match (coMatch) ; la tablette
+   du terrain, ou celle de l'équipe qui arbitre, compte les deux équipes (outil d'observation omScreen, situation gardée dans le match om.sm). */
 const SMFORMES=[['1c1','1 c 1'],['2c2','2 c 2'],['3c3','3 c 3'],['4c4','4 c 4'],['6c6','6 c 6']],SMPTS=[7,11,15,21,25],SMMIN=[5,8,10,12,15];
 function smTerr(){let L=[];try{L=EPSP.p({id:'smterr',sec:'Situation de match',label:'Tailles de terrain proposées (largeur × longueur en mètres, une par ligne)',type:'list',def:['9 × 18','7 × 14','6 × 12','4,5 × 12']})}catch(e){}
   const R=(L||[]).map(x=>{const m=String(x).match(/([\d.,]+)\s*[x×]\s*([\d.,]+)/);return m?[+m[1].replace(',','.'),+m[2].replace(',','.')]:null}).filter(x=>x&&x[0]>0&&x[1]>0);return R.length?R:[[9,18]]}
@@ -3793,16 +3795,42 @@ function smBand(m){const sm=m.sm,f=sm.fin||{},[n,e]=scOf(m),bo=smBonus(m),Z=smZ(
   let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
   return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
    ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus des zones : ${bo}</b> · score de la situation : <b>${n+bo}</b></p>`:''}</div></div>${fin}</div>`}
-function smPick(m){const sm=m.sm,Z=smZ(sm),{pd,pl}=Z.bounds(sm,0),N=Z.NET,W=Z.CW,D=[0,...pd,N],Lb=[0,...pl,W],np=sm.np||1,nl=sm.nl||1;let h='';
-  for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(sm,id);h+=`<button type="button" class="${ru.m==='b'?'b':ru.m==='x'?'x':''}" onclick="smZone('${id}')">${esc(Z.zoneName(sm,id))}<small>${ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point'}</small></button>`}
+function smPick(m,on){on=on||(id=>`smZone('${id}')`);const sm=m.sm,Z=smZ(sm),{pd,pl}=Z.bounds(sm,0),N=Z.NET,W=Z.CW,D=[0,...pd,N],Lb=[0,...pl,W],np=sm.np||1,nl=sm.nl||1;let h='';
+  for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(sm,id);h+=`<button type="button" class="${ru.m==='b'?'b':ru.m==='x'?'x':''}" onclick="${on(id)}">${esc(Z.zoneName(sm,id))}<small>${ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point'}</small></button>`}
   return `<div class="smpick" style="grid-template-columns:${Lb.slice(1).map((x,i)=>(x-Lb[i]).toFixed(2)+'fr').join(' ')};grid-template-rows:auto ${D.slice(1).map((x,i)=>(x-D[i]).toFixed(2)+'fr').join(' ')}"><div class="net">filet</div>${h}</div>`}
 function smZone(zid){const t=coT(),m=t&&curMatch(t);if(!m||!m.sm||!CO.pt||!CO.pt.k)return;const sm=m.sm,r=smZ(sm).zoneRule(sm,zid),k=CO.pt.k,z=smMap(sm,zid);
-  if(r.m==='x'){coAdd({w:0,k:'fa',f:'zint',z,sz:zid});toast("⛔ Zone interdite : le point va à l'adversaire");return}
+  if(r.m==='x'){coAdd({w:0,k:'fa',zx:1,z,sz:zid});toast("⛔ Zone interdite : le point va à l'adversaire");return}
   coAdd(Object.assign({w:1,k,z,sz:zid},r.m==='b'&&r.v>1?{sb:r.v-1}:{}))}
 {const _nm=coNewMatch;coNewMatch=function(){const r=_nm.apply(this,arguments);try{const sm=smNow();if(sm)coSet(t=>{const m=curMatch(t);if(m&&!m.sm)m.sm=JSON.parse(JSON.stringify(sm))})}catch(e){console.warn(e)}return r}}
 {const _cm2=coMatch;coMatch=function(c,t){let h=_cm2(c,t);try{const m=curMatch(t);if(!m||!m.sm||m.mode==='obs')return h;smCss();
   if(CO.pt&&CO.pt.k&&smSplit(m.sm)){const old='<div class="court">'+ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')+'</div>';if(h.indexOf(old)>=0)h=h.replace(old,smPick(m))}
   if(!CO.big)h=smBand(m)+h}catch(e){console.warn(e)}return h}}
+/* ---- une tablette par terrain / tablette de l'équipe qui arbitre : la même situation, les deux équipes sur une seule tablette ---- */
+function smBonO(o,s){return (o.pts||[]).reduce((a,p)=>a+(p.w===s?(+p.sb||0):0),0)}
+function smBandO(c,o){const sm=o.sm,f=sm.fin||{},[a,b]=omScore(o),N=x=>esc(hNom(c,o[x])),ba=smBonO(o,'a'),bb=smBonO(o,'b');let fin='';
+  if(f.t==='min'){const mn=Math.floor((Date.now()-(o.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
+  else if(f.ec&&Math.max(a,b)>=(+f.n||15)&&Math.abs(a-b)<2)fin=`<p class="fin">2 points d'écart : on continue.</p>`;
+  let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
+  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
+   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus des zones</b> : ${N('a')} ${ba} · ${N('b')} ${bb}<br>Score de la situation : <b>${N('a')} ${a+ba} – ${b+bb} ${N('b')}</b></p>`:''}</div></div>${fin}</div>`}
+function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;omSet(id,o=>{const sm=o.sm;if(!sm)return;const r=smZ(sm).zoneRule(sm,zid),z=smMap(sm,zid);
+  if(r.m==='x'){x=1;o.pts.push({w:omOt(q.q),k:'fa',zx:1,z,sz:zid})}else{const p={w:q.q,k:q.k==='x'?'a12':q.k,z,sz:zid};if(r.m==='b'&&r.v>1)p.sb=r.v-1;o.pts.push(p)}omAuto(o)});
+  if(x)toast("⛔ Zone interdite : le point va à l'adversaire")}
+/* le réglage du match reprend la fin de la situation (set en N points, pause à la moitié ; au temps : pas de pause) */
+{const _os=omSetup;omSetup=function(c,ctx){const fresh=!(OMS&&OMS.key===ctx.key);let h=_os(c,ctx);try{const sm=smNow(c);if(!sm)return h;
+  if(fresh&&OMS){const f=sm.fin||{};if(f.t==='min'){OMS.cible=25;OMS.pause=0}else{OMS.cible=Math.max(5,Math.min(25,+f.n||15));OMS.pause=Math.ceil(OMS.cible/2)}h=_os(c,ctx)}
+  smCss();return `<div class="card smband" style="margin:0 0 10px"><b>🏐 Situation du jour : ${esc(smTitre(sm))}</b><p style="margin:4px 0 0">${esc(smFinTxt(sm))}${smZonesTxt(sm)?' · '+esc(smZonesTxt(sm)):''}</p></div>`+h}catch(e){console.warn(e)}return h}}
+{const _so=omStartObs;omStartObs=function(c,ctx,o0){const om=_so(c,ctx,o0);try{const sm=smNow(c);if(om&&sm&&!om.sm)omSet(om.id,q=>{q.sm=JSON.parse(JSON.stringify(sm))})}catch(e){console.warn(e)}return om}}
+{const _sc=omScreen;omScreen=function(c,o){let h=_sc(c,o);try{if(!o||!o.sm||o.ph==='P'||o.ph==='F')return h;smCss();const sm=o.sm;
+  if(OMA&&OMA.s==='pt'&&OMA.k&&smSplit(sm)){const old=`<div class="court">${ZONES.map(([z,l])=>`<button onclick="omPt('${o.id}','${z}')">${l}</button>`).join('')}</div>`;if(h.indexOf(old)>=0)h=h.replace(old,smPick({sm},id=>`smZoneO('${o.id}','${id}')`))}
+  const i=h.indexOf('</div>');if(i>0)h=h.slice(0,i+6)+smBandO(c,o)+h.slice(i+6)}catch(e){console.warn(e)}return h}}
+/* 2 points d'écart : le match continue ; au temps : seule « Fin du match » le termine */
+{const _oa=omAuto;omAuto=function(o){const ph0=o.ph;_oa(o);try{const f=o.sm&&o.sm.fin;if(f&&o.ph==='F'&&ph0!=='F'){const [a,b]=omScore(o);if(f.t==='min'||(f.ec&&Math.abs(a-b)<2))o.ph=ph0}}catch(e){}}}
+{const _oh=omHead;omHead=function(c,o){const h=_oh(c,o);try{const f=o.sm&&o.sm.fin;if(f&&f.t==='min')return h.replace(' · set en '+o.cible+(o.pause?' · pause à '+o.pause:''),' · en '+(f.min||8)+' min')}catch(e){}return h}}
+/* chaque équipe voit le match compté ailleurs avec ses points bonus et la situation */
+{const _op=omPts;omPts=function(om,me){const r=_op(om,me);try{(om.pts||[]).forEach((p,i)=>{if(p.w===me&&p.sb&&r[i])r[i].sb=p.sb})}catch(e){}return r}}
+{const _od=omSide;omSide=function(c,om,me){const m=_od(c,om,me);if(om&&om.sm)m.sm=om.sm;return m}}
+{const _cm3=coMatch;coMatch=function(c,t){const h=_cm3(c,t);try{if(curMatch(t))return h;const lv=(t.matchs||[]).find(m=>m&&m.virt&&!m.fini&&m.date===today()&&m.sm);if(lv&&h.indexOf('smband')<0){smCss();return smBand(lv)+h}}catch(e){}return h}}
 {const _ms=miSel;miSel=function(c){const r=_ms(c);if(r.length)return r;try{const sm=smNow(c);if(sm&&(sm.obs||[]).length){const C0=miCat();return sm.obs.map(k=>C0.find(x=>x[0]===k)).filter(Boolean)}}catch(e){}return r}}
 </script>
 <style>
