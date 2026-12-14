@@ -33,7 +33,7 @@ async def main():
         ok("barre : onglet « Suivi » visible dans la CCF", nav and "Suivi" in nav["t"] and nav["v"], nav)
         await p.click('.epst-nav button[data-t="suivi"]'); await p.wait_for_timeout(800)
         st = await p.evaluate("({v:T.view,on:(document.querySelector('.epst-nav button.on')||{dataset:{}}).dataset.t,h:[].map.call(document.querySelectorAll('.svt thead th'),function(x){return x.innerText.trim()})})")
-        ok("écran de suivi ouvert, onglet allumé, colonnes de l'escalade", st["v"] == "suivi" and st["on"] == "suivi" and st["h"][:5] == ["Élève", "Passage", "Voie", "Vise", "Atteint"] and st["h"][-2:] == ["Rép.", "/20"], st)
+        ok("écran de suivi ouvert, onglet allumé, colonnes de l'escalade", st["v"] == "suivi" and st["on"] == "suivi" and st["h"][:5] == ["Élève", "Passage", "Voie", "Vise", "Atteint"] and st["h"][-3:] == ["Rép.", "/20", "Modifier"], st)
         R = await p.evaluate(ROWS)
         ok("une ligne par équipe et par élève, tout « à venir » au départ", len([r for r in R if "sv-eq" in r["c"]]) == 2 and len([r for r in R if "sv-att" in r["c"]]) == 8, [(r["c"], r["t"][:2]) for r in R][:4])
 
@@ -67,7 +67,7 @@ async def main():
         await p.evaluate("go('fiche',{el:'%s',sq:false,back:'suivi'});evUpd(function(e){e.st='abs'})" % ks[3])
         await p.evaluate("(function(){go('fiche',{el:'%s',sq:false,back:'suivi'});var P=ficheCtx().P;P.fin.afl.forEach(function(a){ficheDeg(a.id,2)});P.fil.retenus.forEach(function(id){ficheFil(id,2)});evUpd(function(e){e.rep=P.fil.reps[1]})})()" % ks[0])
         await p.evaluate("go('suivi')"); await p.wait_for_timeout(400); R = await p.evaluate(ROWS); el = [r for r in R if "sv-eq" not in r["c"]]
-        ok("élève évalué : répartition et note /20 ; élève absent : ligne « Absent(e) »", el[0]["t"][-2] not in ("", "—") and el[0]["t"][-1] not in ("", "—") and "Absent" in " ".join(el[3]["t"]) and el[3]["t"][-1] == "A", (el[0]["t"], el[3]["t"]))
+        ok("élève évalué : répartition et note /20 ; élève absent : ligne « Absent(e) »", el[0]["t"][-3] not in ("", "—") and el[0]["t"][-2] not in ("", "—") and "Absent" in " ".join(el[3]["t"]) and "A" in el[3]["t"][-2:], (el[0]["t"], el[3]["t"]))
 
         # ---------- 4. les autres activités ont leurs colonnes, sans erreur
         for act, col, voie in [("bad", "Matchs", "pro"), ("ct", "Entraînement", "pro"), ("ori", "Réalisé", "gt")]:
