@@ -856,8 +856,8 @@
         if (cells[w] !== "c" || (D.vac || []).indexOf(w) >= 0) continue;
         var d = new Date(D.w[w] + "T00:00:00"); d.setDate(d.getDate() + (+r[0] || 0)); d.setHours(Math.floor(r[1]), Math.round((r[1] % 1) * 60), 0, 0);
         var end = d.getTime() + (r[2] - r[1]) * 3600e3; if (end < from) continue;
-        if (icalOff(d.getTime(), end)) continue;
-        out.push({ at: d.getTime(), end: end, cls: r[4], act: actAt(w, -1) || actAt(w, 1) });
+        /* 14/12/2026 : un CCF n'est plus caché par l'agenda Pronote (cours annulé, classe absente…) : il reste affiché avec la mention (off) */
+        out.push({ at: d.getTime(), end: end, cls: r[4], act: actAt(w, -1) || actAt(w, 1), off: icalOff(d.getTime(), end) || "" });
       }
     });
     out.sort(function (a, b) { return a.at - b.at; }); return out.slice(0, max || 60);

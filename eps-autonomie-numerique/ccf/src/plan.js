@@ -19,25 +19,43 @@ function ccfEdt(from){try{return window.EPSD&&EPSD.edtCcf?EPSD.edtCcf(from)||[]:
 function ccfMatch(edtName){const L=lists();try{if(window.EPSD&&EPSD.clsMatch)return L.filter(o=>EPSD.clsMatch(edtName,o.nom))}catch(e){}
  const n=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'').toUpperCase(),P=[edtName].concat(String(edtName).split(/[\/+,&]| et /));return L.filter(o=>P.some(p=>n(p)&&n(p)===n(o.nom)))}
 /* tous les CCF à partir de « from » (ms), triés : EDT puis planifiés ici (sans doublon) */
-function ccfList(from,to){const out=[],seen={};
+function ccfList(from,to){const out=[],seen={},td=today();
  ccfEdt(from).forEach(x=>{if(to&&x.at>to)return;const C=ccfMatch(x.cls),day=dayOf(x.at),k=(x.act||'?')+'|'+day+'|'+x.cls;if(seen[k])return;seen[k]=1;
-  const ids=cgIds(x.act,C.map(o=>o.id));out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:ids,nom:ids.length?ids.map(id=>(clsById(id)||{}).nom).join(' + '):x.cls,day,edt:x.cls})});
+  const ids=cgIds(x.act,C.map(o=>o.id));out.push({k,src:'edt',at:x.at,end:x.end,act:x.act,cls:ids,nom:ids.length?ids.map(id=>(clsById(id)||{}).nom).join(' + '):x.cls,day,edt:x.cls,off:x.off||''})});
+ /* CCF planifiés ici ; une classe réunie (TMELEC + TTBMA) est rangée sous la classe réunie */
  items('ss:').forEach(S=>{if(!S.plan||!S.date||!S.act||!S.cls)return;const at=new Date(S.date+'T'+(S.h||'08:00')+':00').getTime(),end=at+(+S.dur||120)*60000;
-  if(end<from||(to&&at>to))return;if(out.some(e=>e.act===S.act&&e.day===S.date&&e.cls.includes(S.cls)))return;const c=clsById(S.cls);
-  out.push({k:S.act+'|'+S.date+'|#'+S.cls,src:'plan',at,end,act:S.act,cls:[S.cls],nom:c?c.nom:'?',day:S.date})});
+  if(end<from||(to&&at>to))return;const id=cgIds(S.act,[S.cls])[0]||S.cls;if(out.some(e=>e.act===S.act&&e.day===S.date&&e.cls.includes(id)))return;const c=clsById(id);
+  out.push({k:S.act+'|'+S.date+'|#'+S.cls,src:'plan',at,end,act:S.act,cls:[id],pcls:S.cls,nom:c?c.nom:'?',day:S.date})});
+ /* 14/12/2026 (remarque de l'enseignant le jour du CCF : « les dates de CCF n'apparaissent pas et je ne peux pas sélectionner l'épreuve ») : un CCF déjà préparé ici
+    (groupes formés, ouvert, déroulé, étape lancée) apparaît toujours, même quand l'emploi du temps n'est pas (encore) sur la tablette : à sa date, ou aujourd'hui
+    s'il a été préparé ces 3 derniers jours ; jamais en double avec un CCF de l'emploi du temps (même activité, même classe, à 7 jours près) */
+ items('ss:').forEach(S=>{if(S.plan||!S.act||!ACTS[S.act]||!S.cls)return;const c=clsById(S.cls);if(!c)return;const id=cgIds(S.act,[S.cls])[0]||S.cls;if(id!==S.cls)return;
+  const prep=(S.eq||[]).some(t=>(t.el||[]).length)||S.open||(Array.isArray(S.der)&&S.der.length)||S.step;if(!prep)return;
+  const rec=Date.now()-(+S.u||0)<3*864e5,day=S.date&&S.date>=td?S.date:rec?td:'';if(!day)return;/* aujourd'hui ou plus tard seulement : pas de vieilles sessions dans « CCF passés » */
+  const at=new Date(day+'T'+(S.h||'08:00')+':00').getTime(),end=Math.max(at+(+S.dur||120)*60000,new Date(day+'T23:59:00').getTime());if(end<from||(to&&at>to))return;
+  if(out.some(e=>e.act===S.act&&e.cls.includes(id)&&Math.abs(e.at-at)<7*864e5))return;
+  out.push({k:S.act+'|'+day+'|~'+S.cls,src:'ses',at,end,act:S.act,cls:[id],nom:c.nom,day})});
  out.forEach(e=>{e.voie=e.cls.length&&ACTS[e.act]?ses(e.act,e.cls[0]).voie:guessVoie(e.nom)});
  return out.sort((a,b)=>a.at-b.at)}
+/* emploi du temps absent de la tablette : les dates de CCF en viennent → message + récupération tout de suite */
+function edtAbsent(){try{return !!(window.EPSD&&EPSD.edtSlots)&&EPSD.edtSlots('','',Date.now(),1)===null}catch(e){return false}}
+function edtFetch(){let sh=false;try{sh=!!(EPSD.shared&&EPSD.shared())}catch(e){}if(!sh){alert('Le partage entre tablettes n\'est pas réglé sur cette tablette (⚙ Réglages → Réglages communs → Partage entre tablettes) : l\'emploi du temps ne peut pas arriver. Tu peux planifier le CCF ici avec « ＋ Planifier un CCF ».');return}
+ toast('Récupération de l\'emploi du temps…');try{Promise.resolve(EPSD.syncNow()).then(()=>setTimeout(()=>{render();if(edtAbsent())toast('Pas encore arrivé : vérifie le réseau, puis réessaie')},400))}catch(e){}}
+addEventListener('eps-edt',()=>{if(isT()&&T.view==='plan'&&!document.querySelector('.mdl'))render()});
 /* arrivée : le CCF qui vient (le premier, relié ou non à une classe) devient le CCF en cours ; refait seulement quand ce CCF change (autre CCF, classes reliées)
    13/12/2026 (remarque de l'enseignant : « ça sélectionne une classe au hasard ») : un CCF dont la classe n'est pas reliée ne choisit plus le CCF suivant ni une autre classe */
-function planArrive(){if(!window.EPSD)return;const e=ccfList(Date.now()-3*3600e3)[0],sig=e?e.k+'|'+e.cls.join(','):'';if(T.autoK===sig)return;T.autoK=sig;T.autoD=today();
+/* 14/12/2026 : le CCF du jour reste en tête toute la journée (avant : 3 h après sa fin, l'appli passait d'elle-même au CCF suivant, autre classe, pendant l'évaluation) */
+function ccfFrom(){const d=new Date();d.setHours(0,0,0,0);return Math.min(Date.now()-3*3600e3,d.getTime())}
+function planArrive(){if(!window.EPSD)return;const e=ccfList(ccfFrom())[0],sig=e?e.k+'|'+e.cls.join(','):'';if(T.autoK===sig)return;T.autoK=sig;T.autoD=today();
  if(e){T.pk=e.k;if(e.cls.length&&ACTS[e.act]){T.act=e.act;T.cls=e.cls[0]}else T.cls='';if(T.view==='act'||!e.cls.length){T.view='plan';try{if(window.EPSTCCF&&isT())EPSTCCF.mark('seq')}catch(x){}}}saveT()}
 /* CCF affiché dans « Mes CCF » : une écriture dans sa session (déroulé, voie, ouverture) y reporte la date de l'emploi du temps */
 let PLC=null;
-function planFix(S){const e=PLC;if(T.view==='plan'&&e&&e.src==='edt'&&e.act===T.act&&e.cls.includes(T.cls)){S.date=e.day;if(!S.h)S.h=hmOf(e.at)}}
+function planFix(S){const e=PLC;if(T.view==='plan'&&e&&(e.src==='edt'||e.src==='ses')&&e.act===T.act&&e.cls.includes(T.cls)){S.date=e.day;if(!S.h&&e.src==='edt')S.h=hmOf(e.at)}}
 function planCur(L){let e=L.find(x=>x.k===T.pk)||L.find(x=>x.act===T.act&&x.cls.includes(T.cls))||L.find(x=>x.cls.includes(T.cls))||L[0]||null;
  if(e){T.pk=e.k;if(ACTS[e.act]&&e.cls.length){if(T.act!==e.act)T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0]}else T.cls=''/* CCF sans classe reliée : aucune classe choisie (pas celle d'avant) */}PLC=e;return e}
 function planPick(k,noR){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===k);if(!e)return;T.pk=k;if(!e.cls.length)T.cls='';if(ACTS[e.act]&&e.cls.length){T.act=e.act;if(!e.cls.includes(T.cls))T.cls=e.cls[0];
-  if(e.src==='edt')e.cls.forEach(id=>{const S=get(sesId(e.act,id));if(!S||S.date!==e.day||!S.h)sesPut(e.act,id,S=>{S.date=e.day;if(!S.h)S.h=hmOf(e.at)})})}
+  if(e.src==='edt')e.cls.forEach(id=>{const S=get(sesId(e.act,id));if(!S||S.date!==e.day||!S.h)sesPut(e.act,id,S=>{S.date=e.day;if(!S.h)S.h=hmOf(e.at)})});
+  if(e.src==='ses'){const S=get(sesId(e.act,e.cls[0]));if(S&&S.date!==e.day)sesPut(e.act,e.cls[0],S=>{S.date=e.day})}}
  saveT();if(!noR)render()}
 
 /* ---------- déroulé ---------- */
@@ -63,12 +81,13 @@ function derH(d){const S=ses(T.act,T.cls),e=ccfList(Date.now()-200*864e5).find(x
 function derPrint(){PRSEL[T.act]=['lecon'];lset('ccf.prsel',PRSEL);go('print')}
 
 /* ---------- écran ---------- */
-function planScreen(m){const now=Date.now(),L=ccfList(now-3*3600e3),f=T.pf||'all',F=L.filter(e=>f==='all'||e.voie===f),cur=planCur(F.length?F:L);saveT();
- const P0=ccfList(now-200*864e5,now-3*3600e3).reverse();
+function planScreen(m){const now=Date.now(),L=ccfList(ccfFrom()),f=T.pf||'all',F=L.filter(e=>f==='all'||e.voie===f),cur=planCur(F.length?F:L);saveT();
+ const P0=ccfList(now-200*864e5,ccfFrom()).filter(e=>!L.some(x=>x.k===e.k)).reverse();
  const nb=v=>L.filter(e=>e.voie===v).length;
  let h=`<div class="wrap"><div class="row wrapf"><h2 class="h2" style="flex:1;margin:0">📅 Mes CCF</h2>
   <div class="sgm">${[['all','Tous',L.length],['pro','Bac pro',nb('pro')],['gt','Bac général',nb('gt')]].map(x=>`<button class="${f===x[0]?'on':''}" onclick="T.pf='${x[0]}';T.pk='';saveT();render()">${x[1]} (${x[2]})</button>`).join('')}</div>
   <button class="b s p" onclick="planNew()">＋ Planifier un CCF</button></div>`;
+ if(edtAbsent())h+=`<div class="card warn"><b>L'emploi du temps n'est pas sur cette tablette</b> : les dates de CCF en viennent. <button class="b s p" onclick="edtFetch()">🔄 Le récupérer</button><p class="mut sm" style="margin:6px 0 0">Les CCF déjà préparés (groupes formés) restent affichés ci-dessous ; sinon « ＋ Planifier un CCF ».</p></div>`;
  if(!F.length)h+=`<div class="card soft"><b>Aucun CCF ${f==='pro'?'de Bac pro ':f==='gt'?'de Bac général ':''}à venir.</b><p class="mut">Les dates viennent des cases « CCF » de ton Emploi du temps (Planif EPS). Tu peux aussi en planifier un ici.</p></div>`;
  else h+=`<div class="tblw"><table class="tbl pl-t" data-eps-nosort><thead><tr><th>Date</th><th>Classe</th><th>Activité</th><th>Voie</th><th>État</th></tr></thead><tbody>${F.map(e=>planRow(e,cur)).join('')}</tbody></table></div>`;
  if(cur)h+=planDetail(cur);
@@ -77,9 +96,9 @@ function planScreen(m){const now=Date.now(),L=ccfList(now-3*3600e3),f=T.pf||'all
  m.querySelectorAll('tr[data-pk]').forEach(r=>r.onclick=()=>planTap(r.dataset.pk))}
 function planRow(e,cur){const S=e.cls.length&&ACTS[e.act]?get(sesId(e.act,e.cls[0])):null,n=S&&S.eq?S.eq.filter(t=>(t.el||[]).length).length:0;
 const etat=!e.cls.length?'<b style="color:#B45309">🔗 Classes à relier</b>':S&&S.open?'<b style="color:#2E7D4F">● Ouvert sur les tablettes</b>':n?n+(e.act==='esc'?' équipes':' binômes'):'<span class="mut">À préparer</span>';
- return `<tr data-pk="${esc(e.k)}" class="${cur&&cur.k===e.k?'on':''}"><td><b>${esc(jourC(e.day))}</b><br><small>${esc(hmFR(S&&S.h&&e.src!=='edt'?S.h:hmOf(e.at)))}</small></td><td><b>${esc(e.nom)}</b></td><td>${esc(actNom(e.act))}</td><td><span class="vo ${e.voie}">${esc(VOIES[e.voie]||'')}</span></td><td>${etat}</td></tr>`}
+ return `<tr data-pk="${esc(e.k)}" class="${cur&&cur.k===e.k?'on':''}"><td><b>${esc(jourC(e.day))}</b><br><small>${esc(hmFR(S&&S.h&&e.src!=='edt'?S.h:hmOf(e.at)))}</small>${e.off?`<br><small style="color:#B45309">⚠ Pronote : ${esc(e.off)}</small>`:''}</td><td><b>${esc(e.nom)}</b></td><td>${esc(actNom(e.act))}</td><td><span class="vo ${e.voie}">${esc(VOIES[e.voie]||'')}</span></td><td>${etat}</td></tr>`}
 function planDetail(e){const A=ACTS[e.act];
- let h=`<div class="card pl-d"><div class="row wrapf"><div style="flex:1"><h3 style="margin:0">CCF ${esc(actNom(e.act))} · ${esc(e.nom)}</h3><p class="mut" style="margin:2px 0 0">${esc(jourFR(e.day))} · ${esc(hmFR(hmOf(e.at)))} → ${esc(hmFR(hmOf(e.end)))}${e.src==='edt'?' · d\'après l\'emploi du temps':' · planifié ici'}</p></div>
+ let h=`<div class="card pl-d"><div class="row wrapf"><div style="flex:1"><h3 style="margin:0">CCF ${esc(actNom(e.act))} · ${esc(e.nom)}</h3><p class="mut" style="margin:2px 0 0">${esc(jourFR(e.day))} · ${esc(hmFR(hmOf(e.at)))} → ${esc(hmFR(hmOf(e.end)))}${e.src==='edt'?' · d\'après l\'emploi du temps':e.src==='ses'?' · préparé ici':' · planifié ici'}</p></div>
   ${!T.prep&&e.cls.length&&ACTS[e.act]?'<button class="b s p" onclick="prepOpen()">🧰 Préparer le CCF</button>':''}${e.src==='plan'?`<button class="b s" onclick="planNew(true)">📅 Changer la date</button><button class="b s" onclick="planDel()">Retirer</button>`:''}</div>`;
  if(!A)return h+`<p class="card warn">Pas encore de protocole de CCF pour ${esc(actNom(e.act))} dans l'appli. Envoie-le à Claude dans la conversation.</p></div>`;
  if(!e.cls.length||(ALS&&ALS.edit&&ALS.edt===e.edt))return h+alHtml(e)+'</div>';
@@ -101,10 +120,10 @@ function planDetail(e){const A=ACTS[e.act];
 
 /* ---------- planifier un CCF à la main (classe, activité, date proposée d'après l'emploi du temps) ---------- */
 let NP=null;
-function planNew(edit){const e=edit?ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk):null,S=e?ses(e.act,e.cls[0]):null;
- NP={cls:e?e.cls[0]:T.cls||'',act:e?e.act:T.act||Object.keys(ACTS)[0],date:S?S.date:'',h:S&&S.h||'',dur:+(S&&S.dur)||0,old:e&&e.src==='plan'?{act:e.act,cls:e.cls[0]}:null};
+function planNew(edit){const e=edit?ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk):null,S=e?ses(e.act,e.pcls||e.cls[0]):null;
+ NP={cls:e?e.cls[0]:T.cls||'',act:e?e.act:T.act||Object.keys(ACTS)[0],date:S?S.date:'',h:S&&S.h||'',dur:+(S&&S.dur)||0,old:e&&e.src==='plan'?{act:e.act,cls:e.pcls||e.cls[0]}:null};
  document.querySelectorAll('.mdl').forEach(x=>x.remove());const d=modal('<div data-np></div>',{wide:1});npDraw(d)}
-function npDraw(d){const L=lists().filter(ccfCls).sort((a,b)=>{const ta=/^T(?!\d)|terminale/i.test(a.nom),tb=/^T(?!\d)|terminale/i.test(b.nom);return (tb-ta)||a.nom.localeCompare(b.nom,'fr',{numeric:true})}),c=clsById(NP.cls);
+function npDraw(d){{const g=cgOf(NP.act,NP.cls);if(g)NP.cls=g.id}const L=classesFor(NP.act,false),c=clsById(NP.cls);/* 14/12/2026 : classes du CCF pour l'activité (une classe réunie, ex. TPRO, à la place de TMELEC et TTBMA) */
  let sl=[];try{if(c&&window.EPSD&&EPSD.edtSlots)sl=EPSD.edtSlots(c.nom,NP.act,Date.now(),12)||[]}catch(x){}
  const cur=NP.date?NP.date+'T'+(NP.h||'08:00'):'';
  d.querySelector('[data-np]').innerHTML=`<h3>📅 Planifier un CCF</h3>
@@ -121,7 +140,7 @@ function npDraw(d){const L=lists().filter(ccfCls).sort((a,b)=>{const ta=/^T(?!\d
  q('[data-npd]').onchange=ev=>{NP.date=ev.target.value;NP.dur=0;npDraw(d)};q('[data-nph]').onchange=ev=>{NP.h=ev.target.value;NP.dur=0;npDraw(d)};
  q('[data-npok]').onclick=()=>{if(!NP.cls||!NP.act||!NP.date)return;const o=NP.old;if(o&&(o.act!==NP.act||o.cls!==NP.cls))sesPut(o.act,o.cls,S=>{S.plan=0});
   sesPut(NP.act,NP.cls,S=>{S.plan=1;S.date=NP.date;S.h=NP.h||'08:00';S.dur=NP.dur||120});T.act=NP.act;T.cls=NP.cls;T.pk='';T.pf='all';saveT();d.remove();toast('CCF planifié');go('plan')}}
-function planDel(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||e.src!=='plan')return;if(!confirm('Retirer ce CCF de « Mes CCF » ? Les équipes et les évaluations restent.'))return;sesPut(e.act,e.cls[0],S=>{S.plan=0});T.pk='';saveT();render()}
+function planDel(){const e=ccfList(Date.now()-200*864e5).find(x=>x.k===T.pk);if(!e||e.src!=='plan')return;if(!confirm('Retirer ce CCF de « Mes CCF » ? Les équipes et les évaluations restent.'))return;sesPut(e.act,e.pcls||e.cls[0],S=>{S.plan=0});T.pk='';saveT();render()}
 
 /* 🔗 classe de l'emploi du temps sans liste du même nom (« TPRO » = TMELEC + TTBMA, 13/12/2026) : l'enseignant touche les listes qui la composent ;
    le lien est commun (EPSD.edtAlias, synchronisé) : il sert aussi à l'accueil, aux prochains cours et aux dates proposées ici */
