@@ -61,8 +61,8 @@ function doGet(e) {
   if (res.keyOk && p.rapEtat !== undefined) { try { res.rapEtat = rapEtat_(); } catch (err) { res.rapErr = String(err && err.message || err); } }
   res.icalv = 1; /* 📅 sait lire l'agenda Pronote (.ics) pour l'Emploi du temps (05/12/2026) */
   if (res.keyOk && p.ical) { try { res.ical = ical_(String(p.ical)); } catch (err) { res.icalErr = String(err && err.message || err); } }
-  if (res.keyOk) { const lb = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP'); res.sauv = lb ? Number(lb) : 0; }
-  res.aiv = 13; /* 13 : 3 propositions d'appréciation en une seule demande (v3=1, lignes « 1| 2| 3| »), plus rapide ; ton des appréciations que l'enseignant aime ; 12 : appréciation de bulletin en registre scolaire (conseil de classe) : compétences méthodologiques, sociales et personnelles, aucun vocabulaire sportif ; 11 : appréciation de bulletin : 160 caractères en général (255 au plus), lexique EPS du lycée, ton responsabilisant, mots du professeur prioritaires, 3 styles (✨ 3 propositions), profil de l'élève, structure bilan + constat + levier, filtre Parcoursup (méthode reprise de Gemini) ; 10 : règles de calcul de CO Course d'après la grille rédigée (lc.op = coregles) ; 2 : bilan de leçon (ai=lecon) ; 3 : indicateur de performance pour une leçon (ai=indic) ; 4 : appréciation de bulletin générale, sans l'activité ; 5 : bulletin avec [Prénom], accords fille / garçon, aucun chiffre ni critère ; 6 : thèmes variés, moyenne de la classe ; 7 : conseil final, thèmes du champ d'apprentissage ; 8 : la consigne de la tablette fixe longueur, thèmes et formules à éviter ; 9 : appréciation de la classe (ai=classe), nuance permise, modèles de l'enseignant */
+  if (res.keyOk) { const lb = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP'); res.sauv = lb ? Number(lb) : 0; res.sauvj = PropertiesService.getScriptProperties().getProperty('BACKUP_MODE') === 'jour' ? 1 : 0; }
+  res.aiv = 14; /* 14 : sauvegarde Drive quotidienne (sauvj = 1 une fois installerSauvegarde relancée) ; 13 : 3 propositions d'appréciation en une seule demande (v3=1, lignes « 1| 2| 3| »), plus rapide ; ton des appréciations que l'enseignant aime ; 12 : appréciation de bulletin en registre scolaire (conseil de classe) : compétences méthodologiques, sociales et personnelles, aucun vocabulaire sportif ; 11 : appréciation de bulletin : 160 caractères en général (255 au plus), lexique EPS du lycée, ton responsabilisant, mots du professeur prioritaires, 3 styles (✨ 3 propositions), profil de l'élève, structure bilan + constat + levier, filtre Parcoursup (méthode reprise de Gemini) ; 10 : règles de calcul de CO Course d'après la grille rédigée (lc.op = coregles) ; 2 : bilan de leçon (ai=lecon) ; 3 : indicateur de performance pour une leçon (ai=indic) ; 4 : appréciation de bulletin générale, sans l'activité ; 5 : bulletin avec [Prénom], accords fille / garçon, aucun chiffre ni critère ; 6 : thèmes variés, moyenne de la classe ; 7 : conseil final, thèmes du champ d'apprentissage ; 8 : la consigne de la tablette fixe longueur, thèmes et formules à éviter ; 9 : appréciation de la classe (ai=classe), nuance permise, modèles de l'enseignant */
   if (res.keyOk && p.aiget) { const c = CacheService.getScriptCache().get('ai_' + String(p.aiget).slice(0, 40)); res.aiRes = c ? JSON.parse(c) : null; }
   if (res.keyOk && p.ai) { try { res.ai = p.ai === 'lecon' ? reformuler_(p) : propre_(reformuler_(p)); } catch (err) { res.aiErr = String(err && err.message || err); } }
   const body = asc_(JSON.stringify(res));
@@ -692,19 +692,22 @@ function bilansGet_(h) {
   return Object.keys(out).map(function (k) { return out[k]; });
 }
 
-/* ================= Sauvegarde hebdomadaire sur Drive =================
- * Une fois : sélectionne « installerSauvegarde » en haut puis ▶ Exécuter (et accepte l'autorisation Drive).
- * Chaque dimanche soir, une copie complète du tableur (données chiffrées de toutes les tablettes, bilans, appel AS…)
- * est rangée dans le dossier Drive « Sauvegardes EPS » ; les 10 plus récentes sont gardées. Restaurer : ouvrir la copie,
+/* ================= Sauvegarde quotidienne sur Drive (14/12/2026 ; avant : chaque dimanche) =================
+ * Une fois : sélectionne « installerSauvegarde » en haut puis ▶ Exécuter (et accepte l'autorisation Drive). À relancer une fois
+ * si la sauvegarde était déjà installée en hebdomadaire : l'ancien déclencheur est supprimé, le nouveau (chaque nuit vers 3 h) est créé.
+ * Chaque nuit, une copie complète du tableur (données chiffrées de toutes les tablettes, bilans, appel AS…)
+ * est rangée dans le dossier Drive « Sauvegardes EPS » ; les 14 plus récentes sont gardées. Restaurer : ouvrir la copie,
  * Fichier > Créer une copie, puis remplacer l'adresse du tableur… ou plus simple, recopier l'onglet « Sync » dans le tableur actuel. */
-const BACKUP_FOLDER = 'Sauvegardes EPS', BACKUP_KEEP = 10;
+const BACKUP_FOLDER = 'Sauvegardes EPS', BACKUP_KEEP = 14;
 function installerSauvegarde() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sauvegardeHebdo') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('sauvegardeHebdo').timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(20).create();
-  sauvegardeHebdo();
-  Logger.log('Sauvegarde installée : chaque dimanche vers 20 h, dossier Drive « ' + BACKUP_FOLDER + ' ». Une première copie vient d\'être faite.');
+  ScriptApp.getProjectTriggers().forEach(function (t) { const f = t.getHandlerFunction(); if (f === 'sauvegardeHebdo' || f === 'sauvegardeQuotidienne') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sauvegardeQuotidienne').timeBased().everyDays(1).atHour(3).create();
+  PropertiesService.getScriptProperties().setProperty('BACKUP_MODE', 'jour');
+  sauvegardeQuotidienne();
+  Logger.log('Sauvegarde installée : chaque nuit vers 3 h, dossier Drive « ' + BACKUP_FOLDER + ' » (' + BACKUP_KEEP + ' copies gardées). Une première copie vient d\'être faite.');
 }
-function sauvegardeHebdo() {
+function sauvegardeHebdo() { sauvegardeQuotidienne(); } /* ancien nom : un vieux déclencheur hebdomadaire qui traînerait continue de fonctionner */
+function sauvegardeQuotidienne() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), it = DriveApp.getFoldersByName(BACKUP_FOLDER);
   const dir = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
   const d = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');

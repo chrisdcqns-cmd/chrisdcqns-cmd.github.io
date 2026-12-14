@@ -17,6 +17,8 @@ class H(http.server.BaseHTTPRequestHandler):
             if "reset" in p: S["rows"]={}; S["seq"]=0; S["posts"]=0; S["ps"]={}; S["pulls"]=0; S["fastpulls"]=0
             if "delay" in p: S["delay"]=float(p["delay"])
             if "down" in p: S["down"]=p["down"]=="1"
+            if "sauvj" in p: S["sauvj"]=int(p["sauvj"])
+            if "sauvjours" in p: S["sauvjours"]=int(p["sauvjours"])
             return self._send(200,json.dumps({"n":len(S["rows"]),"keys":sorted(S["rows"]),"posts":S["posts"],"pulls":S["pulls"],"fastpulls":S["fastpulls"],"u":{k:v[1] for k,v in S["rows"].items()}}),"application/json")
         if S.get("delay"): time.sleep(S["delay"])
         if S.get("down"): return self._send(500,"erreur")
@@ -27,6 +29,7 @@ class H(http.server.BaseHTTPRequestHandler):
             since=int(float(p.get("since") or 0)); rows=sorted([(v[0],k,0,v[1]) for k,v in S["drop"].items() if v[0]>since]); res.update({"drops":[list(r) for r in rows[:300]],"more":len(rows)>300})
         if res["keyOk"]:
             res["sync"]=1; res["dropv"]=1; res["aiv"]=3
+            if "sauvjours" in S: res["sauv"]=int(time.time()*1000)-S["sauvjours"]*86400000; res["sauvj"]=S.get("sauvj",0)
             if not S["old"]: res["chkv"]=1
             if "chk" in p and not S["old"]:
                 if S["nochk"]: return self._send(500,"erreur")

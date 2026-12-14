@@ -217,7 +217,7 @@
   var FASTV = (function () { try { return localStorage.getItem("eps.fastv") === "1"; } catch (e) { return false; } })();
   function fastSet(v) { if (v === FASTV) return; FASTV = v; try { localStorage.setItem("eps.fastv", v ? "1" : "0"); } catch (e) {} }
   function fastMs(rapide, lent) { return FASTV ? rapide : lent; }
-  var busy = false, timer = null, lastErr = "", lastOk = 0, lastBackup = null;
+  var busy = false, timer = null, lastErr = "", lastOk = 0, lastBackup = null, lastBackupJ = 0;
   function stamp() { return Math.max(Date.now(), (D.maxU || 0) + 1); }
   async function sync() {
     if (window.EPS_SIM) return; /* 🧪 simulation : rien ne part */
@@ -264,7 +264,7 @@
       for (var loop = 0; loop < 20; loop++) {
         var r = await jsonp(cfg, { pull: 1, since: D.since || 0, pre: "disp|" });
         if (!r || !r.keyOk || !r.sync) { lastErr = !r ? "pas de connexion" : !r.keyOk ? "clé" : "script à mettre à jour"; break; }
-        lastErr = ""; lastOk = Date.now(); if (r.sauv != null) lastBackup = r.sauv;
+        lastErr = ""; lastOk = Date.now(); if (r.sauv != null) lastBackup = r.sauv; lastBackupJ = r.sauvj ? 1 : 0;
         try { localStorage.setItem("eps.share.dropv", r.dropv ? "1" : "0"); } catch (e) {} /* le script commun sait-il recevoir les auto-positionnements ? */
         var L = r.recs || [];
         for (var j = 0; j < L.length; j++) {
@@ -904,7 +904,7 @@
         else if (!r.keyOk) t = line(false, "Le script refuse la clé du partage", "La clé de cette tablette doit être celle de Code.gs (SECRET).");
         else { t = line(!(r.aiv < 2) && "aiv" in r, "aiv" in r && r.aiv >= 2 ? "Script commun à jour" : "Script commun à mettre à jour", "aiv" in r && r.aiv >= 2 ? "" : "Colle le dernier Code.gs (dossier apps-script) puis Déployer > Nouvelle version.");
           var b = r.sauv ? Math.floor((Date.now() - new Date(r.sauv).getTime()) / 864e5) : null;
-          t += line(b != null && b <= 9, b == null ? "Pas de sauvegarde Drive" : "Sauvegarde Drive il y a " + b + " jour(s)", b == null || b > 9 ? "Dans le script, exécute une fois « installerSauvegarde » : une copie chaque semaine." : ""); }
+          t += line(b != null && b <= (r.sauvj ? 2 : 9), b == null ? "Pas de sauvegarde Drive" : "Sauvegarde Drive il y a " + b + " jour(s)", b == null || b > (r.sauvj ? 2 : 9) ? "Dans le script, exécute une fois « installerSauvegarde » : une copie chaque nuit." : (r.sauvj ? "" : "Pour une copie chaque nuit (et plus chaque semaine) : colle le dernier Code.gs, Déployer > Nouvelle version, puis exécute une fois « installerSauvegarde ».")); }
         el.innerHTML = t; });
     }
     run();
@@ -1615,7 +1615,7 @@
       segBind("er-tm", function (v) { upd(function (s) { s.teachMin = +v; }); });
       $("#er-apps").onclick = function (e) { var b = e.target.closest("button[data-a]"); if (!b) return; var k = b.getAttribute("data-a"), vis = !b.classList.contains("on"); b.classList.toggle("on", vis);
         upd(function (s) { var i = s.masque.indexOf(k); if (vis && i >= 0) s.masque.splice(i, 1); if (!vis && i < 0) s.masque.push(k); }); }; }
-    function secSav() { var s = rget(), f = +s.lastBackup || 0, dd = function (t) { return new Date(t).toLocaleDateString("fr-FR"); }, old = function (t) { return !t || Date.now() - t > 9 * 864e5; }, xl = 0; try { xl = +localStorage.getItem("eps.cn.xlsx") || 0; } catch (e) {}
+    function secSav() { var s = rget(), f = +s.lastBackup || 0, dd = function (t) { return new Date(t).toLocaleDateString("fr-FR"); }, old = function (t) { return !t || Date.now() - t > (lastBackupJ ? 2 : 9) * 864e5; }, xl = 0; try { xl = +localStorage.getItem("eps.cn.xlsx") || 0; } catch (e) {}
       var drv = lastBackup ? new Date(lastBackup).getTime() : 0, ok = !old(drv) || !old(f);
       main.innerHTML = head("💾 Sauvegarde", "Le fichier réunit toutes les applis de cette tablette (classes, leçons, évaluations, réglages), à garder sur ton ordinateur ou ta clé USB. Les vidéos et les cartes d'OrienRun n'y sont pas.") +
         '<p class="epsr-st ' + (ok ? "ok" : "warn") + '">' + (ok ? "💾 " : "⚠️ ") + "Sauvegarde Drive : " + (drv ? dd(drv) : lastBackup === 0 ? "non installée" : "inconnue") + " · fichier sur cette tablette : " + (f ? dd(f) : "jamais") + (xl ? " · carnet Excel : " + dd(xl) : "") + "</p>" +
@@ -2892,7 +2892,7 @@
     else if (lastErr && (!lastOk || Date.now() - lastOk > 120000)) { st = "⚠"; t = lastErr === "clé" ? "Clé refusée" : lastErr === "script à mettre à jour" ? "Script à mettre à jour" : "Hors ligne"; }
     else if (p) { st = "⏳"; t = p + " à envoyer"; }
     else if (lastOk) { st = "✓"; t = ago < 1 ? "À jour" : "À jour (" + ago + " min)"; }
-    if (st === "✓" && lastBackup != null && (!lastBackup || Date.now() - lastBackup > 9 * 864e5)) { st = "⚠"; t = lastBackup ? "Sauvegarde Drive en retard" : "Sauvegarde Drive à installer"; }
+    if (st === "✓" && lastBackup != null && (!lastBackup || Date.now() - lastBackup > (lastBackupJ ? 2 : 9) * 864e5)) { st = "⚠"; t = lastBackup ? "Sauvegarde Drive en retard" : "Sauvegarde Drive à installer"; }
     else if (!st) { st = "⟳"; t = "Première synchro…"; } /* corrigé le 29/11/2026 : ce « sinon » remplaçait TOUS les états par « Synchro… » (chargement permanent) */
     /* état de l'appli ouverte (Volley, Badminton, Relais : leur propre file d'envoi) */
     try { if (typeof window.epsSyncState === "function") { var A = window.epsSyncState() || {}; if (A.on && A.err && st === "✓") { st = "⚠"; t = "Envoi de l'appli : problème"; } else if (A.on && A.pend && (st === "✓" || st === "⟳")) { st = "⏳"; t = A.pend + " à envoyer"; } } } catch (e) {}
@@ -3940,7 +3940,7 @@
   /* 💾 accueil : date de la dernière sauvegarde, en clair sous « Réglages » (enseignant) */
   function bkLine() { if (!HUB) return; var rs = document.getElementById("eps-regsum"); if (!rs) return; var p = document.getElementById("eps-bk"); if (!isTeacher()) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.id = "eps-bk"; p.style.cssText = "margin:4px 0 0;font-size:14px;font-weight:700"; rs.parentNode.insertBefore(p, rs.nextSibling); }
-    var r = rget(), f = +r.lastBackup || 0, d = function (t) { return new Date(t).toLocaleDateString("fr-FR"); }, old = function (t) { return !t || Date.now() - t > 9 * 864e5; }, xl = 0; try { xl = +localStorage.getItem("eps.cn.xlsx") || 0; } catch (e) {}
+    var r = rget(), f = +r.lastBackup || 0, d = function (t) { return new Date(t).toLocaleDateString("fr-FR"); }, old = function (t) { return !t || Date.now() - t > (lastBackupJ ? 2 : 9) * 864e5; }, xl = 0; try { xl = +localStorage.getItem("eps.cn.xlsx") || 0; } catch (e) {}
     var drv = lastBackup ? new Date(lastBackup).getTime() : 0, ok = !old(drv) || !old(f);
     p.style.color = ok ? "#1B7A2E" : "#9C2B10";
     p.textContent = (ok ? "💾 " : "⚠ ") + "Sauvegarde Drive : " + (drv ? d(drv) : lastBackup === 0 ? "non installée" : "inconnue") + " · fichier sur l'appareil : " + (f ? d(f) : "jamais") + (xl ? " · carnet Excel : " + d(xl) : ""); }
