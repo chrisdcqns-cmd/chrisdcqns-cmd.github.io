@@ -1519,7 +1519,7 @@ function coFin(c,t,j){const b=j.bilan||{},a=agg(teamMatches(t,today())),RG=j.ran
 /* ---- match ---- */
 function curMatch(t){return (t.matchs||[]).find(m=>!m.fini&&!m.virt)} /* match compté par CETTE tablette ; liveM() inclut les matchs comptés par une autre tablette (om|) */
 /* score affiché = points saisis + correction au curseur */
-function scOf(m){const w=(m.pts||[]).filter(x=>x.w).length,l=(m.pts||[]).length-w,a=m.adj||{};return[w+(a.n||0),l+(a.e||0)]}
+function scOf(m){const P=(m.pts||[]).filter(x=>!x.nc),w=P.filter(x=>x.w).length,l=P.length-w,a=m.adj||{}; /* nc : point non compté (thème 3 passes) */return[w+(a.n||0),l+(a.e||0)]}
 const FAUTES=(()=>{const I=['↗️','🕸️','✋','4️⃣','🎯','🦶','❗'];return PRM('fautes','Arbitrage','Fautes que l\'arbitre peut siffler',['dehors','filet','tenue','4t','service','ligne','autre'],['Ballon dehors','Filet touché','Balle tenue / portée','4 touches','Service raté','Pied sur la ligne','Autre faute']).map((x,i)=>[x[0],x[1],I[i]])})();
 const MOTIFS=EPSP.p({id:'motifs',sec:'Arbitrage',label:'Motifs de contestation proposés',type:'list',def:['Ballon dedans ou dehors ?','Filet touché ?','Balle tenue ?','4 touches ?','Pied sur la ligne ?','Autre']});
 const ISSUES={ok:['✓ Point maintenu','#2e9e5b'],rej:['↺ Point rejoué (annulé)','#f0a030'],inv:["⇄ Point donné à l'autre équipe",'#d64545']};
@@ -1535,7 +1535,7 @@ function coMatch(c,t){
      <div class="row" style="margin-top:10px"><input type="text" id="coAdv" placeholder="Autre adversaire" style="flex:1"><button class="btn" onclick="coNewMatch(document.getElementById('coAdv').value||'Adversaire')">Commencer</button></div></div>
     ${today_.length?`<div class="card"><h2>Matchs d'aujourd'hui</h2>${today_.map(x=>`<div class="erow"><span class="nm">${x.h?esc(t.nom+' '+x.h.toUpperCase())+' ':''}contre ${esc(x.adv)}</span><b>${x.nous} – ${x.eux}</b> ${x.nous>x.eux?'✅':x.nous<x.eux?'❌':'➖'}</div>`).join('')}
       <button class="btn or" style="margin-top:10px" onclick="CO.tab='rem';renderCoach()">🔁 Temps de remédiation</button></div>`:''}`}
-  const nous=m.pts.filter(x=>x.w).length,eux=m.pts.length-nous;
+  const [nous,eux]=scOf({pts:m.pts});
   let ask='';
   if(CO.pt==='w')ask=`<div class="card"><h2>Comment avons-nous marqué ?</h2><div class="tiles">${Object.entries(WIN).map(([k,n])=>`<button class="tile" onclick="coWin('${k}')">${n}</button>`).join('')}</div></div>`;
   else if(CO.pt&&CO.pt.k)ask=`<div class="card"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2><div class="court">${ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')}</div></div>`;
@@ -1603,7 +1603,7 @@ function obsCont(issue){const o=OBA;OBA=null;coSet(t=>{const m=curMatch(t);const
   if(issue==='rej')m.pts.pop();else if(issue==='inv')m.pts[m.pts.length-1]={w:last.w?0:1,k:last.w?'ad':'fa',cont:1};
   const [n,e]=scOf(m);m.cont=m.cont||[];m.cont.push({qui:o.q,mo:o.mo,issue,sc:n+'-'+e})})}
 function obsUndo(){coSet(t=>{curMatch(t).pts.pop()})}
-function obsAdj(){const o=OBA;OBA=null;coSet(t=>{const m=curMatch(t),w=m.pts.filter(x=>x.w).length,l=m.pts.length-w;m.adj=m.adj||{n:0,e:0};
+function obsAdj(){const o=OBA;OBA=null;coSet(t=>{const m=curMatch(t),[w,l]=scOf({pts:m.pts});m.adj=m.adj||{n:0,e:0};
   if(o.n!=null)m.adj.n=o.n-w;if(o.e!=null)m.adj.e=o.e-l;if(o.c){m.cible=o.c;if(m.pause>=o.c)m.pause=Math.ceil(o.c/2)}})}
 function obsSetPh(ph){OBV='graph';coSet(t=>{const m=curMatch(t);m.ph=ph;if(ph==='P')m.vuP=0})}
 /* écran de pause / fin : on rend la tablette à l'équipe observée, qui choisit son bilan */
@@ -1620,7 +1620,7 @@ function obsFinal(){const t=coT(),m=curMatch(t);if(!m)return;const c=coC();
   coSet(t=>{const m=curMatch(t);[m.nous,m.eux]=scOf(m);m.fini=1;const res=m.nous>m.eux?'G':m.nous<m.eux?'P':'N',J=jour(t);
     if(B().optMatchs)(t.el||[]).forEach(id=>{if(J.pres[id]===0)return;const e=elOf(c,id);if(e){e.matchs=e.matchs||[];e.matchs.push(res);applyMatchs(e)}})});toast('Match enregistré')}
 /* ---- trois formes de bilan pour l'équipe observée ---- */
-function evo(m){const A=[[0,0]];let n=0,e=0;(m.pts||[]).forEach(x=>{x.w?n++:e++;A.push([n,e])});return A}
+function evo(m){const A=[[0,0]];let n=0,e=0;(m.pts||[]).filter(x=>!x.nc).forEach(x=>{x.w?n++:e++;A.push([n,e])});return A}/* nc : point non compté (thème), hors courbe du score */
 function obsGraph(m,t){const a=agg([m]),E=evo(m),W=600,H=170,mx=Math.max(4,...E.map(x=>Math.max(x[0],x[1]))),X=i=>20+i*(W-40)/Math.max(1,E.length-1),Y=v=>H-15-v*(H-30)/mx;
   const line=k=>E.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[k]).toFixed(1)).join(' ');
   const FN={},FA={};FAUTES.forEach(([k,l])=>{FN[k]=l;FA[k]=l});
@@ -1902,6 +1902,8 @@ function mbIns(){const c=C(),p=planOf(c)||{};vSnap('Matchs comme l\'installation
 function mbClear(){vSnap('Fin des matchs');setTimeout(vUndoBar,0);planEditD(C(),today(),q=>{q.ter={};q.ar={};q.arb={}});renderEquipes()}
 /* déposer une équipe : i:<terrain> (installation, i:0 = à placer), m:<terrain>:<0|1|a> (match, m:0 = à placer) */
 function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0];if(g==='s'){snDrop(dst,tid);return}
+  /* 14/12/2026 : placer une équipe ne fait plus sauter d'écran (l'étape automatique passait à « Situations » dès la 1re équipe installée) */
+  if(!STP)try{STP=stp(c)}catch(e){}
   if(g==='m'&&/:x$/.test(dst)){const k=dst.split(':')[1],P=(((planOf(c)||{}).ter||{})[k])||[];dst='m:'+k+':'+(!P[0]||P[0]===tid?0:!P[1]||P[1]===tid?1:'a');if(dst===src)return}
   vSnap(g==='e'?(()=>{const e=elOf(c,tid),t=(c.equipes||[]).find(x=>x.id===dst.split(':')[1]);return (e?shortName(e):'Élève')+' → '+(t?t.nom:'sans équipe')})():g==='i'?tnom(c,tid)+' placée':tnom(c,tid)+' : match modifié');setTimeout(vUndoBar,0);
   if(g==='e'){ESEL.delete(tid);eMove(tid,dst);return}
@@ -1941,9 +1943,12 @@ function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0]
    la tablette du coach l'affiche en tête de tous ses onglets (coSn), avec un son, et l'équipe la valide (t.valid['sn:'+empreinte]). */
 let SNSEL=null,SNNEW=false;
 function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x,ref,but)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);x=x||{};const o={t,sk:String(x.k||''),but:String(but||''),cons:String(cons||''),cr:String(cr||''),rr:String(x.crR||''),org:String(x.org||''),secu:String(x.secu||''),simp:String(x.simp||''),comp:String(x.comp||''),img:ref||'',src,th:String(x.th||'')};L.push(o);return o};
-  try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach((s,i)=>add(s.t,s.cons,s.crQ,'Leçon lancée',{...s,k:LL.id+':s'+i},s.img?'liv:'+i:''))}catch(e){}
+  let LL=null;try{LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach((s,i)=>add(s.t,s.cons,s.crQ,'Leçon lancée',{...s,k:LL.id+':s'+i},s.img?'liv:'+i:''))}catch(e){}
+  /* 14/12/2026 (simulation de la leçon 4) : les situations de la séquence prévues pour la leçon lancée viennent en tête (« Leçon lancée »),
+     même si les leçons d'avant ne sont pas cochées « faite » (avant : invisibles tant que la leçon 3 n'était pas cochée) */
+  const nL=LL&&+LL.num||0;if(nL)(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)===nL).forEach(x=>{const o=add(x.nom,'','','Leçon lancée',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th='Leçon '+nL});
   let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':''),x,x.img?'fic:'+x.k:''));
-  const n=nextLesson();(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>{const o=add(x.nom,'','','Séquence',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th='Leçon '+(+x.lec||1)});
+  const n=Math.max(nextLesson(),nL);(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>{const o=add(x.nom,'','','Séquence',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th='Leçon '+(+x.lec||1)});
   (S.seq.situations||[]).filter(x=>x.type==='rem').forEach(x=>{const o=add(x.nom,'','','Remédiation',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th=(PB[x.pb]||'Remédiation')});
   /* 🏦 situations de la banque et des fiches de leçon (04/12/2026, l'enseignant ne les retrouvait pas) */
   FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec,x,x.img?'fic:'+x.k:''));
@@ -2198,7 +2203,7 @@ function stepsHtml(c,CT){const s=stp(c),E=c.equipes||[],d=today(),ix=PHASES.find
 let VOLV='direct';
 const VTABS=[['direct','📡','En direct'],['appel','👥','Appel et groupes'],['ech','🧰','Installation'],['sit','▶','Situations'],['mt','🏐','Matchs'],['fin','🏁','Fin de leçon']];
 /* 07/12/2026 : dans le volet « Organiser la leçon », changer d'onglet laisse les onglets sous les yeux (avant : retour en haut de page) */
-function vTab(k){VOLV=k;if(PHASES.some(x=>x[0]===k)&&stp(C())!==k)phGo(k);else{renderEquipes();window.scrollTo(0,0)}
+function vTab(k){VOLV=k;if(PHASES.some(x=>x[0]===k)&&stp(C())!==k)phGo(k);else{if(PHASES.some(x=>x[0]===k))STP=k;renderEquipes();window.scrollTo(0,0)}
   const o=document.querySelector('.vsv-old[open]');if(o)window.scrollTo(0,Math.max(0,o.getBoundingClientRect().top+scrollY-64))}
 function vMsgHtml(c){let M=[];try{M=EPSLC.ctl.state(c.nom).msgs||[]}catch(e){}
   return `<div class="card"><h3 style="margin:0 0 8px">📣 Message à toutes les tablettes</h3><div class="row" style="flex-wrap:wrap;gap:6px">${M.map((m,i)=>`<button class="btn alt sm" onclick="vMsg(${i})">${esc(m)}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="vmsgt" class="f" style="flex:1" placeholder="Ton message…"><button class="btn sm" style="background:var(--vol)" onclick="vMsg(-1)">📣 Envoyer</button></div></div>
@@ -2347,7 +2352,7 @@ function dbEquipe(c,t){
 function vsvOn(){try{return +EPSP.p({id:'suivi_refonte',sec:'Suivi',label:"Suivi : 1 = présentation en plan des terrains et panneau (maquette), 0 = ancien écran",type:'number',def:1})!==0}catch(e){return true}}
 function vsvHtml(c,T,AR,P,OLD){const E=c.equipes||[],d=today(),V=window.VSV||(navigator.webdriver&&!window.EPS_VSV?'e':'t'),K=terList(P||{});
   const ag=t=>{const M=teamMatches(t,d),a=agg(M);const v=M.filter(m=>{const s=scOf(m);return s[0]>s[1]}).length;return {n:M.length,v,dd:M.length-v,per:a.P>=2&&a.G===0}};
-  const cts=K.map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),sc=m?(m.mode==='obs'?scOf(m):[(m.pts||[]).filter(p=>p.w).length,(m.pts||[]).filter(p=>!p.w).length]):null,per=L.some(t=>ag(t).per),PT=((P&&P.ter)||{})[n]||[];
+  const cts=K.map(n=>{const L=T[n]||[],m=L[0]&&curMatch(L[0]),sc=m?scOf(m):null,per=L.some(t=>ag(t).per),PT=((P&&P.ter)||{})[n]||[];
     return {n,ma:PT[0]?hMem(c,PT[0]):L[0]?volMembres(c,L[0]):null,mb:PT[1]?hMem(c,PT[1]):L[1]?volMembres(c,L[1]):null,a:PT[0]?hNom(c,PT[0]):L[0]?L[0].nom:'',b:PT[1]?hNom(c,PT[1]):L[1]?L[1].nom:(m?m.adv:''),sc:sc?sc[0]+' – '+sc[1]:'',etat:m||L.some(t=>curMatch(t))?'jeu':L.length?'attente':'libre',al:per,sub:L.length>2?L.slice(2).map(t=>t.nom).join(', ')+' en attente':per?'2 matchs perdus ou plus':'',obs:(AR[n]||[]).map(x=>(x.r==='marqueur'?'Marqueur · ':'Arbitre · ')+shortName(elOf(c,x.eid)))}});
   const plan=typeof EPSD!='undefined'&&EPSD.courts?EPSD.courts({dispo:'vert',sport:'volley',app:'volley',color:'#6B3FA0',click:'volCt',obsIco:'',cfg:1,redraw:'renderEquipes',cts}):'';
   const coach=t=>{const j=(t.jours||{})[d],e=j&&j.coach?elOf(c,j.coach):null;return e?shortName(e):'—'};
@@ -3524,7 +3529,7 @@ function omFaute(id,f){const q=OMA;OMA=null;omSet(id,o=>{o.pts.push({w:omOt(q.q)
 function omCont(id,issue){const q=OMA;OMA=null;omSet(id,o=>{const last=o.pts[o.pts.length-1];if(!last)return;if(issue==='rej')o.pts.pop();else if(issue==='inv')o.pts[o.pts.length-1]={w:omOt(last.w),k:'fa',cont:1};
   const [a,b]=omScore(o);o.cont=o.cont||[];o.cont.push({qui:q.q,mo:MOTIFS[q.mo]||'',issue,sc:a+'-'+b})})}
 function omUndo(id){omSet(id,o=>{o.pts.pop()})}
-function omAdj(id){const q=OMA;OMA=null;omSet(id,o=>{const w=(o.pts||[]).filter(x=>x.w==='a').length,l=(o.pts||[]).filter(x=>x.w==='b').length;o.adj=o.adj||{a:0,b:0};if(q.a!=null)o.adj.a=q.a-w;if(q.b!=null)o.adj.b=q.b-l;if(q.c){o.cible=q.c;if(o.pause>=q.c)o.pause=Math.ceil(q.c/2)}})}
+function omAdj(id){const q=OMA;OMA=null;omSet(id,o=>{const w=(o.pts||[]).filter(x=>x.w==='a'&&!x.nc).length,l=(o.pts||[]).filter(x=>x.w==='b'&&!x.nc).length;o.adj=o.adj||{a:0,b:0};if(q.a!=null)o.adj.a=q.a-w;if(q.b!=null)o.adj.b=q.b-l;if(q.c){o.cible=q.c;if(o.pause>=q.c)o.pause=Math.ceil(q.c/2)}})}
 /* pause / fin : le bilan de chaque équipe (mêmes écrans que la tablette d'observation habituelle) */
 function omPause(c,o){const [a,b]=omScore(o),fin=o.ph==='F',s=OMV==='b'?'b':'a',t=(c.equipes||[]).find(x=>x.id===omTid(o[s]))||{nom:hNom(c,o[s])},m=omSide(c,o,s);
   if(!m.obs)m.obs={eq:'',arbitre:'',marqueur:''};const tx=obsTexte(m,t,c);
@@ -3704,25 +3709,27 @@ function smCut(sm,k,a0){const N=(+sm.L||18)/2,W=+sm.W||9,a=Math.min(a0||((sm.np|
   const T={tout:[1,1,[],[]],avar:[2,1,[a],[]],amf:[3,1,[a,a+(N-a)/2],[]],gd:[1,2,[],[W/2]],cl3:[1,3,[],[W/3,2*W/3]],z6:[2,3,[a],[W/3,2*W/3]]}[k];if(!T)return;
   sm.np=T[0];sm.nl=T[1];sm.prof=T[2].map(r2);sm.lat=T[3].map(r2);sm.profB=sm.prof.slice();sm.latB=sm.lat.slice();
   const ok=smZ(sm).zoneIds(sm);Object.keys(sm.zones||{}).forEach(z=>{if(!ok.includes(z))delete sm.zones[z]})}
-const SMMOD=[['Match classique',{cut:'tout',z:{}}],['Zone arrière ★ 2 points',{cut:'avar',z:{r1c0:{m:'b',v:2}}}],['Zone avant interdite',{cut:'avar',z:{r0c0:{m:'x',v:1}}}],
+const SMMOD=[['Match classique',{cut:'tout',z:{}}],['Marquer en 3 passes',{cut:'tout',z:{},th3:'seul'}],['Zone arrière ★ 2 points',{cut:'avar',z:{r1c0:{m:'b',v:2}}}],['Zone avant interdite',{cut:'avar',z:{r0c0:{m:'x',v:1}}}],
   ['Couloirs ★ 2 points',{cut:'cl3',z:{r0c0:{m:'b',v:2},r0c2:{m:'b',v:2}}}],['Coins du fond ★ 3 points',{cut:'z6',z:{r1c0:{m:'b',v:3},r1c2:{m:'b',v:3}}}]];
 function smFormeTxt(f){const m=String(f||'').match(/^(\d)c(\d)$/);return m?m[1]+' contre '+m[2]:String(f||'')}
 function smFinTxt(sm){const f=sm.fin||{};return f.t==='min'?'en '+(f.min||8)+' minutes':'en '+(f.n||15)+' points'+(f.ec?" avec 2 points d'écart":'')}
 function smSpec(sm){const Z=smZ(sm);return Z.zoneIds(sm).map(z=>[z,Z.zoneRule(sm,z)]).filter(([z,r])=>r.m!=='n'||r.v!==1)}
-function smStar(sm){return smSpec(sm).some(([z,r])=>r.m==='b'&&r.v>1)}
+function smStar(sm){return sm.th3==='bon'||smSpec(sm).some(([z,r])=>r.m==='b'&&r.v>1)}
+function smThTxt(sm){return sm.th3==='seul'?'seuls les points marqués en 3 passes comptent':sm.th3==='bon'?'un point marqué en 3 passes rapporte 1 point de plus':''}
 function smZonesTxt(sm){const Z=smZ(sm),S0=smSpec(sm);if(!S0.length)return '';return S0.map(([z,r])=>Z.zoneName(sm,z)+(r.m==='x'?" ⛔ interdite (le point va à l'adversaire)":' ★ '+r.v+' points')).join(' · ')+(S0.length<Z.zoneIds(sm).length?' ; ailleurs 1 point':'')}
 function smZonesCourt(sm){const Z=smZ(sm),S0=smSpec(sm);return S0.slice(0,2).map(([z,r])=>Z.zoneName(sm,z).replace(/^Avant /,'avant ').replace(/^Arrière /,'arrière ')+(r.m==='x'?' ⛔':' ★')).join(', ')+(S0.length>2?'…':'')}
 function smObsL(sm){const C0=miCat();return (sm.obs||[]).map(k=>(C0.find(x=>x[0]===k)||[])[1]).filter(Boolean)}
-function smTitre(sm){const z=smZonesCourt(sm);return 'Match '+smFormeTxt(sm.forme)+' · '+(z||smFinTxt(sm))}
+function smTitre(sm){const z=smZonesCourt(sm),t=sm.th3?'marquer en 3 passes':'';return 'Match '+smFormeTxt(sm.forme)+' · '+([t,z].filter(Boolean).join(', ')||smFinTxt(sm))}
 function smTxt(sm){const P=[smFormeTxt(sm.forme)+' sur un terrain de '+fr(+sm.W)+' × '+fr(+sm.L)+' m, '+smFinTxt(sm)+'.'],zt=smZonesTxt(sm),ob=smObsL(sm);
-  if(zt)P.push('Zones : '+zt+'.');if((sm.regles||[]).length)P.push('Règles : '+sm.regles.join(' ; ')+'.');if(ob.length)P.push('On observe : '+ob.join(', ')+'.');if(String(sm.cons||'').trim())P.push(String(sm.cons).trim());
+  if(sm.th3)P.push('Thème : '+smThTxt(sm)+'.');if(zt)P.push('Zones : '+zt+'.');if((sm.regles||[]).length)P.push('Règles : '+sm.regles.join(' ; ')+'.');if(ob.length)P.push('On observe : '+ob.join(', ')+'.');if(String(sm.cons||'').trim())P.push(String(sm.cons).trim());
   return P.join('\n')}
-function smCrit(sm){return 'Gagner le match'+(smStar(sm)?' en marquant le plus de points possible dans les zones ★':'')+'.'}
+function smCrit(sm){if(sm.th3==='seul')return 'Gagner le match en marquant ses points en 3 passes.';return 'Gagner le match'+(smStar(sm)?' en marquant le plus de points possible dans les zones ★':'')+'.'}
 function smSvg(sm){return smZ(sm).svg({pre:sm,mode:'view',id:'smsvg'}).replace('<svg ','<svg font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" ')}
 let SMW=null;
 function smCss(){if(document.getElementById('vsm-css'))return;const st=document.createElement('style');st.id='vsm-css';st.textContent=`
 #vsm{position:fixed;inset:0;z-index:2147483300;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:10px;font-family:system-ui,-apple-system,sans-serif;color:#14171C;-webkit-user-select:none;user-select:none}
 #vsm .in{background:#F5F3EE;width:100%;max-width:920px;max-height:96vh;display:flex;flex-direction:column;border:1px solid #14171C}
+#vsm.inl{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block;margin:10px 0}#vsm.inl .in{max-height:none;max-width:none}#vsm.inl .bd{overflow:visible}#vsm.inl .hd{background:#6A3FA0}
 #vsm .hd{display:flex;align-items:center;gap:10px;background:#14171C;color:#fff;padding:10px 14px}#vsm .hd b{flex:1;font-size:18px}#vsm .hd button{min-height:44px;padding:0 14px;border:1px solid #4A4F58;background:transparent;color:#fff;font:800 15px system-ui}
 #vsm .bd{overflow:auto;padding:10px 14px 16px;flex:1}#vsm h3{margin:14px 0 6px;font:800 15px system-ui;letter-spacing:.02em}#vsm h3 small{font-weight:600;color:#5A6270}
 #vsm .sg{display:flex;flex-wrap:wrap}#vsm .sg button{min-height:46px;padding:0 14px;margin:0 -1px -1px 0;border:1px solid #B9B3A6;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer;touch-action:manipulation}
@@ -3738,13 +3745,17 @@ function smCss(){if(document.getElementById('vsm-css'))return;const st=document.
 .smpick{display:grid;border:2px solid #14171C;background:#23599A}.smpick .net{grid-column:1/-1;background:#14171C;color:#fff;text-align:center;font:800 13px system-ui;padding:4px}
 .smpick button{min-height:70px;border:1px solid rgba(255,255,255,.55);background:#23599A;color:#fff;font:800 16px system-ui;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation}
 .smpick button small{font:700 13px system-ui;opacity:.9}
+.smhalf{display:block;width:100%;max-width:560px;max-height:min(54vh,calc(100vh - 330px));min-height:220px;margin:0 auto}.smask h2 small{font-weight:600}
+.smhow{display:flex;flex-direction:column;border:1px solid #14171C}.smhow .hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.smhow .hw+.hw{border-top:1px solid #14171C}
+.smhow button{min-height:84px;border:0;border-right:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;touch-action:manipulation;cursor:pointer}
+.smhow button:last-child{border-right:0}.smhow button b{font:900 1.35rem system-ui}.smhow button small{font:600 .85rem system-ui;color:#5A6270}.smhow .hw:first-child button:nth-child(3){background:#2E8540;color:#fff}.smhow .hw:first-child button:nth-child(3) small{color:#E3F4E8}
 .tsband{display:flex;flex-wrap:wrap;align-items:stretch;margin:0 0 12px;background:#fff;border:1px solid #14171C}.tsband>span{flex:1 0 100%;padding:8px 12px;background:#14171C;color:#fff;font:800 15px system-ui}
 .tsband button{flex:1 1 200px;min-height:84px;border:0;border-right:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;touch-action:manipulation;cursor:pointer}
 .tsband button:last-child{border-right:0}.tsband button b{font:900 22px system-ui}.tsband button small{font:600 13px system-ui;color:#5A6270}.tsband button em{font:800 13px system-ui;color:#1E8449;font-style:normal}
 .tsband button.on{background:#6A3FA0;color:#fff}.tsband button.on small,.tsband button.on em{color:#fff}.tsteam{border-left:6px solid #6A3FA0!important;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.tsteam h2{margin:0}.tsteam .pbtn{width:auto;background:#1E8449;padding:0 18px}.smpick button.b{background:#E3A008;color:#14171C}.smpick button.x{background:repeating-linear-gradient(45deg,#C0392B 0 12px,#A93226 12px 24px)}`;document.head.appendChild(st)}
-function smEdit(sm0,cb){smCss();const old=document.getElementById('vsm');if(old)old.remove();
+function smEdit(sm0,cb,opt){opt=opt||{};smCss();const old=document.getElementById('vsm');if(old)old.remove();const HOST=opt.host&&document.body.contains(opt.host)?opt.host:null; /* host : dans la page (composition de la leçon du jour), pas en fenêtre */
   const sm=sm0?JSON.parse(JSON.stringify(sm0)):smDef();sm.fin=sm.fin||{t:'pts',n:15,ec:0,min:8};sm.zones=sm.zones||{};sm.regles=sm.regles||[];sm.obs=sm.obs||[];let SEL=null;
-  const o=document.createElement('div');o.id='vsm';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o);
+  const o=document.createElement('div');o.id='vsm';if(HOST){o.className='inl';HOST.appendChild(o)}else{o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o)}
   const MINE=(()=>{try{const R=[],seen={};(EPSLC.sitsAll()||[]).forEach(x=>{if(x&&x.sm){const k=JSON.stringify(x.sm);if(!seen[k]){seen[k]=1;R.push(x)}}});return R.slice(0,8)}catch(e){return[]}})();
   const seg=(on,attr,val,txt)=>`<button type="button" class="${on?'on':''}" ${attr}="${esc(val)}" aria-pressed="${!!on}">${txt}</button>`;
   function draw(){const bd=o.querySelector('.bd'),y=bd?bd.scrollTop:0,Z=smZ(sm),T=smTerr(),RG=smRegles(),OB=miCat(),f=sm.fin,k=smCutK(sm),N=(+sm.L||18)/2,zr=SEL?Z.zoneRule(sm,SEL):null;
@@ -3756,6 +3767,7 @@ function smEdit(sm0,cb){smCss();const old=document.getElementById('vsm');if(old)
      <div class="sg" style="margin-top:6px">${T.map(([w,l],i)=>seg(+sm.W===w&&+sm.L===l,'data-te',i,fr(w)+' × '+fr(l)+' m')).join('')}</div>
      <h3>2 · Fin du match</h3><div class="sg">${seg(f.t!=='min','data-ft','pts','En points')}${seg(f.t==='min','data-ft','min','Au temps')}</div>
      <div class="sg" style="margin-top:6px">${f.t==='min'?SMMIN.map(n=>seg(+f.min===n,'data-fm',n,n+' min')).join(''):SMPTS.map(n=>seg(+f.n===n,'data-fn',n,n+' points')).join('')+seg(!!f.ec,'data-fe',1,(f.ec?'✓ ':'')+"2 points d'écart")}</div>
+     <h3>Thème de marque</h3><div class="sg">${seg(!sm.th3,'data-th3','','Aucun')}${seg(sm.th3==='bon','data-th3','bon','Point en 3 passes : +1')}${seg(sm.th3==='seul','data-th3','seul','Seuls les points en 3 passes comptent')}</div>
      <h3>3 · Découper le terrain <small>puis touche une zone pour choisir sa valeur</small></h3><div class="sg">${SMCUT.map(([v,l])=>seg(k===v,'data-cut',v,l)).join('')}</div>
      ${(sm.np||1)>1?`<div class="sg" style="margin-top:6px"><button type="button" disabled style="background:transparent;border-color:transparent;font-weight:600">Ligne avant à</button>${[2,3,4,5].filter(a=>a<N).map(a=>seg(Math.abs((sm.prof[0]||0)-a)<.01,'data-al',a,a+' m du filet')).join('')}</div>`:''}
      <div class="ct">${Z.svg({pre:sm,mode:'edit',sel:SEL,id:'vsmct'})}</div>
@@ -3770,7 +3782,8 @@ function smEdit(sm0,cb){smCss();const old=document.getElementById('vsm');if(old)
     q('[data-x]').forEach(b=>b.onclick=()=>o.remove());
     o.querySelector('[data-ok]').onclick=()=>{const t=o.querySelector('[data-cons]');sm.cons=t?t.value:sm.cons;o.remove();try{cb&&cb(JSON.parse(JSON.stringify(sm)))}catch(e){console.warn(e)}};
     const cons=o.querySelector('[data-cons]');if(cons)cons.oninput=()=>{sm.cons=cons.value};
-    q('[data-mod]').forEach(b=>b.onclick=()=>{const M=SMMOD[+b.dataset.mod][1];smCut(sm,M.cut);sm.zones=JSON.parse(JSON.stringify(M.z));SEL=null;draw()});
+    q('[data-mod]').forEach(b=>b.onclick=()=>{const M=SMMOD[+b.dataset.mod][1];smCut(sm,M.cut);sm.zones=JSON.parse(JSON.stringify(M.z));if(M.th3)sm.th3=M.th3;else delete sm.th3;if(M.th3&&!sm.obs.includes('a3'))sm.obs.push('a3');SEL=null;draw()});
+    q('[data-th3]').forEach(b=>b.onclick=()=>{const v=b.dataset.th3;if(v)sm.th3=v;else delete sm.th3;draw()});
     q('[data-mine]').forEach(b=>b.onclick=()=>{const x=MINE[+b.dataset.mine];Object.assign(sm,JSON.parse(JSON.stringify(x.sm)));SEL=null;draw()});
     q('[data-fo]').forEach(b=>b.onclick=()=>{sm.forme=b.dataset.fo;draw()});
     q('[data-te]').forEach(b=>b.onclick=()=>{const t=smTerr()[+b.dataset.te],k=smCutK(sm);sm.W=t[0];sm.L=t[1];smCut(sm,k||'tout');draw()});
@@ -3804,11 +3817,9 @@ function smBand(m){const sm=m.sm,f=sm.fin||{},[n,e]=scOf(m),bo=smBonus(m),Z=smZ(
   if(f.t==='min'){const mn=Math.floor((Date.now()-(m.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
   else{const nt=+f.n||15,done=Math.max(n,e)>=nt&&(!f.ec||Math.abs(n-e)>=2);fin=done?`<p class="fin ok">🏁 ${nt} points atteints : touchez « Fin du match ».</p>`:''}
   let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
-  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
-   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus des zones : ${bo}</b> · score de la situation : <b>${n+bo}</b></p>`:''}</div></div>${fin}</div>`}
-function smPick(m,on){on=on||(id=>`smZone('${id}')`);const sm=m.sm,Z=smZ(sm),{pd,pl}=Z.bounds(sm,0),N=Z.NET,W=Z.CW,D=[0,...pd,N],Lb=[0,...pl,W],np=sm.np||1,nl=sm.nl||1;let h='';
-  for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(sm,id);h+=`<button type="button" class="${ru.m==='b'?'b':ru.m==='x'?'x':''}" onclick="${on(id)}">${esc(Z.zoneName(sm,id))}<small>${ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point'}</small></button>`}
-  return `<div class="smpick" style="grid-template-columns:${Lb.slice(1).map((x,i)=>(x-Lb[i]).toFixed(2)+'fr').join(' ')};grid-template-rows:auto ${D.slice(1).map((x,i)=>(x-D[i]).toFixed(2)+'fr').join(' ')}"><div class="net">filet</div>${h}</div>`}
+  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${sm.th3?`<p><b>🎯 ${esc(smThTxt(sm))}</b></p>`:''}${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
+   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus : ${bo}</b> · score de la situation : <b>${n+bo}</b></p>`:''}</div></div>${fin}</div>`}
+function smPick(m,on){on=on||(id=>`smZone('${id}')`);return smHalf(m.sm,on)}
 function smZone(zid){const t=coT(),m=t&&curMatch(t),sm=m&&smOf(coC(),m);if(!m||!sm||!CO.pt||!CO.pt.k)return;const r=smZ(sm).zoneRule(sm,zid),k=CO.pt.k,z=smMap(sm,zid);
   if(r.m==='x'){coAdd({w:0,k:'fa',zx:1,z,sz:zid});toast("⛔ Zone interdite : le point va à l'adversaire");return}
   coAdd(Object.assign({w:1,k,z,sz:zid},r.m==='b'&&r.v>1?{sb:r.v-1}:{}))}
@@ -3822,8 +3833,8 @@ function smBandO(c,o){const sm=smOf(c,o),f=sm.fin||{},[a,b]=omScore(o),N=x=>esc(
   if(f.t==='min'){const mn=Math.floor((Date.now()-(o.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
   else if(f.ec&&Math.max(a,b)>=(+f.n||15)&&Math.abs(a-b)<2)fin=`<p class="fin">2 points d'écart : on continue.</p>`;
   let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
-  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
-   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus des zones</b> : ${N('a')} ${ba} · ${N('b')} ${bb}<br>Score de la situation : <b>${N('a')} ${a+ba} – ${b+bb} ${N('b')}</b></p>`:''}</div></div>${fin}</div>`}
+  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${sm.th3?`<p><b>🎯 ${esc(smThTxt(sm))}</b></p>`:''}${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
+   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus</b> : ${N('a')} ${ba} · ${N('b')} ${bb}<br>Score de la situation : <b>${N('a')} ${a+ba} – ${b+bb} ${N('b')}</b></p>`:''}</div></div>${fin}</div>`}
 function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;const c0=S.classes.find(y=>y.oms&&y.oms[id]),sm=c0&&smOf(c0,c0.oms[id]);if(!sm)return;omSet(id,o=>{const r=smZ(sm).zoneRule(sm,zid),z=smMap(sm,zid);
   if(r.m==='x'){x=1;o.pts.push({w:omOt(q.q),k:'fa',zx:1,z,sz:zid})}else{const p={w:q.q,k:q.k==='x'?'a12':q.k,z,sz:zid};if(r.m==='b'&&r.v>1)p.sb=r.v-1;o.pts.push(p)}omAuto(o)});
   if(x)toast("⛔ Zone interdite : le point va à l'adversaire")}
@@ -3840,7 +3851,7 @@ function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;const c0=S.cl
   if(f.t==='min'){if(o.ph==='F'&&ph0!=='F')o.ph=ph0;return}const n=+f.n||15,ok=mx>=n&&(!f.ec||Math.abs(a-b)>=2);if(o.ph==='F'&&ph0!=='F'&&!ok)o.ph=ph0;else if(ok&&(o.ph===1||o.ph===2))o.ph='F'}catch(e){}}}
 {const _oh=omHead;omHead=function(c,o){const h=_oh(c,o);try{const sm0=smOf(c,o),f=sm0&&sm0.fin;if(f&&f.t==='min')return h.replace(' · set en '+o.cible+(o.pause?' · pause à '+o.pause:''),' · en '+(f.min||8)+' min')}catch(e){}return h}}
 /* chaque équipe voit le match compté ailleurs avec ses points bonus et la situation */
-{const _op=omPts;omPts=function(om,me){const r=_op(om,me);try{(om.pts||[]).forEach((p,i)=>{if(p.w===me&&p.sb&&r[i])r[i].sb=p.sb})}catch(e){}return r}}
+{const _op=omPts;omPts=function(om,me){const r=_op(om,me);try{(om.pts||[]).forEach((p,i)=>{if(!r[i])return;if(p.nc)r[i].nc=1;if(p.w===me){if(p.sb)r[i].sb=p.sb;if(p.np)r[i].np=p.np}})}catch(e){}return r}}
 {const _od=omSide;omSide=function(c,om,me){const m=_od(c,om,me);if(om&&om.sm)m.sm=om.sm;return m}}
 {const _cm3=coMatch;coMatch=function(c,t){const h=_cm3(c,t);try{if(curMatch(t))return h;const lv=(t.matchs||[]).find(m=>m&&m.virt&&!m.fini&&m.date===today()),sm=lv&&smOf(c,lv);if(lv&&sm&&h.indexOf('smband')<0){smCss();return smBand(Object.assign({},lv,{sm}))+h}}catch(e){}return h}}
 /* ---- 📡 Suivi → 🏐 Matchs (14/12/2026, demande de l'enseignant : « est-ce que tout ça est pilotable depuis ma tablette de suivi ? ») :
@@ -3877,6 +3888,62 @@ function terSit(c,k,I){smCss();const T=[...new Set(I.map(omTid))].map(id=>(c.equ
   CO.tid=t.id;jour(t);
   return band+`<div class="card tsteam"><h2>${esc(t.nom)} : notez vos réussites, puis validez</h2><button type="button" class="pbtn" onclick="terTeam('')">✓ Fini : tablette au groupe suivant</button></div>`+coSit(c,t)}
 function terTeam(id){TERT=id||null;CO.tid=id||null;renderCoach();try{window.scrollTo(0,0);const b=document.querySelector('#coach .cbody');if(b)b.scrollTop=0}catch(e){}}
+/* ---- 🏐 Point marqué : le DEMI-TERRAIN dessiné, puis « comment ? » (14/12/2026, demande de l'enseignant : « plutôt une forme de demi-terrain qu'une
+   case bizarre ; quand l'élève touche le demi-terrain, on lui demande : en 1 passe, 2 passes, 3 passes ou sur une faute ; et on peut signaler une
+   faute directe, comme le ballon dans le filet ») : demi-terrain adverse vu depuis notre camp (filet en bas, fond en haut), zones de la situation
+   (★ bonus, ⛔ interdite) ou les 6 zones habituelles sans situation ; « Passer » = sans zone ; puis En 1 / 2 / 3 passes, Service gagnant, Sur une faute.
+   Tablette de l'équipe (CO.pt : 'w' → {zs, z}) et tablette du terrain / de l'équipe qui arbitre (OMA : {s:'pt', q} → {zs, z}). ⚠️ Faute (filet,
+   dehors…) reste un bouton à part sur la tablette du terrain ; sur la tablette d'une équipe : « ＋ Point pour eux » → faute de notre équipe. */
+const SMDEF={L:18,W:9,np:2,nl:3,prof:[3],lat:[3,6],zones:{}};
+function smHalf(sm,on,nl0){const g=sm||SMDEF,Z=smZ(g),{pd,pl}=Z.bounds(g,0),N=Z.NET,W=Z.CW,U=100,M=30,D=[0,...pd,N],Lb=[0,...pl,W],np=g.np||1,nl=g.nl||1,H=N*U,al=Math.min(3,N/3);
+  let z='';for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(g,id),x=M+Lb[c]*U,w=(Lb[c+1]-Lb[c])*U,y=M+H-D[r+1]*U,h=(D[r+1]-D[r])*U,
+    fill=!sm?'#23599A':ru.m==='b'?'#E3A008':ru.m==='x'?'url(#smx)':'#23599A',tc=ru.m==='b'&&sm?'#14171C':'#fff',fs=Math.max(34,Math.min(64,Math.min(w,h)/4.2)),
+    sub=!sm?'':ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point';
+    z+=`<g class="smz" onclick="${on(id)}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#fff" stroke-width="4"/><text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${tc}" pointer-events="none">${esc(Z.zoneName(g,id).replace(/^Tout le terrain$/,'Terrain'))}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+fs*1.1}" text-anchor="middle" font-size="${fs*.62}" font-weight="700" fill="${tc}" pointer-events="none">${esc(sub)}</text>`:''}</g>`}
+  const ya=M+H-al*U;
+  return `<svg class="smhalf" viewBox="0 0 ${W*U+2*M} ${H+2*M+70}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif"><defs><pattern id="smx" width="36" height="36" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#C0392B"/><line x1="0" y1="0" x2="0" y2="36" stroke="#A93226" stroke-width="16"/></pattern></defs>
+   <rect x="0" y="0" width="${W*U+2*M}" height="${H+2*M+70}" fill="#3A78BD"/>${z}<rect x="${M}" y="${M}" width="${W*U}" height="${H}" fill="none" stroke="#fff" stroke-width="10" pointer-events="none"/>
+   <line x1="${M}" y1="${ya}" x2="${M+W*U}" y2="${ya}" stroke="#fff" stroke-width="6" stroke-dasharray="26 16" pointer-events="none"/>
+   <rect x="${M-20}" y="${M+H}" width="${W*U+40}" height="26" fill="#14171C" pointer-events="none"/><text x="${M+W*U/2}" y="${M+H+62}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" pointer-events="none">${esc(nl0||'filet · notre camp')}</text></svg>`}
+function smHow(sm,lab,on){const th=sm&&sm.th3,B=(k,t,sub)=>`<button type="button" onclick="${on(k)}"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</button>`;
+  return `<div class="smhow"><div class="hw">${B('p1','En 1 passe',th==='seul'?'ne compte pas':'')}${B('p2','En 2 passes',th==='seul'?'ne compte pas':'')}${B('p3','En 3 passes',th==='bon'?'★ +1 point':th==='seul'?'le point compte':'')}</div><div class="hw">${B('sv','Service gagnant',th==='seul'?'ne compte pas':'')}${B('fa','Sur une faute adverse','filet, dehors, balle tenue…')}</div></div>`}
+function smRec(sm,how,zid){const g=sm||SMDEF,Z=smZ(g),r=zid&&sm?Z.zoneRule(g,zid):{m:'n',v:1},z=zid?smMap(g,zid):'';
+  if(how==='fa')return {k:'fa'};const k=how==='p3'?'a3':how==='sv'?'sv':'a12',np=how==='p1'?1:how==='p2'?2:how==='p3'?3:0;
+  if(r.m==='x')return {x:1,k,z,sz:zid};let sb=r.m==='b'&&r.v>1?r.v-1:0;const th=sm&&sm.th3,o={k};if(z)o.z=z;if(np)o.np=np;if(sm&&zid)o.sz=zid;
+  if(th==='bon'&&np===3)sb+=1;if(th==='seul'&&np!==3)o.nc=1;if(sb)o.sb=sb;return o}
+function smRecMsg(o){if(o.x)toast("⛔ Zone interdite : le point va à l'adversaire");else if(o.nc)toast('Point non compté : il faut marquer en 3 passes');else if(o.sb)toast('★ Point marqué : +'+o.sb+' bonus')}
+function smZoneLab(sm,zid){if(!zid)return 'sans zone';const g=sm||SMDEF,Z=smZ(g),r=Z.zoneRule(g,zid);return Z.zoneName(g,zid)+(sm&&r.m==='b'?' (★ '+r.v+' points)':sm&&r.m==='x'?' (⛔ interdite)':'')}
+/* tablette de l'équipe */
+function smTapT(zid){CO.pt={zs:1,z:zid||''};renderCoach()}
+function smHowT(how){const c=coC(),t=coT(),m=t&&curMatch(t);if(!m||!CO.pt||!CO.pt.zs)return;const sm=smOf(c,m),o=smRec(sm,how,CO.pt.z);CO.pt=null;
+  if(o.x){coAdd({w:0,k:'fa',zx:1,z:o.z,sz:o.sz})}else coAdd(Object.assign({w:1},o));smRecMsg(o)}
+function smAskT(c,m){const sm=smOf(c,m);smCss();setTimeout(()=>{try{const x=document.querySelector('#coach .smask');if(x)x.scrollIntoView({block:'start'})}catch(e){}},30);
+  const an='';/* « Annuler » : déjà sous la question (coMatch) */
+  if(CO.pt&&CO.pt.zs)return `<div class="card smask"><h2>Comment avez-vous marqué ? <small class="muted">ballon tombé : ${esc(smZoneLab(sm,CO.pt.z))}</small></h2>${smHow(sm,'',k=>`smHowT('${k}')`)}<div class="row" style="margin-top:10px"><button class="btn alt" onclick="CO.pt='w';renderCoach()">↩ Changer la zone</button>${an}</div></div>`;
+  return `<div class="card smask"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2>${smHalf(sm,id=>`smTapT('${id}')`)}<div class="row" style="margin-top:8px"><button class="btn alt" onclick="smTapT('')">Passer (sans zone)</button><button class="btn alt" onclick="CO.pt={zs:1,z:''};smHowT('fa')">Sur une faute adverse</button>${an}</div></div>`}
+/* 15/12/2026 : thème « seuls les points en 3 passes comptent », tablette d'une équipe, « ＋ Point pour eux » : une attaque adverse
+   demande en combien de passes (1 ou 2 : non compté) ; un service gagnant adverse (« réception ratée ») ne compte pas ; nos fautes comptent */
+function smLossT(n){const c=coC(),t=coT(),m=t&&curMatch(t);if(!m)return;CO.pt=null;const o={w:0,k:'ad',np:n};if(n<3)o.nc=1;coAdd(o);if(o.nc)toast('Point non compté : il faut marquer en 3 passes')}
+{const _ca=coAdd;coAdd=function(pt){try{if(pt&&pt.w===0&&!pt.np&&!pt.nc&&(pt.k==='ad'||pt.k==='rc')){const c=coC(),t=coT(),m=t&&curMatch(t),sm=m&&smOf(c,m);
+    if(sm&&sm.th3==='seul'){if(pt.k==='rc')return _ca(Object.assign({},pt,{nc:1,np:0}));CO.pt={lh:1};renderCoach();return}}}catch(e){console.warn(e)}return _ca(pt)}}
+function smLossAsk(){smCss();return `<div class="card smask"><h2>Leur attaque : en combien de passes ?</h2><div class="smhow"><div class="hw">${[[1,'En 1 passe','ne compte pas'],[2,'En 2 passes','ne compte pas'],[3,'En 3 passes','le point compte']].map(([n,t,s])=>`<button type="button" onclick="smLossT(${n})"><b>${t}</b><small>${s}</small></button>`).join('')}</div></div></div>`}
+{const _cm4=coMatch;coMatch=function(c,t){try{const m=curMatch(t);if(m&&m.mode!=='obs'&&CO.pt&&CO.pt.lh){const keep=CO.pt;CO.pt={k:'x'};let h;try{h=_cm4(c,t)}finally{CO.pt=keep}
+    const old=`<div class="card"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2><div class="court">${ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')}</div></div>`;
+    return h.indexOf(old)>=0?h.replace(old,smLossAsk()):h}
+  if(m&&m.mode!=='obs'&&(CO.pt==='w'||(CO.pt&&CO.pt.zs))){const keep=CO.pt;CO.pt={k:'x'};let h;try{h=_cm4(c,t)}finally{CO.pt=keep}
+    const old=`<div class="card"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2><div class="court">${ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')}</div></div>`;
+    const sm=smOf(c,m),half0=sm&&smSplit(sm)?`<div class="card"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2>${smPick(Object.assign({},m,{sm}))}</div>`:null;
+    if(h.indexOf(old)>=0)return h.replace(old,smAskT(c,m));if(half0&&h.indexOf(half0)>=0)return h.replace(half0,smAskT(c,m));return h}}catch(e){console.warn(e)}return _cm4(c,t)}}
+/* tablette du terrain / de l'équipe qui arbitre */
+function smTapO(zid){if(!OMA)return;OMA.zs=1;OMA.z=zid||'';OMR()}
+function smHowO(id,how){const q=OMA;OMA=null;if(!q)return;const c0=S.classes.find(y=>y.oms&&y.oms[id]),sm=c0&&smOf(c0,c0.oms[id]),o=smRec(sm,how,q.z);
+  omSet(id,om=>{if(o.x)om.pts.push({w:omOt(q.q),k:'fa',zx:1,z:o.z,sz:o.sz});else om.pts.push(Object.assign({w:q.q},o));omAuto(om)});smRecMsg(o)}
+{const _sc2=omScreen;omScreen=function(c,o){try{if(OMA&&OMA.s==='pt'&&o&&o.ph!=='P'&&o.ph!=='F'){const sm=smOf(c,o),N=s=>esc(hNom(c,o[s])),ot=esc(hNom(c,o[omOt(OMA.q)]));smCss();
+    const ask=OMA.zs?`<h2>Comment ${N(OMA.q)} a marqué ? <small class="muted">ballon tombé : ${esc(smZoneLab(sm,OMA.z))}</small></h2>${smHow(sm,'',k=>`smHowO('${o.id}','${k}')`)}<div class="row" style="margin-top:10px"><button class="btn alt" onclick="OMA.zs=0;OMR()">↩ Changer la zone</button><button class="btn alt" onclick="OMA=null;OMR()">Annuler</button></div>`
+      :`<h2>Point pour ${N(OMA.q)} : où est tombé le ballon ? <small class="muted">(chez ${ot})</small></h2>${smHalf(sm,id=>`smTapO('${id}')`,'filet · côté '+hNom(c,o[OMA.q]))}<div class="row" style="margin-top:8px"><button class="btn alt" onclick="smTapO('')">Passer (sans zone)</button><button class="btn alt" onclick="OMA.zs=1;OMA.z='';smHowO('${o.id}','fa')">Sur une faute de ${ot}</button><button class="btn alt" onclick="OMA=null;OMR()">Annuler</button></div>`;
+    /* 15/12/2026 : écran du point épuré (score + question), le demi-terrain tient sur l'écran de la tablette sans défiler */
+    setTimeout(()=>{try{const x=document.querySelector('#coach .smask');if(x)x.scrollIntoView({block:'start'})}catch(e){}},30);
+    return omHead(c,o)+`<div class="card smask">${ask}</div>`}}catch(e){console.warn(e)}return _sc2(c,o)}}
 {const _ms=miSel;miSel=function(c){const r=_ms(c);if(r.length)return r;try{const sm=smNow(c);if(sm&&(sm.obs||[]).length){const C0=miCat();return sm.obs.map(k=>C0.find(x=>x[0]===k)).filter(Boolean)}}catch(e){}return r}}
 </script>
 <style>

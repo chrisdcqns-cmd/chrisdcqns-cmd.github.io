@@ -26,6 +26,7 @@ async def main():
     await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(500); await p.evaluate("DBV=true;EQT=null;STP=VOLV='sit';renderEquipes()"); await p.wait_for_timeout(300)
     await p.click(".snv .snchip >> nth=0"); await p.wait_for_timeout(200)
     btn=await p.evaluate("[].map.call(document.querySelectorAll('.snsel button'),function(b){return b.innerText}).join(' | ')"); print("boutons:",btn)
+    await p.click(".snt .vseg button:has-text('Non')"); await p.wait_for_timeout(300)  # 📣 Rassembler (oui par défaut depuis le 07/12) : ici envoi direct
     await p.click(".snsel [data-snsend]"); await p.wait_for_timeout(500)
     sent=await p.evaluate("JSON.stringify((planOf(C())||{}).sn)"); R.append(("enregistré côté enseignant",'"all"' in sent,sent[:120]))
     ok=False
