@@ -8,6 +8,7 @@
 <script src="../eps-eval.js"></script>
 <script src="../eps-club.js"></script>
 <script src="../eps-shell.js"></script>
+<script src="../eps-zones.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#1B1E24">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -3675,6 +3676,134 @@ function essBindAll(){if(!window.EPSLC||!EPSLC.ess)return;try{EPSLC.ess.css()}ca
 {const _gm=window.epsGrpMeApp;window.epsGrpMeApp=function(){try{if(CO.on&&CO.ter&&CO.cid&&!(window.EPSD&&EPSD.isTeacher&&EPSD.isTeacher())){const c=coC();return c?{cls:c.nom,g:'ter'+CO.ter,nom:'Terrain '+CO.ter,ter:CO.ter,app:'volley'}:null}}catch(e){}return _gm?_gm():null}}
 window.epsLiveScores=function(cls){try{const c=(S.classes||[]).find(x=>x.nom===cls);if(!c)return [];omVirt(c);const T=today(),R=[];(c.equipes||[]).forEach(t=>(t.matchs||[]).forEach(m=>{if(m.date!==T||m.virt==='b')return;const [n,e]=m.fini?[m.nous,m.eux]:scOf(m);R.push({ter:+m.ter||null,a:t.nom+(m.h?' '+m.h.toUpperCase():''),b:m.adv||'',sa:n,sb:e,live:!m.fini,t0:m.st||0,info:m.mode==='obs'?'observé':m.virt?'tablette du terrain':''})}));return R}catch(e){return []}};
 omVirtAll();
+/* ---------- 🏐 Situation de match (14/12/2026, demande de l'enseignant : « en badminton, je peux ajouter un terrain et créer des matchs ; propose-moi
+   un mode pareil pour le volley : je sélectionne le nombre de points, les règles, le découpage du terrain, ce qui va être observé ») ----------
+   Terrain à zones COMMUN (../eps-zones.js, celui du badminton et du tennis de table), géométrie du volley (ligne d'attaque à 3 m). Rien à écrire :
+   tout se choisit en touchant. sm = {forme, L, W, fin:{t:'pts'|'min', n, ec, min}, np, nl, prof:[m depuis le filet], lat:[m], zones:{rXcY:{m:'n'|'b'|'x', v}},
+   regles:[texte], obs:[clé de « Ce qu'on observe »], cons}. Rangée dans la fiche (situation s.sm, schéma = le terrain dessiné) ou dans les matchs
+   du jour (J.m.sm), par eps-lecons.js grâce à window.epsMatchSit. Tablette du coach : la situation de la leçon lancée (smNow) est gardée dans chaque
+   match (m.sm) : bandeau (terrain, règles, fin du match, points bonus), zones de la situation à toucher pour chaque point (★ = points bonus,
+   ⛔ = point à l'adversaire) ; « Ce qu'on observe » repris quand rien n'est choisi dans 🏐 Matchs. */
+const SMFORMES=[['1c1','1 c 1'],['2c2','2 c 2'],['3c3','3 c 3'],['4c4','4 c 4'],['6c6','6 c 6']],SMPTS=[7,11,15,21,25],SMMIN=[5,8,10,12,15];
+function smTerr(){let L=[];try{L=EPSP.p({id:'smterr',sec:'Situation de match',label:'Tailles de terrain proposées (largeur × longueur en mètres, une par ligne)',type:'list',def:['9 × 18','7 × 14','6 × 12','4,5 × 12']})}catch(e){}
+  const R=(L||[]).map(x=>{const m=String(x).match(/([\d.,]+)\s*[x×]\s*([\d.,]+)/);return m?[+m[1].replace(',','.'),+m[2].replace(',','.')]:null}).filter(x=>x&&x[0]>0&&x[1]>0);return R.length?R:[[9,18]]}
+function smRegles(){let L=[];try{L=EPSP.p({id:'smregles',sec:'Situation de match',label:'Règles proposées dans une situation de match (une par ligne)',type:'list',def:["Autopasse autorisée : attraper le ballon puis se le passer","Attaque construite en 3 touches obligatoire","Chaque joueur touche le ballon avant le renvoi","Pas de renvoi direct en 1 touche","Service à la cuillère","Service avancé : on peut servir dans le terrain","Rotation à chaque récupération du service","3 services de suite au plus par joueur"]})}catch(e){}return (L||[]).map(String).filter(x=>x.trim())}
+function smDef(){const T=smTerr()[0];return{forme:'4c4',W:T[0],L:T[1],fin:{t:'pts',n:15,ec:0,min:8},np:1,nl:1,prof:[],lat:[],zones:{},regles:[],obs:[],cons:''}}
+const SMZC={};
+function smZ(sm){const L=+sm.L||18,W=+sm.W||9,k=L+'x'+W;if(SMZC[k])return SMZC[k];const N=L/2,al=Math.min(3,N/3);
+  return SMZC[k]=EPSZ.court({CL:L,CW:W,NET:N,bg:'#3A78BD',fg:'#23599A',lines:Ln=>Ln(N-al,0,N-al,W,4)+Ln(N+al,0,N+al,W,4),
+    rows:[['Avant','Arrière'],['Avant','Milieu','Fond']],cols:[['gauche','droite'],['gauche','centre','droite']],tout:'Tout le terrain'})}
+const SMCUT=[['tout','Tout le terrain'],['avar','Avant / arrière'],['amf','Avant / milieu / fond'],['gd','Gauche / droite'],['cl3','3 couloirs'],['z6','6 zones']];
+function smCutK(sm){return {'1|1':'tout','2|1':'avar','3|1':'amf','1|2':'gd','1|3':'cl3','2|3':'z6'}[(sm.np||1)+'|'+(sm.nl||1)]||''}
+function smCut(sm,k,a0){const N=(+sm.L||18)/2,W=+sm.W||9,a=Math.min(a0||((sm.np||1)>1&&sm.prof&&sm.prof[0])||Math.min(3,N/3),N-.5),r2=x=>Math.round(x*100)/100;
+  const T={tout:[1,1,[],[]],avar:[2,1,[a],[]],amf:[3,1,[a,a+(N-a)/2],[]],gd:[1,2,[],[W/2]],cl3:[1,3,[],[W/3,2*W/3]],z6:[2,3,[a],[W/3,2*W/3]]}[k];if(!T)return;
+  sm.np=T[0];sm.nl=T[1];sm.prof=T[2].map(r2);sm.lat=T[3].map(r2);sm.profB=sm.prof.slice();sm.latB=sm.lat.slice();
+  const ok=smZ(sm).zoneIds(sm);Object.keys(sm.zones||{}).forEach(z=>{if(!ok.includes(z))delete sm.zones[z]})}
+const SMMOD=[['Match classique',{cut:'tout',z:{}}],['Zone arrière ★ 2 points',{cut:'avar',z:{r1c0:{m:'b',v:2}}}],['Zone avant interdite',{cut:'avar',z:{r0c0:{m:'x',v:1}}}],
+  ['Couloirs ★ 2 points',{cut:'cl3',z:{r0c0:{m:'b',v:2},r0c2:{m:'b',v:2}}}],['Coins du fond ★ 3 points',{cut:'z6',z:{r1c0:{m:'b',v:3},r1c2:{m:'b',v:3}}}]];
+function smFormeTxt(f){const m=String(f||'').match(/^(\d)c(\d)$/);return m?m[1]+' contre '+m[2]:String(f||'')}
+function smFinTxt(sm){const f=sm.fin||{};return f.t==='min'?'en '+(f.min||8)+' minutes':'en '+(f.n||15)+' points'+(f.ec?" avec 2 points d'écart":'')}
+function smSpec(sm){const Z=smZ(sm);return Z.zoneIds(sm).map(z=>[z,Z.zoneRule(sm,z)]).filter(([z,r])=>r.m!=='n'||r.v!==1)}
+function smStar(sm){return smSpec(sm).some(([z,r])=>r.m==='b'&&r.v>1)}
+function smZonesTxt(sm){const Z=smZ(sm),S0=smSpec(sm);if(!S0.length)return '';return S0.map(([z,r])=>Z.zoneName(sm,z)+(r.m==='x'?" ⛔ interdite (le point va à l'adversaire)":' ★ '+r.v+' points')).join(' · ')+(S0.length<Z.zoneIds(sm).length?' ; ailleurs 1 point':'')}
+function smZonesCourt(sm){const Z=smZ(sm),S0=smSpec(sm);return S0.slice(0,2).map(([z,r])=>Z.zoneName(sm,z).replace(/^Avant /,'avant ').replace(/^Arrière /,'arrière ')+(r.m==='x'?' ⛔':' ★')).join(', ')+(S0.length>2?'…':'')}
+function smObsL(sm){const C0=miCat();return (sm.obs||[]).map(k=>(C0.find(x=>x[0]===k)||[])[1]).filter(Boolean)}
+function smTitre(sm){const z=smZonesCourt(sm);return 'Match '+smFormeTxt(sm.forme)+' · '+(z||smFinTxt(sm))}
+function smTxt(sm){const P=[smFormeTxt(sm.forme)+' sur un terrain de '+fr(+sm.W)+' × '+fr(+sm.L)+' m, '+smFinTxt(sm)+'.'],zt=smZonesTxt(sm),ob=smObsL(sm);
+  if(zt)P.push('Zones : '+zt+'.');if((sm.regles||[]).length)P.push('Règles : '+sm.regles.join(' ; ')+'.');if(ob.length)P.push('On observe : '+ob.join(', ')+'.');if(String(sm.cons||'').trim())P.push(String(sm.cons).trim());
+  return P.join('\n')}
+function smCrit(sm){return 'Gagner le match'+(smStar(sm)?' en marquant le plus de points possible dans les zones ★':'')+'.'}
+function smSvg(sm){return smZ(sm).svg({pre:sm,mode:'view',id:'smsvg'}).replace('<svg ','<svg font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" ')}
+let SMW=null;
+function smCss(){if(document.getElementById('vsm-css'))return;const st=document.createElement('style');st.id='vsm-css';st.textContent=`
+#vsm{position:fixed;inset:0;z-index:2147483300;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:10px;font-family:system-ui,-apple-system,sans-serif;color:#14171C;-webkit-user-select:none;user-select:none}
+#vsm .in{background:#F5F3EE;width:100%;max-width:920px;max-height:96vh;display:flex;flex-direction:column;border:1px solid #14171C}
+#vsm .hd{display:flex;align-items:center;gap:10px;background:#14171C;color:#fff;padding:10px 14px}#vsm .hd b{flex:1;font-size:18px}#vsm .hd button{min-height:44px;padding:0 14px;border:1px solid #4A4F58;background:transparent;color:#fff;font:800 15px system-ui}
+#vsm .bd{overflow:auto;padding:10px 14px 16px;flex:1}#vsm h3{margin:14px 0 6px;font:800 15px system-ui;letter-spacing:.02em}#vsm h3 small{font-weight:600;color:#5A6270}
+#vsm .sg{display:flex;flex-wrap:wrap}#vsm .sg button{min-height:46px;padding:0 14px;margin:0 -1px -1px 0;border:1px solid #B9B3A6;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer;touch-action:manipulation}
+#vsm .sg button.on{background:#14171C;border-color:#14171C;color:#fff;position:relative}#vsm .sg.ch button.on{background:#6A3FA0;border-color:#6A3FA0}#vsm .sg.ch button{text-align:left;min-height:44px}
+#vsm .sg.z button[data-zm='b'].on{background:#E3A008;border-color:#E3A008;color:#14171C}#vsm .sg.z button[data-zm='x'].on{background:#C0392B;border-color:#C0392B}
+#vsm .ct{margin:6px 0 0}#vsm .ct svg{display:block;width:100%;height:auto;max-height:42vh;cursor:pointer}
+#vsm .zp{background:#fff;border:1px solid #14171C;border-top:0;padding:8px 10px}#vsm .zp b{display:block;margin:0 0 6px}
+#vsm textarea{width:100%;box-sizing:border-box;min-height:64px;border:1px solid #B9B3A6;padding:8px 10px;font:15px/1.4 system-ui;background:#fff;-webkit-user-select:text;user-select:text}
+#vsm .pv{margin:12px 0 0;padding:10px 12px;background:#fff;border-left:5px solid #6A3FA0;white-space:pre-line;font:15px/1.45 system-ui}
+#vsm .ft{display:flex;align-items:stretch;border-top:1px solid #14171C;background:#fff}#vsm .ft button{min-height:54px;padding:0 18px;border:0;background:#fff;font:800 16px system-ui;cursor:pointer}#vsm .ft span{flex:1}#vsm .ft .ok{background:#1E8449;color:#fff}
+.smband{border-left:6px solid #6A3FA0!important}.smband .smr{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.smband .smc{flex:0 0 min(260px,100%);background:#3A78BD;border:1px solid #14171C}.smband .smc img{display:block;width:100%}
+.smband .smt{flex:1 1 220px}.smband .smt p{margin:2px 0}.smband .fin{margin:8px 0 0;padding:8px 10px;background:#FFF4E0;border-left:5px solid #F0A030;font-weight:800}.smband .fin.ok{background:#E3F4E8;border-color:#2E8540}
+.smpick{display:grid;border:2px solid #14171C;background:#23599A}.smpick .net{grid-column:1/-1;background:#14171C;color:#fff;text-align:center;font:800 13px system-ui;padding:4px}
+.smpick button{min-height:70px;border:1px solid rgba(255,255,255,.55);background:#23599A;color:#fff;font:800 16px system-ui;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation}
+.smpick button small{font:700 13px system-ui;opacity:.9}.smpick button.b{background:#E3A008;color:#14171C}.smpick button.x{background:repeating-linear-gradient(45deg,#C0392B 0 12px,#A93226 12px 24px)}`;document.head.appendChild(st)}
+function smEdit(sm0,cb){smCss();const old=document.getElementById('vsm');if(old)old.remove();
+  const sm=sm0?JSON.parse(JSON.stringify(sm0)):smDef();sm.fin=sm.fin||{t:'pts',n:15,ec:0,min:8};sm.zones=sm.zones||{};sm.regles=sm.regles||[];sm.obs=sm.obs||[];let SEL=null;
+  const o=document.createElement('div');o.id='vsm';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o);
+  const MINE=(()=>{try{const R=[],seen={};(EPSLC.sitsAll()||[]).forEach(x=>{if(x&&x.sm){const k=JSON.stringify(x.sm);if(!seen[k]){seen[k]=1;R.push(x)}}});return R.slice(0,8)}catch(e){return[]}})();
+  const seg=(on,attr,val,txt)=>`<button type="button" class="${on?'on':''}" ${attr}="${esc(val)}" aria-pressed="${!!on}">${txt}</button>`;
+  function draw(){const bd=o.querySelector('.bd'),y=bd?bd.scrollTop:0,Z=smZ(sm),T=smTerr(),RG=smRegles(),OB=miCat(),f=sm.fin,k=smCutK(sm),N=(+sm.L||18)/2,zr=SEL?Z.zoneRule(sm,SEL):null;
+    const rg=RG.concat(sm.regles.filter(x=>!RG.includes(x)));
+    o.innerHTML=`<div class="in"><div class="hd"><b>🏐 Situation de match</b><button type="button" data-x>✕ Fermer</button></div><div class="bd">
+     <h3>Partir d'un modèle <small>(tout reste modifiable)</small></h3><div class="sg">${SMMOD.map((m,i)=>seg(0,'data-mod',i,esc(m[0]))).join('')}</div>
+     ${MINE.length?`<h3>Mes situations de match</h3><div class="sg">${MINE.map((x,i)=>seg(0,'data-mine',i,esc(x.t))).join('')}</div>`:''}
+     <h3>1 · Joueurs et terrain</h3><div class="sg">${SMFORMES.map(([v,l])=>seg(sm.forme===v,'data-fo',v,l)).join('')}</div>
+     <div class="sg" style="margin-top:6px">${T.map(([w,l],i)=>seg(+sm.W===w&&+sm.L===l,'data-te',i,fr(w)+' × '+fr(l)+' m')).join('')}</div>
+     <h3>2 · Fin du match</h3><div class="sg">${seg(f.t!=='min','data-ft','pts','En points')}${seg(f.t==='min','data-ft','min','Au temps')}</div>
+     <div class="sg" style="margin-top:6px">${f.t==='min'?SMMIN.map(n=>seg(+f.min===n,'data-fm',n,n+' min')).join(''):SMPTS.map(n=>seg(+f.n===n,'data-fn',n,n+' points')).join('')+seg(!!f.ec,'data-fe',1,(f.ec?'✓ ':'')+"2 points d'écart")}</div>
+     <h3>3 · Découper le terrain <small>puis touche une zone pour choisir sa valeur</small></h3><div class="sg">${SMCUT.map(([v,l])=>seg(k===v,'data-cut',v,l)).join('')}</div>
+     ${(sm.np||1)>1?`<div class="sg" style="margin-top:6px"><button type="button" disabled style="background:transparent;border-color:transparent;font-weight:600">Ligne avant à</button>${[2,3,4,5].filter(a=>a<N).map(a=>seg(Math.abs((sm.prof[0]||0)-a)<.01,'data-al',a,a+' m du filet')).join('')}</div>`:''}
+     <div class="ct">${Z.svg({pre:sm,mode:'edit',sel:SEL,id:'vsmct'})}</div>
+     <div class="zp">${SEL?`<b>${esc(Z.zoneName(sm,SEL))} <small style="font-weight:600;color:#5A6270">(même valeur dans les deux camps)</small></b><div class="sg z">${seg(zr.m==='n','data-zm','n','Normale · 1 point').replace('data-zm="n"','data-zm="n" data-zv="1"')}${[2,3].map(v=>seg(zr.m==='b'&&zr.v===v,'data-zm','b','★ '+v+' points').replace('data-zm="b"','data-zm="b" data-zv="'+v+'"')).join('')}${seg(zr.m==='x','data-zm','x',"⛔ Interdite : point à l'adversaire").replace('data-zm="x"','data-zm="x" data-zv="1"')}</div>`:'<span style="color:#5A6270">👆 Touche une zone du terrain pour la rendre bonifiée ★ ou interdite ⛔.</span>'}</div>
+     <h3>4 · Règles <small>touche celles du jour</small></h3><div class="sg ch">${rg.map((r,i)=>seg(sm.regles.includes(r),'data-rg',i,(sm.regles.includes(r)?'✓ ':'')+esc(r))).join('')}</div>
+     <h3>5 · Ce qu'on observe</h3><div class="sg ch">${OB.map(([kk,l])=>seg(sm.obs.includes(kk),'data-ob',kk,(sm.obs.includes(kk)?'✓ ':'')+esc(l))).join('')}</div>
+     <h3>6 · Consigne en plus <small>(facultatif)</small></h3><textarea data-cons placeholder="Ex. : le coach annonce la zone visée avant chaque service">${esc(sm.cons||'')}</textarea>
+     <div class="pv"><b>${esc(smTitre(sm))}</b>\n${esc(smTxt(sm))}</div></div>
+     <div class="ft"><button type="button" data-x>Annuler</button><span></span><button type="button" class="ok" data-ok>✓ Enregistrer la situation</button></div></div>`;
+    const b2=o.querySelector('.bd');if(b2)b2.scrollTop=y;bind()}
+  function bind(){const q=s=>o.querySelectorAll(s),Z=smZ(sm);
+    q('[data-x]').forEach(b=>b.onclick=()=>o.remove());
+    o.querySelector('[data-ok]').onclick=()=>{const t=o.querySelector('[data-cons]');sm.cons=t?t.value:sm.cons;o.remove();try{cb&&cb(JSON.parse(JSON.stringify(sm)))}catch(e){console.warn(e)}};
+    const cons=o.querySelector('[data-cons]');if(cons)cons.oninput=()=>{sm.cons=cons.value};
+    q('[data-mod]').forEach(b=>b.onclick=()=>{const M=SMMOD[+b.dataset.mod][1];smCut(sm,M.cut);sm.zones=JSON.parse(JSON.stringify(M.z));SEL=null;draw()});
+    q('[data-mine]').forEach(b=>b.onclick=()=>{const x=MINE[+b.dataset.mine];Object.assign(sm,JSON.parse(JSON.stringify(x.sm)));SEL=null;draw()});
+    q('[data-fo]').forEach(b=>b.onclick=()=>{sm.forme=b.dataset.fo;draw()});
+    q('[data-te]').forEach(b=>b.onclick=()=>{const t=smTerr()[+b.dataset.te],k=smCutK(sm);sm.W=t[0];sm.L=t[1];smCut(sm,k||'tout');draw()});
+    q('[data-ft]').forEach(b=>b.onclick=()=>{sm.fin.t=b.dataset.ft;draw()});
+    q('[data-fn]').forEach(b=>b.onclick=()=>{sm.fin.n=+b.dataset.fn;draw()});
+    q('[data-fm]').forEach(b=>b.onclick=()=>{sm.fin.min=+b.dataset.fm;draw()});
+    q('[data-fe]').forEach(b=>b.onclick=()=>{sm.fin.ec=sm.fin.ec?0:1;draw()});
+    q('[data-cut]').forEach(b=>b.onclick=()=>{smCut(sm,b.dataset.cut);SEL=null;draw()});
+    q('[data-al]').forEach(b=>b.onclick=()=>{smCut(sm,smCutK(sm),+b.dataset.al);draw()});
+    q('[data-zm]').forEach(b=>b.onclick=()=>{if(!SEL)return;const m=b.dataset.zm,v=+b.dataset.zv||1;if(m==='n'&&v===1)delete sm.zones[SEL];else sm.zones[SEL]={m,v};draw()});
+    const RG=smRegles().concat(sm.regles.filter(x=>!smRegles().includes(x)));
+    q('[data-rg]').forEach(b=>b.onclick=()=>{const r=RG[+b.dataset.rg],i=sm.regles.indexOf(r);if(i>=0)sm.regles.splice(i,1);else sm.regles.push(r);draw()});
+    q('[data-ob]').forEach(b=>b.onclick=()=>{const kk=b.dataset.ob,i=sm.obs.indexOf(kk);if(i>=0)sm.obs.splice(i,1);else sm.obs.push(kk);draw()});
+    const svg=o.querySelector('#vsmct');if(svg)svg.onclick=ev=>{const p=Z.svgPt(svg,ev),h=Z.toHalf(p.x,p.y);if(h.d<0||h.d>Z.NET||h.l<0||h.l>Z.CW)return;SEL=Z.zoneOf(sm,h.d,h.l,h.side===0?1:0);draw()}}
+  draw()}
+window.epsMatchSit={edit:smEdit,svg:smSvg,titre:smTitre,txt:smTxt,crit:smCrit};
+/* ---- tablette du coach ---- */
+function smNow(c){c=c||coC();let L=null;try{L=c&&window.EPSLC&&EPSLC.liveLec?EPSLC.liveLec(c.nom):null}catch(e){}if(!L)return null;
+  const p=String(L.part||''),i=/^s\d+$/.test(p)?+p.slice(1):-1,S2=L.sits||[];if(i>=0&&S2[i]&&S2[i].sm)return S2[i].sm;if(L.match&&L.match.sm)return L.match.sm;
+  const X=S2.filter(s=>s&&s.sm);return X.length?X[X.length-1].sm:null}
+/* zone de la situation → l'une des 6 zones habituelles (statistiques, profil de l'équipe) */
+function smMap(sm,zid){const Z=smZ(sm),N=Z.NET,W=Z.CW,{pd,pl}=Z.bounds(sm,0),r=+zid[1],c=+zid[3],D=[0,...pd,N],Lb=[0,...pl,W],dc=(D[r]+D[r+1])/2,lc=(Lb[c]+Lb[c+1])/2;
+  return (dc<Math.min(3,N/3)+.01?'V':'A')+(lc<W/3?'G':lc<2*W/3?'C':'D')}
+function smSplit(sm){return (sm.np||1)*(sm.nl||1)>1||smSpec(sm).length>0}
+function smBonus(m){return ((m&&m.pts)||[]).reduce((a,p)=>a+(+p.sb||0),0)}
+function smBand(m){const sm=m.sm,f=sm.fin||{},[n,e]=scOf(m),bo=smBonus(m),Z=smZ(sm);let fin='';
+  if(f.t==='min'){const mn=Math.floor((Date.now()-(m.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
+  else{const nt=+f.n||15,done=Math.max(n,e)>=nt&&(!f.ec||Math.abs(n-e)>=2);fin=done?`<p class="fin ok">🏁 ${nt} points atteints : touchez « Fin du match ».</p>`:''}
+  let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
+  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
+   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus des zones : ${bo}</b> · score de la situation : <b>${n+bo}</b></p>`:''}</div></div>${fin}</div>`}
+function smPick(m){const sm=m.sm,Z=smZ(sm),{pd,pl}=Z.bounds(sm,0),N=Z.NET,W=Z.CW,D=[0,...pd,N],Lb=[0,...pl,W],np=sm.np||1,nl=sm.nl||1;let h='';
+  for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(sm,id);h+=`<button type="button" class="${ru.m==='b'?'b':ru.m==='x'?'x':''}" onclick="smZone('${id}')">${esc(Z.zoneName(sm,id))}<small>${ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point'}</small></button>`}
+  return `<div class="smpick" style="grid-template-columns:${Lb.slice(1).map((x,i)=>(x-Lb[i]).toFixed(2)+'fr').join(' ')};grid-template-rows:auto ${D.slice(1).map((x,i)=>(x-D[i]).toFixed(2)+'fr').join(' ')}"><div class="net">filet</div>${h}</div>`}
+function smZone(zid){const t=coT(),m=t&&curMatch(t);if(!m||!m.sm||!CO.pt||!CO.pt.k)return;const sm=m.sm,r=smZ(sm).zoneRule(sm,zid),k=CO.pt.k,z=smMap(sm,zid);
+  if(r.m==='x'){coAdd({w:0,k:'fa',f:'zint',z,sz:zid});toast("⛔ Zone interdite : le point va à l'adversaire");return}
+  coAdd(Object.assign({w:1,k,z,sz:zid},r.m==='b'&&r.v>1?{sb:r.v-1}:{}))}
+{const _nm=coNewMatch;coNewMatch=function(){const r=_nm.apply(this,arguments);try{const sm=smNow();if(sm)coSet(t=>{const m=curMatch(t);if(m&&!m.sm)m.sm=JSON.parse(JSON.stringify(sm))})}catch(e){console.warn(e)}return r}}
+{const _cm2=coMatch;coMatch=function(c,t){let h=_cm2(c,t);try{const m=curMatch(t);if(!m||!m.sm||m.mode==='obs')return h;smCss();
+  if(CO.pt&&CO.pt.k&&smSplit(m.sm)){const old='<div class="court">'+ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')+'</div>';if(h.indexOf(old)>=0)h=h.replace(old,smPick(m))}
+  if(!CO.big)h=smBand(m)+h}catch(e){console.warn(e)}return h}}
+{const _ms=miSel;miSel=function(c){const r=_ms(c);if(r.length)return r;try{const sm=smNow(c);if(sm&&(sm.obs||[]).length){const C0=miCat();return sm.obs.map(k=>C0.find(x=>x[0]===k)).filter(Boolean)}}catch(e){}return r}}
 </script>
 <style>
 html:has(#eps-gbar) .coach{padding-bottom:96px}
