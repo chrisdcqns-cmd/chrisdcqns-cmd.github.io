@@ -1893,7 +1893,7 @@ function mtList(c){const R=mtRows(c,MTA),sh=(o,D)=>Object.entries(o).filter(([k,
   return `<div class="card mtl"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📋 Résultats des matchs</h3><div class="vseg"><button class="${MTA?'':'on'}" onclick="MTA=false;renderEquipes()">Aujourd'hui</button><button class="${MTA?'on':''}" onclick="MTA=true;renderEquipes()">Toute la séquence</button></div></div>
    ${R.length?`<div class="mtg">${R.map(({t,m})=>{const [n,e]=m.fini?[m.nous,m.eux]:scOf(m),a=agg([m]),ob=m.mode==='obs'&&m.obs,oe=ob&&(c.equipes||[]).find(x=>x.id===ob.eq),res=!m.fini?'🔴':n>e?'✅':n<e?'❌':'➖',fz=Object.values(a.fn).reduce((x,y)=>x+y,0)+Object.values(a.fadv).reduce((x,y)=>x+y,0);
      return `<div class="mtr${m.fini?'':' live'}"><div class="mth"><span class="mtres">${res}</span><b>${esc(t.nom)}${m.h?' '+m.h.toUpperCase():''}</b><span class="muted">contre</span><b>${esc(m.adv)}</b><span class="mtsc">${n} – ${e}</span><small class="muted">${MTA?new Date(m.date+'T12:00').toLocaleDateString('fr-FR')+' · ':''}${m.fini?'':'en cours · '}${(m.pts||[]).length} point(s)${m.rid?' · 🏆 tournoi':''}</small></div>
-      ${a.w?`<div class="mtd"><span>✅ Marqués</span>${sh(a.win,WIN)}${a.win.a3?` <b>(${Math.round(a.win.a3/a.w*100)} % en 3 touches)</b>`:''}</div>`:''}${a.l?`<div class="mtd"><span>❌ Perdus</span>${sh(a.loss,LOSS)}</div>`:''}${miTxt(c,m)}
+      ${a.w?`<div class="mtd"><span>✅ Marqués</span>${sh(a.win,WIN)}${a.win.a3?` <b>(${Math.round(a.win.a3/a.w*100)} % en 3 touches)</b>`:''}</div>`:''}${a.l?`<div class="mtd"><span>❌ Perdus</span>${sh(a.loss,LOSS)}</div>`:''}${miTxt(c,m)}${(()=>{try{const sm=smOf(c,m);if(!sm)return '';const bo=smBonus(m);return `<div class="mtd"><span>🏐 Situation</span>${esc(smTitre(sm))}${smStar(sm)?` · ⭐ ${bo} point${bo>1?'s':''} bonus · score de la situation <b>${n+bo}</b>`:''}</div>`}catch(x){return ''}})()}
       ${ob?`<div class="mtd obs"><span>👀 Observé</span>par <b>${esc(oe?oe.nom:'?')}</b> · 🟨 ${esc(nmE(ob.arbitre))} · 📋 ${esc(nmE(ob.marqueur))}${fz?` · fautes sifflées : ${sh(Object.fromEntries(Object.keys({...a.fn,...a.fadv}).map(k=>[k,(a.fn[k]||0)+(a.fadv[k]||0)])))}`:''}${(m.cont||[]).length?` · ${m.cont.length} contestation(s)`:''}${m.fini?` <button class="btn alt sm" onclick="mtBilan('${t.id}','${m.id}')">Bilan</button>`:''}</div>`:''}</div>`}).join('')}</div>`
      :`<p class="muted" style="margin:6px 0 0">Aucun match ${MTA?'dans la séquence':'aujourd\'hui'} : les coachs comptent les points sur leur tablette (onglet 🏐 Match), ou la tablette est prêtée à une équipe qui observe (👀).</p>`}</div>`}
 function mtBilan(tid,mid){const c=C(),t=(c.equipes||[]).find(x=>x.id===tid),m=mtFind(tid,mid);if(t&&m)vModal('👀 Bilan des observateurs · '+esc(t.nom)+' contre '+esc(m.adv),obsTexte(m,t,c))}
@@ -3583,8 +3583,10 @@ function terRender(){const box=document.getElementById('coach'),c=coC(),k=CO.ter
   const p=planOf(c)||{},P=((p.ter||{})[k])||[],ar=(p.ar||{})[k]||'',T=omToday(c).filter(o=>o.by&&o.by.ty==='ter'&&+o.by.k===k),
     live=T.find(o=>!o.fini&&o.ph),prep=T.find(o=>!o.fini&&!o.ph&&o.a===P[0]&&o.b===P[1]),done=T.filter(o=>o.fini).sort((x,y)=>(y.end||0)-(x.end||0))[0];
   const head=`<div class="chd"><h1>📍 Terrain ${k} · ${esc(c.nom)}</h1><span class="chd-eps" data-eps-callhost><i></i></span><button class="lockbtn" onclick="unlock()">🔒</button></div>`;
-  let body='';
+  let body='';const ph=((p.ph||{}).k)||'',I=(((p.ins||{})[k]||{}).eq||[]).filter(Boolean),sitV=!live&&I.length&&ph!=='mt'&&ph!=='fin'&&(!P[0]||!P[1]||ph==='sit'||ph==='ech');
+  if(!sitV&&TERT){TERT=null;CO.tid=null}
   if(live)body=omScreen(c,live);
+  else if(sitV)body=terSit(c,k,I);
   else if(!P[0]||!P[1]){const I=((p.ins||{})[k]||{}).eq||[];body=`<div class="card" style="text-align:center;padding:30px"><div style="font-size:3rem">📍</div><h2 style="font-size:1.6rem">Tablette du terrain ${k}</h2><p class="big">Elle reste posée ici. Ton enseignant va placer les équipes sur ce terrain.</p>${I.length?`<p>Équipes du terrain pour les situations : <b>${esc(I.map(x=>tnom(c,x)).join(', '))}</b></p>`:''}</div>`}
   else{const N=s=>esc(hNom(c,s==='a'?P[0]:P[1])),pr=(prep&&prep.pr)||{},both=pr.a&&pr.b;
     const team=s=>{const id=s==='a'?P[0]:P[1],M=terMembers(c,id),r=pr[s];if(!r&&!(TERX[s]&&TERX[s].id===id))TERX[s]={id,abs:M.filter(e=>eAbs(c,e)).map(e=>e.id)};
@@ -3592,7 +3594,8 @@ function terRender(){const box=document.getElementById('coach'),c=coC(),k=CO.ter
       return `<div class="card tready ${r?'ok':''}"><h2>${r?'✅':'⏳'} ${N(s)}</h2>${r?`<p class="big">Présents et prêts · ${M.length-ab.size}/${M.length}</p><button class="btn alt sm" onclick="terUnready('${s}')">Corriger</button>`:
        `<p class="muted">Touche un joueur absent pour le retirer, puis « Présents et prêts ».</p><div class="pres">${M.map(e=>`<button class="${ab.has(e.id)?'a':'p'}" onclick="terAbs('${s}','${e.id}')">${esc(fullName(e))}<br><small class="muted">${ab.has(e.id)?'absent':'présent'}</small></button>`).join('')}</div>
         <button class="pbtn" style="background:var(--d4);margin-top:10px" onclick="terReady('${s}')">✓ ${N(s)} : présents et prêts</button>`}</div>`};
-    body=`<div class="card" style="border-left:6px solid var(--vol)"><h2 style="font-size:1.5rem">🏐 ${N('a')} contre ${N('b')}</h2><p class="big">${ar?'🟨 Arbitrage : <b>'+esc(hNom(c,ar))+'</b>':'🟨 Auto-arbitrage : vous arbitrez ensemble'}</p></div>
+    const smr=(()=>{try{const sm=smNow(c);if(!sm)return '';smCss();return `<div class="card smband" style="margin:0 0 10px"><b>🏐 ${esc(smTitre(sm))}</b><p style="margin:4px 0 0">${esc(smFinTxt(sm))}${smZonesTxt(sm)?' · '+esc(smZonesTxt(sm)):''}</p></div>`}catch(e){return ''}})();
+    body=smr+`<div class="card" style="border-left:6px solid var(--vol)"><h2 style="font-size:1.5rem">🏐 ${N('a')} contre ${N('b')}</h2><p class="big">${ar?'🟨 Arbitrage et observation : <b>'+esc(hNom(c,ar))+'</b>'+(()=>{const M=terMembers(c,ar);return M.length?`<br><small>👀 Observateurs : ${esc(M.map(e=>shortName(e)).join(', '))}</small>`:''})():'🟨 Auto-arbitrage : vous arbitrez ensemble'}</p></div>
       <div class="tgrid">${team('a')}${team('b')}</div>
       ${both?`<div class="card"><h2>▶ Le match peut commencer</h2>${omSetup(c,{ar,key:'ter|'+k+'|'+P[0]+'|'+P[1]})}<button class="pbtn" style="background:#0f3d7a;margin-top:12px" onclick="terGo()">▶ Commencer le match</button></div>`:''}`}
   if(done&&!live){const [a,b]=omScore(done);body+=`<div class="card"><h2>📋 Dernier match du terrain</h2><p class="big">${esc(hNom(c,done.a))} <b>${a} – ${b}</b> ${esc(hNom(c,done.b))}</p></div>`}
@@ -3734,7 +3737,11 @@ function smCss(){if(document.getElementById('vsm-css'))return;const st=document.
 .smband .smt{flex:1 1 220px}.smband .smt p{margin:2px 0}.smband .fin{margin:8px 0 0;padding:8px 10px;background:#FFF4E0;border-left:5px solid #F0A030;font-weight:800}.smband .fin.ok{background:#E3F4E8;border-color:#2E8540}
 .smpick{display:grid;border:2px solid #14171C;background:#23599A}.smpick .net{grid-column:1/-1;background:#14171C;color:#fff;text-align:center;font:800 13px system-ui;padding:4px}
 .smpick button{min-height:70px;border:1px solid rgba(255,255,255,.55);background:#23599A;color:#fff;font:800 16px system-ui;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation}
-.smpick button small{font:700 13px system-ui;opacity:.9}.smpick button.b{background:#E3A008;color:#14171C}.smpick button.x{background:repeating-linear-gradient(45deg,#C0392B 0 12px,#A93226 12px 24px)}`;document.head.appendChild(st)}
+.smpick button small{font:700 13px system-ui;opacity:.9}
+.tsband{display:flex;flex-wrap:wrap;align-items:stretch;margin:0 0 12px;background:#fff;border:1px solid #14171C}.tsband>span{flex:1 0 100%;padding:8px 12px;background:#14171C;color:#fff;font:800 15px system-ui}
+.tsband button{flex:1 1 200px;min-height:84px;border:0;border-right:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;touch-action:manipulation;cursor:pointer}
+.tsband button:last-child{border-right:0}.tsband button b{font:900 22px system-ui}.tsband button small{font:600 13px system-ui;color:#5A6270}.tsband button em{font:800 13px system-ui;color:#1E8449;font-style:normal}
+.tsband button.on{background:#6A3FA0;color:#fff}.tsband button.on small,.tsband button.on em{color:#fff}.tsteam{border-left:6px solid #6A3FA0!important;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.tsteam h2{margin:0}.tsteam .pbtn{width:auto;background:#1E8449;padding:0 18px}.smpick button.b{background:#E3A008;color:#14171C}.smpick button.x{background:repeating-linear-gradient(45deg,#C0392B 0 12px,#A93226 12px 24px)}`;document.head.appendChild(st)}
 function smEdit(sm0,cb){smCss();const old=document.getElementById('vsm');if(old)old.remove();
   const sm=sm0?JSON.parse(JSON.stringify(sm0)):smDef();sm.fin=sm.fin||{t:'pts',n:15,ec:0,min:8};sm.zones=sm.zones||{};sm.regles=sm.regles||[];sm.obs=sm.obs||[];let SEL=null;
   const o=document.createElement('div');o.id='vsm';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o);
@@ -3781,9 +3788,13 @@ function smEdit(sm0,cb){smCss();const old=document.getElementById('vsm');if(old)
   draw()}
 window.epsMatchSit={edit:smEdit,svg:smSvg,titre:smTitre,txt:smTxt,crit:smCrit};
 /* ---- tablette du coach ---- */
-function smNow(c){c=c||coC();let L=null;try{L=c&&window.EPSLC&&EPSLC.liveLec?EPSLC.liveLec(c.nom):null}catch(e){}if(!L)return null;
+function smNow(c){c=c||coC();try{const p0=planOf(c)||{};if(p0.smAt){if(p0.smOff)return null;if(p0.sm)return p0.sm}}catch(e){}let L=null;try{L=c&&window.EPSLC&&EPSLC.liveLec?EPSLC.liveLec(c.nom):null}catch(e){}if(!L)return null;
   const p=String(L.part||''),i=/^s\d+$/.test(p)?+p.slice(1):-1,S2=L.sits||[];if(i>=0&&S2[i]&&S2[i].sm)return S2[i].sm;if(L.match&&L.match.sm)return L.match.sm;
   const X=S2.filter(s=>s&&s.sm);return X.length?X[X.length-1].sm:null}
+/* situation d'un match : celle gardée au début du match, sauf si l'enseignant en a choisi une autre depuis (📡 Suivi → 🏐 Matchs) : elle s'applique
+   tout de suite, matchs en cours compris (les points déjà marqués gardent leur valeur) */
+function smOf(c,m){try{const p=planOf(c)||{};if(m&&p.smAt&&p.smAt>(m.smAt||m.st||0)&&!(m.fini&&(m.end||0)<p.smAt))return p.smOff?null:(p.sm||null)}catch(e){}return (m&&m.sm)||null}
+function smOfO(o){const c=o&&S.classes.find(x=>x.oms&&x.oms[o.id]);return c?smOf(c,o):(o&&o.sm)||null}
 /* zone de la situation → l'une des 6 zones habituelles (statistiques, profil de l'équipe) */
 function smMap(sm,zid){const Z=smZ(sm),N=Z.NET,W=Z.CW,{pd,pl}=Z.bounds(sm,0),r=+zid[1],c=+zid[3],D=[0,...pd,N],Lb=[0,...pl,W],dc=(D[r]+D[r+1])/2,lc=(Lb[c]+Lb[c+1])/2;
   return (dc<Math.min(3,N/3)+.01?'V':'A')+(lc<W/3?'G':lc<2*W/3?'C':'D')}
@@ -3798,22 +3809,22 @@ function smBand(m){const sm=m.sm,f=sm.fin||{},[n,e]=scOf(m),bo=smBonus(m),Z=smZ(
 function smPick(m,on){on=on||(id=>`smZone('${id}')`);const sm=m.sm,Z=smZ(sm),{pd,pl}=Z.bounds(sm,0),N=Z.NET,W=Z.CW,D=[0,...pd,N],Lb=[0,...pl,W],np=sm.np||1,nl=sm.nl||1;let h='';
   for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(sm,id);h+=`<button type="button" class="${ru.m==='b'?'b':ru.m==='x'?'x':''}" onclick="${on(id)}">${esc(Z.zoneName(sm,id))}<small>${ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point'}</small></button>`}
   return `<div class="smpick" style="grid-template-columns:${Lb.slice(1).map((x,i)=>(x-Lb[i]).toFixed(2)+'fr').join(' ')};grid-template-rows:auto ${D.slice(1).map((x,i)=>(x-D[i]).toFixed(2)+'fr').join(' ')}"><div class="net">filet</div>${h}</div>`}
-function smZone(zid){const t=coT(),m=t&&curMatch(t);if(!m||!m.sm||!CO.pt||!CO.pt.k)return;const sm=m.sm,r=smZ(sm).zoneRule(sm,zid),k=CO.pt.k,z=smMap(sm,zid);
+function smZone(zid){const t=coT(),m=t&&curMatch(t),sm=m&&smOf(coC(),m);if(!m||!sm||!CO.pt||!CO.pt.k)return;const r=smZ(sm).zoneRule(sm,zid),k=CO.pt.k,z=smMap(sm,zid);
   if(r.m==='x'){coAdd({w:0,k:'fa',zx:1,z,sz:zid});toast("⛔ Zone interdite : le point va à l'adversaire");return}
   coAdd(Object.assign({w:1,k,z,sz:zid},r.m==='b'&&r.v>1?{sb:r.v-1}:{}))}
 {const _nm=coNewMatch;coNewMatch=function(){const r=_nm.apply(this,arguments);try{const sm=smNow();if(sm)coSet(t=>{const m=curMatch(t);if(m&&!m.sm)m.sm=JSON.parse(JSON.stringify(sm))})}catch(e){console.warn(e)}return r}}
-{const _cm2=coMatch;coMatch=function(c,t){let h=_cm2(c,t);try{const m=curMatch(t);if(!m||!m.sm||m.mode==='obs')return h;smCss();
-  if(CO.pt&&CO.pt.k&&smSplit(m.sm)){const old='<div class="court">'+ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')+'</div>';if(h.indexOf(old)>=0)h=h.replace(old,smPick(m))}
+{const _cm2=coMatch;coMatch=function(c,t){let h=_cm2(c,t);try{const m0=curMatch(t),sm=m0&&smOf(c,m0);if(!m0||!sm||m0.mode==='obs')return h;smCss();const m=Object.assign({},m0,{sm});
+  if(CO.pt&&CO.pt.k&&smSplit(sm)){const old='<div class="court">'+ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')+'</div>';if(h.indexOf(old)>=0)h=h.replace(old,smPick(m))}
   if(!CO.big)h=smBand(m)+h}catch(e){console.warn(e)}return h}}
 /* ---- une tablette par terrain / tablette de l'équipe qui arbitre : la même situation, les deux équipes sur une seule tablette ---- */
 function smBonO(o,s){return (o.pts||[]).reduce((a,p)=>a+(p.w===s?(+p.sb||0):0),0)}
-function smBandO(c,o){const sm=o.sm,f=sm.fin||{},[a,b]=omScore(o),N=x=>esc(hNom(c,o[x])),ba=smBonO(o,'a'),bb=smBonO(o,'b');let fin='';
+function smBandO(c,o){const sm=smOf(c,o),f=sm.fin||{},[a,b]=omScore(o),N=x=>esc(hNom(c,o[x])),ba=smBonO(o,'a'),bb=smBonO(o,'b');let fin='';
   if(f.t==='min'){const mn=Math.floor((Date.now()-(o.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
   else if(f.ec&&Math.max(a,b)>=(+f.n||15)&&Math.abs(a-b)<2)fin=`<p class="fin">2 points d'écart : on continue.</p>`;
   let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
   return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
    ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus des zones</b> : ${N('a')} ${ba} · ${N('b')} ${bb}<br>Score de la situation : <b>${N('a')} ${a+ba} – ${b+bb} ${N('b')}</b></p>`:''}</div></div>${fin}</div>`}
-function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;omSet(id,o=>{const sm=o.sm;if(!sm)return;const r=smZ(sm).zoneRule(sm,zid),z=smMap(sm,zid);
+function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;const c0=S.classes.find(y=>y.oms&&y.oms[id]),sm=c0&&smOf(c0,c0.oms[id]);if(!sm)return;omSet(id,o=>{const r=smZ(sm).zoneRule(sm,zid),z=smMap(sm,zid);
   if(r.m==='x'){x=1;o.pts.push({w:omOt(q.q),k:'fa',zx:1,z,sz:zid})}else{const p={w:q.q,k:q.k==='x'?'a12':q.k,z,sz:zid};if(r.m==='b'&&r.v>1)p.sb=r.v-1;o.pts.push(p)}omAuto(o)});
   if(x)toast("⛔ Zone interdite : le point va à l'adversaire")}
 /* le réglage du match reprend la fin de la situation (set en N points, pause à la moitié ; au temps : pas de pause) */
@@ -3821,16 +3832,51 @@ function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;omSet(id,o=>{
   if(fresh&&OMS){const f=sm.fin||{};if(f.t==='min'){OMS.cible=25;OMS.pause=0}else{OMS.cible=Math.max(5,Math.min(25,+f.n||15));OMS.pause=Math.ceil(OMS.cible/2)}h=_os(c,ctx)}
   smCss();return `<div class="card smband" style="margin:0 0 10px"><b>🏐 Situation du jour : ${esc(smTitre(sm))}</b><p style="margin:4px 0 0">${esc(smFinTxt(sm))}${smZonesTxt(sm)?' · '+esc(smZonesTxt(sm)):''}</p></div>`+h}catch(e){console.warn(e)}return h}}
 {const _so=omStartObs;omStartObs=function(c,ctx,o0){const om=_so(c,ctx,o0);try{const sm=smNow(c);if(om&&sm&&!om.sm)omSet(om.id,q=>{q.sm=JSON.parse(JSON.stringify(sm))})}catch(e){console.warn(e)}return om}}
-{const _sc=omScreen;omScreen=function(c,o){let h=_sc(c,o);try{if(!o||!o.sm||o.ph==='P'||o.ph==='F')return h;smCss();const sm=o.sm;
+{const _sc=omScreen;omScreen=function(c,o){let h=_sc(c,o);try{const sm=o&&smOf(c,o);if(!o||!sm)return h;smCss();if(o.ph==='P'||o.ph==='F')return smBandO(c,o)+h; /* pause et fin : score de la situation au-dessus du bilan */
   if(OMA&&OMA.s==='pt'&&OMA.k&&smSplit(sm)){const old=`<div class="court">${ZONES.map(([z,l])=>`<button onclick="omPt('${o.id}','${z}')">${l}</button>`).join('')}</div>`;if(h.indexOf(old)>=0)h=h.replace(old,smPick({sm},id=>`smZoneO('${o.id}','${id}')`))}
   const i=h.indexOf('</div>');if(i>0)h=h.slice(0,i+6)+smBandO(c,o)+h.slice(i+6)}catch(e){console.warn(e)}return h}}
 /* 2 points d'écart : le match continue ; au temps : seule « Fin du match » le termine */
-{const _oa=omAuto;omAuto=function(o){const ph0=o.ph;_oa(o);try{const f=o.sm&&o.sm.fin;if(f&&o.ph==='F'&&ph0!=='F'){const [a,b]=omScore(o);if(f.t==='min'||(f.ec&&Math.abs(a-b)<2))o.ph=ph0}}catch(e){}}}
-{const _oh=omHead;omHead=function(c,o){const h=_oh(c,o);try{const f=o.sm&&o.sm.fin;if(f&&f.t==='min')return h.replace(' · set en '+o.cible+(o.pause?' · pause à '+o.pause:''),' · en '+(f.min||8)+' min')}catch(e){}return h}}
+{const _oa=omAuto;omAuto=function(o){const ph0=o.ph;_oa(o);try{const sm=smOfO(o),f=sm&&sm.fin;if(!f)return;const [a,b]=omScore(o),mx=Math.max(a,b);
+  if(f.t==='min'){if(o.ph==='F'&&ph0!=='F')o.ph=ph0;return}const n=+f.n||15,ok=mx>=n&&(!f.ec||Math.abs(a-b)>=2);if(o.ph==='F'&&ph0!=='F'&&!ok)o.ph=ph0;else if(ok&&(o.ph===1||o.ph===2))o.ph='F'}catch(e){}}}
+{const _oh=omHead;omHead=function(c,o){const h=_oh(c,o);try{const sm0=smOf(c,o),f=sm0&&sm0.fin;if(f&&f.t==='min')return h.replace(' · set en '+o.cible+(o.pause?' · pause à '+o.pause:''),' · en '+(f.min||8)+' min')}catch(e){}return h}}
 /* chaque équipe voit le match compté ailleurs avec ses points bonus et la situation */
 {const _op=omPts;omPts=function(om,me){const r=_op(om,me);try{(om.pts||[]).forEach((p,i)=>{if(p.w===me&&p.sb&&r[i])r[i].sb=p.sb})}catch(e){}return r}}
 {const _od=omSide;omSide=function(c,om,me){const m=_od(c,om,me);if(om&&om.sm)m.sm=om.sm;return m}}
-{const _cm3=coMatch;coMatch=function(c,t){const h=_cm3(c,t);try{if(curMatch(t))return h;const lv=(t.matchs||[]).find(m=>m&&m.virt&&!m.fini&&m.date===today()&&m.sm);if(lv&&h.indexOf('smband')<0){smCss();return smBand(lv)+h}}catch(e){}return h}}
+{const _cm3=coMatch;coMatch=function(c,t){const h=_cm3(c,t);try{if(curMatch(t))return h;const lv=(t.matchs||[]).find(m=>m&&m.virt&&!m.fini&&m.date===today()),sm=lv&&smOf(c,lv);if(lv&&sm&&h.indexOf('smband')<0){smCss();return smBand(Object.assign({},lv,{sm}))+h}}catch(e){}return h}}
+/* ---- 📡 Suivi → 🏐 Matchs (14/12/2026, demande de l'enseignant : « est-ce que tout ça est pilotable depuis ma tablette de suivi ? ») :
+   choisir la situation de match du jour (celles de la leçon, mes situations de match, match normal), la modifier ou en créer une ;
+   rangée dans le plan du jour (p.sm, p.smAt, p.smOff), envoyée aux tablettes et appliquée tout de suite, matchs en cours compris. */
+var SMCH={};
+function smChoix(c){const R=[],seen={},add=(t,sm)=>{if(!sm)return;const k=JSON.stringify(sm);if(seen[k])return;seen[k]=1;R.push({t:t||smTitre(sm),sm})};
+  try{const p=planOf(c)||{};if(p.sm)add(smTitre(p.sm),p.sm)}catch(e){}
+  try{const L=EPSLC.liveLec(c.nom);if(L){(L.sits||[]).forEach(x=>x&&x.sm&&add(x.t,x.sm));if(L.match&&L.match.sm)add('',L.match.sm)}}catch(e){}
+  try{(EPSLC.sitsAll()||[]).forEach(x=>x&&x.sm&&add(x.t,x.sm))}catch(e){}return R.slice(0,10)}
+function smPickT(c){smCss();const cur=smNow(c),R=smChoix(c),ck=cur?JSON.stringify(cur):'';SMCH[c.id]=R;
+  return `<div class="snt smpt"><span>🏐 Situation de match :</span><div class="vseg">${R.map((x,i)=>`<button class="${ck===JSON.stringify(x.sm)?'on':''}" onclick="smPickSet('${c.id}',${i})">${esc(x.t)}</button>`).join('')}<button class="${cur?'':'on'}" onclick="smPickSet('${c.id}',-1)">Match normal</button><button onclick="smPickEd('${c.id}',0)">${cur?'✎ Modifier':'＋ Créer'}</button>${cur?`<button onclick="smPickEd('${c.id}',1)">＋ Nouvelle</button>`:''}</div>
+   ${cur?`<small class="muted" style="display:block;margin-top:4px">${esc(smFinTxt(cur))}${smZonesTxt(cur)?' · '+esc(smZonesTxt(cur)):''}${(cur.regles||[]).length?' · '+esc(cur.regles.join(' ; ')):''} — appliquée tout de suite sur les tablettes, matchs en cours compris.</small>`:''}</div>`}
+function smPickSet(cid,i){const c=S.classes.find(x=>x.id===cid);if(!c)return;const x=i>=0?(SMCH[cid]||[])[i]:null;
+  planEditD(c,today(),p=>{p.smAt=Date.now();if(x){p.sm=JSON.parse(JSON.stringify(x.sm));delete p.smOff}else{delete p.sm;p.smOff=1}});renderEquipes();syncSoon(300);toast(x?'🏐 Situation de match envoyée aux tablettes':'Match normal sur les tablettes')}
+function smPickEd(cid,neu){const c=S.classes.find(x=>x.id===cid);if(!c)return;smEdit(neu?null:smNow(c),sm=>{planEditD(c,today(),p=>{p.sm=sm;p.smAt=Date.now();delete p.smOff});renderEquipes();syncSoon(300);toast('🏐 Situation de match envoyée aux tablettes')})}
+{const _mb3=matchBoard;matchBoard=function(c){const h=_mb3(c);try{if(VOLV!=='mt')return h;const i=h.indexOf('<div class="snt mipick">');return i>=0?h.slice(0,i)+smPickT(c)+h.slice(i):smPickT(c)+h}catch(e){console.warn(e)}return h}}
+/* « Ce qu'on observe » : tant que rien n'est coché ici, ce sont ceux de la situation de match (affichés cochés) ; toucher un indicateur part de cette liste */
+{const _mp=miPick;miPick=function(c){const p=planOf(c)||{};if((p.mi||[]).length)return _mp(c);const sm=smNow(c);if(!sm||!(sm.obs||[]).length)return _mp(c);const on=new Set(sm.obs);
+  return `<div class="snt mipick"><span>🎯 Ce qu'on observe aujourd'hui <small class="muted">(repris de la situation de match)</small> :</span><div class="vseg">${miCat().map(([k,l])=>`<button class="${on.has(k)?'on':''}" onclick="miTog('${k}')">${on.has(k)?'☑':'☐'} ${esc(l)}</button>`).join('')}</div></div>`}}
+{const _mt=miTog;miTog=function(k){try{const c=C(),p=planOf(c)||{};if(!(p.mi||[]).length){const sm=smNow(c);if(sm&&(sm.obs||[]).length)planEditD(c,today(),q=>{q.mi=sm.obs.slice()})}}catch(e){}return _mt(k)}}
+/* 📍 Une tablette par terrain, aussi pendant les situations (14/12/2026, demande de l'enseignant : « si je n'ai pas assez de tablettes, la tablette
+   reste au terrain avec la situation affichée et un petit bandeau avec le nom des équipes ; les élèves appuient sur le nom de leur équipe pour
+   renseigner leur réussite et valider ») : équipes installées sur ce terrain (📡 Suivi → 🧰 Installation, p.ins) ; la situation envoyée par
+   l'enseignant en grand ; un appui sur une équipe = ses essais par élève et « ✓ Situation validée » (mêmes outils que la tablette de l'équipe,
+   CO.tid = l'équipe touchée), « ✓ Fini » rend la tablette au groupe suivant. Les matchs gardent « présents et prêts » puis l'outil d'observation. */
+var TERT=null;
+function terSit(c,k,I){smCss();const T=[...new Set(I.map(omTid))].map(id=>(c.equipes||[]).find(x=>x.id===id)).filter(Boolean);if(TERT&&!T.some(x=>x.id===TERT))TERT=null;
+  const t=TERT&&T.find(x=>x.id===TERT);
+  const band=`<div class="tsband"><span>👆 Touchez le nom de votre équipe</span>${T.map(x=>{const v=Object.keys(x.valid||{}).filter(q=>(x.valid[q]===today())).length;return `<button type="button" class="${x.id===TERT?'on':''}" onclick="terTeam('${x.id}')"><b>${esc(x.nom)}</b><small>${esc((x.el||[]).map(id=>shortName(elOf(c,id))).join(', '))}</small>${v?`<em>✓ ${v} validée${v>1?'s':''}</em>`:''}</button>`}).join('')}</div>`;
+  if(!t){const x=T.map(y=>snOf(c,y)).find(Boolean),LO=liveOwn();if(x)snArrive(x); /* nouvelle situation : annoncée une fois (son, « On y va ») dès le bandeau */
+    return band+(x?`<div class="snco"><div class="snch"><div class="snk">▶</div><div><small>Situation en cours · envoyée par ton enseignant</small><b>${esc(x.t)}</b></div></div>${snFiche(x,1,c)}</div>`
+      :`<div class="card" style="text-align:center;padding:24px"><h2>${esc(LO?(LO.titre||'Leçon du jour'):'Situations')}</h2><p class="big">Ton enseignant va lancer la situation sur ce terrain.</p></div>`)}
+  CO.tid=t.id;jour(t);
+  return band+`<div class="card tsteam"><h2>${esc(t.nom)} : notez vos réussites, puis validez</h2><button type="button" class="pbtn" onclick="terTeam('')">✓ Fini : tablette au groupe suivant</button></div>`+coSit(c,t)}
+function terTeam(id){TERT=id||null;CO.tid=id||null;renderCoach();try{window.scrollTo(0,0);const b=document.querySelector('#coach .cbody');if(b)b.scrollTop=0}catch(e){}}
 {const _ms=miSel;miSel=function(c){const r=_ms(c);if(r.length)return r;try{const sm=smNow(c);if(sm&&(sm.obs||[]).length){const C0=miCat();return sm.obs.map(k=>C0.find(x=>x[0]===k)).filter(Boolean)}}catch(e){}return r}}
 </script>
 <style>
