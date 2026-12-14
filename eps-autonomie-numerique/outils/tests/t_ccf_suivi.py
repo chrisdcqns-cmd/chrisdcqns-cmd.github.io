@@ -26,7 +26,7 @@ async def main():
         await p.goto(B + "ccf/"); await p.wait_for_timeout(3500)
         cls = await p.evaluate("(lists().find(o=>o.nom==='TTEST')||{}).id")
         await p.evaluate("go('eval',{act:'esc',cls:'%s',all:true})" % cls); await p.wait_for_timeout(300)
-        await p.evaluate("eqAuto()"); await p.evaluate("sesSet('open',true)"); await p.wait_for_timeout(400)
+        await p.evaluate("eqAuto()"); await p.evaluate("sesPut(T.act,T.cls,S=>S.eq.forEach(t=>t.voies=1))"); await p.evaluate("sesSet('open',true)"); await p.wait_for_timeout(400)
 
         # ---------- 1. l'onglet Suivi de la barre ouvre l'écran de suivi de la CCF
         nav = await p.evaluate("(function(){var b=document.querySelector('.epst-nav button[data-t=\"suivi\"]');return b?{t:b.innerText.trim(),v:b.offsetParent!==null}:null})()")

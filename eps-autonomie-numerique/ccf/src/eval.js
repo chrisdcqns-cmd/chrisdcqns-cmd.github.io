@@ -41,7 +41,7 @@ function aideHtml(auto,P,ctx){if(auto&&auto.indexOf('co-')===0)return coAide(aut
 /* résumé de la pratique d'un élève (fiche enseignant, PDF) */
 function pratiqueTxt(act,P,cls,S,k){const J=P.jeu,out=[];
  if(act==='ori'){const v=coVal(cls,k);if(v)out.push(`Points réalisés ${v.pts} / annoncés ${v.ann} · ${v.nb} balise(s) (N2 ${v.n2}, N3 ${v.n3})${v.over?' · hors temps':''}${v.modif?' · '+v.modif+' poste(s) modifié(s)':''}`)}
- if(act==='esc'){const x=escPassOf(act,cls,S,k);if(x&&x.p){const p=x.p,r=escPts(J,p);out.push(`Voie ${p.voie||'?'} · zone annoncée Z${p.zone||'?'} · atteint ${dgTxt(J,p.dg)} · ${r.tot} pts (zone ${r.zone}${escBonusOn(J)?`, bonus ${r.bonus>=0?'+':''}${r.bonus}`:''})`);
+ if(act==='esc'){const x=escPassOf(act,cls,S,k);if(x&&x.p){(x.F.pass||[]).filter(q=>q.el===k).forEach(p=>{const r=escPts(J,p);out.push(`Voie ${p.voie||'?'} · zone annoncée Z${p.zone||'?'} · atteint ${dgTxt(J,p.dg)} · ${r.tot} pts (zone ${r.zone}${escBonusOn(J)?`, bonus ${r.bonus>=0?'+':''}${r.bonus}`:''})`)});
   const T=(x.F.pass||[]).reduce((s,q)=>s+escPts(J,q).tot,0);out.push('Total de l\'équipe : '+T+' pts')}}
  if(act==='bad'){const s=badStatsEl(J,cls,k);out.push(`Joueur : ${s.v}/${s.j} matchs gagnés, ${s.pts} points marqués · coach : ${s.coach} match(s), ${s.chg} changement(s) de stratégie, ${s.dev} stratégie(s) devinée(s)`)}
  if(act==='ct'){const t=teamOf(S,k),F=t?get('tm:'+act+':'+cls+':'+t.id)||{}:{},I=ixOf(act,cls,k);if(F.forme)out.push(`${F.forme}${F.duree?' · '+F.duree+' min':''} · ${(F.ex||[]).length} exercice(s) · objectif : ${(F.obj||{})[k]||'—'} · FC cible ${(F.fcc||{})[k]||'—'}`);

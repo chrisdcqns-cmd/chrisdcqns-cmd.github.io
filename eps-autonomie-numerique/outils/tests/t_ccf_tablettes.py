@@ -43,7 +43,7 @@ async def main():
         await p.goto(B + "ccf/"); await p.wait_for_timeout(3000)
         await p.evaluate("EPSD.edtAlias.set('TPRO',['TMELEC','TTBMA']);go('cls')"); await p.wait_for_timeout(500)
         await p.evaluate("cgMake()"); await p.wait_for_timeout(400)
-        await p.evaluate("eqFromEsc();tpcSet(2);pjSet(1);sesPut('esc',T.cls,S=>{S.open=true;S.tirQui='prof'})"); await p.wait_for_timeout(400)
+        await p.evaluate("eqFromEsc();tpcSet(2);pjSet(1);sesPut('esc',T.cls,S=>{S.open=true;S.tirQui='prof';(S.eq||[]).forEach(t=>t.voies=1)})"); await p.wait_for_timeout(400)
         await p.evaluate("escTirAll()"); await p.wait_for_timeout(500)
         gid = await p.evaluate("T.cls"); tids = await p.evaluate("ses('esc',T.cls).eq.map(t=>t.id)")
         v0 = await p.evaluate("(t)=>(get('tm:esc:'+T.cls+':'+t)||{}).voies", tids[0])

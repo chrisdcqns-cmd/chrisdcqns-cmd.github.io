@@ -20,34 +20,47 @@ const ESC_SUB=[['projet','1 · Projet d\'équipe'],['grimpe','2 · Passages'],['
 function escPjOff(){return !!(PX&&PX.S&&+PX.S.pjOff)}
 const ESC_SUB0=[['grimpe','1 · Grimpes'],['score','2 · Score']];
 function escF(){const F=clone(F0());F.voies=F.voies||{A:'',B:''};F.pass=F.pass||[];const ks=PX.t.el||[];
- ks.forEach(k=>{if(!F.pass.some(p=>p.el===k))F.pass.push({el:k,voie:'A',zone:null,bonus:[{z:null,rep:'',ok:null},{z:null,rep:'',ok:null}],dg:null,asr:'',cas:'',obs:'',fus:0,done:false})});
+ /* 14/12/2026 (« les élèves renseignent leur voie B après leur voie A ») : un passage par voie (tous les A, puis tous les B) ; voies = 1 : un seul passage, voie au choix */
+ const vm=escVm(PX.J,PX.t),nv=vm===1?1:2,mk=(k,v)=>({el:k,voie:v,zone:null,bonus:[{z:null,rep:'',ok:null},{z:null,rep:'',ok:null}],dg:null,asr:'',cas:'',obs:'',fus:0,done:false,add:v==='B'&&nv===2?1:0});
+ ks.forEach(k=>{if(!F.pass.some(p=>p.el===k))F.pass.push(mk(k,'A'))});
+ if(nv===2)ks.forEach(k=>{if(!F.pass.some(p=>p.el===k&&p.voie==='B'))F.pass.push(mk(k,'B'))});
+ else F.pass=F.pass.filter(p=>!(p.add&&p.voie==='B'&&!p.done&&p.dg==null&&!p.zone));/* passage à 1 voie : les passages B créés d'office et jamais commencés disparaissent */
+ if(nv===2&&F.ord!==vm){/* ordre des passages pas encore faits selon le réglage : tous les A puis tous les B, ou A puis B de chaque grimpeur ; les passages faits restent en tête */
+  const fait=F.pass.filter(p=>p.done),rest=F.pass.filter(p=>!p.done),els=[];F.pass.forEach(p=>{if(!els.includes(p.el))els.push(p.el)});
+  F.pass=fait.concat(vm===3?[].concat(...els.map(e=>rest.filter(p=>p.el===e).sort((a,b)=>(a.voie>b.voie)-(a.voie<b.voie)))):rest.filter(p=>p.voie!=='B').concat(rest.filter(p=>p.voie==='B')));F.ord=vm}
  F.pass=F.pass.filter(p=>ks.includes(p.el));return F}
-function escRegLeft(F){const J=PX.J;if(!F.t1)return null;return F.t1+J.regul*60000-Date.now()}
-function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(escPjOff())return true;if(!+PX.J.verrou)return true;const L=escRegLeft(F);return L==null||L>0||!!F.unlock}
+/* voies grimpées : 1 une seule · 2 tous les A puis tous les B · 3 chaque grimpeur enchaîne A puis B ; réglage du protocole (jeu.voies), remplacé par celui de la cordée (t.voies) */
+function escVm(J,t){const v=+(t&&t.voies)||+(J||PX.J).voies||2;return v===1||v===3?v:2}
+function escNV(J,t){return escVm(J||PX.J,t===undefined?PX.t:t)===1?1:2}
+function escRegLeft(F,v){const J=PX.J,t1=v==='B'?F.t1B:F.t1;if(!t1)return null;return t1+J.regul*60000-Date.now()}/* la régulation se compte voie par voie (t1 : 1er passage de la voie A, t1B : de la voie B) */
+function escCanEdit(F,p){if(PX.teach)return true;if(p&&p.done)return false;if(escPjOff())return true;if(!+PX.J.verrou)return true;const L=escRegLeft(F,p&&p.voie);return L==null||L>0||!!F.unlock}
 /* 🎨 13/12/2026 (demande de l'enseignant) : chaque dégaine prend la couleur de fond de sa zone (Z1 Sol → D2, Z2, Z3, Z4 jusqu'au TOP), au lieu des bordures vertes */
 function escDgZ(J,d){return d<=J.b1?1:d<=J.b2?2:d<=J.b3?3:4}
-function escPjHtml(F,p,i,ed,nb,zl,zp){return `<div class="row wrapf"><span class="lab">Voie</span>${['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
+function escPjHtml(F,p,i,ed,nb,zl,zp){return `<div class="row wrapf"><span class="lab">Voie</span>${escNV()===2?`<b class="big">${esc(p.voie||'A')}${F.voies[p.voie]?' · '+esc(F.voies[p.voie]):''}</b>`:['A','B'].map(v=>`<button class="b s${p.voie===v?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.voie='${v}')">${v}${F.voies[v]?' · '+esc(F.voies[v]):''}</button>`).join('')}</div>
    <div class="zs">${[1,2,3,4].map(z=>`<button class="zb z${z}${+p.zone===z?' on':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.zone=${z})"><b>Z${z}${z===4?' · TOP':''}</b><small>${zl(z)}</small><i>${zp(z)} pts</i></button>`).join('')}</div>
    ${p.zone&&nb?`<div class="bon">${[0,1].slice(0,nb).map(j=>{const b=(p.bonus||[])[j]||{};return `<div class="bo"><span class="lab">Prise bonus ${j+1}</span>${[1,2,3,4].map(z=>`<button class="b s${+b.z===z?' p':''}" ${ed?'':'disabled'} onclick="escB(${i},${j},b=>b.z=${z})">Z${z} ×${z}</button>`).join('')}<input placeholder="repère (couleur, forme…)" value="${esc(b.rep||'')}" ${ed?'':'disabled'} onchange="escB(${i},${j},b=>b.rep=this.value,1)"></div>`}).join('')}</div>`:''}`}
 function escHtml(){const J=PX.J,F=escF(),SL=escPjOff()?ESC_SUB0:ESC_SUB,s=curSub(SL);let h=subTabs(SL);
  const zl=z=>['','Sol → D'+J.b1,'D'+J.b1+' → D'+J.b2,'D'+J.b2+' → D'+J.b3,'D'+J.b3+' → TOP'][z];
  const zp=z=>[0,J.z1,J.z2,J.z3,J.z4][z]+(z===4?' + '+J.top:'');
- if(s==='projet'){const L=escRegLeft(F);
+ if(s==='projet'){const L=escRegLeft(F,'A'),LB=escNV(J)===2?escRegLeft(F,'B'):null;
   h+=`<div class="row wrapf">${tmHtml('escp','Projet d\'équipe',J.projet*60)}${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>
   ${L!=null?`<div class="card ${L>0||F.unlock?'soft':'warn'}">${L>0?`⏱ Régulation : il reste <b data-reg>${tmFmt(L/1000)}</b> pour modifier les projets de ceux qui n'ont pas grimpé.`:F.unlock?'🔓 Projets rouverts par l\'enseignant.':'🔒 Temps de régulation terminé : les projets sont verrouillés.'}</div>`:''}
+  ${LB!=null?`<div class="card ${LB>0||F.unlock?'soft':'warn'}">Voie B : ${LB>0?`⏱ régulation, encore ${tmFmt(LB/1000)} pour modifier les projets de la voie B.`:F.unlock?'🔓 projets rouverts par l\'enseignant.':'🔒 projets de la voie B verrouillés.'}</div>`:''}
   ${escVoiesCard(F)}
   <p class="mut">Pour chaque grimpeur, dans l'ordre de passage : la voie, la zone à atteindre${escBonusOn(J)?` et ${escNbBonus(J,2)} prise${escNbBonus(J,2)>1?'s':''} bonus${escNbBonus(J,2)>1?' (1 seule si la zone 1 est visée)':''}`:''}. Points de zone : ${esc(jeuTxt('esc','exact',J.exact))} ; ${esc(jeuTxt('esc','cumul',J.cumul))}.${escBonusOn(J)?` Prise bonus utilisée = +${J.bonusVal} × coef de sa zone, oubliée : ${esc(jeuTxt('esc','bonusNeg',J.bonusNeg))}.`:''}</p>`;
   F.pass.forEach((p,i)=>{const ed=escCanEdit(F,p),nb=escNbBonus(J,p.zone);
-   h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
+   h+=`<div class="card pj${p.done?' done':''}"><div class="row"><b class="num">${i+1}</b><b style="flex:1">${esc(pname(PX.c,p.el))}${escNV(J)===2?` <span class="mut">· voie ${esc(p.voie||'A')}</span>`:''}</b>${ed&&!p.done?`<button class="b s" onclick="escMove(${i},-1)" ${i?'':'disabled'}>↑</button><button class="b s" onclick="escMove(${i},1)" ${i<F.pass.length-1?'':'disabled'}>↓</button>`:''}${p.done?'<span class="pill ok">a grimpé</span>':''}</div>
    ${escPjHtml(F,p,i,ed,nb,zl,zp)}
    <div class="mut sm">Points prévus : <b>${escPrevu(J,p)}</b></div>${repInline(p.el)}</div>`});
   h+=`<div class="card big">Total prévu de l'équipe : <b>${F.pass.reduce((s,p)=>s+escPrevu(J,p),0)} pts</b></div>`}
  if(s==='grimpe'){const gk=PX.cls+'|'+PX.t.id,i=ESCGI[gk]!=null?ESCGI[gk]:F.pass.findIndex(p=>!p.done),p=F.pass[i];
   if(escPjOff())h+=`<div class="row wrapf">${tmHtml('esct','Temps de l\'équipe',J.dureeEq*60)}</div>${escVoiesCard(F)}`;
-  h+=`<div class="chips">${F.pass.map((q,j)=>`<button class="chip${j===i?' on':''}" onclick="ESCGI['${gk}']=${j};render()">${j+1}. ${esc(pfirst(PX.c,q.el))} ${q.done?'✓':''}</button>`).join('')}</div>`;
+  if(PX.teach)h+=`<div class="row wrapf"><span class="lab">Voies de cette cordée</span><div class="sgm">${[[0,'Comme le protocole'],[1,'1 voie'],[2,'Tous les A, puis tous les B'],[3,'A puis B enchaînés']].map(x=>`<button class="${(+PX.t.voies||0)===x[0]?'on':''}" onclick="escVmSet('${PX.t.id}',${x[0]})">${x[1]}</button>`).join('')}</div></div>`;
+  h+=`<div class="chips">${F.pass.map((q,j)=>`<button class="chip${j===i?' on':''}" onclick="ESCGI['${gk}']=${j};render()">${j+1}. ${esc(pfirst(PX.c,q.el))}${escNV(J)===2?' '+esc(q.voie||'A'):''} ${q.done?'✓':''}</button>`).join('')}</div>`;
   if(!p)h+=`<div class="card soft">Tous les grimpeurs sont passés. Va voir le score.</div>`;
   else{const others=memNames().filter(x=>x.k!==p.el),r=escPts(J,p),ed=PX.teach||!p.done;
    h+=`<div class="card"><h3 class="h3">${esc(pname(PX.c,p.el))} · voie ${esc(p.voie||'?')}${F.voies[p.voie]?' ('+esc(F.voies[p.voie])+')':''} · vise Z${p.zone||'?'}</h3>
+   ${escNV()===2?`<div class="row wrapf"><span class="lab">Voie</span><div class="sgm">${['A','B'].map(v=>{const q=F.pass.find(x=>x.el===p.el&&x.voie===v);return q?`<button class="${p.voie===v?'on':''}" onclick="escGoV(${i},'${v}')">Voie ${v}${q.done?' ✓':''}</button>`:''}).join('')}</div></div>`:''}
    ${escPjOff()?`<div class="pja"><p class="lab">Annonce avant de grimper</p>${escPjHtml(F,p,i,ed,escNbBonus(J,p.zone),zl,zp)}</div>`:''}
    <div class="row wrapf">${tmHtml('esce'+PX.t.id+'_'+i,'Échauffement sur la voie',J.echauf)}${tmHtml('escg'+PX.t.id+'_'+i,'Grimpe',0,true)}</div>
    ${[['asr','Assureur'],['cas','Contre-assureur'],['obs','Observateur']].map(([k,l])=>`<div class="row wrapf"><span class="lab">${l}</span>${others.map(x=>`<button class="b s${p[k]===x.k?' p':''}" ${ed?'':'disabled'} onclick="escP(${i},p=>p.${k}=p.${k}==='${x.k}'?'':'${x.k}')">${esc(x.n)}</button>`).join('')}</div>`).join('')}
@@ -162,7 +175,9 @@ function escSet(f){const F=escF();f(F);escSave(F,1)}
 function escP(i,f){const F=escF();f(F.pass[i]);escSave(F)}
 function escB(i,j,f,keep){const F=escF(),p=F.pass[i];p.bonus=p.bonus||[];p.bonus[j]=p.bonus[j]||{z:null,rep:'',ok:null};f(p.bonus[j]);escSave(F,keep)}
 function escMove(i,d){const F=escF(),j=i+d;if(j<0||j>=F.pass.length)return;const x=F.pass[i];F.pass[i]=F.pass[j];F.pass[j]=x;escSave(F)}
-function escDone(i){const F=escF();F.pass[i].done=true;F.pass[i].t=Date.now();if(!F.t1)F.t1=Date.now();ESCGI[PX.cls+'|'+PX.t.id]=null;escSave(F);toast('Passage enregistré'+(F.pass.filter(p=>p.done).length===1?' · régulation ouverte '+PX.J.regul+' min':''))}
+function escGoV(i,v){const F=escF(),el=F.pass[i].el,j=F.pass.findIndex(q=>q.el===el&&q.voie===v);if(j>=0){ESCGI[PX.cls+'|'+PX.t.id]=j;render()}}
+function escVmSet(tid,v){sesPut(PX.act,PX.cls,S=>{const t=(S.eq||[]).find(x=>x.id===tid);if(t){if(v)t.voies=v;else delete t.voies}});render()}
+function escDone(i){const F=escF(),p=F.pass[i],k=p.voie==='B'&&escNV()===2?'t1B':'t1',prem=!F[k];p.done=true;p.t=Date.now();if(prem)F[k]=Date.now();const nx=escVm(PX.J,PX.t)===3?F.pass.findIndex((q,j)=>j!==i&&q.el===p.el&&!q.done):-1;ESCGI[PX.cls+'|'+PX.t.id]=nx>=0?nx:null;escSave(F);toast('Passage enregistré'+(escVm(PX.J,PX.t)===3&&p.voie==='A'?' · à lui la voie B':'')+(prem?' · régulation ouverte '+PX.J.regul+' min':''))}
 setInterval(()=>{const el=document.querySelector('[data-reg]');if(el&&PX&&PX.act==='esc'){const L=escRegLeft(F0());if(L!=null){if(L<=0)render();else el.textContent=tmFmt(L/1000)}}},1000);
 
 /* ================== BADMINTON ================== */

@@ -39,7 +39,7 @@ const PROTOS={
    regles:["10 minutes : projet points d'équipe à prévoir en début de leçon : points de la hauteur de grimpe + 2 prises bonus (+ ordre de passage)","Choix de 2 prises bonus (1 si la zone 1 est la zone à atteindre) : prise en Z1 = ×1 ; prise en Z2 = ×2 ; prise en Z3 = ×3 ; prise en Z4 = ×4","Au cours de la grimpe, si la prise est utilisée, elle vaudra 10 × le coef zone ; si elle n'est pas prise/oubliée, elle vaudra −10 × coef zone","Régulation possible pendant 4 minutes après le passage du premier grimpeur"],auto:'esc-prises',
    deg:["Projet individuel aléatoire (prises et hauteur)","Projet individuel réfléchi sur la hauteur mais mauvais choix de prises","Projet individuel réfléchi mais 1 erreur de prise","Projet individuel concerté collectivement pour le valider dans sa totalité"]},
   {id:'p6',code:'AFLP6',off:"S'enrichir de la connaissance de productions de qualité issues du patrimoine culturel artistique et gymnique pour progresser dans sa propre pratique et aiguiser son regard de spectateur",decl:'',regles:[],deg:['','','','']}]},
- jeu:{nEq:4,echauf:45,dureeEq:20,projet:10,regul:4,nDeg:8,b1:2,b2:4,b3:7,z1:10,z2:20,z3:30,z4:40,top:100,bonusN:2,bonusVal:10,exact:1,cumul:0,bonusNeg:1,verrou:1,tirage:2,tirEcart:2}},
+ jeu:{nEq:4,echauf:45,dureeEq:20,projet:10,regul:4,nDeg:8,b1:2,b2:4,b3:7,z1:10,z2:20,z3:30,z4:40,top:100,bonusN:2,voies:2,bonusVal:10,exact:1,cumul:0,bonusNeg:1,verrou:1,tirage:2,tirEcart:2}},
 
 'bad-pro':{id:'bad-pro',act:'bad',voie:'pro',apsa:'Badminton',ca:'CA4',session:'2024',etab:ETAB0,ref:'FCE_BacPro_CA4_Badminton_LP_CamilleClaudel_Fourmies_0590083V_Session_2024',
  oe:"S'organiser collectivement pour choisir ses matchs afin d'en remporter un maximum en utilisant différentes stratégies de jeu pour cacher la sienne.",
@@ -106,6 +106,7 @@ const JEU_LAB={
   ['bonusN','Prises bonus',[[2,'2 prises (1 seule si la zone 1 est visée) (protocole)'],[1,'1 prise'],[0,'aucune prise bonus']]],
   ['exact','Points de la zone',[[1,'seulement si la zone annoncée est atteinte exactement (protocole : n\'atteint pas ou dépasse = 0)'],[2,'si la zone annoncée est atteinte ou dépassée (points de la zone annoncée)'],[0,'toujours les points de la zone réellement atteinte']]],
   ['cumul','Calcul des points de zone',[[0,'points de la seule zone (10, 20, 30 ou 40)'],[1,'cumul des zones validées (ex. Z3 = 10 + 20 + 30)']]],
+  ['voies','Voies grimpées par élève (réglable aussi par cordée)',[[2,'2 voies : tous les A, puis tous les B (protocole)'],[3,'2 voies : chaque grimpeur enchaîne sa voie A puis sa voie B'],[1,'1 seule voie']]],
   ['bonusNeg','Prise bonus oubliée',[[1,'retire 10 × coef (protocole)'],[0,'ne rapporte rien (0)']]],
   ['tirage','Voies de l\'équipe',[[2,'tirées au sort par l\'enseignant, depuis 📋 Évaluation (protocole)'],[1,'tirées au sort par l\'appli, sur la tablette de l\'équipe (protocole)'],[0,'choisies à la main sur le mur (tirage fait autrement)']]],
   ['tirEcart','Tirage : voies proposées',[[0,'au niveau du meilleur de l\'équipe seulement'],[2,'du niveau du meilleur jusqu\'à 2 cotations en dessous'],[4,'du niveau du meilleur jusqu\'à 4 cotations en dessous'],[99,'toutes les voies jusqu\'au niveau du meilleur']]],
