@@ -1797,7 +1797,7 @@
         return '<button class="epsg-c' + (c.id === cur ? " on" : "") + '" data-c="' + esc(c.id) + '" style="box-shadow:inset 0 7px 0 ' + (window.EPSWHO && EPSWHO.voieCol ? EPSWHO.voieCol(c.nom) : "#1F5FBF") + (c.id === cur ? ";border-color:" + col : "") + '"><b>' + esc(c.nom) + '</b><span>' + esc(c.note || (c.n != null ? c.n + " élève" + (c.n > 1 ? "s" : "") : "")) + (ETA[c.id] && ETA[c.id].k !== "encours" ? " · " + esc(ETA[c.id].t) : "") + "</span></button>";
       }).join("") + (HORS.length ? '<details class="epsg-hors" style="grid-column:1/-1;margin-top:6px"><summary style="cursor:pointer;font-weight:800;color:#6A6F78;padding:8px 0">Autres classes (' + HORS.length + ") : pas cette activité en ce moment</summary>" + '<div class="epsg-g" style="margin-top:8px">' + HORS.map(function (c) {
         return '<button class="epsg-c" data-c="' + esc(c.id) + '" style="opacity:.7"><b>' + esc(c.nom) + "</b><span>" + esc(ETA[c.id].t) + "</span></button>"; }).join("") + "</div></details>" : "") + (G.noClass ? '<button class="epsg-c nl" data-nl="1"><b style="font-size:17px">' + esc(G.noClass.label || "Sans liste") + "</b><span>" + esc(G.noClass.sub || "") + "</span></button>" : "") + "</div>"
-        : '<div class="epsg-empty">Aucune classe sur cette tablette pour l\'instant : demande à ton enseignant.</div>') +
+        : '<div class="epsg-empty">Aucune classe sur cette tablette pour l\'instant : demande à ton enseignant.' + (function () { try { return G.vide ? G.vide() : ""; } catch (e) { return ""; } })() + "</div>") +
       (R.length ? '<div class="epsg-lab">Ressources · sans classe</div><div class="epsg-g">' + R.map(function (r, i) {
         return '<button class="epsg-r" data-r="' + i + '" style="background:' + tint(col, .12) + ';color:' + col + '"><i>' + (r.ico || "📘") + "</i><span>" + esc(r.label) + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></button>";
       }).join("") + "</div>" : "") +
@@ -1808,6 +1808,7 @@
       else if (b.dataset.lec != null) { var idL = b.dataset.lec, nomL = ((L.filter(function (x) { return String(x.id) === String(idL); })[0] || {}).nom) || ""; gateClose(); try { G.select(idL); } catch (er) {}
         setTimeout(function () { try { var LV2 = window.EPSLC && EPSLC.liveFor ? EPSLC.liveFor(nomL) : null; if (LV2 && LV2.open) LV2.open(); } catch (er) {} }, 700); }
       else if (b.dataset.bil) { try { location.href = BASE + b.dataset.bil + "/"; } catch (er) {} }
+      else if (b.dataset.vd != null) { try { G.recharger && G.recharger(); } catch (er) {} }
       else if (b.dataset.nl) { gateClose(); try { G.noClass.open(); } catch (er) {} }
       else if (b.dataset.r != null) { gateClose(); try { R[+b.dataset.r].open(); } catch (er) {} }
       else if (b.dataset.t) { gateClose(); try { G.teacher(); } catch (er) {} }
@@ -2442,6 +2443,13 @@
       Object.keys(LV.items).forEach(function (k) { var o = LV.items[k]; if (!o || o.del || norm(o.nom) !== norm(nom)) return; var want = voie && voie !== rule ? voie : undefined; if (o.voie === want) return; if (want) o.voie = want; else delete o.voie; o.ts = Date.now(); LV.pend[o.id] = stamp(); LV.app[o.id] = JSON.stringify(o); }); lsv(LV); setTimeout(sync, 300); },
     askCode: function () { return askCode(); },
     listDelete: function (nom) { return deleteList(nom); }, syncNow: function () { return sync(); }, isTeacher: function () { return isTeacher(); },
+    /* 🩺 14/12/2026 (« je ne vois toujours pas les classes pour les élèves ») : savoir où ça bloque. ping() : le partage est-il réglé, le script répond-il, la clé est-elle acceptée ;
+       checkSrv(magasin, ids) : le script a-t-il reçu ces éléments (même vérification que l'envoi) ; fullPull(magasin) : relève tout depuis le début (since = 0). */
+    ping: function () { var cfg = shCfg(); if (!cfg) return Promise.resolve({ cfg: 0 }); return jsonp(cfg, {}, 15000).then(function (r) { return { cfg: 1, online: navigator.onLine !== false, reach: !!r, keyOk: !!(r && r.keyOk) }; }); },
+    checkSrv: function (key, ids) { var cfg = shCfg(), st = STORES.filter(function (x) { return x.key === key; })[0]; if (!cfg) return Promise.resolve({ cfg: 0 }); if (!st) return Promise.resolve({ cfg: 1, store: 0 });
+      var V = stLd(key), want = {}, pend = Object.keys(V.pend || {}).length; (ids || []).forEach(function (id) { var it = V.items[id]; if (it && !it.del) want[st.pre + id] = +it.u || 0; });
+      return confirmes(cfg, want).then(function (cf) { var ok = {}; Object.keys(want).forEach(function (k) { ok[k.slice(st.pre.length)] = cf === "ancien" ? true : !!(cf && cf[k]); }); return { cfg: 1, store: 1, reach: cf !== null, ok: ok, n: Object.keys(want).length, pend: pend }; }, function () { return { cfg: 1, store: 1, reach: false, pend: pend }; }); },
+    fullPull: function (key) { var st = STORES.filter(function (x) { return x.key === key; })[0]; if (!st) return Promise.resolve(false); var V = stLd(key); V.since = 0; jsetS(key, V); return EPSD.syncOne(key); },
     teacherToggle: function () { if (isTeacher()) { unlockedUntil = 0; setHubTeach(false); } else askCode().then(function (ok) { if (ok) setHubTeach(true); }); } };
 
   /* ================= 🗑 Corbeille (commune) =================

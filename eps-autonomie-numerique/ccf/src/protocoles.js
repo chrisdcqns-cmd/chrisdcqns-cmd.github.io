@@ -102,7 +102,8 @@ const PROTOS={
 };
 /* paramètres de la forme de pratique, affichés dans l'éditeur du protocole */
 const JEU_LAB={
- esc:[['nEq','Élèves par équipe'],['echauf','Échauffement sur la voie (s)'],['dureeEq','Temps par équipe (min)'],['projet','Projet d\'équipe (min)'],['regul','Régulation après le 1er grimpeur (min)'],['nDeg','Nombre de dégaines'],['b1','Fin de la zone 1 (dégaine n°)'],['b2','Fin de la zone 2 (dégaine n°)'],['b3','Fin de la zone 3 (dégaine n°)'],['z1','Points zone 1'],['z2','Points zone 2'],['z3','Points zone 3'],['z4','Points zone 4'],['top','Points TOP (en plus)'],['bonusN','Prises bonus (1 si zone 1)'],['bonusVal','Valeur d\'une prise bonus (× coef zone)'],
+ esc:[['nEq','Élèves par équipe'],['echauf','Échauffement sur la voie (s)'],['dureeEq','Temps par équipe (min)'],['projet','Projet d\'équipe (min)'],['regul','Régulation après le 1er grimpeur (min)'],['nDeg','Nombre de dégaines'],['b1','Fin de la zone 1 (dégaine n°)'],['b2','Fin de la zone 2 (dégaine n°)'],['b3','Fin de la zone 3 (dégaine n°)'],['z1','Points zone 1'],['z2','Points zone 2'],['z3','Points zone 3'],['z4','Points zone 4'],['top','Points TOP (en plus)'],['bonusVal','Valeur d\'une prise bonus (× coef zone)'],
+  ['bonusN','Prises bonus',[[2,'2 prises (1 seule si la zone 1 est visée) (protocole)'],[1,'1 prise'],[0,'aucune prise bonus']]],
   ['exact','Points de la zone',[[1,'seulement si la zone annoncée est atteinte exactement (protocole : n\'atteint pas ou dépasse = 0)'],[2,'si la zone annoncée est atteinte ou dépassée (points de la zone annoncée)'],[0,'toujours les points de la zone réellement atteinte']]],
   ['cumul','Calcul des points de zone',[[0,'points de la seule zone (10, 20, 30 ou 40)'],[1,'cumul des zones validées (ex. Z3 = 10 + 20 + 30)']]],
   ['bonusNeg','Prise bonus oubliée',[[1,'retire 10 × coef (protocole)'],[0,'ne rapporte rien (0)']]],

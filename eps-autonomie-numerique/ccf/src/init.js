@@ -22,10 +22,24 @@ window.epsOutils=()=>{const a=E.act||T.act||'esc',L={
   {id:'obs',ico:'👁',nom:'Observer un camarade',sub:'Les critères d\'observation du CCF (modifiables dans le protocole)',go:()=>outGo('obs')},
   {id:'choix',ico:'⚖',nom:'Mon choix',sub:'Me positionner et choisir la répartition des points',go:()=>outGo('choix')},
   {id:'regles',ico:'📜',nom:'Règles de l\'épreuve',sub:'Le protocole tel que les élèves le lisent',go:()=>outGo('proto')}])};
+/* 🩺 écran « Choisis ta classe » vide (14/12/2026, « je ne vois toujours pas les classes pour les élèves ») : ce que la tablette a reçu, et un bouton qui relève tout depuis le début */
+const DG={t:''};
+function dgVide(){const D0=ld(),SS=Object.keys(D0.items).filter(k=>/^ss:/.test(k)&&D0.items[k]&&!D0.items[k].del),nO=SS.filter(k=>D0.items[k].open).length,nL=lists().length;
+ return `<div style="margin-top:10px;font-size:13px;font-weight:600;color:#6A6F78">Sur cette tablette : ${nL} classe${nL>1?'s':''} dans les listes · ${SS.length} CCF reçu${SS.length>1?'s':''} (${nO} ouvert${nO>1?'s':''})${DG.t?'<br>'+esc(DG.t):''}</div><button class="epsg-c" data-vd="1" style="margin-top:12px;min-height:0;padding:12px 16px;display:block"><b style="font-size:17px">🔄 Actualiser</b></button>`}
+function dgGate(){DB=ld();try{window.EPSG_REFRESH&&EPSG_REFRESH()}catch(e){}}
+async function dgRun(){const hm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};DG.t='⏳ Vérification…';dgGate();let t;
+ try{const pg=await EPSD.ping();
+  if(!pg.cfg)t='⚠ Le partage entre tablettes n\'est pas réglé sur cette tablette.';
+  else if(!pg.reach)t=pg.online?'⚠ Le serveur de partage ne répond pas : vérifie le réseau de la salle.':'⚠ La tablette est hors ligne.';
+  else if(!pg.keyOk)t='⚠ Le serveur refuse la clé de partage de cette tablette.';
+  else{await EPSD.fullPull(KEY);try{await EPSD.syncNow()}catch(e){}DB=ld();t=openClasses().length?'✅ CCF reçu.':'Connectée au partage, mais aucun CCF ouvert reçu : ton enseignant doit l\'ouvrir et l\'envoyer.'}}
+ catch(e){t='⚠ Vérification impossible.'}
+ DG.t=t+' ('+hm()+')';dgGate()}
 /* écran commun « Choisis ta classe » (mode élève) */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:'CCF',sub:'Contrôle en cours de formation',color:COL,icon:svgIco(ICO_CCF),
  isTeacher:()=>isT(),noCommon:true,/* CCF : aucune ressource commune (carnet, techniques, autonomie…) sur l'écran des classes */when:()=>!isT()&&!(E.cls&&openActs(E.cls).length),
  classes:()=>openClasses().map(o=>({id:o.id,nom:o.nom,note:'CCF '+openActs(o.id).map(a=>ACTS[a].nom).join(', ')})),
+ vide:()=>dgVide(),recharger:()=>dgRun(),/* 14/12/2026 : écran vide = ce que la tablette a reçu + 🔄 Actualiser (relève tout depuis le début) */
  current:()=>E.cls||'',
  demo:n=>{const c=lists().find(o=>o.nom===n);if(!c)return;/* 13/12/2026 : l'activité du CCF choisi par l'enseignant (T.act, même tablette) */let a=ACTS[T.act]?T.act:openActs(c.id)[0];if(!a)a=Object.keys(ACTS)[0];if(!(get(sesId(a,c.id))||{}).open)sesPut(a,c.id,S=>{S.open=true})/* 👁 vue élève : la classe fictive a un CCF ouvert et ses équipes */
   if(!(ses(a,c.id).eq||[]).length){const ks=people(c).map(p=>p.k),sz=a==='esc'?4:2,nb=Math.max(1,Math.round(ks.length/sz));if(ks.length)sesPut(a,c.id,S=>{S.eq=[];for(let i=0;i<nb;i++)S.eq.push({id:'q'+uid()+i,nom:(a==='esc'?'Équipe ':'Binôme ')+(i+1),el:[],g:''});ks.forEach((k,i)=>S.eq[i%nb].el.push(k))})}

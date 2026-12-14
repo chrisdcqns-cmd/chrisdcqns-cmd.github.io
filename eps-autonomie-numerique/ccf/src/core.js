@@ -143,7 +143,8 @@ function sameSet(a,b){a=[...(a||[])].sort().join(',');b=[...(b||[])].sort().join
 /* ESCALADE — zone atteinte d'après la dernière dégaine dépassée par le bassin (TOP = nDeg + 1) */
 function escZoneOf(J,dg){if(dg==null||dg==='')return null;dg=+dg;if(dg>J.nDeg)return 4;if(dg>=J.b3)return 3;if(dg>=J.b2)return 2;if(dg>=J.b1)return 1;return 0}
 function escZoneBorne(J,z){return z>=4?J.nDeg+1:[0,J.b1,J.b2,J.b3][z]}
-function escNbBonus(J,z){return +z===1?1:(J.bonusN||2)}
+function escNbBonus(J,z){const n=J.bonusN==null||J.bonusN===''?2:+J.bonusN||0;return n<=0?0:(+z===1?1:n)}/* 14/12/2026 : bonusN = 0 → plus aucune prise bonus (avant : 0 redevenait 2) */
+function escBonusOn(J){return escNbBonus(J,2)>0}
 function escZPts(J,z){z=+z;if(!z)return 0;const zp=[0,J.z1,J.z2,J.z3,J.z4];let s=+J.cumul?zp.slice(1,z+1).reduce((a,b)=>a+(+b||0),0):+zp[z];if(z===4)s+=+J.top;return s}
 function escPts(J,p){/* p = passage {zone, bonus:[{z, ok}], dg} ; règles réglables : exact, cumul, bonusNeg */
  let pz=0;const zr=escZoneOf(J,p.dg),z=+p.zone,ex=J.exact==null?1:+J.exact;
