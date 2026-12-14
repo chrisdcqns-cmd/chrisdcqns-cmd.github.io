@@ -9,6 +9,26 @@
       par eps-home.js), avec un écran Évaluation ouvert par EPSE.open() (Escalade, Acrosport, OrienRun…).
    Les bibliothèques (vendor/pdf-lib.min.js, jszip.min.js, qrlib.js) sont chargées seulement au premier export. */
 (function () {
+  /* ⋯ Outils de l'évaluation (14/12/2026, demande de l'enseignant : « simplifier, moins de surcharge visuelle », tablette en portrait) :
+     sous 1000 px, la barre de l'évaluation finale garde la façon d'évaluer, la classe et l'évaluation ; Bilans, Export Pronote, Éléments à évaluer,
+     Dates, Nouvelle, Dupliquer, Compte dans les notes et 🗑 passent derrière « ⋯ Outils » (un appui les montre, un autre les range ; gardé le temps
+     de la session). Les boutons restent à leur place : rien ne change dans leur fonctionnement. */
+  (function outilsReplies() {
+    var SEL = "[data-phrall],[data-pnall],[data-tab=grille],[data-sesdt],[data-sesnew],[data-sesdup],[data-seshn],[data-sesdel],[data-asesbox]";
+    try { var st = document.createElement("style"); st.id = "epse-outils-css";
+      st.textContent = ".epse-oxb{display:none}@media(max-width:999px){.epse-sub.epse-ox .epse-oxb{display:inline-flex;align-items:center}.epse-sub.epse-ox:not(.epse-open)>:is(" + SEL + "){display:none!important}.epse-sub.epse-ox.epse-open .epse-oxb{background:#232830!important;color:#fff!important;border-color:#232830!important}}";
+      (document.head || document.documentElement).appendChild(st); } catch (e) {}
+    function ouvert() { try { return sessionStorage.getItem("epse.outils") === "1"; } catch (e) { return false; } }
+    function pose() { [].forEach.call(document.querySelectorAll(".epse-sub"), function (b) { if (!b.querySelector(SEL)) return; if (!b.classList.contains("epse-ox")) b.classList.add("epse-ox");
+      if (b.classList.contains("epse-open") !== ouvert()) b.classList.toggle("epse-open", ouvert());
+      if (!b.querySelector(".epse-oxb")) { var x = document.createElement("button"); x.type = "button"; x.className = "epse-oxb"; x.textContent = "⋯ Outils"; x.title = "Bilans, export Pronote, éléments à évaluer, dates, nouvelle évaluation…";
+        var seg = b.querySelector(".epse-seg"); if (seg && seg.nextSibling) b.insertBefore(x, seg.nextSibling); else b.appendChild(x); } }); }
+    document.addEventListener("click", function (e) { var x = e.target.closest && e.target.closest(".epse-oxb"); if (!x) return; e.preventDefault(); e.stopPropagation();
+      try { sessionStorage.setItem("epse.outils", ouvert() ? "" : "1"); } catch (er) {} pose(); }, true);
+    try { new MutationObserver(function () { pose(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    setTimeout(pose, 500);
+  })();
+
   var SRC = (document.currentScript && document.currentScript.src) || "", BASE = SRC.replace(/eps-eval\.js.*$/, "");
   var DCOL = ["#D24A40", "#EC8C2A", "#7DB443", "#2E8540"], DTINT = ["#fbe3e3", "#fdf0d9", "#eaf5dc", "#def1e5"]; /* 07/12/2026 : rouge, orange, vert clair, vert foncé (demande de l'enseignant) */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }

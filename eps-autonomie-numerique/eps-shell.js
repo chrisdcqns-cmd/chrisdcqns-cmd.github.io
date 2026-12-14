@@ -531,12 +531,14 @@
        Rien n'est montré à l'élève sans que l'enseignant ait relu (texte modifiable, puis « Afficher en grand »). */
     var LANGS = ["anglais", "espagnol", "portugais", "italien", "allemand", "arabe", "turc", "roumain", "ukrainien", "russe", "chinois", "albanais"];
     function adaptHtml() {
-      return '<div class="epst-adapt" style="background:#fff;border:1px solid #E6E1D6;border-radius:16px;padding:14px 16px;margin-top:6px"><h3 style="margin:0 0 4px;font-size:18px">✨ Adapter une consigne</h3>' +
+      return '<div class="epst-adapt" style="background:#fff;border:1px solid #E6E1D6;border-radius:16px;padding:14px 16px;margin-top:6px"><style>.epst-adapt:not(.on)>.epst-adin{display:none}.epst-adapt>.epst-adh{all:unset;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;font:700 17px system-ui,sans-serif;min-height:30px}.epst-adapt>.epst-adh small{font:500 13.5px system-ui,sans-serif;color:#6A6F78;flex:1}.epst-adapt>.epst-adh i{font-style:normal;color:#6A6F78}</style>' +
+        /* 14/12/2026 (demande de l'enseignant : ce qui prend de la place peut se replier) : cadre replié, un appui sur le titre l'ouvre */
+        '<button type="button" class="epst-adh" onclick="this.parentNode.classList.toggle(\'on\');this.querySelector(\'i\').textContent=this.parentNode.classList.contains(\'on\')?\'▾\':\'▸\'"><span>✨ Adapter une consigne</span><small>simplifiée (dys) ou traduite</small><i>▸</i></button><div class="epst-adin">' +
         '<p class="mut">Colle ou dicte une consigne : Claude propose une version simplifiée (élève dys) ou traduite (élève allophone). Tu relis et corriges avant de la montrer.</p>' +
         '<textarea id="epst-src" rows="4" style="width:100%;box-sizing:border-box;border:2px solid #E6E1D6;border-radius:12px;padding:10px;font:15px system-ui,sans-serif" placeholder="Ex. : Par deux, un grimpeur et un assureur…"></textarea>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><button type="button" class="epst-b" data-ad="simple">✨ Simplifier (dys)</button><button type="button" class="epst-b" data-ad="trad">🌍 Traduire en</button><select id="epst-lang" style="width:auto;max-width:190px;flex:0 0 auto;height:40px;border-radius:10px;border:2px solid #E6E1D6;padding:0 8px">' + LANGS.map(function (l) { return "<option>" + l + "</option>"; }).join("") + '</select><span id="epst-msg" class="mut" style="margin:0"></span></div>' +
         '<textarea id="epst-out" rows="6" style="width:100%;box-sizing:border-box;border:2px solid var(--epst,#666);border-radius:12px;padding:10px;font:16px/1.5 system-ui,sans-serif;display:none"></textarea>' +
-        '<div id="epst-ok" style="display:none;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="epst-b" data-ad="show">📺 Afficher en grand (relu ✓)</button><button type="button" class="epst-b" data-ad="copy">📋 Copier</button></div></div>';
+        '<div id="epst-ok" style="display:none;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="epst-b" data-ad="show">📺 Afficher en grand (relu ✓)</button><button type="button" class="epst-b" data-ad="copy">📋 Copier</button></div></div></div>';
     }
     function bindAdapt(root) {
       var src = root.querySelector("#epst-src"), out = root.querySelector("#epst-out"), msg = root.querySelector("#epst-msg"), ok = root.querySelector("#epst-ok");
