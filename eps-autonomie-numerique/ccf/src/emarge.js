@@ -9,8 +9,20 @@
    Chaque écriture est relue dans la mémoire de la tablette : si elle n'y est pas, la fenêtre de signature reste ouverte avec un message. */
 const EM_W=600,EM_H=200,EM_F={cv:'réception de la convocation',pr:'présence'};
 function emPre(act,cls){return 'em:'+act+':'+cls+':'}
-function emRows(act,cls){return items(emPre(act,cls)).filter(r=>r&&r.rid).sort((a,b)=>(a.n||0)-(b.n||0)||String(a.rid).localeCompare(String(b.rid)))}
-function emRow(rid){return get(emPre(T.act,T.cls)+rid)}
+/* 🛡 14/12/2026 (« la deuxième signature a pu échouer et disparaître malgré une validation de l'élève ; duplique la signature ») :
+   chaque signature est écrite deux fois : dans la ligne (em:) et dans une copie à part (sg:<act>:<cls>:<rid>:<cv|pr>), jamais modifiée ensuite ; + une copie locale (ccf.sig.bak).
+   Effacement voulu (changement d'élève, absent retiré, refaire) = marque datée x.cvX / x.prX. À la lecture, une signature absente de la ligne revient de sa copie si aucun effacement plus récent.
+   Entre tablettes, emMerge garde, case par case, l'événement le plus récent (signature ou effacement) : une ligne périmée ne peut plus effacer une signature. */
+function sgId(act,cls,rid,f){return 'sg:'+act+':'+cls+':'+rid+':'+f}
+function emBak(id,v){try{const K='ccf.sig.bak',L=JSON.parse(localStorage.getItem(K)||'[]');L.push([id,v]);while(L.length>600)L.shift();localStorage.setItem(K,JSON.stringify(L))}catch(e){}}
+function emBakGet(id){try{const L=JSON.parse(localStorage.getItem('ccf.sig.bak')||'[]');for(let i=L.length-1;i>=0;i--)if(L[i][0]===id)return L[i][1]}catch(e){}return null}
+function emFix(r,act,cls){if(!r||!r.rid)return r;let o=r;['cv','pr'].forEach(f=>{if(o[f])return;const id=sgId(act,cls,r.rid,f),c=get(id)||emBakGet(id);if(c&&(c.p||c.abs)&&(+c.t||0)>(+o[f+'X']||0)){if(o===r)o=Object.assign({},r);o[f]=c.abs?{abs:1,t:c.t}:{p:c.p,t:c.t};o._rest=1}});return o}
+function emCopy(rid,f,v){const id=sgId(T.act,T.cls,rid,f);try{put(id,Object.assign({rid,f},v))}catch(e){}emBak(id,v)}
+function emMerge(cur,o){if(!cur||!o||!cur.rid||cur.rid!==o.rid||cur.f||o.f)return null;const nw=(+o.u||0)>=(+cur.u||0)?o:cur,M=clone(nw);
+ ['cv','pr'].forEach(f=>{let best=null,bt=-1;[cur,o].forEach(x=>{const v=x[f],tv=v?(+v.t||1):-1,tx=+x[f+'X']||-1;if(tv>bt){bt=tv;best={v}}if(tx>bt){bt=tx;best={x:tx}}});
+  delete M[f];delete M[f+'X'];if(best&&best.v)M[f]=best.v;else if(best&&best.x)M[f+'X']=best.x});return M}
+function emRows(act,cls){return items(emPre(act,cls)).filter(r=>r&&r.rid).map(r=>emFix(r,act,cls)).sort((a,b)=>(a.n||0)-(b.n||0)||String(a.rid).localeCompare(String(b.rid)))}
+function emRow(rid){return emFix(get(emPre(T.act,T.cls)+rid),T.act,T.cls)}
 /* écriture vérifiée : relue dans localStorage (ce que retrouvera la tablette après un redémarrage) */
 function emSave(rid,f){const id=emPre(T.act,T.cls)+rid;let o=null;try{o=upd(id,{rid,n:Date.now()},f)}catch(e){}
  let ok=false;try{const R=JSON.parse(localStorage.getItem(KEY)||'null'),x=R&&R.items&&R.items[id];ok=!!x&&!!o&&JSON.stringify(Object.assign({},x,{u:0}))===JSON.stringify(Object.assign({},o,{u:0}))}catch(e){}
@@ -24,7 +36,13 @@ function emWhen(t){if(!t)return'';const d=new Date(t);return d.toLocaleDateStrin
 function emCell(r,f){const v=r&&r[f];if(v&&v.abs)return '<span class="emab">ABSENT(E)</span>';if(v&&v.p)return emSvg(v.p);return '<span class="emph">✍ Signer</span>'}
 
 /* ---------- écran ---------- */
+/* ⬇ 14/12/2026 (« si je t'envoie un tableau, pourras-tu exporter les signatures dans les cases ? ») : fichier .json (élèves, dates, signatures en SVG 600 × 200) à joindre avec le tableau à remplir */
+function emSvg(p){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200"><path d="'+p+'" fill="none" stroke="#14171C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+function emExport(){const c=clsById(T.cls);if(!c)return;const S=ses(T.act,c.id),sg=v=>v&&v.p?{svg:emSvg(v.p),heure:new Date(+v.t).toLocaleString('fr-FR')}:v&&v.abs?'absent(e)':null;
+ const D={ccf:ACTS[T.act].nom,voie:VOIES[S.voie]||'',classe:c.nom,exporte:new Date().toLocaleString('fr-FR'),lignes:emRows(T.act,c.id).filter(r=>r.nom||r.prenom).sort((a,b)=>emNom(a).localeCompare(emNom(b),'fr')).map(r=>({nom:r.nom||'',prenom:r.prenom||'',classe:emClsOf(c,r.k),date:dFR(r.d),convocation:sg(r.cv),presence:sg(r.pr)}))};
+ download(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),'Emargement '+c.nom.replace(/[^A-Za-z0-9 _-]/g,'')+' '+today()+'.json');toast('⬇ Fichier des signatures enregistré')}
 function presScreen(m){const c=needCls(m,'✍ Présence');if(!c)return;const S=ses(T.act,c.id),A=ACTS[T.act],R=emRows(T.act,c.id),L=people(c);
+ R.filter(r=>r._rest).forEach(r=>{try{upd(emPre(T.act,c.id)+r.rid,{},x=>{['cv','pr'].forEach(f=>{if(!x[f]&&r[f])x[f]=r[f]})})}catch(e){}});/* signature revenue de sa copie : réécrite dans la ligne */
  const n=Math.max(L.length,R.length+1,10),nbCv=R.filter(r=>r.cv&&r.cv.p).length,nbPr=R.filter(r=>r.pr&&r.pr.p).length,nbAb=R.filter(r=>r.pr&&r.pr.abs).length;
  const reste=L.filter(p=>!R.some(r=>r.k===p.k)).length,pend=Object.keys(DB.pend||{}).filter(k=>k.indexOf(emPre(T.act,c.id))===0).length;
  let sh=false;try{sh=!!(window.EPSD&&EPSD.shared&&EPSD.shared())}catch(e){}
@@ -34,7 +52,7 @@ function presScreen(m){const c=needCls(m,'✍ Présence');if(!c)return;const S=s
  m.innerHTML=`<div class="wrap emw" data-eps-nolp><span data-eps-ownundo class="on" hidden></span><div class="noprint"><h2 class="h2">✍ Présence · feuille d'émargement</h2>${clsChips()}
  <p class="mut sm">CCF ${esc(A.nom)} · ${esc(VOIES[S.voie]||'')} · ${esc(c.nom)}${c.parts?' ('+clsParts(c).map(o=>esc(o.nom)).join(' + ')+')':''} · touche une case vide : l'élève, puis les signatures au doigt.</p>
  <div class="emtb"><div class="emst">${etat}<span class="mut sm"> · ${R.length} élève${R.length>1?'s':''} · convocation ${nbCv} · présence ${nbPr}${nbAb?' · absents '+nbAb:''}</span></div>
- <div class="row">${reste?`<button class="b s" onclick="emFill()">＋ Toute la classe (${reste})</button>`:''}<button class="b s p" onclick="emPrint()">🖨 Imprimer</button></div></div>
+ <div class="row">${reste?`<button class="b s" onclick="emFill()">＋ Toute la classe (${reste})</button>`:''}<button class="b s" onclick="emExport()">⬇ Signatures (fichier)</button><button class="b s p" onclick="emPrint()">🖨 Imprimer</button></div></div>
  <div class="emtw"><table class="emt" data-eps-nosort data-eps-nofreeze><thead><tr><th class="emno">N°</th><th>NOM</th><th>Prénom</th><th class="emd">Date</th><th class="ems">Émargement<br><small>réception de la convocation</small></th><th class="ems">Émargement<br><small>présence</small></th></tr></thead><tbody>${rows}</tbody></table></div></div>
  <div id="prdocs" class="emprint"></div></div>`;
  m.querySelector('.emt tbody').addEventListener('click',e=>{const td=e.target.closest('[data-emt]');if(!td)return;const tr=td.closest('tr');emTap(tr.dataset.rid||'',td.dataset.emt)})}
@@ -51,7 +69,7 @@ function emPick(rid,cb){const c=clsById(T.cls);if(!c)return;const R=emRows(T.act
   ${L.length?tiles:'<p class="mut">Tous les élèves de la liste sont déjà sur la feuille.</p>'}
   <details class="emhl"><summary>Élève absent de la liste</summary><div class="row wrapf"><input id="emN" placeholder="NOM" autocomplete="off"><input id="emP" placeholder="Prénom" autocomplete="off"><button class="b s p" data-hl>Ajouter</button></div></details>`,{wide:1,lock:1});
  d.classList.add('emm');d.setAttribute('data-eps-nolp','');
- const done=(o)=>{const id=rid||('r'+uid()),ok=emSave(id,x=>{if(rid&&(x.k!==o.k||x.nom!==o.nom||x.prenom!==o.prenom)){delete x.cv;delete x.pr}Object.assign(x,o);x.rid=id;if(!x.n)x.n=Date.now();if(!x.d)x.d=today()});
+ const done=(o)=>{const id=rid||('r'+uid()),ok=emSave(id,x=>{if(rid&&(x.k!==o.k||x.nom!==o.nom||x.prenom!==o.prenom)){delete x.cv;delete x.pr;x.cvX=x.prX=Date.now()}Object.assign(x,o);x.rid=id;if(!x.n)x.n=Date.now();if(!x.d)x.d=today()});
   if(!ok){emFail(d);return}d.remove();render();if(cb)cb(id)};
  d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){const p=people(c).find(x=>x.k===b.dataset.k);if(p)done({k:p.k,nom:p.nom||p.full,prenom:p.prenom||'',cl:emClsOf(c,p.k)});return}
   if(e.target.closest('[data-hl]')){const N=d.querySelector('#emN').value.trim(),P=d.querySelector('#emP').value.trim();if(!N&&!P){toast('Écris le nom de l\'élève');return}done({k:'',nom:N.toUpperCase(),prenom:P,cl:c.parts?'':c.nom})}})}
@@ -92,8 +110,8 @@ function emSign(rid,f){const r=emRow(rid);if(!r)return;document.querySelectorAll
  const ro=window.ResizeObserver?new ResizeObserver(size):null;if(ro)ro.observe(box);else addEventListener('resize',size);requestAnimationFrame(size);
  const close=()=>{if(ro)ro.disconnect();d.remove();render()};
  d.addEventListener('click',e=>{if(e.target.closest('[data-cl]')){SK=[];ink=0;draw();state();return}if(e.target.closest('[data-x]')){if(ro)ro.disconnect();setTimeout(render,0);return}
-  if(e.target.closest('[data-ab]')){if(!confirm(emNom(r)+' absent(e) au CCF ?'))return;if(!emSave(rid,x=>{x.pr={abs:1,t:Date.now()}})){emFail(d);return}close();return}
-  if(e.target.closest('[data-ok]')){if(ink<40)return;const p=emPath(SK);if(!emSave(rid,x=>{x[f]={p,t:Date.now()};if(!x.d)x.d=today()})){emFail(d);return}close();toast('✓ Signature enregistrée')}})}
+  if(e.target.closest('[data-ab]')){if(!confirm(emNom(r)+' absent(e) au CCF ?'))return;const va={abs:1,t:Date.now()};if(!emSave(rid,x=>{x.pr=va;delete x.prX})){emFail(d);return}emCopy(rid,'pr',va);close();return}
+  if(e.target.closest('[data-ok]')){if(ink<40)return;const p=emPath(SK),v={p,t:Date.now()};emCopy(rid,f,v);if(!emSave(rid,x=>{x[f]=v;delete x[f+'X'];if(!x.d)x.d=today()})){emFail(d);return}close();toast('✓ Signature enregistrée')}})}
 /* tracé : nombres entiers dans le repère 600 × 200, un « M » par trait */
 function emPath(SK){return SK.filter(s=>s.length).map(s=>{const R=v=>Math.round(v);let t='M'+R(s[0][0])+' '+R(s[0][1]);if(s.length===1)return t+'h1';let lx=R(s[0][0]),ly=R(s[0][1]),q=[];
  for(let i=1;i<s.length;i++){const x=R(s[i][0]),y=R(s[i][1]);if(x===lx&&y===ly)continue;q.push(x+' '+y);lx=x;ly=y}return q.length?t+'L'+q.join(' '):t+'h1'}).join('')}
@@ -105,7 +123,7 @@ function emShow(rid,f){const r=emRow(rid);if(!r)return;const v=r[f]||{};
   <div class="emmn"><button class="b" data-re>${v.abs?'Annuler l\'absence':'Refaire la signature'}</button><button class="b p" data-x>Fermer</button></div>`,{wide:1,lock:1});
  d.classList.add('emm');d.setAttribute('data-eps-nolp','');
  d.addEventListener('click',e=>{if(!e.target.closest('[data-re]'))return;if(!confirm(v.abs?'Annuler l\'absence de '+emNom(r)+' ?':'Effacer la signature de '+emNom(r)+' pour la refaire ?'))return;
-  if(v.abs){if(!emSave(rid,x=>{delete x.pr})){emFail(d);return}d.remove();render();return}d.remove();emSign(rid,f)})}
+  if(v.abs){if(!emSave(rid,x=>{delete x.pr;x.prX=Date.now()})){emFail(d);return}d.remove();render();return}d.remove();emSign(rid,f)})}
 
 /* ---------- 🖨 impression (classe réunie : toute la feuille ou une classe) ---------- */
 function emPrint(){const c=clsById(T.cls);if(!c)return;const go=sel=>{const m=$('#prdocs');if(!m)return;m.innerHTML=pdEmarg(c,ses(T.act,c.id),proto(T.act,ses(T.act,c.id).voie),sel);
