@@ -52,9 +52,11 @@ async def main():
         except Exception as e: sig_ok = repr(e)
         claims = json.loads(d64(cl)); ok("signature VAPID valide, aud = origine d'Apple, sub renseigné", sig_ok is True and claims["aud"] == "https://web.push.apple.com" and claims["sub"].startswith("https://"), (sig_ok, claims))
         # 3. plan : dispensés 15 min avant (seulement s'il y en a), chaque cours 5 min avant la sonnerie ; classe reliée (TPRO = TMELEC + TTBMA)
-        E = await p.evaluate("()=>{var t=new Date();t.setHours(0,0,0,0);return EPSRAP.envois(EPSRAP.cours(t,21)).map(x=>({at:x.at,st:x.c.st,cls:x.c.cls,x:x.p}))}")
+        E = await p.evaluate("()=>{var t=new Date();t.setHours(0,0,0,0);return EPSRAP.envois(EPSRAP.cours(t,21)).map(x=>({at:x.at,st:x.c.st,en:x.c.en,cls:x.c.cls,x:x.p}))}")
         Dd = [x for x in E if x["x"]["g"].startswith("eps-disp")]; Co = [x for x in E if x["x"]["g"].startswith("eps-cours")]
         ok("rappels des dispensés : 15 min avant le début du cours", len(Dd) > 0 and all(x["st"] - x["at"] == 15 * 60000 for x in Dd), Dd[:2])
+        Fi = [x for x in E if x["x"]["g"].startswith("eps-fin")]
+        ok("rappel de fin de cours (14/12/2026) : 10 min avant la fin, « Fin du cours dans 10 min », heure de fin", len(Fi) > 0 and all(x["en"] - x["at"] == 10 * 60000 for x in Fi) and all("Fin du cours dans 10 min" in x["x"]["t"] and "Fin à " in x["x"]["b"] for x in Fi), Fi[:2])
         ok("rappel de chaque cours : 5 min avant, avec la salle et les dispensés", len(Co) > len(Dd) and all(x["st"] - x["at"] == 5 * 60000 for x in Co) and any("📍 Salle" in x["x"]["b"] and "Alice DUPONT (partiel)" in x["x"]["b"] for x in Co) and any("Aucun dispensé" in x["x"]["b"] for x in Co), Co[:2])
         tp = [x for x in Dd if x["cls"] == "TPRO"]
         ok("TPRO (classe reliée à TMELEC) : Emma, seulement le jour de sa dispense", len(tp) == (1 if T.weekday() < 5 and datetime.datetime.now().hour < 14 else 0) and all("Emma MOREAU" in x["x"]["b"] and "aujourd'hui seulement" in x["x"]["b"] for x in tp), tp)

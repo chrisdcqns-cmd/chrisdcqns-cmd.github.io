@@ -1224,9 +1224,13 @@
         var L = A.filter(function (y) { return y.classe && clsMatch(c.cls, y.classe); }); out.push({ at: st - RAPMIN * 6e4, st: st, s1: s1, en: en, day: ymd, cls: c.cls, act: c.ccf ? "CCF" : c.act || "", inf: c.inf || "", L: L }); }); });
     return out; }
   /* tous les envois du plan : dispensés (rap_disp_min avant, seulement s'il y en a) et cours (rap_cours_min avant la sonnerie) ; s / e = début et fin du cours, en clair, pour que le script vérifie Pronote juste avant */
-  function rapEnvois(C) { var dm = rapDispMin(), cm = rapCoursMin(), now = Date.now(), out = [];
+  /* 14/12/2026 (demande de l'enseignant : « attention, fin du cours dans 5 minutes… ou plutôt 10 ») : rappel de fin de cours sur le téléphone, réglable (10 ; 0 = jamais) */
+  function rapFinMin() { var v = +rapP("rap_fin_min", "⏳ Rappel de fin de cours : minutes avant la fin (0 = jamais)", "number", 10); return isFinite(v) && v >= 0 ? v : 10; }
+  function rapTexteFin(c, mn) { return { t: "⏳ Fin du cours dans " + mn + " min · " + c.cls + (c.act ? " (" + c.act + ")" : ""), b: "Fin à " + rapHm(c.en) + (c.inf ? "\n📍 " + c.inf : ""), g: "eps-fin-" + c.en + "-" + rHash(c.cls), u: "/eps-autonomie-numerique/" }; }
+  function rapEnvois(C) { var dm = rapDispMin(), cm = rapCoursMin(), fm = rapFinMin(), now = Date.now(), out = [];
     C.forEach(function (c) { if (dm && c.L.length && c.st - dm * 6e4 > now - 5 * 6e4) out.push({ at: c.st - dm * 6e4, c: c, p: rapTexte(c) });
-      if (cm && c.st - cm * 6e4 > now - 5 * 6e4) out.push({ at: c.st - cm * 6e4, c: c, p: rapTexteCours(c, cm) }); });
+      if (cm && c.st - cm * 6e4 > now - 5 * 6e4) out.push({ at: c.st - cm * 6e4, c: c, p: rapTexteCours(c, cm) });
+      if (fm && c.en > c.st + fm * 6e4 && c.en - fm * 6e4 > now - 5 * 6e4) out.push({ at: c.en - fm * 6e4, c: c, p: rapTexteFin(c, fm) }); });
     return out.sort(function (a, b) { return a.at - b.at; }); }
   function rapTexteCours(c, mn) { var d = new Date(c.st), hh = d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2);
     var N = c.L.slice().sort(function (a, z) { return a.nom.localeCompare(z.nom, "fr"); }).map(function (x) { return x.nom + (x.ty === "partiel" ? " (partiel)" : ""); });
@@ -1606,7 +1610,7 @@
         '<div class="epsr-card"><span class="epsr-ct">Partage entre tablettes</span><p class="epsr-st ' + (on ? "ok" : "warn") + '">' + (on ? "✅ Actif : réglages et listes d'élèves communs à toutes tes tablettes." : "⚠️ Pas réglé sur cette tablette : ce que tu enregistres reste sur elle.") + "</p>" +
         '<button type="button" class="epsr-btn' + (on ? "" : " p") + '" id="er-share">⚙ ' + (on ? "Partage entre tablettes" : "Régler le partage") + "</button></div>" +
         '<div class="epsr-card"><span class="epsr-ct">Tablette neuve ou remplacée</span><p class="epsr-mut">Récupère tout sur cette tablette : classes, leçons, évaluations, résultats et données de chaque appli (environ 2 minutes, partage réglé).</p><button type="button" class="epsr-btn" id="er-rest">📥 Tout récupérer sur cette tablette</button></div>' +
-        '<div class="epsr-card"><span class="epsr-ct">🔔 Rappel des dispensés sur le téléphone</span><p class="epsr-mut">' + rapDispMin() + ' min avant chaque cours où un élève est dispensé : les élèves, la fin de leur dispense et le motif. ' + rapCoursMin() + ' min avant chaque cours (à la sonnerie) : la classe, la salle et les dispensés. Rédigé et chiffré par tes appareils pour ton téléphone seul ; un cours annulé dans Pronote ne sonne pas. Minutes et sonneries des cours (1re sonnerie, début, fin) : 🎛 Paramètres → « Rappels sur le téléphone ».</p><div data-rap><p class="epsr-mut">…</p></div></div>' +
+        '<div class="epsr-card"><span class="epsr-ct">🔔 Rappel des dispensés sur le téléphone</span><p class="epsr-mut">' + rapDispMin() + ' min avant chaque cours où un élève est dispensé : les élèves, la fin de leur dispense et le motif. ' + rapCoursMin() + ' min avant chaque cours (à la sonnerie) : la classe, la salle et les dispensés. ' + (rapFinMin() ? rapFinMin() + ' min avant la fin de chaque cours : « Fin du cours dans ' + rapFinMin() + ' min ». ' : '') + 'Rédigé et chiffré par tes appareils pour ton téléphone seul ; un cours annulé dans Pronote ne sonne pas. Minutes et sonneries des cours (1re sonnerie, début, fin) : 🎛 Paramètres → « Rappels sur le téléphone ».</p><div data-rap><p class="epsr-mut">…</p></div></div>' +
         fld("Mode enseignant ouvert depuis l'accueil pendant", seg("er-tm", [["30", "30 min"], ["60", "1 h"], ["120", "2 h"], ["240", "4 h"]], s.teachMin)) +
         fld("Activités proposées aux élèves sur l'accueil <small>(touche pour masquer ou afficher)</small>", '<div class="epsr-tg" id="er-apps">' + APPS.map(function (a) { return '<button type="button" data-a="' + a[0] + '"' + (s.masque.indexOf(a[0]) < 0 ? ' class="on"' : "") + ">" + esc(a[1]) + "</button>"; }).join("") + "</div>");
       $("#er-share").onclick = function () { shareSettings(function () { if (root.isConnected && cur === "tab") show("tab"); }); };
@@ -2754,7 +2758,7 @@
   (function () {
     if (window.EPS_VUE_ELEVE || window.top !== window) return;
     function tick() { try { if (!(isTeacher() || hubTeach())) return; var mn = +pCommun({ id: "rappel_fin_min", sec: "Leçon en cours", label: "Rappel de fin de cours sur ta tablette : minutes avant la fin (0 = jamais)", type: "number", def: 5 });
-        if (!(mn > 0)) return; var now = Date.now(), L = edtSlots(null, null, now, 4) || [], c = L.filter(function (x) { return x.at <= now && x.end > now; })[0];
+        if (!(mn > 0)) return; var now = Date.now(), L = (edtSlots(null, null, now, 4) || []).map(function (x) { var d = new Date(x.at), hs = d.getHours() + d.getMinutes() / 60, e = new Date(x.end), he = e.getHours() + e.getMinutes() / 60; return { at: x.at, end: rapFin(d, hs, he), cls: x.cls, act: x.act }; }), c = L.filter(function (x) { return x.at <= now && x.end > now; })[0]; /* 14/12/2026 : fin = sonnerie du lycée (12 h 03), comme le tableau et le téléphone, pas 13 h de la grille */
         if (!c || c.end - now > mn * 6e4) return; var k = "eps.finrap"; if (localStorage.getItem(k) === String(c.at)) return; localStorage.setItem(k, String(c.at));
         var hh = new Date(c.end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), el = document.createElement("div"); el.id = "eps-finrap";
         el.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483260;background:#14171C;color:#fff;border-left:6px solid #F0A030;border-radius:6px;padding:12px 14px;display:flex;gap:12px;align-items:center;font:700 16px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:92vw";
