@@ -9,6 +9,7 @@ const SV_COLS={esc:['Passage','Voie','Vise','Atteint','Points','Assure','Contre-
  ct:['Entraînement','Tours','FC relevées','FC cible','Objectif atteint'],ori:['Annoncé','Réalisé','Balises','N2 · N3','Hors temps']};
 /* une équipe : {info: texte de la ligne d'équipe, row(k) → {e: 'fait' | 'cours' | 'att', c: [cases]}} */
 /* ✎ 14/12/2026 (« modifier après coup les projets, les grimpes… depuis le Suivi ») : un bouton par voie de chaque grimpeur ouvre sa carte (projet + grimpe) dans la feuille de la cordée, tout modifiable en mode enseignant. Le Suivi reste en lecture. */
+const SVTIR={o:null};
 function svEd(c,tid,k){const F=get('tm:esc:'+c.id+':'+tid)||{},Q=(F.pass||[]).filter(p=>p.el===k);const L=Q.length?Q.map(p=>p.voie||'A'):['A'];return L.map(v=>`<button class="b s" data-ed="${tid}|${k}~${v}|${Q.length>1?'grimpe':'grimpe'}">✎ ${Q.length>1||v==='B'?v:'Passage'}</button>`).join('')}
 function svEdGo(tid,key){SUB.esc='grimpe';try{lset('ccf.sub',SUB)}catch(e){}ESCGI[T.cls+'|'+tid]=key;go('team',{tm:tid,backT:'suivi'})}
 function svTeam(act,ctx,t){const {P,c,S}=ctx,J=P.jeu,cls=c.id,F=t?get('tm:'+act+':'+cls+':'+t.id)||{}:{},no=n=>Array(n).fill('—');
@@ -30,6 +31,8 @@ function suiviScreen(m){const c=needCls(m,'Suivi');if(!c)return;const S=ses(T.ac
  let h=`<div class="wrap"><h2 class="h2">Suivi · CCF ${esc(A.nom)}</h2>${clsChips()}`;
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
  h+=stepBar(S,P);
+ /* 🎲 14/12/2026 (« je dois tirer les voies dans Évaluer, puis revenir sur Suivi ») : le tirage des voies est aussi ici, replié quand toutes les cordées ont leurs voies sans conflit */
+ if(T.act==='esc'&&typeof escTirCard==='function'){const tc=escTirCard(c,S,P);if(tc){const EQ0=(S.eq||[]).filter(t=>(t.el||[]).length),manque=EQ0.some(t=>{const v=escTmT(c.id,t.id).voies||{};return !v.A||!v.B}),cf=EQ0.some(t=>Object.keys(escConf(c.id,t.id)).length),op=SVTIR.o!=null?SVTIR.o:(manque||cf);h+=`<details class="svtir"${op?' open':''} ontoggle="SVTIR.o=this.open"><summary><b>🎲 Voies des cordées</b> <span class="svm">${manque?'à tirer':cf?'⚠ conflit':'toutes tirées'}</span></summary>${tc}</details>`}}
  const ctx={P,c,S,act:T.act,cls:c.id},L=people(c),cols=SV_COLS[T.act]||[],EQ=(S.eq||[]).filter(t=>(t.el||[]).length),libres=L.filter(p=>!teamOf(S,p.k)),ET={fait:0,cours:0,att:0};
  const ligne=(p,X,tm)=>{const ev=evRaw(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),rep=repOf(P,ev,ix),r=ev.st?{e:'att',c:null}:X.row(p.k),ab=!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom),dz=dispOf(c.nom,p.full);if(!ev.st&&!ab)ET[r.e]++;
   return `<tr class="sv-${r.e}" data-k="${p.k}"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">${esc(dz)}</small>`:''}${ab?'<small class="dz">absent(e) à l\'appel</small>':''}</td>${r.c?r.c.map(x=>`<td>${x}</td>`).join(''):`<td colspan="${cols.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`}<td>${rep?esc(rep)+(ix.rep&&!ev.rep?' <span class="svm">élève</span>':''):'<span class="svm">—</span>'}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td>${T.act==='esc'?`<td class="sved">${tm?svEd(c,tm,p.k):''}</td>`:''}</tr>`};

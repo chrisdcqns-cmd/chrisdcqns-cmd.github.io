@@ -54,7 +54,7 @@ async def main():
         ban = await p.evaluate("(document.querySelector('.tirw')||{}).innerText||''")
         cells = await p.evaluate("document.querySelectorAll('.tirt td.tirv.cf').length")
         await shot("1_conflits")
-        ok("carte du tirage : bandeau « Conflit », cases en rouge avec « aussi : Cordée n »", "conflit" in ban.lower() and cells >= 2 and await p.evaluate("/aussi : Cordée/.test(document.querySelector('.tirt').innerText)"), (ban, cells))
+        ok("carte du tirage : bandeau « Conflit », cases en rouge avec « même voie A que : Cordée n »", "conflit" in ban.lower() and cells >= 2 and await p.evaluate("/même voie [AB] que : Cordée/.test(document.querySelector('.tirt').innerText)"), (ban, cells))
         # 3) une seule voie
         before = await p.evaluate("(" + V + ")('q0')")
         await p.evaluate("escTirT('q0','A')"); await p.wait_for_timeout(300)
@@ -86,6 +86,19 @@ async def main():
         await p.evaluate("[].find.call(document.querySelectorAll('#m button'),b=>/Suivre les grimpes/.test(b.innerText)).click()"); await p.wait_for_timeout(500)
         ok("« 📡 Suivre les grimpes » ouvre le Suivi (onglet allumé)", await p.evaluate("T.view==='suivi'&&document.querySelector('.epst-nav button[data-t=\"suivi\"]').classList.contains('on')"))
         await shot("3_suivi")
+        # 14/12/2026 : voie A d'une cordée = voie B d'une autre → pas « prise » sur le mur, seulement indiquée ; tirage aussi dans le Suivi
+        await p.evaluate("sesPut('esc','cg|t',S=>{S.eq=S.eq.slice(0,4)});Object.keys(DB.items).filter(k=>k.indexOf('tm:esc:cg|t:')===0).forEach(k=>del(k));upd('tm:esc:cg|t:q0',{},o=>{o.voies={A:'Corde 1 · Blanc · 5c',B:'Corde 2 · Noir · 5c'}});upd('tm:esc:cg|t:q1',{},o=>{o.voies={A:'Corde 2 · Noir · 5c',B:''}});render()")
+        cfx = await p.evaluate("[escConf('cg|t','q0'),escConf('cg|t','q1')]")
+        ok("voie A de la cordée 2 = voie B de la cordée 1 : aucun conflit", cfx == [{}, {}], cfx)
+        await p.evaluate("escVoieT('q1','B')"); await p.wait_for_timeout(300)
+        mb = await p.evaluate("[].map.call(document.querySelectorAll('.mdl .mur button'),b=>b.className+'|'+b.innerText.replace(/\\n/g,' '))")
+        noir = [x for x in mb if "Noir" in x][0]; blanc = [x for x in mb if "Blanc" in x][0]
+        ok("mur, voie B de la cordée 2 : sa voie A et la voie B de la cordée 1 marquées, la voie A de la cordée 1 libre (« pas en même temps »)", "prise" in noir and "sa voie A" in noir and "Cordée 1 en B" in noir and "prise" not in blanc and "pas en même temps" in blanc, (noir, blanc))
+        await p.evaluate("document.querySelectorAll('.mdl').forEach(x=>x.remove());go('suivi')"); await p.wait_for_timeout(500)
+        sv = await p.evaluate("({o:!!document.querySelector('details.svtir[open]'),b:!!document.querySelector('details.svtir [onclick^=escTirT]'),s:!!document.querySelector('details.svtir [onclick*=suivi]')})")
+        ok("Suivi : « 🎲 Voies des cordées » ouvert (voies à tirer), tirage possible sans quitter le Suivi", sv["o"] and sv["b"] and not sv["s"], sv)
+        await p.evaluate("[].find.call(document.querySelectorAll('details.svtir button'),b=>/Tirer pour les cordées sans voies/.test(b.innerText)).click()"); await p.wait_for_timeout(600)
+        ok("Suivi : « Tirer pour les cordées sans voies » remplit toutes les voies, on reste sur le Suivi", await p.evaluate("T.view==='suivi'&&['q0','q1','q2','q3'].every(id=>{const v=escTmT('cg|t',id).voies||{};return v.A&&v.B})"))
         ok("aucune erreur de page", not errs, errs)
         await b.close()
     srv.terminate()
