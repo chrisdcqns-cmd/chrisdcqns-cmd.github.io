@@ -710,6 +710,22 @@
       if (m[1] === "go" && LIVECLS) { open("live", LIVECLS); setTimeout(function () { try { var v = live(LIVECLS); if (v && v.on) return; var r = jRows(LIVECLS).filter(function (x) { return x.d === today(); })[0]; if (r) jLaunch(r, !!r.ns); else launchPop(LIVECLS); } catch (e) {} }, 400); return; }
       /* 📋 « Préparer » d'un cours de l'accueil (14/12/2026) : classe + date + heure → la leçon de CE cours se choisit directement (coursPick) */
       if (m[1] === "lec") setTimeout(function () { if (c && dq) { var cl = decodeURIComponent(c[1]); try { if (typeof window.epsSelectClass === "function") window.epsSelectClass(cl); } catch (e) {} open("prep"); setTimeout(function () { coursPick(cl, dq[1], hq ? decodeURIComponent(hq[1]) : "", nq ? +nq[1] : 0); }, 350); } else open("prep"); }, 0); else open(m[1]); return; } if (n < 80) setTimeout(function () { w(n + 1); }, 200); })(0);
+  /* 🎯 Classe ouverte d'emblée (14/12/2026, demande de l'enseignant : « le lundi, sur Volley, les 2GT4 (activité terminée) ou les 2GT6 de vendredi sont encore choisies alors que je vois les 1GT demain »)
+     À l'ouverture d'une appli d'activité (enseignant, sans lien vers une classe, sans leçon en cours), la classe choisie est celle dont le PROCHAIN COURS de cette activité (emploi du temps + planification) est le plus proche. Une activité terminée pour une classe n'a plus de cours : elle n'est jamais choisie.
+     Réglable : paramètre « classe_auto » (1 = oui, 0 = garder la dernière classe), section « Pilotage de leçon ». */
+  if (!VUE && !/[?&]ouvrir=/.test(location.search)) (function w(n) {
+    try { if (!(window.EPSD && document.body && isT() && typeof window.epsSelectClass === "function" && window.EPSD.edtSlots)) { if (n < 30) setTimeout(function () { w(n + 1); }, 400); return; }
+      if (window.EPSP && +EPSP.p({ id: "classe_auto", sec: "Pilotage de leçon", label: "À l'ouverture : choisir la classe dont le prochain cours de l'activité est le plus proche (1 = oui, 0 = garder la dernière classe)", type: "number", def: 1 }) === 0) return;
+      var best = null, nb = 0;
+      classes().forEach(function (c) { if (same(c, "DÉMO (fictive)") || /^\s*(🎓\s*)?D[ÉE]MO/i.test(c)) return; nb++;
+        var S = []; try { S = EPSD.edtSlots(c, CODE, Date.now(), 1); } catch (e) { S = null; }
+        if (S === null) { best = -1; return; } if (best === -1) return;
+        (S || []).forEach(function (x) { if (x && x.at && (!best || x.at < best.at)) best = { at: x.at, c: c }; }); });
+      if (best === -1) { if (n < 30) setTimeout(function () { w(n + 1); }, 400); return; }
+      if (!best || nb < 2) return;
+      try { var lv = classes().some(function (c) { var v = live(c); return v && v.on; }); if (lv) return; } catch (e) {}
+      var cur = window.epsCurrentClass && window.epsCurrentClass(); if (cur && same(cur.nom, best.c)) return; window.epsSelectClass(best.c);
+    } catch (e) {} })(0);
   if (/[?&]console=lecons/.test(location.search) && !VUE) (function w(n) { if (window.EPSD && document.body) { var pm = location.search.match(/[?&]prog=([^&]+)/); if (pm) SELC = [decodeURIComponent(pm[1])]; open("lec"); if (pm) setTimeout(function () { var bx = OV && OV.querySelector("[data-apbox]"); if (bx) { autoProg(bx); bx.scrollIntoView({ block: "start" }); } }, 300); return; } if (n < 40) setTimeout(function () { w(n + 1); }, 150); })(0);
   /* ================= 🏫 Ma classe (vue d'ensemble d'une classe dans l'activité) =================
      EPSCL : vue générale (leçons faites, présence, réussite, évaluations), élèves (général et par leçon), bilans et avis
