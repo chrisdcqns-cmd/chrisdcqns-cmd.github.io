@@ -48,8 +48,8 @@ function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const 
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
  if(T.act==='esc')h+=escTirCard(c,S,P);
  const ids=P.fin.afl.map(a=>a.code+' /'+a.pts).concat(P.fil.retenus.map(id=>(aflFil(P,id)||{}).code||id));
- h+=`<p class="mut">${(S.eq||[]).length} équipe(s) · touche un élève pour l'évaluer. Fil de séquence : ${P.fil.retenus.map(id=>esc((aflFil(P,id)||{}).code)).join(' et ')} (répartition choisie par l'élève).</p>
- <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th><th>Équipe</th>${ids.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>`+
+ h+=`<p class="mut">${(S.eq||[]).length} ${esc(grpNom().toLowerCase())}(s) · touche un élève pour l'évaluer. Fil de séquence : ${P.fil.retenus.map(id=>esc((aflFil(P,id)||{}).code)).join(' et ')} (répartition choisie par l'élève).</p>
+ <div class="tblw"><table class="tbl"><thead><tr><th>Élève</th><th>${esc(grpNom())}</th>${ids.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Rép.</th><th>/20</th></tr></thead><tbody>`+
  L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),t=teamOf(S,p.k),dz=dispOf(c.nom,p.full),rep=repOf(P,ev,ix);
   return `<tr onclick="go('fiche',{el:'${p.k}',sq:false,back:'eval'})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
  m.innerHTML=h}

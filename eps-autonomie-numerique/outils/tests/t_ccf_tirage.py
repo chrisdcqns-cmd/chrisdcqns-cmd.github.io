@@ -15,7 +15,7 @@ MUR = [[["Blanc", "5c"], ["Jaune", "5b"]], [["Noir", "5c"], ["Rouge", "5c"]], [[
 TD = datetime.date.today().isoformat()
 CCF = {"items": {"cg:t": {"id": "cg|t", "act": "esc", "nom": "TPRO", "parts": ["lst|TMELEC", "lst|TTBMA"], "u": 1},
                  "ss:esc:cg|t": {"act": "esc", "cls": "cg|t", "voie": "pro", "date": TD, "open": True, "tirQui": "prof", "u": 1,
-                                 "eq": [{"id": "q%d" % i, "nom": "Cordée %d" % (i + 1), "el": [], "g": "", "niv": "5c"} for i in range(4)]}}, "pend": {}, "since": 0}
+                                 "eq": [{"id": "q%d" % i, "nom": "Cordée %d" % (i + 1), "el": ["a%d nom%d" % (4 * i + j, 4 * i + j) for j in range(4)], "g": "", "niv": "5c"} for i in range(4)]}}, "pend": {}, "since": 0}
 
 async def main():
     out = []; errs = []
@@ -50,9 +50,10 @@ async def main():
         ok("carte du tirage : bandeau « ⚠ n conflits », cases en rouge avec « aussi : Cordée n »", "conflit" in ban and cells >= 2 and await p.evaluate("/aussi : Cordée/.test(document.querySelector('.tirt').innerText)"), (ban, cells))
         # 3) une seule voie
         before = await p.evaluate("(" + V + ")('q0')")
-        await p.evaluate("escTirT('q0','A')"); await p.wait_for_timeout(400)
+        await p.evaluate("escTirT('q0','A')"); await p.wait_for_timeout(300)
+        await p.evaluate("[].find.call(document.querySelectorAll('#eps-conf button'),b=>/Refaire/.test(b.innerText)).click()"); await p.wait_for_timeout(400)
         after = await p.evaluate("(" + V + ")('q0')")
-        ok("🎲 de la voie A : seule la voie A est retirée, la B ne bouge pas, jamais la même que la B", after["B"] == before["B"] and after["A"] != after["B"] and after["A"], (before, after))
+        ok("🎲 de la voie A (après « Refaire ») : une autre voie A, la B ne bouge pas, jamais la même que la B", after["B"] == before["B"] and after["A"] != after["B"] and after["A"] and after["A"] != before["A"] and not await p.evaluate("!!document.getElementById('eps-conf')"), (before, after))
         # 4) choisir soi-même
         await p.evaluate("escVoieT('q3','A')"); await p.wait_for_timeout(300)
         pr = await p.evaluate("document.querySelectorAll('.mdl .mur button.prise').length")
@@ -71,6 +72,9 @@ async def main():
         await p.evaluate("escTirAll()"); await p.wait_for_timeout(300)
         v2 = await p.evaluate("(" + V + ")('q2')")
         ok("« Tirer pour les cordées sans voies » : la voie A déjà donnée reste, seule la B est tirée", v2["A"] == b2 and v2["B"] and v2["B"] != v2["A"], (b2, v2))
+        mb = await p.evaluate("[].map.call(document.querySelectorAll('.tirt tbody tr'),r=>r.querySelector('.tirm')?r.querySelector('.tirm').innerText.replace(/\\n/g,', '):'')")
+        await shot("4_noms")
+        ok("Évaluer : le nom des élèves sous chaque cordée", len(mb) == 4 and "A0 NOM0" in mb[0] and "A3 NOM3" in mb[0] and "A12 NOM12" in mb[3], mb)
         # 6) surveiller les grimpes
         await p.evaluate("[].find.call(document.querySelectorAll('#m button'),b=>/Suivre les grimpes/.test(b.innerText)).click()"); await p.wait_for_timeout(500)
         ok("« 📡 Suivre les grimpes » ouvre le Suivi (onglet allumé)", await p.evaluate("T.view==='suivi'&&document.querySelector('.epst-nav button[data-t=\"suivi\"]').classList.contains('on')"))

@@ -92,7 +92,8 @@ function escNivSet(tid,i){const W=escMur(),x=escCots(W)[i],cls=(PX&&PX.teach&&PX
    le conflit (→ {v, conflit}). o = {n: 1 | 2, taken: {libellé: [cordées]}, avoid: autre voie de la cordée (jamais la même, autre corde si possible)}. */
 function escTirage(W,niv,ecart,o){o=o||{};const n=o.n===1?1:2,tk=o.taken||{},av=o.avoid||'',mx=cotRank(niv),V=[];
  (W||[]).forEach((L,i)=>(L||[]).forEach((x,j)=>{const r=cotRank(x[1]);if(r!=null)V.push({i,j,r,l:'Corde '+(i+1)+' · '+x[0]+(x[1]?' · '+x[1]:'')})}));if(mx==null)return null;
- const base=V.filter(v=>v.l!==av),avI=(V.find(v=>v.l===av)||{}).i;if(base.length<n)return null;
+ let base=V.filter(v=>v.l!==av);const avI=(V.find(v=>v.l===av)||{}).i;if(base.length<n)return null;
+ /* o.not = voie actuelle (refaire une voie) : une autre si le mur en a une */if(o.not){const b2=base.filter(v=>v.l!==o.not);if(b2.filter(v=>v.r<=mx).length>=n)base=b2}
  const win=pool=>{const ok=pool.filter(v=>v.r<=mx);if(ok.length<n)return null;let e=Math.max(0,+ecart||0),C=[];for(;;e++){C=ok.filter(v=>v.r>=mx-e);if(C.length>=n||e>60)break}return C.length>=n?C:ok};
  let C=win(base.filter(v=>!tk[v.l]))||win(base);if(!C)C=base.slice().sort((a,b)=>a.r-b.r).slice(0,Math.max(n,2));/* aucune voie assez facile : les plus faciles du mur */
  const one=(L,notI)=>{const F=L.filter(v=>!tk[v.l]),P=F.length?F:L,Q=P.filter(v=>v.i!==notI),Z=Q.length?Q:P;return Z[Math.floor(Math.random()*Z.length)]};
@@ -111,7 +112,7 @@ function escTirMode(S,J){const t=+((J||{}).tirage);if(!t)return 0;const q=S&&S.t
 function escTmT(cls,tid){return get('tm:esc:'+cls+':'+tid)||{}}
 /* which = 'A' | 'B' : une seule voie (l'autre reste) ; sinon les 2 → 'ok' | 'conflit' | 'niv' | 'mur' | 'err' */
 function escTirOne(cls,tid,which){const W=escMur(),S=ses('esc',cls),c=clsById(cls),P=proto('esc',S.voie),t=(S.eq||[]).find(x=>x.id===tid);if(!W||!t||!P)return 'err';const niv=escNiv(S,c,t);if(!niv)return 'niv';
- const tk=escTaken(cls,tid),cur=escTmT(cls,tid).voies||{},r=escTirage(W,niv,P.jeu.tirEcart,which?{n:1,taken:tk,avoid:cur[which==='A'?'B':'A']||''}:{taken:tk});if(!r)return 'mur';
+ const tk=escTaken(cls,tid),cur=escTmT(cls,tid).voies||{},r=escTirage(W,niv,P.jeu.tirEcart,which?{n:1,taken:tk,avoid:cur[which==='A'?'B':'A']||'',not:cur[which]||''}:{taken:tk});if(!r)return 'mur';
  upd('tm:esc:'+cls+':'+tid,{},o=>{o.voies=Object.assign({A:'',B:''},o.voies||{});if(which)o.voies[which]=r.v[0];else{o.voies.A=r.v[0];o.voies.B=r.v[1]}o.tir={t:Date.now(),niv,by:'prof'}});return r.conflit?'conflit':'ok'}
 const ESC_CFMSG='⚠ Conflit : plus assez de voies libres à ce niveau, une voie est aussi celle d\'une autre cordée';
 function escTirT(tid,which){const cls=T.cls,v=escTmT(cls,tid).voies||{},go1=()=>{const r=escTirOne(cls,tid,which);if(r==='niv'){escNivPick(tid);return}if(r==='mur'){toast('Pas assez de voies sur le mur pour tirer au sort');return}
@@ -127,6 +128,9 @@ function escVoieT(tid,k){const W=escMur(),cls=T.cls,S=ses('esc',cls),t=(S.eq||[]
   <div class="row end">${cur[k]?'<button class="b" data-vclr>Effacer la voie</button>':''}<button class="b" data-x>Annuler</button></div>`,{wide:true});
  d.addEventListener('click',e=>{const b=e.target.closest('[data-vi]'),c=e.target.closest('[data-vclr]');if(!b&&!c)return;const x=b?W[+b.dataset.vi][+b.dataset.vj]:null,l=x?'Corde '+(+b.dataset.vi+1)+' · '+x[0]+(x[1]?' · '+x[1]:''):'';
   upd('tm:esc:'+cls+':'+tid,{},o=>{o.voies=Object.assign({A:'',B:''},o.voies||{});o.voies[k]=l;o.tir=Object.assign({},o.tir||{},{t:Date.now(),by:'prof',main:1})});d.remove();if(l&&(tk[l]||l===oth)){toast('⚠ Conflit : voie aussi donnée à '+(tk[l]||['l\'autre voie de la cordée']).join(', '));beep(1)}render()})}
+/* élèves de la cordée sous son nom (14/12/2026, demande de l'enseignant : « mets-moi le nom des élèves dans les cordées, dans Évaluer ») ; absent(e) au CCF barré */
+function escMemb(c,t){const L=people(c),E=(t.el||[]).map(k=>L.find(p=>p.k===k)).filter(Boolean);if(!E.length)return '<small class="tirm mut">aucun élève</small>';
+ return `<small class="tirm">${E.map(p=>{const ab=(evRaw('esc',c.id,p.k)||{}).st==='abs';return `<span${ab?' class="ab" title="absent(e) au CCF"':''}>${esc(p.full)}</span>`}).join('')}</small>`}
 function escTirCard(c,S,P){const W=escMur(),J=P.jeu,mode=escTirMode(S,J);if(!mode||!W)return '';const EQ=S.eq||[];
  const CF={},VU={};EQ.forEach(t=>{CF[t.id]=escConf(c.id,t.id);Object.keys(CF[t.id]).forEach(k=>{const l=(escTmT(c.id,t.id).voies||{})[k];if(l)VU[l]=1})});const ncf=Object.keys(VU).length;/* nombre de voies données à plusieurs cordées */
  let h=`<div class="card"><div class="row wrapf"><b style="flex:1">🎲 Tirage au sort des voies</b><span class="lab">Qui tire ?</span><div class="sgm">${[['prof','Moi, ici',2],['eq','L\'équipe, sur sa tablette',1]].map(x=>`<button class="${mode===x[2]?'on':''}" onclick="escTirQui('${x[0]}')">${x[1]}</button>`).join('')}</div>
@@ -136,7 +140,7 @@ function escTirCard(c,S,P){const W=escMur(),J=P.jeu,mode=escTirMode(S,J);if(!mod
  if(!EQ.length)return h+`<p class="mut">Forme d'abord les cordées (👥 Groupes).</p></div>`;
  const cell=(t,v,k)=>{const cf=CF[t.id][k];return `<td class="tirv${cf?' cf':''}"><div class="tirc"><button class="b s vbt" onclick="escVoieT('${t.id}','${k}')">${esc(v[k]||'Choisir')}</button><button class="b s" title="Tirer seulement la voie ${k}" onclick="escTirT('${t.id}','${k}')">🎲</button></div>${cf?`<small class="cfm">⚠ aussi : ${esc(cf.join(', '))}</small>`:''}</td>`};
  h+=`<div class="tblw"><table class="tbl tirt" data-eps-nosort><thead><tr><th>Cordée</th><th>Niveau</th><th>Voie A</th><th>Voie B</th><th></th></tr></thead><tbody>`+EQ.map(t=>{const F=escTmT(c.id,t.id),v=F.voies||{},niv=escNiv(S,c,t),ok=v.A&&v.B;
-  return `<tr><td><b>${esc(t.nom)}</b></td><td><button class="b s" onclick="escNivPick('${t.id}')">${esc(niv||'à régler')}</button></td>${cell(t,v,'A')}${cell(t,v,'B')}<td><button class="b s${ok?'':' p'}" onclick="escTirT('${t.id}')">${ok?'↻ Les 2':'🎲 Les 2'}</button>${F.tir?` <small class="mut">${svHM(F.tir.t)}${F.tir.main?' · à la main':F.tir.by==='prof'?'':' · équipe'}</small>`:''}</td></tr>`}).join('')+`</tbody></table></div></div>`;
+  return `<tr><td><b>${esc(t.nom)}</b>${escMemb(c,t)}</td><td><button class="b s" onclick="escNivPick('${t.id}')">${esc(niv||'à régler')}</button></td>${cell(t,v,'A')}${cell(t,v,'B')}<td><button class="b s${ok?'':' p'}" onclick="escTirT('${t.id}')">${ok?'↻ Les 2':'🎲 Les 2'}</button>${F.tir?` <small class="mut">${svHM(F.tir.t)}${F.tir.main?' · à la main':F.tir.by==='prof'?'':' · équipe'}</small>`:''}</td></tr>`}).join('')+`</tbody></table></div></div>`;
  return h}
 function escVoiesCard(F){const J=PX.J,W=escMur(),t=PX.t,ed=PX.teach;
  if(!W)return `<div class="card"><b>Voies tirées au sort</b><div class="g2"><label>Voie A<input value="${esc(F.voies.A)}" placeholder="ex. corde 3, bleue" onchange="escSet(F=>F.voies.A=this.value)"></label><label>Voie B<input value="${esc(F.voies.B)}" placeholder="ex. corde 5, jaune" onchange="escSet(F=>F.voies.B=this.value)"></label></div></div>`;
