@@ -31,7 +31,7 @@ async def main():
     # 1) échauffement complet
     ech=await p.evaluate("(window.EPS_APP_LECONS()[0]||{}).ech||''"); ok("fiches reprises : échauffement complet (mobilisation, temps I et II, routines)","Temps I et Temps II" in ech and "Mobilisation" in ech,ech)
     await p.wait_for_timeout(1500)
-    mig=await p.evaluate("(function(){var V=JSON.parse(localStorage.getItem('eps.lecons.volley.v1'));return V.items['app-volley-l1'].ech})()"); ok("ancienne fiche « Courses temps II » corrigée","Temps I et Temps II" in mig,mig)
+    mig=await p.evaluate("(function(){var V=JSON.parse(localStorage.getItem('eps.lecons.volley.v1'));return V.items['app-volley-l1'].ech})()"); ok("ancienne fiche « Courses temps II » corrigée",("Temps I et Temps II" in mig or "Temps I, puis Temps II" in mig),mig)
     await p.evaluate("EPSLC.ctl.start('%s','Ltest')"%CL); await p.wait_for_timeout(500)
     await p.evaluate("""(function(){var c=C(),E=c.eleves;function T(i,n){return {id:'q'+i,nom:n,el:E.slice(i*4,i*4+4).map(function(e){return e.id}),jours:{},matchs:[],valid:{},rem:[]}}
       c.equipes=[T(0,'Les Aigles'),T(1,'Les Lynx'),T(2,'Les Ours')];c.plans={};c.plans[today()]={tab:{tab1:'q0',tab2:'q1',tab3:'q2'},ins:{1:{eq:['q0','q1']},2:{eq:['q2']}},ter:{},u:Date.now()};save();try{EPSD.appel.set(c.nom,[])}catch(e){}})()""")

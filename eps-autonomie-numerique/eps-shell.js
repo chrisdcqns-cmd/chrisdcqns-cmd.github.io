@@ -70,7 +70,7 @@
          barre des fiches de leçon masquée (ses onglets sont dans le bandeau), titre des autres barres masqué (on garde leurs sous-onglets),
          barre vide masquée, titre de l'écran et sa phrase d'explication masqués. */
       ".epst-dock.lc-ov:not([id])>.lc-top{display:none!important}.epst-dock .lc-top>b{display:none!important}.epst-dock .lc-top:not(:has(>button:not([data-epst-x]))){display:none!important}",
-      ".epst-dock.lc-ov:not([id]) .lc-in>h2:first-child,.epst-dock.lc-ov:not([id]) .lc-in>h2:first-child+p.lc-mut{display:none!important}.epst-dock .lc-body{padding-top:12px!important}",
+      ".epst-dock.lc-ov:not([id]) .lc-in>h2:first-child,.epst-dock.lc-ov:not([id]) .lc-in>h2:first-child+p.lc-mut,.epst-dock.lc-ov:not([id]) .lc-in>.lc-backrow:first-child+h2,.epst-dock.lc-ov:not([id]) .lc-in>.lc-backrow:first-child+h2+p.lc-mut{display:none!important}.epst-dock .lc-body{padding-top:12px!important}",
       "html.epst-docked,html.epst-docked body{overflow:hidden!important}",
       ".epst-tb>.epst-sep{flex:0 0 22px;align-self:stretch;position:relative;background:none!important;border:0!important}.epst-tb>.epst-sep::before{content:'';position:absolute;left:10px;top:8px;bottom:8px;width:2px;background:#8A9099}html:root:root:root:root .epst-tb>button.dep:not(.cur):not(:hover){background:#ECEFE6!important}.epst-tb>button.cur{background:#F7F5F0}.epst-tb>button.cur::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--epst,#666)}",
       ".epst-mn{z-index:2147483600!important}",

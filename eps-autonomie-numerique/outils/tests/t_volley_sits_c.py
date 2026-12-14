@@ -58,7 +58,7 @@ async def main():
             g = json.loads(g)
             ok("fenêtre du prompt au-dessus de tout", g.get("top"), g)
             t = g.get("t", "")
-            ok("prompt : titre, déroulement, organisation, terrain", all(k in t for k in ["« C4 · Le 2 contre 1 »", "Déroulement :", "Organisation :", "Terrain et matériel : 1 terrain de 12 × 4,50 m"]), t[:200])
+            ok("prompt : titre, déroulement, organisation, terrain", all(k in t for k in ["« C4 · Le 2 contre 1 »", "Déroulement :", "Dispositif (organisation, rôles) :", "Terrain et matériel : 1 terrain de 12 × 4,50 m"]), t[:200])
             ok("prompt : style commun + image jointe redessinée", "#23599A" in t and "redessine tout" in t and "3:2" in t, t[-200:])
             await p.locator("#lc-gpt [data-gc]").click(); await p.wait_for_timeout(300)
             cp = await p.evaluate("navigator.clipboard.readText()")
