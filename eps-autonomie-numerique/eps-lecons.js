@@ -85,7 +85,10 @@
     /* seules les leçons rédigées par l'enseignant sont reprises ; les propositions (de Claude) restent à ajouter par une trame, avec confirmation.
        Nettoyage : une proposition reprise auparavant et jamais modifiée (u d'origine) est retirée. */
     Object.keys(V.items).forEach(function (id) { var o = V.items[id]; if (o && !o.del && o.src === "appli" && o.statut === "brouillon" && (o.u || 0) < 5000) { V.items[id] = { id: id, del: 1, u: 4000 }; V.pend[id] = 4000; n++; } });
-    L.forEach(function (x, i) { if (!x || !x.key || x.prop) return; var id = "app-" + APP + "-" + x.key; if (V.items[id]) return;
+    /* 14/12/2026 (Volley) : l'échauffement repris avec un seul temps de courses (« Courses temps I/II et routines… ») est remplacé par l'ensemble,
+       seulement si ce texte d'origine n'a pas été modifié ; date juste au-dessus de la fiche : une version plus récente ailleurs l'emporte */
+    var OLDECH = /^Courses temps I{1,3} et routines avec ballon \(schéma dans l'appli\)\.?$/;
+    L.forEach(function (x, i) { if (!x || !x.key || x.prop) return; var id = "app-" + APP + "-" + x.key; if (V.items[id]) { var o0 = V.items[id]; if (o0 && !o0.del && o0.src === "appli" && x.ech && OLDECH.test(String(o0.ech || "")) && o0.ech !== x.ech) { o0.ech = String(x.ech); o0.u = (o0.u || 0) + 1; V.pend[id] = o0.u; n++; } return; }
       var l = blank(x.seq || NOM); l.id = id; l.num = String(x.num || i + 1); l.titre = x.titre || ""; l.duree = x.duree || ""; l.ai = {};
       l.sits = (x.sits || []).map(function (y) { var o = {}; SF.forEach(function (f) { if (y[f[0]]) o[f[0]] = String(y[f[0]]); }); if (y.ap) o.ap = String(y.ap); if (y.img) o.img = y.img; return o; });
       F.concat(RF).forEach(function (f) { var v = x[f[0]]; if (v) l[f[0]] = Array.isArray(v) ? v.join("\n") : String(v); });
@@ -4417,8 +4420,9 @@
      (vide → réussi vert → raté rouge → vide), gardées sur la tablette pour la journée ; « Objectif atteint » quand x réussis. */
   function essHtml(sk, cr) { var m = String(cr || "").match(/(\d+)\D{0,40}?sur\s*(\d+)/i); if (!m) return ""; var x = +m[1], n = +m[2]; if (!n || n > 20 || x > n) return "";
     return '<div class="lc-ess" data-ess="' + esc(sk) + '" data-n="' + n + '" data-x="' + x + '"><div class="h"><b>Mes essais</b><span data-esn></span></div><div class="c">' + Array.from({ length: n }, function (z, j) { return '<button type="button" data-ej="' + j + '">' + (j + 1) + "</button>"; }).join("") + "</div></div>"; }
-  function essBind(o) { var K = "eps.ess." + APP + "." + today(); [].forEach.call(o.querySelectorAll("[data-ess]"), function (w) { if (w._b) return; w._b = 1; var sk = w.getAttribute("data-ess"), x = +w.dataset.x, n = +w.dataset.n;
-      var rd = function () { var A = jget(K, {})[sk] || []; var ok = 0, ko = 0; [].forEach.call(w.querySelectorAll("[data-ej]"), function (b) { var v = A[+b.dataset.ej] || 0; b.className = v === 1 ? "ok" : v === 2 ? "ko" : ""; if (v === 1) ok++; if (v === 2) ko++; });
+  /* cb (facultatif, 14/12/2026, tablette du coach de Volley) : appelé à chaque lecture avec (clé, réussis, ratés, N, objectif) */
+  function essBind(o, cb) { var K = "eps.ess." + APP + "." + today(); [].forEach.call(o.querySelectorAll("[data-ess]"), function (w) { if (w._b) return; w._b = 1; var sk = w.getAttribute("data-ess"), x = +w.dataset.x, n = +w.dataset.n;
+      var rd = function () { var A = jget(K, {})[sk] || []; var ok = 0, ko = 0; [].forEach.call(w.querySelectorAll("[data-ej]"), function (b) { var v = A[+b.dataset.ej] || 0; b.className = v === 1 ? "ok" : v === 2 ? "ko" : ""; if (v === 1) ok++; if (v === 2) ko++; }); if (typeof cb === "function") { try { cb(sk, ok, ko, n, x); } catch (e) {} }
         w.querySelector("[data-esn]").innerHTML = ok + " sur " + n + " réussi" + (ok > 1 ? "s" : "") + (ok >= x ? ' · <b style="color:#2E8540">objectif atteint</b>' : ok + (n - ok - ko) < x ? ' · <b style="color:#D24A40">objectif manqué, recommence</b>' : ""); };
       w.querySelectorAll("[data-ej]").forEach(function (b) { b.onclick = function () { var D = jget(K, {}), A = D[sk] || [], j = +b.dataset.ej; A[j] = ((A[j] || 0) + 1) % 3; D[sk] = A; jset(K, D); rd(); }; }); rd(); }); }
   function pasCss() { if (document.getElementById("lc-pas2css")) return; var st = document.createElement("style"); st.id = "lc-pas2css"; st.textContent = [
@@ -4807,7 +4811,7 @@
     jour: { prepare: function (cls, j) { jEditor(cls, j || null, {}); }, lancer: function (cls) { jEditor(cls, null, { launch: 1 }); }, lecons: function (cls) { return jRows(cls).map(function (r) { return { id: r.id, d: r.d, h: r.h, mode: r.mode, label: jLabel(r), ns: !!r.ns }; }); } },
     /* ce que la leçon lancée demande aux élèves (applis à écran propre : Volley, tablette du coach) ; null si rien de lancé (ou sans tablettes) */
     liveLec: function (cls) { try { var v = cls && live(cls); if (!v || !v.on || v.ns || !(v.st > Date.now() - 4 * 3600e3)) return null; var l = lecOf(v); if (l && l.statut === "brouillon") l = null;
-      return { th: (l && l.prep && l.prep.th) || null, id: l ? l.id : "", fiche: v.lec && get(KL, v.lec) ? v.lec : "", mode: v.mode || (v.lec ? "fiche" : l ? "libre" : ""), titre: l ? (l.quick ? l.titre : titreL(l)) : "", but: l ? String(l.objM || l.but || "") : "",
+      return { th: (l && l.prep && l.prep.th) || null, id: l ? l.id : "", num: l ? String(l.num || "") : "", fiche: v.lec && get(KL, v.lec) ? v.lec : "", mode: v.mode || (v.lec ? "fiche" : l ? "libre" : ""), titre: l ? (l.quick ? l.titre : titreL(l)) : "", but: l ? String(l.objM || l.but || "") : "",
         sits: ((l && l.sits) || []).filter(function (s) { return s && (s.t || s.cons); }).map(function (s) { return { t: s.t || "", cons: s.cons || "", crQ: s.crQ || "", crR: s.crR || "", org: s.org || "", secu: s.secu || "", simp: s.simp || "", comp: s.comp || "", img: imgSrcOf(s.img) }; }), ech: (l && l.ech) || "", rem: (l && l.rem) || "", remCr: (l && l.remCr) || "", match: v.match || null, part: v.part || "" }; } catch (e) { return null; } },
     /* 📱 n° du groupe auquel cette tablette est attribuée pour la leçon en cours de la classe (-1 sinon) : sert au bouton ✅ « On a fini » */
     tabGroup: function (cls) { return myGi(cls); },
@@ -4821,6 +4825,8 @@
     seedApp: seedApp,
     fiche: function (id) { return get(KL, id); }, ordre: function (ids) { return ficheOrdre(ids); }, perso: function () { return perso(); }, persoSet: function (on) { persoSet(on); },
     /* résultat d'une situation de fiche noté par l'appli elle-même (Escalade, 29/11/2026 : saisie par groupe « qui grimpe, corde, couleur, dégaine ») */
+    /* 🎯 « Mes essais » réutilisable par une appli (14/12/2026, Volley : tablette du coach, un élève à la fois) */
+    ess: { html: function (sk, cr) { return essHtml(sk, cr); }, bind: function (o, cb) { essBind(o, cb); }, css: function () { pasCss(); } },
     sitRes: function (cls, nom, sk, v, x) { if (!cls || !nom || !sk) return; resSet(cls, nom, sk, v == null ? null : +v); if (x) Object.keys(x).forEach(function (f) { xSet(cls, nom, sk, f, x[f]); }); try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} },
     /* leçon commune lancée pour cette classe (📡 Leçon en cours) : les écrans « pas encore de leçon » des applis renvoient vers elle au lieu de se contredire */
     sitNom: function (k) { try { var o = allSits(false).filter(function (x) { return x.k === k; })[0]; return o ? String(o.s.titre || "") : ""; } catch (e) { return ""; } }, /* titre d'une situation d'après sa clé « leçon:sN » */
