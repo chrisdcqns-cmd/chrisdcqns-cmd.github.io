@@ -50,7 +50,14 @@ async function dgRun(){const hm=()=>{const d=new Date();return String(d.getHours
 window.epsAppHome=function(){if(isT()){if(window.EPSTCCF&&EPSTCCF.go)EPSTCCF.go('seq');else go('eval');return}MATCH=null;eleveClasse()};
 window.epsSelectClass=n=>{const c=lists().find(o=>o.nom===n);if(!c||!isT())return;T.cls=c.id;if(T.view==='plan')T.pk='';saveT();render()};
 window.epsCurrentClass=()=>{const c=clsById(isT()?T.cls:E.cls);return c?{nom:c.nom,eleves:people(c).map(p=>p.full)}:null};
-function hookStore(){if(window.EPSD&&EPSD.store){EPSD.store({pre:'ccf|',key:KEY,onChange:()=>{if(!document.querySelector('.mdl')&&!isTyping())render()}});return true}return false}
+/* 🔀 14/12/2026 (« les projets de la voie B ne sont pas cliquables ») : une feuille de cordée écrite par deux tablettes (élèves + enseignant qui tire les voies)
+   n'est plus remplacée en bloc par la plus récente : les passages sont fusionnés un par un (le plus récent de chacun, pu), le reste vient de la version la plus récente.
+   Avant, l'écriture de l'enseignant effaçait en quelques secondes ce que les élèves venaient de toucher. */
+function tmMerge(cur,o){if(!cur||!o||!Array.isArray(cur.pass)||!Array.isArray(o.pass)||!cur.pass.concat(o.pass).every(p=>p&&p.el))return null;
+ const nw=(+o.u||0)>=(+cur.u||0)?o:cur,ol=nw===o?cur:o,M=clone(nw),kk=p=>p.el+'~'+(p.voie||'A'),mp={};ol.pass.forEach(p=>{mp[kk(p)]=p});
+ M.pass=M.pass.map(p=>{const q=mp[kk(p)];delete mp[kk(p)];return q&&(+q.pu||0)>(+p.pu||0)?q:p});Object.keys(mp).forEach(k=>M.pass.push(mp[k]));
+ ['t1','t1B'].forEach(k=>{const a=+cur[k]||0,b=+o[k]||0;if(a||b)M[k]=a&&b?Math.min(a,b):a||b});return M}
+function hookStore(){if(window.EPSD&&EPSD.store){EPSD.store({pre:'ccf|',key:KEY,merge:tmMerge,onChange:()=>{if(!document.querySelector('.mdl')&&!isTyping())render()}});return true}return false}
 function isTyping(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 if(!hookStore()){const iv=setInterval(()=>{if(hookStore())clearInterval(iv)},300);setTimeout(()=>clearInterval(iv),20000)}
 addEventListener('storage',e=>{if(e.key===KEY&&!isTyping()&&!document.querySelector('.mdl'))render()});

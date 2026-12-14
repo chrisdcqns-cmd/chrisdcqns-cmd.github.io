@@ -58,7 +58,7 @@ async def main():
         tl = await e.evaluate("[].map.call(document.querySelectorAll('#m .tile b'),b=>b.innerText)")
         ok("tablette élève : « Tablette 1 · Cordée 1 + Cordée 2 » et « Tablette 2 · Cordée 3 »", tl[:2] == ["Tablette 1 · Cordée 1 + Cordée 2", "Tablette 2 · Cordée 3"], tl)
         await e.evaluate("document.querySelector('#m .tile').click()"); await e.wait_for_timeout(400)
-        st = await e.evaluate("[[].map.call(document.querySelectorAll('.subt button'),b=>b.innerText.trim()),!!document.querySelector('.pja'),document.getElementById('m').innerText.includes('Corde')]")
+        st = await e.evaluate("[[].map.call(document.querySelectorAll('.subt button'),b=>b.innerText.trim()),!!document.querySelector('.gc .zs'),document.getElementById('m').innerText.includes('Corde')]")
         ok("« Grimpes seulement » : onglets « 1 · Grimpes / 2 · Score », annonce dans le passage, voies tirées affichées", st[0] == ["1 · Grimpes", "2 · Score"] and st[1] and st[2], st)
         await e.evaluate("escP(0,p=>{p.voie='A';p.zone=2;p.dg=4});(()=>{const k=PX.t.el;escP(0,p=>{p.asr=k[1];p.cas=k[2]})})()"); await e.wait_for_timeout(300)
         await e.evaluate("escDone(0)"); await e.wait_for_timeout(300)

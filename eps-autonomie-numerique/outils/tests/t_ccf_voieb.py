@@ -31,7 +31,7 @@ async def main():
         ok("un appui sur « Voie B » ouvre le passage B du même grimpeur", "voie B" in h3, h3)
         # valider A du 1er puis voir la suite
         await p.evaluate("(()=>{const F=escF();F.pass[0].dg=3;F.pass[0].asr=F.pass[1].el;F.pass[0].cas=F.pass[2].el;escSave(F);escDone(0)})()"); await p.wait_for_timeout(400)
-        nx = await p.evaluate("(()=>{const F=escF();const i=ESCGI['lst|T|q1']!=null?ESCGI['lst|T|q1']:F.pass.findIndex(p=>!p.done);return F.pass[i].voie+':'+F.pass[i].el.split(' ')[0]})()")
+        nx = await p.evaluate("(()=>{const F=escF();const i=ESCGI['lst|T|q1']!=null?escPI(F,ESCGI['lst|T|q1']):F.pass.findIndex(p=>!p.done);return F.pass[i].voie+':'+F.pass[i].el.split(' ')[0]})()")
         ok("mode « tous les A puis tous les B » : après la A, on passe au grimpeur suivant", nx.startswith("A:") and nx != "A:Alice", nx)
         # réglage de la cordée : enchaîné
         await p.evaluate("sesPut('esc','lst|T',S=>{S.eq[0].voies=3})"); await vue()
@@ -39,7 +39,7 @@ async def main():
         print("   ordre enchaîné :", pas3)
         ok("cordée réglée « A puis B enchaînés » : passages faits en tête, puis chaque grimpeur A puis B", pas3 == ["A:alice*", "B:alice", "A:bernard", "B:bernard", "A:caron", "B:caron"], pas3)
         await p.evaluate("(()=>{const F=escF();const i=F.pass.findIndex(p=>p.voie==='A'&&!p.done);F.pass[i].dg=2;F.pass[i].asr=F.pass[(i+1)%3].el;F.pass[i].cas=F.pass[(i+2)%3].el;escSave(F);escDone(i)})()"); await p.wait_for_timeout(400)
-        nx2 = await p.evaluate("(()=>{const F=escF(),i=ESCGI['lst|T|q1'];return i==null?null:F.pass[i].voie+':'+F.pass[i].el.split(' ')[0]})()")
+        nx2 = await p.evaluate("(()=>{const F=escF(),i=ESCGI['lst|T|q1']==null?null:escPI(F,ESCGI['lst|T|q1']);return i==null?null:F.pass[i].voie+':'+F.pass[i].el.split(' ')[0]})()")
         ok("mode enchaîné : la A validée, la voie B du même grimpeur s'ouvre directement", nx2 and nx2.startswith("B:"), nx2)
         # une seule voie
         await p.evaluate("sesPut('esc','lst|T',S=>{S.eq[0].voies=1})"); await vue()

@@ -146,12 +146,13 @@ function escZoneBorne(J,z){return z>=4?J.nDeg+1:[0,J.b1,J.b2,J.b3][z]}
 function escNbBonus(J,z){const n=J.bonusN==null||J.bonusN===''?2:+J.bonusN||0;return n<=0?0:(+z===1?1:n)}/* 14/12/2026 : bonusN = 0 → plus aucune prise bonus (avant : 0 redevenait 2) */
 function escBonusOn(J){return escNbBonus(J,2)>0}
 function escZPts(J,z){z=+z;if(!z)return 0;const zp=[0,J.z1,J.z2,J.z3,J.z4];let s=+J.cumul?zp.slice(1,z+1).reduce((a,b)=>a+(+b||0),0):+zp[z];if(z===4)s+=+J.top;return s}
-function escPts(J,p){/* p = passage {zone, bonus:[{z, ok}], dg} ; règles réglables : exact, cumul, bonusNeg */
+function escPts(J,p){/* p = passage {zone, bonus:[{z, ok}], dg} ; règles réglables : exact, cumul, bonusNeg ; p.skip = ne grimpe pas (retiré par l'enseignant) */
+ if(p&&p.skip)return {zone:0,bonus:0,tot:0,zr:null};
  let pz=0;const zr=escZoneOf(J,p.dg),z=+p.zone,ex=J.exact==null?1:+J.exact;
  if(p.dg!=null&&p.dg!==''){if(ex===1)pz=+zr===z?escZPts(J,z):0;else if(ex===2)pz=z&&+zr>=z?escZPts(J,z):0;else pz=escZPts(J,zr)}
  let pb=0;(p.bonus||[]).slice(0,escNbBonus(J,p.zone)).forEach(b=>{if(!b||!b.z)return;if(b.ok===true)pb+=J.bonusVal*b.z;else if(b.ok===false&&+J.bonusNeg!==0)pb-=J.bonusVal*b.z});
  return {zone:pz,bonus:pb,tot:pz+pb,zr}}
-function escPrevu(J,p){return escZPts(J,p.zone)+(p.bonus||[]).slice(0,escNbBonus(J,p.zone)).reduce((s,b)=>s+(b&&b.z?J.bonusVal*b.z:0),0)}
+function escPrevu(J,p){if(p&&p.skip)return 0;return escZPts(J,p.zone)+(p.bonus||[]).slice(0,escNbBonus(J,p.zone)).reduce((s,b)=>s+(b&&b.z?J.bonusVal*b.z:0),0)}
 /* BADMINTON — score stratégique d'un match ; stratégie active d'un camp à un point donné */
 function badStratAt(m,side,i){const L=(m.strat&&m.strat[side])||[];let s=null;L.forEach(x=>{if(x.i<=i)s=x});return s}
 function badCalc(J,m){const R={sets:[],a:0,b:0,sa:0,sb:0,setsA:0,setsB:0,dev:{a:false,b:false},fini:!!m.fin,used:{a:[],b:[]}};
