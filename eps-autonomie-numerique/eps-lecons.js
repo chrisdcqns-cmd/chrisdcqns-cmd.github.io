@@ -2317,7 +2317,7 @@
   function jFrDay(d) { if (!d) return ""; var t = today(), dm = new Date(Date.now() + 864e5), dem = dayOf(dm.getTime()); if (d === t) return "Aujourd'hui"; if (d === dem) return "Demain";
     var x = new Date(d + "T12:00"); return x.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); }
   function jHas(j) { return !!(String(j.titre || "").trim() || String(j.obj || "").trim() || (j.sits || []).some(function (s) { return s && (s.t || s.cons); })); }
-  function jMatch(j) { return j && (j.mode === "matchs" || (j.mode === "libre" && j.mf)) ? (j.m || {}) : null; }
+  function jMatch(j) { return j && (j.mode === "matchs" || ((j.mode === "libre" || j.mode === "fiche") && j.mf)) ? (j.m || {}) : null; }
   function jMatchTxt(m) { return m ? "Matchs" + (m.forme ? " en " + m.forme : "") + (m.min ? " · " + m.min + " min" : "") : ""; }
   function jLabel(j) { if (j.mode === "fiche") { var l = j.lec && get(KL, j.lec); return "📄 " + (l ? (l.seq ? l.seq + " · " : "") + titreL(l) : "Fiche introuvable"); }
     var m = jMatch(j), t = String(j.titre || "").trim() || String(j.obj || "").trim().split("\n")[0];
@@ -2392,6 +2392,9 @@
             return '<button type="button" data-jf="' + esc(l.id) + '" aria-pressed="' + on + '" style="display:block;width:100%;text-align:left;margin:0 0 -2px;' + B + "border:2px solid " + (on ? "#14171C" : "#E6E1D6") + ";background:" + (on ? "#F4F2EC" : "#fff") + ';color:#14171C">' + (on ? "✓ " : "") + esc(titreL(l)) +
               (nx ? ' <small style="font-weight:600;color:' + COL + '">· prévue ' + esc(jFrDay(nx).toLowerCase()) + "</small>" : last ? ' <small style="font-weight:600;color:#6A6F78">· faite le ' + esc(fr(last)) + "</small>" : "") + "</button>"; }).join(""); }).join("") + "</div>"
           : '<p class="lc-mut">Aucune fiche de leçon validée pour ' + esc(cls) + ' : crée-les dans 📝 Fiches de leçon, ou lance sans fiche.</p>';
+        /* 14/12/2026 (« je ne peux pas voir la fiche ni la modifier, ni choisir le match que je désire ») : ✎ ouvre la fiche pour la modifier ; les matchs du jour se règlent aussi avec une fiche */
+        if (J.lec && get(KL, J.lec)) h += '<div style="margin:8px 0 0"><button type="button" data-jfed style="' + B + 'border:2px solid #14171C;background:#fff;color:#14171C">✎ Voir et modifier la fiche · ' + esc(titreL(get(KL, J.lec))) + "</button></div>";
+        h += MF.length ? '<div style="margin:10px 0 0">' + seg(!!J.mf, "data-jmf", "1", (J.mf ? "✓ " : "") + "🏆 Choisir les matchs du jour") + "</div>" + (J.mf ? matchBlock() : "") : "";
       } else {
         h += '<input data-jt style="' + IN + 'margin:0 0 6px" placeholder="' + (J.mode === "matchs" ? "Titre (facultatif, ex. « Tournoi »)" : "Titre (facultatif, ex. « Réception et relance »)") + '" value="' + esc(J.titre || "") + '">' +
           '<textarea data-jo rows="2" style="' + IN + '" placeholder="🎯 Objectif de la leçon' + (J.mode === "matchs" ? " (facultatif)" : "") + '">' + esc(J.obj || "") + "</textarea>";
@@ -2469,6 +2472,7 @@
       var sp = q("[data-jsp]"); if (sp) sp.onclick = function () { jPioche(cls, add); };
       var sb = q("[data-jsb]"); if (sb) sb.onclick = function () { sitBank(function (x) { add(JSON.parse(JSON.stringify(x))); }); };
       var sn = q("[data-jsn]"); if (sn) sn.onclick = function () { add({ t: "", cons: "", crQ: "" }); var z = m.querySelector('[data-jst="' + (J.sits.length - 1) + '"]'); if (z) z.focus(); };
+      var fe = q("[data-jfed]"); if (fe) fe.onclick = function () { var id = J.lec; m.remove(); open("edit", id); };
       var mf = q("[data-jmf]"); if (mf) mf.onclick = function () { J.mf = J.mf ? 0 : 1; draw(); };
       qa("[data-jmo]").forEach(function (b) { b.onclick = function () { J.m.forme = b.dataset.jmo; draw(); }; });
       qa("[data-jmd]").forEach(function (b) { b.onclick = function () { J.m.min = +b.dataset.jmd; draw(); }; });
@@ -2544,7 +2548,8 @@
   function coursPick(cls, d, h, n) { if (!cls || !/^\d{4}-\d\d-\d\d$/.test(d || "")) return; css(); var old = document.getElementById("lc-cours"); if (old) old.remove();
     var CL = coursCls(cls), c0 = CL[0], lab = coursLab(d, h), F = lecons().filter(function (l) { return l.statut !== "brouillon" && forCls(l, c0); }), SQ = [];
     F.forEach(function (l) { var q = l.seq || "Sans séquence"; if (SQ.indexOf(q) < 0) SQ.push(q); });
-    var cur0 = jRows(c0).filter(function (r) { return r.d === d; })[0], lc0 = cur0 && cur0.mode === "fiche" ? get(KL, cur0.lec) : null, last = jDone(c0)[0], lastF = jDone(c0).filter(function (j) { return j.mode === "fiche" && get(KL, j.lec); })[0];
+    var cur0, lc0, last = jDone(c0)[0], lastF = jDone(c0).filter(function (j) { return j.mode === "fiche" && get(KL, j.lec); })[0];
+    function cur() { cur0 = jRows(c0).filter(function (r) { return r.d === d; })[0]; lc0 = cur0 && cur0.mode === "fiche" ? get(KL, cur0.lec) : null; } cur();
     var SEL = lc0 ? (lc0.seq || "Sans séquence") : lastF ? (get(KL, lastF.lec).seq || "Sans séquence") : SQ[0];
     var sugOf = function (q) { var L = F.filter(function (l) { return (l.seq || "Sans séquence") === q; }); return (n && L.filter(function (l) { return parseFloat(l.num) === +n && !ficheFaite(l, CL); })[0]) || L.filter(function (l) { return !ficheFaite(l, CL) && !fichePlan(l, CL, d); })[0] || null; };
     var B = "display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;margin:0 -2px -2px 0;border:2px solid #C9CDD3;border-radius:0;background:#fff;color:#14171C;font:800 15px system-ui;cursor:pointer;text-align:center";
@@ -2553,7 +2558,7 @@
       m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Leçon du cours" style="background:#F5F3EE;border-radius:4px;max-width:860px;width:100%;max-height:92vh;overflow:auto;font-family:system-ui,sans-serif;color:#14171C">' +
         '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 18px;background:#fff;border-bottom:1px solid #E6E1D6;position:sticky;top:0;z-index:1"><div style="flex:1"><div style="font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#5A6270">📋 Leçon du cours</div><div style="font:800 22px/1.2 system-ui;margin-top:2px">' + esc(CL.join(" + ")) + (CL.length > 1 || !same(CL[0], cls) ? ' <small style="font-weight:600;color:#5A6270">(' + esc(cls) + ")</small>" : "") + '</div><div style="font-size:16px;color:#4A4F58;margin-top:2px">' + esc(lab) + "</div></div>" +
         '<button type="button" data-cx style="' + B + ';min-height:44px;margin:0">✕ Fermer</button></div><div style="padding:14px 18px">' +
-        (cur0 ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#E8F3EC;border-left:6px solid #1E8449;padding:10px 12px;margin:0 0 12px"><span style="flex:1"><b>Prévue pour ce cours :</b> ' + esc(jLabel(cur0)) + '</span><button type="button" data-ced style="' + B + ';min-height:42px;margin:0">✎ Modifier</button></div>' : "") +
+        (cur0 ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#E8F3EC;border-left:6px solid #1E8449;padding:10px 12px;margin:0 0 12px"><span style="flex:1"><b>Prévue pour ce cours :</b> ' + esc(jLabel(cur0)) + '</span><span style="display:flex;flex-wrap:wrap">' + (lc0 ? '<button type="button" data-cfed="' + esc(lc0.id) + '" style="' + B + ';min-height:42px;margin:0 -2px 0 0">✎ Voir et modifier la fiche</button>' : "") + '<button type="button" data-ced style="' + B + ';min-height:42px;margin:0">🏆 Matchs et jour</button><button type="button" data-cok style="' + B + ';min-height:42px;margin:0 0 0 8px;background:#1E8449;color:#fff;border-color:#1E8449">✓ OK</button></span></div>' : "") +
         (sug && !(lc0 && lc0.id === sug.id) ? '<button type="button" data-cf="' + esc(sug.id) + '" style="' + B + ';width:100%;justify-content:flex-start;min-height:64px;margin:0 0 12px;border-color:#1E8449;background:#1E8449;color:#fff;font-size:18px">⭐ ' + esc(titreL(sug)) + '<small style="font-weight:600;opacity:.85;margin-left:auto">la suite de la séquence · choisir</small></button>' : "") +
         (SQ.length > 1 ? '<div style="display:flex;flex-wrap:wrap;margin:0 0 10px">' + SQ.map(function (q) { return '<button type="button" data-csq="' + esc(q) + '" style="' + B + ";min-height:44px" + (q === SEL ? ";background:#14171C;color:#fff;border-color:#14171C" : "") + '">' + esc(q) + "</button>"; }).join("") + "</div>" : "") +
         (L.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0;padding:0 2px 2px 0">' + L.map(function (l) { var fa = ficheFaite(l, CL), pl = fichePlan(l, CL, d), on = lc0 && lc0.id === l.id, s = sug && sug.id === l.id;
@@ -2567,12 +2572,14 @@
     function ed(j) { m.remove(); jEditor(c0, j, CL.length > 1 ? { xc: CL } : {}); }
     m.addEventListener("click", function (e) { var t = e.target; if (t === m || t.closest("[data-cx]")) { m.remove(); return; }
       var q = t.closest("[data-csq]"); if (q) { SEL = q.dataset.csq; paint(); return; }
-      var f = t.closest("[data-cf]"); if (f) { var l = get(KL, f.dataset.cf); if (!l) return; coursSet(CL, d, h, l.id); done("📅 " + titreL(l) + " · " + lab + " · " + CL.join(" + ")); return; }
+      var f = t.closest("[data-cf]"); if (f) { var l = get(KL, f.dataset.cf); if (!l) return; coursSet(CL, d, h, l.id); cur(); toast("📅 " + titreL(l) + " · " + lab + " · " + CL.join(" + ")); try { draw(); } catch (e) {} paint(); return; }
+      var fe = t.closest("[data-cfed]"); if (fe) { m.remove(); open("edit", fe.dataset.cfed); return; }
+      if (t.closest("[data-cok]")) { m.remove(); return; }
       if (t.closest("[data-ced]")) { ed(cur0); return; }
       var jj = t.closest("[data-cj]"); if (jj) { var b = cur0 && cur0.mode === jj.dataset.cj ? JSON.parse(JSON.stringify(cur0)) : jBlank(c0, d); b.d = d; b.h = h || ""; b.mode = jj.dataset.cj; ed(b); return; }
       if (t.closest("[data-cl]")) { var o = JSON.parse(JSON.stringify(last)); o.id = cur0 && !cur0.virt ? cur0.id : ""; o.lu = 0; o.d = d; o.h = h || ""; delete o.ns; ed(o); return; }
       if (t.closest("[data-cn]")) { m.remove(); ficheNew(c0); if (EDIT) { coursSet(CL, d, h, EDIT); toast("Nouvelle fiche programmée pour " + lab + " : écris son titre"); } return; }
-      if (t.closest("[data-crm]")) { var fin = function () { coursSet(CL, d, h, ""); done("Leçon retirée de ce cours"); }; if (window.epsConfirm) epsConfirm("Retirer la leçon prévue " + lab + " ?", { titre: "Retirer", oui: "Retirer", non: "Annuler" }).then(function (ok) { if (ok) fin(); }); else fin(); } });
+      if (t.closest("[data-crm]")) { var fin = function () { coursSet(CL, d, h, ""); cur(); toast("Leçon retirée de ce cours"); try { draw(); } catch (e) {} paint(); }; if (window.epsConfirm) epsConfirm("Retirer la leçon prévue " + lab + " ?", { titre: "Retirer", oui: "Retirer", non: "Annuler" }).then(function (ok) { if (ok) fin(); }); else fin(); } });
     paint(); document.body.appendChild(m); }
   /* cours de la classe (emploi du temps) à partir d'aujourd'hui, sur `days` jours : [{d, h}] */
   function jCours(cls, days) { var R = [], fin = Date.now() + (days || 14) * 864e5, now = Date.now(); try { var CL = coursCls(cls), S = [];
