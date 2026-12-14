@@ -3377,6 +3377,10 @@ function pullFiches(){if(!window.EPSLC||!EPSLC.fiche)return;let ch=false;if(pull
 function editLec(id){const l=S.seq.lecons.find(x=>x.id===id);if(l&&window.EPSLC&&EPSLC.fiche&&EPSLC.fiche(ficheId(l))){EPSLC.open('edit',ficheId(l));return}SEQEDIT=id;renderSeq()}
 addEventListener('eps-lecons',()=>{try{const t=document.getElementById('t-seq');if(t&&t.offsetParent&&SEQT==='lec'&&!SEQEDIT)renderSeq()}catch(e){}});
 function refBanner(){return `<div class="card" style="border-left:5px solid #6B3FA0"><b>📚 Tes leçons de référence sont dans les fiches de leçon</b><p class="muted" style="margin:4px 0 8px">Ce que tu modifies dans une fiche apparaît ici.</p><div class="row"><button class="btn sm" onclick="window.EPSLC&&EPSLC.open('lec')">📝 Mes fiches de leçon</button><button class="btn alt sm" onclick="window.EPSLC&&EPSLC.open('docs')">📥 Importer mes leçons rédigées</button></div></div>`}
+/* ⭐ échauffement type du Volley (14/12/2026, demande de l'enseignant : « c'est vraiment l'échauffement type que je fais en volley ») : rangé une fois comme échauffement principal dans la banque des fiches communes (eps-lecons.js, mainEch) et repris dans chaque fiche de leçon */
+window.EPS_ECH_PRINCIPAL=function(){const mob=(S&&S.seq&&S.seq.mob)||[];
+  return{d:15,imgs:['volley/echauffement-temps1.webp','volley/echauffement-temps2.webp'],
+    t:'1 · Mobilisation articulaire'+(mob.length?' :\n'+mob.map(x=>'- '+x).join('\n'):'')+'\n2 · Courses sur demi-terrain : Temps I, puis Temps II (schémas ci-dessous)\n3 · Remobilisation avec ballon : routines avec ballon, enrichies au fil de la séquence'}};
 window.EPS_APP_LECONS=function(){const q=S&&S.seq;if(!q)return[];
   return(q.lecons||[]).map(l=>({key:l.id,seq:'Volley-ball',num:l.n,titre:l.titre,objM:l.obj||'',prop:!!l.prop,
     but:(l.cont||[]).length?'Contenus :\n'+l.cont.map(x=>'- '+x).join('\n'):'',
