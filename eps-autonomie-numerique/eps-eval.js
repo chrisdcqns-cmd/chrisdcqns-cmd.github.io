@@ -13,6 +13,33 @@
      sous 1000 px, la barre de l'évaluation finale garde la façon d'évaluer, la classe et l'évaluation ; Bilans, Export Pronote, Éléments à évaluer,
      Dates, Nouvelle, Dupliquer, Compte dans les notes et 🗑 passent derrière « ⋯ Outils » (un appui les montre, un autre les range ; gardé le temps
      de la session). Les boutons restent à leur place : rien ne change dans leur fonctionnement. */
+  /* 👥 Choisir un élève (14/12/2026, demande de l'enseignant : « l'ergonomie des prénoms ou des éléments à la suite » ; pas de défilement pour
+     trouver un nom) : sous 781 px, la bande d'élèves qui défilait de côté garde l'avancement, l'élève en cours et « 👥 Tous les élèves » ;
+     ce bouton ouvre une fenêtre avec tous les prénoms d'un coup (grille, par groupe s'il y en a, couleur : à évaluer / évalué / absent),
+     un appui = l'élève. Les boutons d'origine restent : la fenêtre ne fait que les toucher. */
+  (function choixEleve() {
+    try { var st = document.createElement("style"); st.id = "epse-chx-css";
+      st.textContent = ".epse-chx{display:none}@media(max-width:780px){.epse-host .epse-col{flex-wrap:wrap!important;overflow:visible!important}.epse-host .epse-col>.epse-li:not(.on){display:none!important}.epse-host .epse-col>.epse-prog{flex:1 1 100%}.epse-host .epse-col>.epse-li.on{flex:1 1 auto;max-width:none!important}.epse-chx{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:48px;padding:0 14px;border:1.5px solid #232830;background:#fff;color:#14171C;font:800 15px system-ui,sans-serif;border-radius:4px;cursor:pointer}}" +
+        ".epse-pk{position:fixed;inset:0;z-index:2147483500;background:rgba(20,23,28,.55);display:flex;align-items:flex-start;justify-content:center;padding:56px 10px 10px}.epse-pk>div{display:block!important;background:#F4F2EE;width:100%;max-width:760px;max-height:calc(100vh - 70px);overflow:auto;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.3)}" +
+        ".epse-pk .hd{position:sticky;top:0;z-index:1;display:flex!important;align-items:center;gap:8px;background:#14171C;color:#fff;padding:8px 10px 8px 14px;font:800 16px system-ui,sans-serif}.epse-pk .hd>span{flex:1 1 auto}.epse-pk .hd>button{display:inline-flex!important;align-items:center;min-height:38px;padding:0 12px;border:1px solid #fff!important;background:transparent!important;color:#fff!important;font:700 14px system-ui,sans-serif;border-radius:3px;visibility:visible!important}" +
+        ".epse-pk h4{margin:12px 12px 6px;font:800 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#5A6270}.epse-pk .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;margin:0 12px 6px;border-top:1px solid #D3D6DB;border-left:1px solid #D3D6DB}" +
+        ".epse-pk .g button{min-height:52px;padding:6px 10px;border:0;border-right:1px solid #D3D6DB;border-bottom:1px solid #D3D6DB;background:#fff;color:#14171C;text-align:left;font:700 14.5px system-ui,sans-serif;cursor:pointer;border-left:5px solid #E0A33A;border-radius:0}.epse-pk .g button small{display:block;font-weight:600;font-size:12px;color:#6A6F78}" +
+        ".epse-pk .g button.ok{border-left-color:#2E7D32}.epse-pk .g button.st{border-left-color:#9AA0A8;color:#6A6F78}.epse-pk .g button.on{background:#232830;color:#fff}.epse-pk .g button.on small{color:#C9CDD3}.epse-pk .lg{display:block!important;width:auto!important;max-width:none!important;margin:4px 12px 12px;font:600 12.5px system-ui,sans-serif;color:#5A6270}";
+      (document.head || document.documentElement).appendChild(st); } catch (e) {}
+    function pose() { [].forEach.call(document.querySelectorAll(".epse-host .epse-col"), function (c) { if (c.querySelector(".epse-chx") || !c.querySelector(".epse-li")) return;
+      var n = c.querySelectorAll(".epse-li").length, b = document.createElement("button"); b.type = "button"; b.className = "epse-chx"; b.textContent = "👥 Tous les élèves (" + n + ")"; c.appendChild(b); }); }
+    function ouvre(col) { var old = document.querySelector(".epse-pk"); if (old) old.remove();
+      var o = document.createElement("div"); o.className = "epse-pk"; var h = '<div role="dialog" aria-label="Choisir un élève"><div class="hd"><span>Choisir un élève</span><button type="button" data-x>✕ Fermer</button></div>', g = "", L = [];
+      [].forEach.call(col.children, function (x) { if (x.tagName === "H3") { if (g) h += '<div class="g">' + g + "</div>"; g = ""; h += "<h4>" + x.textContent.replace(/[<>&]/g, "") + "</h4>"; }
+        else if (x.classList.contains("epse-li")) { L.push(x); var sp = x.querySelector("span"), nm = sp ? sp.firstChild && sp.firstChild.textContent : x.textContent, sm = x.querySelector("small");
+          g += '<button type="button" data-i="' + (L.length - 1) + '" class="' + ["on", "ok", "st"].filter(function (k) { return x.classList.contains(k); }).join(" ") + '">' + String(nm || "").replace(/[<>&]/g, "") + "<small>" + (sm ? sm.textContent.replace(/[<>&]/g, "") : "") + "</small></button>"; } });
+      if (g) h += '<div class="g">' + g + "</div>"; h += '<p class="lg">Orange : à évaluer · vert : évalué · gris : absent ou dispensé</p></div>'; o.innerHTML = h;
+      o.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) { o.remove(); var x = L[+b.dataset.i]; if (x) x.click(); return; } if (e.target === o || e.target.closest("[data-x]")) o.remove(); });
+      document.body.appendChild(o); }
+    document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".epse-chx"); if (!b) return; e.preventDefault(); e.stopPropagation(); ouvre(b.closest(".epse-col")); }, true);
+    try { new MutationObserver(function () { pose(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    setTimeout(pose, 500);
+  })();
   (function outilsReplies() {
     var SEL = "[data-phrall],[data-pnall],[data-tab=grille],[data-sesdt],[data-sesnew],[data-sesdup],[data-seshn],[data-sesdel],[data-asesbox]";
     try { var st = document.createElement("style"); st.id = "epse-outils-css";

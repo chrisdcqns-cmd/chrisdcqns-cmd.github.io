@@ -24,6 +24,19 @@ async def main():
         a2 = [await p.evaluate(VIS + "('.epse-sub [data-tab=grille]')"), await p.evaluate("!!document.querySelector('.epse-sub.epse-open')")]
         await p.click(".epse-oxb"); await p.wait_for_timeout(300)
         ok("Évaluation finale : outils rangés derrière « ⋯ Outils », un appui les montre", a == [True, False, True] and a2 == [True, True] and not await p.evaluate(VIS + "('.epse-sub [data-tab=grille]')"), [a, a2])
+        # 👥 bande d'élèves : élève en cours + « Tous les élèves » ; la fenêtre montre tous les prénoms d'un coup, un appui = l'élève
+        await p.evaluate("""(function(){var V=JSON.parse(localStorage.getItem('eps.lists.v1')||'{"items":{},"pend":{}}');V.items=V.items||{};V.items['lst|terg']={id:'lst|terg',nom:'TERGO',el:['Zoé ZIDANE','Alice AZERTY','Marc MARTIN','Bruno BERNARD'],ts:Date.now()};localStorage.setItem('eps.lists.v1',JSON.stringify(V))})()""")
+        await p.reload(); await p.wait_for_timeout(3500)
+        await p.click('.eps-1b .epst-nav.in-bar>button[data-t="eval"]'); await p.wait_for_timeout(700)
+        await p.click('.epst-tb>button.seg:nth-of-type(2)'); await p.wait_for_timeout(900)
+        v = await p.evaluate("[document.querySelectorAll('.epse-col .epse-li').length, [].filter.call(document.querySelectorAll('.epse-col .epse-li'),function(x){return x.getClientRects().length}).length, !!document.querySelector('.epse-chx')&&document.querySelector('.epse-chx').getClientRects().length>0]")
+        if v[0]:
+            await p.click(".epse-chx"); await p.wait_for_timeout(300)
+            n = await p.evaluate("document.querySelectorAll('.epse-pk [data-i]').length")
+            await p.click(".epse-pk [data-i]:not(.on) >> nth=0"); await p.wait_for_timeout(500)
+            w = await p.evaluate("[!document.querySelector('.epse-pk'), (document.querySelector('.epse-col .epse-li.on')||{}).getAttribute&&document.querySelector('.epse-col .epse-li.on').dataset.el]")
+            ok("Évaluation : un seul élève affiché, « Tous les élèves » ouvre la fenêtre des prénoms, un appui choisit l'élève", v[1] == 1 and v[2] and n == v[0] and w[0] and w[1] != "0", [v, n, w])
+        else: ok("Évaluation : bande d'élèves présente", False, v)
         await p.click('.eps-1b .epst-nav.in-bar>button[data-t="bib"]'); await p.wait_for_timeout(700)
         d = [await p.evaluate(VIS + "('.epst-adh')"), await p.evaluate(VIS + "('#epst-src')")]
         await p.click(".epst-adh"); await p.wait_for_timeout(200)
