@@ -31,23 +31,30 @@ async def main():
         await p.goto(B + "ccf/"); await p.wait_for_timeout(3000)
         await p.evaluate("go('eval')"); await p.wait_for_timeout(400)
         V = "(id)=>(get('tm:esc:cg|t:'+id)||{}).voies||{}"
-        # 1) jamais deux fois la même voie tant qu'il en reste de libres (20 essais, 2 cordées)
-        bad = 0
+        # 1) voies A toutes différentes entre cordées, voies B aussi ; la voie A d'une cordée peut être la voie B d'une autre (A puis B, pas en même temps)
+        bad = 0; croise = 0
         for k in range(20):
             await p.evaluate("['q0','q1','q2','q3'].forEach(id=>del('tm:esc:cg|t:'+id));escTirOne('cg|t','q0');escTirOne('cg|t','q1')")
             v = await p.evaluate("[0,1].map(i=>(get('tm:esc:cg|t:q'+i)||{}).voies)")
-            L = [v[0]["A"], v[0]["B"], v[1]["A"], v[1]["B"]]
-            if len(set(L)) != 4 or any("6a" in x for x in L): bad += 1
-        ok("tirage : 2 cordées → 4 voies toutes différentes, jamais plus dures que le niveau (20 tirages)", bad == 0, bad)
-        # 2) plus assez de voies libres : conflit signalé
-        r3 = await p.evaluate("escTirOne('cg|t','q2')"); r4 = await p.evaluate("escTirOne('cg|t','q3')")
-        cf = await p.evaluate("['q0','q1','q2','q3'].map(id=>Object.keys(escConf('cg|t',id)).length)")
-        ok("5 voies libres pour 4 cordées : la 3e et la 4e cordée ont un conflit (signalé), les 2 premières n'en ont pas… sauf la voie reprise", r4 == "conflit" and cf[3] >= 1, (r3, r4, cf))
+            if v[0]["A"] == v[1]["A"] or v[0]["B"] == v[1]["B"] or v[0]["A"] == v[0]["B"] or v[1]["A"] == v[1]["B"] or any("6a" in x for x in [v[0]["A"], v[0]["B"], v[1]["A"], v[1]["B"]]): bad += 1
+            if v[0]["A"] == v[1]["B"] or v[0]["B"] == v[1]["A"]: croise += 1
+        ok("tirage (20 fois, 2 cordées) : voies A différentes, voies B différentes, A ≠ B dans une cordée, jamais plus dures que le niveau", bad == 0, bad)
+        await p.evaluate("upd('tm:esc:cg|t:q0',{},o=>{o.voies={A:'Corde 1 · Blanc · 5c',B:'Corde 2 · Noir · 5c'}});upd('tm:esc:cg|t:q1',{},o=>{o.voies={A:'Corde 2 · Noir · 5c',B:'Corde 1 · Blanc · 5c'}})")
+        cx = await p.evaluate("[escConf('cg|t','q0'),escConf('cg|t','q1')]")
+        ok("voie A d'une cordée = voie B d'une autre : pas de conflit (les voies A se grimpent avant les voies B)", cx == [{}, {}], cx)
+        await p.evaluate("upd('tm:esc:cg|t:q1',{},o=>{o.voies={A:'Corde 1 · Blanc · 5c',B:'Corde 3 · Vert · 5b'}})")
+        cx = await p.evaluate("escConf('cg|t','q1')")
+        ok("même voie A pour 2 cordées : conflit sur la voie A seulement", list(cx.keys()) == ["A"] and cx["A"] == ["Cordée 1"], cx)
+        # 2) plus de cordées que de voies accessibles : conflit signalé
+        await p.evaluate("['q0','q1','q2','q3'].forEach(id=>del('tm:esc:cg|t:'+id));sesPut('esc','cg|t',S=>{S.eq.push({id:'q4',nom:'Cordée 5',el:[],g:'',niv:'5c'},{id:'q5',nom:'Cordée 6',el:[],g:'',niv:'5c'})})")
+        R = await p.evaluate("['q0','q1','q2','q3','q4','q5'].map(id=>escTirOne('cg|t',id))")
+        cf = await p.evaluate("['q0','q1','q2','q3','q4','q5'].map(id=>Object.keys(escConf('cg|t',id)).join(''))")
+        ok("6 cordées pour 5 voies accessibles : les 5 premières tirées sans conflit, la 6e en conflit sur sa voie A (signalé aussi chez la cordée qui a la même voie A)", R[:5] == ["ok"] * 5 and R[5] == "conflit" and "A" in cf[5] and sum(1 for x in cf[:5] if "A" in x) == 1, (R, cf))
         await p.evaluate("render()"); await p.wait_for_timeout(300)
         ban = await p.evaluate("(document.querySelector('.tirw')||{}).innerText||''")
         cells = await p.evaluate("document.querySelectorAll('.tirt td.tirv.cf').length")
         await shot("1_conflits")
-        ok("carte du tirage : bandeau « ⚠ n conflits », cases en rouge avec « aussi : Cordée n »", "conflit" in ban and cells >= 2 and await p.evaluate("/aussi : Cordée/.test(document.querySelector('.tirt').innerText)"), (ban, cells))
+        ok("carte du tirage : bandeau « Conflit », cases en rouge avec « aussi : Cordée n »", "conflit" in ban.lower() and cells >= 2 and await p.evaluate("/aussi : Cordée/.test(document.querySelector('.tirt').innerText)"), (ban, cells))
         # 3) une seule voie
         before = await p.evaluate("(" + V + ")('q0')")
         await p.evaluate("escTirT('q0','A')"); await p.wait_for_timeout(300)
@@ -58,7 +65,7 @@ async def main():
         await p.evaluate("escVoieT('q3','A')"); await p.wait_for_timeout(300)
         pr = await p.evaluate("document.querySelectorAll('.mdl .mur button.prise').length")
         await shot("2_choix_main")
-        ok("✎ voie choisie à la main : le mur s'ouvre, les voies des autres cordées sont marquées", pr >= 3, pr)
+        ok("✎ voie choisie à la main : le mur s'ouvre, les voies A des autres cordées (même passage) sont marquées, pas leurs voies B", pr >= 1 and pr == await p.evaluate("new Set(Object.keys(escTaken('cg|t','q3','A')).concat([((get('tm:esc:cg|t:q3')||{}).voies||{}).B].filter(Boolean))).size"), pr)
         await p.evaluate("[].find.call(document.querySelectorAll('.mdl .mur button'),b=>/Orange/.test(b.innerText)).click()"); await p.wait_for_timeout(300)
         v3 = await p.evaluate("(" + V + ")('q3')")
         ok("la voie touchée (Orange 6a, libre) est enregistrée pour la cordée 4, notée « à la main »", "Orange" in v3["A"] and await p.evaluate("!!(get('tm:esc:cg|t:q3').tir||{}).main"), v3)
@@ -74,7 +81,7 @@ async def main():
         ok("« Tirer pour les cordées sans voies » : la voie A déjà donnée reste, seule la B est tirée", v2["A"] == b2 and v2["B"] and v2["B"] != v2["A"], (b2, v2))
         mb = await p.evaluate("[].map.call(document.querySelectorAll('.tirt tbody tr'),r=>r.querySelector('.tirm')?r.querySelector('.tirm').innerText.replace(/\\n/g,', '):'')")
         await shot("4_noms")
-        ok("Évaluer : le nom des élèves sous chaque cordée", len(mb) == 4 and "A0 NOM0" in mb[0] and "A3 NOM3" in mb[0] and "A12 NOM12" in mb[3], mb)
+        ok("Évaluer : le nom des élèves sous chaque cordée", len(mb) == 6 and "A0 NOM0" in mb[0] and "A3 NOM3" in mb[0] and "A12 NOM12" in mb[3], mb)
         # 6) surveiller les grimpes
         await p.evaluate("[].find.call(document.querySelectorAll('#m button'),b=>/Suivre les grimpes/.test(b.innerText)).click()"); await p.wait_for_timeout(500)
         ok("« 📡 Suivre les grimpes » ouvre le Suivi (onglet allumé)", await p.evaluate("T.view==='suivi'&&document.querySelector('.epst-nav button[data-t=\"suivi\"]').classList.contains('on')"))
