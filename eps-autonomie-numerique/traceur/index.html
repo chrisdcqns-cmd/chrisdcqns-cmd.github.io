@@ -252,7 +252,8 @@ const PL_O = [["face", "Face"], ["tq", "3/4"], ["prof", "Profil"], ["dos", "Dos"
 const BALL = "res/o_ballon_volley.webp";
 function partSrc(k) { return "res/" + k + ".webp"; }
 function partURL(k, tc) { const s = partSrc(k); return tc && /_(buste|bras)(_f)?$/.test(k) ? (recol(s, tc) || srcURL(s)) : srcURL(s); }
-function plParts(it) { const o = it.o || "face"; return [partSrc("p_" + o + "_cheveux")].concat(...["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => [partSrc("p_" + o + "_" + p), partSrc("p_" + o + "_" + p + "_f")])).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
+function plParts(it) { return [plSpr(it).src].filter(Boolean); }
+function plPartsRig(it) { const o = it.o || "face"; return [partSrc("p_" + o + "_cheveux")].concat(...["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => [partSrc("p_" + o + "_" + p), partSrc("p_" + o + "_" + p + "_f")])).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
 function plH(it) { if (!cam || it.man) return it.h; const g = ground(cam, [it.x, it.y]); if (!g) return it.h; const a = proj(cam, [g[0], g[1], 0]), b = proj(cam, [g[0], g[1], 1.7 * 1.3]); return Math.max(S(30), Math.abs(a[1] - b[1])); }
 /* passage modèle (pixels des pièces) ↔ image */
 function plGeo(it) { const o = it.o || "face", B = RIG.build(o, it.P), s = it.h / RIG.std(o), sg = it.fl ? -1 : 1, u = it.P.u || 0;
@@ -261,7 +262,7 @@ function sprURL(it) { return it.tc ? (recol(it.src, it.tc) || srcURL(it.src)) : 
 function loadData(src) { if (DATA[src]) return Promise.resolve(DATA[src]); const u = srcURL(src); if (!u) return Promise.resolve("");
   if (/^data:/.test(u)) { DATA[src] = u; return Promise.resolve(u); }
   return fetch(u).then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => { DATA[src] = f.result; res(f.result); }; f.readAsDataURL(b); })).catch(() => ""); }
-fetch("res/index.json").then(r => r.json()).then(j => { LIB = j || []; LIB.forEach(r => RATIO["res/" + r.id + ".webp"] = r.w / r.h); libDraw(); }).catch(() => {});
+fetch("res/index.json").then(r => r.json()).then(j => { LIB = j || []; LIB.forEach(r => RATIO["res/" + r.id + ".webp"] = r.w / r.h); libDraw(); draw(); }).catch(() => {});
 /* Mes ressources : IndexedDB « eps-traceur » (sur l'appareil) */
 let DB = null;
 function db() { if (DB) return Promise.resolve(DB); return new Promise((res, rej) => { try { const q = indexedDB.open("eps-traceur", 1); q.onupgradeneeded = () => q.result.createObjectStore("res", { keyPath: "id" }); q.onsuccess = () => { DB = q.result; res(DB); }; q.onerror = () => rej(q.error); } catch (e) { rej(e); } }); }
@@ -468,10 +469,15 @@ function draw() { fitTop(); svg.innerHTML = "<defs>" + RIG.SIL + "</defs>"; svg.
   $("#del").disabled = sel < 0; props(); keep(); }
 /* personnage de l'autre côté du filet : ses pieds sont du côté opposé au spectateur par rapport à la ligne des poteaux */
 function behind(n, it) { const cr = (p) => (n.b[0] - n.a[0]) * (p[1] - n.a[1]) - (n.b[1] - n.a[1]) * (p[0] - n.a[0]); return cr([it.x, it.y]) * cr([(n.a[0] + n.b[0]) / 2, Math.max(n.a[1], n.b[1]) + 5000]) < 0; }
-function plDraw(it) { it.h = plH(it); const o = it.o || "face", G = plGeo(it), R = RIG.svg(o, it.P, k => partURL(k, it.tc), "j" + items.indexOf(it), !!(drag && drag.h !== "new"));
-  const g = el("g", { transform: "translate(" + it.x + " " + (it.y - G.s * G.u) + ") scale(" + (G.sg * G.s) + " " + G.s + ") translate(" + (-G.B.C[0]) + " " + (-G.B.g) + ")" });
-  g.innerHTML = R.s + (R.ball && !it.nob ? '<image href="' + srcURL(BALL) + '" x="' + (R.ball[0] - 30) + '" y="' + (R.ball[1] - 30) + '" width="60" height="60"/>' : "");
-  if (it.P.u) el("ellipse", { cx: it.x, cy: it.y, rx: it.h * .16, ry: it.h * .04, fill: "#14171C", "fill-opacity": .25 }, svg).parentNode.insertBefore(svg.lastChild, g); }
+/* 🧍 Joueur (15/12/2026 au soir, l'enseignant : « on voit les coudes qui sortent, les bras passent devant / derrière la tête ») : le pantin en pièces
+   détachées est abandonné ; le joueur est un des dessins complets de sa planche (geste × vue), même échelle pour tous (taille du dessin « bras en bas »).
+   Vue de face ou de profil (⇋ miroir pour l'autre côté) ; 3/4 et dos dès que leurs planches existent dans res/ (g_<geste>_t / g_<geste>_d). */
+const PL_V = { face: "f", prof: "p", tq: "t", dos: "d" };
+function plRes(g, o) { return LIB.find(r => r.id === "g_" + g + "_" + PL_V[o]); }
+function plOk(o) { return !!plRes("bas", o); }
+function plSpr(it) { let o = it.o || "face"; if (!plOk(o)) o = o === "tq" ? "prof" : "face"; const g = it.P && it.P.g || "bas", r = plRes(g, o) || plRes("bas", o), b = plRes("bas", o); return { r, b, src: r ? "res/" + r.id + ".webp" : "" }; }
+function plDraw(it) { it.h = plH(it); const q = plSpr(it); if (!q.r || !q.b) return; const k = it.h / q.b.h, w = q.r.w * k, hh = q.r.h * k, u = it.tc ? (recol(q.src, it.tc) || srcURL(q.src)) : srcURL(q.src);
+  const e = el("image", { href: u, x: it.x - w / 2, y: it.y - hh, width: w, height: hh, preserveAspectRatio: "none" }); if (it.fl) e.setAttribute("transform", "translate(" + (2 * it.x) + ",0) scale(-1,1)"); }
 function hnd(x, y, kind, id) { const r = S(16);
   if (kind === "c") el("polygon", { points: [[x, y - r * 1.3], [x + r * 1.3, y], [x, y + r * 1.3], [x - r * 1.3, y]].map(q => q.join(",")).join(" "), fill: "#4E5B6E", stroke: "#fff", "stroke-width": S(3), "data-h": id });
   else if (kind === "sq") el("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r, fill: "#4E5B6E", stroke: "#fff", "stroke-width": S(3), "data-h": id });
@@ -482,9 +488,7 @@ function handles(it) {
     hnd(it.a[0], it.a[1], "o", "a"); hnd(it.b[0], it.b[1], "o", "b"); hnd(m[0], m[1], "c", "m"); }
   else if (it.k === "dim") { hnd(it.a[0], it.a[1], "o", "a"); hnd(it.b[0], it.b[1], "o", "b"); }
   else if (it.k === "zone") it.p.forEach((q, i) => hnd(q[0], q[1], "sq", "p" + i));
-  else if (it.k === "pl") { const G = plGeo(it), L = G.B.L, top = G.W([G.B.C[0], G.B.g - RIG.std(it.o || "face")]), hd = G.W(RIG.TOR[it.o || "face"].n);
-    [0, 1].forEach(i => { const a = G.W(L.a[i][2]), f = G.W(L.l[i][2]); hnd(a[0], a[1], "o", "h" + i); hnd(f[0], f[1], "o", "f" + i); });
-    hnd(hd[0], hd[1] - it.h * .1, "c", "hd"); hnd(it.x + it.h * .28, top[1], "sq", "sz"); }
+  else if (it.k === "pl") { hnd(it.x + it.h * .28, it.y - it.h, "sq", "sz"); hnd(it.x, it.y, "o", "xy"); }
   else if (it.k === "spr") { const w = it.h * (RATIO[it.src] || it.asp || .5); el("rect", { x: it.x - w / 2, y: it.y - it.h, width: w, height: it.h, fill: "none", stroke: "#fff", "stroke-width": S(2), "stroke-dasharray": S(8) }); hnd(it.x, it.y - it.h, "sq", "sz"); hnd(it.x, it.y, "o", "xy"); }
   else hnd(it.x, it.y, "o", "xy"); }
 function setMid(it, m) { it.c = [2 * m[0] - (it.a[0] + it.b[0]) / 2, 2 * m[1] - (it.a[1] + it.b[1]) / 2]; }
@@ -497,7 +501,7 @@ function hit(p) { const tol = S(28);
     else if (it.k === "dim") { for (let t = 0; t <= 1; t += .02) if (d2([it.a[0] + (it.b[0] - it.a[0]) * t, it.a[1] + (it.b[1] - it.a[1]) * t], p) < tol) return i; }
     else if (it.k === "zone") { if (inPoly(p, it.p)) return i; }
     else if (it.k === "spr") { const w = it.h * (RATIO[it.src] || it.asp || .5); if (Math.abs(p[0] - it.x) < w / 2 && p[1] < it.y + tol && p[1] > it.y - it.h) return i; }
-    else if (it.k === "pl") { const up = it.h * ((it.P.u || 0) / RIG.std(it.o || "face")); if (Math.abs(p[0] - it.x) < it.h * .3 && p[1] < it.y + tol && p[1] > it.y - it.h * 1.15 - up) return i; }
+    else if (it.k === "pl") { if (Math.abs(p[0] - it.x) < it.h * .3 && p[1] < it.y + tol && p[1] > it.y - it.h * 1.25) return i; }
     else if (it.k === "net") continue;
     else if (d2([it.x, it.y], p) < S(40)) return i; }
   return -1; }
@@ -526,7 +530,7 @@ svg.addEventListener("pointermove", e => { if (!drag) return; const p = pos(e), 
     let df = ((cur - base) % 360 + 540) % 360 - 180; const side = df >= 0 ? 1 : -1, r = RIG.ik(Lm[0], Lm[3], Lm[4], t, side), q = (arm ? it.P.a : it.P.l)[i]; q[0] = r[0]; q[1] = r[1];
     if (!arm) { const g2 = plGeo(it); if (g2.B.g !== G.B.g) { /* garder le pied tiré sous le doigt : rien d'autre ne bouge */ } } }
   else if (it.k === "pl" && drag.h === "hd") { const G = plGeo(it), m = G.M(p); it.P.e = Math.max(-40, Math.min(60, Math.atan2(m[0] - G.B.C[0], G.B.C[1] - m[1]) * 180 / Math.PI)); }
-  else if (it.k === "pl" && drag.h === "sz") { it.h = Math.max(S(40), (it.y - p[1]) / (1 + (it.P.u || 0) / RIG.std(it.o || "face"))); it.man = 1; }
+  else if (it.k === "pl" && drag.h === "sz") { it.h = Math.max(S(40), it.y - p[1]); it.man = 1; }
   else if (drag.h === "sz") { it.h = Math.max(S(20), it.y - p[1]); it.man = 1; }
   else if (drag.h[0] === "p") it.p[+drag.h.slice(1)] = p;
   else if (drag.h === "xy") { it.x = p[0]; it.y = p[1]; }
@@ -540,12 +544,11 @@ function setTool(t) { tool = t; document.querySelectorAll("[data-t]").forEach(b 
 document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => setTool(b.dataset.t));
 function props() { const P = $("#props"), it = items[sel];
   if (tool === "court") { if (!P.querySelector("#mk")) courtPanel(); return; }
-  if (!it) { P.innerHTML = '<span class="lab">' + ({ sel: "Touche un tracé ou une ressource pour le modifier ou le déplacer.", res: "Choisis une ressource ci-dessous.", pl: "Touche le terrain à l'endroit des pieds du joueur. Ensuite : geste, orientation, et tire ses mains ● ou ses pieds ● ; ◆ penche le buste.", ball: "Pose A, glisse jusqu'à B ; ensuite ◆ courbe la trajectoire.", move: "Pose A, glisse jusqu'à B ; ◆ pour courber.", dim: cam ? "Pose A, glisse jusqu'à B : la distance se calcule toute seule." : "Pose A, glisse jusqu'à B, puis écris la mesure.", zone: "Glisse pour tracer la zone, puis déplace les coins ■.", num: "Touche l'endroit du numéro.", txt: "Touche l'endroit du texte." }[tool]) + "</span>"; return; }
+  if (!it) { P.innerHTML = '<span class="lab">' + ({ sel: "Touche un tracé ou une ressource pour le modifier ou le déplacer.", res: "Choisis une ressource ci-dessous.", pl: "Touche le terrain à l'endroit des pieds du joueur, puis choisis le geste et la vue (⇋ Miroir pour l'autre côté).", ball: "Pose A, glisse jusqu'à B ; ensuite ◆ courbe la trajectoire.", move: "Pose A, glisse jusqu'à B ; ◆ pour courber.", dim: cam ? "Pose A, glisse jusqu'à B : la distance se calcule toute seule." : "Pose A, glisse jusqu'à B, puis écris la mesure.", zone: "Glisse pour tracer la zone, puis déplace les coins ■.", num: "Touche l'endroit du numéro.", txt: "Touche l'endroit du texte." }[tool]) + "</span>"; return; }
   let h = "";
   if (it.k === "pl") { const o = it.o || "face";
     h += '<span class="seg">' + Object.keys(PL_LAB).map(g => '<button data-pg="' + g + '" class="' + (it.P.g === g ? "on" : "") + '">' + PL_LAB[g] + "</button>").join("") + "</span>";
-    h += '<span class="seg">' + PL_O.map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button></span>';
-    h += '<span class="seg"><button data-pb class="' + (it.P.b >= 0 && !it.nob ? "on" : "") + '">🏐 Ballon</button><button data-pu="-20">▼</button><button data-pu="0" disabled>Saut ' + Math.round(it.P.u || 0) + '</button><button data-pu="20">▲</button></span>';
+    h += '<span class="seg">' + PL_O.filter(x => plOk(x[0])).map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button></span>';
     h += '<span class="seg"><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + "</span>";
     h += '<span class="lab">Maillot</span><span style="display:flex;gap:4px">' + Object.keys(TCOL).map(c => '<button class="sw' + ((it.tc || "violet") === c ? " on" : "") + '" data-tc="' + c + '" title="' + c + '" style="background:' + TCOL[c] + '"></button>').join("") + "</span>"; }
   else if (it.k === "spr") { h += '<span class="lab">Ressource</span><span class="seg"><button data-flip2>⇋ Miroir</button><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + '</span><span class="seg"><button data-z="1">▲ Devant</button><button data-z="-1">▼ Derrière</button></span>';
@@ -582,7 +585,7 @@ function openSrc(src, keepItems, c, after) { img.onload = () => { W = img.natura
 $("#file").onchange = function () { const f = this.files && this.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { baseChanged = true; openSrc(r.result, false, null); }; r.readAsDataURL(f); this.value = ""; };
 function scaleItems(L, f) { return (L || []).map(i => { const o = JSON.parse(JSON.stringify(i)), m = q => [q[0] * f, q[1] * f]; ["a", "b", "c"].forEach(k => { if (o[k]) o[k] = m(o[k]); }); if (o.p) o.p = o.p.map(m); if (o.x != null) { o.x *= f; o.y *= f; } if (o.h != null) o.h *= f; if (o.z != null) o.z *= f; return o; }); }
 function render(cb) { const used = [...new Set([].concat(...items.map(i => i.k === "spr" ? [i.src] : i.k === "pl" ? plParts(i) : i.k === "net" && i.src ? [i.src] : [])))];
-  Promise.all(used.map(loadData)).then(() => { items.forEach(i => { if (i.k === "spr" && i.tc) recol(i.src, i.tc); if (i.k === "pl" && i.tc) plParts(i).filter(x => /_(buste|bras)(_f)?\./.test(x)).forEach(x => recol(x, i.tc)); }); return new Promise(r => setTimeout(r, 250)); }).then(() => { const s0 = sel; sel = -1; const sp = props; props = () => {}; draw(); props = sp;
+  Promise.all(used.map(loadData)).then(() => { items.forEach(i => { if (i.k === "spr" && i.tc) recol(i.src, i.tc); if (i.k === "pl" && i.tc) plParts(i).forEach(x => recol(x, i.tc)); }); return new Promise(r => setTimeout(r, 250)); }).then(() => { const s0 = sel; sel = -1; const sp = props; props = () => {}; draw(); props = sp;
     let x = new XMLSerializer().serializeToString(svg).replace("<svg", '<svg width="' + W + '" height="' + H + '"'); if (x.indexOf('xmlns="') < 0) x = x.replace("<svg", '<svg xmlns="' + NS + '"');
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(img, 0, 0, W, H);
     const o = new Image(); o.onload = () => { g.drawImage(o, 0, 0, W, H); sel = s0; draw(); cb(c.toDataURL("image/jpeg", .9)); }; o.onerror = () => { sel = s0; draw(); cb(null); };
