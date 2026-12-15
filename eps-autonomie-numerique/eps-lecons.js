@@ -109,7 +109,15 @@
         l.sits = (x.sits || []).map(function (y, k) { var o = {}; SF.forEach(function (f) { if (y[f[0]]) o[f[0]] = String(y[f[0]]); }); ["ap", "org", "secu", "th", "info", "ind"].forEach(function (q) { if (y[q]) o[q] = String(y[q]); });
           if (typeof y.img === "string" && /^data:image\//.test(y.img)) { var iid = id + "-s" + k; if (!I.items[iid]) { I.items[iid] = { id: iid, d: y.img, u: 1000 + i }; I.pend[iid] = 1000 + i; } o.img = iid; } return o; });
         l.cr = 1000 + i; l.u = 1000 + i; V.items[id] = l; V.pend[id] = l.u; ch = true; n++; });
-      if (ch) { jset(KI, I); jset(KL, V); } }); } catch (e) {} return n; }
+      if (ch) { jset(KI, I); jset(KL, V); } }); } catch (e) {} try { fillTrames(); } catch (e) {} return n; }
+  /* Compléments d'une trame auto déjà reprise (15/12/2026 : objectif « Tactique n · … » du guide ajouté aux fiches C4, C13, C14) :
+     T.fill = champs de fiche ou de situation (« s.th ») recopiés seulement s'ils sont vides sur la tablette ; rien d'autre n'est touché. */
+  function fillTrames() { var V = ld(KL), ch = false; (window.EPS_TRAMES || []).forEach(function (T) { if (!T || !T.auto || !(T.fill || []).length) return;
+      T.lecons.forEach(function (x, i) { var l = V.items["tr-" + T.id + "-" + (x.num || i + 1)], c = false; if (!l || l.del) return;
+        T.fill.forEach(function (f) { if (/^s\./.test(f)) { var k = f.slice(2); (x.sits || []).forEach(function (y, j) { var o = (l.sits || [])[j]; if (o && y[k] && !o[k]) { o[k] = String(y[k]); c = true; } }); }
+          else if (x[f] && !l[f]) { l[f] = String(x[f]); c = true; } });
+        if (c) { l.u = Date.now(); V.pend[l.id] = l.u; ch = true; } }); });
+    if (ch) jset(KL, V); }
   function addTrame(T) {
     if (!T || !confirm("Créer les " + T.lecons.length + " fiches de « " + T.nom + " » en brouillon ?\nTu pourras tout modifier" + (T.lecons.some(function (x) { return (x.sits || []).length; }) ? "" : ", ajouter les situations") + ", puis « ✓ Valider » chaque fiche.")) return;
     var now = Date.now();

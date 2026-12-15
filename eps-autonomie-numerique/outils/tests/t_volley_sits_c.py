@@ -82,6 +82,17 @@ async def main():
             ok("sans schéma : prompt sans « ⬇ Schéma actuel »", await p.locator("#lc-gpt [data-gd]").count() == 0 and "Essai sans schéma" in await p.locator("#lc-gpt [data-gt]").inner_text())
         else:
             ok("sans schéma : bouton présent", False)
+        # 15/12/2026 : objectif du guide (objM + thème) et 4 nouvelles fiches
+        Q = json.loads(await p.evaluate("""(function(){var L=JSON.parse(localStorage.getItem('eps.lecons.volley.v1')).items,o={};Object.keys(L).forEach(function(k){if(/^tr-vol-sits-guide-[cd]-/.test(k))o[k]=[L[k].titre,L[k].objM||'',(L[k].sits[0]||{}).th||'']});return JSON.stringify(o)})()"""))
+        ok("7 fiches du guide (C4, C13, C14 + C1, C18, C19, C23)", len(Q) == 7, sorted(v[0] for v in Q.values()))
+        ok("objectif « Tactique n · … » en objectif et en thème partout", all(v[1].startswith("Tactique ") and "(étape" in v[1] and v[2].startswith("Tactique ") for v in Q.values()), Q)
+        ok("C1 : Tactique 1 · Conserver le ballon", Q.get("tr-vol-sits-guide-d-11", ["", ""])[1] == "Tactique 1 · Conserver le ballon (étape 1)", Q.get("tr-vol-sits-guide-d-11"))
+        # tablette où C4 existait déjà sans objectif : complété, rien d'autre touché
+        p2 = await ct.new_page(); p2.on("pageerror", lambda e: E.append(str(e)[:200]))
+        await p2.add_init_script("""try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');var L=JSON.parse(localStorage.getItem('eps.lecons.volley.v1'));var l=L.items['tr-vol-sits-guide-c-8'];delete l.objM;delete l.sits[0].th;l.sits[0].cons='MODIF PROF';l.u=5;localStorage.setItem('eps.lecons.volley.v1',JSON.stringify(L))}}catch(e){}""")
+        await p.close(); await p2.goto(B); await p2.wait_for_timeout(4500); await p2.evaluate("EPSLC.open('lec')"); await p2.wait_for_timeout(600)
+        f = json.loads(await p2.evaluate("(function(){var l=JSON.parse(localStorage.getItem('eps.lecons.volley.v1')).items['tr-vol-sits-guide-c-8'];return JSON.stringify([l.objM||'',l.sits[0].th||'',l.sits[0].cons,l.u>1e12])})()"))
+        ok("fiche déjà reprise : objectif complété, consigne du prof gardée", f[0].startswith("Tactique 2") and f[1].startswith("Tactique 2") and f[2] == "MODIF PROF" and f[3], f)
         ok("aucune erreur de page", not E, E)
         await b.close()
     srv.terminate()
