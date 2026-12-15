@@ -172,16 +172,17 @@ function recol(src, tc) { const k = src + "|" + tc; if (RC[k] != null) return RC
    de l'enseignant) assemblées sur un squelette : buste (penché), tête, 2 bras (bras + avant-bras), 2 jambes (cuisse + jambe). Angles absolus en degrés,
    0 = vers le bas, positif = vers la droite de l'écran (vers l'avant en profil). k = raccourci (membre vu de face qui vient vers nous). */
 const RIG = (function () {
-  const PV = {"p_face_tete":{"a":[46.5,142],"w":93,"h":147},"p_face_buste":{"w":133,"h":192},"p_face_bras":{"a":[26.5,24.5],"b":[21.5,124.9],"w":52,"h":142},"p_face_avb":{"a":[35.0,18.0],"b":[34.255630630630634,122.46934684684685],"w":66,"h":148},"p_face_poing":{"a":[31.0,19.0],"b":[25.253012048192772,108.85657295850066],"w":53,"h":129},"p_face_cuisse":{"a":[32.0,31.0],"b":[29.0,115.3],"w":66,"h":136},"p_face_jambe":{"a":[27.5,24.5],"b":[27.0,157.0],"k":[27.0,94.0],"w":78,"h":159},"p_tq_tete":{"a":[86.0,138],"w":129,"h":143},"p_tq_buste":{"w":118,"h":197},"p_tq_bras":{"a":[45.0,26.5],"b":[18.0,122.35],"w":73,"h":139},"p_tq_avb":{"a":[52.5,20.0],"b":[31.109228971962615,124.22217289719626],"w":74,"h":149},"p_tq_poing":{"a":[45.5,20.5],"b":[23.548050139275766,112.02392757660166],"w":68,"h":133},"p_tq_cuisse":{"a":[41.5,29.5],"b":[22.5,119.3],"w":74,"h":140},"p_tq_jambe":{"a":[38.5,24.5],"b":[30.0,159.0],"k":[30.0,91.0],"w":86,"h":161},"p_prof_tete":{"a":[83.5,137],"w":131,"h":142},"p_prof_buste":{"w":97,"h":195},"p_prof_bras":{"a":[28.0,26.0],"b":[24.0,130.45],"w":56,"h":148},"p_prof_avb":{"a":[34.5,18.5],"b":[28.678617157490397,124.20166453265045],"w":56,"h":150},"p_prof_poing":{"a":[24.0,20.0],"b":[22.967605633802815,115.64774647887324],"w":46,"h":137},"p_prof_cuisse":{"a":[32.0,30.0],"b":[30.0,123.85],"w":65,"h":145},"p_prof_jambe":{"a":[31.5,25.5],"b":[29.5,159.0],"k":[29.5,96.0],"w":100,"h":161},"p_dos_tete":{"a":[46.5,148],"w":92,"h":153},"p_dos_buste":{"w":138,"h":200},"p_dos_bras":{"a":[27.0,26.0],"b":[26.0,131.0],"w":55,"h":149},"p_dos_avb":{"a":[33.5,20.0],"b":[31.59518477043673,126.59505039193729],"w":61,"h":153},"p_dos_poing":{"a":[24.0,22.0],"b":[27.150632911392407,118.97759493670885],"w":52,"h":141},"p_dos_cuisse":{"a":[33.5,32.0],"b":[31.0,123.4],"w":69,"h":145},"p_dos_jambe":{"a":[29.0,27.5],"b":[29.5,165.0],"k":[29.5,103.0],"w":60,"h":167}};
+  const PV0 = {"p_face_tete":{"a":[46.5,142],"w":93,"h":147},"p_face_buste":{"w":133,"h":192},"p_face_bras":{"a":[26.5,24.5],"b":[21.5,124.9],"w":52,"h":142},"p_face_avb":{"a":[35.0,18.0],"b":[34.255630630630634,122.46934684684685],"w":66,"h":148},"p_face_poing":{"a":[31.0,19.0],"b":[25.253012048192772,108.85657295850066],"w":53,"h":129},"p_face_cuisse":{"a":[32.0,31.0],"b":[29.0,115.3],"w":66,"h":136},"p_face_jambe":{"a":[27.5,24.5],"b":[27.0,157.0],"k":[27.0,94.0],"w":78,"h":159},"p_tq_tete":{"a":[86.0,138],"w":129,"h":143},"p_tq_buste":{"w":118,"h":197},"p_tq_bras":{"a":[45.0,26.5],"b":[18.0,122.35],"w":73,"h":139},"p_tq_avb":{"a":[52.5,20.0],"b":[31.109228971962615,124.22217289719626],"w":74,"h":149},"p_tq_poing":{"a":[45.5,20.5],"b":[23.548050139275766,112.02392757660166],"w":68,"h":133},"p_tq_cuisse":{"a":[41.5,29.5],"b":[22.5,119.3],"w":74,"h":140},"p_tq_jambe":{"a":[38.5,24.5],"b":[30.0,159.0],"k":[30.0,91.0],"w":86,"h":161},"p_prof_tete":{"a":[83.5,137],"w":131,"h":142},"p_prof_buste":{"w":97,"h":195},"p_prof_bras":{"a":[28.0,26.0],"b":[24.0,130.45],"w":56,"h":148},"p_prof_avb":{"a":[34.5,18.5],"b":[28.678617157490397,124.20166453265045],"w":56,"h":150},"p_prof_poing":{"a":[24.0,20.0],"b":[22.967605633802815,115.64774647887324],"w":46,"h":137},"p_prof_cuisse":{"a":[32.0,30.0],"b":[30.0,123.85],"w":65,"h":145},"p_prof_jambe":{"a":[31.5,25.5],"b":[29.5,159.0],"k":[29.5,96.0],"w":100,"h":161},"p_dos_tete":{"a":[46.5,148],"w":92,"h":153},"p_dos_buste":{"w":138,"h":200},"p_dos_bras":{"a":[27.0,26.0],"b":[26.0,131.0],"w":55,"h":149},"p_dos_avb":{"a":[33.5,20.0],"b":[31.59518477043673,126.59505039193729],"w":61,"h":153},"p_dos_poing":{"a":[24.0,22.0],"b":[27.150632911392407,118.97759493670885],"w":52,"h":141},"p_dos_cuisse":{"a":[33.5,32.0],"b":[31.0,123.4],"w":69,"h":145},"p_dos_jambe":{"a":[29.0,27.5],"b":[29.5,165.0],"k":[29.5,103.0],"w":60,"h":167}};
+  const PV = Object.assign({}, PV0); ["face", "tq", "prof", "dos"].forEach(o => { PV["p_" + o + "_cheveux"] = PV0["p_" + o + "_tete"]; });
   const TOR = { // repères sur le buste (pixels de l'image du buste) : cou, épaules [gauche écran, droite écran], hanches, centre des hanches
-    face: { n: [66, 8], s: [[24, 32], [109, 32]], h: [[46, 138], [87, 138]], c: [66, 138] },
-    dos: { n: [69, 8], s: [[25, 34], [113, 34]], h: [[48, 146], [90, 146]], c: [69, 146] },
-    tq: { n: [64, 8], s: [[20, 42], [92, 32]], h: [[40, 148], [80, 148]], c: [60, 148] },
-    prof: { n: [54, 8], s: [[46, 36], [46, 36]], h: [[44, 146], [52, 146]], c: [48, 146] } };
+    face: { n: [66, 23], s: [[24, 32], [109, 32]], h: [[46, 138], [87, 138]], c: [66, 138] },
+    dos: { n: [70, 30], s: [[25, 34], [113, 34]], h: [[48, 146], [90, 146]], c: [69, 146] },
+    tq: { n: [65, 23], s: [[20, 42], [92, 32]], h: [[40, 148], [80, 148]], c: [60, 148] },
+    prof: { n: [53, 14], s: [[46, 36], [46, 36]], h: [[44, 146], [52, 146]], c: [48, 146] } };
   // ordre de dessin : ab = bras derrière (0, 1), l = jambes, t = buste, h = tête, af = bras devant
-  /* ordre de dessin : bras du fond (profil, 3/4), jambes, buste, bras « main derrière la tête » (hb), tête, autres bras (devant la tête) */
+  /* ordre de dessin : bras du fond (profil, 3/4) et bras « main derrière la tête » (hb), jambes, tête, buste (le col recouvre le bas du cou), cheveux (par-dessus les épaules), autres bras */
   function ord(o, P) { const back = o === "prof" || o === "tq" ? ["a0"] : [], hb = P.hb >= 0 && back.indexOf("a" + P.hb) < 0 ? ["a" + P.hb] : [], front = ["a0", "a1"].filter(a => back.indexOf(a) < 0 && hb.indexOf(a) < 0);
-    return back.concat(["l0", "l1", "t"], hb, ["h"], front); }
+    return back.concat(hb, ["l0", "l1", "h", "t", "hc"], front); }
   const G = { // gestes : f = vue de face / dos / 3-4 (bras 0 = à gauche de l'écran), p = profil tourné vers la droite (bras 0 = bras du fond). a = bras [[bras, avant-bras, k], …], l = jambes, e = penché, u = saut, b = ballon (0 / 1 main, 2 entre les mains, 3 au-dessus de la main 0, 4 au-dessus des deux mains), p = poing
     bas: { nom: "Bras en bas", f: { a: [[-4, -2], [4, 2]], l: [[-3, -1], [3, 1]] }, p: { a: [[3, 6], [-3, 4]], l: [[4, 0], [-4, 0]] } },
     haut: { nom: "Bras en haut", f: { a: [[-168, -176], [168, 176]], l: [[-3, -1], [3, 1]] }, p: { a: [[172, 178], [168, 176]], l: [[4, 0], [-4, 0]] } },
@@ -202,7 +203,7 @@ const RIG = (function () {
   /* squelette posé : pièces à dessiner {k, tr (transform SVG)}, points des mains et pieds, ballon, sol (y du pied le plus bas) */
   function build(o, P) { const T = TOR[o], tk = key(o, "buste"), C = T.c, lean = P.e || 0, W = p => rot(p, C, lean), out = {}, L = { a: [], l: [] };
     out.t = { k: tk, tr: "rotate(" + lean + " " + C[0] + " " + C[1] + ")" };
-    const nk = W(T.n), H = PV[key(o, "tete")]; out.h = { k: key(o, "tete"), tr: "translate(" + nk[0] + " " + nk[1] + ") rotate(" + lean + ") translate(" + (-H.a[0]) + " " + (-H.a[1]) + ")" };
+    const nk = W(T.n), H = PV[key(o, "tete")]; out.h = out.hc = { k: key(o, "tete"), tr: "translate(" + nk[0] + " " + nk[1] + ") rotate(" + lean + ") translate(" + (-H.a[0]) + " " + (-H.a[1]) + ")" };
     for (let i = 0; i < 2; i++) { const S = W(T.s[i]), q = P.a[i], b1 = bone(o, "bras", S, q[0], q[2]), b2 = bone(o, P.p === i ? "poing" : "avb", b1.end, q[1], q[2]); L.a.push([S, b1.end, b2.end, b1.L, b2.L]); out["a" + i] = [b2, b1];
       const Hh = W(T.h[i]), r = P.l[i], c1 = bone(o, "cuisse", Hh, r[0], r[2]), c2 = bone(o, "jambe", c1.end, r[1]); L.l.push([Hh, c1.end, c2.end, c1.L, c2.L]); out["l" + i] = [c1, c2]; }
     const g = Math.max(L.l[0][2][1], L.l[1][2][1]);
@@ -214,18 +215,21 @@ const RIG = (function () {
     const bt = x => "translate(" + x.J[0] + " " + x.J[1] + ") rotate(" + x.th + ") scale(1 " + x.kk + ") translate(" + (-x.a[0]) + " " + (-x.a[1]) + ")";
     const tag = (k, tr, f, x) => { const V = PV[k]; return '<image href="' + href(f ? k + "_f" : k) + '" width="' + V.w + '" height="' + V.h + '" transform="' + tr + '"' + (x || "") + "/>"; };
     /* deux cercles : la silhouette dans le petit, les pièces sans contour dans le grand (sinon le bord du cercle laisse un fin trait) ; m = masque qui épargne la tête */
-    const patch = (A, Bp, c, r, m) => { if (fast) return; const id = uid + "-" + (n++), mk = m ? ' mask="url(#' + m + ')"' : "",
-        sm = (i, rr, o0) => '<radialGradient id="' + i + 'g"><stop offset="' + o0 + '" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="' + i + '" maskUnits="userSpaceOnUse" x="' + (c[0] - rr) + '" y="' + (c[1] - rr) + '" width="' + 2 * rr + '" height="' + 2 * rr + '"><circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + rr + '" fill="url(#' + i + 'g)"/></mask>';
+    /* rv : pièces sans contour dans l'ordre inverse (cou : la tête d'abord, le buste par-dessus, pour que le col recouvre le bas du cou) ; e = [rx, ry] ellipse */
+    const patch = (A, Bp, c, r, m, rv, e) => { if (fast) return; const id = uid + "-" + (n++), mk = m ? ' mask="url(#' + m + ')"' : "", ex = e ? e[0] / r : 1, ey = e ? e[1] / r : 1,
+        sm = (i, rr, o0) => '<radialGradient id="' + i + 'g"><stop offset="' + o0 + '" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="' + i + '" maskUnits="userSpaceOnUse" x="' + (c[0] - rr * ex) + '" y="' + (c[1] - rr * ey) + '" width="' + 2 * rr * ex + '" height="' + 2 * rr * ey + '"><ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="' + rr * ex + '" ry="' + rr * ey + '" fill="url(#' + i + 'g)"/></mask>';
+      const f1 = tag(A[0], A[1], 1), f2 = tag(Bp[0], Bp[1], 1);
       /* silhouette : pleine jusqu'à 0,7 r puis s'efface jusqu'à r ; pièces sans contour : pleines jusqu'à r (elles couvrent toute la silhouette) puis s'effacent */
-      s.push(sm(id, r, .7) + sm(id + "b", r + 10, (r / (r + 10)).toFixed(3)) + "<g" + mk + '><g mask="url(#' + id + ')"><g filter="url(#eps-sil)">' + tag(A[0], A[1]) + tag(Bp[0], Bp[1]) + '</g></g><g mask="url(#' + id + 'b)">' + tag(A[0], A[1], 1) + tag(Bp[0], Bp[1], 1) + "</g></g>"); };
+      s.push(sm(id, r, .7) + sm(id + "b", r + 10, (r / (r + 10)).toFixed(3)) + "<g" + mk + '><g mask="url(#' + id + ')"><g filter="url(#eps-sil)">' + tag(A[0], A[1]) + tag(Bp[0], Bp[1]) + '</g></g><g mask="url(#' + id + 'b)">' + (rv ? f2 + f1 : f1 + f2) + "</g></g>"); };
     const done = {}, hd = B.out.h; let hm = "";
     ord(o, P).forEach(z => { const v = B.out[z]; if (!v) return; done[z] = 1;
+      if (z === "h") { s.push(tag(v.k, v.tr)); return; }
       if (z === "t") { s.push(tag(v.k, v.tr)); return; }
-      if (z === "h") { s.push(tag(v.k, v.tr)); const nk = rot(T.n, B.C, P.e || 0); patch([B.out.t.k, B.out.t.tr], [v.k, v.tr], [nk[0], nk[1] - 4], 20);
-        if (!fast) { hm = uid + "-h"; s.push('<mask id="' + hm + '" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000"><rect x="-3000" y="-3000" width="6000" height="6000" fill="#fff"/>' + tag(v.k, v.tr, 0, ' filter="url(#eps-blk)"') + "</mask>"); } return; }
+      if (z === "hc") { const hk = key(o, "cheveux"); s.push(tag(hk, v.tr));
+        if (!fast) { hm = uid + "-h"; s.push('<mask id="' + hm + '" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000"><rect x="-3000" y="-3000" width="6000" height="6000" fill="#fff"/>' + tag(hk, v.tr, 0, ' filter="url(#eps-blk)"') + "</mask>"); } return; }
       v.forEach(x => s.push(tag(x.k, bt(x))));
       if (z[0] === "a") { const up = v[1], fo = v[0]; patch([fo.k, bt(fo)], [up.k, bt(up)], B.L.a[+z[1]][1], PV[up.k].w * .7);
-        if (done.t) patch([B.out.t.k, B.out.t.tr], [up.k, bt(up)], B.L.a[+z[1]][0], PV[up.k].w * .75, done.h ? hm : ""); }
+        if (done.t) patch([B.out.t.k, B.out.t.tr], [up.k, bt(up)], B.L.a[+z[1]][0], PV[up.k].w * .75, done.hc ? hm : ""); }
       else { const th = v[0], sh = v[1]; patch([th.k, bt(th)], [sh.k, bt(sh)], B.L.l[+z[1]][1], PV[th.k].w * .7); } });
     let ball = null; if (P.b === 0 || P.b === 1) ball = B.L.a[P.b][2]; else if (P.b === 2) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, (B.L.a[0][2][1] + B.L.a[1][2][1]) / 2 + 12]; else if (P.b === 3) ball = [B.L.a[0][2][0], B.L.a[0][2][1] - 70]; else if (P.b === 4) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, Math.min(B.L.a[0][2][1], B.L.a[1][2][1]) - 22];
     return { s: s.join(""), B, ball }; }
@@ -241,7 +245,7 @@ const PL_O = [["face", "Face"], ["tq", "3/4"], ["prof", "Profil"], ["dos", "Dos"
 const BALL = "res/o_ballon_volley.webp";
 function partSrc(k) { return "res/" + k + ".webp"; }
 function partURL(k, tc) { const s = partSrc(k); return tc && /_(buste|bras)(_f)?$/.test(k) ? (recol(s, tc) || srcURL(s)) : srcURL(s); }
-function plParts(it) { const o = it.o || "face"; return [].concat(...["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => [partSrc("p_" + o + "_" + p), partSrc("p_" + o + "_" + p + "_f")])).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
+function plParts(it) { const o = it.o || "face"; return [partSrc("p_" + o + "_cheveux")].concat(...["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => [partSrc("p_" + o + "_" + p), partSrc("p_" + o + "_" + p + "_f")])).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
 function plH(it) { if (!cam || it.man) return it.h; const g = ground(cam, [it.x, it.y]); if (!g) return it.h; const a = proj(cam, [g[0], g[1], 0]), b = proj(cam, [g[0], g[1], 1.7 * 1.3]); return Math.max(S(30), Math.abs(a[1] - b[1])); }
 /* passage modèle (pixels des pièces) ↔ image */
 function plGeo(it) { const o = it.o || "face", B = RIG.build(o, it.P), s = it.h / RIG.std(o), sg = it.fl ? -1 : 1, u = it.P.u || 0;
