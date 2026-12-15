@@ -141,13 +141,15 @@ async def main():
         # 6) les onglets du Suivi font avancer l'étape, jamais reculer
         await p.evaluate("vTab('sit')"); await p.wait_for_timeout(400)
         a = await p.evaluate("EPSLC.ctl.state(C().nom).part")
+        r = json.loads(await p.evaluate("JSON.stringify({ph:(planOf(C())||{}).ph, sn:(planOf(C())||{}).sn||{}})"))
+        ok("onglet Situations : ouvre le temps aux élèves, sans envoyer de situation ni lancer de minuteur", (r["ph"] or {}).get("k") == "sit" and not (r["sn"].get("all") or r["sn"].get("eq")) and a == "ech", (r, a))
         await p.evaluate("vTab('ech')"); await p.wait_for_timeout(400)
         b2 = await p.evaluate("EPSLC.ctl.state(C().nom).part")
         await p.evaluate("vTab('mt')"); await p.wait_for_timeout(400)
         c3 = await p.evaluate("EPSLC.ctl.state(C().nom).part")
         await p.evaluate("vTab('ech')"); await p.wait_for_timeout(400)
         d4 = await p.evaluate("EPSLC.ctl.state(C().nom).part")
-        ok("onglet Situations → Situation 1 ; Installation ne recule pas ; Matchs → Match ; Installation ne recule pas", (a, b2, c3, d4) == ("s0", "s0", "rem", "rem"), (a, b2, c3, d4))
+        ok("Situations ne change pas l'étape ; Matchs → Match ; Installation ne recule pas", (a, b2, c3, d4) == ("ech", "ech", "rem", "rem"), (a, b2, c3, d4))
         # 7) vue Équipes : bande des terrains + déroulé + onglets
         await p.evaluate("window.VSV='e';renderEquipes()"); await p.wait_for_timeout(600)
         v1 = json.loads(await p.evaluate("JSON.stringify({strip:document.querySelectorAll('.dlst button').length, band:[].map.call(document.querySelectorAll('.dltb>div'),function(x){return x.innerText.replace(/\\s+/g,' ').trim()}), tabs:document.querySelectorAll('.eps-phs button').length})"))

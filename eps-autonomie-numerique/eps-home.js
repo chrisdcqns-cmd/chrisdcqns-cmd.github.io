@@ -5137,7 +5137,9 @@
       L + " .epsct-h span{margin-left:8px!important;border-radius:0;background:#fff;color:#14171C;padding:0 8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;line-height:24px}" + L + " .epsct-t.jeu .epsct-h span{background:#fff;color:#1D6B3A}" +
       L + " .epsct-m b{background:#fff;color:#14171C;border:1px solid #14171C;padding:3px 9px;justify-self:center;font-size:15px}" + L + " .epsct-m i{background:#14171C;color:#fff;border-radius:0;padding:2px 9px}" +
       L + " .epsct-s{align-self:center;background:rgba(255,255,255,.94);color:#3A3F48;border-radius:0;padding:2px 8px;border:1px solid #C4C8CF}" +
-      L + " .epsct-t.libre{background:var(--tf,#23599A);border-style:dashed;color:#fff;opacity:.8}" + L + " .epsct-t.call{background:var(--tf,#23599A);border-color:#fff;outline:4px solid #D24A40;outline-offset:2px}" + L + " .epsct-t.call .epsct-h{background:#D24A40;border-color:#D24A40}" + L + " .epsct-t.call .epsct-s{background:#D24A40;color:#fff!important;border-color:#D24A40}" +
+      L + " .epsct-t.libre{background:var(--tf,#23599A);border-style:dashed;color:#fff;opacity:.8}" + L + " .epsct-t.call{background:var(--tf,#23599A);border-color:#fff;outline:4px solid #D24A40;outline-offset:2px}" + L + " .epsct-t.call .epsct-h{background:#D24A40;border-color:#D24A40}" +
+      /* 15/12/2026 : terrains en colonne (vert) : « Terrain n » centré et l'état (EN ATTENTE…) sur toute la largeur de l'étiquette, pas décalé */
+      L + ".vert .epsct-h{align-self:center;align-items:stretch;text-align:center;padding:0;line-height:22px}" + L + ".vert .epsct-h span{margin:3px 5px 5px!important;text-align:center;line-height:20px}" + L + " .epsct-t.call .epsct-s{background:#D24A40;color:#fff!important;border-color:#D24A40}" +
       L + " .epsct-t.al{outline:4px solid #EE8C2A;outline-offset:2px}" + L + " .epsct-t.ferme{border-radius:0;outline:0}" +
       L + " .epsct-o{color:#fff}" + L + " .epsct-o span{border-radius:0;border:1px solid #14171C;background:#fff;color:#14171C;padding:2px 7px}" +
       /* vraies proportions du badminton (13,40 × 6,10) */

@@ -1963,7 +1963,7 @@ function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x,ref,but)=>{
   /* 🏦 situations de la banque et des fiches de leçon (04/12/2026, l'enseignant ne les retrouvait pas) */
   FA.filter(x=>!x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Leçon : '+x.lec,x,x.img?'fic:'+x.k:''));
   return L}
-let SNF='';/* filtre des situations : lec (leçon lancée), bq (banque), seq (séquence volley), fic (mes leçons), '' = toutes */
+let SNF='';/* 15/12/2026 : '' = pas encore choisi → d'abord les situations choisies (pv, sinon lec) ; 'all' = toutes ; filtre : pv (prévues), lec (leçon lancée), bq (banque), seq (séquence volley), fic (mes leçons), '' = toutes */
 function snGrp(x){return x.src==='Leçon lancée'?'lec':/^Banque/.test(x.src)?'bq':/^Leçon : /.test(x.src)?'fic':'seq'}
 /* 🖼 schéma d'une situation envoyée (04/12/2026) : seulement une référence part dans le plan (seq:<id>, fic:<fiche>:sN, liv:<n>) ; l'image
    elle-même est déjà sur chaque tablette (séquence volley, schémas des fiches eps.lcimg synchronisés) */
@@ -2037,10 +2037,10 @@ function snKey(x){return 'sn:'+h32(x.t+'|'+x.cons)}
    l'envoyer ; moins de scroll ») : vignettes (thème, titre, petit schéma), 📋 = prévue dans la leçon du jour (⏭ = pas aujourd'hui) ; un appui
    ouvre la fenêtre #vsnm (fiche en grand, prévue / pas aujourd'hui, destinataires, 📤 Envoyer) ; glisser sur une équipe reste possible. */
 function sitLiveHtml(c){const E=c.equipes||[],p=planOf(c)||{},sn=p.sn||{},SR=snSources(c),PV=prevuList(c),PM={};PV.L.forEach(x=>PM[x.t]=x);const SK=skipOf(c);
-  const G=[['','Toutes'],['pv','📋 Prévues'],['lec','Leçon lancée'],['bq','🏦 Banque'],['seq','Séquence'],['fic','Mes leçons']].filter(([k])=>!k||(k==='pv'?SR.some(x=>PM[x.t]):SR.some(x=>snGrp(x)===k)));const f=G.some(g=>g[0]===SNF)?SNF:'';
-  const vis=x=>!f||(f==='pv'?!!PM[x.t]:snGrp(x)===f),ord=SR.map((x,i)=>[x,i]).filter(([x])=>vis(x)).sort((a,b)=>(PM[b[0].t]?1:0)-(PM[a[0].t]?1:0));
+  const G=[['all','Toutes'],['pv','📋 Prévues'],['lec','Leçon lancée'],['bq','🏦 Banque'],['seq','Séquence'],['fic','Mes leçons']].filter(([k])=>k==='all'||(k==='pv'?SR.some(x=>PM[x.t]):SR.some(x=>snGrp(x)===k)));const f=G.some(g=>g[0]===SNF)?SNF:(G.some(g=>g[0]==='pv')?'pv':G.some(g=>g[0]==='lec')?'lec':'all');
+  const vis=x=>f==='all'||(f==='pv'?!!PM[x.t]:snGrp(x)===f),ord=SR.map((x,i)=>[x,i]).filter(([x])=>vis(x)).sort((a,b)=>(PM[b[0].t]?1:0)-(PM[a[0].t]?1:0));
   return `<div class="card snb"><div class="row" style="justify-content:space-between"><h3 style="margin:0">▶ Situations <small class="muted">${esc(PV.titre||'')}</small></h3>${sn.all||Object.keys(sn.eq||{}).length?`<button class="btn alt sm" onclick="snStop('')">⏹ Tout retirer</button>`:''}</div>
-   <div class="snt" style="margin:6px 0"><span>Afficher :</span><div class="vseg">${G.map(([k,n])=>`<button class="${f===k?'on':''}" onclick="SNF='${k}';renderEquipes()">${n} <small>${k==='pv'?SR.filter(x=>PM[x.t]).length:k?SR.filter(x=>snGrp(x)===k).length:SR.length}</small></button>`).join('')}</div></div>
+   <div class="snt" style="margin:6px 0"><span>Afficher :</span><div class="vseg">${G.map(([k,n])=>`<button class="${f===k?'on':''}" onclick="SNF='${k}';renderEquipes()">${n} <small>${k==='pv'?SR.filter(x=>PM[x.t]).length:k!=='all'?SR.filter(x=>snGrp(x)===k).length:SR.length}</small></button>`).join('')}</div></div>
    <div class="snv">${ord.map(([x,i])=>{const pv=PM[x.t],off=pv&&SK.has(pv.k),im=snImg(x.img,c);return `<div class="snchip snvig${off?' off':''}" data-vdrag="${i}" data-vsrc="s:src">${im?`<img src="${im}" alt="">`:'<i>▶</i>'}<div><span class="snth">${pv?(off?'⏭ Pas aujourd\'hui':'📋 Prévue'):esc(x.th||x.src)}</span><b>${esc(x.t)}</b>${pv||x.th?`<small>${esc(pv?x.th||x.src:x.src)}</small>`:''}</div></div>`}).join('')}<div class="snchip snvig" data-vdrag="new" data-vsrc="s:src"><i>✏</i><div><span class="snth">Sur place</span><b>Autre situation</b><small>écrite maintenant</small></div></div></div>
    <p class="muted" style="margin:6px 0">Touche une vignette pour la voir en grand et l'envoyer (ou glisse-la sur une équipe).</p>
    ${snSent(c)}
@@ -2383,7 +2383,7 @@ function dlGo(id){const c=C(),D=dlItems(c);if(!D){toast("Lance d'abord la leçon
   if(sn.all||eqN)snStop('');phGo(x[3])}
 /* l'envoi d'une situation annonce la phase « Situations » aux tablettes (elle bascule sur son onglet) : avant, c'était le passage par l'onglet, maintenant l'aperçu ne change rien tant que rien n'est envoyé */
 function dlPh(){const c=C(),p=planOf(c)||{};if(!dlItems(c)||(p.ph&&p.ph.k==='sit'))return;STP='sit';VOLV='sit';planEditD(c,today(),q=>{q.ph={k:'sit',at:Date.now()}})}
-function dlSync(k){const c=C(),D=dlItems(c);if(!D)return;const I=D.I,ci=I.findIndex(x=>x[0]===D.part),w=I.find(x=>x[3]===k);if(w&&I.indexOf(w)>ci)EPSLC.ctl.part(c.nom,w[0])}
+function dlSync(k){if(k==='sit')return;/* 15/12/2026 : l'onglet Situations n'ouvre que le temps aux élèves (comme les autres applis) : ni minuteur de situation ni envoi ; la situation et son minuteur partent à « 📤 Envoyer » (dlSnPart) */const c=C(),D=dlItems(c);if(!D)return;const I=D.I,ci=I.findIndex(x=>x[0]===D.part),w=I.find(x=>x[3]===k);if(w&&I.indexOf(w)>ci)EPSLC.ctl.part(c.nom,w[0])}
 function dlSnPart(x){const c=C(),D=dlItems(c);if(!D||!x||!x.t)return;const t=String(x.t).trim(),m=D.I.find(y=>y[3]==='sit'&&y[4]>=0&&D.L&&D.L.sits[y[4]]&&String(D.L.sits[y[4]].t||'').trim()===t);if(m&&m[0]!==D.part)EPSLC.ctl.part(c.nom,m[0])}
 function dlTer(cts){return `<div class="dltb">${cts.map(x=>`<div class="${x.etat}${x.al?' al':''}"><small>Terrain ${x.n} · ${x.etat==='jeu'?'en jeu':x.etat==='attente'?'en attente':'libre'}</small><b>${x.a||x.b?`${esc(x.a||'—')}<i>${esc(x.sc||'contre')}</i>${esc(x.b||'—')}`:'—'}</b></div>`).join('')}</div>`}
 function vsvOn(){try{return +EPSP.p({id:'suivi_refonte',sec:'Suivi',label:"Suivi : 1 = présentation en plan des terrains et panneau (maquette), 0 = ancien écran",type:'number',def:1})!==0}catch(e){return true}}

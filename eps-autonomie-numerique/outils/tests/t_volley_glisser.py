@@ -146,7 +146,7 @@ async def main():
     R.append(("résumé du jour", "Résumé du jour" in rc and "Les Aigles" in rc and "Changements d'équipe" in rc, rc[:200]))
     await p.evaluate("(function(){var c=C();planEditD(c,today(),function(p){p.mt=(p.mt||[]).concat({id:'x1',eid:c.equipes[2].el[0],de:'q1',a:'q2',at:Date.now()})})})()")
     nw=await p.evaluate("(function(){var c=C(),t=c.equipes[2];return coNew(c,t,jour(t))})()"); R.append(("tablette du coach : 🆕 nouveau joueur + rôles", "Nouveau" in nw and "vient de Les Lynx" in nw, nw[:200]))
-    await p.evaluate("STP=VOLV='sit';renderEquipes()"); await p.wait_for_timeout(200)
+    await p.evaluate("STP=VOLV='sit';SNF='all';renderEquipes()"); await p.wait_for_timeout(200)
     await drag(p,".snb .snchip >> nth=2",".sntg [data-vdrop='s:#3']")
     s3=await p.evaluate("(function(){var c=C(),p=planOf(c);return JSON.stringify(Object.keys(p.sn.eq||{}).sort())})()"); R.append(("situation déposée sur le terrain 3 → ses équipes", '"q3"' in s3 and '"q4"' in s3, s3))
     import os
