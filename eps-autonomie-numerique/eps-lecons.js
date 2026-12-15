@@ -1993,17 +1993,18 @@
      page commune traceur/ dans un cadre plein écran. Fond = image de base de la situation (s.imgb, sinon le schéma actuel s.img ; « 📷 Ouvrir une image »
      du traceur en change), tracés gardés en s.trc (JSON, coordonnées rapportées à la largeur) pour les reprendre plus tard ; le résultat (JPEG réduit
      par imgData, ≤ 30 Ko comme tout schéma synchronisé) devient s.img. */
+  function trcAct() { return CODE; }
   function trcOpen(l, i, redraw) { var s = ((l && l.sits) || [])[i]; if (!s) return; var bid = s.imgb || s.img, bo = bid && get(KI, bid), it = [];
-    try { it = s.trc ? JSON.parse(s.trc) : []; } catch (e) { it = []; }
+    var cm = null; try { it = s.trc ? JSON.parse(s.trc) : []; cm = s.tcam ? JSON.parse(s.tcam) : null; } catch (e) { it = []; }
     var o = document.getElementById("lc-trc"); if (o) o.remove(); o = document.createElement("div"); o.id = "lc-trc";
-    o.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:#F5F3EE"; o.innerHTML = '<iframe src="../traceur/?embed=1" title="Traceur de schéma" style="border:0;width:100%;height:100%;display:block"></iframe>';
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:#F5F3EE"; o.innerHTML = '<iframe src="../traceur/?embed=1&act=' + encodeURIComponent(trcAct()) + '" title="Traceur de schéma" style="border:0;width:100%;height:100%;display:block"></iframe>';
     document.body.appendChild(o); var fr = o.querySelector("iframe");
     function blob(d) { var a = d.split(","), b = atob(a[1]), n = b.length, u = new Uint8Array(n); while (n--) u[n] = b.charCodeAt(n); return new Blob([u], { type: (a[0].match(/:(.*?);/) || [])[1] || "image/jpeg" }); }
     function on(e) { if (e.source !== fr.contentWindow) return; var d = e.data || {};
-      if (d.epsTraceReady) { if (bo && bo.d) toPng(bo.d, function (u) { fr.contentWindow.postMessage({ epsTrace: { img: u || bo.d, items: it } }, "*"); }); return; }
+      if (d.epsTraceReady) { if (bo && bo.d) toPng(bo.d, function (u) { fr.contentWindow.postMessage({ epsTrace: { img: u || bo.d, items: it, cam: cm } }, "*"); }); else fr.contentWindow.postMessage({ epsTrace: { img: "", items: [] } }, "*"); return; }
       if (!("epsTraceOut" in d)) return; window.removeEventListener("message", on); var r = d.epsTraceOut; if (!r) { o.remove(); return; }
       var keepB = r.base ? imgData(blob(r.base)).then(function (b) { var id = uid(); put(KI, { id: id, d: b }); return id; }) : Promise.resolve(bid);
-      keepB.then(function (b) { return imgData(blob(r.jpg)).then(function (j) { var id = uid(); put(KI, { id: id, d: j }); s.img = id; if (b) s.imgb = b; s.trc = JSON.stringify(r.items || []); s.u = Date.now(); put(KL, l); o.remove(); if (redraw) redraw(); }); })
+      keepB.then(function (b) { return imgData(blob(r.jpg)).then(function (j) { var id = uid(); put(KI, { id: id, d: j }); s.img = id; if (b) s.imgb = b; s.trc = JSON.stringify(r.items || []); if (r.base) s.tcam = r.cam ? JSON.stringify(r.cam) : ""; s.u = Date.now(); put(KL, l); o.remove(); if (redraw) redraw(); }); })
         .catch(function () { o.remove(); }); }
     window.addEventListener("message", on); }
   /* image d'un schéma pour un autre outil : SVG redessiné en PNG de 1600 px (taille fixée d'après le viewBox), autre image telle quelle */

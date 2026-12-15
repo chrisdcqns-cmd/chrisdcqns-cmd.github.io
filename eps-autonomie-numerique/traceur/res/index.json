@@ -1,0 +1,344 @@
+[
+{
+"id": "v_c1_2",
+"nom": "Prête à recevoir",
+"cat": "joueurs",
+"sport": "tous",
+"w": 115,
+"h": 222,
+"m": 1.7
+},
+{
+"id": "v_c18_101",
+"nom": "Prête, de profil",
+"cat": "joueurs",
+"sport": "tous",
+"w": 148,
+"h": 213,
+"m": 1.7
+},
+{
+"id": "v_c18_129",
+"nom": "Prêt, de dos",
+"cat": "joueurs",
+"sport": "tous",
+"w": 182,
+"h": 245,
+"m": 1.7
+},
+{
+"id": "v_c13_185",
+"nom": "Prête, de dos",
+"cat": "joueurs",
+"sport": "tous",
+"w": 144,
+"h": 254,
+"m": 1.7
+},
+{
+"id": "v_c13_180",
+"nom": "Prête (n° 2)",
+"cat": "joueurs",
+"sport": "tous",
+"w": 123,
+"h": 241,
+"m": 1.7
+},
+{
+"id": "v_c1_7",
+"nom": "Déplacement latéral",
+"cat": "joueurs",
+"sport": "tous",
+"w": 136,
+"h": 262,
+"m": 1.7
+},
+{
+"id": "v_c4_422",
+"nom": "Course",
+"cat": "joueurs",
+"sport": "tous",
+"w": 197,
+"h": 284,
+"m": 1.7
+},
+{
+"id": "v_c18_131",
+"nom": "Course, de dos",
+"cat": "joueurs",
+"sport": "tous",
+"w": 125,
+"h": 262,
+"m": 1.7
+},
+{
+"id": "v_c13_104",
+"nom": "Course vers l'avant",
+"cat": "joueurs",
+"sport": "tous",
+"w": 169,
+"h": 230,
+"m": 1.7
+},
+{
+"id": "v_c4_208",
+"nom": "Passe haute",
+"cat": "joueurs",
+"sport": "tous",
+"w": 135,
+"h": 275,
+"m": 1.7
+},
+{
+"id": "v_c14_76",
+"nom": "Passe haute, de dos",
+"cat": "joueurs",
+"sport": "tous",
+"w": 145,
+"h": 258,
+"m": 1.7
+},
+{
+"id": "v_c13_165",
+"nom": "Passe haute, de face",
+"cat": "joueurs",
+"sport": "tous",
+"w": 141,
+"h": 260,
+"m": 1.7
+},
+{
+"id": "v_c23_234",
+"nom": "Passe haute, ballon",
+"cat": "joueurs",
+"sport": "tous",
+"w": 104,
+"h": 264,
+"m": 1.7
+},
+{
+"id": "v_c4_5",
+"nom": "Bras levés (orange)",
+"cat": "joueurs",
+"sport": "tous",
+"w": 105,
+"h": 234,
+"m": 1.7
+},
+{
+"id": "v_c19_5",
+"nom": "Prêt, bras levés (orange)",
+"cat": "joueurs",
+"sport": "tous",
+"w": 112,
+"h": 220,
+"m": 1.7
+},
+{
+"id": "v_c23_238",
+"nom": "Passe haute, ballon (orange)",
+"cat": "joueurs",
+"sport": "tous",
+"w": 116,
+"h": 317,
+"m": 1.7
+},
+{
+"id": "v_c13_2",
+"nom": "Service, ballon en main",
+"cat": "joueurs",
+"sport": "tous",
+"w": 146,
+"h": 227,
+"m": 1.7
+},
+{
+"id": "v_c4_2",
+"nom": "Ramasseur",
+"cat": "joueurs",
+"sport": "tous",
+"w": 147,
+"h": 135,
+"m": 1.7
+},
+{
+"id": "v_c23_237",
+"nom": "Ramasseur, ballon",
+"cat": "joueurs",
+"sport": "tous",
+"w": 119,
+"h": 149,
+"m": 1.7
+},
+{
+"id": "v_c1_5",
+"nom": "Attente, mains aux hanches",
+"cat": "joueurs",
+"sport": "tous",
+"w": 102,
+"h": 261,
+"m": 1.7
+},
+{
+"id": "v_c1_10",
+"nom": "Attente",
+"cat": "joueurs",
+"sport": "tous",
+"w": 127,
+"h": 298,
+"m": 1.7
+},
+{
+"id": "v_c14_2",
+"nom": "Debout, de face",
+"cat": "joueurs",
+"sport": "tous",
+"w": 58,
+"h": 180,
+"m": 1.7
+},
+{
+"id": "v_c4_423",
+"nom": "Enseignant",
+"cat": "groupes",
+"sport": "tous",
+"w": 94,
+"h": 320,
+"m": 1.75
+},
+{
+"id": "v_c19_7",
+"nom": "Enseignant et élève",
+"cat": "groupes",
+"sport": "tous",
+"w": 140,
+"h": 308,
+"m": 1.75
+},
+{
+"id": "v_c1_1",
+"nom": "Groupe qui attend",
+"cat": "groupes",
+"sport": "tous",
+"w": 309,
+"h": 320,
+"m": 1.75
+},
+{
+"id": "v_c4_424",
+"nom": "Groupe, de dos",
+"cat": "groupes",
+"sport": "tous",
+"w": 327,
+"h": 320,
+"m": 1.75
+},
+{
+"id": "v_c18_132",
+"nom": "Groupe et enseignant",
+"cat": "groupes",
+"sport": "tous",
+"w": 280,
+"h": 315,
+"m": 1.75
+},
+{
+"id": "v_c14_3",
+"nom": "Groupe et enseignant (2)",
+"cat": "groupes",
+"sport": "tous",
+"w": 326,
+"h": 297,
+"m": 1.75
+},
+{
+"id": "v_c1_9",
+"nom": "Caddie (ballons jaunes)",
+"cat": "materiel",
+"sport": "tous",
+"w": 196,
+"h": 203,
+"m": 1.0
+},
+{
+"id": "v_c4_1",
+"nom": "Caddie (ballons blancs)",
+"cat": "materiel",
+"sport": "tous",
+"w": 107,
+"h": 132,
+"m": 1.0
+},
+{
+"id": "v_c18_125",
+"nom": "Poteau",
+"cat": "materiel",
+"sport": "tous",
+"w": 37,
+"h": 266,
+"m": 2.5
+},
+{
+"id": "o_ballon_volley",
+"nom": "Ballon de volley",
+"cat": "materiel",
+"sport": "tous",
+"w": 120,
+"h": 120,
+"m": 0.21
+},
+{
+"id": "o_ballon_blanc",
+"nom": "Ballon blanc",
+"cat": "materiel",
+"sport": "tous",
+"w": 120,
+"h": 120,
+"m": 0.21
+},
+{
+"id": "o_ballon_basket",
+"nom": "Ballon de basket",
+"cat": "materiel",
+"sport": "tous",
+"w": 120,
+"h": 120,
+"m": 0.24
+},
+{
+"id": "o_volant",
+"nom": "Volant",
+"cat": "materiel",
+"sport": "tous",
+"w": 120,
+"h": 120,
+"m": 0.1
+},
+{
+"id": "o_plot",
+"nom": "Plot",
+"cat": "materiel",
+"sport": "tous",
+"w": 120,
+"h": 116,
+"m": 0.3
+},
+{
+"id": "o_coupelle",
+"nom": "Coupelle",
+"cat": "materiel",
+"sport": "tous",
+"w": 120,
+"h": 80,
+"m": 0.08
+},
+{
+"id": "o_cerceau",
+"nom": "Cerceau",
+"cat": "materiel",
+"sport": "tous",
+"w": 160,
+"h": 80,
+"m": 0.15
+}
+]
