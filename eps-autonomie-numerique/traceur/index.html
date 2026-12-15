@@ -179,7 +179,7 @@ const RIG = (function () {
     tq: { n: [64, 8], s: [[20, 42], [92, 32]], h: [[40, 148], [80, 148]], c: [60, 148] },
     prof: { n: [54, 8], s: [[46, 36], [46, 36]], h: [[44, 146], [52, 146]], c: [48, 146] } };
   // ordre de dessin : ab = bras derrière (0, 1), l = jambes, t = buste, h = tête, af = bras devant
-  const ORD = { face: ["l0", "l1", "t", "h", "a0", "a1"], dos: ["l0", "l1", "t", "a0", "a1", "h"], tq: ["a0", "l0", "l1", "t", "h", "a1"], prof: ["a0", "l0", "l1", "t", "h", "a1"] };
+  const ORD = { face: ["l0", "l1", "t", "a0", "a1", "h"], dos: ["l0", "l1", "t", "a0", "a1", "h"], tq: ["a0", "l0", "l1", "t", "a1", "h"], prof: ["a0", "l0", "l1", "t", "a1", "h"] };
   const G = { // gestes : f = vue de face / dos / 3-4 (bras 0 = à gauche de l'écran), p = profil tourné vers la droite (bras 0 = bras du fond). a = bras [[bras, avant-bras, k], …], l = jambes, e = penché, u = saut, b = ballon (0 / 1 main, 2 entre les mains, 3 au-dessus de la main 0, 4 au-dessus des deux mains), p = poing
     bas: { nom: "Bras en bas", f: { a: [[-4, -2], [4, 2]], l: [[-3, -1], [3, 1]] }, p: { a: [[3, 6], [-3, 4]], l: [[4, 0], [-4, 0]] } },
     haut: { nom: "Bras en haut", f: { a: [[-168, -176], [168, 176]], l: [[-3, -1], [3, 1]] }, p: { a: [[172, 178], [168, 176]], l: [[4, 0], [-4, 0]] } },
@@ -205,23 +205,38 @@ const RIG = (function () {
       const Hh = W(T.h[i]), r = P.l[i], c1 = bone(o, "cuisse", Hh, r[0], r[2]), c2 = bone(o, "jambe", c1.end, r[1]); L.l.push([Hh, c1.end, c2.end, c1.L, c2.L]); out["l" + i] = [c1, c2]; }
     const g = Math.max(L.l[0][2][1], L.l[1][2][1]);
     return { out, L, g, C }; }
-  function svg(o, P, href) { const B = build(o, P), s = []; const im = (k, tr) => { const V = PV[k]; s.push('<image href="' + href(k) + '" width="' + V.w + '" height="' + V.h + '" transform="' + tr + '"/>'); };
+  /* jointures sans trait (demande de l'enseignant : « que les épaules, les coudes, les genoux ne fassent qu'un ») : autour de chaque articulation, dans un
+     cercle, les deux pièces sont redessinées en silhouette foncée (contour commun) puis en version sans contour (« _f », rognée de 5 px) : le trait de
+     la pièce du dessus disparaît, le contour extérieur reste. Filtre #eps-sil à poser dans le SVG (SIL). */
+  function svg(o, P, href, uid) { const B = build(o, P), s = [], T = TOR[o]; let n = 0; uid = uid || "j";
     const bt = x => "translate(" + x.J[0] + " " + x.J[1] + ") rotate(" + x.th + ") scale(1 " + x.kk + ") translate(" + (-x.a[0]) + " " + (-x.a[1]) + ")";
-    ORD[o].forEach(z => { const v = B.out[z]; if (!v) return; if (Array.isArray(v)) v.forEach(x => im(x.k, bt(x))); else im(v.k, v.tr); });
+    const tag = (k, tr, f) => { const V = PV[k]; return '<image href="' + href(f ? k + "_f" : k) + '" width="' + V.w + '" height="' + V.h + '" transform="' + tr + '"/>'; };
+    /* deux cercles : la silhouette dans le petit, les pièces sans contour dans le grand (sinon le bord du cercle laisse un fin trait) */
+    const patch = (A, Bp, c, r) => { const id = uid + "-" + (n++), ci = (i, rr) => '<clipPath id="' + i + '"><circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + rr + '"/></clipPath>';
+      s.push(ci(id, r) + ci(id + "b", r + 6) + '<g clip-path="url(#' + id + ')" filter="url(#eps-sil)">' + tag(A[0], A[1]) + tag(Bp[0], Bp[1]) + '</g><g clip-path="url(#' + id + 'b)">' + tag(A[0], A[1], 1) + tag(Bp[0], Bp[1], 1) + "</g>"); };
+    const done = {};
+    ORD[o].forEach(z => { const v = B.out[z]; if (!v) return; done[z] = 1;
+      if (!Array.isArray(v)) { s.push(tag(v.k, v.tr)); return; }
+      v.forEach(x => s.push(tag(x.k, bt(x))));
+      const r = PV[v[0].k].w * .62;
+      if (z[0] === "a") { const up = v[1], fo = v[0]; patch([fo.k, bt(fo)], [up.k, bt(up)], B.L.a[+z[1]][1], PV[up.k].w * .7);
+        if (done.t) patch([B.out.t.k, B.out.t.tr], [up.k, bt(up)], B.L.a[+z[1]][0], PV[up.k].w * .75); }
+      else { const th = v[0], sh = v[1]; patch([th.k, bt(th)], [sh.k, bt(sh)], B.L.l[+z[1]][1], PV[th.k].w * .7); } });
     let ball = null; if (P.b === 0 || P.b === 1) ball = B.L.a[P.b][2]; else if (P.b === 2) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, (B.L.a[0][2][1] + B.L.a[1][2][1]) / 2 + 12]; else if (P.b === 3) ball = [B.L.a[0][2][0], B.L.a[0][2][1] - 70]; else if (P.b === 4) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, Math.min(B.L.a[0][2][1], B.L.a[1][2][1]) - 22];
     return { s: s.join(""), B, ball }; }
+  const SIL = '<filter id="eps-sil" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.055  0 0 0 0 0.17  0 0 0 1 0"/></filter>';
   /* deux segments : l'extrémité va vers le point visé, le coude (genou) garde son côté */
   function ik(root, L1, L2, t, side) { let dx = t[0] - root[0], dy = t[1] - root[1], d = Math.hypot(dx, dy); d = Math.max(Math.abs(L1 - L2) + .1, Math.min(L1 + L2 - .1, d));
     const base = Math.atan2(dx, dy) * 180 / Math.PI, A = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)) * 180 / Math.PI, f1 = base + side * A, e = [root[0] + L1 * Math.sin(R2(f1)), root[1] + L1 * Math.cos(R2(f1))], f2 = Math.atan2(t[0] - e[0], t[1] - e[1]) * 180 / Math.PI; return [f1, f2]; }
-  return { G, PV, TOR, preset, build, svg, ik, std: o => { const B = build(o, preset("bas", o)); return B.g - Math.min(rot(TOR[o].n, TOR[o].c, 0)[1] - PV[key(o, "tete")].a[1], 0); } };
+  return { G, PV, TOR, SIL, preset, build, svg, ik, std: o => { const B = build(o, preset("bas", o)); return B.g - Math.min(rot(TOR[o].n, TOR[o].c, 0)[1] - PV[key(o, "tete")].a[1], 0); } };
 })();
 const PL_LAB = { bas: "Bras en bas", haut: "Bras en haut", rec: "Réception", man: "Manchette", att1: "Attaque 1 main", att2: "Attaque 2 mains", smash: "Smash", cuil: "Service cuillère", lancer: "Service : lancer", frappe: "Service : frappe" };
 const PLD = { o: "face", g: "bas", fl: false, tc: "" }; // dernier réglage repris pour le joueur suivant
 const PL_O = [["face", "Face"], ["tq", "3/4"], ["prof", "Profil"], ["dos", "Dos"]];
 const BALL = "res/o_ballon_volley.webp";
 function partSrc(k) { return "res/" + k + ".webp"; }
-function partURL(k, tc) { const s = partSrc(k); return tc && /_(buste|bras)$/.test(k) ? (recol(s, tc) || srcURL(s)) : srcURL(s); }
-function plParts(it) { const o = it.o || "face"; return ["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => partSrc("p_" + o + "_" + p)).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
+function partURL(k, tc) { const s = partSrc(k); return tc && /_(buste|bras)(_f)?$/.test(k) ? (recol(s, tc) || srcURL(s)) : srcURL(s); }
+function plParts(it) { const o = it.o || "face"; return [].concat(...["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => [partSrc("p_" + o + "_" + p), partSrc("p_" + o + "_" + p + "_f")])).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
 function plH(it) { if (!cam || it.man) return it.h; const g = ground(cam, [it.x, it.y]); if (!g) return it.h; const a = proj(cam, [g[0], g[1], 0]), b = proj(cam, [g[0], g[1], 1.7 * 1.3]); return Math.max(S(30), Math.abs(a[1] - b[1])); }
 /* passage modèle (pixels des pièces) ↔ image */
 function plGeo(it) { const o = it.o || "face", B = RIG.build(o, it.P), s = it.h / RIG.std(o), sg = it.fl ? -1 : 1, u = it.P.u || 0;
@@ -410,7 +425,7 @@ function fmtM(v) { return (Math.round(v * 10) / 10).toString().replace(".", ",")
 function dimAuto(it) { if (!cam || it.man) return; const a = ground(cam, it.a), b = ground(cam, it.b); if (a && b) it.s = fmtM(Math.hypot(a[0] - b[0], a[1] - b[1])); }
 function fitTop() { try { const t = Math.round($("#wrap").getBoundingClientRect().top + scrollY) + "px"; if (document.documentElement.style.getPropertyValue("--top") !== t) document.documentElement.style.setProperty("--top", t); } catch (e) {} }
 window.addEventListener("resize", fitTop);
-function draw() { fitTop(); svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+function draw() { fitTop(); svg.innerHTML = "<defs>" + RIG.SIL + "</defs>"; svg.setAttribute("viewBox", "0 0 " + W + " " + H);
   /* ordre : zones, personnages derrière le filet, filet, personnages devant, puis tracés ; entre personnages, le plus loin d'abord */
   const net = items.find(i => i.k === "net"), body = i => i.k === "spr" || i.k === "pl";
   const lay = it => it.k === "zone" ? 0 : it.k === "net" ? 2 : body(it) ? (net && behind(net, it) ? 1 : 3) : 4;
@@ -437,7 +452,7 @@ function draw() { fitTop(); svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0
   $("#del").disabled = sel < 0; props(); keep(); }
 /* personnage de l'autre côté du filet : ses pieds sont du côté opposé au spectateur par rapport à la ligne des poteaux */
 function behind(n, it) { const cr = (p) => (n.b[0] - n.a[0]) * (p[1] - n.a[1]) - (n.b[1] - n.a[1]) * (p[0] - n.a[0]); return cr([it.x, it.y]) * cr([(n.a[0] + n.b[0]) / 2, Math.max(n.a[1], n.b[1]) + 5000]) < 0; }
-function plDraw(it) { it.h = plH(it); const o = it.o || "face", G = plGeo(it), R = RIG.svg(o, it.P, k => partURL(k, it.tc));
+function plDraw(it) { it.h = plH(it); const o = it.o || "face", G = plGeo(it), R = RIG.svg(o, it.P, k => partURL(k, it.tc), "j" + items.indexOf(it));
   const g = el("g", { transform: "translate(" + it.x + " " + (it.y - G.s * G.u) + ") scale(" + (G.sg * G.s) + " " + G.s + ") translate(" + (-G.B.C[0]) + " " + (-G.B.g) + ")" });
   g.innerHTML = R.s + (R.ball && !it.nob ? '<image href="' + srcURL(BALL) + '" x="' + (R.ball[0] - 30) + '" y="' + (R.ball[1] - 30) + '" width="60" height="60"/>' : "");
   if (it.P.u) el("ellipse", { cx: it.x, cy: it.y, rx: it.h * .16, ry: it.h * .04, fill: "#14171C", "fill-opacity": .25 }, svg).parentNode.insertBefore(svg.lastChild, g); }
@@ -549,7 +564,7 @@ function openSrc(src, keepItems, c, after) { img.onload = () => { W = img.natura
 $("#file").onchange = function () { const f = this.files && this.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { baseChanged = true; openSrc(r.result, false, null); }; r.readAsDataURL(f); this.value = ""; };
 function scaleItems(L, f) { return (L || []).map(i => { const o = JSON.parse(JSON.stringify(i)), m = q => [q[0] * f, q[1] * f]; ["a", "b", "c"].forEach(k => { if (o[k]) o[k] = m(o[k]); }); if (o.p) o.p = o.p.map(m); if (o.x != null) { o.x *= f; o.y *= f; } if (o.h != null) o.h *= f; if (o.z != null) o.z *= f; return o; }); }
 function render(cb) { const used = [...new Set([].concat(...items.map(i => i.k === "spr" ? [i.src] : i.k === "pl" ? plParts(i) : i.k === "net" && i.src ? [i.src] : [])))];
-  Promise.all(used.map(loadData)).then(() => { items.forEach(i => { if (i.k === "spr" && i.tc) recol(i.src, i.tc); if (i.k === "pl" && i.tc) plParts(i).filter(x => /_(buste|bras)\./.test(x)).forEach(x => recol(x, i.tc)); }); return new Promise(r => setTimeout(r, 250)); }).then(() => { const s0 = sel; sel = -1; const sp = props; props = () => {}; draw(); props = sp;
+  Promise.all(used.map(loadData)).then(() => { items.forEach(i => { if (i.k === "spr" && i.tc) recol(i.src, i.tc); if (i.k === "pl" && i.tc) plParts(i).filter(x => /_(buste|bras)(_f)?\./.test(x)).forEach(x => recol(x, i.tc)); }); return new Promise(r => setTimeout(r, 250)); }).then(() => { const s0 = sel; sel = -1; const sp = props; props = () => {}; draw(); props = sp;
     let x = new XMLSerializer().serializeToString(svg).replace("<svg", '<svg width="' + W + '" height="' + H + '"'); if (x.indexOf('xmlns="') < 0) x = x.replace("<svg", '<svg xmlns="' + NS + '"');
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(img, 0, 0, W, H);
     const o = new Image(); o.onload = () => { g.drawImage(o, 0, 0, W, H); sel = s0; draw(); cb(c.toDataURL("image/jpeg", .9)); }; o.onerror = () => { sel = s0; draw(); cb(null); };
