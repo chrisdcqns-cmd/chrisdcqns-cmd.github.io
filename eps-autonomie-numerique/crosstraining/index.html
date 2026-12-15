@@ -1602,7 +1602,7 @@ document.addEventListener("change", ev=>{
 const KST="ct.v1";
 function stLd(){ let v=null; try{ v=JSON.parse(localStorage.getItem(KST)||"null"); }catch(e){} if(!v||!v.items) v={items:{},pend:{},since:0}; v.pend=v.pend||{}; return v; }
 function stPut(id,obj){ const v=stLd(); obj.u=Date.now(); v.items[id]=obj; v.pend[id]=obj.u; try{ localStorage.setItem(KST,JSON.stringify(v)); }catch(e){} try{ window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon(); }catch(e){} }
-const stItems = pre => Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del);
+const stItems = pre => Object.entries(stLd().items).filter(([k,o])=>k.startsWith(pre)&&o&&!o.del&&(!o.vdemo||window.EPS_VUE_ELEVE)); /* copie de la 👁 vue élève (o.vdemo) : jamais dans les listes de l'enseignant */
 function cfgCT(){ const c=stLd().items.cfg||{}; return {groupes:Object.assign({solo:true,duo:true,trio:false},c.groupes||{}), ia:!!c.ia, iaProf:c.iaProf!==false}; }
 (function brancher(n){ if(window.EPSD&&EPSD.store){ EPSD.store({pre:"ct|", key:KST, onChange:()=>{ if(!$("#calque").innerHTML){ if(jwSuivre()){ S.onglet="lecon"; toast("Ton enseignant a envoyé la suite"); } rendre(); } else tmDirect(); }}); } else if(n<40) setTimeout(()=>brancher(n+1),250); })(0);
 const auj = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
@@ -3021,10 +3021,20 @@ navBouton(); /* posé tout de suite, avec les onglets (rien ne bouge à l'ouvert
   T("mobiles","🎯","Les mobiles","Renforcement, Mental, Cardio : choisir son projet","mobiles"),
   T("wods","📚","Les WOD","Les WOD proposés et ceux de la classe","wods"),
   T("carnet","📒","Mon carnet","Les séances de l'élève et ses progrès","carnet")];})();
+/* 👁 leçon prévue montrée dans la vue élève : classe choisie en haut d'abord, aujourd'hui sinon la prochaine, puis une autre classe (15/12/2026) */
+function ctVueSrc(nom){ const v=stLd(), T=auj(); let pref=""; try{ pref=window.parent&&window.parent!==window&&window.parent.nomClasse?window.parent.nomClasse():""; }catch(e){}
+  return Object.entries(v.items).filter(([k,o])=>k.startsWith("j|")&&o&&!o.del&&!o.vdemo&&o.c!==nom&&o.date>=T&&(aLecon(o.wod)||o.mode!=="impose")).map(([k,o])=>o)
+    .sort((a,b)=>((a.c===pref?0:2)+(a.date===T?0:1))-((b.c===pref?0:2)+(b.date===T?0:1))||a.date.localeCompare(b.date))[0]||null; }
+window.epsVueFiche = () => !(window.EPS_VUE_ELEVE && ctVueSrc("DÉMO (fictive)")); /* leçon prévue : pas de fiche de démonstration par-dessus (eps-home.js vueDemoFiche) */
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Cross-training", sub:"CA5 · S'entraîner", color:"#4D7C0F", icon:ICONE_CT,
   isTeacher:()=>estProf(), when:()=>!estProf() && !S.classe && !RESS,
   classes:()=>classesCT().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves"+(stLd().items["j|"+c.nom+"|"+auj()]?" · leçon aujourd'hui":"")})),
   current:()=>S.classe,
+  /* 👁 Vue élève « Avec la leçon » (15/12/2026, demande de l'enseignant : « je ne vois pas la leçon que j'ai prévue ») : la classe fictive reçoit, pour aujourd'hui,
+     la leçon prévue (celle de la classe choisie en haut d'abord, aujourd'hui sinon la prochaine, puis celle d'une autre classe). Copie locale seulement (jamais synchronisée). */
+  demo:nom=>{ try{ if(window.EPS_VUE_LIBRE) return; const v=stLd(), T=auj(), id="j|"+nom+"|"+T, cur=v.items[id]; if(cur&&!cur.del&&!cur.vdemo) return;
+    const src=ctVueSrc(nom); if(!src){ if(cur&&cur.vdemo){ delete v.items[id]; localStorage.setItem(KST,JSON.stringify(v)); } return; }
+    v.items[id]=Object.assign(JSON.parse(JSON.stringify(src)),{c:nom,date:T,vdemo:1,vsrc:src.c+"|"+src.date,u:Date.now()}); localStorage.setItem(KST,JSON.stringify(v)); }catch(e){ console.warn(e); } },
   select:id=>{ try{ if(S.groupe) CARN.presence(S.groupe.noms,0); }catch(e){} S.classe=id; SS.set("classe",id); S.groupe=null; SS.del("groupe"); aller("groupe"); },
   resources:[{ico:"🏋️",label:"Bibliothèque d'exercices",sub:"vidéos et niveaux",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("biblio"); }},
              {ico:"🤸",label:"Échauffement et retour au calme",sub:"formes guidées, étirements, lexique",open:()=>{ S.classe="-"; SS.set("classe","-"); S.hub="echauf"; aller("etir"); }}]});

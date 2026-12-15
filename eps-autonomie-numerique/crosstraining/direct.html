@@ -331,8 +331,10 @@ A.addEventListener("click", function (e) { var b = e.target.closest("button"); i
   var pose = function (k, v) { if (document.activeElement) document.activeElement.blur(); tousNoms = false;
     if (k === "co") { if (R && ME.n) ranger(); ME.O = null; ME.n = ME.me; ME.at = 1; ME.co = v; ME.R = neuf(SK()); und = []; step = ""; scrollTo(0, 0); sav(true); calerAth(); return dessin(); }
     ME.at = 0; ME.co = null;
-    if (k === "b") { if (R && ME.n) ranger(); var a0 = neuf(SK()), b0 = neuf(SK()); a0.q = 0; b0.q = 1; ME.n = ME.me; ME.R = a0; ME.O = { n: v, R: b0 }; ME.me = v; und = []; step = ""; scrollTo(0, 0); sav(true); return dessin(); }
-    if (k === "n" && R && !meme(ME.n, v)) { ranger(); ME.R = neuf(SK()); und = []; } ME[k] = v; if (k === "me" && meme(ME.n, v)) ME.n = null; step = k === "me" ? "n" : ""; tousNoms = false; scrollTo(0, 0); sav(true); dessin(); };
+    if (k === "b") { if (R && ME.n) ranger(); if (S && S.lib && ME.j) prendre(0); var a0 = neuf(SK()), b0 = neuf(SK()); a0.q = 0; b0.q = 1; ME.n = ME.me; ME.R = a0; ME.O = { n: v, R: b0 }; ME.me = v; und = []; step = ""; scrollTo(0, 0); sav(true); return dessin(); }
+    /* 15/12/2026 (scénario de l'enseignant : l'un fait les 3 WOD, l'autre est coach, puis ils inversent) : un nouvel élève à compter repart du WOD 1 (avant : le téléphone restait sur le dernier WOD fait) */
+    if (k === "n" && !meme(ME.n, v) && S && S.lib && ME.j) { if (R) ranger(); prendre(0); ME.R = neuf(SK()); und = []; }
+    else if (k === "n" && R && !meme(ME.n, v)) { ranger(); ME.R = neuf(SK()); und = []; } ME[k] = v; if (k === "me" && meme(ME.n, v)) ME.n = null; step = k === "me" ? "n" : ""; tousNoms = false; scrollTo(0, 0); sav(true); dessin(); };
   if (d.me != null) return pose("me", [+d.me, C.E[+d.me]]); if (d.n != null) return pose("n", [+d.n, C.E[+d.n]]); if (d.b != null) return pose("b", [+d.b, C.E[+d.b]]); if (d.co != null) return pose("co", [+d.co, C.E[+d.co]]);
   /* retour du coach : problème vu (lettres PASER, plusieurs possibles, « Rien » les efface), proposition (une), réponse de l'athlète */
   if (d.fp || d.fq || d.fv) { var z = (d.fp || d.fq || d.fv).split(":"), RR = z[0] === "" || !ME.O ? R : (R.q === +z[0] ? R : ME.O.R), ix = z[1], val = z[2]; if (!RR) return;

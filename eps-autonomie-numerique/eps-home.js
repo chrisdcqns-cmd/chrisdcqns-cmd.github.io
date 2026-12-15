@@ -1832,6 +1832,10 @@
      Le choix reste dans le cadre (voir eps-lists.js) : la tablette et les élèves ne sont pas touchés. « Changer de classe » reste possible. */
   var VUE_DEMO = 0;
   function vueDemoFiche() { try { var a = appDir(); if (!DEMO_APPS[a] || window.EPS_VUE_LIBRE) return; var k = "eps.lecons." + a + ".v1", V = stLd(k), l = V.items["demo-" + a], now = Date.now();
+    /* 15/12/2026 (Cross-training : « dans la vue élève, je ne vois pas la leçon que j'ai prévue ») : une appli qui montre sa propre leçon prévue
+       (window.epsVueFiche() === false) n'a pas la fiche de démonstration par-dessus ; une ancienne programmation de cette fiche est retirée */
+    var sans = false; try { sans = typeof window.epsVueFiche === "function" && window.epsVueFiche() === false; } catch (e) {}
+    if (sans) { if (l && !l.del && (l.prog || []).some(function (p) { return p && cmp(p.c) === cmp(DEMO_NOM); })) { l.prog = l.prog.filter(function (p) { return p && cmp(p.c) !== cmp(DEMO_NOM); }); stPutRaw(k, l); } return; }
     if (!l || l.del) { stPutRaw(k, demoLesson(a, DEMO_APPS[a], now - 30000)); return; }
     var ok = (l.prog || []).some(function (p) { return p && cmp(p.c) === cmp(DEMO_NOM) && p.at > now - 90 * 60000 && p.at <= now; });
     if (!ok) { l.prog = (l.prog || []).filter(function (p) { return p && cmp(p.c) !== cmp(DEMO_NOM); }).concat([{ c: DEMO_NOM, at: now - 30000 }]); stPutRaw(k, l); } } catch (e) {} }
