@@ -181,8 +181,10 @@ const RIG = (function () {
     prof: { n: [53, 14], s: [[46, 36], [46, 36]], h: [[44, 146], [52, 146]], c: [48, 146] } };
   // ordre de dessin : ab = bras derrière (0, 1), l = jambes, t = buste, h = tête, af = bras devant
   /* ordre de dessin : bras du fond (profil, 3/4) et bras « main derrière la tête » (hb), jambes, tête, buste (le col recouvre le bas du cou), cheveux (par-dessus les épaules), autres bras */
-  function ord(o, P) { const back = o === "prof" || o === "tq" ? ["a0"] : [], hb = P.hb >= 0 && back.indexOf("a" + P.hb) < 0 ? ["a" + P.hb] : [], front = ["a0", "a1"].filter(a => back.indexOf(a) < 0 && hb.indexOf(a) < 0);
-    return o === "dos" ? back.concat(hb, ["l0", "l1", "h", "t"], front, ["hc"]) /* de dos, les mains levées passent derrière la tête */ : back.concat(hb, ["l0", "l1", "h", "t", "hc"], front); }
+  /* demande de l'enseignant (15/12/2026) : les bras ne passent jamais derrière la tête. Bras du fond (profil, 3/4) derrière le buste, puis redessiné
+     par-dessus la tête et les cheveux au-dessus de la ligne des épaules (« ab ») ; tous les autres bras devant. */
+  function ord(o, P) { const back = o === "prof" || o === "tq" ? ["a0"] : [], front = ["a0", "a1"].filter(a => back.indexOf(a) < 0);
+    return back.concat(["l0", "l1", "h", "t", "hc"], back.map(a => "ab" + a[1]), front); }
   const G = { // gestes : f = vue de face / dos / 3-4 (bras 0 = à gauche de l'écran), p = profil tourné vers la droite (bras 0 = bras du fond). a = bras [[bras, avant-bras, k], …], l = jambes, e = penché, u = saut, b = ballon (0 / 1 main, 2 entre les mains, 3 au-dessus de la main 0, 4 au-dessus des deux mains), p = poing
     bas: { nom: "Bras en bas", f: { a: [[-4, -2], [4, 2]], l: [[-3, -1], [3, 1]] }, p: { a: [[3, 6], [-3, 4]], l: [[4, 0], [-4, 0]] } },
     haut: { nom: "Bras en haut", f: { a: [[-168, -176], [168, 176]], l: [[-3, -1], [3, 1]] }, p: { a: [[172, 178], [168, 176]], l: [[4, 0], [-4, 0]] } },
@@ -199,7 +201,8 @@ const RIG = (function () {
   function bone(o, p, J, phi, k) { const P = PV[key(o, p)], sh = /^(avb|poing)$/.test(p) ? [.32, 1] : [0, 1], a = [P.a[0] + (P.b[0] - P.a[0]) * sh[0], P.a[1] + (P.b[1] - P.a[1]) * sh[0]], b = [P.a[0] + (P.b[0] - P.a[0]) * sh[1], P.a[1] + (P.b[1] - P.a[1]) * sh[1]], al = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI, L = Math.hypot(b[0] - a[0], b[1] - a[1]) * (k || 1), d = dir(phi);
     return { k: key(o, p), J, th: -(phi - al), kk: k || 1, a, end: [J[0] + L * d[0], J[1] + L * d[1]], L }; }
   function rot(p, c, deg) { const r = R2(deg), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * Math.cos(r) - y * Math.sin(r), c[1] + x * Math.sin(r) + y * Math.cos(r)]; }
-  function preset(g, o) { const s = G[g] || G.bas, q = o === "prof" || o === "tq" ? s.p : s.f; /* 3/4 : mêmes gestes que le profil (le corps est tourné du même côté) */ return JSON.parse(JSON.stringify({ g, e: q.e || 0, u: q.u || 0, a: q.a, l: q.l, b: q.b == null ? -1 : q.b, p: q.p == null ? -1 : q.p, hb: q.hb == null || o === "dos" ? -1 : q.hb })); }
+  function preset(g, o) { const s = G[g] || G.bas, q = o === "prof" || o === "tq" ? s.p : s.f; /* 3/4 : mêmes gestes que le profil (le corps est tourné du même côté) ; bras armé de 3/4 : coude sur le côté, main au-dessus, pour ne pas cacher le visage */
+    const r = JSON.parse(JSON.stringify({ g, e: q.e || 0, u: q.u || 0, a: q.a, l: q.l, b: q.b == null ? -1 : q.b, p: q.p == null ? -1 : q.p, hb: q.hb == null || o === "dos" ? -1 : q.hb })); if (o === "tq" && q.hb >= 0) r.a[q.hb] = [125, 176]; return r; }
   /* squelette posé : pièces à dessiner {k, tr (transform SVG)}, points des mains et pieds, ballon, sol (y du pied le plus bas) */
   function build(o, P) { const T = TOR[o], tk = key(o, "buste"), C = T.c, lean = P.e || 0, W = p => rot(p, C, lean), out = {}, L = { a: [], l: [] };
     out.t = { k: tk, tr: "rotate(" + lean + " " + C[0] + " " + C[1] + ")" };
@@ -222,7 +225,10 @@ const RIG = (function () {
       /* silhouette : pleine jusqu'à 0,7 r puis s'efface jusqu'à r ; pièces sans contour : pleines jusqu'à r (elles couvrent toute la silhouette) puis s'effacent */
       s.push(sm(id, r, .7) + sm(id + "b", r + 10, (r / (r + 10)).toFixed(3)) + "<g" + mk + '><g mask="url(#' + id + ')"><g filter="url(#eps-sil)">' + tag(A[0], A[1]) + tag(Bp[0], Bp[1]) + '</g></g><g mask="url(#' + id + 'b)">' + (rv ? f2 + f1 : f1 + f2) + "</g></g>"); };
     const done = {}, hd = B.out.h; let hm = "";
-    ord(o, P).forEach(z => { const v = B.out[z]; if (!v) return; done[z] = 1;
+    const seg = {};
+    ord(o, P).forEach(z => { if (z.slice(0, 2) === "ab") { const i = z[2], sy = Math.min(T.s[0][1], T.s[1][1]) + 6, id = uid + "-ab" + i;
+        if (seg[i]) s.push('<clipPath id="' + id + '"><rect x="-3000" y="-3000" width="6000" height="' + (3000 + sy) + '" transform="rotate(' + (P.e || 0) + " " + B.C[0] + " " + B.C[1] + ')"/></clipPath><g clip-path="url(#' + id + ')">' + seg[i].split(uid + "-").join(uid + "-r" + i) + "</g>"); return; }
+      const v = B.out[z]; if (!v) return; done[z] = 1; const s0 = s.length;
       if (z === "h") { s.push(tag(v.k, v.tr)); return; }
       if (z === "t") { s.push(tag(v.k, v.tr)); return; }
       if (z === "hc") { const hk = key(o, "cheveux"); s.push(tag(hk, v.tr));
@@ -230,7 +236,8 @@ const RIG = (function () {
       v.forEach(x => s.push(tag(x.k, bt(x))));
       if (z[0] === "a") { const up = v[1], fo = v[0]; patch([fo.k, bt(fo)], [up.k, bt(up)], B.L.a[+z[1]][1], PV[up.k].w * .7);
         if (done.t) patch([B.out.t.k, B.out.t.tr], [up.k, bt(up)], B.L.a[+z[1]][0], PV[up.k].w * .75, done.hc ? hm : ""); }
-      else { const th = v[0], sh = v[1]; patch([th.k, bt(th)], [sh.k, bt(sh)], B.L.l[+z[1]][1], PV[th.k].w * .7); } });
+      else { const th = v[0], sh = v[1]; patch([th.k, bt(th)], [sh.k, bt(sh)], B.L.l[+z[1]][1], PV[th.k].w * .7); }
+      if (z[0] === "a") seg[z[1]] = s.slice(s0).join(""); });
     let ball = null; if (P.b === 0 || P.b === 1) ball = B.L.a[P.b][2]; else if (P.b === 2) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, (B.L.a[0][2][1] + B.L.a[1][2][1]) / 2 + 12]; else if (P.b === 3) ball = [B.L.a[0][2][0], B.L.a[0][2][1] - 70]; else if (P.b === 4) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, Math.min(B.L.a[0][2][1], B.L.a[1][2][1]) - 22];
     return { s: s.join(""), B, ball }; }
   const SIL = '<filter id="eps-sil" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.055  0 0 0 0 0.17  0 0 0 1 0"/></filter><filter id="eps-blk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>';
