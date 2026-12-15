@@ -247,7 +247,7 @@ const RIG = (function () {
   return { G, PV, TOR, SIL, preset, build, svg, ik, std: o => { const B = build(o, preset("bas", o)); return B.g - Math.min(rot(TOR[o].n, TOR[o].c, 0)[1] - PV[key(o, "tete")].a[1], 0); } };
 })();
 const PL_LAB = { bas: "Bras en bas", haut: "Bras en haut", rec: "Réception", man: "Manchette", att1: "Attaque 1 main", att2: "Attaque 2 mains", smash: "Smash", cuil: "Service cuillère", lancer: "Service : lancer", frappe: "Service : frappe" };
-const PLD = { o: "face", g: "bas", fl: false, tc: "" }; // dernier réglage repris pour le joueur suivant
+const PLD = { o: "face", g: "bas", fl: false, tc: "", sx: "f" }; // dernier réglage repris pour le joueur suivant
 const PL_O = [["face", "Face"], ["tq", "3/4"], ["prof", "Profil"], ["dos", "Dos"]];
 const BALL = "res/o_ballon_volley.webp";
 function partSrc(k) { return "res/" + k + ".webp"; }
@@ -473,9 +473,10 @@ function behind(n, it) { const cr = (p) => (n.b[0] - n.a[0]) * (p[1] - n.a[1]) -
    détachées est abandonné ; le joueur est un des dessins complets de sa planche (geste × vue), même échelle pour tous (taille du dessin « bras en bas »).
    Vue de face ou de profil (⇋ miroir pour l'autre côté) ; 3/4 et dos dès que leurs planches existent dans res/ (g_<geste>_t / g_<geste>_d). */
 const PL_V = { face: "f", prof: "p", tq: "t", dos: "d" };
-function plRes(g, o) { return LIB.find(r => r.id === "g_" + g + "_" + PL_V[o]); }
-function plOk(o) { return !!plRes("bas", o); }
-function plSpr(it) { let o = it.o || "face"; if (!plOk(o)) o = o === "tq" ? "prof" : "face"; const g = it.P && it.P.g || "bas", r = plRes(g, o) || plRes("bas", o), b = plRes("bas", o); return { r, b, src: r ? "res/" + r.id + ".webp" : "" }; }
+/* fille / garçon (15/12/2026, demande de l'enseignant : « mélanger garçon-fille ») : planches du garçon = g_<geste>_<vue>m */
+function plRes(g, o, sx) { return LIB.find(r => r.id === "g_" + g + "_" + PL_V[o] + (sx === "m" ? "m" : "")); }
+function plOk(o, sx) { return !!plRes("bas", o, sx); }
+function plSpr(it) { const sx = it.sx === "m" && plOk("face", "m") ? "m" : ""; let o = it.o || "face"; if (!plOk(o, sx)) o = o === "tq" ? "prof" : "face"; const g = it.P && it.P.g || "bas", r = plRes(g, o, sx) || plRes("bas", o, sx), b = plRes("bas", o, sx); return { r, b, src: r ? "res/" + r.id + ".webp" : "" }; }
 function plDraw(it) { it.h = plH(it); const q = plSpr(it); if (!q.r || !q.b) return; const k = it.h / q.b.h, w = q.r.w * k, hh = q.r.h * k, u = it.tc ? (recol(q.src, it.tc) || srcURL(q.src)) : srcURL(q.src);
   const e = el("image", { href: u, x: it.x - w / 2, y: it.y - hh, width: w, height: hh, preserveAspectRatio: "none" }); if (it.fl) e.setAttribute("transform", "translate(" + (2 * it.x) + ",0) scale(-1,1)"); }
 function hnd(x, y, kind, id) { const r = S(16);
@@ -512,7 +513,7 @@ svg.addEventListener("pointerdown", e => { e.preventDefault(); svg.setPointerCap
   if (tool === "res") { if (!PICK) { const i = hit(p); sel = i; if (i >= 0) { snap(); drag = { h: "all", o: p }; } draw(); return; }
     snap(); items.push({ k: "spr", src: PICK.src, x: p[0], y: p[1], h: S(260), m: PICK.m, asp: RATIO[PICK.src] || .5 }); sel = items.length - 1; drag = { h: "all", o: p }; draw(); return; }
   if (tool === "pl") { const i = hit(p); if (i >= 0 && items[i].k === "pl") { sel = i; snap(); drag = { h: "all", o: p }; draw(); return; }
-    snap(); const o = PLD.o; items.push({ k: "pl", x: p[0], y: p[1], h: S(300), o, fl: PLD.fl, P: RIG.preset(PLD.g, o), tc: PLD.tc || undefined }); sel = items.length - 1; drag = { h: "all", o: p }; draw(); return; }
+    snap(); const o = PLD.o; items.push({ k: "pl", x: p[0], y: p[1], h: S(300), o, fl: PLD.fl, sx: PLD.sx, P: RIG.preset(PLD.g, o), tc: PLD.tc || undefined }); sel = items.length - 1; drag = { h: "all", o: p }; draw(); return; }
   snap(); const d = DEF[tool];
   if (tool === "ball" || tool === "move" || tool === "dim") { items.push({ k: tool, a: p.slice(), b: p.slice(), col: d.col, w: d.w, n: tool === "ball" ? String(nextNum) : "", s: tool === "dim" ? "" : undefined }); sel = items.length - 1; drag = { h: "new", o: p }; if (tool === "ball") nextNum++; }
   else if (tool === "zone") { items.push({ k: "zone", p: [p.slice(), p.slice(), p.slice(), p.slice()], col: d.col, a: d.a, s: "" }); sel = items.length - 1; drag = { h: "newz", o: p }; }
@@ -548,7 +549,8 @@ function props() { const P = $("#props"), it = items[sel];
   let h = "";
   if (it.k === "pl") { const o = it.o || "face";
     h += '<span class="seg">' + Object.keys(PL_LAB).map(g => '<button data-pg="' + g + '" class="' + (it.P.g === g ? "on" : "") + '">' + PL_LAB[g] + "</button>").join("") + "</span>";
-    h += '<span class="seg">' + PL_O.filter(x => plOk(x[0])).map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button></span>';
+    if (plOk("face", "m")) h += '<span class="seg"><button data-psx="f" class="' + (it.sx === "m" ? "" : "on") + '">👧 Fille</button><button data-psx="m" class="' + (it.sx === "m" ? "on" : "") + '">👦 Garçon</button></span>';
+    h += '<span class="seg">' + PL_O.filter(x => plOk(x[0], it.sx === "m" ? "m" : "")).map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button></span>';
     h += '<span class="seg"><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + "</span>";
     h += '<span class="lab">Maillot</span><span style="display:flex;gap:4px">' + Object.keys(TCOL).map(c => '<button class="sw' + ((it.tc || "violet") === c ? " on" : "") + '" data-tc="' + c + '" title="' + c + '" style="background:' + TCOL[c] + '"></button>').join("") + "</span>"; }
   else if (it.k === "spr") { h += '<span class="lab">Ressource</span><span class="seg"><button data-flip2>⇋ Miroir</button><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + '</span><span class="seg"><button data-z="1">▲ Devant</button><button data-z="-1">▼ Derrière</button></span>';
@@ -569,7 +571,7 @@ function props() { const P = $("#props"), it = items[sel];
   on("[data-flip]", () => { const m = qpt(it, .5), c = [(it.a[0] + it.b[0]) / 2, (it.a[1] + it.b[1]) / 2]; setMid(it, [2 * c[0] - m[0], 2 * c[1] - m[1]]); });
   on("[data-straight]", () => { delete it.c; }); on("[data-rev]", () => { const a = it.a; it.a = it.b; it.b = a; });
   on("[data-pg]", b => { it.P = RIG.preset(b.dataset.pg, it.o || "face"); PLD.g = b.dataset.pg; }); on("[data-po]", b => { it.o = b.dataset.po; it.P = RIG.preset(it.P.g || "bas", it.o); PLD.o = it.o; });
-  on("[data-pfl]", () => { it.fl = !it.fl; PLD.fl = it.fl; }); on("[data-pb]", () => { if (it.P.b < 0) { it.P.b = /^(man|att2)$/.test(it.P.g) ? (it.P.g === "man" ? 2 : 4) : 1; it.nob = 0; } else it.nob = it.nob ? 0 : 1; });
+  on("[data-psx]", b => { it.sx = b.dataset.psx; PLD.sx = it.sx; }); on("[data-pfl]", () => { it.fl = !it.fl; PLD.fl = it.fl; }); on("[data-pb]", () => { if (it.P.b < 0) { it.P.b = /^(man|att2)$/.test(it.P.g) ? (it.P.g === "man" ? 2 : 4) : 1; it.nob = 0; } else it.nob = it.nob ? 0 : 1; });
   on("[data-pu]", b => { it.P.u = Math.max(0, Math.min(160, (it.P.u || 0) + +b.dataset.pu)); });
   on("[data-flip2]", () => { it.flip = !it.flip; }); on("[data-sz]", b => { it.h *= +b.dataset.sz; it.man = 1; }); on("[data-auto]", () => { it.man = it.man ? 0 : 1; });
   on("[data-z]", b => { const ys = items.filter(x => x.k === "spr").map(x => x.z || x.y); it.z = (+b.dataset.z > 0 ? Math.max(...ys) + 1 : Math.min(...ys) - 1); });
