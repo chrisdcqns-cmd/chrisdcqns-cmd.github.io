@@ -188,18 +188,18 @@ const RIG = (function () {
     haut: { nom: "Bras en haut", f: { a: [[-168, -176], [168, 176]], l: [[-3, -1], [3, 1]] }, p: { a: [[172, 178], [168, 176]], l: [[4, 0], [-4, 0]] } },
     rec: { nom: "Réception", f: { a: [[-15, 38, .8], [15, -38, .8]], l: [[-16, 6, .7], [16, -6, .7]] }, p: { e: 22, a: [[35, 70], [40, 75]], l: [[55, -10], [40, -15]] } },
     man: { nom: "Manchette", f: { a: [[0, 32, .8], [0, -32, .8]], l: [[-16, 6, .7], [16, -6, .7]], b: 2 }, p: { e: 25, a: [[60, 62], [58, 60]], l: [[55, -10], [40, -15]], b: 2 } },
-    att1: { nom: "Attaque à une main", f: { a: [[-60, -80], [118, 178]], l: [[-8, 0], [8, 0]], hb: 1 }, p: { a: [[85, 95], [150, -110]], l: [[20, 0], [-18, 0]], hb: 1 } },
-    att2: { nom: "Attaque à deux mains", f: { a: [[-150, 165], [150, -165]], l: [[-6, 0], [6, 0]], b: 4 }, p: { e: -5, a: [[150, 178], [145, 175]], l: [[8, 0], [-8, 0]], b: 4 } },
+    att1: { nom: "Attaque à une main", f: { a: [[-60, -80], [118, 178]], l: [[-8, 0], [8, 0]], hb: 1 }, p: { a: [[85, 95], [-140, 165]], l: [[20, 0], [-18, 0]], hb: 1 } },
+    att2: { nom: "Attaque à deux mains", f: { a: [[-140, 150], [140, -150]], l: [[-6, 0], [6, 0]], b: 4 }, p: { e: -5, a: [[150, 178], [145, 175]], l: [[8, 0], [-8, 0]], b: 4 } },
     smash: { nom: "Smash", f: { a: [[-60, -40], [172, 178]], l: [[-12, 15, .85], [12, -15, .85]], u: 70, b: 1 }, p: { e: -8, u: 70, a: [[70, 60], [172, 178]], l: [[30, -25], [-5, -40]], b: 1 } },
     cuil: { nom: "Service cuillère", f: { a: [[-15, 25, .8], [15, 30]], l: [[-8, 0], [8, 0]], b: 0 }, p: { e: 18, a: [[45, 60], [25, 40]], l: [[25, 0], [-20, 0]], b: 0 } },
-    lancer: { nom: "Service haut : lancer", f: { a: [[-165, -172], [118, 178]], l: [[-8, 0], [8, 0]], b: 3, hb: 1 }, p: { a: [[165, 170], [155, -110]], l: [[20, 0], [-18, 0]], b: 3, hb: 1 } },
+    lancer: { nom: "Service haut : lancer", f: { a: [[-165, -172], [118, 178]], l: [[-8, 0], [8, 0]], b: 3, hb: 1 }, p: { a: [[165, 170], [-140, 165]], l: [[20, 0], [-18, 0]], b: 3, hb: 1 } },
     frappe: { nom: "Service haut : frappe", f: { a: [[-40, -25], [175, 178]], l: [[-8, 0], [8, 0]], b: 1 }, p: { e: -5, a: [[50, 30], [172, 178]], l: [[20, 0], [-18, 0]], b: 1 } }
   };  const R2 = a => a * Math.PI / 180, dir = f => [Math.sin(R2(f)), Math.cos(R2(f))];
   function key(o, p) { return "p_" + o + "_" + p; }
-  function bone(o, p, J, phi, k) { const P = PV[key(o, p)], a = P.a, b = P.b, al = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI, L = Math.hypot(b[0] - a[0], b[1] - a[1]) * (k || 1), d = dir(phi);
+  function bone(o, p, J, phi, k) { const P = PV[key(o, p)], sh = /^(avb|poing)$/.test(p) ? [.32, 1] : [0, 1], a = [P.a[0] + (P.b[0] - P.a[0]) * sh[0], P.a[1] + (P.b[1] - P.a[1]) * sh[0]], b = [P.a[0] + (P.b[0] - P.a[0]) * sh[1], P.a[1] + (P.b[1] - P.a[1]) * sh[1]], al = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI, L = Math.hypot(b[0] - a[0], b[1] - a[1]) * (k || 1), d = dir(phi);
     return { k: key(o, p), J, th: -(phi - al), kk: k || 1, a, end: [J[0] + L * d[0], J[1] + L * d[1]], L }; }
   function rot(p, c, deg) { const r = R2(deg), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * Math.cos(r) - y * Math.sin(r), c[1] + x * Math.sin(r) + y * Math.cos(r)]; }
-  function preset(g, o) { const s = G[g] || G.bas, q = o === "prof" ? s.p : s.f; return JSON.parse(JSON.stringify({ g, e: q.e || 0, u: q.u || 0, a: q.a, l: q.l, b: q.b == null ? -1 : q.b, p: q.p == null ? -1 : q.p, hb: q.hb == null || o === "dos" ? -1 : q.hb })); }
+  function preset(g, o) { const s = G[g] || G.bas, q = o === "prof" || o === "tq" ? s.p : s.f; /* 3/4 : mêmes gestes que le profil (le corps est tourné du même côté) */ return JSON.parse(JSON.stringify({ g, e: q.e || 0, u: q.u || 0, a: q.a, l: q.l, b: q.b == null ? -1 : q.b, p: q.p == null ? -1 : q.p, hb: q.hb == null || o === "dos" ? -1 : q.hb })); }
   /* squelette posé : pièces à dessiner {k, tr (transform SVG)}, points des mains et pieds, ballon, sol (y du pied le plus bas) */
   function build(o, P) { const T = TOR[o], tk = key(o, "buste"), C = T.c, lean = P.e || 0, W = p => rot(p, C, lean), out = {}, L = { a: [], l: [] };
     out.t = { k: tk, tr: "rotate(" + lean + " " + C[0] + " " + C[1] + ")" };
