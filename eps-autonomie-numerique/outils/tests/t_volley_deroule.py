@@ -90,8 +90,25 @@ async def main():
         lk0 = f0.get("tabs", [])
         ok("fiche des élèves avant : l'échauffement seul est ouvert, les trois situations (donc leurs consignes) sont verrouillées", len(lk0) >= 5 and all(x[1] for x in lk0 if 'Passe haute' in x[0] or '2 contre 1' in x[0] or 'Attaque en 3' in x[0]) and not [x for x in lk0 if 'Échauffement' in x[0]][0][1], lk0)
         await shot(t1, "fiche_eleves_avant")
-        # 3) Situation 2 au doigt
+        # 3) Situation 3 lue puis refermée sans envoyer : rien ne bouge (15/12/2026 09:48 : « lancer moi-même les situations avec un aperçu pour moi, pour lire les consignes »)
+        APV = """JSON.stringify((function(){var m=document.getElementById('vsnm');var e=m?document.elementFromPoint(innerWidth/2,innerHeight/3):null;
+           return {open:!!m,top:!!(e&&m.contains(e)),txt:m?m.innerText:'',part:EPSLC.ctl.state(C().nom).part,ph:(planOf(C())||{}).ph,sn:(planOf(C())||{}).sn}})())"""
+        part0 = await p.evaluate("EPSLC.ctl.state(C().nom).part")
+        await tap(p, ".dlst button", "Situation 3", touch=True); await p.wait_for_timeout(800)
+        a3 = json.loads(await p.evaluate(APV))
+        ok("Situation 3 : l'aperçu s'ouvre au-dessus de tout avec sa consigne et son critère", a3["open"] and a3["top"] and "Attaque en 3 touches" in a3["txt"] and "Réception, passe, attaque" in a3["txt"] and "5 attaques réussies" in a3["txt"], a3)
+        await shot(p, "suivi_situation_3_apercu")
+        await tap(p, "#vsnm button", "Fermer", touch=True); await p.wait_for_timeout(500)
+        a3 = json.loads(await p.evaluate(APV))
+        ok("Situation 3 : refermée sans envoyer, l'étape, la phase des tablettes et les tablettes ne bougent pas", not a3["open"] and a3["part"] == part0 and (a3.get("ph") or {}).get("k") != "sit" and not ((a3.get("sn") or {}).get("all") or (a3.get("sn") or {}).get("eq")), a3)
+        # 3b) Situation 2 : aperçu, puis « 📤 Envoyer à toutes les équipes »
         await tap(p, ".dlst button", "Situation 2", touch=True); await p.wait_for_timeout(900)
+        a2 = json.loads(await p.evaluate(APV))
+        ok("Situation 2 : l'aperçu s'ouvre au-dessus de tout, avec la consigne, le critère et le choix des équipes", a2["open"] and a2["top"] and "Le 2 contre 1" in a2["txt"] and "Deux attaquants contre un défenseur" in a2["txt"] and "5 points sur 8" in a2["txt"] and "Envoyer" in a2["txt"] and "Les Aigles" in a2["txt"], a2)
+        ok("Situation 2 : tant que rien n'est envoyé, l'étape, la phase et les tablettes ne bougent pas", a2["part"] == part0 and (a2.get("ph") or {}).get("k") != "sit" and not ((a2.get("sn") or {}).get("all") or (a2.get("sn") or {}).get("eq")), a2)
+        await shot(p, "suivi_situation_2_apercu")
+        await tap(p, "#vsnm [data-snsend]", touch=True); await p.wait_for_timeout(900)
+        ok("Situation 2 : l'aperçu se referme après l'envoi", not json.loads(await p.evaluate(APV))["open"])
         r = json.loads(await p.evaluate("JSON.stringify({part:EPSLC.ctl.state(C().nom).part, ph:(planOf(C())||{}).ph, sn:((planOf(C())||{}).sn||{}).all, on:(document.querySelector('.dlst button.on')||{}).innerText, now:(document.querySelector('.dlnow')||{}).innerText})"))
         ok("Situation 2 : étape « s1 » sur la leçon lancée, phase des tablettes « sit »", r["part"] == "s1" and (r["ph"] or {}).get("k") == "sit", r)
         ok("Situation 2 : envoyée à toutes les équipes avec sa consigne et son critère", r["sn"] and r["sn"].get("t") == "Le 2 contre 1" and "Deux attaquants" in (r["sn"].get("cons") or "") and r["sn"].get("cr") == "5 points sur 8", r["sn"])

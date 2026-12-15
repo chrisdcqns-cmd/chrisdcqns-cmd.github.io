@@ -2072,7 +2072,7 @@ function snDrop(dst,i){const c=C(),E=c.equipes||[];let x=null;
   if(!x)return;const k=dst.slice(2),o={t:x.t,sk:x.sk||'',call:window.SNCALLNOW?1:0,img:x.img||'',but:x.but||'',cons:x.cons||'',cr:x.cr||'',rr:x.rr||'',org:x.org||'',secu:x.secu||'',simp:x.simp||'',comp:x.comp||'',at:Date.now()};let L=[];
   if(k[0]==='#'){const n=+k.slice(1);L=E.filter(t=>{const a=affOf(c,t),j=(t.jours||{})[today()];return a?(a.mode!=='arb'&&a.k===n):(j&&j.terrain===n)}).map(t=>t.id);if(!L.length){toast('Aucune équipe sur le terrain '+n);return}}
   vSnap('Situation « '+x.t+' » envoyée');planEditD(c,today(),p=>{p.sn=p.sn||{};p.sn.eq=p.sn.eq||{};if(k==='all'){p.sn.all=o;p.sn.eq={}}else if(L.length)L.forEach(id=>p.sn.eq[id]=o);else p.sn.eq[k]=o});
-  if(k==='all')try{dlSnPart(x)}catch(e){}VSEL=null;renderEquipes();vUndoBar();toast(k==='all'?'▶ Envoyée à toutes les équipes':'▶ Envoyée');syncSoon(300)}
+  if(k==='all')try{dlSnPart(x)}catch(e){}try{dlPh()}catch(e){}VSEL=null;renderEquipes();vUndoBar();toast(k==='all'?'▶ Envoyée à toutes les équipes':'▶ Envoyée');syncSoon(300)}
 function snStop(tid){vSnap('Situation retirée');setTimeout(vUndoBar,0);planEditD(C(),today(),p=>{p.sn=p.sn||{};if(tid){if(p.sn.eq)delete p.sn.eq[tid]}else p.sn={}});renderEquipes()}
 /* arrivée d'une situation : fenêtre plein écran au-dessus de tout (même de la fiche de leçon commune), consigne complète */
 function snPop(x){let o=document.getElementById('vsnp');if(o)o.remove();o=document.createElement('div');o.id='vsnp';
@@ -2373,11 +2373,16 @@ function dlHtml(c){const D=dlItems(c);if(!D)return '';const {I,part,L}=D,cur=I.f
   return `<div class="dlst" role="group" aria-label="Déroulé de la leçon">${I.map(x=>`<button type="button" class="${x[0]===part?'on':''}" onclick="dlGo('${x[0]}')">${x[1]} ${esc(x[2])}</button>`).join('')}</div>`
     +(cur?(s&&s.t?`<div class="dlnow">Sur les tablettes : <b>${esc(s.t)}</b></div>`:''):`<div class="dlnow">Touche l'étape en cours : les tablettes des équipes et la fiche des élèves suivent.</div>`)}
 function dlGo(id){const c=C(),D=dlItems(c);if(!D){toast("Lance d'abord la leçon");return}const x=D.I.find(y=>y[0]===id);if(!x)return;
+  /* 15/12/2026 (« lancer moi-même les situations avec un aperçu pour moi, pour lire les consignes ») : une situation s'ouvre d'abord en APERÇU pour l'enseignant
+     (consigne, critère, schéma, choix des équipes : le même écran que ▶ Situations), comme dans les autres activités ; l'étape et les tablettes ne changent qu'à l'envoi (snDrop → dlSnPart, dlPh) */
+  if(x[3]==='sit'&&x[4]>=0){const s=D.L&&D.L.sits?D.L.sits[x[4]]:null,t=s?String(s.t||'').trim():'',ix=t?snSources(c).findIndex(y=>y.t===t):-1;
+    if(ix>=0){snOpen(ix);return}toast("Cette situation n'est pas dans la liste : choisis-la dans ▶ Situations")}
   try{if(D.part!==id)EPSLC.ctl.part(c.nom,id)}catch(e){}
   const sn=(planOf(c)||{}).sn||{},eqN=Object.keys(sn.eq||{}).length;
-  if(x[3]==='sit'){const s=x[4]>=0&&D.L?D.L.sits[x[4]]:null,t=s?String(s.t||'').trim():'',ix=t?snSources(c).findIndex(y=>y.t===t):-1;
-    phGo('sit');if(ix>=0&&!(sn.all&&sn.all.t===t&&!eqN))snDrop('s:all',ix)}
-  else{if(sn.all||eqN)snStop('');phGo(x[3])}}
+  if(x[3]==='sit'){phGo('sit');return}
+  if(sn.all||eqN)snStop('');phGo(x[3])}
+/* l'envoi d'une situation annonce la phase « Situations » aux tablettes (elle bascule sur son onglet) : avant, c'était le passage par l'onglet, maintenant l'aperçu ne change rien tant que rien n'est envoyé */
+function dlPh(){const c=C(),p=planOf(c)||{};if(!dlItems(c)||(p.ph&&p.ph.k==='sit'))return;STP='sit';VOLV='sit';planEditD(c,today(),q=>{q.ph={k:'sit',at:Date.now()}})}
 function dlSync(k){const c=C(),D=dlItems(c);if(!D)return;const I=D.I,ci=I.findIndex(x=>x[0]===D.part),w=I.find(x=>x[3]===k);if(w&&I.indexOf(w)>ci)EPSLC.ctl.part(c.nom,w[0])}
 function dlSnPart(x){const c=C(),D=dlItems(c);if(!D||!x||!x.t)return;const t=String(x.t).trim(),m=D.I.find(y=>y[3]==='sit'&&y[4]>=0&&D.L&&D.L.sits[y[4]]&&String(D.L.sits[y[4]].t||'').trim()===t);if(m&&m[0]!==D.part)EPSLC.ctl.part(c.nom,m[0])}
 function dlTer(cts){return `<div class="dltb">${cts.map(x=>`<div class="${x.etat}${x.al?' al':''}"><small>Terrain ${x.n} · ${x.etat==='jeu'?'en jeu':x.etat==='attente'?'en attente':'libre'}</small><b>${x.a||x.b?`${esc(x.a||'—')}<i>${esc(x.sc||'contre')}</i>${esc(x.b||'—')}`:'—'}</b></div>`).join('')}</div>`}
