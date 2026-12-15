@@ -1280,6 +1280,10 @@ function shortName(e){return e?((e.prenom||'')+' '+(e.nom||'').charAt(0)+'.').tr
 function liveLecV(){try{const c=coC();return c&&window.EPSLC&&EPSLC.liveLec?EPSLC.liveLec(c.nom):null}catch(e){return null}}
 function liveSeqN(L){if(!L||!L.fiche)return 0;const m=String(L.fiche).match(/^app-volley-(.+)$/);if(!m)return 0;const l=S.seq.lecons.find(x=>String(x.id)===m[1]);return l?l.n:0}
 function liveOwn(){const L=liveLecV();return L&&!liveSeqN(L)?L:null}
+/* 15/12/2026 (« je n'ai plus accès aux situations que j'avais choisies, les élèves ne voient pas les consignes, une seule situation prévue en leçon 4 ») :
+   une leçon de la séquence Volley dont la FICHE a ses propres situations (choisies dans la banque, avec consigne et « je réussis si ») montre celles-là,
+   sur les tablettes comme dans le Suivi ; sans situation dans la fiche, ce sont celles de la séquence pour ce numéro (titre et but seulement) */
+function liveSeqSits(){const L=liveLecV();return L&&liveSeqN(L)&&(L.sits||[]).some(s=>s&&!s.sm&&(s.t||s.cons))?L:null}
 function lessonNow(){const L=liveLecV(),n=liveSeqN(L);if(n)return n;/* 14/12/2026 : fiche lancée hors séquence Volley → son numéro de leçon (routines, écran du coach) */const k=L&&parseInt(L.num,10);if(k>0&&S.seq.lecons.some(x=>x.n===k))return k;return nextLesson()}
 function liveCard(L){const m=L.match;return `<div class="card" style="border-left:6px solid var(--vol)"><h2>📋 ${esc(L.titre||'Leçon du jour')}</h2>${L.but?`<p class="lobj"><b>Objectif :</b> ${esc(L.but)}</p>`:''}
   ${L.sits.length?`<ul class="lcont">${L.sits.filter((x,i)=>!skipOf(coC()).has('lj:'+L.id+':'+i)).map(x=>`<li><b>${esc(x.t||'Situation')}</b>${x.cons?' : '+esc(x.cons):''}${x.crQ?`<br><small>✅ Je réussis si : ${esc(x.crQ)}</small>`:''}</li>`).join('')}</ul>`:''}
@@ -1409,7 +1413,7 @@ function rolesOf(c,eid){const n={coach:0};ROLES.forEach(([k])=>n[k]=0);(c.equipe
 function rolesTxt(c,e){const n=rolesOf(c,e.id),L={coach:'coach',marqueur:'marqueur',arbitre:'arbitre',observateur:'observateur'};return Object.entries(n).filter(([k,v])=>v).map(([k,v])=>L[k]+(v>1?' ×'+v:'')).join(' · ')}
 function coPres(id){coSet(t=>{const J=jour(t);J.pres[id]=J.pres[id]===1?0:1;const c=coC()||C();appelSync(c,elOf(c,id),J.pres[id]===0)})}
 function coLecon(c,t,j){
-  const n=lessonNow(),l=S.seq.lecons.find(x=>x.n===n),R=routinesFor(n),SK=skipOf(c),sits=(S.seq.situations||[]).filter(x=>x.type==='app'&&+x.lec===n&&!SK.has(x.id));
+  const n=lessonNow(),l=S.seq.lecons.find(x=>x.n===n),R=routinesFor(n),SK=skipOf(c),LSQ=liveSeqSits(),sits=(S.seq.situations||[]).filter(x=>x.type==='app'&&+x.lec===n&&!SK.has(x.id));
   const abs=Object.keys(j.pres).filter(id=>j.pres[id]===0).map(id=>shortName(elOf(c,id)));
   const prev=lastBilan(t),fd=filDernier(t);
   return `${prev?`<div class="card" style="border-left:6px solid var(--d2);background:#fffaf0"><h2>📨 Message de la dernière leçon <small class="muted">(${new Date(prev.date+'T12:00').toLocaleDateString('fr-FR')}, coach ${esc(shortName(elOf(c,prev.coach)))})</small></h2>
@@ -1425,7 +1429,7 @@ function coLecon(c,t,j){
     <div class="echb"><h3>2 · Courses · Temps I</h3><img class="thumb" src="echauffement-temps1.webp" alt="Courses du temps I" onclick="showFull('I')"><div class="zoom">Touche pour agrandir</div></div>
     <div class="echb"><h3>2 · Courses · Temps II</h3><img class="thumb" src="echauffement-temps2.webp" alt="Courses du temps II" onclick="showFull('II')"><div class="zoom">Touche pour agrandir</div></div></div>
    <div class="echb"><h3>3 · Routines avec ballon <small>· ${R.length} routine${R.length>1?'s':''}, dans l'ordre</small></h3>${R.length?`<div class="rtg" onclick="SEQR=${n};showFull('rout')">${R.map((r,k)=>`<div class="rtc" style="background:${r.c}"><b>${k+1}. ${esc(r.nom)}${+r.lec===n?'<span class="nv">NOUVEAU</span>':''}</b><ul>${(r.cons||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div><div class="zoom">Touche les routines pour les afficher en grand</div>`:'<p class="muted">Aucune routine pour cette leçon.</p>'}</div></details>
-  ${sits.length&&!liveOwn()?`<div class="card row" style="justify-content:space-between"><b>▶ ${sits.filter(x=>!(t.valid||{})[x.id]).length} situation(s) à valider aujourd'hui</b><button class="btn" onclick="CO.tab='sit';renderCoach()">Voir les situations →</button></div>`:''}
+  ${(LSQ?LSQ.sits.length:sits.length)&&!liveOwn()?`<div class="card row" style="justify-content:space-between"><b>▶ ${LSQ?LSQ.sits.filter((x,i)=>!SK.has('lj:'+LSQ.id+':'+i)&&!(t.valid||{})['lj:'+LSQ.id+':'+i]).length:sits.filter(x=>!(t.valid||{})[x.id]).length} situation(s) à valider aujourd'hui</b><button class="btn" onclick="CO.tab='sit';renderCoach()">Voir les situations →</button></div>`:''}
   <div class="card"><button class="btn alt" onclick="coSet(t=>{jour(t).ok=0});CO.step=0">👥 Corriger l'installation (coach, rôles, présents, chasuble, terrain, matériel)</button></div>`;
 }
 function lastBilan(t){const d=Object.keys(t.jours||{}).filter(x=>x<today()&&t.jours[x].bilan&&(t.jours[x].bilan.objectif||t.jours[x].bilan.reussi||t.jours[x].bilan.retravailler)).sort().pop();return d?{date:d,b:t.jours[d].bilan,coach:t.jours[d].coach}:null}
@@ -1690,7 +1694,7 @@ function analyse(M){const a=agg(M),out=[],L=a.l||0,att=(a.win.a3||0)+(a.win.a12|
   return out.sort((x,y)=>y.v-x.v)}
 /* ---- situations ---- */
 function coSit(c,t){return coSn(c,t)+coSit0(c,t)}
-function coSit0(c,t){const LO=liveOwn(),SK=skipOf(c);if(LO){const v=t.valid||{},K=i=>'lj:'+LO.id+':'+i;
+function coSit0(c,t){const LO=liveOwn()||liveSeqSits(),SK=skipOf(c);if(LO){const v=t.valid||{},K=i=>'lj:'+LO.id+':'+i;
   return `<div class="card"><h2>✅ Situations · ${esc(LO.titre||'Leçon du jour')}</h2><p class="muted">Une situation est validée quand <b>tous les joueurs présents</b> réussissent le but.</p></div>${LO.sits.map((x,i)=>SK.has(K(i))?'':`<div class="sit ${v[K(i)]?'ok':''}"><b style="font-size:1.15rem">${esc(x.t||'Situation '+(i+1))}</b>${snFiche({t:x.t,cons:x.cons,cr:x.crQ,rr:x.crR,org:x.org,secu:x.secu,simp:x.simp,comp:x.comp,img:x.img?'liv:'+i:''},0,c)}
    ${v[K(i)]?`<div class="snok">✓ Situation validée <button class="btn alt sm" onclick="coValid('${K(i)}')">Annuler</button></div>`:`<button class="pbtn snval" onclick="coValid('${K(i)}')">✓ Situation validée</button>`}</div>`).join('')||`<div class="card"><p>${LO.match?'Aujourd\'hui : matchs. Va dans 🏐 Match.':'Pas de situation à valider dans cette leçon.'}</p></div>`}`}
   const n=lessonNow(),All=(S.seq.situations||[]).filter(x=>x.type==='app'),v=t.valid||{};
@@ -1942,11 +1946,13 @@ function vDrop(dst,tid,src){const c=C();if(!dst||dst===src)return;const g=dst[0]
    volley, ou écrite sur place) puis « Toutes les équipes » ou une équipe. Plan du jour p.sn = {all:{t,cons,cr,at}, eq:{tid:{…}}} ;
    la tablette du coach l'affiche en tête de tous ses onglets (coSn), avec un son, et l'équipe la valide (t.valid['sn:'+empreinte]). */
 let SNSEL=null,SNNEW=false;
-function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x,ref,but)=>{t=String(t||'').trim();if(!t||seen.has(t))return;seen.add(t);x=x||{};const o={t,sk:String(x.k||''),but:String(but||''),cons:String(cons||''),cr:String(cr||''),rr:String(x.crR||''),org:String(x.org||''),secu:String(x.secu||''),simp:String(x.simp||''),comp:String(x.comp||''),img:ref||'',src,th:String(x.th||'')};L.push(o);return o};
+function snSources(c){const L=[],seen=new Set(),add=(t,cons,cr,src,x,ref,but)=>{t=String(t||'').trim();if(!t)return;x=x||{};
+    /* 15/12/2026 : même titre déjà proposé (ex. celui de la séquence, sans consigne) → on le complète avec la version qui a la consigne, au lieu de la perdre */
+    if(seen.has(t)){const o=L.find(y=>y.t===t);if(o)[['cons',cons],['cr',cr],['rr',x.crR],['org',x.org],['secu',x.secu],['simp',x.simp],['comp',x.comp],['img',ref],['but',but]].forEach(([k,v])=>{if(!o[k]&&v)o[k]=String(v)});return}seen.add(t);const o={t,sk:String(x.k||''),but:String(but||''),cons:String(cons||''),cr:String(cr||''),rr:String(x.crR||''),org:String(x.org||''),secu:String(x.secu||''),simp:String(x.simp||''),comp:String(x.comp||''),img:ref||'',src,th:String(x.th||'')};L.push(o);return o};
   let LL=null;try{LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL)LL.sits.forEach((s,i)=>add(s.t,s.cons,s.crQ,'Leçon lancée',{...s,k:LL.id+':s'+i},s.img?'liv:'+i:''))}catch(e){}
   /* 14/12/2026 (simulation de la leçon 4) : les situations de la séquence prévues pour la leçon lancée viennent en tête (« Leçon lancée »),
      même si les leçons d'avant ne sont pas cochées « faite » (avant : invisibles tant que la leçon 3 n'était pas cochée) */
-  const nL=LL&&+LL.num||0;if(nL)(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)===nL).forEach(x=>{const o=add(x.nom,'','','Leçon lancée',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th='Leçon '+nL});
+  const nL=LL&&+LL.num||0,own=!!(LL&&(LL.sits||[]).some(s=>s&&!s.sm&&(s.t||s.cons)));if(nL&&!own)(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)===nL).forEach(x=>{const o=add(x.nom,'','','Leçon lancée',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th='Leçon '+nL});
   let FA=[];try{FA=window.EPSLC&&EPSLC.sitsAll?EPSLC.sitsAll():[]}catch(e){}FA.filter(x=>x.bq).forEach(x=>add(x.t,x.cons,x.crQ,'Banque'+(x.br?' · brouillon':''),x,x.img?'fic:'+x.k:''));
   const n=Math.max(nextLesson(),nL);(S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)<=n).forEach(x=>{const o=add(x.nom,'','','Séquence',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th='Leçon '+(+x.lec||1)});
   (S.seq.situations||[]).filter(x=>x.type==='rem').forEach(x=>{const o=add(x.nom,'','','Remédiation',null,x.img?'seq:'+x.id:'',x.but);if(o)o.th=(PB[x.pb]||'Remédiation')});
@@ -2011,10 +2017,10 @@ function snSeeT(tid){const c=C(),t=(c.equipes||[]).find(y=>y.id===tid),x=t&&snOf
 function skipOf(c){const p=planOf(c);return new Set((p&&p.skip)||[])}
 function skipTog(k){vSnap('Situation prévue / passée');setTimeout(vUndoBar,0);planEditD(C(),today(),p=>{p.skip=p.skip||[];p.skip=p.skip.includes(k)?p.skip.filter(x=>x!==k):p.skip.concat(k)});renderEquipes();syncSoon(300);if(SNO!=null)snOpen(SNO)}
 function prevuList(c){let n=nextLesson(),L=[],titre='';try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL){const m=String(LL.fiche||'').match(/^app-volley-(.+)$/),l=m&&S.seq.lecons.find(x=>String(x.id)===m[1]);
-      if(l)n=l.n;else{titre=LL.titre||'Leçon du jour';L=LL.sits.map((x,i)=>({k:'lj:'+LL.id+':'+i,t:x.t||'Situation '+(i+1),b:x.crQ||x.cons}))}}}catch(e){}
+      if(l&&!(LL.sits||[]).some(x=>x&&!x.sm&&(x.t||x.cons)))n=l.n;else{titre=LL.titre||'Leçon du jour';L=LL.sits.map((x,i)=>({k:'lj:'+LL.id+':'+i,t:x.t||'Situation '+(i+1),b:x.crQ||x.cons}))}}}catch(e){}
   if(!titre){titre='Leçon '+n;L=(S.seq.situations||[]).filter(x=>x.type==='app'&&+x.lec===n).map(x=>({k:x.id,t:x.nom,b:x.but}))}return {titre,L}}
 function prevuHtml(c){let n=nextLesson(),L=[],titre='';try{const LL=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom);if(LL){const m=String(LL.fiche||'').match(/^app-volley-(.+)$/),l=m&&S.seq.lecons.find(x=>String(x.id)===m[1]);
-      if(l)n=l.n;else{titre=LL.titre||'Leçon du jour';L=LL.sits.map((x,i)=>({k:'lj:'+LL.id+':'+i,t:x.t||'Situation '+(i+1),b:x.crQ||x.cons}))}}}catch(e){}
+      if(l&&!(LL.sits||[]).some(x=>x&&!x.sm&&(x.t||x.cons)))n=l.n;else{titre=LL.titre||'Leçon du jour';L=LL.sits.map((x,i)=>({k:'lj:'+LL.id+':'+i,t:x.t||'Situation '+(i+1),b:x.crQ||x.cons}))}}}catch(e){}
   if(!titre){titre='Leçon '+n;L=(S.seq.situations||[]).filter(x=>x.type==='app'&&+x.lec===n).map(x=>({k:x.id,t:x.nom,b:x.but}))}
   if(!L.length)return '';const SK=skipOf(c),E=c.equipes||[];
   return `<div class="card prv"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📋 À valider aujourd'hui sur les tablettes · ${esc(titre)}</h3>${SK.size?`<button class="btn alt sm" onclick="planEditD(C(),today(),p=>{p.skip=[]});renderEquipes()">Tout remettre</button>`:''}</div>
@@ -2190,8 +2196,9 @@ function coPhase(c,t){const p=planOf(c),ph=p&&p.ph,j=(t.jours||{})[today()];if(!
 function stepsHtml(c,CT){const s=stp(c),E=c.equipes||[],d=today(),ix=PHASES.findIndex(x=>x[0]===s);
   const coachs=`<div class="card" style="background:#faf8f4"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🧢 Coachs du jour</h3><button class="btn sm" style="background:var(--vol)" onclick="vCoachHasard()">🎲 Au hasard</button></div><p class="muted" style="margin:4px 0">Leur nom s'affiche en grand sur la tablette de l'équipe.</p><div class="row" style="margin-top:8px;gap:8px">${E.map(t=>{const j=(t.jours||{})[d],cur=j&&j.coach;return `<div class="vtrow" style="border:0"><b>${esc(t.nom)}</b><div class="vseg"><button class="${cur?'':'on'}" onclick="vCoachSet('${t.id}','')">Tour de rôle</button>${(t.el||[]).map(id=>elOf(c,id)).filter(Boolean).map(e=>`<button class="${cur===e.id?'on':''}" onclick="vCoachSet('${t.id}','${e.id}')">${esc(shortName(e))}</button>`).join('')}</div></div>`}).join('')}</div></div>`;
   const pch=(planOf(c)||{}).chas;const chas=`<div class="card" style="background:#faf8f4"><div class="snt"><span>🎽 Chasubles aujourd'hui :</span><div class="vseg"><button class="${pch?'':'on'}" onclick="planEditD(C(),today(),p=>{p.chas=0});renderEquipes();syncSoon(300)">Non</button><button class="${pch?'on':''}" onclick="planEditD(C(),today(),p=>{p.chas=1});renderEquipes();syncSoon(300)">Oui : le coach choisit la couleur</button></div></div></div>`;
-  const body=s==='appel'?eqLiveHtml(c)+coachs+chas+`<div class="card" style="background:#faf8f4">${planTabsHtml(c,planOf(c)||{})}</div>`
+  const body0=s==='appel'?eqLiveHtml(c)+coachs+chas+`<div class="card" style="background:#faf8f4">${planTabsHtml(c,planOf(c)||{})}</div>`
     :s==='ech'?echHtml(c)+`<div class="card" style="background:#faf8f4">${planHtml(c)}</div>`:s==='sit'?sitLiveHtml(c)+sitResHtml(c):s==='mt'?matchBoard(c)+mtList(c):finHtml(c)+sitResHtml(c)+mtList(c);
+  const body=(s==='appel'||s==='ech'||s==='sit')?body0+tpsHtml(c):body0; /* ⏱ temps de la leçon, une ligne repliée au bas des étapes de préparation */
   /* 📡 Suivi en onglets (05/12/2026, demande de l'enseignant : écran épuré, onglets classés) : mêmes onglets que les autres activités ;
      les onglets de phase règlent aussi la phase des tablettes des coachs (phGo), En direct et Messages ne changent que la vue */
   const V=VOLV,vb=V==='direct'?(typeof EPSD!='undefined'&&EPSD.appels?'':'')+matchBoard(c):V==='msg'?vMsgHtml(c):V==='appel'||V==='ech'||V==='sit'||V==='mt'||V==='fin'?body:'';
@@ -3673,7 +3680,7 @@ function essBindAll(){if(!window.EPSLC||!EPSLC.ess)return;try{EPSLC.ess.css()}ca
    que la situation : s'il n'est pas encore arrivé, on l'attend 60 s au plus */
 {const _sa=snArrive;snArrive=function(x){try{const c=coC(),t=coT();if(c&&t){if(callPending(c,t.id))return;if(x&&x.call){const s=callState(c,t.id);if(!(s.at&&s.at>=x.at-60000)&&Date.now()-x.at<60000)return}}}catch(e){}return _sa.apply(this,arguments)}}
 {const _cs=coSn;coSn=function(c,t){const h=_cs(c,t),x=snOf(c,t);if(!h||!x)return h;const box=essBox(c,t,x.sk||snKey(x),x.cr||'');if(!box)return h;const i=h.lastIndexOf('<button class="pbtn snval"')>=0?h.lastIndexOf('<button class="pbtn snval"'):h.lastIndexOf('<div class="snok">');return i>0?h.slice(0,i)+box+h.slice(i):h+box}}
-{const _cs0=coSit0;coSit0=function(c,t){const h=_cs0(c,t),LO=liveOwn();if(!LO)return h;let out=h;const xs=(snOf(c,t)||{}).sk||'';
+{const _cs0=coSit0;coSit0=function(c,t){const h=_cs0(c,t),LO=liveOwn()||liveSeqSits();if(!LO)return h;let out=h;const xs=(snOf(c,t)||{}).sk||'';
   /* une boîte d'essais avant le bouton de validation de chaque situation de la leçon lancée (la situation envoyée a déjà la sienne en tête) */
   const parts=out.split('<div class="sit ');out=parts[0]+parts.slice(1).map(ch=>{const m=ch.match(/coValid\('lj:[^']*?:(\d+)'\)/),n=m?+m[1]:-1,s=LO.sits[n],k=ch.search(/<button class="pbtn snval"|<div class="snok">/);
     return '<div class="sit '+(s&&k>0&&xs!==LO.id+':s'+n?ch.slice(0,k)+essBox(c,t,LO.id+':s'+n,s.crQ||'')+ch.slice(k):ch)}).join('');return out}} /* la situation envoyée a déjà ses essais en tête de l'onglet */
@@ -3922,7 +3929,7 @@ var TERT=null;
 function terSit(c,k,I){smCss();const T=[...new Set(I.map(omTid))].map(id=>(c.equipes||[]).find(x=>x.id===id)).filter(Boolean);if(TERT&&!T.some(x=>x.id===TERT))TERT=null;
   const t=TERT&&T.find(x=>x.id===TERT);
   const band=`<div class="tsband"><span>👆 Touchez le nom de votre équipe</span>${T.map(x=>{const v=Object.keys(x.valid||{}).filter(q=>(x.valid[q]===today())).length;return `<button type="button" class="${x.id===TERT?'on':''}" onclick="terTeam('${x.id}')"><b>${esc(x.nom)}</b><small>${esc((x.el||[]).map(id=>shortName(elOf(c,id))).join(', '))}</small>${v?`<em>✓ ${v} validée${v>1?'s':''}</em>`:''}</button>`}).join('')}</div>`;
-  if(!t){const x=T.map(y=>snOf(c,y)).find(Boolean),LO=liveOwn();if(x)snArrive(x); /* nouvelle situation : annoncée une fois (son, « On y va ») dès le bandeau */
+  if(!t){const x=T.map(y=>snOf(c,y)).find(Boolean),LO=liveOwn()||liveSeqSits();if(x)snArrive(x); /* nouvelle situation : annoncée une fois (son, « On y va ») dès le bandeau */
     return band+(x?`<div class="snco"><div class="snch"><div class="snk">▶</div><div><small>Situation en cours · envoyée par ton enseignant</small><b>${esc(x.t)}</b></div></div>${snFiche(x,1,c)}</div>`
       :`<div class="card" style="text-align:center;padding:24px"><h2>${esc(LO?(LO.titre||'Leçon du jour'):'Situations')}</h2><p class="big">Ton enseignant va lancer la situation sur ce terrain.</p></div>`)}
   CO.tid=t.id;jour(t);
@@ -4000,6 +4007,22 @@ function vFold(k,ico,lab,sum,full,need){if(!document.getElementById('vfold-css')
 .vfold>span{font-weight:800;white-space:nowrap}.vfold>b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3A3F47}.vfold>i{font-style:normal;font-weight:800;color:#5B3FA0;white-space:nowrap}
 .tmrd{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 12px;border:1px solid #C9C3B6;border-top:0;background:#FBFAF7}.vfold-op{margin-top:6px;border-left:4px solid #5B3FA0;padding-left:8px}.vfold-op>.vfb{margin-top:6px;min-height:38px;padding:4px 12px;border:1px solid #C9C3B6;border-radius:0;background:#F4F1EA;font-weight:800;cursor:pointer}`;document.head.appendChild(st)}
   const op=VFOLD[k]!=null?VFOLD[k]:!!need;return op?`<div class="vfold-op">${full}<button type="button" class="vfb" onclick="vFoldTog('${k}',false)">▴ Replier</button></div>`:`<button type="button" class="vfold" data-vfold="${k}" onclick="vFoldTog('${k}',true)"><span>${ico} ${lab}</span><b>${sum}</b><i>▾ Régler</i></button>`}
+/* ⏱ Temps de la leçon (15/12/2026, « lorsque je suis sur le Suivi, je n'arrive pas à organiser les temps de la leçon ») : le déroulé minuté des coachs
+   (S.seq.deroule : phase + minutes, le même que dans Classe → Équipes) se règle aussi ici, sans clavier : −5 −1 +1 +5, ▲ ▼, ✕, ＋ Phase */
+function tpsSave(){save();renderEquipes();syncSoon(300)}
+function tpsMin(k,d){const D=S.seq.deroule||[];if(!D[k])return;D[k].min=Math.max(1,Math.min(180,(+D[k].min||0)+d));tpsSave()}
+function tpsMv(k,d){const D=S.seq.deroule||[],j=k+d;if(!D[k]||!D[j])return;[D[k],D[j]]=[D[j],D[k]];tpsSave()}
+function tpsDel(k){const D=S.seq.deroule||[];if(D.length<2)return;D.splice(k,1);tpsSave()}
+function tpsAdd(){(S.seq.deroule=S.seq.deroule||[]).push({nom:'Nouvelle phase',min:5});tpsSave()}
+function tpsNom(k,v){const D=S.seq.deroule||[];if(D[k]){D[k].nom=v;save();syncSoon(300)}}
+function tpsReset(){S.seq.deroule=defDeroule();tpsSave()}
+function tpsHtml(c){const D=S.seq.deroule||[],tot=D.reduce((a,x)=>a+(+x.min||0),0),b='min-width:46px;min-height:40px;margin:0 -1px 0 0;border:1px solid #C9C3B6;border-radius:0;background:#fff;font:800 14px system-ui;cursor:pointer';
+  const full=`<div class="card" style="margin:0;border-left:6px solid var(--vol)"><h3 style="margin:0 0 6px">⏱ Temps de la leçon <small class="muted">· total ${tot} min · c'est le minuteur des tablettes</small></h3>
+   ${D.map((x,k)=>`<div class="row" style="margin:0 0 6px;flex-wrap:wrap;gap:6px;align-items:center"><input type="text" value="${esc(x.nom)}" onchange="tpsNom(${k},this.value)" style="flex:1 1 170px;min-width:140px">
+     <span style="display:inline-flex"><button type="button" style="${b}" onclick="tpsMin(${k},-5)">−5</button><button type="button" style="${b}" onclick="tpsMin(${k},-1)">−1</button><b style="min-width:74px;text-align:center;align-self:center">${+x.min||0} min</b><button type="button" style="${b}" onclick="tpsMin(${k},1)">+1</button><button type="button" style="${b}" onclick="tpsMin(${k},5)">+5</button></span>
+     <span style="display:inline-flex"><button type="button" style="${b}" onclick="tpsMv(${k},-1)" aria-label="Monter">▲</button><button type="button" style="${b}" onclick="tpsMv(${k},1)" aria-label="Descendre">▼</button><button type="button" style="${b};color:#B3261E" onclick="tpsDel(${k})" aria-label="Retirer">✕</button></span></div>`).join('')}
+   <div class="row" style="gap:6px"><button type="button" class="btn alt sm" onclick="tpsAdd()">＋ Phase</button><button type="button" class="btn alt sm" onclick="if(confirm('Remettre les temps de départ ?'))tpsReset()">↺ Temps de départ</button></div></div>`;
+  return vFold('tps','⏱','Temps de la leçon',esc(D.map(x=>x.min).join(' + ')+' = '+tot+' min'),full,false)}
 {const _mp2=miPick;miPick=function(c){const h=_mp2(c);try{const p=planOf(c)||{},sm=smNow(c),on=(p.mi||[]).length?p.mi:(sm&&sm.obs)||[],L=on.map(k=>(miCat().find(x=>x[0]===k)||[])[1]).filter(Boolean);
   return vFold('mi','🎯',"On observe",L.length?esc(L.join(' · ')):'rien de coché',h,false)}catch(e){console.warn(e);return h}}}
 {const _tm=tmodeHtml;tmodeHtml=function(c,p,full){const h=_tm(c,p,full);try{if(full)return h;const ter=p.tmode==='ter',TT=p.ttab||{},L=tabsVol(),D=Object.keys(TT).sort((a,b)=>TT[a]-TT[b]);
