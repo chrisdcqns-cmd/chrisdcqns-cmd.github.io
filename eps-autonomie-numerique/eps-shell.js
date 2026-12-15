@@ -462,6 +462,12 @@
         try { if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") window.epsCtlOwn.open((cc && cc.nom) || "");
           /* 02/12/2026 : Danse, Cross-training (pas d'écran de suivi propre) : le pilotage commun, posé sous les onglets */
           else if (window.EPSLC && EPSLC.pilotage) EPSLC.pilotage({ cls: (cc && cc.nom) || "", dock: 1 }); } catch (e) { console.warn(e); }
+        /* 15/12/2026 (Volley, Badminton, Relais : arrivée depuis l'accueil sur un écran vide ou sur Séquence) : à l'ouverture de l'appli, le Suivi est demandé
+           avant que l'appli ait fini de se charger ; on le rouvre une fois l'appli prête, tant que l'enseignant n'a touché à rien */
+        if (first) { var t0 = Date.now(), touched = false, tch = function () { touched = true; };
+          document.addEventListener("pointerdown", tch, { capture: true, once: true });
+          [700, 1800, 3500].forEach(function (ms) { setTimeout(function () { if (touched || Date.now() - t0 > 5000) return; if (M.cur && M.cur !== "suivi" && M.cur !== "seq") return; var cc2 = null; try { cc2 = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {}
+            try { var cn2 = (cc2 && cc2.nom) || ""; if (window.epsCtlOwn && typeof window.epsCtlOwn.open === "function") { if (M.cur !== "suivi") { mark("suivi"); M.sv = Date.now(); } window.epsCtlOwn.open(cn2); } else if (window.EPSLC && EPSLC.pilotage) { if (M.cur === "suivi" && document.querySelector(".lc-ov[style*=flex], #lc-ctl")) return; mark("suivi"); M.sv = Date.now(); EPSLC.pilotage({ cls: cn2, dock: 1 }); } } catch (e) { console.warn(e); } }, ms); }); }
         return; }
       if (id === "eval" && EVON) { evGo(evCur()); return; }
       if (id === "bil" && EVON) { evGo("bil"); return; }
