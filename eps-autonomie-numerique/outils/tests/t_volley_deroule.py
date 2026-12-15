@@ -72,7 +72,7 @@ async def main():
         v0 = await p.evaluate("JSON.stringify({vsv:window.VSV||'t', strip:[].map.call(document.querySelectorAll('.dlst button'),function(x){return x.innerText.trim()}), plan:!!document.querySelector('.vsv-pl .epsct, .vsv-pl [class*=epsct]'), open:!!document.querySelector('.vsv-old[open]'), cards:document.querySelectorAll('.vsv-c').length})")
         v0 = json.loads(v0)
         ok("Suivi : la ligne du déroulé est en tête (Échauffement · Situations de la fiche · Match · Bilan)", [re.sub(r'^\W+', '', x) for x in v0["strip"]] == ["Échauffement", "Situation 1", "Situation 2", "Situation 3", "Match", "Bilan"], v0["strip"])
-        ok("Suivi : les terrains sont dessinés ; « Organiser » est un onglet (plus un bloc sous les terrains)", v0["plan"] and not v0["open"] and v0["cards"] == 3 and await p.evaluate("[].some.call(document.querySelectorAll('.vsv-tool .sg button'),function(x){return x.innerText.trim()==='Organiser'})"), v0)
+        ok("Suivi : les terrains sont dessinés ; les temps de la leçon sont dans le panneau de droite (comme le badminton)", v0["plan"] and not v0["open"] and v0["cards"] == 3 and await p.evaluate("[].map.call(document.querySelectorAll('.vsv-s .eps-phs button'),function(x){return x.innerText.trim()}).join('|')") == "📡\nEn direct|👥\nAppel et groupes|🧰\nInstallation|▶\nSituations|🏐\nMatchs|🏁\nFin de leçon", v0)
         await shot(p, "suivi_deroule_terrains")
         # 2) fiche commune des élèves : temps verrouillés tant que l'enseignant n'y est pas passé
         await p.evaluate("syCycle()"); await p.wait_for_timeout(1500)
