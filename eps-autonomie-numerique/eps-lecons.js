@@ -5215,6 +5215,7 @@
     fiche: function (id) { return get(KL, id); }, ordre: function (ids) { return ficheOrdre(ids); }, perso: function () { return perso(); }, persoSet: function (on) { persoSet(on); },
     /* résultat d'une situation de fiche noté par l'appli elle-même (Escalade, 29/11/2026 : saisie par groupe « qui grimpe, corde, couleur, dégaine ») */
     /* 🎯 « Mes essais » réutilisable par une appli (14/12/2026, Volley : tablette du coach, un élève à la fois) */
+    coursList: function (cls, days) { return jCours(cls, days); }, coursLab: function (d, h) { return coursLab(d, h); }, /* 15/12/2026 : prochains cours de la classe d'après l'emploi du temps (Cross-training : « Préparer un autre jour ») */
     cours: function (cls, d, h, n) { coursPick(cls, d, h, n); }, /* 📋 choisir la leçon d'un cours (classe, date, heure) */
     ess: { html: function (sk, cr) { return essHtml(sk, cr); }, bind: function (o, cb) { essBind(o, cb); }, css: function () { pasCss(); } },
     sitTab: function (cls) { return sitTabHtml(cls); },
