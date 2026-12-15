@@ -76,7 +76,7 @@ async def main():
         r = json.loads(await p.evaluate("(function(){var m=curMatch(coT());return JSON.stringify({sc:scOf(m),b:smBonus(m),p:m.pts})})()"))
         ok("★ zone arrière : point + 1 bonus ; ⛔ zone avant : point à l'adversaire", r["sc"] == [1, 1] and r["b"] == 1 and r["p"][0].get("z", "").startswith("A") and r["p"][0].get("np") == 3 and r["p"][1].get("zx") == 1, r)
         h = await p.evaluate("coMatch(coC(),coT())")
-        ok("bandeau : points bonus et score de la situation", "Points bonus : 1" in h and "score de la situation : <b>2</b>" in h, h[:600])
+        ok("bandeau : points bonus et score de la situation", "Points bonus : 1" in h and "score de la situation : <b>nous 2 – 1 eux</b>" in h, h[:600])
         await p.evaluate("(function(){var t=coT(),m=curMatch(t);for(var i=0;i<10;i++)m.pts.push({w:1,k:'fa'});save()})()")
         h = await p.evaluate("coMatch(coC(),coT())")
         ok("fin du match annoncée à 11 points", "11 points atteints" in h, h[:600])

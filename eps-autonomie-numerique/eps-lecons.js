@@ -5055,7 +5055,11 @@
     ess: { html: function (sk, cr) { return essHtml(sk, cr); }, bind: function (o, cb) { essBind(o, cb); }, css: function () { pasCss(); } },
     sitRes: function (cls, nom, sk, v, x) { if (!cls || !nom || !sk) return; resSet(cls, nom, sk, v == null ? null : +v); if (x) Object.keys(x).forEach(function (f) { xSet(cls, nom, sk, f, x[f]); }); try { if (window.EPSD && EPSD.syncSoon) EPSD.syncSoon(); } catch (e) {} },
     /* leçon commune lancée pour cette classe (📡 Leçon en cours) : les écrans « pas encore de leçon » des applis renvoient vers elle au lieu de se contredire */
-    sitNom: function (k) { try { var o = allSits(false).filter(function (x) { return x.k === k; })[0]; return o ? String(o.s.titre || "") : ""; } catch (e) { return ""; } }, /* titre d'une situation d'après sa clé « leçon:sN » */
+    sitNom: function (k) { try { var o = allSits(false).filter(function (x) { return x.k === k; })[0]; if (o) return String(o.s.titre || "");
+      /* 15/12/2026 : situation envoyée depuis le Suivi (clé « sn:… ») : titre gardé avec le résultat de l'élève (x[clé].t) */
+      var t = ""; all(KS).some(function (r) { var x = r && r.x && r.x[k]; if (x && x.t) { t = String(x.t); return true; } return false; }); return t; } catch (e) { return ""; } }, /* titre d'une situation d'après sa clé « leçon:sN » */
+    resDay: function (cls, day) { try { return all(KS).filter(function (o) { return o && !o.del && same(o.cls, cls) && o.day && (!day || String(o.day).slice(0, 10) === day); }).map(function (o) { return { ek: o.ek, day: String(o.day).slice(0, 10), r: o.r || {}, x: o.x || {} }; }); } catch (e) { return []; } }, /* résultats des situations notés (eps.lecres) d'une classe, d'un jour ou de tous */
+    ekey: function (n) { return ekey(n); },
     sitsFor: function (cr) { try { return sitsForCrit(cr).map(function (o) { return o.k; }); } catch (e) { return []; } }, /* situations liées à un critère (eps-eval.js : proposition par critère) */
     liveFor: function (cls) { try { var v = cls && live(cls);
       /* 29/11/2026 (bug signalé en Escalade : « 📅 Ma leçon » ouvrait « La leçon a commencé… » sans leçon programmée) : une leçon lancée il y a

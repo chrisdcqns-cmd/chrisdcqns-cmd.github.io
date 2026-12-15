@@ -100,6 +100,7 @@ async def main():
         for d, t in [("m:1:0", "q0"), ("m:1:1", "q1"), ("m:1:a", "q2")]: await p.evaluate("vDrop('%s','%s','m:0')" % (d, t))
         await p.evaluate("syCycle()"); await p.wait_for_timeout(600)
         await shot(p, "suivi_matchs_choix_situation")
+        await p.evaluate("(function(){var b=document.querySelector('[data-vfold=\"mi\"]');if(b)b.click()})()"); await p.wait_for_timeout(200)   # réduit à une ligne (15/12/2026)
         ok("« Ce qu'on observe » repris de la situation (affiché coché)", "repris de la situation de match" in await T(p, ".mipick"))
         rd = await wait(q, "(function(){try{renderCoach()}catch(e){}var t=(document.querySelector('#coach')||{}).innerText||'';return /présents et prêts/.test(t)?t:''})()", 14, 1500)
         ok("tablette du terrain : Les Aigles contre Les Lynx, observateurs (Les Ours) et situation de match", bool(rd) and "Les Aigles contre Les Lynx" in rd and "Observateurs" in rd and "Match 4 contre 4" in rd, (rd or await T(q, "#coach"))[:400])

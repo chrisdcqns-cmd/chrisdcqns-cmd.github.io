@@ -75,10 +75,11 @@ async def main():
         await shot(p, "lecon_prete")
         await tap(p, "#lc-jed [data-go]"); await p.wait_for_timeout(1200)
         L = json.loads(await p.evaluate("JSON.stringify(EPSLC.liveLec('%s')||{})" % CL))
-        ok("leçon 4 lancée avec la situation de match (thème 3 passes, 11 points)", L.get("num") == "4" and (L.get("match") or {}).get("sm", {}).get("th3") == "seul" and L["match"]["sm"]["fin"]["n"] == 11, {k: L.get(k) for k in ("num", "fiche", "match")})
+        ok("leçon 4 lancée avec la situation de match (thème 3 passes, 11 points)", L.get("num") == "4" and (L.get("match") or {}).get("sm", {}).get("pv", {}).get("p1") == 0 and L["match"]["sm"]["pv"].get("p3") == 1 and L["match"]["sm"]["fin"]["n"] == 11, {k: L.get(k) for k in ("num", "fiche", "match")})
         # 2) 📡 Suivi : une tablette par terrain, je place moi-même les équipes (installation pour les situations)
         await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(600)
         await p.evaluate("vTab('ech')"); await p.wait_for_timeout(500)
+        await tap(p, "[data-vfold='tm']")   # 📱 Tablettes : réduit à une ligne (15/12/2026), on le déplie
         await tap(p, ".tmode button", "Une par terrain"); await p.evaluate("syCycle()"); await p.wait_for_timeout(2500); await p.evaluate("renderEquipes()"); await p.wait_for_timeout(300)
         nt = await p.locator(".tmode .vtrow button", has_text="Terrain 1").count()
         if nt:
@@ -133,6 +134,12 @@ async def main():
         await p.evaluate("renderEquipes()"); st = await T(p, "#equipes") or await T(p, "body")
         ok("enseignant : les validations des équipes du terrain 1 arrivent dans le Suivi", bool(rs), rs)
         await p.evaluate("(function(){var x=[].find.call(document.querySelectorAll('h2,h3,b'),function(e){return /Demander à une équipe/.test(e.innerText)});if(x)x.scrollIntoView({block:'start'})})()"); await shot(p, "suivi_situations_validations")
+        # 📊 réussite des élèves (15/12/2026) : les essais notés sur les tablettes des terrains arrivent dans le Suivi
+        for q in tabs: await q.evaluate("EPSD.syncOne('eps.lecres.volley.v1')")
+        await p.wait_for_timeout(1200)
+        sr = await wait(p, "(function(){EPSD.syncOne('eps.lecres.volley.v1');renderEquipes();var x=document.querySelector('.vsr');var t=x?x.innerText:'';return /Les Aigles/.test(t)&&/Les Ours/.test(t)&&/Attaque en 3 touches/.test(t)&&/3\\/4 réussis/.test(t)?t:''})()", 10, 2000)
+        ok("Suivi → ▶ Situations : réussite de chaque élève (Aigles 3/4 réussis, Lynx 4/4, Ours) avec le titre de la situation", bool(sr), (sr or await T(p, ".vsr"))[:400])
+        await p.evaluate("(function(){var x=document.querySelector('.vsr');if(x)x.scrollIntoView({block:'start'})})()"); await shot(p, "suivi_reussite_des_eleves")
         # 4) 🏐 Matchs : situation de match, équipes et observateurs placés par moi
         await p.evaluate("vTab('mt')"); await p.wait_for_timeout(500)
         pk = await T(p, ".smpt"); ok("Suivi → 🏐 Matchs : la situation de la leçon est choisie", "marquer en 3 passes" in pk, pk[:200])
@@ -191,6 +198,7 @@ async def main():
         await p.evaluate("renderEquipes();var x=document.querySelector('.mtl');if(x)x.scrollIntoView({block:'start'})"); await p.wait_for_timeout(300)
         await shot(p, "suivi_resultats_du_match")
         # 6) même match avec une tablette par équipe : ＋ Point pour nous → demi-terrain → comment
+        if await p.locator("[data-vfold='tm']").count(): await tap(p, "[data-vfold='tm']")   # réglage réduit à une ligne : on le déplie
         await tap(p, ".tmode button", "Une par équipe"); await p.evaluate("syCycle()")
         back = await wait(t2, "(function(){syCycle();terAuto();return CO.ter?0:1})()", 10, 1500)
         ok("retour à « une tablette par équipe » depuis le Suivi", back == 1)

@@ -1893,7 +1893,7 @@ function mtList(c){const R=mtRows(c,MTA),sh=(o,D)=>Object.entries(o).filter(([k,
   return `<div class="card mtl"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📋 Résultats des matchs</h3><div class="vseg"><button class="${MTA?'':'on'}" onclick="MTA=false;renderEquipes()">Aujourd'hui</button><button class="${MTA?'on':''}" onclick="MTA=true;renderEquipes()">Toute la séquence</button></div></div>
    ${R.length?`<div class="mtg">${R.map(({t,m})=>{const [n,e]=m.fini?[m.nous,m.eux]:scOf(m),a=agg([m]),ob=m.mode==='obs'&&m.obs,oe=ob&&(c.equipes||[]).find(x=>x.id===ob.eq),res=!m.fini?'🔴':n>e?'✅':n<e?'❌':'➖',fz=Object.values(a.fn).reduce((x,y)=>x+y,0)+Object.values(a.fadv).reduce((x,y)=>x+y,0);
      return `<div class="mtr${m.fini?'':' live'}"><div class="mth"><span class="mtres">${res}</span><b>${esc(t.nom)}${m.h?' '+m.h.toUpperCase():''}</b><span class="muted">contre</span><b>${esc(m.adv)}</b><span class="mtsc">${n} – ${e}</span><small class="muted">${MTA?new Date(m.date+'T12:00').toLocaleDateString('fr-FR')+' · ':''}${m.fini?'':'en cours · '}${(m.pts||[]).length} point(s)${m.rid?' · 🏆 tournoi':''}</small></div>
-      ${a.w?`<div class="mtd"><span>✅ Marqués</span>${sh(a.win,WIN)}${a.win.a3?` <b>(${Math.round(a.win.a3/a.w*100)} % en 3 touches)</b>`:''}</div>`:''}${a.l?`<div class="mtd"><span>❌ Perdus</span>${sh(a.loss,LOSS)}</div>`:''}${miTxt(c,m)}${(()=>{try{const sm=smOf(c,m);if(!sm)return '';const bo=smBonus(m);return `<div class="mtd"><span>🏐 Situation</span>${esc(smTitre(sm))}${smStar(sm)?` · ⭐ ${bo} point${bo>1?'s':''} bonus · score de la situation <b>${n+bo}</b>`:''}</div>`}catch(x){return ''}})()}
+      ${a.w?`<div class="mtd"><span>✅ Marqués</span>${sh(a.win,WIN)}${a.win.a3?` <b>(${Math.round(a.win.a3/a.w*100)} % en 3 touches)</b>`:''}</div>`:''}${a.l?`<div class="mtd"><span>❌ Perdus</span>${sh(a.loss,LOSS)}</div>`:''}${miTxt(c,m)}${(()=>{try{const sm=smOf(c,m);if(!sm)return '';const bo=smBonus(m),be=smBonus(m,1);return `<div class="mtd"><span>🏐 Situation</span>${esc(smTitre(sm))}${smStar(sm)?` · ⭐ ${bo} point${bo>1?'s':''} bonus · score de la situation <b>${n+bo} – ${e+be}</b>`:''}</div>`}catch(x){return ''}})()}
       ${ob?`<div class="mtd obs"><span>👀 Observé</span>par <b>${esc(oe?oe.nom:'?')}</b> · 🟨 ${esc(nmE(ob.arbitre))} · 📋 ${esc(nmE(ob.marqueur))}${fz?` · fautes sifflées : ${sh(Object.fromEntries(Object.keys({...a.fn,...a.fadv}).map(k=>[k,(a.fn[k]||0)+(a.fadv[k]||0)])))}`:''}${(m.cont||[]).length?` · ${m.cont.length} contestation(s)`:''}${m.fini?` <button class="btn alt sm" onclick="mtBilan('${t.id}','${m.id}')">Bilan</button>`:''}</div>`:''}</div>`}).join('')}</div>`
      :`<p class="muted" style="margin:6px 0 0">Aucun match ${MTA?'dans la séquence':'aujourd\'hui'} : les coachs comptent les points sur leur tablette (onglet 🏐 Match), ou la tablette est prêtée à une équipe qui observe (👀).</p>`}</div>`}
 function mtBilan(tid,mid){const c=C(),t=(c.equipes||[]).find(x=>x.id===tid),m=mtFind(tid,mid);if(t&&m)vModal('👀 Bilan des observateurs · '+esc(t.nom)+' contre '+esc(m.adv),obsTexte(m,t,c))}
@@ -2191,7 +2191,7 @@ function stepsHtml(c,CT){const s=stp(c),E=c.equipes||[],d=today(),ix=PHASES.find
   const coachs=`<div class="card" style="background:#faf8f4"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🧢 Coachs du jour</h3><button class="btn sm" style="background:var(--vol)" onclick="vCoachHasard()">🎲 Au hasard</button></div><p class="muted" style="margin:4px 0">Leur nom s'affiche en grand sur la tablette de l'équipe.</p><div class="row" style="margin-top:8px;gap:8px">${E.map(t=>{const j=(t.jours||{})[d],cur=j&&j.coach;return `<div class="vtrow" style="border:0"><b>${esc(t.nom)}</b><div class="vseg"><button class="${cur?'':'on'}" onclick="vCoachSet('${t.id}','')">Tour de rôle</button>${(t.el||[]).map(id=>elOf(c,id)).filter(Boolean).map(e=>`<button class="${cur===e.id?'on':''}" onclick="vCoachSet('${t.id}','${e.id}')">${esc(shortName(e))}</button>`).join('')}</div></div>`}).join('')}</div></div>`;
   const pch=(planOf(c)||{}).chas;const chas=`<div class="card" style="background:#faf8f4"><div class="snt"><span>🎽 Chasubles aujourd'hui :</span><div class="vseg"><button class="${pch?'':'on'}" onclick="planEditD(C(),today(),p=>{p.chas=0});renderEquipes();syncSoon(300)">Non</button><button class="${pch?'on':''}" onclick="planEditD(C(),today(),p=>{p.chas=1});renderEquipes();syncSoon(300)">Oui : le coach choisit la couleur</button></div></div></div>`;
   const body=s==='appel'?eqLiveHtml(c)+coachs+chas+`<div class="card" style="background:#faf8f4">${planTabsHtml(c,planOf(c)||{})}</div>`
-    :s==='ech'?echHtml(c)+`<div class="card" style="background:#faf8f4">${planHtml(c)}</div>`:s==='sit'?sitLiveHtml(c):s==='mt'?matchBoard(c)+mtList(c):finHtml(c)+mtList(c);
+    :s==='ech'?echHtml(c)+`<div class="card" style="background:#faf8f4">${planHtml(c)}</div>`:s==='sit'?sitLiveHtml(c)+sitResHtml(c):s==='mt'?matchBoard(c)+mtList(c):finHtml(c)+sitResHtml(c)+mtList(c);
   /* 📡 Suivi en onglets (05/12/2026, demande de l'enseignant : écran épuré, onglets classés) : mêmes onglets que les autres activités ;
      les onglets de phase règlent aussi la phase des tablettes des coachs (phGo), En direct et Messages ne changent que la vue */
   const V=VOLV,vb=V==='direct'?(typeof EPSD!='undefined'&&EPSD.appels?'':'')+matchBoard(c):V==='msg'?vMsgHtml(c):V==='appel'||V==='ech'||V==='sit'||V==='mt'||V==='fin'?body:'';
@@ -2203,7 +2203,7 @@ function stepsHtml(c,CT){const s=stp(c),E=c.equipes||[],d=today(),ix=PHASES.find
 let VOLV='direct';
 const VTABS=[['direct','📡','En direct'],['appel','👥','Appel et groupes'],['ech','🧰','Installation'],['sit','▶','Situations'],['mt','🏐','Matchs'],['fin','🏁','Fin de leçon']];
 /* 07/12/2026 : dans le volet « Organiser la leçon », changer d'onglet laisse les onglets sous les yeux (avant : retour en haut de page) */
-function vTab(k){VOLV=k;if(PHASES.some(x=>x[0]===k)&&stp(C())!==k)phGo(k);else{if(PHASES.some(x=>x[0]===k))STP=k;renderEquipes();window.scrollTo(0,0)}
+function vTab(k){VOLV=k;try{if(typeof VFOLD==='object')Object.keys(VFOLD).forEach(x=>delete VFOLD[x])}catch(e){}if(PHASES.some(x=>x[0]===k)&&stp(C())!==k)phGo(k);else{if(PHASES.some(x=>x[0]===k))STP=k;renderEquipes();window.scrollTo(0,0)}
   const o=document.querySelector('.vsv-old[open]');if(o)window.scrollTo(0,Math.max(0,o.getBoundingClientRect().top+scrollY-64))}
 function vMsgHtml(c){let M=[];try{M=EPSLC.ctl.state(c.nom).msgs||[]}catch(e){}
   return `<div class="card"><h3 style="margin:0 0 8px">📣 Message à toutes les tablettes</h3><div class="row" style="flex-wrap:wrap;gap:6px">${M.map((m,i)=>`<button class="btn alt sm" onclick="vMsg(${i})">${esc(m)}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="vmsgt" class="f" style="flex:1" placeholder="Ton message…"><button class="btn sm" style="background:var(--vol)" onclick="vMsg(-1)">📣 Envoyer</button></div></div>
@@ -2767,7 +2767,7 @@ function renderBilan(){
   const c=C(),st=classStats(c),M=evvol(),cc={nom:c.nom,eleves:c.eleves},T=document.getElementById('t-bilan');
   /* exports et fiche PDF communs (eps-eval.js) : la fiche porte le QR code de l'auto-positionnement du volley (window.epsApAdapt) */
   T.innerHTML=M.bilanHtml(cc,{auto:apCardHtml(c),extra:`${st.nonNotes?`<div class="warn">${st.nonNotes} élève(s) n'ont pas encore tous leurs critères évalués.</div>`:''}
-  <div class="card"><h2>Statistiques détaillées du volley</h2>${statsHtml(c,st)}<div class="row" style="margin-top:10px"><button class="btn or" onclick="printPDF('classe')">📄 PDF : notes + statistiques (impression)</button></div></div>`});
+  ${sitBilanHtml(c)}<div class="card"><h2>Statistiques détaillées du volley</h2>${statsHtml(c,st)}<div class="row" style="margin-top:10px"><button class="btn or" onclick="printPDF('classe')">📄 PDF : notes + statistiques (impression)</button></div></div>`});
   M.bilanBind(T,cc,{auto:1});
   apQrCanvas();
 }
@@ -3642,7 +3642,9 @@ let ESSP={},ESSV={};
 function essKey(){return 'eps.ess.volley.'+today()}
 function essRes(sk,eid,cr){const m=String(cr||'').match(/(\d+)\D{0,40}?sur\s*(\d+)/i);if(m){const x=+m[1],n=+m[2],A=(jget(essKey(),{})||{})[sk+'|'+eid]||[];let ok=0,ko=0;A.forEach(v=>{if(v===1)ok++;if(v===2)ko++});
     return ok>=x?2:ok+(n-ok-ko)<x?0:ok+ko?1:null}const R=jget('eps.vres.'+today(),{})||{},v=R[sk+'|'+eid];return v==null?null:v}
-function essSave(c,sk,e,v){if(/^sn:/.test(sk)||!window.EPSLC||!EPSLC.sitRes)return;try{EPSLC.sitRes(c.nom,fullName(e),sk,v)}catch(x){}}
+function essSave(c,sk,e,v){if(!window.EPSLC||!EPSLC.sitRes)return;try{if(/^sn:/.test(sk))EPSLC.sitRes(c.nom,fullName(e),sk,v,{t:snTitleK(c,sk)||'Situation'});else EPSLC.sitRes(c.nom,fullName(e),sk,v)}catch(x){}}
+/* 15/12/2026 : les essais d'une situation envoyée depuis le Suivi (clé « sn:… ») partent aussi vers l'enseignant (eps.lecres, titre gardé avec le résultat) */
+function snTitleK(c,k){const p=planOf(c)||{},S_=p.sn||{},L=[S_.all].concat(Object.values(S_.eq||{})).filter(Boolean);const x=L.find(y=>snKey(y)===k);if(x)return x.t;try{const y=snSources(c).find(z=>snKey(z)===k);return y?y.t:''}catch(e){return ''}}
 function essBox(c,t,sk,cr){const j=(t.jours||{})[today()]||{},P=(t.el||[]).map(id=>elOf(c,id)).filter(e=>e&&j.pres&&j.pres[e.id]!==0&&!eAbs(c,e));if(!P.length)return '';
   const kk=t.id+'|'+sk;if(!P.some(e=>e.id===ESSP[kk]))ESSP[kk]=P[0].id;const sel=ESSP[kk],e=P.find(x=>x.id===sel),band=window.EPSLC&&EPSLC.ess?EPSLC.ess.html(sk+'|'+sel,cr):'',
     R=P.map(e=>essRes(sk,e.id,cr)),ic=v=>`<span class="vdot${v==null?'':' v'+v}"></span>`;
@@ -3709,21 +3711,35 @@ function smCut(sm,k,a0){const N=(+sm.L||18)/2,W=+sm.W||9,a=Math.min(a0||((sm.np|
   const T={tout:[1,1,[],[]],avar:[2,1,[a],[]],amf:[3,1,[a,a+(N-a)/2],[]],gd:[1,2,[],[W/2]],cl3:[1,3,[],[W/3,2*W/3]],z6:[2,3,[a],[W/3,2*W/3]]}[k];if(!T)return;
   sm.np=T[0];sm.nl=T[1];sm.prof=T[2].map(r2);sm.lat=T[3].map(r2);sm.profB=sm.prof.slice();sm.latB=sm.lat.slice();
   const ok=smZ(sm).zoneIds(sm);Object.keys(sm.zones||{}).forEach(z=>{if(!ok.includes(z))delete sm.zones[z]})}
-const SMMOD=[['Match classique',{cut:'tout',z:{}}],['Marquer en 3 passes',{cut:'tout',z:{},th3:'seul'}],['Zone arrière ★ 2 points',{cut:'avar',z:{r1c0:{m:'b',v:2}}}],['Zone avant interdite',{cut:'avar',z:{r0c0:{m:'x',v:1}}}],
+const SMMOD=[['Match classique',{cut:'tout',z:{}}],['Marquer en 3 passes',{cut:'tout',z:{},pv:{p1:0,p2:0,p3:1,sv:0,fa:1}}],['3 passes = 10 points',{cut:'tout',z:{},pv:{p1:1,p2:1,p3:10,sv:1,fa:1}}],['Zone arrière ★ 2 points',{cut:'avar',z:{r1c0:{m:'b',v:2}}}],['Zone avant interdite',{cut:'avar',z:{r0c0:{m:'x',v:1}}}],
   ['Couloirs ★ 2 points',{cut:'cl3',z:{r0c0:{m:'b',v:2},r0c2:{m:'b',v:2}}}],['Coins du fond ★ 3 points',{cut:'z6',z:{r1c0:{m:'b',v:3},r1c2:{m:'b',v:3}}}]];
 function smFormeTxt(f){const m=String(f||'').match(/^(\d)c(\d)$/);return m?m[1]+' contre '+m[2]:String(f||'')}
 function smFinTxt(sm){const f=sm.fin||{};return f.t==='min'?'en '+(f.min||8)+' minutes':'en '+(f.n||15)+' points'+(f.ec?" avec 2 points d'écart":'')}
 function smSpec(sm){const Z=smZ(sm);return Z.zoneIds(sm).map(z=>[z,Z.zoneRule(sm,z)]).filter(([z,r])=>r.m!=='n'||r.v!==1)}
-function smStar(sm){return sm.th3==='bon'||smSpec(sm).some(([z,r])=>r.m==='b'&&r.v>1)}
-function smThTxt(sm){return sm.th3==='seul'?'seuls les points marqués en 3 passes comptent':sm.th3==='bon'?'un point marqué en 3 passes rapporte 1 point de plus':''}
+/* 15/12/2026 : barème réglable (demande de l'enseignant : « un bonus de 100 ou 10 points pour un point en 3 passes, de X points en 2 passes, et autres »).
+   sm.pv = valeur du point selon la façon de marquer (0 = ne compte pas) ; ancien sm.th3 lu pour les situations déjà faites ('bon' = 3 passes à 2 points, 'seul' = seuls les 3 passes comptent).
+   Le match se joue en points marqués (fin du match) ; le barème fait le score de la situation (bonus sb = valeur − 1). */
+const SMPVPRE=[['Normal : tout à 1 point',{p1:1,p2:1,p3:1,sv:1,fa:1}],['3 passes : +1',{p1:1,p2:1,p3:2,sv:1,fa:1}],['Seuls les points en 3 passes comptent',{p1:0,p2:0,p3:1,sv:0,fa:1}],['1 · 5 · 10 points',{p1:1,p2:5,p3:10,sv:1,fa:1}]];
+const SMPVK=[['p1','En 1 passe'],['p2','En 2 passes'],['p3','En 3 passes'],['sv','Service gagnant'],['fa','Sur une faute adverse']];
+function smPV(sm){const R={p1:1,p2:1,p3:1,sv:1,fa:1};if(!sm)return R;if(sm.pv)SMPVK.forEach(([k])=>{const v=sm.pv[k];if(v!=null&&isFinite(+v))R[k]=Math.max(0,Math.min(999,Math.round(+v)))});else if(sm.th3==='bon')R.p3=2;else if(sm.th3==='seul'){R.p1=0;R.p2=0;R.sv=0}return R}
+function smPVon(sm){const R=smPV(sm);return SMPVK.some(([k])=>R[k]!==1)}
+function smPVpass(sm){const R=smPV(sm);return R.p1!==1||R.p2!==1||R.p3!==1}
+function smPVseul(sm){const R=smPV(sm);return R.p3===1&&!R.p1&&!R.p2&&!R.sv&&R.fa===1}
+function smPtsTxt(v){return v===0?'ne compte pas':v+' point'+(v>1?'s':'')}
+function smStar(sm){const R=smPV(sm);return SMPVK.some(([k])=>R[k]>1)||smSpec(sm).some(([z,r])=>r.m==='b'&&r.v>1)}
+function smThTxt(sm){if(!smPVon(sm))return '';const R=smPV(sm);if(smPVseul(sm))return 'seuls les points marqués en 3 passes comptent';
+  if(R.p3===2&&R.p1===1&&R.p2===1&&R.sv===1&&R.fa===1)return 'un point marqué en 3 passes rapporte 1 point de plus';
+  return 'barème : '+SMPVK.filter(([k])=>R[k]!==1).map(([k,l])=>l.toLowerCase()+' = '+smPtsTxt(R[k])).join(', ')+' ; sinon 1 point'}
+function smPVbest(sm){if(!smPVon(sm))return '';const R=smPV(sm);if(R.p3>R.p2&&R.p3>R.p1)return 'marquer en 3 passes';if(R.p2>R.p1&&R.p2>R.p3)return 'marquer en 2 passes';return 'barème des points'}
 function smZonesTxt(sm){const Z=smZ(sm),S0=smSpec(sm);if(!S0.length)return '';return S0.map(([z,r])=>Z.zoneName(sm,z)+(r.m==='x'?" ⛔ interdite (le point va à l'adversaire)":' ★ '+r.v+' points')).join(' · ')+(S0.length<Z.zoneIds(sm).length?' ; ailleurs 1 point':'')}
 function smZonesCourt(sm){const Z=smZ(sm),S0=smSpec(sm);return S0.slice(0,2).map(([z,r])=>Z.zoneName(sm,z).replace(/^Avant /,'avant ').replace(/^Arrière /,'arrière ')+(r.m==='x'?' ⛔':' ★')).join(', ')+(S0.length>2?'…':'')}
 function smObsL(sm){const C0=miCat();return (sm.obs||[]).map(k=>(C0.find(x=>x[0]===k)||[])[1]).filter(Boolean)}
-function smTitre(sm){const z=smZonesCourt(sm),t=sm.th3?'marquer en 3 passes':'';return 'Match '+smFormeTxt(sm.forme)+' · '+([t,z].filter(Boolean).join(', ')||smFinTxt(sm))}
+function smTitre(sm){const z=smZonesCourt(sm),t=smPVbest(sm);return 'Match '+smFormeTxt(sm.forme)+' · '+([t,z].filter(Boolean).join(', ')||smFinTxt(sm))}
 function smTxt(sm){const P=[smFormeTxt(sm.forme)+' sur un terrain de '+fr(+sm.W)+' × '+fr(+sm.L)+' m, '+smFinTxt(sm)+'.'],zt=smZonesTxt(sm),ob=smObsL(sm);
-  if(sm.th3)P.push('Thème : '+smThTxt(sm)+'.');if(zt)P.push('Zones : '+zt+'.');if((sm.regles||[]).length)P.push('Règles : '+sm.regles.join(' ; ')+'.');if(ob.length)P.push('On observe : '+ob.join(', ')+'.');if(String(sm.cons||'').trim())P.push(String(sm.cons).trim());
+  if(smPVon(sm))P.push('Thème : '+smThTxt(sm)+'.');if(zt)P.push('Zones : '+zt+'.');if((sm.regles||[]).length)P.push('Règles : '+sm.regles.join(' ; ')+'.');if(ob.length)P.push('On observe : '+ob.join(', ')+'.');if(String(sm.cons||'').trim())P.push(String(sm.cons).trim());
   return P.join('\n')}
-function smCrit(sm){if(sm.th3==='seul')return 'Gagner le match en marquant ses points en 3 passes.';return 'Gagner le match'+(smStar(sm)?' en marquant le plus de points possible dans les zones ★':'')+'.'}
+function smCrit(sm){if(smPVseul(sm))return 'Gagner le match en marquant ses points en 3 passes.';const R=smPV(sm),zb=smSpec(sm).some(([z,r])=>r.m==='b'&&r.v>1),pb=SMPVK.some(([k])=>R[k]>1);
+  return 'Gagner le match'+(pb?' en marquant le plus de points possible au score de la situation'+(zb?' (barème et zones ★)':' (barème)'):zb?' en marquant le plus de points possible dans les zones ★':'')+'.'}
 function smSvg(sm){return smZ(sm).svg({pre:sm,mode:'view',id:'smsvg'}).replace('<svg ','<svg font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" ')}
 let SMW=null;
 function smCss(){if(document.getElementById('vsm-css'))return;const st=document.createElement('style');st.id='vsm-css';st.textContent=`
@@ -3748,7 +3764,11 @@ function smCss(){if(document.getElementById('vsm-css'))return;const st=document.
 .smhalf{display:block;width:100%;max-width:560px;max-height:min(54vh,calc(100vh - 330px));min-height:220px;margin:0 auto}.smask h2 small{font-weight:600}
 .smhow{display:flex;flex-direction:column;border:1px solid #14171C}.smhow .hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.smhow .hw+.hw{border-top:1px solid #14171C}
 .smhow button{min-height:84px;border:0;border-right:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;touch-action:manipulation;cursor:pointer}
-.smhow button:last-child{border-right:0}.smhow button b{font:900 1.35rem system-ui}.smhow button small{font:600 .85rem system-ui;color:#5A6270}.smhow .hw:first-child button:nth-child(3){background:#2E8540;color:#fff}.smhow .hw:first-child button:nth-child(3) small{color:#E3F4E8}
+.smhow button:last-child{border-right:0}.smhow button b{font:900 1.35rem system-ui}.smhow button small{font:600 .85rem system-ui;color:#5A6270}.smhow button.bo{background:#2E8540;color:#fff}.smhow button.bo small{color:#E3F4E8}.smhow button.nc{background:#F1EFEA;color:#5A6270}.smhow button.nc small{color:#8A3B12}
+.smpv{border:1px solid #14171C;margin-top:8px;background:#fff}.smpv .r{display:grid;grid-template-columns:minmax(150px,1fr) 52px minmax(140px,1.1fr) 52px repeat(3,54px);border-top:1px solid #C9C3B6}.smpv .r:first-child{border-top:0}
+.smpv span{padding:8px 10px;font-weight:800;align-self:center}.smpv button{min-height:50px;border:0;border-left:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;font:800 1.1rem system-ui;cursor:pointer;touch-action:manipulation;padding:0 6px}
+.smpv button.v{background:#F4F1EA}.smpv button.v.b{background:#2E8540;color:#fff}.smpv button.v.z{background:#E9E6DF;color:#8A3B12;font-size:.95rem}.smpv button.q{font-weight:700;color:#5A6270;font-size:.95rem}.smpv button.q.on{background:#14171C;color:#fff}
+@media (max-width:600px){.smpv .r{grid-template-columns:48px 1fr 48px repeat(3,1fr)}.smpv span{grid-column:1/-1;padding-bottom:0}.smpv span+button{border-left:0}}
 .tsband{display:flex;flex-wrap:wrap;align-items:stretch;margin:0 0 12px;background:#fff;border:1px solid #14171C}.tsband>span{flex:1 0 100%;padding:8px 12px;background:#14171C;color:#fff;font:800 15px system-ui}
 .tsband button{flex:1 1 200px;min-height:84px;border:0;border-right:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;touch-action:manipulation;cursor:pointer}
 .tsband button:last-child{border-right:0}.tsband button b{font:900 22px system-ui}.tsband button small{font:600 13px system-ui;color:#5A6270}.tsband button em{font:800 13px system-ui;color:#1E8449;font-style:normal}
@@ -3767,7 +3787,8 @@ function smEdit(sm0,cb,opt){opt=opt||{};smCss();const old=document.getElementByI
      <div class="sg" style="margin-top:6px">${T.map(([w,l],i)=>seg(+sm.W===w&&+sm.L===l,'data-te',i,fr(w)+' × '+fr(l)+' m')).join('')}</div>
      <h3>2 · Fin du match</h3><div class="sg">${seg(f.t!=='min','data-ft','pts','En points')}${seg(f.t==='min','data-ft','min','Au temps')}</div>
      <div class="sg" style="margin-top:6px">${f.t==='min'?SMMIN.map(n=>seg(+f.min===n,'data-fm',n,n+' min')).join(''):SMPTS.map(n=>seg(+f.n===n,'data-fn',n,n+' points')).join('')+seg(!!f.ec,'data-fe',1,(f.ec?'✓ ':'')+"2 points d'écart")}</div>
-     <h3>Thème de marque</h3><div class="sg">${seg(!sm.th3,'data-th3','','Aucun')}${seg(sm.th3==='bon','data-th3','bon','Point en 3 passes : +1')}${seg(sm.th3==='seul','data-th3','seul','Seuls les points en 3 passes comptent')}</div>
+     <h3>Barème des points <small>valeur du point selon la façon de marquer (0 = ne compte pas)</small></h3><div class="sg">${SMPVPRE.map(([l,v],i)=>seg(SMPVK.every(([k])=>smPV(sm)[k]===v[k]),'data-pvp',i,l)).join('')}</div>
+     <div class="smpv">${SMPVK.map(([k,l])=>{const v=smPV(sm)[k];return `<div class="r"><span>${l}</span><button type="button" data-pvm="${k}" aria-label="moins">−</button><button type="button" class="v${v===0?' z':v>1?' b':''}" data-pvv="${k}">${v===0?'0 · ne compte pas':v>1?'★ '+v+' points':'1 point'}</button><button type="button" data-pvd="${k}" aria-label="plus">+</button>${[5,10,100].map(n=>`<button type="button" class="q${v===n?' on':''}" data-pvq="${k}" data-n="${n}">${n}</button>`).join('')}</div>`}).join('')}</div>
      <h3>3 · Découper le terrain <small>puis touche une zone pour choisir sa valeur</small></h3><div class="sg">${SMCUT.map(([v,l])=>seg(k===v,'data-cut',v,l)).join('')}</div>
      ${(sm.np||1)>1?`<div class="sg" style="margin-top:6px"><button type="button" disabled style="background:transparent;border-color:transparent;font-weight:600">Ligne avant à</button>${[2,3,4,5].filter(a=>a<N).map(a=>seg(Math.abs((sm.prof[0]||0)-a)<.01,'data-al',a,a+' m du filet')).join('')}</div>`:''}
      <div class="ct">${Z.svg({pre:sm,mode:'edit',sel:SEL,id:'vsmct'})}</div>
@@ -3782,8 +3803,14 @@ function smEdit(sm0,cb,opt){opt=opt||{};smCss();const old=document.getElementByI
     q('[data-x]').forEach(b=>b.onclick=()=>o.remove());
     o.querySelector('[data-ok]').onclick=()=>{const t=o.querySelector('[data-cons]');sm.cons=t?t.value:sm.cons;o.remove();try{cb&&cb(JSON.parse(JSON.stringify(sm)))}catch(e){console.warn(e)}};
     const cons=o.querySelector('[data-cons]');if(cons)cons.oninput=()=>{sm.cons=cons.value};
-    q('[data-mod]').forEach(b=>b.onclick=()=>{const M=SMMOD[+b.dataset.mod][1];smCut(sm,M.cut);sm.zones=JSON.parse(JSON.stringify(M.z));if(M.th3)sm.th3=M.th3;else delete sm.th3;if(M.th3&&!sm.obs.includes('a3'))sm.obs.push('a3');SEL=null;draw()});
-    q('[data-th3]').forEach(b=>b.onclick=()=>{const v=b.dataset.th3;if(v)sm.th3=v;else delete sm.th3;draw()});
+    q('[data-mod]').forEach(b=>b.onclick=()=>{const M=SMMOD[+b.dataset.mod][1];smCut(sm,M.cut);sm.zones=JSON.parse(JSON.stringify(M.z));delete sm.th3;if(M.pv)sm.pv=Object.assign({},M.pv);else delete sm.pv;if(M.pv&&!sm.obs.includes('a3'))sm.obs.push('a3');SEL=null;draw()});
+    const pvSet=(k,v)=>{const R=smPV(sm);R[k]=Math.max(0,Math.min(999,Math.round(+v||0)));delete sm.th3;if(SMPVK.every(([x])=>R[x]===1))delete sm.pv;else sm.pv=R;if(R.p1!==R.p3&&!sm.obs.includes('a3'))sm.obs.push('a3');draw()};
+    q('[data-pvp]').forEach(b=>b.onclick=()=>{const v=SMPVPRE[+b.dataset.pvp][1];delete sm.th3;if(SMPVK.every(([x])=>v[x]===1))delete sm.pv;else{sm.pv=Object.assign({},v);if(!sm.obs.includes('a3'))sm.obs.push('a3')}draw()});
+    q('[data-pvm]').forEach(b=>b.onclick=()=>{const k=b.dataset.pvm;pvSet(k,smPV(sm)[k]-1)});
+    q('[data-pvd]').forEach(b=>b.onclick=()=>{const k=b.dataset.pvd;pvSet(k,smPV(sm)[k]+1)});
+    q('[data-pvq]').forEach(b=>b.onclick=()=>pvSet(b.dataset.pvq,+b.dataset.n));
+    q('[data-pvv]').forEach(b=>b.onclick=()=>{const k=b.dataset.pvv,l=(SMPVK.find(x=>x[0]===k)||[])[1]||'';
+      if(window.epsPin)epsPin({title:'🔢 '+l+' : combien de points ?',text:'0 = le point ne compte pas.',letters:false,show:true,min:1,max:3,noAuto:true,value:String(smPV(sm)[k])}).then(v=>{if(v==null||v==='')return;pvSet(k,parseInt(v,10))})});
     q('[data-mine]').forEach(b=>b.onclick=()=>{const x=MINE[+b.dataset.mine];Object.assign(sm,JSON.parse(JSON.stringify(x.sm)));SEL=null;draw()});
     q('[data-fo]').forEach(b=>b.onclick=()=>{sm.forme=b.dataset.fo;draw()});
     q('[data-te]').forEach(b=>b.onclick=()=>{const t=smTerr()[+b.dataset.te],k=smCutK(sm);sm.W=t[0];sm.L=t[1];smCut(sm,k||'tout');draw()});
@@ -3812,13 +3839,13 @@ function smOfO(o){const c=o&&S.classes.find(x=>x.oms&&x.oms[o.id]);return c?smOf
 function smMap(sm,zid){const Z=smZ(sm),N=Z.NET,W=Z.CW,{pd,pl}=Z.bounds(sm,0),r=+zid[1],c=+zid[3],D=[0,...pd,N],Lb=[0,...pl,W],dc=(D[r]+D[r+1])/2,lc=(Lb[c]+Lb[c+1])/2;
   return (dc<Math.min(3,N/3)+.01?'V':'A')+(lc<W/3?'G':lc<2*W/3?'C':'D')}
 function smSplit(sm){return (sm.np||1)*(sm.nl||1)>1||smSpec(sm).length>0}
-function smBonus(m){return ((m&&m.pts)||[]).reduce((a,p)=>a+(+p.sb||0),0)}
-function smBand(m){const sm=m.sm,f=sm.fin||{},[n,e]=scOf(m),bo=smBonus(m),Z=smZ(sm);let fin='';
+function smBonus(m,eux){return ((m&&m.pts)||[]).reduce((a,p)=>a+((eux?!p.w:!!p.w)&&!p.nc?(+p.sb||0):0),0)}
+function smBand(m){const sm=m.sm,f=sm.fin||{},[n,e]=scOf(m),bo=smBonus(m),be=smBonus(m,1),Z=smZ(sm);let fin='';
   if(f.t==='min'){const mn=Math.floor((Date.now()-(m.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
   else{const nt=+f.n||15,done=Math.max(n,e)>=nt&&(!f.ec||Math.abs(n-e)>=2);fin=done?`<p class="fin ok">🏁 ${nt} points atteints : touchez « Fin du match ».</p>`:''}
   let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
-  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${sm.th3?`<p><b>🎯 ${esc(smThTxt(sm))}</b></p>`:''}${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
-   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus : ${bo}</b> · score de la situation : <b>${n+bo}</b></p>`:''}</div></div>${fin}</div>`}
+  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smPVon(sm)?`<p><b>🎯 ${esc(smThTxt(sm))}</b></p>`:''}${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
+   ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus : ${bo}</b> · score de la situation : <b>nous ${n+bo} – ${e+be} eux</b></p>`:''}</div></div>${fin}</div>`}
 function smPick(m,on){on=on||(id=>`smZone('${id}')`);return smHalf(m.sm,on)}
 function smZone(zid){const t=coT(),m=t&&curMatch(t),sm=m&&smOf(coC(),m);if(!m||!sm||!CO.pt||!CO.pt.k)return;const r=smZ(sm).zoneRule(sm,zid),k=CO.pt.k,z=smMap(sm,zid);
   if(r.m==='x'){coAdd({w:0,k:'fa',zx:1,z,sz:zid});toast("⛔ Zone interdite : le point va à l'adversaire");return}
@@ -3828,12 +3855,12 @@ function smZone(zid){const t=coT(),m=t&&curMatch(t),sm=m&&smOf(coC(),m);if(!m||!
   if(CO.pt&&CO.pt.k&&smSplit(sm)){const old='<div class="court">'+ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')+'</div>';if(h.indexOf(old)>=0)h=h.replace(old,smPick(m))}
   if(!CO.big)h=smBand(m)+h}catch(e){console.warn(e)}return h}}
 /* ---- une tablette par terrain / tablette de l'équipe qui arbitre : la même situation, les deux équipes sur une seule tablette ---- */
-function smBonO(o,s){return (o.pts||[]).reduce((a,p)=>a+(p.w===s?(+p.sb||0):0),0)}
+function smBonO(o,s){return (o.pts||[]).reduce((a,p)=>a+(p.w===s&&!p.nc?(+p.sb||0):0),0)}
 function smBandO(c,o){const sm=smOf(c,o),f=sm.fin||{},[a,b]=omScore(o),N=x=>esc(hNom(c,o[x])),ba=smBonO(o,'a'),bb=smBonO(o,'b');let fin='';
   if(f.t==='min'){const mn=Math.floor((Date.now()-(o.st||Date.now()))/60000);fin=mn>=(+f.min||8)?`<p class="fin ok">🏁 ${f.min} minutes jouées : touchez « Fin du match ».</p>`:`<p class="fin">⏱ ${mn} min sur ${f.min||8}</p>`}
   else if(f.ec&&Math.max(a,b)>=(+f.n||15)&&Math.abs(a-b)<2)fin=`<p class="fin">2 points d'écart : on continue.</p>`;
   let img='';try{img=`<div class="smc"><img alt="terrain de la situation" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(smSvg(sm))}"></div>`}catch(x){}
-  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${sm.th3?`<p><b>🎯 ${esc(smThTxt(sm))}</b></p>`:''}${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
+  return `<div class="card smband"><h2 style="margin:0 0 6px">🏐 ${esc(smTitre(sm))}</h2><div class="smr">${img}<div class="smt"><p><b>${esc(smFormeTxt(sm.forme))}</b>, ${esc(smFinTxt(sm))}.</p>${smPVon(sm)?`<p><b>🎯 ${esc(smThTxt(sm))}</b></p>`:''}${smZonesTxt(sm)?`<p>${esc(smZonesTxt(sm))}</p>`:''}${(sm.regles||[]).map(r=>`<p>• ${esc(r)}</p>`).join('')}
    ${smStar(sm)?`<p style="margin-top:6px"><b>⭐ Points bonus</b> : ${N('a')} ${ba} · ${N('b')} ${bb}<br>Score de la situation : <b>${N('a')} ${a+ba} – ${b+bb} ${N('b')}</b></p>`:''}</div></div>${fin}</div>`}
 function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;const c0=S.classes.find(y=>y.oms&&y.oms[id]),sm=c0&&smOf(c0,c0.oms[id]);if(!sm)return;omSet(id,o=>{const r=smZ(sm).zoneRule(sm,zid),z=smMap(sm,zid);
   if(r.m==='x'){x=1;o.pts.push({w:omOt(q.q),k:'fa',zx:1,z,sz:zid})}else{const p={w:q.q,k:q.k==='x'?'a12':q.k,z,sz:zid};if(r.m==='b'&&r.v>1)p.sb=r.v-1;o.pts.push(p)}omAuto(o)});
@@ -3851,7 +3878,7 @@ function smZoneO(id,zid){const q=OMA;OMA=null;if(!q)return;let x=0;const c0=S.cl
   if(f.t==='min'){if(o.ph==='F'&&ph0!=='F')o.ph=ph0;return}const n=+f.n||15,ok=mx>=n&&(!f.ec||Math.abs(a-b)>=2);if(o.ph==='F'&&ph0!=='F'&&!ok)o.ph=ph0;else if(ok&&(o.ph===1||o.ph===2))o.ph='F'}catch(e){}}}
 {const _oh=omHead;omHead=function(c,o){const h=_oh(c,o);try{const sm0=smOf(c,o),f=sm0&&sm0.fin;if(f&&f.t==='min')return h.replace(' · set en '+o.cible+(o.pause?' · pause à '+o.pause:''),' · en '+(f.min||8)+' min')}catch(e){}return h}}
 /* chaque équipe voit le match compté ailleurs avec ses points bonus et la situation */
-{const _op=omPts;omPts=function(om,me){const r=_op(om,me);try{(om.pts||[]).forEach((p,i)=>{if(!r[i])return;if(p.nc)r[i].nc=1;if(p.w===me){if(p.sb)r[i].sb=p.sb;if(p.np)r[i].np=p.np}})}catch(e){}return r}}
+{const _op=omPts;omPts=function(om,me){const r=_op(om,me);try{(om.pts||[]).forEach((p,i)=>{if(!r[i])return;if(p.nc)r[i].nc=1;if(p.sb)r[i].sb=p.sb;if(p.np)r[i].np=p.np})}catch(e){}return r}}
 {const _od=omSide;omSide=function(c,om,me){const m=_od(c,om,me);if(om&&om.sm)m.sm=om.sm;return m}}
 {const _cm3=coMatch;coMatch=function(c,t){const h=_cm3(c,t);try{if(curMatch(t))return h;const lv=(t.matchs||[]).find(m=>m&&m.virt&&!m.fini&&m.date===today()),sm=lv&&smOf(c,lv);if(lv&&sm&&h.indexOf('smband')<0){smCss();return smBand(Object.assign({},lv,{sm}))+h}}catch(e){}return h}}
 /* ---- 📡 Suivi → 🏐 Matchs (14/12/2026, demande de l'enseignant : « est-ce que tout ça est pilotable depuis ma tablette de suivi ? ») :
@@ -3868,7 +3895,7 @@ function smPickT(c){smCss();const cur=smNow(c),R=smChoix(c),ck=cur?JSON.stringif
 function smPickSet(cid,i){const c=S.classes.find(x=>x.id===cid);if(!c)return;const x=i>=0?(SMCH[cid]||[])[i]:null;
   planEditD(c,today(),p=>{p.smAt=Date.now();if(x){p.sm=JSON.parse(JSON.stringify(x.sm));delete p.smOff}else{delete p.sm;p.smOff=1}});renderEquipes();syncSoon(300);toast(x?'🏐 Situation de match envoyée aux tablettes':'Match normal sur les tablettes')}
 function smPickEd(cid,neu){const c=S.classes.find(x=>x.id===cid);if(!c)return;smEdit(neu?null:smNow(c),sm=>{planEditD(c,today(),p=>{p.sm=sm;p.smAt=Date.now();delete p.smOff});renderEquipes();syncSoon(300);toast('🏐 Situation de match envoyée aux tablettes')})}
-{const _mb3=matchBoard;matchBoard=function(c){const h=_mb3(c);try{if(VOLV!=='mt')return h;const i=h.indexOf('<div class="snt mipick">');return i>=0?h.slice(0,i)+smPickT(c)+h.slice(i):smPickT(c)+h}catch(e){console.warn(e)}return h}}
+{const _mb3=matchBoard;matchBoard=function(c){const h=_mb3(c);try{if(VOLV!=='mt')return h;const i=['<button type="button" class="vfold" data-vfold="mi"','<div class="vfold-op"><div class="snt mipick">','<div class="snt mipick">'].map(m=>h.indexOf(m)).filter(x=>x>=0).sort((a,b)=>a-b)[0]??-1;return i>=0?h.slice(0,i)+smPickT(c)+h.slice(i):smPickT(c)+h}catch(e){console.warn(e)}return h}}
 /* « Ce qu'on observe » : tant que rien n'est coché ici, ce sont ceux de la situation de match (affichés cochés) ; toucher un indicateur part de cette liste */
 {const _mp=miPick;miPick=function(c){const p=planOf(c)||{};if((p.mi||[]).length)return _mp(c);const sm=smNow(c);if(!sm||!(sm.obs||[]).length)return _mp(c);const on=new Set(sm.obs);
   return `<div class="snt mipick"><span>🎯 Ce qu'on observe aujourd'hui <small class="muted">(repris de la situation de match)</small> :</span><div class="vseg">${miCat().map(([k,l])=>`<button class="${on.has(k)?'on':''}" onclick="miTog('${k}')">${on.has(k)?'☑':'☐'} ${esc(l)}</button>`).join('')}</div></div>`}}
@@ -3905,13 +3932,14 @@ function smHalf(sm,on,nl0){const g=sm||SMDEF,Z=smZ(g),{pd,pl}=Z.bounds(g,0),N=Z.
    <rect x="0" y="0" width="${W*U+2*M}" height="${H+2*M+70}" fill="#3A78BD"/>${z}<rect x="${M}" y="${M}" width="${W*U}" height="${H}" fill="none" stroke="#fff" stroke-width="10" pointer-events="none"/>
    <line x1="${M}" y1="${ya}" x2="${M+W*U}" y2="${ya}" stroke="#fff" stroke-width="6" stroke-dasharray="26 16" pointer-events="none"/>
    <rect x="${M-20}" y="${M+H}" width="${W*U+40}" height="26" fill="#14171C" pointer-events="none"/><text x="${M+W*U/2}" y="${M+H+62}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" pointer-events="none">${esc(nl0||'filet · notre camp')}</text></svg>`}
-function smHow(sm,lab,on){const th=sm&&sm.th3,B=(k,t,sub)=>`<button type="button" onclick="${on(k)}"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</button>`;
-  return `<div class="smhow"><div class="hw">${B('p1','En 1 passe',th==='seul'?'ne compte pas':'')}${B('p2','En 2 passes',th==='seul'?'ne compte pas':'')}${B('p3','En 3 passes',th==='bon'?'★ +1 point':th==='seul'?'le point compte':'')}</div><div class="hw">${B('sv','Service gagnant',th==='seul'?'ne compte pas':'')}${B('fa','Sur une faute adverse','filet, dehors, balle tenue…')}</div></div>`}
+function smHow(sm,lab,on){const on1=sm&&smPVon(sm),R=smPV(sm),seul=sm&&smPVseul(sm),B=(k,t,sub)=>`<button type="button" class="${on1&&R[k]===0?'nc':(on1&&R[k]>1)||(!on1&&k==='p3')||(seul&&k==='p3')?'bo':''}" onclick="${on(k)}"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</button>`,
+    V=k=>!on1?'':R[k]===0?'ne compte pas':seul&&k==='p3'?'le point compte':R[k]>1?'★ '+R[k]+' points':'1 point';
+  return `<div class="smhow"><div class="hw">${B('p1','En 1 passe',V('p1'))}${B('p2','En 2 passes',V('p2'))}${B('p3','En 3 passes',V('p3'))}</div><div class="hw">${B('sv','Service gagnant',V('sv'))}${B('fa','Sur une faute adverse',on1?V('fa'):'filet, dehors, balle tenue…')}</div></div>`}
 function smRec(sm,how,zid){const g=sm||SMDEF,Z=smZ(g),r=zid&&sm?Z.zoneRule(g,zid):{m:'n',v:1},z=zid?smMap(g,zid):'';
-  if(how==='fa')return {k:'fa'};const k=how==='p3'?'a3':how==='sv'?'sv':'a12',np=how==='p1'?1:how==='p2'?2:how==='p3'?3:0;
-  if(r.m==='x')return {x:1,k,z,sz:zid};let sb=r.m==='b'&&r.v>1?r.v-1:0;const th=sm&&sm.th3,o={k};if(z)o.z=z;if(np)o.np=np;if(sm&&zid)o.sz=zid;
-  if(th==='bon'&&np===3)sb+=1;if(th==='seul'&&np!==3)o.nc=1;if(sb)o.sb=sb;return o}
-function smRecMsg(o){if(o.x)toast("⛔ Zone interdite : le point va à l'adversaire");else if(o.nc)toast('Point non compté : il faut marquer en 3 passes');else if(o.sb)toast('★ Point marqué : +'+o.sb+' bonus')}
+  const V=smPV(sm)[how];if(how==='fa'){const f={k:'fa'};if(sm&&V===0)f.nc=1;else if(sm&&V>1)f.sb=V-1;return f}const k=how==='p3'?'a3':how==='sv'?'sv':'a12',np=how==='p1'?1:how==='p2'?2:how==='p3'?3:0;
+  if(r.m==='x')return {x:1,k,z,sz:zid};let sb=r.m==='b'&&r.v>1?r.v-1:0;const o={k};if(z)o.z=z;if(np)o.np=np;if(sm&&zid)o.sz=zid;
+  if(sm&&V===0)o.nc=1;else{if(sm&&V>1)sb+=V-1;if(sb)o.sb=sb}return o}
+function smRecMsg(o){if(o.x)toast("⛔ Zone interdite : le point va à l'adversaire");else if(o.nc)toast('Point non compté (barème de la situation)');else if(o.sb)toast('★ Point à '+(1+o.sb)+' points au score de la situation')}
 function smZoneLab(sm,zid){if(!zid)return 'sans zone';const g=sm||SMDEF,Z=smZ(g),r=Z.zoneRule(g,zid);return Z.zoneName(g,zid)+(sm&&r.m==='b'?' (★ '+r.v+' points)':sm&&r.m==='x'?' (⛔ interdite)':'')}
 /* tablette de l'équipe */
 function smTapT(zid){CO.pt={zs:1,z:zid||''};renderCoach()}
@@ -3921,12 +3949,62 @@ function smAskT(c,m){const sm=smOf(c,m);smCss();setTimeout(()=>{try{const x=docu
   const an='';/* « Annuler » : déjà sous la question (coMatch) */
   if(CO.pt&&CO.pt.zs)return `<div class="card smask"><h2>Comment avez-vous marqué ? <small class="muted">ballon tombé : ${esc(smZoneLab(sm,CO.pt.z))}</small></h2>${smHow(sm,'',k=>`smHowT('${k}')`)}<div class="row" style="margin-top:10px"><button class="btn alt" onclick="CO.pt='w';renderCoach()">↩ Changer la zone</button>${an}</div></div>`;
   return `<div class="card smask"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2>${smHalf(sm,id=>`smTapT('${id}')`)}<div class="row" style="margin-top:8px"><button class="btn alt" onclick="smTapT('')">Passer (sans zone)</button><button class="btn alt" onclick="CO.pt={zs:1,z:''};smHowT('fa')">Sur une faute adverse</button>${an}</div></div>`}
+/* 📊 Réussite des élèves aux situations (15/12/2026, demande de l'enseignant : « voir la réussite des élèves sur les situations, soit dans le suivi,
+   soit dans le bilan ») : résultats notés par les élèves dans « 🎯 Nos essais » (tablette de l'équipe ou du terrain), rangés dans eps.lecres
+   (EPSLC.resDay) ; Suivi → ▶ Situations et 🏁 Bilan : élèves par équipe × situations du jour ; onglet Bilan : toute la séquence. */
+const SRL=['Pas encore','En partie','Réussi'],SRI=['✗','½','✓'];
+function sitResCss(){if(document.getElementById('vsr-css'))return;const st=document.createElement('style');st.id='vsr-css';st.textContent=`
+.vsr .tw{overflow:auto;margin-top:8px;border:1px solid #14171C}.vsr table{border-collapse:collapse;width:100%;min-width:420px;font-size:.95rem}
+.vsr th,.vsr td{border-bottom:1px solid #E3DED3;border-right:1px solid #E3DED3;padding:6px 8px;text-align:center;vertical-align:middle}.vsr th{background:#F4F1EA;font-weight:800;font-size:.85rem;line-height:1.15;max-width:170px}
+.vsr td:first-child,.vsr th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;white-space:nowrap}.vsr th:first-child{background:#F4F1EA}
+.vsr tr.tg td{background:#14171C;color:#fff;font-weight:800;text-align:left}.vsr tr.tg td small{color:#C9CED8;font-weight:600;margin-left:8px}
+.vsr .q{display:inline-block;min-width:34px;padding:3px 6px;font-weight:900;color:#fff}.vsr .q0{background:#C0392B}.vsr .q1{background:#E67E22}.vsr .q2{background:#1E8449}.vsr .qn{color:#A9A395}
+.vsr .lg{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;color:#3A3F47;font-size:.9rem;align-items:center}.vsr .lg .q{min-width:24px;padding:1px 4px;text-align:center}.vsr .bar{display:inline-flex;gap:2px;vertical-align:middle}.vsr .bar .sq{display:inline-block;width:12px;height:18px;border-radius:0}.vsr .bar .sq.q0{background:#C0392B}.vsr .bar .sq.q1{background:#E67E22}.vsr .bar .sq.q2{background:#1E8449}.vsr .q.qz{background:#E9E6DF;color:#5A6270}`;document.head.appendChild(st)}
+function srEk(e){try{return EPSLC.ekey(fullName(e))}catch(x){return ''}}
+function srDay(c,day){try{return window.EPSLC&&EPSLC.resDay?EPSLC.resDay(c.nom,day):[]}catch(e){return[]}}
+function srNom(c,D,k){let t='';D.some(o=>{const x=o.x[k];if(x&&x.t){t=x.t;return true}return false});if(!t)try{t=EPSLC.sitNom(k)}catch(e){}if(!t)try{t=snTitleK(c,k)}catch(e){}return t||'Situation'}
+function srGroups(c){const E=c.equipes||[],pl=new Set(E.flatMap(t=>t.el||[]));return E.map(t=>[t.nom,(t.el||[]).map(id=>elOf(c,id)).filter(Boolean)]).concat([['Sans équipe',(c.eleves||[]).filter(e=>!pl.has(e.id)&&!eAbs(c,e))]]).filter(g=>g[1].length)}
+function sitResHtml(c){sitResCss();const D=srDay(c,today()),by={};D.forEach(o=>{by[o.ek]=o});const K=[];D.forEach(o=>Object.keys(o.r).forEach(k=>{if(/@auto$/.test(k))return;const v=o.r[k];if((v===0||v===1||v===2)&&!K.includes(k))K.push(k)}));
+  if(!K.length)return `<div class="card vsr"><h2 style="margin:0">📊 Réussite des élèves aux situations</h2><p class="muted" style="margin:6px 0 0">Rien de noté aujourd'hui : les résultats arrivent ici quand les élèves touchent leur nom dans « 🎯 Nos essais » (tablette de l'équipe ou du terrain).</p></div>`;
+  const KK=K.slice(-6),val=(e,k)=>{const o=by[srEk(e)],x=o&&o.r[k];return x===0||x===1||x===2?x:null},tot=[0,0,0];
+  D.forEach(o=>KK.forEach(k=>{const v=o.r[k];if(v===0||v===1||v===2)tot[v]++}));
+  const cell=v=>v==null?'<span class="qn">·</span>':`<span class="q q${v}" title="${SRL[v]}">${SRI[v]}</span>`;
+  const rows=srGroups(c).map(([g,L])=>{const cnt=KK.map(k=>{const V=L.map(e=>val(e,k)).filter(v=>v!=null);return V.length?`${V.filter(v=>v===2).length}/${V.length} réussis`:''});
+    return `<tr class="tg"><td colspan="${KK.length+1}">${esc(g)}<small>${KK.map((k,i)=>cnt[i]?esc((KK.length>1?(i+1)+' · ':'')+cnt[i]):'').filter(Boolean).join(' · ')}</small></td></tr>`+L.map(e=>`<tr><td>${esc(shortName(e))}</td>${KK.map(k=>`<td>${cell(val(e,k))}</td>`).join('')}</tr>`).join('')}).join('');
+  return `<div class="card vsr"><h2 style="margin:0">📊 Réussite des élèves aux situations <small class="muted">aujourd'hui</small></h2><div class="lg"><span><span class="q q2">✓</span> ${tot[2]} réussi${tot[2]>1?'s':''}</span><span><span class="q q1">½</span> ${tot[1]} en partie</span><span><span class="q q0">✗</span> ${tot[0]} pas encore</span>${K.length>KK.length?`<span>(les ${KK.length} dernières situations)</span>`:''}</div>
+   <div class="tw"><table><tr><th>Élève</th>${KK.map((k,i)=>`<th title="${esc(srNom(c,D,k))}">${KK.length>1?(i+1)+' · ':''}${esc(srNom(c,D,k).slice(0,40))}</th>`).join('')}</tr>${rows}</table></div></div>`}
+function sitBilanHtml(c){sitResCss();const D=srDay(c,''),by={};D.forEach(o=>{(by[o.ek]=by[o.ek]||[]).push(o)});const days=[...new Set(D.map(o=>o.day))].sort();
+  if(!D.some(o=>Object.keys(o.r).length))return '';
+  const st=e=>{const L=(by[srEk(e)]||[]).slice().sort((a,b)=>a.day.localeCompare(b.day)),V=[];L.forEach(o=>Object.keys(o.r).forEach(k=>{if(/@auto$/.test(k))return;const v=o.r[k];if(v===0||v===1||v===2)V.push(v)}));return V};
+  const rows=srGroups(c).map(([g,L])=>`<tr class="tg"><td colspan="5">${esc(g)}</td></tr>`+L.map(e=>{const V=st(e),n=V.length,ok=V.filter(v=>v===2).length,pa=V.filter(v=>v===1).length,pc=n?Math.round((ok+pa/2)/n*100):null;
+    return `<tr><td>${esc(shortName(e))}</td><td>${n?`<span class="q ${ok?'q2':'qz'}">${ok}</span>`:'<span class="qn">·</span>'}</td><td>${n?pa+' en partie · '+(n-ok-pa)+' pas encore':''}</td><td>${pc==null?'':`<b>${pc} %</b>`}</td><td><span class="bar">${V.slice(-12).map(v=>`<span class="sq q${v}" title="${SRL[v]}"></span>`).join('')}</span></td></tr>`}).join('')).join('');
+  return `<div class="card vsr"><h2 style="margin:0">📊 Réussite aux situations <small class="muted">toute la séquence · ${days.length} leçon${days.length>1?'s':''}</small></h2><div class="lg"><span>Noté par les élèves dans « 🎯 Nos essais » ; taux = réussies + la moitié des « en partie ».</span></div>
+   <div class="tw"><table><tr><th>Élève</th><th>Réussies</th><th>En partie · pas encore</th><th>Taux</th><th>Derniers résultats</th></tr>${rows}</table></div></div>`}
+/* Suivi plus compact (15/12/2026, demande de l'enseignant : « ce qu'on observe et le réglage des tablettes peuvent être réduits pour laisser la place
+   à l'observation des matchs ») : une ligne résumé à toucher pour régler (VFOLD), dépliée d'office s'il manque un réglage. */
+const VFOLD={};function vFoldTog(k,o){VFOLD[k]=o;renderEquipes()}
+function vFold(k,ico,lab,sum,full,need){if(!document.getElementById('vfold-css')){const st=document.createElement('style');st.id='vfold-css';st.textContent=`.vfold{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:6px 0 0;padding:6px 12px;border:1px solid #C9C3B6;border-radius:0;background:#fff;color:#14171C;text-align:left;font:inherit;cursor:pointer}
+.vfold>span{font-weight:800;white-space:nowrap}.vfold>b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3A3F47}.vfold>i{font-style:normal;font-weight:800;color:#5B3FA0;white-space:nowrap}
+.tmrd{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 12px;border:1px solid #C9C3B6;border-top:0;background:#FBFAF7}.vfold-op{margin-top:6px;border-left:4px solid #5B3FA0;padding-left:8px}.vfold-op>.vfb{margin-top:6px;min-height:38px;padding:4px 12px;border:1px solid #C9C3B6;border-radius:0;background:#F4F1EA;font-weight:800;cursor:pointer}`;document.head.appendChild(st)}
+  const op=VFOLD[k]!=null?VFOLD[k]:!!need;return op?`<div class="vfold-op">${full}<button type="button" class="vfb" onclick="vFoldTog('${k}',false)">▴ Replier</button></div>`:`<button type="button" class="vfold" data-vfold="${k}" onclick="vFoldTog('${k}',true)"><span>${ico} ${lab}</span><b>${sum}</b><i>▾ Régler</i></button>`}
+{const _mp2=miPick;miPick=function(c){const h=_mp2(c);try{const p=planOf(c)||{},sm=smNow(c),on=(p.mi||[]).length?p.mi:(sm&&sm.obs)||[],L=on.map(k=>(miCat().find(x=>x[0]===k)||[])[1]).filter(Boolean);
+  return vFold('mi','🎯',"On observe",L.length?esc(L.join(' · ')):'rien de coché',h,false)}catch(e){console.warn(e);return h}}}
+{const _tm=tmodeHtml;tmodeHtml=function(c,p,full){const h=_tm(c,p,full);try{if(full)return h;const ter=p.tmode==='ter',TT=p.ttab||{},L=tabsVol(),D=Object.keys(TT).sort((a,b)=>TT[a]-TT[b]);
+  const sum=ter?'une par terrain · '+(D.length?D.map(d=>{const x=L.find(y=>String(y.id)===String(d));return 'Terrain '+TT[d]+' : '+(x?tabNom(x):d)}).join(' · '):'aucune tablette attribuée'):'une par équipe';
+  /* équipes prêtes au terrain : toujours visibles, même réglage replié */
+  const rd=ter?terList(p).map(k=>{const PP=((p.ter||{})[k])||[],o=omToday(c).find(o=>o.by&&o.by.ty==='ter'&&+o.by.k===k&&!o.fini&&!o.ph&&o.a===PP[0]&&o.b===PP[1]),pr=(o&&o.pr)||{};
+    return o?`<small><b>Terrain ${k}</b> : ${pr.a?'✅':'⏳'} ${esc(hNom(c,o.a))} · ${pr.b?'✅':'⏳'} ${esc(hNom(c,o.b))}</small>`:''}).filter(Boolean):[];
+  const f=vFold('tm','📱','Tablettes',esc(sum),h,ter&&!D.length);return f.indexOf('vfold-op')>=0||!rd.length?f:f+`<div class="tmrd">${rd.join('')}</div>`}catch(e){console.warn(e);return h}}}
 /* 15/12/2026 : thème « seuls les points en 3 passes comptent », tablette d'une équipe, « ＋ Point pour eux » : une attaque adverse
    demande en combien de passes (1 ou 2 : non compté) ; un service gagnant adverse (« réception ratée ») ne compte pas ; nos fautes comptent */
-function smLossT(n){const c=coC(),t=coT(),m=t&&curMatch(t);if(!m)return;CO.pt=null;const o={w:0,k:'ad',np:n};if(n<3)o.nc=1;coAdd(o);if(o.nc)toast('Point non compté : il faut marquer en 3 passes')}
-{const _ca=coAdd;coAdd=function(pt){try{if(pt&&pt.w===0&&!pt.np&&!pt.nc&&(pt.k==='ad'||pt.k==='rc')){const c=coC(),t=coT(),m=t&&curMatch(t),sm=m&&smOf(c,m);
-    if(sm&&sm.th3==='seul'){if(pt.k==='rc')return _ca(Object.assign({},pt,{nc:1,np:0}));CO.pt={lh:1};renderCoach();return}}}catch(e){console.warn(e)}return _ca(pt)}}
-function smLossAsk(){smCss();return `<div class="card smask"><h2>Leur attaque : en combien de passes ?</h2><div class="smhow"><div class="hw">${[[1,'En 1 passe','ne compte pas'],[2,'En 2 passes','ne compte pas'],[3,'En 3 passes','le point compte']].map(([n,t,s])=>`<button type="button" onclick="smLossT(${n})"><b>${t}</b><small>${s}</small></button>`).join('')}</div></div></div>`}
+function smVal(o,V){if(V===0)o.nc=1;else if(V>1)o.sb=V-1;return o}
+function smLossT(n){const c=coC(),t=coT(),m=t&&curMatch(t);if(!m)return;CO.pt=null;const o=smVal({w:0,k:'ad',np:n},smPV(smOf(c,m))['p'+n]);coAdd(o);smRecMsg(o)}
+/* « ＋ Point pour eux » avec un barème : attaque adverse → en combien de passes (si les passes changent la valeur) ; réception ratée = service gagnant adverse ; nos fautes = point sur une faute */
+{const _ca=coAdd;coAdd=function(pt){try{if(pt&&pt.w===0&&!pt.np&&!pt.nc&&!pt.sb&&pt.k){const c=coC(),t=coT(),m=t&&curMatch(t),sm=m&&smOf(c,m);
+    if(sm&&smPVon(sm)){const R=smPV(sm);if(pt.k==='ad'&&smPVpass(sm)){CO.pt={lh:1};renderCoach();return}
+      const o=Object.assign({},pt);smVal(o,pt.k==='rc'?R.sv:pt.k==='ad'?1:R.fa);if(pt.k==='rc')o.np=0;const r=_ca(o);smRecMsg(o);return r}}}catch(e){console.warn(e)}return _ca(pt)}}
+function smLossAsk(){smCss();let sm=null;try{const t=coT(),m=t&&curMatch(t);sm=m&&smOf(coC(),m)}catch(e){}const R=smPV(sm),V=n=>R['p'+n]===0?'ne compte pas':R['p'+n]>1?'★ '+R['p'+n]+' points':'1 point';
+  return `<div class="card smask"><h2>Leur attaque : en combien de passes ?</h2><div class="smhow"><div class="hw">${[1,2,3].map(n=>`<button type="button" class="${R['p'+n]===0?'nc':R['p'+n]>1?'bo':''}" onclick="smLossT(${n})"><b>En ${n} passe${n>1?'s':''}</b><small>${V(n)}</small></button>`).join('')}</div></div></div>`}
 {const _cm4=coMatch;coMatch=function(c,t){try{const m=curMatch(t);if(m&&m.mode!=='obs'&&CO.pt&&CO.pt.lh){const keep=CO.pt;CO.pt={k:'x'};let h;try{h=_cm4(c,t)}finally{CO.pt=keep}
     const old=`<div class="card"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2><div class="court">${ZONES.map(([z,n])=>`<button onclick="coZone('${z}')">${n}</button>`).join('')}</div></div>`;
     return h.indexOf(old)>=0?h.replace(old,smLossAsk()):h}

@@ -38,6 +38,7 @@ async def main():
             except Exception as ex:
                 bad.append(lab + " (non cliquable)")
             await p.wait_for_timeout(80)
+            if await p.evaluate("!!document.querySelector('.epp')"): await p.click(".epp .no"); await p.wait_for_timeout(100)   # pavé de l'appli (valeur du barème) : on referme
             if len(E) > n0: bad.append(lab + " → " + E[-1])
             if not await p.evaluate("!!document.querySelector('#lc-jed #vsm')"): bad.append(lab + " ferme l'éditeur"); await p.click("#lc-jed [data-jsm]"); await p.wait_for_timeout(200)
             i += 1; n = await p.evaluate("document.querySelectorAll(%s).length" % json.dumps(SEL))

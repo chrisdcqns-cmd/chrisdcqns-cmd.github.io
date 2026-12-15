@@ -75,7 +75,7 @@ async def main():
     ok("situation 2 : « Réussi » coché enregistré",'"Ltest:s1":2' in res,res[:200])
     # 3) matchs : indicateurs, équipe qui arbitre
     await p.evaluate("vTab('mt')"); await p.wait_for_timeout(300)
-    mb=await p.evaluate("document.body.innerText"); ok("🏐 Matchs : Rassembler, indicateurs, mode des tablettes","Rassembler les équipes" in mb and "Ce qu'on observe aujourd'hui" in mb and "Une par terrain" in mb,"")
+    mb=await p.evaluate("document.body.innerText"); ok("🏐 Matchs : Rassembler, indicateurs et mode des tablettes (réduits à une ligne depuis le 15/12)","Rassembler les équipes" in mb and "On observe" in mb and "Tablettes" in mb,"")
     ck=await p.evaluate("miCat().find(function(x){return /Réceptions/.test(x[1])})[0]")
     await p.evaluate("miTog('a3');miTog('%s')"%ck)
     for d,t in [("m:1:0","q0"),("m:1:1","q1"),("m:1:a","q2")]: await p.evaluate("vDrop('%s','%s','m:0')"%(d,t))
@@ -117,7 +117,7 @@ async def main():
     await q2.evaluate("terReady('a');terReady('b')"); await q2.wait_for_timeout(300)
     t2=await T(q2,"#coach"); ok("les deux équipes prêtes → « Commencer le match »","Commencer le match" in t2,t2[:200])
     await q2.evaluate("syCycle()")
-    rd=await wait(p,"(function(){renderEquipes();var t=(document.querySelector('.tmode')||{}).innerText||'';return /✅ Les Lynx/.test(t)?t:''})()",10,2000)
+    rd=await wait(p,"(function(){renderEquipes();var t=[].map.call(document.querySelectorAll('.tmode,.tmrd'),function(x){return x.innerText}).join(' ');return /✅ Les Lynx/.test(t)?t:''})()",10,2000)
     ok("enseignant : équipes prêtes visibles",bool(rd),rd[:200])
     await q2.evaluate("terGo()"); await q2.wait_for_timeout(300); t3=await T(q2,"#coach .obsg"); ok("tablette du terrain : outil d'observation lancé","Les Lynx" in t3 and "Les Ours" in t3,t3[:100])
     await p.evaluate("tmodeSet('eq')"); await p.evaluate("syCycle()")
