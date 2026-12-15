@@ -453,7 +453,7 @@ function draw() { fitTop(); svg.innerHTML = "<defs>" + RIG.SIL + "</defs>"; svg.
     if (it.k === "zone") { el("polygon", { points: it.p.map(q => q.join(",")).join(" "), fill: COLS[it.col], "fill-opacity": it.a == null ? .38 : it.a, stroke: "#fff", "stroke-width": S(3), "stroke-dasharray": S(12) + " " + S(8) });
       if (it.s) { let cx = 0, cy = 0; it.p.forEach(q => { cx += q[0] / 4; cy += q[1] / 4; }); txt(cx, cy, it.s, { size: 22 }); } }
     else if (it.k === "spr") { it.h = sprH(it); const asp = RATIO[it.src] || it.asp || .5, w = it.h * asp, x = it.x - w / 2, y = it.y - it.h, u = sprURL(it);
-      if (u) { const e = el("image", { href: u, x, y, width: w, height: it.h, preserveAspectRatio: "none" }); if (it.flip) e.setAttribute("transform", "translate(" + (2 * it.x) + ",0) scale(-1,1)"); }
+      if (u) { const e = el("image", { href: u, x, y, width: w, height: it.h, preserveAspectRatio: "none" }); if (it.flip) e.setAttribute("transform", "translate(" + (2 * it.x) + ",0) scale(-1,1)"); if (it.gh) e.setAttribute("opacity", GHOST); }
       else el("rect", { x, y, width: w, height: it.h, fill: "#fff", "fill-opacity": .4, stroke: "#14171C", "stroke-dasharray": S(6) }); }
     else if (it.k === "ball") arrow(it, false);
     else if (it.k === "move") arrow(it, true);
@@ -478,7 +478,9 @@ function plRes(g, o, sx) { return LIB.find(r => r.id === "g_" + g + "_" + PL_V[o
 function plOk(o, sx) { return !!plRes("bas", o, sx); }
 function plSpr(it) { const sx = it.sx === "m" && plOk("face", "m") ? "m" : ""; let o = it.o || "face"; if (!plOk(o, sx)) o = o === "tq" ? "prof" : "face"; const g = it.P && it.P.g || "bas", r = plRes(g, o, sx) || plRes("bas", o, sx), b = plRes("bas", o, sx); return { r, b, src: r ? "res/" + r.id + ".webp" : "" }; }
 function plDraw(it) { it.h = plH(it); const q = plSpr(it); if (!q.r || !q.b) return; const k = it.h / q.b.h, w = q.r.w * k, hh = q.r.h * k, u = it.tc ? (recol(q.src, it.tc) || srcURL(q.src)) : srcURL(q.src);
-  const e = el("image", { href: u, x: it.x - w / 2, y: it.y - hh, width: w, height: hh, preserveAspectRatio: "none" }); if (it.fl) e.setAttribute("transform", "translate(" + (2 * it.x) + ",0) scale(-1,1)"); }
+  const e = el("image", { href: u, x: it.x - w / 2, y: it.y - hh, width: w, height: hh, preserveAspectRatio: "none" }); if (it.fl) e.setAttribute("transform", "translate(" + (2 * it.x) + ",0) scale(-1,1)"); if (it.gh) e.setAttribute("opacity", GHOST); }
+/* 👻 transparent (15/12/2026, demande de l'enseignant) : joueur ou ressource en filigrane, pour montrer une position de départ ou d'arrivée d'un déplacement */
+const GHOST = .4;
 function hnd(x, y, kind, id) { const r = S(16);
   if (kind === "c") el("polygon", { points: [[x, y - r * 1.3], [x + r * 1.3, y], [x, y + r * 1.3], [x - r * 1.3, y]].map(q => q.join(",")).join(" "), fill: "#4E5B6E", stroke: "#fff", "stroke-width": S(3), "data-h": id });
   else if (kind === "sq") el("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r, fill: "#4E5B6E", stroke: "#fff", "stroke-width": S(3), "data-h": id });
@@ -550,10 +552,10 @@ function props() { const P = $("#props"), it = items[sel];
   if (it.k === "pl") { const o = it.o || "face";
     h += '<span class="seg">' + Object.keys(PL_LAB).map(g => '<button data-pg="' + g + '" class="' + (it.P.g === g ? "on" : "") + '">' + PL_LAB[g] + "</button>").join("") + "</span>";
     if (plOk("face", "m")) h += '<span class="seg"><button data-psx="f" class="' + (it.sx === "m" ? "" : "on") + '">👧 Fille</button><button data-psx="m" class="' + (it.sx === "m" ? "on" : "") + '">👦 Garçon</button></span>';
-    h += '<span class="seg">' + PL_O.filter(x => plOk(x[0], it.sx === "m" ? "m" : "")).map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button></span>';
+    h += '<span class="seg">' + PL_O.filter(x => plOk(x[0], it.sx === "m" ? "m" : "")).map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button><button data-gh class="' + (it.gh ? "on" : "") + '">👻 Transparent</button></span>';
     h += '<span class="seg"><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + "</span>";
     h += '<span class="lab">Maillot</span><span style="display:flex;gap:4px">' + Object.keys(TCOL).map(c => '<button class="sw' + ((it.tc || "violet") === c ? " on" : "") + '" data-tc="' + c + '" title="' + c + '" style="background:' + TCOL[c] + '"></button>').join("") + "</span>"; }
-  else if (it.k === "spr") { h += '<span class="lab">Ressource</span><span class="seg"><button data-flip2>⇋ Miroir</button><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + '</span><span class="seg"><button data-z="1">▲ Devant</button><button data-z="-1">▼ Derrière</button></span>';
+  else if (it.k === "spr") { h += '<span class="lab">Ressource</span><span class="seg"><button data-flip2>⇋ Miroir</button><button data-gh class="' + (it.gh ? "on" : "") + '">👻 Transparent</button><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + '</span><span class="seg"><button data-z="1">▲ Devant</button><button data-z="-1">▼ Derrière</button></span>';
     if (!/^res\/o_/.test(it.src)) h += '<span class="lab">Maillot</span><span style="display:flex;gap:4px">' + Object.keys(TCOL).map(c => '<button class="sw' + (it.tc === c ? " on" : "") + '" data-tc="' + c + '" title="' + c + '" style="background:' + TCOL[c] + '"></button>').join("") + '</span><button data-tc="" class="' + (it.tc ? "" : "on") + '">↺ D\'origine</button>'; }
   else if (it.k !== "pl") { const cols = it.k === "zone" ? ["orange", "violet", "vert", "rouge", "jaune", "blanc"] : ["jaune", "blanc", "orange", "violet", "rouge", "vert", "noir"];
     h += '<span class="lab">Couleur</span><span style="display:flex;gap:4px">' + cols.map(c => '<button class="sw' + (it.col === c ? " on" : "") + '" data-col="' + c + '" title="' + c + '" style="background:' + COLS[c] + '"></button>').join("") + "</span>"; }
@@ -571,7 +573,7 @@ function props() { const P = $("#props"), it = items[sel];
   on("[data-flip]", () => { const m = qpt(it, .5), c = [(it.a[0] + it.b[0]) / 2, (it.a[1] + it.b[1]) / 2]; setMid(it, [2 * c[0] - m[0], 2 * c[1] - m[1]]); });
   on("[data-straight]", () => { delete it.c; }); on("[data-rev]", () => { const a = it.a; it.a = it.b; it.b = a; });
   on("[data-pg]", b => { it.P = RIG.preset(b.dataset.pg, it.o || "face"); PLD.g = b.dataset.pg; }); on("[data-po]", b => { it.o = b.dataset.po; it.P = RIG.preset(it.P.g || "bas", it.o); PLD.o = it.o; });
-  on("[data-psx]", b => { it.sx = b.dataset.psx; PLD.sx = it.sx; }); on("[data-pfl]", () => { it.fl = !it.fl; PLD.fl = it.fl; }); on("[data-pb]", () => { if (it.P.b < 0) { it.P.b = /^(man|att2)$/.test(it.P.g) ? (it.P.g === "man" ? 2 : 4) : 1; it.nob = 0; } else it.nob = it.nob ? 0 : 1; });
+  on("[data-gh]", () => { it.gh = it.gh ? 0 : 1; }); on("[data-psx]", b => { it.sx = b.dataset.psx; PLD.sx = it.sx; }); on("[data-pfl]", () => { it.fl = !it.fl; PLD.fl = it.fl; }); on("[data-pb]", () => { if (it.P.b < 0) { it.P.b = /^(man|att2)$/.test(it.P.g) ? (it.P.g === "man" ? 2 : 4) : 1; it.nob = 0; } else it.nob = it.nob ? 0 : 1; });
   on("[data-pu]", b => { it.P.u = Math.max(0, Math.min(160, (it.P.u || 0) + +b.dataset.pu)); });
   on("[data-flip2]", () => { it.flip = !it.flip; }); on("[data-sz]", b => { it.h *= +b.dataset.sz; it.man = 1; }); on("[data-auto]", () => { it.man = it.man ? 0 : 1; });
   on("[data-z]", b => { const ys = items.filter(x => x.k === "spr").map(x => x.z || x.y); it.z = (+b.dataset.z > 0 ? Math.max(...ys) + 1 : Math.min(...ys) - 1); });
