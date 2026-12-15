@@ -1721,7 +1721,7 @@
   function drawTech() { var el = shell('<h2>📘 Technique</h2><div data-thost><p class="lc-mut">Chargement…</p></div>'); techOpen(el.querySelector("[data-thost]")); }
 
   /* ---- éditeur ---- */
-  var WORK = null, SAVE_T = null;
+  var WORK = null, SAVE_T = null; var THOPEN = null; /* 15/12/2026 : id de la fiche dont la thématique est ouverte dans l'éditeur */
   /* 📋 modèle de fiche : aide grisée dans chaque rubrique (structure de l'enseignant) + modèle enregistré, appliqué à toute nouvelle leçon */
   var PHF = { objM: "Ce que l'élève apprend à faire (ex. éloigner l'adversaire en jouant en longueur)", objMe: "Comment il s'organise pour apprendre (observer, se fixer un projet, répéter…)", objS: "Rôle, entraide, règles (arbitre, coach, observateur…)",
     but: "Ce que l'élève doit réussir à la fin de la leçon, dit simplement", cont: "Un contenu par ligne (ex. Découverte de la passe 10 doigts · Introduction du rôle d'arbitre)", disp: "Organisation : groupes, terrains ou ateliers, rotations, espace", mat: "ex. 1 volant pour 2 · 1 chasuble par élève · 1 plot par groupe (les quantités se calculent avec les présents)",
@@ -2025,6 +2025,13 @@
     img.onload = function () { try { var c = document.createElement("canvas"); c.width = w; c.height = h; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); save(c.toDataURL("image/png"), ".png"); } catch (e) { save(d, ".svg"); } URL.revokeObjectURL(u); };
     img.onerror = function () { URL.revokeObjectURL(u); save(d, ".svg"); }; img.src = u; }
   function saveEdit() { if (WORK) { clearTimeout(SAVE_T); put(KL, WORK); } }
+  /* 🎯 Thématique dans la fiche de leçon (15/12/2026, demande de l'enseignant : « lorsque je crée une leçon, ajouter un objectif comme dans la leçon voltigeur à l'équerre :
+     thématique du jour + X pyramides à revoir ; après la situation 1, soit une autre situation, soit une thématique d'après les pyramides de la vidéothèque »).
+     Même donnée et même éditeur que l'étape 2 « Thématiques » de 🧭 Leçons (window.epsLecThema, WORK.prep.th) : rien de plus à régler au lancement. */
+  function thOn() { var T = window.epsLecThema; return !!(T && WORK && (T.res(WORK) || THOPEN === WORK.id)); }
+  function thBox(sit) { if (sit || !thOn()) return ""; var T = window.epsLecThema;
+    return '<div class="lc-box" data-thbox><div class="lc-row" style="margin:0"><h3 style="margin:4px 0;flex:1">🎯 ' + esc(T.nom) + ' du jour</h3><button type="button" class="lc-b s" data-thdel>✕ Retirer</button></div>' +
+      '<p class="lc-mut" style="margin:0 0 6px">Choisis la position du voltigeur travaillée aujourd\'hui et, si tu veux, les positions déjà vues à revoir, avec le nombre de pyramides de la vidéothèque à valider.</p><div data-thin>' + T.html(WORK) + "</div></div>"; }
   function drawEdit() {
     var l = get(KL, EDIT); if (!l) { EDIT = null; return drawList(); }
     WORK = JSON.parse(JSON.stringify(l)); var A = WORK.ai || {}, br = WORK.statut === "brouillon"; var GR = grids(), SIT = isSitF(WORK);
@@ -2052,7 +2059,7 @@
         '<div class="lc-row" style="margin:2px 0 0"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-sauto="' + i + '"' + (s.noauto ? "" : " checked") + ' style="width:20px;height:20px"> Les élèves la retrouvent en autonomie (remédiation)</label><span style="flex:1"></span><button type="button" class="lc-b s" data-recsit="' + i + '">🎯 Proposer à des élèves</button></div>' + (GR.length ? '<div class="lc-row" style="gap:6px;margin:4px 0 0"><span class="lc-mut" style="margin:0">📋 Critères d\'évaluation travaillés :</span>' + GR.map(function (cr) { var on = (s.crit || []).indexOf(cr.id) >= 0; return '<button type="button" class="lc-b s" data-crit="' + i + "|" + esc(cr.id) + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + COL + ';color:#fff;border-color:' + COL + '"' : "") + ">" + esc((cr.afl ? cr.afl + " · " : "") + (cr.nom || cr.id)) + "</button>"; }).join("") + "</div>" : "") + '</div></div>'; }).join("") +
       '<datalist id="lc-ths">' + themeList().map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</datalist>" +
       '<datalist id="lc-aps">' + allTags().map(function (t) { return "<option>" + esc(t.t) + "</option>"; }).join("") + "</datalist>" +
-      '<div class="lc-row"><button type="button" class="lc-b s" data-addsit>＋ Ajouter une situation</button>' + (window.epsMatchSit ? '<button type="button" class="lc-b s" data-addsm>🏐 ＋ Situation de match</button>' : "") + '<button type="button" class="lc-b s" data-sitbq>📚 Banque de situations</button></div>' +
+      thBox(SIT) + '<div class="lc-row"><button type="button" class="lc-b s" data-addsit>＋ Ajouter une situation</button>' + (!SIT && window.epsLecThema && !thOn() ? '<button type="button" class="lc-b s" data-addth>🎯 ＋ Thématique (pyramides de la vidéothèque)</button>' : "") + (window.epsMatchSit ? '<button type="button" class="lc-b s" data-addsm>🏐 ＋ Situation de match</button>' : "") + '<button type="button" class="lc-b s" data-sitbq>📚 Banque de situations</button></div>' +
       (function () { var IL = indList(), on = WORK.indic || [], extra = on.filter(function (x) { return IL.indexOf(x) < 0; }); return '<div class="lc-box"><h3 style="margin-top:4px">📈 Indicateurs de performance</h3><p class="lc-mut">Ce que les élèves relèvent pendant la leçon. Liste réglable : ⚙ Réglages → 🎛 Paramètres → Fiches de leçon.</p><div class="lc-row" style="gap:6px">' +
         IL.concat(extra).map(function (t) { var o = on.indexOf(t) >= 0; return '<button type="button" class="lc-b s' + (o ? " on" : "") + '" data-indic="' + esc(t) + '" aria-pressed="' + o + '">' + (o ? "✓ " : "") + esc(t) + "</button>"; }).join("") + '<button type="button" class="lc-b s" data-indicadd>＋ Autre</button></div>' + (on.length ? '<p class="lc-mut" style="margin:6px 0 0">🔗 Multicompteur : ' + on.map(function (t) { var k = null; try { k = oLink(t); } catch (e) {} return esc(t) + " → " + (k ? "« " + esc(k.t) + " » (" + esc(k.f.t) + ")" : "—"); }).join(" · ") + "</p>" : "") + "</div>"; })() +
       '<div class="lc-box"><h3 style="margin-top:4px">🏆 Remise en action et bilan</h3>' + RF.map(function (x) { return fld(x[0], x[1], WORK[x[0]], A[x[0]], 'data-f="' + x[0] + '"'); }).join("") + "</div>" +
@@ -2099,6 +2106,11 @@
       (f.sits || []).forEach(function (fs, i) { var w = WORK.sits[i] || (WORK.sits[i] = {}); Object.keys(fs).forEach(function (k) { if (!w[k]) { w[k] = fs[k]; n++; } }); });
       put(KL, WORK); draw(); var m2 = OV.querySelector("[data-msg]"); if (m2) m2.textContent = n ? "✓ " + n + " rubrique(s) vide(s) remplie(s) avec ton modèle." : "Rien à compléter : toutes les rubriques du modèle sont déjà remplies."; };
     el.querySelector("[data-addsit]").onclick = function () { saveEdit(); WORK.sits.push({}); put(KL, WORK); draw(); };
+    var thb = el.querySelector("[data-thin]"); if (thb && window.epsLecThema) { var thx = thb.closest("[data-thbox]");
+      thx.addEventListener("click", function () { saveEdit(); }, true); /* les champs saisis plus haut sont gardés avant le nouvel affichage */
+      window.epsLecThema.bind(thb, WORK, function () { put(KL, WORK); draw(); });
+      thx.querySelector("[data-thdel]").onclick = function () { saveEdit(); if (WORK.prep) delete WORK.prep.th; THOPEN = null; put(KL, WORK); draw(); }; }
+    var ath = el.querySelector("[data-addth]"); if (ath) ath.onclick = function () { saveEdit(); THOPEN = WORK.id; draw(); try { var q = document.querySelector("[data-thbox]"); if (q) q.scrollIntoView({ block: "center" }); } catch (e) {} };
     /* 15/12/2026 : la situation de match s'ouvre dans la fiche, sous le bouton (plus de fenêtre par-dessus) */
     var smHost = function (after) { var o = document.querySelector("[data-smhost]"); if (o) o.remove(); var hst = document.createElement("div"); hst.setAttribute("data-smhost", ""); after.parentNode.insertBefore(hst, after.nextSibling); return { host: hst, close: function () { hst.remove(); } }; };
     var asm = el.querySelector("[data-addsm]"); if (asm) asm.onclick = function () { saveEdit(); var H = smHost(asm.closest(".lc-row") || asm); window.epsMatchSit.edit(null, function (sm) { var w = get(KL, EDIT); if (!w) return; w.sits = w.sits || []; var x = {}; smApply(x, sm); w.sits.push(x); put(KL, w); draw(); toast("🏐 Situation de match ajoutée"); }, H); try { H.host.scrollIntoView({ block: "start" }); } catch (e) {} };
