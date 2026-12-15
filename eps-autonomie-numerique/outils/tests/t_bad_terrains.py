@@ -27,9 +27,9 @@ async def bad(b):
     tl=await p.evaluate("(document.querySelector('.blive')||{}).innerText||''")
     ok("🏸 terrain 5 : match choisi par les élèves visible (joueurs, score)", "Terrain 5" in tl and "Lina M." in tl and "Noah P." in tl and "choisi par les élèves" in tl, tl[:300])
     # matchs prévus : glisser (double sur le terrain 1)
-    await p.evaluate("BPO=true;renderLive()"); await p.wait_for_timeout(200)
+    await p.evaluate("BPO=true;window.BSV='o';renderLive()")  # 15/12/2026 : matchs prévus dans « Organiser la salle »; await p.wait_for_timeout(200)
     for i,dst in [(2,"1:a"),(3,"1:a"),(4,"1:b"),(5,"1:b"),(6,"2:a"),(7,"2:b")]:
-        await drag(p,".btray [data-bdrag='%s']"%ids[i],".bplan [data-bdrop='%s']"%dst)
+        await drag(p,".btray [data-bdrag='%s']"%ids[i],".bplan [data-bdrop='%s']"%dst); await p.wait_for_timeout(700)
     pl=await p.evaluate("JSON.stringify(C().tplan.t)")
     ok("🏸 matchs prévus glissés (double au terrain 1)", '"1":{"a":["%s","%s"]'%(ids[2],ids[3]) in pl and ids[6] in pl, pl[:200])
     # tablette de terrain d'un joueur prévu : « Match prévu » puis le match porte terrain, double, plan
@@ -46,7 +46,7 @@ async def bad(b):
     await p.evaluate("PL=null;document.getElementById('play').classList.remove('on');tplanNext()"); await p.wait_for_timeout(300)
     nt=await p.evaluate("JSON.stringify(C().tplan)")
     ok("🏸 tour suivant : le gagnant du terrain 2 monte au terrain 1", '"r":2' in nt and ('"1":{"a":["%s","%s"],"b":["%s"]'%(ids[2],ids[3],ids[7]) in nt or ids[7] in json.loads(nt)["t"].get("1",{}).get("b",[])+json.loads(nt)["t"].get("1",{}).get("a",[])), nt[:260])
-    await p.evaluate("window.BSBO=true;renderLive()"); await p.wait_for_timeout(300)
+    await p.evaluate("window.BSBO=true;window.BSV='b';renderLive()"); await p.wait_for_timeout(300)
     rs=await p.evaluate("[].filter.call(document.querySelectorAll('#t-live .card'),function(x){return /Résultats du jour/.test(x.innerText)}).map(function(x){return x.innerText})[0]||''")
     ok("🏸 résultats du jour (terrain, score, points gagnants, fautes)", "Résultats du jour" in rs and "Points gagnants" in rs, rs[:200])
     await ct.close()
