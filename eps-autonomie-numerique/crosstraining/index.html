@@ -1128,11 +1128,14 @@ function vueLecon(){
     <button class="btn clair plein petit" data-act="changerRole" style="margin-top:6px">🔁 Changer de rôle</button>`:""}${altBtn()}
     ${S.prof?`<button class="btn plein contour" data-act="telWod" style="margin-top:8px;padding:14px">Partager sur les téléphones des élèves</button>`:""}
     ${!S.prof&&cfgCT().ia?`<button class="btn clair plein" data-act="iaConseil" style="margin-top:8px">✨ Conseils du coach</button>`:""}
-    ${S.prof&&!CTD.modif()?`<button class="btn plein contour" data-act="wodLecon" style="margin-top:8px;padding:14px">Mettre dans la leçon du jour${nomClasse()?" · "+h(nomClasse()):""}</button>`:""}${S.prof&&CTD.modif()?wlBarre():""}
+    ${S.prof&&!CTD.modif()?`<button class="btn plein contour" data-act="wodLecon" style="margin-top:8px;padding:14px">Mettre dans la leçon du jour${nomClasse()?" · "+h(nomClasse()):""}</button>`:""}${S.prof&&!CTD.modif()?`<button class="btn plein contour" data-act="wodCours" style="margin-top:8px;padding:14px">Rattacher à un cours prévu${nomClasse()?" · "+h(nomClasse()):""}</button>${S.wcOpen?wcListe():""}`:""}${S.prof&&CTD.modif()?wlBarre():""}
     <div class="ligne" style="margin-top:10px"><button class="btn contour" data-act="enregistrer" style="flex:1">Enregistrer</button>${S.prof?`<button class="btn contour" data-act="afWod">Imprimer</button>`:""}<button class="btn contour" data-act="copier">Copier</button><button class="btn danger" data-act="vider">Vider</button></div></section>`:""}`;
   $("#titre").oninput=e=>{ l.titre=e.target.value; sauver(); const w=$("#wod"); if(w) w.innerHTML=tableauWod(l,!V.wod); };
 }
 function allure(p){ const s=Math.round(p.minutes*60/Math.max(1,p.cible)); return `${Math.floor(s/60)} min ${String(s%60).padStart(2,"0")}`; }
+function wcListe(){ const c=nomClasse(), CR=(window.EPSLC&&EPSLC.coursList?EPSLC.coursList(c,14):[]).filter(y=>y.d>=auj()), rsm=o=>o&&aLecon(o.wod)?CTD.chaine(o.wod).map(x=>x.l.sit?"Situation":x.l.titre||"WOD").join(" + "):"pas encore de leçon";
+  return `<div class="carte" style="margin-top:8px"><b>Choisis le cours de ${h(c)}</b>${CR.length?CR.map(y=>`<button type="button" class="btn clair" data-act="wodCoursPick" data-d="${y.d}" style="display:block;width:100%;text-align:left;margin-top:6px;padding:10px 14px">${h(EPSLC.coursLab(y.d,y.h).replace(/^./,z=>z.toUpperCase()))}<br><small>${h(rsm(stLd().items["j|"+c+"|"+y.d]))}</small></button>`).join(""):`<p class="petit doux" style="margin:6px 0 0">Aucun cours de ${h(c)} dans ton emploi du temps pour les deux semaines à venir : choisis une date.</p>`}
+    <div class="ligne" style="margin-top:10px"><input type="date" id="wcDate" min="${auj()}" style="flex:1;min-height:42px"><button type="button" class="btn contour" data-act="wodCoursPick" data-d="">Ce jour</button></div></div>`; }
 const wlBarre = () => `<div class="ligne" style="margin:10px 0"><button class="btn contour" data-act="wlNon">Annuler</button><button class="btn ct" data-act="wlOui" style="flex:1;padding:14px">Valider et revenir à la leçon</button></div>`;
 const qteDe = (e,niv,l) => CTP.repQte(e,niv) ?? (l.theme==="R"&&e.mesure==="reps"?Math.max(12,e.qte):e.qte);
 function ligneItem(it,i,l,fige){
@@ -1468,6 +1471,11 @@ document.addEventListener("click", ev=>{
   if(d.jw!=null){ jwSet(+d.jw,0); rendre(); return; }
   if(d.act==="jourWod"){ const f=S.formJour; CTD.enchainer(l.items.length?Object.assign({},l,{suite:f.suite}):null, x=>{ f.suite=x.suite||null; S.lecon=CTD.seul(x); sauver(); rendre(); }); return; }
   if(d.act==="wlOui"||d.act==="wlNon"){ CTD.finMod(d.act==="wlOui"); return; }
+  /* 📅 15/12/2026 (demande de l'enseignant : « rattacher un WOD construit à un cours prévu, j'ai un cours mercredi 16 et une classe en cross-training ») : mêmes règles que « Mettre dans la leçon du jour » (même nom = remplacé, sinon ajouté à la suite), pour le jour du cours choisi */
+  if(d.act==="wodCours"){ if(!nomClasse()) return toast("Choisis d'abord la classe (en haut)"); const y0=scrollY; S.wcOpen=!S.wcOpen; rendre(); scrollTo(0,y0); return; }
+  if(d.act==="wodCoursPick"){ const c=nomClasse(); if(!c) return toast("Choisis d'abord la classe (en haut)"); const dt=d.d||(($("#wcDate")||{}).value||""); if(!dt) return toast("Choisis d'abord la date"); if(!l.items.length) return toast("Ajoute d'abord des exercices");
+    const J=stLd().items["j|"+c+"|"+dt], K=J&&!J.del&&J.wod&&(J.wod.items||[]).length?CTD.chaine(J.wod):[], w=CTD.seul(l), k=K.findIndex(x=>x.l.titre&&x.l.titre===w.titre);
+    if(k>=0) K[k].l=w; else K.push({r:K.length?180:0,l:w}); const r=K[0].l; if(K.length>1) r.suite=K.slice(1); S.wcOpen=false; ctsEnch(c,r,dt); return; }
   if(d.act==="wodLecon"){ const c=nomClasse(); if(!c) return toast("Choisis d'abord la classe (en haut)"); if(!l.items.length) return toast("Ajoute d'abord des exercices"); const J=stLd().items["j|"+c+"|"+auj()], K=J&&!J.del&&J.wod&&(J.wod.items||[]).length?CTD.chaine(J.wod):[], w=CTD.seul(l), k=K.findIndex(x=>x.l.titre&&x.l.titre===w.titre);
     /* même nom qu'un WOD de la leçon : il le remplace ; sinon il s'ajoute à la suite */
     if(k>=0) K[k].l=w; else K.push({r:K.length?180:0,l:w}); const r=K[0].l; if(K.length>1) r.suite=K.slice(1); ctsEnch(c,r); return; }
