@@ -3986,7 +3986,7 @@
       md.querySelector("[data-snsend]").onclick = function () { var o; if (x) o = { t: x.t, but: x.but, cons: x.cons, crQ: x.crQ, crR: x.crR, org: x.org, secu: x.secu, simp: x.simp, comp: x.comp, ref: x.ref };
         else { var tt = (md.querySelector("[data-snt]").value || "").trim(); if (!tt) { toast("Donne d'abord un intitulé à la situation"); return; } o = { t: tt, cons: (md.querySelector("[data-snc]").value || "").trim() }; }
         o.at = Date.now(); try { var vv = live(cls), ll = lecOf(vv); if (o.ref && o.ref.indexOf("fic:") === 0) o.key = o.ref.slice(4); else if (o.ref && o.ref.indexOf("liv:") === 0 && ll && ll.id) o.key = ll.id + ":s" + o.ref.slice(4); else if (x && x.src === "Leçon du jour" && ll && ll.id) { var ix = (ll.sits || []).findIndex(function (z) { return z && z.t === x.t; }); if (ix >= 0) o.key = ll.id + ":s" + ix; } } catch (e) {}
-        var P = PSEL; liveSet(cls, function (w) { w.sn = w.sn || {}; if (P.all) w.sn = { all: o, g: {} }; else { w.sn.g = w.sn.g || {}; Object.keys(P.g).forEach(function (k) { if (P.g[k]) w.sn.g[k] = o; }); } }); PSEL = null; md.remove(); toast("📤 Situation envoyée"); try { EPSD.syncOne(KV); } catch (e) {} }; };
+        var P = PSEL, pIx = -1; try { var l0 = lecOf(live(cls)); pIx = ((l0 && l0.sits) || []).findIndex(function (z) { return z && o.t && String(z.t || "").trim() === String(o.t).trim(); }); } catch (e) {} liveSet(cls, function (w) { w.sn = w.sn || {}; if (P.all && pIx >= 0) w.part = "s" + pIx; if (P.all) w.sn = { all: o, g: {} }; else { w.sn.g = w.sn.g || {}; Object.keys(P.g).forEach(function (k) { if (P.g[k]) w.sn.g[k] = o; }); } }); PSEL = null; md.remove(); toast("📤 Situation envoyée"); try { EPSD.syncOne(KV); } catch (e) {} }; };
     draw(); document.body.appendChild(md); }
   /* phase 4 : ordre de passage (danse, acrosport, step) */
   function passCrit() { var D = { danse: ["Espace", "Temps et rythme", "Énergie", "Originalité", "Synchronisation"], acrosport: ["Figures tenues 3 s", "Parades et sécurité", "Liaisons", "Synchronisation", "Originalité"], step: ["Respect du tempo", "Mémorisation", "Amplitude", "Synchronisation"] }[APP] || ["Réalisation", "Maîtrise", "Originalité"];
@@ -5038,6 +5038,42 @@
     /* l'appui long qui a ouvert le menu ne déclenche pas en plus l'appui simple du bouton touché */
     document.addEventListener("click", function (e) { if (SW && Date.now() - SW < 900 && !(e.target.closest && e.target.closest("#lc-lp"))) { e.preventDefault(); e.stopPropagation(); SW = 0; } }, true);
   })();
+
+  /* ▶ Suivi des activités à terrains (15/12/2026, demande de l'enseignant : « prends l'exemple du badminton, généralise-le aux activités avec terrain, et le panneau qui permet
+     de cadencer la leçon ») : sur grand écran, la barre « Leçon en cours », les temps de la leçon (En direct · Appel · Installation · Situations · Fin) et les accès ouverts passent dans un
+     panneau « Sur les tablettes » à droite ; en tête de la colonne de gauche, la ligne qui cadence la leçon (Échauffement · Situation 1, 2… · Match · Bilan) : un appui sur une situation en ouvre
+     l'APERÇU (consigne, critère, schéma, envoi) et l'étape ne change qu'à l'envoi ; Échauffement, Match et Bilan changent l'étape d'un appui (v.part, comme les boutons de « Installation »).
+     Appliqué après coup au DOM (MutationObserver) : les écrans des applis ne sont pas touchés. Volley et Badminton ont leur propre disposition (phOwn / pas dans SVAPPS). */
+  var SVAPPS = { basket: 1, handball: 1, ultimate: 1, tennistable: 1 }, SV_BUSY = 0, SV_T = 0;
+  function svOn() { return !!SVAPPS[APP] && window.innerWidth >= 900 && !phOwn(); }
+  function dlItemsC(cls) { var v = live(cls); if (!v || !v.on) return null; var l = lecOf(v), S = (l && l.sits) || [], I = [["ech", "🔥", "Échauffement", -1]], mt = false;
+    S.forEach(function (x, i) { if (!x || !(x.t || x.cons || x.sm)) return; if (x.sm) { if (!mt) { mt = true; I.push(["s" + i, "🏐", "Match", -1]); } return; } I.push(["s" + i, "🏃", "Situation " + (i + 1), i]); });
+    if (!S.length) I.push(["s0", "🏃", "Situations", -1]); if (!mt) I.push(["rem", "🏐", "Match", -1]); I.push(["bilan", "💬", "Bilan", -1]); return { I: I, part: v.part || "", l: l }; }
+  function dlHtmlC(cls) { var D = dlItemsC(cls); if (!D) return ""; var cur = D.I.filter(function (x) { return x[0] === D.part; })[0], sit = cur && cur[3] >= 0 && D.l && D.l.sits[cur[3]];
+    return '<div class="eps-dl" data-eps-dlw="' + esc(cls) + '"><div class="eps-dl-b" role="group" aria-label="Déroulé de la leçon">' + D.I.map(function (x) { return '<button type="button" class="' + (x[0] === D.part ? "on" : "") + '" data-eps-dl="' + x[0] + '" data-cls="' + esc(cls) + '">' + x[1] + " " + esc(x[2]) + "</button>"; }).join("") + "</div>" +
+      '<div class="eps-dl-n">' + (cur ? (sit && sit.t ? "Sur les tablettes : <b>" + esc(sit.t) + "</b>" : "Étape en cours : <b>" + esc(cur[2]) + "</b>") : "Touche l'étape en cours : la fiche des élèves la met en avant.") + "</div></div>"; }
+  function svCss() { if (document.getElementById("eps-sva-css")) return; var st = document.createElement("style"); st.id = "eps-sva-css";
+    st.textContent = ".eps-sva{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start;margin:0 0 10px}.eps-sva-m{min-width:0}.eps-sva-s{background:#fff;border:1px solid #D3D6DB;position:sticky;top:60px}" +
+      ".eps-sva-h{background:#F5F6F8;border-bottom:1px solid #E3E5E8;padding:10px 14px;font:800 15px system-ui,sans-serif}.eps-sva-s .eps-lbar{margin:8px!important}.eps-sva-s .eps-phs{margin:0!important;border:0!important;border-top:1px solid #E6E1D6!important}" +
+      ".eps-sva-s .eps-phs button{flex:1 1 45%!important;border-bottom:1px solid #E6E1D6!important}.eps-sva-s .eps-lacc{margin:0!important;border:0!important;border-top:1px solid #E6E1D6!important}" +
+      ".eps-dl{margin:0 0 10px}.eps-dl-b{display:flex;flex-wrap:wrap;border:1px solid #D3D6DB;background:#fff}.eps-dl-b button{flex:1 1 90px;min-height:48px;margin:0;padding:0 4px;white-space:nowrap;border:0;border-right:1px solid #E6E1D6;background:#fff;color:#14171C;font:800 14px system-ui,sans-serif;cursor:pointer;border-radius:0}" +
+      ".eps-dl-b button.on{background:" + COL + ";color:#fff}.eps-dl-n{padding:6px 12px;background:#F4F2FA;border:1px solid #D3D6DB;border-top:0;font:600 14px system-ui,sans-serif;color:#3A3F48}"; document.head.appendChild(st); }
+  function svArrange() { if (SV_BUSY || !svOn()) return; var bars = document.querySelectorAll(".eps-lbar"); if (!bars.length) return; SV_BUSY = 1;
+    try { svCss(); [].forEach.call(bars, function (L) { if (L.closest(".eps-sva") || L.closest(".eps-sva-s")) return; var P = L.parentElement, A, n; if (!P) return;
+        if (P.classList.contains("eps-phtop")) { A = [P]; P = P.parentElement; if (!P) return; } else { A = [L]; n = L.nextElementSibling; while (n && (n.classList.contains("eps-phs") || n.classList.contains("eps-lacc"))) { A.push(n); n = n.nextElementSibling; } }
+        var sb = null; A.forEach(function (x) { sb = sb || x.querySelector("[data-eps-ph]") || (x.matches && x.matches("[data-eps-ph]") ? x : null); if (!sb && x.classList.contains("eps-phs")) sb = x.querySelector("button"); }); if (!sb) return; var cls = sb.getAttribute("data-cls") || ""; if (!cls) return;
+        var g = document.createElement("div"), m = document.createElement("div"), a = document.createElement("aside"); g.className = "eps-sva"; m.className = "eps-sva-m"; a.className = "eps-sva-s"; a.innerHTML = '<div class="eps-sva-h">Sur les tablettes</div>';
+        P.insertBefore(g, A[0]); A.forEach(function (x) { a.appendChild(x); }); while (g.nextSibling) m.appendChild(g.nextSibling); g.appendChild(m); g.appendChild(a);
+        var dl = dlHtmlC(cls); if (dl) m.insertAdjacentHTML("afterbegin", dl); }); } catch (e) { console.warn(e); } SV_BUSY = 0; }
+  function svRefresh() { [].forEach.call(document.querySelectorAll("[data-eps-dlw]"), function (w) { var h = dlHtmlC(w.getAttribute("data-eps-dlw")); if (!h) { w.remove(); return; } var t = document.createElement("div"); t.innerHTML = h; w.replaceWith(t.firstChild); }); }
+  function svSoon() { if (SV_T || !SVAPPS[APP]) return; SV_T = setTimeout(function () { SV_T = 0; svArrange(); }, 60); }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-eps-dl]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+    var cls = b.getAttribute("data-cls"), id = b.getAttribute("data-eps-dl"), D = dlItemsC(cls); if (!D) return; var it = D.I.filter(function (x) { return x[0] === id; })[0]; if (!it) return;
+    if (it[3] >= 0) { var sx = D.l && D.l.sits[it[3]], t = sx ? String(sx.t || "").trim() : "", SR = phSources(cls), ix = -1; SR.forEach(function (y, k) { if (ix < 0 && y.t === t) ix = k; });
+      if (ix >= 0) { phSitOpen(cls, ix); return; } toast("Cette situation n'est pas dans la liste : choisis-la dans ▶ Situations"); }
+    liveSet(cls, function (x) { x.part = id; }); liveEvt(cls); svRefresh(); }, true);
+  if (SVAPPS[APP] && window.MutationObserver) { var svMo = function () { try { new MutationObserver(function () { svSoon(); }).observe(document.body, { childList: true, subtree: true }); svSoon(); } catch (e) {} };
+    if (document.body) svMo(); else document.addEventListener("DOMContentLoaded", svMo); window.addEventListener("eps-live", function () { setTimeout(svRefresh, 80); }); window.addEventListener("eps-live-sync", function () { setTimeout(svRefresh, 80); }); }
   window.EPSLC = { conseilHtml: conseilHtml, wodSet: wodSet,
     /* 📋 « Enregistrer dans la séquence » (08/12/2026, cross-training : une leçon composée pour le jour, gardée plus tard si on veut) : crée une fiche à la suite
        de la séquence de la classe (sans classe : pour toutes les classes), son WOD dans prep.wod (relancé « Avec une fiche ») ; lecWods = fiches qui portent un WOD */

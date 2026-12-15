@@ -82,6 +82,21 @@ async def main():
                 r["strip"] = strip; r["sit_tab"] = any(x.startswith("sit:") for x in strip)
                 if not r["sit_tab"]:
                     await shot(p, app); await c.close(); continue
+                # 1 bis) activités à terrains : panneau de droite + ligne qui cadence la leçon (15/12/2026)
+                if app in ("basket", "handball", "ultimate", "tennistable"):
+                    LV = "(function(){var v=JSON.parse(localStorage.getItem('eps.live.%s.v1')),x=Object.values(v.items).filter(function(z){return z.cls==='%s'})[0];return x})()" % (app, CL)
+                    d = json.loads(await p.evaluate("JSON.stringify({aside:!!document.querySelector('.eps-sva-s .eps-phs [data-eps-ph]'),dl:[].map.call(document.querySelectorAll('.eps-dl-b button'),function(b){return b.innerText.replace(/\\s+/g,' ').trim()})})"))
+                    r["aside"] = d["aside"]; r["dl"] = d["dl"]
+                    await tap(p, ".eps-dl-b button", "Situation 2"); await p.wait_for_timeout(700)
+                    ap = json.loads(await p.evaluate("JSON.stringify({m:(function(){var m=document.getElementById('lc-snm');return !!m&&/Consigne B/.test(m.innerText)})(),v:" + LV + "})"))
+                    avant = ap["m"] and not (ap["v"].get("sn") or {}).get("all") and not ap["v"].get("part")
+                    await tap(p, "#lc-snm [data-snsend]"); await p.wait_for_timeout(700)
+                    ap2 = json.loads(await p.evaluate("JSON.stringify(" + LV + ")"))
+                    envoi = ((ap2.get("sn") or {}).get("all") or {}).get("t") == "Situation B audit" and ap2.get("part") == "s1"
+                    await tap(p, ".eps-dl-b button", "Échauffement"); await p.wait_for_timeout(500)
+                    ap3 = json.loads(await p.evaluate("JSON.stringify(" + LV + ")"))
+                    r["dl_ok"] = bool(r["aside"] and r["dl"] == ["🔥 Échauffement", "🏃 Situation 1", "🏃 Situation 2", "🏃 Situation 3", "🏐 Match", "💬 Bilan"] and avant and envoi and ap3.get("part") == "ech")
+                    r["dl_detail"] = [avant, envoi, ap3.get("part")]
                 # 2) ▶ Situations → vignettes
                 await tap(p, ".eps-phs [data-eps-ph='sit']"); await p.wait_for_timeout(900)
                 vg = await p.evaluate("[].filter.call(document.querySelectorAll('[data-snv]'),function(b){return b.offsetParent&&b.dataset.snv!=='new'}).map(function(b){return b.querySelector('b')?b.querySelector('b').innerText:b.innerText.trim()})")
@@ -109,7 +124,7 @@ async def main():
         if r["app"] == "orientation":
             r["verdict"] = "non concernée (pas de situations à envoyer : la leçon passe par CO Course)" if not r.get("sit_tab") else "a le mode"
             print(json.dumps(r, ensure_ascii=False)); continue
-        good = r.get("sit_tab") and r.get("vign", 0) >= 3 and r.get("apercu") and r.get("apercu_top") and r.get("crit") and r.get("schema") and r.get("envoi") is True and (r["app"] == "volley" or r.get("envoyee"))
+        good = r.get("sit_tab") and r.get("vign", 0) >= 3 and r.get("apercu") and r.get("apercu_top") and r.get("crit") and r.get("schema") and r.get("envoi") is True and (r["app"] not in ("basket", "handball", "ultimate", "tennistable") or r.get("dl_ok")) and (r["app"] == "volley" or r.get("envoyee"))
         r["verdict"] = "OK" if good else "ÉCHEC"
         if not good: bad.append(r["app"])
         print(json.dumps(r, ensure_ascii=False))
