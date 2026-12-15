@@ -4462,7 +4462,7 @@ function renderLvCtl(force){
   try{$("#lv-calls").innerHTML=window.EPSD&&EPSD.appels?EPSD.appels.html("relais"):""}catch(e){}
   try{const K=window.epsConseil(C.name),h=K.length?`<details class="card lvdet"><summary>🎯 Situations conseillées · pour toi seulement (${K.length})</summary><table class="tbl" style="width:100%"><tr><th>Binôme</th><th>Constat</th><th>Situation</th></tr>${K.map(k=>`<tr><td>${esc(k.qui)}</td><td>${esc(k.pb)}</td><td><b>${esc(k.sit)}</b></td></tr>`).join("")}</table></details>`:"",el=$("#lv-cons");if(el&&el.dataset.h!==h&&!el.querySelector("details[open]")){el.dataset.h=h;el.innerHTML=h}}catch(e){}
   if(!force&&box.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName))return;
-  const K=lvCtl(),S=K?K.state(C.name):null,le=CLE();
+  const K=lvCtl(),S=K?K.state(C.name):null;if(S&&S.on&&!CLE())lvLecRelais(C);const le=CLE();
   if(!S){box.innerHTML=`<div class="r"><span class="note">Chargement des commandes de la leçon…</span></div>`;setTimeout(()=>{if(viewNow()==="live"&&lvCtl())renderLvCtl()},1200);return}
   let h="";
   if(!S.on||!le){
@@ -5323,6 +5323,10 @@ try{(window.EPS_TRAMES=window.EPS_TRAMES||[]).push({id:'rel-type',seq:'Relais-vi
 <script>window.epsAppHome=function(){try{if(!teachOn()){WAIT_CL=null;WAIT_PICK=false;showWait();return}go("home")}catch(e){location.href=location.pathname}};</script>
 <script>/* 🔓 bouton commun « Quitter » du bandeau (eps-home.js) */window.epsTeacherExit=function(){try{UNLOCK_UNTIL=0;hubOn(false)}catch(e){}};</script>
 <script>/* 👥 sélecteur de classe commun du bandeau (eps-home.js) : même choix que la liste des classes */window.epsSelectClass=function(n){const c=DATA.classes.find(x=>x.name===n||x.nom===n);if(!c)return;DATA.cur=c.id;DATA.lecon=null;persist();const v=document.querySelector('.view.on');go(v&&v.id&&v.id!=='v-classes'?v.id.replace(/^v-/,''):'lecons')};/* ⏹ / ↩ leçon arrêtée ou reprise (EPSLC.liveBar) : l'écran de suivi se met à jour aussitôt */
+/* 15/12/2026 (enseignant : « quand je lance une leçon depuis l'interface Relais, je veux que ce soit visible ; ce sera une leçon de relais ») :
+   une leçon lancée par la barre commune (Leçons, Aujourd'hui, autre tablette) ouvre aussi la leçon Relais du jour (courses, réglages de la dernière leçon) */
+function lvLecRelais(C){try{if(!C)return null;const t=todayISO();let l=(C.lecons||[]).find(x=>x.date===t);if(!l){l={id:uid("l"),date:t,cfg:lastCfg(C)};C.lecons=C.lecons||[];C.lecons.push(l);delete C.nextCfg}if(DATA.cur===C.id&&DATA.lecon!==l.id){DATA.lecon=l.id;resetST()}persist();return l}catch(e){console.warn(e);return null}}
+window.epsOnLiveStart=(cls)=>{try{const c=DATA.classes.find(x=>nrm(x.name)===nrm(cls));if(!c)return;if(DATA.cur!==c.id){DATA.cur=c.id}lvLecRelais(c)}catch(e){console.warn(e)}};
 window.addEventListener("eps-live",()=>{try{if(viewNow()==="live")renderLvCtl(true)}catch(e){}});
 </script>
 <script>/* 🧩 « ✎ Modifier les groupes » de 👥 Classe → 🧩 Groupes (05/12/2026) */window.epsGroupesOpen=()=>{try{EPST.cur.go('cls')}catch(e){}setTimeout(()=>{try{go('groupes')}catch(e){}},60)};</script>
