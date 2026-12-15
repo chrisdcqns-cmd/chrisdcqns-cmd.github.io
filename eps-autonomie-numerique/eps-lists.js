@@ -1,3 +1,18 @@
+/* 👤 Enseignant fixé dans le code (15/12/2026, demande de l'enseignant : « des fois ça perd mon nom, et en arrivant dans une appli il n'y a pas de classe ;
+   mets-moi immédiatement, je ne partage pas l'appli pour l'instant »). Avant : « Qui es-tu ? » gardé sur chaque appareil (eps.edt.moi), qui changeait
+   aussi quand on touchait le prénom d'un collègue dans l'Emploi du temps → les applis suivaient alors l'emploi du temps du collègue.
+   window.EPS_MOI = prénom de l'enseignant dans l'emploi du temps ; window.epsEdtMoi(D.T) → nom de la liste des enseignants, toujours le même,
+   quel que soit l'appareil. Pour une future version partageable : mettre EPS_MOI à "" (on revient alors au choix gardé sur l'appareil). */
+window.EPS_MOI = "Chris";
+window.epsEdtMoi = function (T) {
+  var L = (T || []).map(function (t) { return String(Array.isArray(t) ? t[0] : t); }), n = function (x) { return String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); };
+  var d = n(window.EPS_MOI), i;
+  if (d) { for (i = 0; i < L.length; i++) if (n(L[i]) === d) return L[i]; for (i = 0; i < L.length; i++) if (n(L[i]).indexOf(d) === 0 || d.indexOf(n(L[i])) === 0) return L[i]; }
+  var m = null; try { m = localStorage.getItem("eps.edt.moi"); } catch (e) {} if (m && L.indexOf(m) >= 0) return m;
+  var pf = ""; try { pf = n(((window.EPSR && EPSR.get && EPSR.get()) || {}).prof); } catch (e) {}
+  if (pf) for (i = 0; i < L.length; i++) if (L[i] && pf.indexOf(n(L[i])) >= 0) return L[i];
+  return null;
+};
 /* 🔢 Pavé de code enseignant, UNIQUE pour toutes les applications (accueil, applis, Escalade, Relais, Acrosport, OrienRun…) :
    window.epsPin({title, text, len, min, max, letters, check, noAuto}) → Promise<code|null>. Pas de clavier du système, aucun chiffre affiché.
    len:4 → validé tout seul au 4e chiffre ; avec check sans len, le code est essayé tout seul dès le 4e caractère (mot de passe plus long : « Valider »). */

@@ -767,8 +767,7 @@
   function cmp(x) { return norm(x).replace(/ /g, ""); }
   function edtActs() {
     var D = (eget() || {}).data; if (!D || !D.R || !D.T) return null;
-    var moi = null; try { moi = localStorage.getItem("eps.edt.moi"); } catch (e) {}
-    if (!moi) { var prof = String(rget().prof || "").toLowerCase(); D.T.forEach(function (t) { if (!moi && prof && prof.indexOf(String(t[0]).toLowerCase()) >= 0) moi = t[0]; }); }
+    var moi = edtMoiN(D);
     var ti = D.T.map(function (t) { return t[0]; }).indexOf(moi); if (ti < 0) return { moi: null, map: {} };
     var out = {};
     D.R.forEach(function (r) { if (r[3] !== ti) return; String(r[6] || "").split(",").forEach(function (t) { if (!t || /^[scou]$/.test(t)) return; var c = actCode((D.acts || [])[+t.split("~")[0].split(".")[0]]); if (c) (out[r[4]] = out[r[4]] || {})[c] = 1; }); });
@@ -777,9 +776,13 @@
 
   /* créneaux de l'emploi du temps (appli EDT) d'un enseignant : prochains cours d'une classe (ou de toutes) pour une activité.
      → [{at, end, cls, act}] triés, ou null s'il n'y a pas d'emploi du temps sur la tablette. Vacances et jours fériés exclus. */
-  function edtMe(D) {
+  /* 👤 enseignant de l'emploi du temps : window.epsEdtMoi d'eps-lists.js (prénom fixé dans le code, 15/12/2026), sinon ancien choix de l'appareil */
+  function edtMoiN(D) { if (window.epsEdtMoi) return window.epsEdtMoi(D.T);
     var moi = null; try { moi = localStorage.getItem("eps.edt.moi"); } catch (e) {}
     if (!moi) { var prof = String(rget().prof || "").toLowerCase(); D.T.forEach(function (t) { if (!moi && prof && prof.indexOf(String(t[0]).toLowerCase()) >= 0) moi = t[0]; }); }
+    return moi; }
+  function edtMe(D) {
+    var moi = edtMoiN(D);
     return D.T.map(function (t) { return t[0]; }).indexOf(moi);
   }
   function clsMatch(edtName, nom) { if (!nom) return true; var parts = [edtName].concat(String(edtName).split(/[\/+,&]| et /)); if (parts.some(function (p) { return p.trim() && cmp(p) === cmp(nom); })) return true; var al = aliasMap().m[cmp(edtName)]; return !!(al && al.indexOf(cmp(nom)) >= 0); }

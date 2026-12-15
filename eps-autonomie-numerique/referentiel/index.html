@@ -721,7 +721,7 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
   /* 01/12/2026 (remarque de l'enseignant : « tu me mets toutes les activités à tous les trimestres ») : seulement MES cours (eps.edt.moi, sinon le nom
      de l'enseignant des réglages communs) ; l'emploi du temps de l'équipe contient aussi les cours des collègues avec la même classe ; semaines de
      vacances et jours fériés écartés */
-  function edtTi(D) { var moi = ""; try { moi = localStorage.getItem("eps.edt.moi") || ""; } catch (e) {} var T = (D.T || []).map(function (t) { return String(t[0]); }), i = moi ? T.indexOf(moi) : -1;
+  function edtTi(D) { var moi = ""; try { moi = (window.epsEdtMoi ? window.epsEdtMoi(D.T) : localStorage.getItem("eps.edt.moi")) || ""; } catch (e) {} var T = (D.T || []).map(function (t) { return String(t[0]); }), i = moi ? T.indexOf(moi) : -1;
     if (i < 0) { var pf = ""; try { pf = String(((window.EPSR && EPSR.get && EPSR.get()) || {}).prof || "").toLowerCase(); } catch (e) {} if (pf) T.forEach(function (t, j) { if (i < 0 && t && pf.indexOf(t.toLowerCase()) >= 0) i = j; }); }
     return i; }
   function clsRows(D, cls) { var cl = R.ck(cls), ti = edtTi(D), A = D.R.filter(function (r) { var names = String(r[4]).split(/[\/+,&]| et /).map(function (x) { return R.ck(x); }); return names.indexOf(cl) >= 0 || R.ck(r[4]) === cl; });

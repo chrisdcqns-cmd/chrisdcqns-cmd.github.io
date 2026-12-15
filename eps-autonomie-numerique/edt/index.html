@@ -238,6 +238,7 @@ function lesson(r,w){var S=seqs(r);for(var i=0;i<S.length;i++){var k=S[i].weeks.
 function progHTML(li,w){var h='<div class="prog">',L=li.sq.it.slice(0,20);L.forEach(function(x){h+=x.c?'<i class="ccf'+(x.w>w?" fut":"")+'" title="CCF"></i>':'<i class="'+(x.w<=w?"on":"")+'"></i>';});return h+"</div>";}
 function mine(){return ROWS.filter(function(r){return r.t===U.moi;}).sort(function(a,b){return a.d-b.d||a.s-b.s;});}
 function guessMoi(){
+  if(window.epsEdtMoi){var f=window.epsEdtMoi(D.T);if(f)return f;}/* 👤 15/12/2026 : enseignant fixé dans le code (eps-lists.js) */
   var m=null;try{m=localStorage.getItem(KM);}catch(e){}
   if(m&&D.T.some(function(t){return t[0]===m;}))return m;
   var prof="";try{prof=(window.EPSR&&EPSR.get().prof)||"";}catch(e){}
@@ -838,7 +839,7 @@ function pBind(){var B=bCur();
 function legend(){return'<div class="lg">'+D.inf.map(function(x){return"<span><i style=\"background:"+x[3]+"\"></i>"+esc(x[2])+"</span>";}).join("")+'<span><i style="background:#E5323B"></i>CCF</span><span><i style="background:#B48CE0"></i>AS</span></div>';}
 function bind(){
   var pj=app.querySelector("[data-projet]");if(pj)pj.onclick=projet;
-  app.querySelectorAll("[data-moi]").forEach(function(b){b.onclick=function(){U.moi=b.dataset.moi;try{localStorage.setItem(KM,U.moi);}catch(e){}render();};});
+  app.querySelectorAll("[data-moi]").forEach(function(b){b.onclick=function(){U.moi=b.dataset.moi;/* 15/12/2026 : regarder un collègue ne change plus l'enseignant des applis (avant : gardé dans eps.edt.moi → classes perdues) */if(!window.EPS_MOI){try{localStorage.setItem(KM,U.moi);}catch(e){}}render();};});
   app.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){U.tab=b.dataset.tab;render();};});
   app.querySelectorAll("[data-pld]").forEach(function(b){b.onclick=function(){U.pld=+b.dataset.pld;render();};});
   app.querySelectorAll("[data-plm]").forEach(function(b){b.onclick=function(){U.plm=b.dataset.plm;render();};});
