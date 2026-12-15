@@ -177,12 +177,12 @@ const RIG = (function () {
   const TOR = { // repères sur le buste (pixels de l'image du buste) : cou, épaules [gauche écran, droite écran], hanches, centre des hanches
     face: { n: [66, 23], s: [[24, 32], [109, 32]], h: [[46, 138], [87, 138]], c: [66, 138] },
     dos: { n: [70, 30], s: [[25, 34], [113, 34]], h: [[48, 146], [90, 146]], c: [69, 146] },
-    tq: { n: [65, 23], s: [[20, 42], [92, 32]], h: [[40, 148], [80, 148]], c: [60, 148] },
+    tq: { n: [65, 23], s: [[44, 54], [92, 32]], h: [[40, 148], [80, 148]], c: [60, 148] },
     prof: { n: [53, 14], s: [[46, 36], [46, 36]], h: [[44, 146], [52, 146]], c: [48, 146] } };
   // ordre de dessin : ab = bras derrière (0, 1), l = jambes, t = buste, h = tête, af = bras devant
   /* ordre de dessin : bras du fond (profil, 3/4) et bras « main derrière la tête » (hb), jambes, tête, buste (le col recouvre le bas du cou), cheveux (par-dessus les épaules), autres bras */
   function ord(o, P) { const back = o === "prof" || o === "tq" ? ["a0"] : [], hb = P.hb >= 0 && back.indexOf("a" + P.hb) < 0 ? ["a" + P.hb] : [], front = ["a0", "a1"].filter(a => back.indexOf(a) < 0 && hb.indexOf(a) < 0);
-    return back.concat(hb, ["l0", "l1", "h", "t", "hc"], front); }
+    return o === "dos" ? back.concat(hb, ["l0", "l1", "h", "t"], front, ["hc"]) /* de dos, les mains levées passent derrière la tête */ : back.concat(hb, ["l0", "l1", "h", "t", "hc"], front); }
   const G = { // gestes : f = vue de face / dos / 3-4 (bras 0 = à gauche de l'écran), p = profil tourné vers la droite (bras 0 = bras du fond). a = bras [[bras, avant-bras, k], …], l = jambes, e = penché, u = saut, b = ballon (0 / 1 main, 2 entre les mains, 3 au-dessus de la main 0, 4 au-dessus des deux mains), p = poing
     bas: { nom: "Bras en bas", f: { a: [[-4, -2], [4, 2]], l: [[-3, -1], [3, 1]] }, p: { a: [[3, 6], [-3, 4]], l: [[4, 0], [-4, 0]] } },
     haut: { nom: "Bras en haut", f: { a: [[-168, -176], [168, 176]], l: [[-3, -1], [3, 1]] }, p: { a: [[172, 178], [168, 176]], l: [[4, 0], [-4, 0]] } },
