@@ -95,7 +95,8 @@ async def main():
                     envoi = ((ap2.get("sn") or {}).get("all") or {}).get("t") == "Situation B audit" and ap2.get("part") == "s1"
                     await tap(p, ".eps-dl-b button", "Échauffement"); await p.wait_for_timeout(500)
                     ap3 = json.loads(await p.evaluate("JSON.stringify(" + LV + ")"))
-                    r["dl_ok"] = bool(r["aside"] and r["dl"] == ["🔥 Échauffement", "🏃 Situation 1", "🏃 Situation 2", "🏃 Situation 3", "🏐 Match", "💬 Bilan"] and avant and envoi and ap3.get("part") == "ech")
+                    r["dbg"] = [avant, envoi, ap3.get("part")]
+                    r["dl_ok"] = bool(r["aside"] and [x for x in r["dl"] if "Libre" not in x] == ["🔥 Échauffement", "🏃 Situation 1", "🏃 Situation 2", "🏃 Situation 3", "🏐 Match", "💬 Bilan"] and avant and envoi and ap3.get("part") == "ech")
                     r["dl_detail"] = [avant, envoi, ap3.get("part")]
                 # 2) ▶ Situations → vignettes
                 await tap(p, ".eps-phs [data-eps-ph='sit']"); await p.wait_for_timeout(900)
@@ -113,6 +114,11 @@ async def main():
                         await tap(p, "#lc-snm [data-snsend]"); await p.wait_for_timeout(600)
                         r["envoi"] = await p.evaluate("(function(){try{var V=JSON.parse(localStorage.getItem('eps.live.%s.v1')),v=Object.values(V.items).filter(function(x){return x.cls==='%s'})[0];return !!(v&&v.sn&&v.sn.all&&v.sn.all.t==='Situation A audit'&&/Consigne A/.test(v.sn.all.cons||''))}catch(e){return 'err'}})()" % (app, CL))
                         r["envoyee"] = await p.evaluate("[].some.call(document.querySelectorAll('[data-snv]'),function(b){return /envoy/i.test(b.innerText)&&/Situation A/.test(b.innerText)})")
+                        if app in ("basket", "handball", "ultimate", "tennistable"):   # « 📤 Envoyer › » sur la ligne : envoi direct, sans aperçu ; « Ouvert aux élèves » replié
+                            await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('.lc-snr'),function(x){return /Situation C/.test(x.textContent)})[0];if(b){var q=b.querySelector('[data-snq]');if(q)q.click()}})()"); await p.wait_for_timeout(700)
+                            apq = json.loads(await p.evaluate("JSON.stringify(" + LV + ")"))
+                            r["direct"] = ((apq.get("sn") or {}).get("all") or {}).get("t") == "Situation C audit" and not await p.evaluate("!!document.getElementById('lc-snm')")
+                            r["oa"] = await p.evaluate("(function(){var d=document.querySelector('.eps-sva-s details.eps-oa');return !!d&&!d.open&&/Ouvert aux élèves/.test(d.innerText)})()")
                 await c.close()
             except Exception as e:
                 r["exc"] = str(e)[:200]
@@ -124,7 +130,7 @@ async def main():
         if r["app"] == "orientation":
             r["verdict"] = "non concernée (pas de situations à envoyer : la leçon passe par CO Course)" if not r.get("sit_tab") else "a le mode"
             print(json.dumps(r, ensure_ascii=False)); continue
-        good = r.get("sit_tab") and r.get("vign", 0) >= 3 and r.get("apercu") and r.get("apercu_top") and r.get("crit") and r.get("schema") and r.get("envoi") is True and (r["app"] not in ("basket", "handball", "ultimate", "tennistable") or r.get("dl_ok")) and (r["app"] == "volley" or r.get("envoyee"))
+        good = r.get("sit_tab") and r.get("vign", 0) >= 3 and r.get("apercu") and r.get("apercu_top") and r.get("crit") and r.get("schema") and r.get("envoi") is True and (r["app"] not in ("basket", "handball", "ultimate", "tennistable") or (r.get("dl_ok") and r.get("direct") and r.get("oa"))) and (r["app"] == "volley" or r.get("envoyee"))
         r["verdict"] = "OK" if good else "ÉCHEC"
         if not good: bad.append(r["app"])
         print(json.dumps(r, ensure_ascii=False))
