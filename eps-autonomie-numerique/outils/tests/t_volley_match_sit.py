@@ -24,7 +24,7 @@ async def main():
         await p.evaluate("EPSLC.open('edit','Ltest')"); await p.wait_for_timeout(900)
         ok("fiche : bouton « 🏐 ＋ Situation de match »", await p.evaluate("!!document.querySelector('[data-addsm]')"))
         await p.evaluate("document.querySelector('[data-addsm]').click()"); await p.wait_for_timeout(500)
-        ok("fenêtre au-dessus de tout", await p.evaluate("(function(){var o=document.getElementById('vsm');if(!o)return false;var r=o.querySelector('.hd').getBoundingClientRect(),e=document.elementFromPoint(r.left+20,r.top+10);return o.contains(e)})()"))
+        ok("situation de match ouverte dans la fiche (sans fenêtre, 15/12), bien visible", await p.evaluate("(function(){var o=document.getElementById('vsm');if(o)o.scrollIntoView({block:'start'});if(!o)return false;var r=o.querySelector('.hd').getBoundingClientRect(),e=document.elementFromPoint(r.left+20,r.top+10);return o.contains(e)})()"))
         await p.evaluate("[].filter.call(document.querySelectorAll('#vsm [data-mod]'),x=>/Zone arrière/.test(x.innerText))[0].click()"); await p.wait_for_timeout(200)
         await p.evaluate("[].filter.call(document.querySelectorAll('#vsm [data-fn]'),x=>x.dataset.fn==='11')[0].click()"); await p.wait_for_timeout(200)
         # zone avant : interdite (toucher le terrain)

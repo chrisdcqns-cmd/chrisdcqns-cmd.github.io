@@ -25,7 +25,7 @@ async def main():
         await p.click("#lc-jed [data-jmf]"); await p.wait_for_timeout(200); await p.click("#lc-jed [data-jsm]"); await p.wait_for_timeout(300)
         ok("situation de match ouverte dans la page", await p.evaluate("!!document.querySelector('#lc-jed #vsm.inl')"))
         # chaque bouton de réglage, un par un (sauf Valider / Annuler)
-        SEL = "#vsm button:not([data-ok]):not([data-x])"
+        SEL = "#vsm button:not([data-ok]):not([data-x]):not(.smprv button)"   # l'aperçu élèves est inerte (15/12)
         n = await p.evaluate("document.querySelectorAll(%s).length" % json.dumps(SEL)); bad = []; done = 0; i = 0
         while i < n and i < 160:
             L = p.locator(SEL)

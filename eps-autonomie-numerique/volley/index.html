@@ -1957,7 +1957,7 @@ let SNF='';/* filtre des situations : lec (leçon lancée), bq (banque), seq (s�
 function snGrp(x){return x.src==='Leçon lancée'?'lec':/^Banque/.test(x.src)?'bq':/^Leçon : /.test(x.src)?'fic':'seq'}
 /* 🖼 schéma d'une situation envoyée (04/12/2026) : seulement une référence part dans le plan (seq:<id>, fic:<fiche>:sN, liv:<n>) ; l'image
    elle-même est déjà sur chaque tablette (séquence volley, schémas des fiches eps.lcimg synchronisés) */
-function snImg(r,c){r=String(r||'');try{if(r.startsWith('seq:')){const x=(S.seq.situations||[]).find(y=>y.id===r.slice(4));return x&&x.img||''}
+function snImg(r,c){r=String(r||'');if(/^(data:|https?:|blob:)/.test(r))return r;try{if(r.startsWith('seq:')){const x=(S.seq.situations||[]).find(y=>y.id===r.slice(4));return x&&x.img||''}
   if(r.startsWith('fic:'))return window.EPSLC&&EPSLC.sitImg?EPSLC.sitImg(r.slice(4)):'';
   if(r.startsWith('liv:')&&c){const L=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(c.nom),x=L&&L.sits[+r.slice(4)];return x&&x.img||''}}catch(e){}return ''}
 /* 🧩 fiche de situation compartimentée (04/12/2026, demande de l'enseignant : « bien répartir le but, la consigne ; l'élément important,
@@ -3745,7 +3745,8 @@ let SMW=null;
 function smCss(){if(document.getElementById('vsm-css'))return;const st=document.createElement('style');st.id='vsm-css';st.textContent=`
 #vsm{position:fixed;inset:0;z-index:2147483300;background:rgba(20,23,28,.6);display:flex;align-items:center;justify-content:center;padding:10px;font-family:system-ui,-apple-system,sans-serif;color:#14171C;-webkit-user-select:none;user-select:none}
 #vsm .in{background:#F5F3EE;width:100%;max-width:920px;max-height:96vh;display:flex;flex-direction:column;border:1px solid #14171C}
-#vsm.inl{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block;margin:10px 0}#vsm.inl .in{max-height:none;max-width:none}#vsm.inl .bd{overflow:visible}#vsm.inl .hd{background:#6A3FA0}
+#vsm.inl{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block;margin:10px 0}#vsm.inl .in{max-height:none;max-width:none}#vsm.inl .bd{overflow:visible}#vsm.inl .hd{background:#6A3FA0}#vsm.inl .ft{position:sticky;bottom:0;z-index:2;box-shadow:0 -2px 8px rgba(20,23,28,.12)}
+.smprv{border:8px solid #14171C;background:#F4F1EA;padding:10px;margin-top:4px;pointer-events:none;-webkit-user-select:none;user-select:none}.smprv .card{margin:0 0 8px}.smprv .smhalf{max-height:240px;min-height:0}.smprv .smhow button{min-height:60px}.smprv .smhow button b{font-size:1.1rem}.vess-pv{margin:8px 0 0;padding:8px 10px;background:#FBFAF7;border:1px dashed #A9A395;font-size:.95rem}.smprv-t{font:800 12px system-ui;color:#5A6270;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
 #vsm .hd{display:flex;align-items:center;gap:10px;background:#14171C;color:#fff;padding:10px 14px}#vsm .hd b{flex:1;font-size:18px}#vsm .hd button{min-height:44px;padding:0 14px;border:1px solid #4A4F58;background:transparent;color:#fff;font:800 15px system-ui}
 #vsm .bd{overflow:auto;padding:10px 14px 16px;flex:1}#vsm h3{margin:14px 0 6px;font:800 15px system-ui;letter-spacing:.02em}#vsm h3 small{font-weight:600;color:#5A6270}
 #vsm .sg{display:flex;flex-wrap:wrap}#vsm .sg button{min-height:46px;padding:0 14px;margin:0 -1px -1px 0;border:1px solid #B9B3A6;background:#fff;color:#14171C;font:700 15px system-ui;border-radius:0;cursor:pointer;touch-action:manipulation}
@@ -3780,7 +3781,7 @@ function smEdit(sm0,cb,opt){opt=opt||{};smCss();const old=document.getElementByI
   const seg=(on,attr,val,txt)=>`<button type="button" class="${on?'on':''}" ${attr}="${esc(val)}" aria-pressed="${!!on}">${txt}</button>`;
   function draw(){const bd=o.querySelector('.bd'),y=bd?bd.scrollTop:0,Z=smZ(sm),T=smTerr(),RG=smRegles(),OB=miCat(),f=sm.fin,k=smCutK(sm),N=(+sm.L||18)/2,zr=SEL?Z.zoneRule(sm,SEL):null;
     const rg=RG.concat(sm.regles.filter(x=>!RG.includes(x)));
-    o.innerHTML=`<div class="in"><div class="hd"><b>🏐 Situation de match</b><button type="button" data-x>✕ Fermer</button></div><div class="bd">
+    o.innerHTML=`<div class="in"><div class="hd"><b>🏐 Situation de match</b><button type="button" data-smprv>👁 Aperçu élèves</button><button type="button" data-x>✕ Fermer</button></div><div class="bd">
      <h3>Partir d'un modèle <small>(tout reste modifiable)</small></h3><div class="sg">${SMMOD.map((m,i)=>seg(0,'data-mod',i,esc(m[0]))).join('')}</div>
      ${MINE.length?`<h3>Mes situations de match</h3><div class="sg">${MINE.map((x,i)=>seg(0,'data-mine',i,esc(x.t))).join('')}</div>`:''}
      <h3>1 · Joueurs et terrain</h3><div class="sg">${SMFORMES.map(([v,l])=>seg(sm.forme===v,'data-fo',v,l)).join('')}</div>
@@ -3796,12 +3797,14 @@ function smEdit(sm0,cb,opt){opt=opt||{};smCss();const old=document.getElementByI
      <h3>4 · Règles <small>touche celles du jour</small></h3><div class="sg ch">${rg.map((r,i)=>seg(sm.regles.includes(r),'data-rg',i,(sm.regles.includes(r)?'✓ ':'')+esc(r))).join('')}</div>
      <h3>5 · Ce qu'on observe</h3><div class="sg ch">${OB.map(([kk,l])=>seg(sm.obs.includes(kk),'data-ob',kk,(sm.obs.includes(kk)?'✓ ':'')+esc(l))).join('')}</div>
      <h3>6 · Consigne en plus <small>(facultatif)</small></h3><textarea data-cons placeholder="Ex. : le coach annonce la zone visée avant chaque service">${esc(sm.cons||'')}</textarea>
-     <div class="pv"><b>${esc(smTitre(sm))}</b>\n${esc(smTxt(sm))}</div></div>
+     <h3 data-smprvh>👁 Ce que verront les élèves <small>sur la tablette de l'équipe ou du terrain, mis à jour à chaque choix</small></h3>${smPreview(sm)}
+     <h3>Texte de la fiche</h3><div class="pv"><b>${esc(smTitre(sm))}</b>\n${esc(smTxt(sm))}</div></div>
      <div class="ft"><button type="button" data-x>Annuler</button><span></span><button type="button" class="ok" data-ok>✓ Enregistrer la situation</button></div></div>`;
     const b2=o.querySelector('.bd');if(b2)b2.scrollTop=y;bind()}
   function bind(){const q=s=>o.querySelectorAll(s),Z=smZ(sm);
-    q('[data-x]').forEach(b=>b.onclick=()=>o.remove());
-    o.querySelector('[data-ok]').onclick=()=>{const t=o.querySelector('[data-cons]');sm.cons=t?t.value:sm.cons;o.remove();try{cb&&cb(JSON.parse(JSON.stringify(sm)))}catch(e){console.warn(e)}};
+    q('[data-x]').forEach(b=>b.onclick=()=>{o.remove();try{opt.close&&opt.close()}catch(e){}});
+    const pvb=o.querySelector('[data-smprv]');if(pvb)pvb.onclick=()=>{const x=o.querySelector('[data-smprvh]');if(x)x.scrollIntoView({block:'start',behavior:'smooth'})};
+    o.querySelector('[data-ok]').onclick=()=>{const t=o.querySelector('[data-cons]');sm.cons=t?t.value:sm.cons;o.remove();try{opt.close&&opt.close(1)}catch(e){}try{cb&&cb(JSON.parse(JSON.stringify(sm)))}catch(e){console.warn(e)}};
     const cons=o.querySelector('[data-cons]');if(cons)cons.oninput=()=>{sm.cons=cons.value};
     q('[data-mod]').forEach(b=>b.onclick=()=>{const M=SMMOD[+b.dataset.mod][1];smCut(sm,M.cut);sm.zones=JSON.parse(JSON.stringify(M.z));delete sm.th3;if(M.pv)sm.pv=Object.assign({},M.pv);else delete sm.pv;if(M.pv&&!sm.obs.includes('a3'))sm.obs.push('a3');SEL=null;draw()});
     const pvSet=(k,v)=>{const R=smPV(sm);R[k]=Math.max(0,Math.min(999,Math.round(+v||0)));delete sm.th3;if(SMPVK.every(([x])=>R[x]===1))delete sm.pv;else sm.pv=R;if(R.p1!==R.p3&&!sm.obs.includes('a3'))sm.obs.push('a3');draw()};
@@ -3826,7 +3829,17 @@ function smEdit(sm0,cb,opt){opt=opt||{};smCss();const old=document.getElementByI
     q('[data-ob]').forEach(b=>b.onclick=()=>{const kk=b.dataset.ob,i=sm.obs.indexOf(kk);if(i>=0)sm.obs.splice(i,1);else sm.obs.push(kk);draw()});
     const svg=o.querySelector('#vsmct');if(svg)svg.onclick=ev=>{const p=Z.svgPt(svg,ev),h=Z.toHalf(p.x,p.y);if(h.d<0||h.d>Z.NET||h.l<0||h.l>Z.CW)return;SEL=Z.zoneOf(sm,h.d,h.l,h.side===0?1:0);draw()}}
   draw()}
-window.epsMatchSit={edit:smEdit,svg:smSvg,titre:smTitre,txt:smTxt,crit:smCrit};
+/* 👁 Ce que verront les élèves (15/12/2026, demande de l'enseignant : « avoir un visuel de ce que les élèves vont voir par rapport au choix que j'ai
+   fait pour le match, mais aussi pour les situations ») : bandeau du match (terrain, règles, barème, fin), puis l'écran d'un point (demi-terrain, comment) ; inerte */
+function smPreview(sm){smCss();let band='',half='',how='';try{band=smBand({sm,pts:[],st:Date.now()})}catch(e){}try{half=smHalf(sm,()=>'')}catch(e){}try{how=smHow(sm,'',()=>'')}catch(e){}
+  return `<div class="smprv" inert aria-hidden="true"><div class="smprv-t">Pendant le match</div>${band}<div class="smprv-t">À chaque point marqué</div><div class="card smask"><h2>Où le ballon est-il tombé ? <small class="muted">(terrain adverse)</small></h2>${half}</div><div class="card smask"><h2>Comment avez-vous marqué ?</h2>${how}</div></div>`}
+window.epsMatchSit={edit:smEdit,svg:smSvg,titre:smTitre,txt:smTxt,crit:smCrit,preview:smPreview};
+/* même aperçu pour les situations : la carte de la tablette de l'équipe (fiche compartimentée, essais, validation) */
+window.epsSitPreview=function(o){try{smCss();o=o||{};const x={t:o.t||'',but:o.but||'',cons:o.cons||'',cr:o.crQ||'',rr:o.crR||'',org:o.org||'',secu:o.secu||'',simp:o.simp||'',comp:o.comp||'',img:o.img||''};
+  return `<div class="sit" inert aria-hidden="true" style="pointer-events:none"><b style="font-size:1.15rem">${esc(x.t||'Situation')}</b>${snFiche(x,0,C())}<div class="vess-pv"><b>🎯 Nos essais</b> : chaque élève touche son nom et note ✓ réussi · ½ en partie · ✗ pas encore</div><button type="button" class="pbtn snval" tabindex="-1">✓ Situation validée</button></div>`}catch(e){return ''}};
+/* fiche d'une leçon de la séquence du volley (« app-volley-… ») : ses situations sont celles de la séquence prévues pour ce numéro */
+window.epsSitsDefaut=function(l){try{const m=String((l&&l.id)||'').match(/^app-volley-(.+)$/);if(!m)return [];const L=S.seq.lecons.find(x=>String(x.id)===m[1]),n=L?L.n:0;if(!n)return [];
+  return (S.seq.situations||[]).filter(x=>x.type==='app'&&(+x.lec||1)===n).map(x=>({t:x.nom,but:x.but||'',img:x.img?'seq:'+x.id:''}))}catch(e){return []}};
 /* ---- tablette du coach ---- */
 function smNow(c){c=c||coC();try{const p0=planOf(c)||{};if(p0.smAt){if(p0.smOff)return null;if(p0.sm)return p0.sm}}catch(e){}let L=null;try{L=c&&window.EPSLC&&EPSLC.liveLec?EPSLC.liveLec(c.nom):null}catch(e){}if(!L)return null;
   const p=String(L.part||''),i=/^s\d+$/.test(p)?+p.slice(1):-1,S2=L.sits||[];if(i>=0&&S2[i]&&S2[i].sm)return S2[i].sm;if(L.match&&L.match.sm)return L.match.sm;
