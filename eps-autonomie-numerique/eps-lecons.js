@@ -1962,7 +1962,7 @@
     return L.length ? h : '<p class="lc-mut">Aucune leçon dans cette séquence.</p>';
   }
   function fld(k, lab, v, ai, attrs, input) { if (PHF[k] && !/placeholder=/.test(attrs || "")) attrs = (attrs || "") + ' placeholder="' + esc(PHF[k]) + '"'; return '<label class="lc-f' + (ai ? " ai" : "") + '"><span>' + esc(lab) + "</span>" + (input ? '<input ' + attrs + ' value="' + esc(v || "") + '">' : "<textarea " + attrs + ">" + esc(v || "") + "</textarea>") + "</label>"; }
-  function imgBox(kind, ref) { var im = kiGet(ref); return '<div class="lc-row">' + (im ? '<img class="lc-img" src="' + im.d + '" alt="schéma">' : "") + '<label class="lc-b s" style="display:inline-flex;align-items:center">🖼 ' + (im ? "Changer" : "Ajouter") + ' le schéma<input type="file" accept="image/*" data-img="' + kind + '" hidden></label>' + (im ? '<button type="button" class="lc-b s" data-noimg="' + kind + '">✕ Retirer</button>' : "") + (/^s\d+$/.test(kind) ? '<button type="button" class="lc-b s" data-gpt="' + kind + '" title="Prompt prêt pour dessiner ce schéma avec ChatGPT">🤖 Prompt ChatGPT</button>' : "") + "</div>"; }
+  function imgBox(kind, ref) { var im = kiGet(ref); return '<div class="lc-row">' + (im ? '<img class="lc-img" src="' + im.d + '" alt="schéma">' : "") + '<label class="lc-b s" style="display:inline-flex;align-items:center">🖼 ' + (im ? "Changer" : "Ajouter") + ' le schéma<input type="file" accept="image/*" data-img="' + kind + '" hidden></label>' + (im ? '<button type="button" class="lc-b s" data-noimg="' + kind + '">✕ Retirer</button>' : "") + (/^s\d+$/.test(kind) ? '<button type="button" class="lc-b s" data-trc="' + kind + '" title="Tracer trajectoires, déplacements, distances et zones sur le schéma">✏️ Tracer</button><button type="button" class="lc-b s" data-gpt="' + kind + '" title="Prompt prêt pour dessiner ce schéma avec ChatGPT">🤖 Prompt ChatGPT</button>' : "") + "</div>"; }
   /* 🤖 Prompt ChatGPT (14/12/2026, demande de l'enseignant : « crée-moi aussi la possibilité de générer [le schéma avec] ChatGPT ») : bouton sous le
      schéma de chaque situation de l'éditeur → fenêtre de l'appli : prompt prêt (titre, consigne, organisation, matériel + style commun des schémas),
      « 📋 Copier le prompt », « ⬇ Schéma actuel » (image PNG à joindre dans ChatGPT). L'image obtenue revient par « 🖼 Changer le schéma ».
@@ -1989,6 +1989,30 @@
     o.onclick = function (e) { if (e.target === o) close(); }; o.querySelector("[data-gx]").onclick = close;
     o.querySelector("[data-gc]").onclick = function () { try { navigator.clipboard.writeText(t).then(function () { m.textContent = "✓ Prompt copié."; }, function () { prompt("Copie :", t); }); } catch (e) { prompt("Copie :", t); } };
     var gd = o.querySelector("[data-gd]"); if (gd) gd.onclick = function () { gptImg(im.d, s.t, function (ok) { m.textContent = ok ? "✓ Image enregistrée dans tes téléchargements." : "⚠ Image impossible à enregistrer."; }); }; }
+  /* ✏️ Tracer (15/12/2026, demande de l'enseignant : un outil où il pose A et B, règle la courbe de la trajectoire, les distances, les zones) :
+     page commune traceur/ dans un cadre plein écran. Fond = image de base de la situation (s.imgb, sinon le schéma actuel s.img ; « 📷 Ouvrir une image »
+     du traceur en change), tracés gardés en s.trc (JSON, coordonnées rapportées à la largeur) pour les reprendre plus tard ; le résultat (JPEG réduit
+     par imgData, ≤ 30 Ko comme tout schéma synchronisé) devient s.img. */
+  function trcOpen(l, i, redraw) { var s = ((l && l.sits) || [])[i]; if (!s) return; var bid = s.imgb || s.img, bo = bid && get(KI, bid), it = [];
+    try { it = s.trc ? JSON.parse(s.trc) : []; } catch (e) { it = []; }
+    var o = document.getElementById("lc-trc"); if (o) o.remove(); o = document.createElement("div"); o.id = "lc-trc";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:#F5F3EE"; o.innerHTML = '<iframe src="../traceur/?embed=1" title="Traceur de schéma" style="border:0;width:100%;height:100%;display:block"></iframe>';
+    document.body.appendChild(o); var fr = o.querySelector("iframe");
+    function blob(d) { var a = d.split(","), b = atob(a[1]), n = b.length, u = new Uint8Array(n); while (n--) u[n] = b.charCodeAt(n); return new Blob([u], { type: (a[0].match(/:(.*?);/) || [])[1] || "image/jpeg" }); }
+    function on(e) { if (e.source !== fr.contentWindow) return; var d = e.data || {};
+      if (d.epsTraceReady) { if (bo && bo.d) toPng(bo.d, function (u) { fr.contentWindow.postMessage({ epsTrace: { img: u || bo.d, items: it } }, "*"); }); return; }
+      if (!("epsTraceOut" in d)) return; window.removeEventListener("message", on); var r = d.epsTraceOut; if (!r) { o.remove(); return; }
+      var keepB = r.base ? imgData(blob(r.base)).then(function (b) { var id = uid(); put(KI, { id: id, d: b }); return id; }) : Promise.resolve(bid);
+      keepB.then(function (b) { return imgData(blob(r.jpg)).then(function (j) { var id = uid(); put(KI, { id: id, d: j }); s.img = id; if (b) s.imgb = b; s.trc = JSON.stringify(r.items || []); s.u = Date.now(); put(KL, l); o.remove(); if (redraw) redraw(); }); })
+        .catch(function () { o.remove(); }); }
+    window.addEventListener("message", on); }
+  /* image d'un schéma pour un autre outil : SVG redessiné en PNG de 1600 px (taille fixée d'après le viewBox), autre image telle quelle */
+  function toPng(d, cb) { if (!/^data:image\/svg/.test(d)) { cb(d); return; } var x;
+    try { var hd = d.slice(0, d.indexOf(",")), bd = d.slice(d.indexOf(",") + 1); x = /;base64/.test(hd) ? decodeURIComponent(escape(atob(bd))) : decodeURIComponent(bd); } catch (e) { cb(null); return; }
+    var vb = (x.match(/viewBox="([^"]+)"/) || [])[1], p = vb ? vb.trim().split(/[\s,]+/).map(Number) : [0, 0, 640, 420], w = 1600, h = Math.round(w * (p[3] || 420) / (p[2] || 640));
+    x = x.replace(/<svg\b/, '<svg width="' + w + '" height="' + h + '"'); var u = URL.createObjectURL(new Blob([x], { type: "image/svg+xml" })), im = new Image();
+    im.onload = function () { try { var c = document.createElement("canvas"); c.width = w; c.height = h; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); cb(c.toDataURL("image/png")); } catch (e) { cb(null); } URL.revokeObjectURL(u); };
+    im.onerror = function () { URL.revokeObjectURL(u); cb(null); }; im.src = u; }
   /* schéma → fichier image : SVG redessiné en PNG de 1600 px de large (taille fixée d'après le viewBox), autre image telle quelle */
   function gptImg(d, titre, cb) { var nm = (String(titre || "schema").replace(/[^0-9A-Za-zÀ-ÿ ._-]+/g, " ").replace(/\s+/g, " ").trim() || "schema") + " - schema",
       save = function (u, ext) { try { var a = document.createElement("a"); a.href = u; a.download = nm + ext; document.body.appendChild(a); a.click(); a.remove(); cb(true); } catch (e) { cb(false); } };
@@ -2104,6 +2128,7 @@
     el.querySelectorAll("[data-img]").forEach(function (inp) { inp.onchange = function () { var f = inp.files[0]; if (!f) return; var k = inp.dataset.img;
       (function go(max, q) { shrink(f, max, q).then(function (d) { if (d.length > 30000 && max > 240) return go(Math.round(max * 0.8), Math.max(0.35, q - 0.08)); var id = uid(); put(KI, { id: id, d: d }); if (k === "ech") WORK.echImg = id; else WORK.sits[+k.slice(1)].img = id; put(KL, WORK); draw(); }).catch(function (e) { msg.textContent = "⚠ " + e.message; }); })(620, 0.6); }; });
     el.querySelectorAll("[data-gpt]").forEach(function (b) { b.onclick = function () { saveEdit(); gptOpen(WORK, +b.dataset.gpt.slice(1)); }; });
+    el.querySelectorAll("[data-trc]").forEach(function (b) { b.onclick = function () { saveEdit(); trcOpen(WORK, +b.dataset.trc.slice(1), draw); }; });
     el.querySelectorAll("[data-noimg]").forEach(function (b) { b.onclick = function () { var k = b.dataset.noimg; if (k === "ech") { WORK.echImg = ""; WORK.echImgs = []; } else WORK.sits[+k.slice(1)].img = ""; put(KL, WORK); draw(); }; });
     var vs = el.querySelector("[data-voie]"); if (vs) vs.onchange = function () { WORK.voie = vs.value; saveEdit(); };
     var ok = el.querySelector("[data-ok]"); if (ok) ok.onclick = function () { WORK.statut = "ok"; WORK.ai = {}; WORK.val = Date.now(); put(KL, WORK); draw(); };
