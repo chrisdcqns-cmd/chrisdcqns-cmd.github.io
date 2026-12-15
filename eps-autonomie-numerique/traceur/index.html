@@ -60,7 +60,8 @@ button:disabled{opacity:.4}
   </div>
   <div class="seg" id="tools">
     <button data-t="sel" class="on">☝ Choisir</button>
-    <button data-t="res">🧍 Ressources</button>
+    <button data-t="pl">🧍 Joueur</button>
+    <button data-t="res">🗂 Ressources</button>
     <button data-t="ball">⟿ Ballon</button>
     <button data-t="move">⤏ Déplacement</button>
     <button data-t="dim">↔ Distance</button>
@@ -166,6 +167,65 @@ function recol(src, tc) { const k = src + "|" + tc; if (RC[k] != null) return RC
       if (q[0] >= 244 && q[0] <= 300 && q[1] > .18 && q[2] > .1 && q[2] < .88) R = RV; else if (q[0] >= 5 && q[0] <= 22 && q[1] > .6 && q[2] > .2 && q[2] < .62) R = RO;
       if (!R) continue; const L = Math.max(0, Math.min(1, q[2] * T[2] / R[2])), S = Math.max(0, Math.min(1, T[1] * q[1] / R[1])), o = rgb(T[0], S, L); p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; }
     g.putImageData(D, 0, 0); RC[k] = c.toDataURL("image/png"); draw(); }; im.src = u; }); return ""; }
+/* 🧍 Joueur articulé (15/12/2026, demande de l'enseignant : « un joueur qui bouge sur lui-même, réglable : bras en haut, bras en bas, réception, manchette,
+   attaque à une main, à deux mains, smash, service cuillère, service haut »). Pièces détachées (res/p_<vue>_<pièce>.webp, faites par ChatGPT sur le modèle
+   de l'enseignant) assemblées sur un squelette : buste (penché), tête, 2 bras (bras + avant-bras), 2 jambes (cuisse + jambe). Angles absolus en degrés,
+   0 = vers le bas, positif = vers la droite de l'écran (vers l'avant en profil). k = raccourci (membre vu de face qui vient vers nous). */
+const RIG = (function () {
+  const PV = {"p_face_tete":{"a":[46.5,142],"w":93,"h":147},"p_face_buste":{"w":133,"h":192},"p_face_bras":{"a":[26.5,24.5],"b":[21.5,124.9],"w":52,"h":142},"p_face_avb":{"a":[35.0,18.0],"b":[34.255630630630634,122.46934684684685],"w":66,"h":148},"p_face_poing":{"a":[31.0,19.0],"b":[25.253012048192772,108.85657295850066],"w":53,"h":129},"p_face_cuisse":{"a":[32.0,31.0],"b":[29.0,115.3],"w":66,"h":136},"p_face_jambe":{"a":[27.5,24.5],"b":[27.0,157.0],"k":[27.0,94.0],"w":78,"h":159},"p_tq_tete":{"a":[86.0,138],"w":129,"h":143},"p_tq_buste":{"w":118,"h":197},"p_tq_bras":{"a":[45.0,26.5],"b":[18.0,122.35],"w":73,"h":139},"p_tq_avb":{"a":[52.5,20.0],"b":[31.109228971962615,124.22217289719626],"w":74,"h":149},"p_tq_poing":{"a":[45.5,20.5],"b":[23.548050139275766,112.02392757660166],"w":68,"h":133},"p_tq_cuisse":{"a":[41.5,29.5],"b":[22.5,119.3],"w":74,"h":140},"p_tq_jambe":{"a":[38.5,24.5],"b":[30.0,159.0],"k":[30.0,91.0],"w":86,"h":161},"p_prof_tete":{"a":[83.5,137],"w":131,"h":142},"p_prof_buste":{"w":97,"h":195},"p_prof_bras":{"a":[28.0,26.0],"b":[24.0,130.45],"w":56,"h":148},"p_prof_avb":{"a":[34.5,18.5],"b":[28.678617157490397,124.20166453265045],"w":56,"h":150},"p_prof_poing":{"a":[24.0,20.0],"b":[22.967605633802815,115.64774647887324],"w":46,"h":137},"p_prof_cuisse":{"a":[32.0,30.0],"b":[30.0,123.85],"w":65,"h":145},"p_prof_jambe":{"a":[31.5,25.5],"b":[29.5,159.0],"k":[29.5,96.0],"w":100,"h":161},"p_dos_tete":{"a":[46.5,148],"w":92,"h":153},"p_dos_buste":{"w":138,"h":200},"p_dos_bras":{"a":[27.0,26.0],"b":[26.0,131.0],"w":55,"h":149},"p_dos_avb":{"a":[33.5,20.0],"b":[31.59518477043673,126.59505039193729],"w":61,"h":153},"p_dos_poing":{"a":[24.0,22.0],"b":[27.150632911392407,118.97759493670885],"w":52,"h":141},"p_dos_cuisse":{"a":[33.5,32.0],"b":[31.0,123.4],"w":69,"h":145},"p_dos_jambe":{"a":[29.0,27.5],"b":[29.5,165.0],"k":[29.5,103.0],"w":60,"h":167}};
+  const TOR = { // repères sur le buste (pixels de l'image du buste) : cou, épaules [gauche écran, droite écran], hanches, centre des hanches
+    face: { n: [66, 8], s: [[24, 32], [109, 32]], h: [[46, 138], [87, 138]], c: [66, 138] },
+    dos: { n: [69, 8], s: [[25, 34], [113, 34]], h: [[48, 146], [90, 146]], c: [69, 146] },
+    tq: { n: [64, 8], s: [[20, 42], [92, 32]], h: [[40, 148], [80, 148]], c: [60, 148] },
+    prof: { n: [54, 8], s: [[46, 36], [46, 36]], h: [[44, 146], [52, 146]], c: [48, 146] } };
+  // ordre de dessin : ab = bras derrière (0, 1), l = jambes, t = buste, h = tête, af = bras devant
+  const ORD = { face: ["l0", "l1", "t", "h", "a0", "a1"], dos: ["l0", "l1", "t", "a0", "a1", "h"], tq: ["a0", "l0", "l1", "t", "h", "a1"], prof: ["a0", "l0", "l1", "t", "h", "a1"] };
+  const G = { // gestes : f = vue de face / dos / 3-4 (bras 0 = à gauche de l'écran), p = profil tourné vers la droite (bras 0 = bras du fond). a = bras [[bras, avant-bras, k], …], l = jambes, e = penché, u = saut, b = ballon (0 / 1 main, 2 entre les mains, 3 au-dessus de la main 0, 4 au-dessus des deux mains), p = poing
+    bas: { nom: "Bras en bas", f: { a: [[-4, -2], [4, 2]], l: [[-3, -1], [3, 1]] }, p: { a: [[3, 6], [-3, 4]], l: [[4, 0], [-4, 0]] } },
+    haut: { nom: "Bras en haut", f: { a: [[-168, -176], [168, 176]], l: [[-3, -1], [3, 1]] }, p: { a: [[172, 178], [168, 176]], l: [[4, 0], [-4, 0]] } },
+    rec: { nom: "Réception", f: { a: [[-15, 38, .8], [15, -38, .8]], l: [[-16, 6, .7], [16, -6, .7]] }, p: { e: 22, a: [[35, 70], [40, 75]], l: [[55, -10], [40, -15]] } },
+    man: { nom: "Manchette", f: { a: [[0, 32, .8], [0, -32, .8]], l: [[-16, 6, .7], [16, -6, .7]], b: 2 }, p: { e: 25, a: [[60, 62], [58, 60]], l: [[55, -10], [40, -15]], b: 2 } },
+    att1: { nom: "Attaque à une main", f: { a: [[-60, -80], [118, 178]], l: [[-8, 0], [8, 0]] }, p: { a: [[85, 95], [150, -110]], l: [[20, 0], [-18, 0]] } },
+    att2: { nom: "Attaque à deux mains", f: { a: [[-150, 165], [150, -165]], l: [[-6, 0], [6, 0]], b: 4 }, p: { e: -5, a: [[150, 178], [145, 175]], l: [[8, 0], [-8, 0]], b: 4 } },
+    smash: { nom: "Smash", f: { a: [[-60, -40], [172, 178]], l: [[-12, 15, .85], [12, -15, .85]], u: 70, b: 1 }, p: { e: -8, u: 70, a: [[70, 60], [172, 178]], l: [[30, -25], [-5, -40]], b: 1 } },
+    cuil: { nom: "Service cuillère", f: { a: [[-15, 25, .8], [15, 30]], l: [[-8, 0], [8, 0]], b: 0 }, p: { e: 18, a: [[45, 60], [25, 40]], l: [[25, 0], [-20, 0]], b: 0 } },
+    lancer: { nom: "Service haut : lancer", f: { a: [[-165, -172], [118, 178]], l: [[-8, 0], [8, 0]], b: 3 }, p: { a: [[165, 170], [155, -110]], l: [[20, 0], [-18, 0]], b: 3 } },
+    frappe: { nom: "Service haut : frappe", f: { a: [[-40, -25], [175, 178]], l: [[-8, 0], [8, 0]], b: 1 }, p: { e: -5, a: [[50, 30], [172, 178]], l: [[20, 0], [-18, 0]], b: 1 } }
+  };  const R2 = a => a * Math.PI / 180, dir = f => [Math.sin(R2(f)), Math.cos(R2(f))];
+  function key(o, p) { return "p_" + o + "_" + p; }
+  function bone(o, p, J, phi, k) { const P = PV[key(o, p)], a = P.a, b = P.b, al = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI, L = Math.hypot(b[0] - a[0], b[1] - a[1]) * (k || 1), d = dir(phi);
+    return { k: key(o, p), J, th: -(phi - al), kk: k || 1, a, end: [J[0] + L * d[0], J[1] + L * d[1]], L }; }
+  function rot(p, c, deg) { const r = R2(deg), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * Math.cos(r) - y * Math.sin(r), c[1] + x * Math.sin(r) + y * Math.cos(r)]; }
+  function preset(g, o) { const s = G[g] || G.bas, q = o === "prof" ? s.p : s.f; return JSON.parse(JSON.stringify({ g, e: q.e || 0, u: q.u || 0, a: q.a, l: q.l, b: q.b == null ? -1 : q.b, p: q.p == null ? -1 : q.p })); }
+  /* squelette posé : pièces à dessiner {k, tr (transform SVG)}, points des mains et pieds, ballon, sol (y du pied le plus bas) */
+  function build(o, P) { const T = TOR[o], tk = key(o, "buste"), C = T.c, lean = P.e || 0, W = p => rot(p, C, lean), out = {}, L = { a: [], l: [] };
+    out.t = { k: tk, tr: "rotate(" + lean + " " + C[0] + " " + C[1] + ")" };
+    const nk = W(T.n), H = PV[key(o, "tete")]; out.h = { k: key(o, "tete"), tr: "translate(" + nk[0] + " " + nk[1] + ") rotate(" + lean + ") translate(" + (-H.a[0]) + " " + (-H.a[1]) + ")" };
+    for (let i = 0; i < 2; i++) { const S = W(T.s[i]), q = P.a[i], b1 = bone(o, "bras", S, q[0], q[2]), b2 = bone(o, P.p === i ? "poing" : "avb", b1.end, q[1], q[2]); L.a.push([S, b1.end, b2.end, b1.L, b2.L]); out["a" + i] = [b2, b1];
+      const Hh = W(T.h[i]), r = P.l[i], c1 = bone(o, "cuisse", Hh, r[0], r[2]), c2 = bone(o, "jambe", c1.end, r[1]); L.l.push([Hh, c1.end, c2.end, c1.L, c2.L]); out["l" + i] = [c1, c2]; }
+    const g = Math.max(L.l[0][2][1], L.l[1][2][1]);
+    return { out, L, g, C }; }
+  function svg(o, P, href) { const B = build(o, P), s = []; const im = (k, tr) => { const V = PV[k]; s.push('<image href="' + href(k) + '" width="' + V.w + '" height="' + V.h + '" transform="' + tr + '"/>'); };
+    const bt = x => "translate(" + x.J[0] + " " + x.J[1] + ") rotate(" + x.th + ") scale(1 " + x.kk + ") translate(" + (-x.a[0]) + " " + (-x.a[1]) + ")";
+    ORD[o].forEach(z => { const v = B.out[z]; if (!v) return; if (Array.isArray(v)) v.forEach(x => im(x.k, bt(x))); else im(v.k, v.tr); });
+    let ball = null; if (P.b === 0 || P.b === 1) ball = B.L.a[P.b][2]; else if (P.b === 2) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, (B.L.a[0][2][1] + B.L.a[1][2][1]) / 2 + 12]; else if (P.b === 3) ball = [B.L.a[0][2][0], B.L.a[0][2][1] - 70]; else if (P.b === 4) ball = [(B.L.a[0][2][0] + B.L.a[1][2][0]) / 2, Math.min(B.L.a[0][2][1], B.L.a[1][2][1]) - 22];
+    return { s: s.join(""), B, ball }; }
+  /* deux segments : l'extrémité va vers le point visé, le coude (genou) garde son côté */
+  function ik(root, L1, L2, t, side) { let dx = t[0] - root[0], dy = t[1] - root[1], d = Math.hypot(dx, dy); d = Math.max(Math.abs(L1 - L2) + .1, Math.min(L1 + L2 - .1, d));
+    const base = Math.atan2(dx, dy) * 180 / Math.PI, A = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)) * 180 / Math.PI, f1 = base + side * A, e = [root[0] + L1 * Math.sin(R2(f1)), root[1] + L1 * Math.cos(R2(f1))], f2 = Math.atan2(t[0] - e[0], t[1] - e[1]) * 180 / Math.PI; return [f1, f2]; }
+  return { G, PV, TOR, preset, build, svg, ik, std: o => { const B = build(o, preset("bas", o)); return B.g - Math.min(rot(TOR[o].n, TOR[o].c, 0)[1] - PV[key(o, "tete")].a[1], 0); } };
+})();
+const PL_LAB = { bas: "Bras en bas", haut: "Bras en haut", rec: "Réception", man: "Manchette", att1: "Attaque 1 main", att2: "Attaque 2 mains", smash: "Smash", cuil: "Service cuillère", lancer: "Service : lancer", frappe: "Service : frappe" };
+const PLD = { o: "face", g: "bas", fl: false, tc: "" }; // dernier réglage repris pour le joueur suivant
+const PL_O = [["face", "Face"], ["tq", "3/4"], ["prof", "Profil"], ["dos", "Dos"]];
+const BALL = "res/o_ballon_volley.webp";
+function partSrc(k) { return "res/" + k + ".webp"; }
+function partURL(k, tc) { const s = partSrc(k); return tc && /_(buste|bras)$/.test(k) ? (recol(s, tc) || srcURL(s)) : srcURL(s); }
+function plParts(it) { const o = it.o || "face"; return ["tete", "buste", "bras", "avb", "poing", "cuisse", "jambe"].map(p => partSrc("p_" + o + "_" + p)).concat(it.P && it.P.b >= 0 && !it.nob ? [BALL] : []); }
+function plH(it) { if (!cam || it.man) return it.h; const g = ground(cam, [it.x, it.y]); if (!g) return it.h; const a = proj(cam, [g[0], g[1], 0]), b = proj(cam, [g[0], g[1], 1.7 * 1.3]); return Math.max(S(30), Math.abs(a[1] - b[1])); }
+/* passage modèle (pixels des pièces) ↔ image */
+function plGeo(it) { const o = it.o || "face", B = RIG.build(o, it.P), s = it.h / RIG.std(o), sg = it.fl ? -1 : 1, u = it.P.u || 0;
+  return { B, s, sg, u, W: m => [it.x + sg * s * (m[0] - B.C[0]), it.y + s * (m[1] - B.g - u)], M: q => [B.C[0] + (q[0] - it.x) / (sg * s), (q[1] - it.y) / s + B.g + u] }; }
 function sprURL(it) { return it.tc ? (recol(it.src, it.tc) || srcURL(it.src)) : srcURL(it.src); }
 function loadData(src) { if (DATA[src]) return Promise.resolve(DATA[src]); const u = srcURL(src); if (!u) return Promise.resolve("");
   if (/^data:/.test(u)) { DATA[src] = u; return Promise.resolve(u); }
@@ -178,7 +238,7 @@ function mineLoad() { return db().then(d => new Promise(res => { const r = d.tra
 function minePut(o) { return db().then(d => new Promise(res => { const t = d.transaction("res", "readwrite"); t.objectStore("res").put(o); t.oncomplete = res; t.onerror = res; })); }
 function mineDel(id) { return db().then(d => new Promise(res => { const t = d.transaction("res", "readwrite"); t.objectStore("res").delete(id); t.oncomplete = res; t.onerror = res; })); }
 mineLoad().then(libDraw);
-const CATS = [["joueurs", "Joueurs"], ["groupes", "Groupes"], ["materiel", "Matériel"], ["mes", "Mes ressources"]];
+const CATS = [["joueurs", "Joueurs"], ["gestes", "Gestes"], ["groupes", "Groupes"], ["materiel", "Matériel"], ["mes", "Mes ressources"]];
 function libDraw() {
   $("#cats").innerHTML = CATS.map(c => '<button data-cat="' + c[0] + '" class="' + (CAT === c[0] ? "on" : "") + '">' + c[1] + "</button>").join("");
   const L = CAT === "mes" ? MINE.map(m => ({ src: "my:" + m.id, nom: m.nom, u: m.d, id: m.id })) : LIB.filter(r => r.cat === CAT).map(r => ({ src: "res/" + r.id + ".webp", nom: r.nom, u: "res/" + r.id + ".webp" }));
@@ -225,7 +285,7 @@ function cut(im) {
 function impDraw() { $("#impz").hidden = !IMP.length; $("#gptz").hidden = true;
   if (!IMP.length) { toast("Rien trouvé : la planche doit avoir un fond uni."); return; }
   $("#imp").innerHTML = IMP.map((r, i) => '<div class="th' + (r.on ? "" : " off") + '" data-i="' + i + '"><img src="' + r.d + '" alt=""><i>' + (r.on ? "garder" : "écartée") + "</i></div>").join("");
-  $("#impc").innerHTML = CATS.slice(0, 3).map(c => '<button data-ic="' + c[0] + '" class="' + (IMPC === c[0] ? "on" : "") + '">' + c[1] + "</button>").join("");
+  $("#impc").innerHTML = CATS.slice(0, 4).map(c => '<button data-ic="' + c[0] + '" class="' + (IMPC === c[0] ? "on" : "") + '">' + c[1] + "</button>").join("");
   document.querySelectorAll("#imp .th").forEach(t => t.onclick = () => { IMP[+t.dataset.i].on = !IMP[+t.dataset.i].on; impDraw(); });
   document.querySelectorAll("[data-ic]").forEach(b => b.onclick = () => { IMPC = b.dataset.ic; impDraw(); }); }
 $("#impok").onclick = () => { const L = IMP.filter(r => r.on); if (!L.length) return; const t0 = Date.now();
@@ -277,8 +337,17 @@ function norm(v) { const n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1
 function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function proj0(c, p) { const v = [p[0] - c.P[0], p[1] - c.P[1], (p[2] || 0) - c.P[2]], z = dot(v, c.f); return [dot(v, c.r) / z, -dot(v, c.u) / z]; }
-function proj(c, p) { const q = proj0(c, p), k = W / c.W0; return [(c.ox + c.s * q[0]) * k, (c.oy + c.s * q[1]) * k]; }
-function ground(c, px) { const k = W / c.W0, sx = (px[0] / k - c.ox) / c.s, sy = (px[1] / k - c.oy) / c.s;
+/* terrain dessiné ailleurs (ChatGPT) : ses 4 coins suffisent (homographie mètres → pixels de l'image, largeur W0) */
+function homSolve(src, dst) { const A = [], b = []; for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let i = 0; i < 8; i++) { let m = i; for (let j = i + 1; j < 8; j++) if (Math.abs(A[j][i]) > Math.abs(A[m][i])) m = j; [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]];
+    for (let j = 0; j < 8; j++) if (j !== i) { const f = A[j][i] / A[i][i]; for (let k = i; k < 8; k++) A[j][k] -= f * A[i][k]; b[j] -= f * b[i]; } }
+  const h = b.map((v, i) => v / A[i][i]); return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1]; }
+function homApply(h, p) { const w = h[6] * p[0] + h[7] * p[1] + h[8]; return [(h[0] * p[0] + h[1] * p[1] + h[2]) / w, (h[3] * p[0] + h[4] * p[1] + h[5]) / w]; }
+function homCam(q, L, l, W0) { const pts = [[0, 0], [l, 0], [l, L], [0, L]]; return { hom: 1, q, L, l, W0, H: homSolve(pts, q), Hi: homSolve(q, pts) }; }
+function proj(c, p) { if (c.hom) { const k = W / c.W0, a = homApply(c.H, p), z = p[2] || 0; let y = a[1];
+    if (z) { const e = homApply(c.H, [p[0] + .5, p[1]]), f = homApply(c.H, [p[0], p[1] + .5]), sc = Math.max(Math.hypot(e[0] - a[0], e[1] - a[1]), Math.hypot(f[0] - a[0], f[1] - a[1])) * 2; y -= z * sc * .9; }
+    return [a[0] * k, y * k]; } const q = proj0(c, p), k = W / c.W0; return [(c.ox + c.s * q[0]) * k, (c.oy + c.s * q[1]) * k]; }
+function ground(c, px) { if (c.hom) { const k = W / c.W0; return homApply(c.Hi, [px[0] / k, px[1] / k]); } const k = W / c.W0, sx = (px[0] / k - c.ox) / c.s, sy = (px[1] / k - c.oy) / c.s;
   const d = [c.f[0] + sx * c.r[0] - sy * c.u[0], c.f[1] + sx * c.r[1] - sy * c.u[1], c.f[2] + sx * c.r[2] - sy * c.u[2]]; if (d[2] >= -1e-6) return null; const t = -c.P[2] / d[2]; return [c.P[0] + t * d[0], c.P[1] + t * d[1]]; }
 function drawCourt(o) {
   const w = 1600, h = 1000, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), c = mkCam(o, w, h), sp = SPORTS[o.sp];
@@ -300,16 +369,24 @@ function drawCourt(o) {
         arc(l / 2, y0 + s * 5.8, 1.8, 0, 2 * Math.PI); line([.9, y0], [.9, by]); line([l - .9, y0], [l - .9, by]); const a0 = Math.acos((l / 2 - .9) / 6.75); arc(l / 2, by, 6.75, s > 0 ? a0 : -Math.PI + a0, s > 0 ? Math.PI - a0 : -a0); }); }
     if (o.sp === "hb") { line([0, M], [l, M]); [0, L].forEach(y0 => { const s = y0 ? -1 : 1; arc(l / 2 - 1.5, y0, 6, s > 0 ? Math.PI / 2 : -Math.PI, s > 0 ? Math.PI : -Math.PI / 2); arc(l / 2 + 1.5, y0, 6, s > 0 ? 0 : -Math.PI / 2, s > 0 ? Math.PI / 2 : 0); line([l / 2 - 1.5, y0 + s * 6], [l / 2 + 1.5, y0 + s * 6]); }); }
   }
-  if (o.filet && sp.net) { const hn = sp.net, nb = hn - sp.nb, x0 = -.5, x1 = l + .5;
-    g.strokeStyle = "rgba(255,255,255,.75)"; for (let x = x0; x <= x1 + 1e-6; x += .25) line([x, M, nb], [x, M, hn], 1.4); for (let z = nb; z <= hn + 1e-6; z += .15) line([x0, M, z], [x1, M, z], 1.4);
-    g.strokeStyle = "#fff"; line([x0, M, hn], [x1, M, hn], lw * 1.6); line([x0, M, nb], [x1, M, nb], lw * .8);
-    g.strokeStyle = "#1F2A6B"; [x0, x1].forEach(x => line([x, M, 0], [x, M, hn + .1], lw * 3)); }
   if (/^bk/.test(o.sp)) { (o.sp === "bk" ? [0, L] : [0]).forEach(y0 => { const s = y0 === 0 ? 1 : -1, yb = y0 + s * 1.2; g.strokeStyle = "#1F2A6B"; line([l / 2, y0 - s * .4, 0], [l / 2, y0 - s * .4, 3.2], lw * 2.5); line([l / 2, y0 - s * .4, 3.2], [l / 2, yb, 3.2], lw * 1.5);
       g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); [[l / 2 - .9, yb, 2.9], [l / 2 + .9, yb, 2.9], [l / 2 + .9, yb, 3.95], [l / 2 - .9, yb, 3.95]].forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); g.strokeStyle = "#1F2A6B"; g.lineWidth = 2; g.stroke();
       g.strokeStyle = "#E8701A"; g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i / 30 * 2 * Math.PI, q = P([l / 2 + .23 * Math.cos(a), yb + s * .375 + .23 * Math.sin(a), 3.05]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.lineWidth = lw; g.stroke(); }); }
-  return { d: cv.toDataURL("image/png"), cam: { o, P: c.P, f: c.f, r: c.r, u: c.u, s: c.s, ox: c.ox, oy: c.oy, W0: w } }; }
+  const cm = { o, P: c.P, f: c.f, r: c.r, u: c.u, s: c.s, ox: c.ox, oy: c.oy, W0: w, H0: h }, net = o.filet && sp.net ? { k: "net", gen: 1, a: P([-.5, M, 0]), b: P([l + .5, M, 0]) } : null;
+  return { d: cv.toDataURL("image/png"), cam: cm, net }; }
+/* filet d'un terrain créé ici : calque à part (image transparente de la taille du fond), pour passer des joueurs derrière */
+const NETC = {};
+function netCanvas(cm) { const key = JSON.stringify([cm.o, cm.s, cm.ox, cm.oy]); if (NETC[key]) return NETC[key]; const o = cm.o, sp = SPORTS[o.sp], w = cm.W0, h = cm.H0 || 1000;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), P = p => { const q = proj0(cm, p); return [cm.ox + cm.s * q[0], cm.oy + cm.s * q[1]]; };
+  const pc = P([o.l / 2, o.L / 2, 0]), pd = P([o.l / 2 + .05, o.L / 2, 0]), lw = Math.max(2.5, Math.min(8, Math.hypot(pd[0] - pc[0], pd[1] - pc[1]) * 1.2));
+  const line = (a, b, wd) => { g.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24, q = P([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[2] || 0) + ((b[2] || 0) - (a[2] || 0)) * t]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.lineWidth = wd || lw; g.stroke(); };
+  g.lineJoin = g.lineCap = "round"; const hn = sp.net, nb = hn - sp.nb, x0 = -.5, x1 = o.l + .5, M = o.L / 2;
+  g.strokeStyle = "rgba(255,255,255,.75)"; for (let x = x0; x <= x1 + 1e-6; x += .25) line([x, M, nb], [x, M, hn], 1.4); for (let z = nb; z <= hn + 1e-6; z += .15) line([x0, M, z], [x1, M, z], 1.4);
+  g.strokeStyle = "#fff"; line([x0, M, hn], [x1, M, hn], lw * 1.6); line([x0, M, nb], [x1, M, nb], lw * .8);
+  g.strokeStyle = "#1F2A6B"; [x0, x1].forEach(x => line([x, M, 0], [x, M, hn + .1], lw * 3));
+  return NETC[key] = cv.toDataURL("image/png"); }
 function courtPanel() { const P = $("#props"), o = CF;
-  P.innerHTML = '<span class="lab">Terrain</span><span class="seg">' + Object.keys(SPORTS).map(k => '<button data-sp="' + k + '" class="' + (o.sp === k ? "on" : "") + '">' + SPORTS[k].nom + "</button>").join("") + "</span>" +
+  P.innerHTML = '<span class="lab">Prêt</span><button id="pre-vol" style="background:#2E7D4F;color:#fff;border-color:#2E7D4F">🏐 Terrain de volley dessiné</button><span class="lab">ou</span><span class="lab">Terrain</span><span class="seg">' + Object.keys(SPORTS).map(k => '<button data-sp="' + k + '" class="' + (o.sp === k ? "on" : "") + '">' + SPORTS[k].nom + "</button>").join("") + "</span>" +
     '<span class="lab">Longueur</span><span class="step"><button data-st="L:-0.5">−</button><span>' + String(o.L).replace(".", ",") + ' m</span><button data-st="L:0.5">+</button></span>' +
     '<span class="lab">Largeur</span><span class="step"><button data-st="l:-0.5">−</button><span>' + String(o.l).replace(".", ",") + ' m</span><button data-st="l:0.5">+</button></span>' +
     '<span class="lab">Vue</span><span class="seg">' + Object.keys(VUES).map(k => '<button data-vue="' + k + '" class="' + (o.vue === k ? "on" : "") + '">' + VUES[k][0] + "</button>").join("") + "</span>" +
@@ -321,7 +398,11 @@ function courtPanel() { const P = $("#props"), o = CF;
   P.querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { o.vue = b.dataset.vue; courtPanel(); });
   P.querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { o.haut = b.dataset.hv; courtPanel(); });
   P.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { o[b.dataset.tg] = !o[b.dataset.tg]; courtPanel(); });
-  $("#mk").onclick = () => { const r = drawCourt(JSON.parse(JSON.stringify(o))); baseChanged = true; openSrc(r.d, items.length > 0, r.cam); setTool("sel"); toast("✓ Terrain créé : les ressources prennent la bonne taille selon la profondeur"); }; }
+  $("#mk").onclick = () => { const r = drawCourt(JSON.parse(JSON.stringify(o))); baseChanged = true; newCourt(r.d, r.cam, r.net); toast("✓ Terrain créé : joueurs à la bonne taille selon la profondeur, derrière le filet s'ils sont de l'autre côté"); };
+  $("#pre-vol").onclick = () => { loadData(PRE.vol.fond).then(u => { if (!u) { toast("⚠ Terrain indisponible hors ligne"); return; } baseChanged = true; const k = 1; newCourt(u, homCam(PRE.vol.q, 18, 9, PRE.vol.w), { k: "net", src: PRE.vol.filet, a: PRE.vol.a, b: PRE.vol.b, w0: PRE.vol.w }); toast("✓ Terrain de volley : le filet est un calque, les joueurs de l'autre côté passent derrière"); }); }; }
+/* 🏐 terrain dessiné par ChatGPT (15/12/2026) : fond sans filet + filet seul (calque) ; coins (proche gauche, proche droit, loin droit, loin gauche) et pieds des poteaux mesurés sur l'image */
+const PRE = { vol: { fond: "res/f_volley_terrain.webp", filet: "res/f_volley_filet.webp", w: 1536, q: [[110, 660], [866, 926], [1428, 175], [880, 65]], a: [505, 309], b: [1294, 512] } };
+function newCourt(src, c, net) { const keepI = items.filter(i => i.k !== "net"); openSrc(src, true, c, () => { const k = W / ((c && c.W0) || W); items = keepI; if (net) { const n = JSON.parse(JSON.stringify(net)); if (n.w0) { const f = W / n.w0; n.a = [n.a[0] * f, n.a[1] * f]; n.b = [n.b[0] * f, n.b[1] * f]; delete n.w0; } items.unshift(n); } draw(); }); setTool("sel"); }
 
 /* ---------- dessin ---------- */
 function sprH(it) { if (!cam || it.man) return it.h; const g = ground(cam, [it.x, it.y]); if (!g) return it.h; const a = proj(cam, [g[0], g[1], 0]), b = proj(cam, [g[0], g[1], (it.m || 1.7) * 1.3]); return Math.max(S(20), Math.abs(a[1] - b[1])); }
@@ -330,8 +411,13 @@ function dimAuto(it) { if (!cam || it.man) return; const a = ground(cam, it.a), 
 function fitTop() { try { const t = Math.round($("#wrap").getBoundingClientRect().top + scrollY) + "px"; if (document.documentElement.style.getPropertyValue("--top") !== t) document.documentElement.style.setProperty("--top", t); } catch (e) {} }
 window.addEventListener("resize", fitTop);
 function draw() { fitTop(); svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  const order = items.map((it, i) => [it, i]).sort((A, B) => (A[0].k === "zone" ? 0 : A[0].k === "spr" ? 1 : 2) - (B[0].k === "zone" ? 0 : B[0].k === "spr" ? 1 : 2) || (A[0].k === "spr" && B[0].k === "spr" ? (A[0].z || A[0].y) - (B[0].z || B[0].y) : 0) || A[1] - B[1]);
+  /* ordre : zones, personnages derrière le filet, filet, personnages devant, puis tracés ; entre personnages, le plus loin d'abord */
+  const net = items.find(i => i.k === "net"), body = i => i.k === "spr" || i.k === "pl";
+  const lay = it => it.k === "zone" ? 0 : it.k === "net" ? 2 : body(it) ? (net && behind(net, it) ? 1 : 3) : 4;
+  const order = items.map((it, i) => [it, i]).sort((A, B) => lay(A[0]) - lay(B[0]) || (body(A[0]) && body(B[0]) ? (A[0].z || A[0].y) - (B[0].z || B[0].y) : 0) || A[1] - B[1]);
   order.forEach(([it]) => {
+    if (it.k === "net") { const u = it.gen ? (cam && !cam.hom ? netCanvas(cam) : "") : srcURL(it.src); if (u) el("image", { href: u, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }); return; }
+    if (it.k === "pl") { plDraw(it); return; }
     if (it.k === "zone") { el("polygon", { points: it.p.map(q => q.join(",")).join(" "), fill: COLS[it.col], "fill-opacity": it.a == null ? .38 : it.a, stroke: "#fff", "stroke-width": S(3), "stroke-dasharray": S(12) + " " + S(8) });
       if (it.s) { let cx = 0, cy = 0; it.p.forEach(q => { cx += q[0] / 4; cy += q[1] / 4; }); txt(cx, cy, it.s, { size: 22 }); } }
     else if (it.k === "spr") { it.h = sprH(it); const asp = RATIO[it.src] || it.asp || .5, w = it.h * asp, x = it.x - w / 2, y = it.y - it.h, u = sprURL(it);
@@ -349,6 +435,12 @@ function draw() { fitTop(); svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0
   });
   if (sel >= 0 && items[sel]) handles(items[sel]);
   $("#del").disabled = sel < 0; props(); keep(); }
+/* personnage de l'autre côté du filet : ses pieds sont du côté opposé au spectateur par rapport à la ligne des poteaux */
+function behind(n, it) { const cr = (p) => (n.b[0] - n.a[0]) * (p[1] - n.a[1]) - (n.b[1] - n.a[1]) * (p[0] - n.a[0]); return cr([it.x, it.y]) * cr([(n.a[0] + n.b[0]) / 2, Math.max(n.a[1], n.b[1]) + 5000]) < 0; }
+function plDraw(it) { it.h = plH(it); const o = it.o || "face", G = plGeo(it), R = RIG.svg(o, it.P, k => partURL(k, it.tc));
+  const g = el("g", { transform: "translate(" + it.x + " " + (it.y - G.s * G.u) + ") scale(" + (G.sg * G.s) + " " + G.s + ") translate(" + (-G.B.C[0]) + " " + (-G.B.g) + ")" });
+  g.innerHTML = R.s + (R.ball && !it.nob ? '<image href="' + srcURL(BALL) + '" x="' + (R.ball[0] - 30) + '" y="' + (R.ball[1] - 30) + '" width="60" height="60"/>' : "");
+  if (it.P.u) el("ellipse", { cx: it.x, cy: it.y, rx: it.h * .16, ry: it.h * .04, fill: "#14171C", "fill-opacity": .25 }, svg).parentNode.insertBefore(svg.lastChild, g); }
 function hnd(x, y, kind, id) { const r = S(16);
   if (kind === "c") el("polygon", { points: [[x, y - r * 1.3], [x + r * 1.3, y], [x, y + r * 1.3], [x - r * 1.3, y]].map(q => q.join(",")).join(" "), fill: "#4E5B6E", stroke: "#fff", "stroke-width": S(3), "data-h": id });
   else if (kind === "sq") el("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r, fill: "#4E5B6E", stroke: "#fff", "stroke-width": S(3), "data-h": id });
@@ -359,6 +451,9 @@ function handles(it) {
     hnd(it.a[0], it.a[1], "o", "a"); hnd(it.b[0], it.b[1], "o", "b"); hnd(m[0], m[1], "c", "m"); }
   else if (it.k === "dim") { hnd(it.a[0], it.a[1], "o", "a"); hnd(it.b[0], it.b[1], "o", "b"); }
   else if (it.k === "zone") it.p.forEach((q, i) => hnd(q[0], q[1], "sq", "p" + i));
+  else if (it.k === "pl") { const G = plGeo(it), L = G.B.L, top = G.W([G.B.C[0], G.B.g - RIG.std(it.o || "face")]), hd = G.W(RIG.TOR[it.o || "face"].n);
+    [0, 1].forEach(i => { const a = G.W(L.a[i][2]), f = G.W(L.l[i][2]); hnd(a[0], a[1], "o", "h" + i); hnd(f[0], f[1], "o", "f" + i); });
+    hnd(hd[0], hd[1] - it.h * .1, "c", "hd"); hnd(it.x + it.h * .28, top[1], "sq", "sz"); }
   else if (it.k === "spr") { const w = it.h * (RATIO[it.src] || it.asp || .5); el("rect", { x: it.x - w / 2, y: it.y - it.h, width: w, height: it.h, fill: "none", stroke: "#fff", "stroke-width": S(2), "stroke-dasharray": S(8) }); hnd(it.x, it.y - it.h, "sq", "sz"); hnd(it.x, it.y, "o", "xy"); }
   else hnd(it.x, it.y, "o", "xy"); }
 function setMid(it, m) { it.c = [2 * m[0] - (it.a[0] + it.b[0]) / 2, 2 * m[1] - (it.a[1] + it.b[1]) / 2]; }
@@ -371,6 +466,8 @@ function hit(p) { const tol = S(28);
     else if (it.k === "dim") { for (let t = 0; t <= 1; t += .02) if (d2([it.a[0] + (it.b[0] - it.a[0]) * t, it.a[1] + (it.b[1] - it.a[1]) * t], p) < tol) return i; }
     else if (it.k === "zone") { if (inPoly(p, it.p)) return i; }
     else if (it.k === "spr") { const w = it.h * (RATIO[it.src] || it.asp || .5); if (Math.abs(p[0] - it.x) < w / 2 && p[1] < it.y + tol && p[1] > it.y - it.h) return i; }
+    else if (it.k === "pl") { const up = it.h * ((it.P.u || 0) / RIG.std(it.o || "face")); if (Math.abs(p[0] - it.x) < it.h * .3 && p[1] < it.y + tol && p[1] > it.y - it.h * 1.15 - up) return i; }
+    else if (it.k === "net") continue;
     else if (d2([it.x, it.y], p) < S(40)) return i; }
   return -1; }
 function inPoly(p, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (((P[i][1] > p[1]) !== (P[j][1] > p[1])) && (p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0])) c = !c; return c; }
@@ -379,6 +476,8 @@ svg.addEventListener("pointerdown", e => { e.preventDefault(); svg.setPointerCap
   if (tool === "sel" || tool === "court") { const i = hit(p); sel = i; if (i >= 0) { snap(); drag = { h: "all", o: p }; } draw(); return; }
   if (tool === "res") { if (!PICK) { const i = hit(p); sel = i; if (i >= 0) { snap(); drag = { h: "all", o: p }; } draw(); return; }
     snap(); items.push({ k: "spr", src: PICK.src, x: p[0], y: p[1], h: S(260), m: PICK.m, asp: RATIO[PICK.src] || .5 }); sel = items.length - 1; drag = { h: "all", o: p }; draw(); return; }
+  if (tool === "pl") { const i = hit(p); if (i >= 0 && items[i].k === "pl") { sel = i; snap(); drag = { h: "all", o: p }; draw(); return; }
+    snap(); const o = PLD.o; items.push({ k: "pl", x: p[0], y: p[1], h: S(300), o, fl: PLD.fl, P: RIG.preset(PLD.g, o), tc: PLD.tc || undefined }); sel = items.length - 1; drag = { h: "all", o: p }; draw(); return; }
   snap(); const d = DEF[tool];
   if (tool === "ball" || tool === "move" || tool === "dim") { items.push({ k: tool, a: p.slice(), b: p.slice(), col: d.col, w: d.w, n: tool === "ball" ? String(nextNum) : "", s: tool === "dim" ? "" : undefined }); sel = items.length - 1; drag = { h: "new", o: p }; if (tool === "ball") nextNum++; }
   else if (tool === "zone") { items.push({ k: "zone", p: [p.slice(), p.slice(), p.slice(), p.slice()], col: d.col, a: d.a, s: "" }); sel = items.length - 1; drag = { h: "newz", o: p }; }
@@ -390,6 +489,11 @@ svg.addEventListener("pointermove", e => { if (!drag) return; const p = pos(e), 
   else if (drag.h === "newz") { const a = it.p[0]; it.p = [a, [p[0], a[1]], p, [a[0], p[1]]]; }
   else if (drag.h === "a" || drag.h === "b") { const m = it.c ? qpt(it, .5) : null; it[drag.h] = p; if (m) setMid(it, m); }
   else if (drag.h === "m") setMid(it, p);
+  else if (it.k === "pl" && /^[hf][01]$/.test(drag.h)) { const G = plGeo(it), i = +drag.h[1], arm = drag.h[0] === "h", Lm = (arm ? G.B.L.a : G.B.L.l)[i], t = G.M(p), base = Math.atan2(Lm[2][0] - Lm[0][0], Lm[2][1] - Lm[0][1]) * 180 / Math.PI, cur = Math.atan2(Lm[1][0] - Lm[0][0], Lm[1][1] - Lm[0][1]) * 180 / Math.PI;
+    let df = ((cur - base) % 360 + 540) % 360 - 180; const side = df >= 0 ? 1 : -1, r = RIG.ik(Lm[0], Lm[3], Lm[4], t, side), q = (arm ? it.P.a : it.P.l)[i]; q[0] = r[0]; q[1] = r[1];
+    if (!arm) { const g2 = plGeo(it); if (g2.B.g !== G.B.g) { /* garder le pied tiré sous le doigt : rien d'autre ne bouge */ } } }
+  else if (it.k === "pl" && drag.h === "hd") { const G = plGeo(it), m = G.M(p); it.P.e = Math.max(-40, Math.min(60, Math.atan2(m[0] - G.B.C[0], G.B.C[1] - m[1]) * 180 / Math.PI)); }
+  else if (it.k === "pl" && drag.h === "sz") { it.h = Math.max(S(40), (it.y - p[1]) / (1 + (it.P.u || 0) / RIG.std(it.o || "face"))); it.man = 1; }
   else if (drag.h === "sz") { it.h = Math.max(S(20), it.y - p[1]); it.man = 1; }
   else if (drag.h[0] === "p") it.p[+drag.h.slice(1)] = p;
   else if (drag.h === "xy") { it.x = p[0]; it.y = p[1]; }
@@ -399,15 +503,21 @@ svg.addEventListener("pointermove", e => { if (!drag) return; const p = pos(e), 
   draw(); });
 function up() { if (drag && drag.h === "new") { const it = items[sel]; if (it && d2(it.a, it.b) < S(15)) { items.pop(); sel = -1; hist.pop(); if (it.k === "ball") nextNum--; } } drag = null; draw(); }
 svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-function setTool(t) { tool = t; document.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t)); $("#lib").hidden = t !== "res"; if (t !== "sel" && t !== "res") sel = -1; if (t !== "res") PICK = null; libDraw(); draw(); }
+function setTool(t) { tool = t; document.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t)); $("#lib").hidden = t !== "res"; if (t !== "sel" && t !== "res" && t !== "pl") sel = -1; if (t !== "res") PICK = null; libDraw(); draw(); }
 document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => setTool(b.dataset.t));
 function props() { const P = $("#props"), it = items[sel];
   if (tool === "court") { if (!P.querySelector("#mk")) courtPanel(); return; }
-  if (!it) { P.innerHTML = '<span class="lab">' + ({ sel: "Touche un tracé ou une ressource pour le modifier ou le déplacer.", res: "Choisis une ressource ci-dessous.", ball: "Pose A, glisse jusqu'à B ; ensuite ◆ courbe la trajectoire.", move: "Pose A, glisse jusqu'à B ; ◆ pour courber.", dim: cam ? "Pose A, glisse jusqu'à B : la distance se calcule toute seule." : "Pose A, glisse jusqu'à B, puis écris la mesure.", zone: "Glisse pour tracer la zone, puis déplace les coins ■.", num: "Touche l'endroit du numéro.", txt: "Touche l'endroit du texte." }[tool]) + "</span>"; return; }
+  if (!it) { P.innerHTML = '<span class="lab">' + ({ sel: "Touche un tracé ou une ressource pour le modifier ou le déplacer.", res: "Choisis une ressource ci-dessous.", pl: "Touche le terrain à l'endroit des pieds du joueur. Ensuite : geste, orientation, et tire ses mains ● ou ses pieds ● ; ◆ penche le buste.", ball: "Pose A, glisse jusqu'à B ; ensuite ◆ courbe la trajectoire.", move: "Pose A, glisse jusqu'à B ; ◆ pour courber.", dim: cam ? "Pose A, glisse jusqu'à B : la distance se calcule toute seule." : "Pose A, glisse jusqu'à B, puis écris la mesure.", zone: "Glisse pour tracer la zone, puis déplace les coins ■.", num: "Touche l'endroit du numéro.", txt: "Touche l'endroit du texte." }[tool]) + "</span>"; return; }
   let h = "";
-  if (it.k === "spr") { h += '<span class="lab">Ressource</span><span class="seg"><button data-flip2>⇋ Miroir</button><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + '</span><span class="seg"><button data-z="1">▲ Devant</button><button data-z="-1">▼ Derrière</button></span>';
+  if (it.k === "pl") { const o = it.o || "face";
+    h += '<span class="seg">' + Object.keys(PL_LAB).map(g => '<button data-pg="' + g + '" class="' + (it.P.g === g ? "on" : "") + '">' + PL_LAB[g] + "</button>").join("") + "</span>";
+    h += '<span class="seg">' + PL_O.map(x => '<button data-po="' + x[0] + '" class="' + (o === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + '<button data-pfl class="' + (it.fl ? "on" : "") + '">⇋ Miroir</button></span>';
+    h += '<span class="seg"><button data-pb class="' + (it.P.b >= 0 && !it.nob ? "on" : "") + '">🏐 Ballon</button><button data-pu="-20">▼</button><button data-pu="0" disabled>Saut ' + Math.round(it.P.u || 0) + '</button><button data-pu="20">▲</button></span>';
+    h += '<span class="seg"><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + "</span>";
+    h += '<span class="lab">Maillot</span><span style="display:flex;gap:4px">' + Object.keys(TCOL).map(c => '<button class="sw' + ((it.tc || "violet") === c ? " on" : "") + '" data-tc="' + c + '" title="' + c + '" style="background:' + TCOL[c] + '"></button>').join("") + "</span>"; }
+  else if (it.k === "spr") { h += '<span class="lab">Ressource</span><span class="seg"><button data-flip2>⇋ Miroir</button><button data-sz="0.85">− Plus petit</button><button data-sz="1.18">+ Plus grand</button>' + (cam ? '<button data-auto class="' + (it.man ? "" : "on") + '">Taille auto</button>' : "") + '</span><span class="seg"><button data-z="1">▲ Devant</button><button data-z="-1">▼ Derrière</button></span>';
     if (!/^res\/o_/.test(it.src)) h += '<span class="lab">Maillot</span><span style="display:flex;gap:4px">' + Object.keys(TCOL).map(c => '<button class="sw' + (it.tc === c ? " on" : "") + '" data-tc="' + c + '" title="' + c + '" style="background:' + TCOL[c] + '"></button>').join("") + '</span><button data-tc="" class="' + (it.tc ? "" : "on") + '">↺ D\'origine</button>'; }
-  else { const cols = it.k === "zone" ? ["orange", "violet", "vert", "rouge", "jaune", "blanc"] : ["jaune", "blanc", "orange", "violet", "rouge", "vert", "noir"];
+  else if (it.k !== "pl") { const cols = it.k === "zone" ? ["orange", "violet", "vert", "rouge", "jaune", "blanc"] : ["jaune", "blanc", "orange", "violet", "rouge", "vert", "noir"];
     h += '<span class="lab">Couleur</span><span style="display:flex;gap:4px">' + cols.map(c => '<button class="sw' + (it.col === c ? " on" : "") + '" data-col="' + c + '" title="' + c + '" style="background:' + COLS[c] + '"></button>').join("") + "</span>"; }
   if (it.k === "ball" || it.k === "move") { h += '<span class="lab">N°</span><span class="seg">' + ["", "1", "2", "3", "4", "5", "6"].map(n => '<button data-n="' + n + '" class="' + ((it.n || "") === n ? "on" : "") + '">' + (n || "—") + "</button>").join("") + "</span>";
     h += '<span class="lab">Épaisseur</span><span class="seg">' + [3, 5, 7].map(w => '<button data-w="' + w + '" class="' + ((it.w || 5) === w ? "on" : "") + '">' + ({ 3: "fine", 5: "moyenne", 7: "épaisse" }[w]) + "</button>").join("") + "</span>";
@@ -418,10 +528,13 @@ function props() { const P = $("#props"), it = items[sel];
   h += '<button data-dup>⧉ Dupliquer</button>';
   P.innerHTML = h;
   const on = (q, f) => P.querySelectorAll(q).forEach(b => b.onclick = () => { snap(); f(b); draw(); });
-  on("[data-col]", b => it.col = b.dataset.col); on("[data-tc]", b => { const c = b.dataset.tc; if (c) it.tc = c; else delete it.tc; }); on("[data-n]", b => it.n = b.dataset.n); on("[data-w]", b => it.w = +b.dataset.w); on("[data-a]", b => it.a = +b.dataset.a);
+  on("[data-col]", b => it.col = b.dataset.col); on("[data-tc]", b => { const c = b.dataset.tc; if (c && !(it.k === "pl" && c === "violet")) it.tc = c; else delete it.tc; if (it.k === "pl") PLD.tc = it.tc || ""; }); on("[data-n]", b => it.n = b.dataset.n); on("[data-w]", b => it.w = +b.dataset.w); on("[data-a]", b => it.a = +b.dataset.a);
   on("[data-s]", b => { it.s = b.dataset.s; it.man = 1; }); on("[data-auto2]", () => { it.man = it.man ? 0 : 1; });
   on("[data-flip]", () => { const m = qpt(it, .5), c = [(it.a[0] + it.b[0]) / 2, (it.a[1] + it.b[1]) / 2]; setMid(it, [2 * c[0] - m[0], 2 * c[1] - m[1]]); });
   on("[data-straight]", () => { delete it.c; }); on("[data-rev]", () => { const a = it.a; it.a = it.b; it.b = a; });
+  on("[data-pg]", b => { it.P = RIG.preset(b.dataset.pg, it.o || "face"); PLD.g = b.dataset.pg; }); on("[data-po]", b => { it.o = b.dataset.po; it.P = RIG.preset(it.P.g || "bas", it.o); PLD.o = it.o; });
+  on("[data-pfl]", () => { it.fl = !it.fl; PLD.fl = it.fl; }); on("[data-pb]", () => { if (it.P.b < 0) { it.P.b = /^(man|att2)$/.test(it.P.g) ? (it.P.g === "man" ? 2 : 4) : 1; it.nob = 0; } else it.nob = it.nob ? 0 : 1; });
+  on("[data-pu]", b => { it.P.u = Math.max(0, Math.min(160, (it.P.u || 0) + +b.dataset.pu)); });
   on("[data-flip2]", () => { it.flip = !it.flip; }); on("[data-sz]", b => { it.h *= +b.dataset.sz; it.man = 1; }); on("[data-auto]", () => { it.man = it.man ? 0 : 1; });
   on("[data-z]", b => { const ys = items.filter(x => x.k === "spr").map(x => x.z || x.y); it.z = (+b.dataset.z > 0 ? Math.max(...ys) + 1 : Math.min(...ys) - 1); });
   on("[data-dup]", () => { const c = JSON.parse(JSON.stringify(it)), o = S(40); if (c.a) { c.a = [c.a[0] + o, c.a[1] + o]; c.b = [c.b[0] + o, c.b[1] + o]; if (c.c) c.c = [c.c[0] + o, c.c[1] + o]; } else if (c.p) c.p = c.p.map(q => [q[0] + o, q[1] + o]); else { c.x += o; c.y += o; } delete c.z; items.push(c); sel = items.length - 1; });
@@ -431,12 +544,12 @@ $("#del").onclick = () => { if (sel < 0) return; snap(); items.splice(sel, 1); s
 document.addEventListener("keydown", e => { if (document.activeElement && document.activeElement.tagName === "INPUT") return;
   if ((e.key === "Delete" || e.key === "Backspace") && sel >= 0) { e.preventDefault(); $("#del").onclick(); }
   if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); $("#undo").onclick(); } });
-function openSrc(src, keepItems, c) { img.onload = () => { W = img.naturalWidth; H = img.naturalHeight; cam = c || null; $("#vide").hidden = true; $("#wrap").hidden = false; $("#aide").hidden = false;
-  if (!keepItems) { items = []; hist = []; nextNum = 1; } sel = -1; draw(); }; img.src = src; }
+function openSrc(src, keepItems, c, after) { img.onload = () => { W = img.naturalWidth; H = img.naturalHeight; cam = c || null; $("#vide").hidden = true; $("#wrap").hidden = false; $("#aide").hidden = false;
+  if (!keepItems) { items = []; hist = []; nextNum = 1; } sel = -1; if (after) after(); draw(); }; img.src = src; }
 $("#file").onchange = function () { const f = this.files && this.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { baseChanged = true; openSrc(r.result, false, null); }; r.readAsDataURL(f); this.value = ""; };
 function scaleItems(L, f) { return (L || []).map(i => { const o = JSON.parse(JSON.stringify(i)), m = q => [q[0] * f, q[1] * f]; ["a", "b", "c"].forEach(k => { if (o[k]) o[k] = m(o[k]); }); if (o.p) o.p = o.p.map(m); if (o.x != null) { o.x *= f; o.y *= f; } if (o.h != null) o.h *= f; if (o.z != null) o.z *= f; return o; }); }
-function render(cb) { const used = [...new Set(items.filter(i => i.k === "spr").map(i => i.src))];
-  Promise.all(used.map(loadData)).then(() => { items.forEach(i => { if (i.k === "spr" && i.tc) recol(i.src, i.tc); }); return new Promise(r => setTimeout(r, 250)); }).then(() => { const s0 = sel; sel = -1; const sp = props; props = () => {}; draw(); props = sp;
+function render(cb) { const used = [...new Set([].concat(...items.map(i => i.k === "spr" ? [i.src] : i.k === "pl" ? plParts(i) : i.k === "net" && i.src ? [i.src] : [])))];
+  Promise.all(used.map(loadData)).then(() => { items.forEach(i => { if (i.k === "spr" && i.tc) recol(i.src, i.tc); if (i.k === "pl" && i.tc) plParts(i).filter(x => /_(buste|bras)\./.test(x)).forEach(x => recol(x, i.tc)); }); return new Promise(r => setTimeout(r, 250)); }).then(() => { const s0 = sel; sel = -1; const sp = props; props = () => {}; draw(); props = sp;
     let x = new XMLSerializer().serializeToString(svg).replace("<svg", '<svg width="' + W + '" height="' + H + '"'); if (x.indexOf('xmlns="') < 0) x = x.replace("<svg", '<svg xmlns="' + NS + '"');
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(img, 0, 0, W, H);
     const o = new Image(); o.onload = () => { g.drawImage(o, 0, 0, W, H); sel = s0; draw(); cb(c.toDataURL("image/jpeg", .9)); }; o.onerror = () => { sel = s0; draw(); cb(null); };

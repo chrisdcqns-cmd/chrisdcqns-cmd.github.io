@@ -340,5 +340,302 @@
 "w": 160,
 "h": 80,
 "m": 0.15
+},
+{
+"id": "g_haut_p",
+"nom": "Bras en haut (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 97,
+"h": 320,
+"m": 1.7
+},
+{
+"id": "g_bas_p",
+"nom": "Bras en bas (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 67,
+"h": 268,
+"m": 1.7
+},
+{
+"id": "g_rec_p",
+"nom": "Réception (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 123,
+"h": 220,
+"m": 1.7
+},
+{
+"id": "g_man_p",
+"nom": "Manchette (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 134,
+"h": 222,
+"m": 1.7
+},
+{
+"id": "g_att1_p",
+"nom": "Attaque à une main (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 189,
+"h": 262,
+"m": 1.7
+},
+{
+"id": "g_att2_p",
+"nom": "Attaque à deux mains (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 85,
+"h": 287,
+"m": 1.7
+},
+{
+"id": "g_smash_p",
+"nom": "Smash (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 169,
+"h": 298,
+"m": 1.7
+},
+{
+"id": "g_cuil_p",
+"nom": "Service cuillère (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 136,
+"h": 239,
+"m": 1.7
+},
+{
+"id": "g_lancer_p",
+"nom": "Service haut : lancer (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 144,
+"h": 325,
+"m": 1.7
+},
+{
+"id": "g_frappe_p",
+"nom": "Service haut : frappe (profil)",
+"cat": "gestes",
+"sport": "volley",
+"w": 109,
+"h": 324,
+"m": 1.7
+},
+{
+"id": "g_haut_f",
+"nom": "Bras en haut (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 92,
+"h": 332,
+"m": 1.7
+},
+{
+"id": "g_bas_f",
+"nom": "Bras en bas (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 87,
+"h": 272,
+"m": 1.7
+},
+{
+"id": "g_rec_f",
+"nom": "Réception (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 119,
+"h": 235,
+"m": 1.7
+},
+{
+"id": "g_man_f",
+"nom": "Manchette (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 119,
+"h": 235,
+"m": 1.7
+},
+{
+"id": "g_att1_f",
+"nom": "Attaque à une main (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 191,
+"h": 271,
+"m": 1.7
+},
+{
+"id": "g_att2_f",
+"nom": "Attaque à deux mains (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 99,
+"h": 304,
+"m": 1.7
+},
+{
+"id": "g_smash_f",
+"nom": "Smash (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 166,
+"h": 291,
+"m": 1.7
+},
+{
+"id": "g_cuil_f",
+"nom": "Service cuillère (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 147,
+"h": 249,
+"m": 1.7
+},
+{
+"id": "g_lancer_f",
+"nom": "Service haut : lancer (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 142,
+"h": 332,
+"m": 1.7
+},
+{
+"id": "g_frappe_f",
+"nom": "Service haut : frappe (face)",
+"cat": "gestes",
+"sport": "volley",
+"w": 139,
+"h": 337,
+"m": 1.7
+},
+{
+"id": "g_b1",
+"nom": "Course d'élan",
+"cat": "gestes",
+"sport": "volley",
+"w": 200,
+"h": 254,
+"m": 1.7
+},
+{
+"id": "g_b2",
+"nom": "Appel, bras en arrière",
+"cat": "gestes",
+"sport": "volley",
+"w": 162,
+"h": 260,
+"m": 1.7
+},
+{
+"id": "g_b3",
+"nom": "Smash en suspension",
+"cat": "gestes",
+"sport": "volley",
+"w": 165,
+"h": 288,
+"m": 1.7
+},
+{
+"id": "g_b4",
+"nom": "Contre, de dos",
+"cat": "gestes",
+"sport": "volley",
+"w": 122,
+"h": 304,
+"m": 1.7
+},
+{
+"id": "g_b5",
+"nom": "Manchette",
+"cat": "gestes",
+"sport": "volley",
+"w": 155,
+"h": 266,
+"m": 1.7
+},
+{
+"id": "g_b6",
+"nom": "Manchette, de dos",
+"cat": "gestes",
+"sport": "volley",
+"w": 166,
+"h": 266,
+"m": 1.7
+},
+{
+"id": "g_b7",
+"nom": "Passe haute",
+"cat": "gestes",
+"sport": "volley",
+"w": 114,
+"h": 305,
+"m": 1.7
+},
+{
+"id": "g_b8",
+"nom": "Passe haute, de dos",
+"cat": "gestes",
+"sport": "volley",
+"w": 130,
+"h": 310,
+"m": 1.7
+},
+{
+"id": "g_b9",
+"nom": "Plongeon",
+"cat": "gestes",
+"sport": "volley",
+"w": 287,
+"h": 145,
+"m": 1.7
+},
+{
+"id": "g_b10",
+"nom": "Service haut : lancer",
+"cat": "gestes",
+"sport": "volley",
+"w": 171,
+"h": 331,
+"m": 1.7
+},
+{
+"id": "g_b11",
+"nom": "Défense basse",
+"cat": "gestes",
+"sport": "volley",
+"w": 231,
+"h": 256,
+"m": 1.7
+},
+{
+"id": "g_b12",
+"nom": "Pas chassés",
+"cat": "gestes",
+"sport": "volley",
+"w": 200,
+"h": 267,
+"m": 1.7
+},
+{
+"id": "g_b13",
+"nom": "Ballon",
+"cat": "materiel",
+"sport": "volley",
+"w": 68,
+"h": 68,
+"m": 0.22
 }
 ]
