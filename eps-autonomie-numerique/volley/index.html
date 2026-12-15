@@ -491,6 +491,10 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
 .vsv-t{width:100%;border-collapse:collapse;background:#fff;border:1px solid #D3D6DB;font-size:15px}.vsv-t th{background:#F5F6F8;text-align:left!important;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5A6270;padding:9px 10px}.vsv-t td{border-top:1px solid #E3E5E8;padding:9px 10px;text-align:left!important}
 .vsv-old{border-radius:0!important;box-shadow:none!important;border:1px solid #D3D6DB}.vsv-old>summary{font-weight:800;cursor:pointer}
 .vsv-s{background:#fff;border:1px solid #D3D6DB;position:sticky;top:60px}.vsv-h{display:flex;justify-content:space-between;background:#F5F6F8;border-bottom:1px solid #E3E5E8;padding:10px 14px;font-weight:800}.vsv-lb{padding:8px 10px}.vsv-r{display:flex;flex-direction:column;padding:8px 14px;border-bottom:1px solid #E3E5E8}.vsv-r span{color:#5A6270;font-size:14px}.vsv-t2{padding:8px 14px;color:#3A3F47}
+/* ▶ Déroulé de la leçon et bande des terrains (15/12/2026) */
+.dlst{display:flex;flex-wrap:wrap;margin:0 0 10px;border:1px solid #C9CDD3;background:#fff}.dlst button{flex:1 1 auto;white-space:nowrap;min-height:54px;padding:6px 8px;margin:0;border:0;border-right:1px solid #C9CDD3;border-radius:0;background:#fff;color:#14171C;font:800 14px system-ui,sans-serif;cursor:pointer}.dlst button:last-child{border-right:0}.dlst button.on{background:#6B3FA0;color:#fff}
+.dlnow{margin:-6px 0 10px;padding:6px 10px;background:#F5F2FA;border:1px solid #D9CFEA;border-top:0;font:600 14px system-ui,sans-serif;color:#3A3F47}.dlnow b{color:#14171C}
+.dltb{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 10px;border:1px solid #C9CDD3;background:#fff}.dltb>div{padding:6px 10px;border-right:1px solid #E3E5E8;min-height:50px}.dltb>div:last-child{border-right:0}.dltb small{display:block;font:700 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5A6270}.dltb b{font:800 15px system-ui,sans-serif}.dltb i{font-style:normal;color:#6A3FA0;padding:0 6px}.dltb .jeu{background:#EAF6EE}.dltb .al{background:#FDECEA}
 </style>
 
 </head>
@@ -2068,7 +2072,7 @@ function snDrop(dst,i){const c=C(),E=c.equipes||[];let x=null;
   if(!x)return;const k=dst.slice(2),o={t:x.t,sk:x.sk||'',call:window.SNCALLNOW?1:0,img:x.img||'',but:x.but||'',cons:x.cons||'',cr:x.cr||'',rr:x.rr||'',org:x.org||'',secu:x.secu||'',simp:x.simp||'',comp:x.comp||'',at:Date.now()};let L=[];
   if(k[0]==='#'){const n=+k.slice(1);L=E.filter(t=>{const a=affOf(c,t),j=(t.jours||{})[today()];return a?(a.mode!=='arb'&&a.k===n):(j&&j.terrain===n)}).map(t=>t.id);if(!L.length){toast('Aucune équipe sur le terrain '+n);return}}
   vSnap('Situation « '+x.t+' » envoyée');planEditD(c,today(),p=>{p.sn=p.sn||{};p.sn.eq=p.sn.eq||{};if(k==='all'){p.sn.all=o;p.sn.eq={}}else if(L.length)L.forEach(id=>p.sn.eq[id]=o);else p.sn.eq[k]=o});
-  VSEL=null;renderEquipes();vUndoBar();toast(k==='all'?'▶ Envoyée à toutes les équipes':'▶ Envoyée');syncSoon(300)}
+  if(k==='all')try{dlSnPart(x)}catch(e){}VSEL=null;renderEquipes();vUndoBar();toast(k==='all'?'▶ Envoyée à toutes les équipes':'▶ Envoyée');syncSoon(300)}
 function snStop(tid){vSnap('Situation retirée');setTimeout(vUndoBar,0);planEditD(C(),today(),p=>{p.sn=p.sn||{};if(tid){if(p.sn.eq)delete p.sn.eq[tid]}else p.sn={}});renderEquipes()}
 /* arrivée d'une situation : fenêtre plein écran au-dessus de tout (même de la fiche de leçon commune), consigne complète */
 function snPop(x){let o=document.getElementById('vsnp');if(o)o.remove();o=document.createElement('div');o.id='vsnp';
@@ -2189,7 +2193,7 @@ function echHtml(c){let L=null;try{L=window.EPSLC&&EPSLC.liveLec&&EPSLC.liveLec(
 /* 📲 les tablettes suivent la phase (04/12/2026) : changer de phase écrit p.ph = {k, at} dans le plan du jour ; la tablette d'une équipe
    installée bascule une fois sur l'onglet correspondant (sit → ▶ Situations, mt → 🏐 Match, fin → 🧹 Rangement ; appel / ech → 📋 Leçon),
    sauf pendant un match en cours sur l'onglet Match. */
-function phGo(k){STP=k;VOLV=k;VSEL=null;planEditD(C(),today(),p=>{p.ph={k,at:Date.now()}});renderEquipes();window.scrollTo(0,0);syncSoon(300)}
+function phGo(k){STP=k;VOLV=k;VSEL=null;try{dlSync(k)}catch(e){}planEditD(C(),today(),p=>{p.ph={k,at:Date.now()}});renderEquipes();window.scrollTo(0,0);syncSoon(300)}
 function coPhase(c,t){const p=planOf(c),ph=p&&p.ph,j=(t.jours||{})[today()];if(!ph||!j||!j.ok)return;let s=null;try{s=localStorage.getItem('eps.vph.seen')}catch(e){}if(s===String(ph.at))return;
   try{localStorage.setItem('eps.vph.seen',String(ph.at))}catch(e){}if(Date.now()-ph.at>45*60000)return;const tab={sit:'sit',mt:'match',fin:'rang'}[ph.k]||'lecon';
   if(CO.tab==='match'&&curMatch(t)&&tab!=='match')return;if(CO.tab!==tab){CO.tab=tab;CO.more=0;try{vFlash('#6B3FA0')}catch(e){}}}
@@ -2356,6 +2360,27 @@ function dbEquipe(c,t){
    plan des terrains (équipes, score, arbitre et marqueur), fiche de chaque terrain (en attente, coachs, bilan du jour) ; panneau Sur les tablettes · À traiter ·
    À regarder · Repos. « Équipes » = l'écran complet d'avant (appel, installation, situations, matchs glissés, messages, fin) : rien n'est perdu.
    Réglage « suivi_refonte » (0 = ancien écran seul). */
+/* ▶ Déroulé de la leçon dans le Suivi (15/12/2026, enseignant en cours : « pouvoir sélectionner quand on passe à l'échauffement, à la situation 1, à la 2 ou au match, comme dans
+   les autres activités » ; « les élèves n'ont toujours pas les consignes ») : la commande « Leçon en cours » des autres activités (EPSLC.ctl.part : la fiche des élèves met l'étape en avant
+   et l'ouvre — sinon « 🔒 ce temps s'ouvrira quand ton enseignant y passera », donc pas de consigne) + la phase des tablettes d'équipe (p.ph) + l'envoi de la situation à toutes les équipes
+   (consigne, critère). Une ligne en tête du Suivi, quelle que soit la vue ; les onglets du Suivi font avancer l'étape sans jamais la reculer (la fiche des élèves ne se referme pas). */
+function dlItems(c){let st=null,L=null;try{st=EPSLC.ctl.state(c.nom);L=EPSLC.liveLec(c.nom)}catch(e){}if(!st||!st.on)return null;
+  const S=(L&&L.sits)||[],I=[['ech','🔥','Échauffement','ech',-1]];let mt=false;
+  S.forEach((s,i)=>{if(!s||!(s.t||s.cons||s.sm))return;if(s.sm){if(!mt){mt=true;I.push(['s'+i,'🏐','Match','mt',i])}return}I.push(['s'+i,'🏃','Situation '+(i+1),'sit',i])});
+  if(!S.length)I.push(['s0','🏃','Situations','sit',-1]);if(!mt)I.push(['rem','🏐','Match','mt',-1]);I.push(['bilan','💬','Bilan','fin',-1]);
+  return {I,part:st.part||'',L}}
+function dlHtml(c){const D=dlItems(c);if(!D)return '';const {I,part,L}=D,cur=I.find(x=>x[0]===part),s=cur&&cur[3]==='sit'&&cur[4]>=0&&L&&L.sits?L.sits[cur[4]]:null;
+  return `<div class="dlst" role="group" aria-label="Déroulé de la leçon">${I.map(x=>`<button type="button" class="${x[0]===part?'on':''}" onclick="dlGo('${x[0]}')">${x[1]} ${esc(x[2])}</button>`).join('')}</div>`
+    +(cur?(s&&s.t?`<div class="dlnow">Sur les tablettes : <b>${esc(s.t)}</b></div>`:''):`<div class="dlnow">Touche l'étape en cours : les tablettes des équipes et la fiche des élèves suivent.</div>`)}
+function dlGo(id){const c=C(),D=dlItems(c);if(!D){toast("Lance d'abord la leçon");return}const x=D.I.find(y=>y[0]===id);if(!x)return;
+  try{if(D.part!==id)EPSLC.ctl.part(c.nom,id)}catch(e){}
+  const sn=(planOf(c)||{}).sn||{},eqN=Object.keys(sn.eq||{}).length;
+  if(x[3]==='sit'){const s=x[4]>=0&&D.L?D.L.sits[x[4]]:null,t=s?String(s.t||'').trim():'',ix=t?snSources(c).findIndex(y=>y.t===t):-1;
+    phGo('sit');if(ix>=0&&!(sn.all&&sn.all.t===t&&!eqN))snDrop('s:all',ix)}
+  else{if(sn.all||eqN)snStop('');phGo(x[3])}}
+function dlSync(k){const c=C(),D=dlItems(c);if(!D)return;const I=D.I,ci=I.findIndex(x=>x[0]===D.part),w=I.find(x=>x[3]===k);if(w&&I.indexOf(w)>ci)EPSLC.ctl.part(c.nom,w[0])}
+function dlSnPart(x){const c=C(),D=dlItems(c);if(!D||!x||!x.t)return;const t=String(x.t).trim(),m=D.I.find(y=>y[3]==='sit'&&y[4]>=0&&D.L&&D.L.sits[y[4]]&&String(D.L.sits[y[4]].t||'').trim()===t);if(m&&m[0]!==D.part)EPSLC.ctl.part(c.nom,m[0])}
+function dlTer(cts){return `<div class="dltb">${cts.map(x=>`<div class="${x.etat}${x.al?' al':''}"><small>Terrain ${x.n} · ${x.etat==='jeu'?'en jeu':x.etat==='attente'?'en attente':'libre'}</small><b>${x.a||x.b?`${esc(x.a||'—')}<i>${esc(x.sc||'contre')}</i>${esc(x.b||'—')}`:'—'}</b></div>`).join('')}</div>`}
 function vsvOn(){try{return +EPSP.p({id:'suivi_refonte',sec:'Suivi',label:"Suivi : 1 = présentation en plan des terrains et panneau (maquette), 0 = ancien écran",type:'number',def:1})!==0}catch(e){return true}}
 function vsvHtml(c,T,AR,P,OLD){const E=c.equipes||[],d=today(),V=window.VSV||(navigator.webdriver&&!window.EPS_VSV?'e':'t'),K=terList(P||{});
   const ag=t=>{const M=teamMatches(t,d),a=agg(M);const v=M.filter(m=>{const s=scOf(m);return s[0]>s[1]}).length;return {n:M.length,v,dd:M.length-v,per:a.P>=2&&a.G===0}};
@@ -2369,7 +2394,7 @@ function vsvHtml(c,T,AR,P,OLD){const E=c.equipes||[],d=today(),V=window.VSV||(na
   const LB=window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(c.nom):'';
   return `<div class="vsv v-${V}"><div class="vsv-m"><div class="vsv-tool"><div class="sg">${[['t','Terrains'],['e','Équipes'],['b','Tableau']].map(([k,n])=>`<button type="button" class="${V===k?'on':''}" onclick="window.VSV='${k}';renderEquipes()">${n}</button>`).join('')}</div><span class="sp"></span>
     <button type="button" class="b" onclick="var b=document.querySelector('.vsv-pl .epsct-cfg button');if(b)b.click()">Organiser la salle</button>${E.length?'<button type="button" class="b" onclick="vCoachHasard()">Coachs au hasard</button>':''}<button type="button" class="b" onclick="rotTer('md')">Montée-descente</button><button type="button" class="b pr" onclick="rotTer('tour')">Rotation suivante</button></div>
-    ${V==='t'?`<div class="vsv-pl">${plan}</div><div class="vsv-cs">${cards}</div><details class="card vsv-old" ${window.VSVO?'open':''} ontoggle="window.VSVO=this.open"><summary>Organiser la leçon : appel, installation, situations, matchs, fin</summary>${OLD}</details>`:V==='e'?OLD:tab}</div>
+    ${dlHtml(c)}${V==='t'?`<div class="vsv-pl">${plan}</div><div class="vsv-cs">${cards}</div><details class="card vsv-old" ${window.VSVO===false?'':'open'} ontoggle="window.VSVO=this.open"><summary>Organiser la leçon : appel, installation, situations, matchs, fin</summary>${OLD}</details>`:V==='e'?dlTer(cts)+OLD:tab}</div>
     <style>.vsv .dbtop .eps-lbar,.vsv .dbtop .eps-lacc,.vsv .dbtop [data-eps-sigs]{display:none!important}.vsv-lb .eps-lbar{gap:6px!important}.vsv-lb .eps-lbar>span{flex:1 1 100%!important}.vsv-lb .eps-lbar>button{flex:1 1 100%}</style><aside class="vsv-s"><div class="vsv-h">Sur les tablettes</div><div class="vsv-lb">${LB}</div>${typeof EPSD!='undefined'&&EPSD.appels?`<div class="vsv-h">À traiter</div><div class="vsv-ap">${EPSD.appels.html('volley')||'<p class="muted" style="margin:8px 14px">Rien pour l\'instant.</p>'}</div>`:''}
     ${per.length?`<div class="vsv-h">À regarder<b>${per.length}</b></div>${per.map(t=>`<div class="vsv-r"><b>${esc(t.nom)}</b><span>2 matchs perdus ou plus</span></div>`).join('')}`:''}
     ${(K=>K.length?`<div class="vsv-h">Situation conseillée<b>${K.length}</b></div>${K.map(k=>`<div class="vsv-r"><b>${esc(k.qui)}</b><span>${esc(k.pb)} → « ${esc(k.sit)} »</span></div>`).join('')}`:'')(window.epsConseil?window.epsConseil(c.nom):[])}
@@ -2386,7 +2411,7 @@ function dashHtml(c){
      qui est la phase 1), 📣 Signal, 📱 Tablettes, ⟳ */
   const LB=(window.EPSLC&&EPSLC.liveBar?EPSLC.liveBar(c.nom):'')||`<span class="muted">${esc(c.nom)}</span>`;DBV=true;
   const OLD=`<div class="card dbcard"><div class="dbtop">${LB}<span class="muted dbst">${actifs}/${E.length} équipe(s) installée(s) · ${enMatch} match(s)</span>${syOk()?`<button class="btn alt sm" aria-label="Actualiser" onclick="syCycle().then(()=>renderEquipes())">⟳</button>`:''}</div>
-   ${DBV?`${rgCard(c)}${typeof EPSD!='undefined'&&EPSD.appels?EPSD.appels.html('volley'):''}${E.length?'':'<p class="muted">Crée d\'abord les équipes (⚙ Préparer la séquence, plus bas).</p>'}
+   ${vsvOn()?'':dlHtml(c)}${DBV?`${rgCard(c)}${typeof EPSD!='undefined'&&EPSD.appels?EPSD.appels.html('volley'):''}${E.length?'':'<p class="muted">Crée d\'abord les équipes (⚙ Préparer la séquence, plus bas).</p>'}
    ${E.length?stepsHtml(c,CT):`<div class="card" style="background:#faf8f4">${planHtml(c)}</div>`}
    <p class="muted">Mis à jour automatiquement à partir des tablettes des coachs (synchronisation entre tablettes${syOk()?' active':' non réglée : seules les données de cette tablette apparaissent'}).</p>`:''}</div>`;
   return vsvOn()?vsvHtml(c,T,AR,P,OLD):OLD;
