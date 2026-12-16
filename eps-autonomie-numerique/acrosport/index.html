@@ -2863,6 +2863,7 @@ function goalModal(classe,done){let o=goalsOf(classe)||Object.assign(goalClean(n
 /* étape 2 de l'écran Leçons (eps-lecons.js) */
 window.epsLecThema={nom:"Thématiques",
   res:l=>{const o=goalClean(l&&l.prep&&l.prep.th);return goalHas(o)?o.main.concat(o.rev).map(x=>x.n+" "+T_SHORT[x.t].replace("Position ","").toLowerCase()).join(" · "):""},
+  txt:l=>{const o=goalClean(l&&l.prep&&l.prep.th);return goalHas(o)?goalText(o):""},
   html:l=>goalEdHtml(l.prep&&l.prep.th),
   bind:(root,l,save)=>goalEdBind(root,l.prep&&l.prep.th,o=>{const av=goalClean(l.prep&&l.prep.th),a0=goalHas(av)?goalText(av):"",t0=av.main.map(x=>T_SHORT[x.t]).join(" · ");
     l.prep=l.prep||{};l.prep.th=o;store.set("acro.goals.last",o);
