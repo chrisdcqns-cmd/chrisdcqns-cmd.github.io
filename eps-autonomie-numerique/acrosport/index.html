@@ -2873,7 +2873,7 @@ window.epsLecThema={nom:"Thématiques",
     save()})};
 /* groupes de la leçon = ceux formés par les élèves, rien à former (eps-lecons.js elG) */
 window.epsGroupesEleves=c=>window.epsLecGroupes?epsLecGroupes(c):[];
-window.epsOnLiveStart=(classe,l)=>{const o=l&&l.prep&&l.prep.th;if(!goalHas(o))return;goalApply(classe,o).then(ok=>{if(ok)toast("🎯 Objectif du jour envoyé aux groupes")}).catch(e=>toast("🎯 Objectif non envoyé : "+oldScript(e)))};
+window.epsOnLiveStart=(classe,l)=>{const o=l&&l.prep&&l.prep.th;if(!goalHas(o)){/* 16/12/2026 : pas de thématique dans cette leçon → celle d'une leçon lancée avant ne reste pas */try{const g=classSettings(classe).goals;if(g&&g.day===todayKey()&&apiUrl()&&!/fictive/i.test(classe))needTpw().then(pw=>{if(pw!==null)saveClassSettings(classe,{goals:null,theme:"",libre:true},pw)}).catch(()=>{})}catch(e){}return}goalApply(classe,o).then(ok=>{if(ok)toast("🎯 Objectif du jour envoyé aux groupes")}).catch(e=>toast("🎯 Objectif non envoyé : "+oldScript(e)))};
 
 /* ---------- 4 · mode répétition ---------- */
 let repI=0, repTm=null;
