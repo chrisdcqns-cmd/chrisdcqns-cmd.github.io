@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8857", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 B = "http://localhost:8857/eps-autonomie-numerique/crosstraining/"
-LST = "if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'TGT',el:['MARTIN Léa','DURAND Hugo'],u:1}},pend:{},since:0}));"
+LST = "if(!localStorage.getItem('eps.lists.v1'))localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'TGT',el:['MARTIN Léa','DURAND Hugo','LEROY Inès'],u:1}},pend:{},since:0}));"
 res = []; errs = []
 def ok(t, c, x=""): res.append(bool(c)); print("✅" if c else "❌", t, "" if c else x, flush=True)
 async def main():
@@ -47,6 +47,20 @@ async def main():
         ok("imposé (2e) : un seul bouton, athlète Hugo", await e.locator("[data-act=timerDuo]").count() == 1 and "athlète DURAND Hugo, coach MARTIN Léa" in t and "Qui commence" not in t, t[:400])
         await e.locator("[data-act=timerDuo]").click(); await e.wait_for_timeout(300); await e.evaluate("if(TM){clearInterval(TM.iv);TM=null};fermer();aller('lecon')"); await e.wait_for_timeout(300); t = await e.inner_text("#vue")
         ok("imposé : pas de double inversion après abandon du chrono", "athlète DURAND Hugo, coach MARTIN Léa" in t and await e.evaluate("roles().ath") == "DURAND Hugo", t[:300])
+        # dispensé (coache seulement) et élève greffé
+        await e.evaluate("S.groupe=null;SS.del('groupe');S.choixGroupe=null;aller('groupe')"); await e.wait_for_timeout(400)
+        ok("choix du groupe : « Dispensé » et « Je me greffe » proposés", await e.locator("[data-gn='MARTIN Léa']").count() == 1)
+        await e.locator("[data-gn='MARTIN Léa']").click(); await e.wait_for_timeout(200)
+        ok("modes dispensé / greffe présents", await e.locator("[data-gmode=disp]").count() == 1 and await e.locator("[data-gmode=greffe]").count() == 1)
+        await e.locator("[data-gmode=disp]").click(); await e.locator("[data-gn='DURAND Hugo']").click(); await e.locator("[data-act=groupeOk]").click(); await e.wait_for_timeout(500)
+        r = await e.evaluate("[S.groupe.disp,roles().ath,roles().coach,(changerRole(),roles().ath)]"); ok("dispensé : Léa coache seulement, Hugo athlète, pas d'inversion", r == ["MARTIN Léa", "DURAND Hugo", "MARTIN Léa", "DURAND Hugo"], r)
+        ok("note « dispensé : il coache seulement »", "coache seulement" in await e.inner_text("#vue"))
+        await e.evaluate("S.groupe=null;SS.del('groupe');S.choixGroupe=null;aller('groupe')"); await e.wait_for_timeout(300)
+        await e.locator("[data-gn='LEROY Inès']").click(); await e.locator("[data-gmode=greffe]").click(); await e.locator("[data-gn='MARTIN Léa']").click(); await e.locator("[data-gn='DURAND Hugo']").click(); await e.wait_for_timeout(200)
+        ok("greffe : choix « en même temps que » ou « dispensé »", await e.locator("[data-gav]").count() == 3)
+        await e.locator("[data-gav='1']").click(); await e.locator("[data-act=groupeOk]").click(); await e.wait_for_timeout(500)
+        r = await e.evaluate("[S.groupe.noms.join(),S.groupe.g.n,S.groupe.g.avec]"); ok("greffé : Inès en même temps que Hugo (le 2e)", r == ["MARTIN Léa,DURAND Hugo", "LEROY Inès", "DURAND Hugo"], r)
+        t = await e.inner_text("#vue"); ok("note : Inès fait le WOD en même temps que Hugo", "LEROY Inès fait les WOD en même temps que DURAND Hugo" in t and "coach en ce moment" in t, t[:300])
         await b.close()
     ok("aucune erreur de page", not errs, errs)
 try: asyncio.run(main())

@@ -1514,6 +1514,7 @@ document.addEventListener("click", ev=>{
   if(d.cpt&&TM){ compter(d.cpt, d.pj); return; }
   if(d.edit){ editer(d.edit); return; }
   if(d.fmode){ S.formJour.mode=d.fmode; vueJour(); return; }
+  if(d.gav!=null){ S.choixGroupe.avec=d.gav; vueGroupe(); return; }
   if(d.gmode){ const c=S.choixGroupe; c.mode=d.gmode; if(d.gmode==="solo"&&c.noms[0]&&personnes().length){ c.noms=[c.noms[0]]; S.groupe={mode:"solo", noms:c.noms}; SS.set("groupe",JSON.stringify(S.groupe)); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":"biblio"); return; } vueGroupe(); return; }
   /* seul au départ, en binôme plus tard : on garde où l'on en est dans la leçon */
   if(d.act==="groupeBin"){ const v=jw(); S.choixGroupe={mode:"duo",noms:[S.groupe.noms[0]],garde:{i:v.i,t:v.t}}; S.groupe=null; SS.del("groupe"); rendre(); return; }
@@ -1547,9 +1548,9 @@ document.addEventListener("click", ev=>{
     case "tmFini": finTimer(0,tmSnap()); break;
     case "tmStop": tmArret(); break;
     case "tmSave": sauverResultat(); break;
-    case "groupeOk": { const c=S.choixGroupe, n={solo:1,duo:2,trio:3}[c.mode]||1, noms=c.noms.slice(0,n).map(x=>(x||"").trim());
+    case "groupeOk": { const c=S.choixGroupe, n={solo:1,duo:2,trio:3,disp:2,greffe:3}[c.mode]||1, noms=c.noms.slice(0,n).map(x=>(x||"").trim());
       if(noms.length<n||noms.some(x=>!x)) return toast("Choisis tous les noms"); if(new Set(noms).size<n) return toast("Deux fois le même nom");
-      S.groupe={mode:c.mode, noms}; SS.set("groupe",JSON.stringify(S.groupe)); CARN.presence(noms,1); try{ if(window.epsGroupesLog&&noms.length>1) epsGroupesLog("crosstraining",nomClasse(),[noms.slice()],"binome-"+String((window.EPSD&&EPSD.devId&&EPSD.devId())||"t").slice(0,10)); }catch(e){} /* 11/12/2026 (audit x2) */ if(c.garde) jwSet(c.garde.i,c.garde.t); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":CARN.entree()?"carnet":"biblio"); break; }
+      S.groupe=c.mode==="disp"?{mode:"duo",noms:[noms[1],noms[0]],disp:noms[0]}:c.mode==="greffe"?{mode:"duo",noms:[noms[1],noms[2]],g:{n:noms[0],avec:c.avec==="d"?"":c.avec==="1"?noms[2]:noms[1],disp:c.avec==="d"?1:0}}:{mode:c.mode, noms}; SS.set("groupe",JSON.stringify(S.groupe)); CARN.presence(noms,1); try{ if(window.epsGroupesLog&&noms.length>1) epsGroupesLog("crosstraining",nomClasse(),[noms.slice()],"binome-"+String((window.EPSD&&EPSD.devId&&EPSD.devId())||"t").slice(0,10)); }catch(e){} /* 11/12/2026 (audit x2) */ if(c.garde) jwSet(c.garde.i,c.garde.t); aller(CTP.aPlan()?"plan":leconDuJour()?"lecon":CARN.entree()?"carnet":"biblio"); break; }
     case "prendreWod": { const J=leconDuJour(); S.lecon=JSON.parse(JSON.stringify(J.wod)); S.lecon.id=Date.now().toString(36); sauver(); rendre(); toast("WOD de ton enseignant chargé"); break; }
     case "programmer": programmer(); break;
     case "iaWod": iaWod(t); break;
@@ -1657,8 +1658,10 @@ const DUOSENS={"":"Chacun fait tout le WOD et compte pour lui. Exemple : 3 tours
 const COACHSENS="L'un fait tout le WOD, l'autre compte les REP et NO REP et estime son ressenti ; à la fin, on change de rôle et on refait le même WOD.";
 const CREQ={echauf:"ton échauffement", wod:"ton WOD", tout:"ton échauffement puis ton WOD"};
 const creTxt = (l,el) => (el?"Crée ":"Les élèves créent ")+(el?(CREQ[l.creQ]||CREQ.wod):(CREQ[l.creQ]||CREQ.wod).replace(/ton /g,"leur "))+(l.creT==="*"?" · aucun mobile précis":l.creT&&THEMES[l.creT]?" · "+THEMES[l.creT].nom:"")+(l.creF&&FORMATS[l.creF]&&l.creQ!=="echauf"?" · "+FORMATS[l.creF].nom:"")+(l.creZ&&BIB.ZNN[l.creZ]&&l.creQ!=="echauf"?" · "+BIB.ZNN[l.creZ]:"")+(l.creMin?" · "+l.creMin+" min environ":"");
-const grpLigne = () => !S.prof&&S.groupe&&personnes().length?`<p style="margin:0 0 10px"><button class="btn clair petit" data-act="groupeBin">${S.groupe.noms.length>1?"Changer de partenaire":"Je me mets en binôme avec quelqu'un"}</button></p>`:"";
-function vueLeconSimple(V,J){ const dr=AF().dr||"", dp=AF().dp||"", dr2=!!(S.groupe&&(S.groupe.noms||[]).filter(Boolean).length>1), l=S.lecon, K=jwChaine(), i=Math.min(jw().i,Math.max(0,K.length-1)), nx=K[i+1], fait=K.length&&jwFaits().includes(i), T=THEMES[l.theme]||{};
+/* dispensé (il coache seulement) et élève greffé (même WOD en même temps qu'un binôme, ou co-coach s'il est dispensé) */
+const grpNote = () => { const g=S.groupe; if(S.prof||!g) return ""; const r=roles(), t=[]; if(g.disp) t.push(`${h(g.disp)} est dispensé : il coache seulement, ${h(r.ath)} fait les WOD.`); if(g.g) t.push(g.g.disp?`${h(g.g.n)} est dispensé : il coache avec ${h(r.coach)}, il ne pratique pas.`:`${h(g.g.n)} fait les WOD en même temps que ${h(g.g.avec)} (${g.g.avec===r.ath?"athlète":"coach"} en ce moment) et suit son rôle.`); return t.length?`<p class="petit" style="margin:0 0 10px">${t.join(" ")}</p>`:""; };
+const grpLigne = () => grpNote()+(!S.prof&&S.groupe&&personnes().length?`<p style="margin:0 0 10px"><button class="btn clair petit" data-act="groupeBin">${S.groupe.noms.length>1?"Changer de partenaire":"Je me mets en binôme avec quelqu'un"}</button></p>`:"");
+function vueLeconSimple(V,J){ const dr=(S.groupe&&S.groupe.disp)?"":(AF().dr||""), dp=AF().dp||"", dr2=!!(S.groupe&&(S.groupe.noms||[]).filter(Boolean).length>1), l=S.lecon, K=jwChaine(), i=Math.min(jw().i,Math.max(0,K.length-1)), nx=K[i+1], fait=K.length&&jwFaits().includes(i), T=THEMES[l.theme]||{};
   const nom=l.echauf?"Échauffement":K.length?"WOD "+jwNum(i)+(l.titre&&!/^WOD \d+$/.test(l.titre)&&!/^(Leçon|WOD du jour)/.test(l.titre)?" · "+l.titre:""):(l.titre||"WOD du jour");
   $("#vue").innerHTML=`<h2>${h(nom)}</h2>${grpLigne()}${jwHtml()}${fait&&!nx?`<div class="vide-lecon">✓ C'est fait, bravo.<br>Ton enseignant va lancer la suite sur cet écran. Écoute les consignes.</div><button class="btn clair plein" data-act="jwRefaire" style="margin-top:10px">Recommencer ${l.echauf?"l'échauffement":"ce WOD"}</button>`:`
     <section class="bloc"><p style="font-size:19px;margin:0 0 6px"><b>${h(decrire(l))}</b></p>${l.echauf?"":`<p class="petit doux" style="margin:0 0 6px">${h(T.nom||"")} · ${h((FORMATS[l.format]||{}).nom||"")}${FCT.age?" · ma zone : "+h(zoneTxt(l.theme)):""}</p>${SENS[l.format]?`<p class="petit" style="margin:0 0 6px">${h(SENS[l.format])}</p>`:""}`}${J.consigne&&!i?`<p class="petit" style="margin:0 0 6px">${h(J.consigne)}</p>`:""}${l.items.map((it,k)=>ligneItem(it,k,l,true)).join("")}</section>
@@ -1669,7 +1672,7 @@ function vueLeconSimple(V,J){ const dr=AF().dr||"", dp=AF().dp||"", dr2=!!(S.gro
     ${fait&&nx?`<button class="btn contour plein" data-act="sitOk" style="margin-top:8px">Passer à la suite</button>`:""}`}`; }
 /* 🔁 à deux en alternant sur la tablette (08/12/2026, comme « à deux sur ce téléphone ») : intervalles effort = repos, binôme ; le repos de l'un est l'effort de l'autre,
    chacun fait tout le WOD et a son compte (TM.eq, TM.eqm = "alt", phases marquées ath : 0 ou 1). */
-const altOk = l => !S.prof && S.groupe && (S.groupe.noms||[]).filter(Boolean).length===2 && l && IVF(l.format) && (()=>{ const p=params(l); return +p.travail>0 && +p.travail===+p.repos; })();
+const altOk = l => !S.prof && S.groupe && !S.groupe.disp && (S.groupe.noms||[]).filter(Boolean).length===2 && l && IVF(l.format) && (()=>{ const p=params(l); return +p.travail>0 && +p.travail===+p.repos; })();
 function altBtn(){ if(!altOk(S.lecon)) return ""; const N=S.groupe.noms.filter(Boolean).map(n=>String(n).trim().split(/\s+/)[0]), p=params(S.lecon);
   return `<button class="btn contour plein" data-act="timerAlt" style="margin-top:8px;padding:14px">🔁 À deux en alternant : ${h(N[0])} fait, ${h(N[1])} compte, puis on échange</button><p class="petit doux" style="margin:6px 2px 0">Exemple, ${p.travail} s / ${p.repos} s : ${h(N[0])} fait ${p.travail} s pendant que ${h(N[1])} compte, puis ${h(N[1])} fait ${p.travail} s pendant que ${h(N[0])} compte. Chacun fait tout le WOD.</p>`; }
 function altPhases(P){ const Q=[P[0]]; P.slice(1).forEach(x=>{ if(x.t==="work"){ Q.push(Object.assign({},x,{ath:0}), Object.assign({},x,{ath:1})); } }); return Q; }
@@ -1744,7 +1747,7 @@ const aClasse = () => S.classe && S.classe!=="-";
    Le premier nom = moi. Seul(e) : on entre tout de suite. */
 function gnTap(x){ const c=S.choixGroupe, k=c.noms.indexOf(x), y=scrollY; if(!c.noms.length) c.noms=[x]; else if(k>0) c.noms.splice(k,1); else if(k<0&&c.noms.length<c.n) c.noms.push(x); vueGroupe(); scrollTo(0,c.noms.length===1?0:y); }
 function vueGroupe(){
-  const g=cfgCT().groupes, P=personnes().filter(x=>!(window.epsAbsJour&&epsAbsJour(x,nomClasse()))) /* 🙋 absents de l'appel commun retirés */, modes=[["solo","Seul(e)",1,"je fais le WOD et je compte pour moi"],["duo","En binôme",2,"une tablette pour nous deux"],["trio","En trinôme",3,"une tablette pour nous trois"]].filter(m=>g[m[0]]);
+  const g=cfgCT().groupes, P=personnes().filter(x=>!(window.epsAbsJour&&epsAbsJour(x,nomClasse()))) /* 🙋 absents de l'appel commun retirés */, modes=[["solo","Seul(e)",1,"je fais le WOD et je compte pour moi"],["duo","En binôme",2,"une tablette pour nous deux"],["trio","En trinôme",3,"une tablette pour nous trois"],["disp","Dispensé",2,"je coache mon partenaire, je ne pratique pas"],["greffe","Je me greffe",3,"à un binôme : je fais le WOD en même temps, ou je coache si je suis dispensé"]].filter(m=>g[m[0]]||((m[0]==="disp"||m[0]==="greffe")&&g.duo));
   const ch=S.choixGroupe||{mode:"", noms:[]}; S.choixGroupe=ch; ch.noms=(ch.noms||[]).filter(Boolean); if(modes.length===1) ch.mode=modes[0][0]; const n=ch.n=(modes.find(m=>m[0]===ch.mode)||[0,0,1])[2]; ch.noms=ch.noms.slice(0,n);
   const moi=ch.noms[0], grille=(L,t)=>`<p class="doux" style="margin:0 0 8px">${t}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--ligne);border:1px solid var(--ligne)">${L.map(x=>{const k=ch.noms.indexOf(x),pr=k<0&&CARN.pris(x);return `<button type="button" ${pr?"disabled":""} data-gn="${h(x)}" aria-pressed="${k>=0}" onclick="gnTap(this.dataset.gn)" style="min-height:52px;border:0;border-radius:0;padding:4px 10px;text-align:left;font:600 15px inherit;font-family:inherit;background:${k>=0?"var(--ct)":pr?"var(--carte2)":"var(--carte)"};color:${k>=0?"#14171C":pr?"var(--doux)":"inherit"}">${h(x)}${pr?`<small style="float:right;font-weight:400">déjà pris</small>`:""}</button>`}).join("")}</div>`;
   let corps;
@@ -1753,7 +1756,7 @@ function vueGroupe(){
   else { const reste=n-ch.noms.length;
     corps=`<div class="ligne" style="margin-bottom:12px"><b style="flex:1;font-size:20px">${h(moi)}</b><button class="btn clair petit" data-act="groupeMoi">Ce n'est pas moi</button></div>
       <p class="doux" style="margin:0 0 8px">Aujourd'hui, tu travailles :</p><div class="themes" style="grid-template-columns:repeat(${modes.length||1},1fr)">${modes.map(([k,t,,d])=>`<button class="theme G ${ch.mode===k?"on":""}" data-gmode="${k}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>
-      ${ch.mode?`${n<2?"":`<div style="margin-top:14px">${grille(P.filter(x=>x!==moi),reste>0?"Touche "+(n===2?"ton partenaire":reste===2?"tes deux partenaires":"ton autre partenaire")+".":"Vérifie, puis « C'est parti ».")}</div>`}<button class="btn ct plein" data-act="groupeOk" style="margin-top:14px" ${reste>0?"disabled":""}>C'est parti${reste>0?"":" : "+h(ch.noms.join(", "))}</button>`:""}`; }
+      ${ch.mode?`${n<2?"":`<div style="margin-top:14px">${grille(P.filter(x=>x!==moi),reste>0?"Touche "+(n===2?"ton partenaire":reste===2?"tes deux partenaires":"ton autre partenaire")+".":"Vérifie, puis « C'est parti ».")}</div>`}${ch.mode==="greffe"&&!reste?`<p class="doux" style="margin:14px 0 6px">Je me greffe :</p><div class="themes" style="grid-template-columns:repeat(3,1fr)">${[["0","En même temps que "+(ch.noms[1]||"").split(" ")[0]],["1","En même temps que "+(ch.noms[2]||"").split(" ")[0]],["d","Dispensé : je coache avec eux"]].map(([k,t])=>`<button class="theme G ${(ch.avec||"0")===k?"on":""}" data-gav="${k}"><b>${h(t)}</b></button>`).join("")}</div>`:""}<button class="btn ct plein" data-act="groupeOk" style="margin-top:14px" ${reste>0?"disabled":""}>C'est parti${reste>0?"":" : "+h(ch.noms.join(", "))}</button>`:""}`; }
   $("#vue").innerHTML = `<h2>${moi&&P.length?"Avec qui travailles-tu ?":"Qui es-tu ?"}</h2><p class="doux petit">${h(nomClasse())}</p>${corps}`;
 }
 /* ======================= TIMER =======================
@@ -2022,12 +2025,12 @@ function sauverResultat(){
   stPut("w|"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), {c:nomClasse(), date:auj(), noms:g.noms, wod:JSON.parse(JSON.stringify(l)), texte:texteWod(l),
     res:{...TM.res, rpe:AF().rpe&&$("#rpe").value!==""?+$("#rpe").value:null, ech:ech(), fc:+$("#fc").value||null, ...(TM.fcs&&TM.fcs.mi?{fcmi:TM.fcs.mi}:{}), ...(TM.fcs&&TM.fcs.av?{fcav:TM.fcs.av}:{}), comm:$("#comm").value.trim(),
       ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
-      ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:$("#rpeC").value!==""?+$("#rpeC").value:null}}:{})}});
+      ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, ...(S.groupe&&S.groupe.disp?{disp:S.groupe.disp}:{}), ...(S.groupe&&S.groupe.g?{greffe:{n:S.groupe.g.n, avec:S.groupe.g.avec||"", disp:S.groupe.g.disp?1:0, role:S.groupe.g.disp?"coach":(S.groupe.g.avec===roles().ath?"athlète":"coach")}}:{}), paser:paserResume(), rpeCoach:$("#rpeC").value!==""?+$("#rpeC").value:null}}:{})}});
   const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
-  const dr=AF().dr||"", KF=(()=>{ const J=leconDuJour(); return J&&J.wod?CTD.chaine(J.wod):[]; })(), estW=x=>x&&!x.l.sit&&!x.l.echauf, wSuite=KF.slice(i+1).some(estW);
-  if(duo && dr==="wod"){ const v=LS.get("jwr",null), dj=v&&v.k===jw().k&&v.i===i; if(!dj){ LS.set("jwr",{k:jw().k,i}); LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x!==i)}); changerRole(); toast("On inverse : "+roles().ath+" devient athlète"); aller("lecon"); return; } LS.set("jwr",null); }
-  if(duo && dr==="ac" && !wSuite && !jwAcInv() && KF.some(estW)){ const w0=KF.findIndex(estW); LS.set("jwac",{k:jw().k}); changerRole(); LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x<w0)}); jwSet(w0,finAt); toast("On inverse : "+roles().ath+" devient athlète, on reprend au premier WOD"); aller("lecon"); return; }
-  if(duo && !dr && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
+  const dsp=!!(S.groupe&&S.groupe.disp), dr=AF().dr||"", KF=(()=>{ const J=leconDuJour(); return J&&J.wod?CTD.chaine(J.wod):[]; })(), estW=x=>x&&!x.l.sit&&!x.l.echauf, wSuite=KF.slice(i+1).some(estW);
+  if(duo && !dsp && dr==="wod"){ const v=LS.get("jwr",null), dj=v&&v.k===jw().k&&v.i===i; if(!dj){ LS.set("jwr",{k:jw().k,i}); LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x!==i)}); changerRole(); toast("On inverse : "+roles().ath+" devient athlète"); aller("lecon"); return; } LS.set("jwr",null); }
+  if(duo && !dsp && dr==="ac" && !wSuite && !jwAcInv() && KF.some(estW)){ const w0=KF.findIndex(estW); LS.set("jwac",{k:jw().k}); changerRole(); LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x<w0)}); jwSet(w0,finAt); toast("On inverse : "+roles().ath+" devient athlète, on reprend au premier WOD"); aller("lecon"); return; }
+  if(duo && !dr && !dsp && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
   else if(nx){ jwSet(i+1,finAt); aller("lecon"); if(!nx.l.sit){ S.duoNext=!!(duo&&dr); lancerTimer(); S.duoNext=false; } } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
   else aller("carnet");
 }
@@ -2932,7 +2935,7 @@ function majCoach(){ const z=$("#tmCoach"); if(z) z.innerHTML=coachHtml(); }
 function paserResume(){ const t={}; Object.entries(TM.paser||{}).forEach(([k,o])=>{ const id=k.split("|")[0], e=exParId(id); Object.entries(o).forEach(([l,n])=>{ const key=(e?e.en:id)+"|"+l; t[key]=(t[key]||0)+n; }); });
   return Object.entries(t).map(([k,n])=>{ const [ex,l]=k.split("|"); return {ex, l, n}; }).sort((a,b)=>b.n-a.n); }
 
-function changerRole(){ if(!S.groupe||S.groupe.noms.length<2) return; S.groupe.noms.push(S.groupe.noms.shift()); SS.set("groupe",JSON.stringify(S.groupe)); }
+function changerRole(){ if(!S.groupe||S.groupe.noms.length<2||S.groupe.disp) return; /* un dispensé ne fait que coacher : pas d'inversion */ S.groupe.noms.push(S.groupe.noms.shift()); SS.set("groupe",JSON.stringify(S.groupe)); }
 window.epsCurrentClass=()=>{ const c=classesCT().find(x=>x.id===S.classe); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
 /* 👥 choix de la classe depuis le bouton commun du bandeau (06/12/2026) */
 window.epsSelectClass=nom=>{ const c=classesCT().find(x=>norm(x.nom)===norm(nom)); if(!c) return; try{ if(S.groupe) CARN.presence(S.groupe.noms,0); }catch(e){} S.classe=c.id; SS.set("classe",c.id); S.groupe=null; SS.del("groupe"); rendre(); };
