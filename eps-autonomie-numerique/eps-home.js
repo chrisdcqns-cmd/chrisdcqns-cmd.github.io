@@ -1484,7 +1484,11 @@
   var KE = "eps.edt.v1";
   function eget() { try { return JSON.parse(localStorage.getItem(KE) || "null") || {}; } catch (e) { return {}; } }
   function eset(v) { try { localStorage.setItem(KE, JSON.stringify(v)); } catch (e) {} }
-  async function syncEdt(cfg) {
+  /* 17/12/2026 (l'enseignant : « mes cours d'aujourd'hui mettent parfois 15 secondes à arriver ») : sur une tablette qui n'a pas encore l'emploi du temps,
+     « Aujourd'hui » attendait la fin de tout l'échange (dispenses, listes, magasins…). Un seul relevé de l'emploi du temps à la fois, et lancé tout seul à
+     l'ouverture de l'accueil (voir plus bas), sans attendre le reste. */
+  function syncEdt(cfg) { if (syncEdt.p) return syncEdt.p; var f = function (x) { syncEdt.p = null; return x; }; syncEdt.p = syncEdt0(cfg).then(f, function (e) { syncEdt.p = null; throw e; }); return syncEdt.p; }
+  async function syncEdt0(cfg) {
     var E = eget();
     if (E.pend && (E.data || E.add)) {
       var x = await enc(cfg.key, JSON.stringify({ data: E.data, add: E.add || [], u: E.u }));
@@ -3975,6 +3979,8 @@
     b.style.cssText = "display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 14px;padding:0 16px;border:1.5px solid #C9C3B6;border-radius:3px;background:#fff;color:#6A6F78;font:600 17px system-ui,sans-serif;text-align:left;cursor:pointer";
     b.innerHTML = '<span style="font-size:20px">🔍</span><span>Rechercher…</span>'; b.onclick = function () { searchStudents(); }; w.insertBefore(b, w.firstChild); }
   /* 08/12/2026 : recherche, cartes du jour et échéances posées avant l'affichage de l'accueil (avant : 0,9 à 2,5 s après, tout descendait) */
+  /* ⚡ emploi du temps absent de la tablette (neuve, données effacées) : relevé tout de suite, avant l'échange complet */
+  if (HUB) setTimeout(function () { try { var cf = shCfg(); if (cf && !window.EPS_SIM && navigator.onLine !== false && !(eget().data) && window.crypto && crypto.subtle) syncEdt(cf).then(function () { try { edtApply(); } catch (e) {} }).catch(function () {}); } catch (e) {} }, 0);
   if (HUB) setTimeout(function () { [hubSearch, dayCard, h2Card, echCard].forEach(function (f) { try { f(); } catch (e) {} }); window.EPSHUBOK = true; }, 0);
   if (HUB) { setTimeout(function () { try { hubSearch(); } catch (e) {} }, 900); setInterval(function () { try { hubSearch(); } catch (e) {} }, 3000); }
   if (HUB) { setTimeout(function () { try { dayCard(); } catch (e) {} }, 1200); setInterval(function () { try { dayCard(); } catch (e) {} }, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) try { dayCard(); } catch (e) {} }); }
