@@ -1621,6 +1621,8 @@ const jwK = J => { const K=CTD.chaine(J.wod); return J.wod.pas?K.slice(0,+J.ouv|
 function jwSuivre(){ if(S.prof||TM) return false; const J=leconDuJour(); if(!J||!J.wod||!J.wod.pas||!J.curAt) return false; const v=jw(); if(v.at===J.curAt) return false; LS.set("jw",{k:v.k,i:Math.max(v.i,+J.cur||0),t:v.i<J.cur?0:v.t,at:J.curAt}); return v.i<J.cur; }
 function ctEnvoi(c,n){ const J=jourJ(c,auj()); if(!J||!J.wod) return; const id="j|"+J.c+"|"+J.date; const K=CTD.chaine(J.wod); n=Math.max(0,Math.min(K.length-1,n)); stPut(id,Object.assign({},J,{ouv:Math.max(+J.ouv||0,n+1),cur:n,curAt:Date.now()})); try{ CTD.maj(J.wod,c); }catch(e){ console.warn(e); }
   toast("Lancé : "+(K[n].l.cre?"la création des élèves":K[n].l.sit?"la situation":K[n].l.echauf?"l'échauffement":"« "+(K[n].l.titre||"WOD")+" »")); if(CTS) ctsDraw(true); ctLjMaj(c); }
+/* 👥 déroulement « tous les WOD, puis on inverse » (17/12/2026) : rôles déjà inversés pour ce groupe aujourd'hui */
+const jwAcInv = () => { const v=LS.get("jwac",null); return !!(v&&v.k===jw().k); };
 const jwChaine = () => { const V=verrou(); return V.wod&&!V.ad&&V.J&&V.J.wod?jwK(V.J):[]; };
 /* repos restant avant le WOD en cours (s) */
 const jwRepos = () => { const K=jwChaine(), v=jw(), x=K[v.i]; return x&&!x.l.sit&&v.i&&v.t?Math.max(0,Math.round(x.r-(Date.now()-v.t)/1000)):0; };
@@ -1650,16 +1652,16 @@ const DUOSENS={"":"Chacun fait tout le WOD et compte pour lui. Exemple : 3 tours
 /* 👥 athlète / coach (tablette) */
 const COACHSENS="L'un fait tout le WOD, l'autre compte les REP et NO REP et estime son ressenti ; à la fin, on change de rôle et on refait le même WOD.";
 const CREQ={echauf:"ton échauffement", wod:"ton WOD", tout:"ton échauffement puis ton WOD"};
-const creTxt = (l,el) => (el?"Crée ":"Les élèves créent ")+(el?(CREQ[l.creQ]||CREQ.wod):(CREQ[l.creQ]||CREQ.wod).replace(/ton /g,"leur "))+(l.creT&&THEMES[l.creT]?" · "+THEMES[l.creT].nom:"")+(l.creZ&&BIB.ZNN[l.creZ]&&l.creQ!=="echauf"?" · "+BIB.ZNN[l.creZ]:"")+(l.creMin?" · "+l.creMin+" min environ":"");
+const creTxt = (l,el) => (el?"Crée ":"Les élèves créent ")+(el?(CREQ[l.creQ]||CREQ.wod):(CREQ[l.creQ]||CREQ.wod).replace(/ton /g,"leur "))+(l.creT&&THEMES[l.creT]?" · "+THEMES[l.creT].nom:"")+(l.creF&&FORMATS[l.creF]&&l.creQ!=="echauf"?" · "+FORMATS[l.creF].nom:"")+(l.creZ&&BIB.ZNN[l.creZ]&&l.creQ!=="echauf"?" · "+BIB.ZNN[l.creZ]:"")+(l.creMin?" · "+l.creMin+" min environ":"");
 const grpLigne = () => !S.prof&&S.groupe&&personnes().length?`<p style="margin:0 0 10px"><button class="btn clair petit" data-act="groupeBin">${S.groupe.noms.length>1?"Changer de partenaire":"Je me mets en binôme avec quelqu'un"}</button></p>`:"";
-function vueLeconSimple(V,J){ const l=S.lecon, K=jwChaine(), i=Math.min(jw().i,Math.max(0,K.length-1)), nx=K[i+1], fait=K.length&&jwFaits().includes(i), T=THEMES[l.theme]||{};
+function vueLeconSimple(V,J){ const dr=AF().dr||"", dr2=!!(S.groupe&&(S.groupe.noms||[]).filter(Boolean).length>1), l=S.lecon, K=jwChaine(), i=Math.min(jw().i,Math.max(0,K.length-1)), nx=K[i+1], fait=K.length&&jwFaits().includes(i), T=THEMES[l.theme]||{};
   const nom=l.echauf?"Échauffement":K.length?"WOD "+jwNum(i)+(l.titre&&!/^WOD \d+$/.test(l.titre)&&!/^(Leçon|WOD du jour)/.test(l.titre)?" · "+l.titre:""):(l.titre||"WOD du jour");
   $("#vue").innerHTML=`<h2>${h(nom)}</h2>${grpLigne()}${jwHtml()}${fait&&!nx?`<div class="vide-lecon">✓ C'est fait, bravo.<br>Ton enseignant va lancer la suite sur cet écran. Écoute les consignes.</div><button class="btn clair plein" data-act="jwRefaire" style="margin-top:10px">Recommencer ${l.echauf?"l'échauffement":"ce WOD"}</button>`:`
     <section class="bloc"><p style="font-size:19px;margin:0 0 6px"><b>${h(decrire(l))}</b></p>${l.echauf?"":`<p class="petit doux" style="margin:0 0 6px">${h(T.nom||"")} · ${h((FORMATS[l.format]||{}).nom||"")}${FCT.age?" · ma zone : "+h(zoneTxt(l.theme)):""}</p>${SENS[l.format]?`<p class="petit" style="margin:0 0 6px">${h(SENS[l.format])}</p>`:""}`}${J.consigne&&!i?`<p class="petit" style="margin:0 0 6px">${h(J.consigne)}</p>`:""}${l.items.map((it,k)=>ligneItem(it,k,l,true)).join("")}</section>
-    <button class="btn ct plein" data-act="timer" style="padding:18px;font-size:19px">▶ Commencer</button>
+    ${dr2&&(dr==="wod"||dr==="ac")?`<button class="btn ct plein" data-act="timerDuo" style="padding:18px;font-size:19px">▶ Commencer · athlète ${h(roles().ath)}, coach ${h(roles().coach)}</button><p class="petit" style="margin:8px 2px 0">${dr==="ac"?`${h(roles().ath)} fait tous les WOD, ${h(roles().coach)} est son coach. Ensuite, vous inversez les rôles et vous refaites les WOD.`:`À la fin de chaque WOD, vous inversez les rôles et vous refaites ce WOD.`}${jwAcInv()?" <b>Rôles inversés.</b>":""}</p>`:`<button class="btn ct plein" data-act="timer" style="padding:18px;font-size:19px">▶ Commencer</button>${dr2&&dr==="ens"?`<p class="petit" style="margin:8px 2px 0">À deux : vous faites les WOD ensemble, en même temps.</p>`:""}`}
     ${l.rep&&DUOSENS[l.rep]?`<p class="petit" style="margin:8px 2px 0"><b>${h(CTP.DUO[l.rep]||"")}</b> : ${h(DUOSENS[l.rep])}</p>`:""}
-    ${S.groupe&&S.groupe.noms.length>1?`<button class="btn contour plein" data-act="timerDuo" style="margin-top:8px;padding:14px">👥 En athlète / coach <span class="petit doux">· athlète ${h(roles().ath)}, coach ${h(roles().coach)}</span></button><p class="petit doux" style="margin:6px 2px 0">${h(COACHSENS)}</p>`:""}
-    ${altBtn()}
+    ${!dr&&S.groupe&&S.groupe.noms.length>1?`<button class="btn contour plein" data-act="timerDuo" style="margin-top:8px;padding:14px">👥 En athlète / coach <span class="petit doux">· athlète ${h(roles().ath)}, coach ${h(roles().coach)}</span></button><p class="petit doux" style="margin:6px 2px 0">${h(COACHSENS)}</p>`:""}
+    ${dr?"":altBtn()}
     ${fait&&nx?`<button class="btn contour plein" data-act="sitOk" style="margin-top:8px">Passer à la suite</button>`:""}`}`; }
 /* 🔁 à deux en alternant sur la tablette (08/12/2026, comme « à deux sur ce téléphone ») : intervalles effort = repos, binôme ; le repos de l'un est l'effort de l'autre,
    chacun fait tout le WOD et a son compte (TM.eq, TM.eqm = "alt", phases marquées ath : 0 ou 1). */
@@ -1673,7 +1675,7 @@ const creSet = C => LS.set("cre",C);
 function creParams(f,cb){ const p={}; FORMATS[f].p.forEach(([k,,d])=>p[k]=d); if("minutes" in p) p.minutes=Math.max(4,Math.min(30,+cb.creMin||p.minutes)); if(f==="circuit"){ p.recupEx=0; p.recupTour=0; } return p; }
 function creNouveau(t,cb){ const E=t==="e", w=Object.assign(nouvelleLecon(),{id:Date.now().toString(36)+"c", titre:E?"Mon échauffement":"Mon WOD", items:[]});
   if(E) return Object.assign(w,{echauf:1,theme:"C",format:"circuit",params:{tours:1,recupEx:0,recupTour:0}});
-  const th=cb.creT&&THEMES[cb.creT]?cb.creT:"R"; w.theme=th; w.format=formesDe(th)[0]; w.params=creParams(w.format,cb); if(cb.creZ&&BIB.ZNN[cb.creZ]) w.zone=cb.creZ; return w; }
+  const th=cb.creT&&THEMES[cb.creT]?cb.creT:"R"; w.theme=th; w.format=cb.creF&&FORMATS[cb.creF]?cb.creF:formesDe(th)[0]; w.params=creParams(w.format,cb); if(cb.creZ&&BIB.ZNN[cb.creZ]) w.zone=cb.creZ; return w; }
 function creReglage(w,p){ const f=w.format, st=(k,lab,u,n)=>`<div class="cre-p"><span>${lab}</span><span class="cre-s"><button data-act="creP" data-ck="${k}" data-cv="${-n}" aria-label="Moins">−</button><b>${p[k]}${u?" "+u:""}</b><button data-act="creP" data-ck="${k}" data-cv="${n}" aria-label="Plus">+</button></span></div>`;
   if(IVF(f)) return `<div class="cre-p"><span>Effort / repos</span><span class="cre-s">${(f==="ctraining"?[[30,30],[40,20],[45,15]]:[[20,10],[30,30],[40,20]]).map(([a,b])=>`<button class="${+p.travail===a&&+p.repos===b?"on":""}" data-act="creIv" data-cv="${a}:${b}">${a} s / ${b} s</button>`).join("")}</span></div>`+st("tours","Tours","",1);
   if("minutes" in p) return st("minutes","Durée","min",f==="e2mom"?2:1);
@@ -1696,7 +1698,7 @@ function creDuree(w,cb){ const v=+cb.creMin||0; if(!v||w.echauf||!w.items.length
 function vueCreaEdit(C,cb){ const w=C.B[C.ed], E=!!w.echauf, p=params(w), f=w.format;
   $("#vue").innerHTML=CRE_CSS+`<h2>${E?"Mon échauffement":"Mon WOD"}</h2>
     ${E?`<p class="doux">La liste, une fois, à ton rythme. Choisis 3 à 6 exercices faciles pour te préparer.</p>`:`<section class="bloc"><div class="bloc-t"><span>1</span>Mon mobile</div>${cb.creT&&THEMES[cb.creT]?`<p style="margin:0"><b>${THEMES[w.theme].nom}</b> · ${h(THEMES[w.theme].accroche)}</p>`:`<div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="theme ${k} ${w.theme===k?"on":""}" data-act="creTh" data-cv="${k}"><b>${t.nom}</b><small>${t.accroche}</small></button>`).join("")}</div>`}</section>
-    <section class="bloc"><div class="bloc-t"><span>2</span>Ma méthode</div><div class="formats">${formesDe(w.theme).map(k=>`<button class="puce ${f===k?"on":""}" data-act="creFm" data-cv="${k}">${FORMATS[k].nom} <small>${FORMATS[k].fr}</small></button>`).join("")}</div>${creReglage(w,p)}<p class="petit" style="margin:10px 0 0"><b>${h(decrire(w))}</b></p></section>`}
+    <section class="bloc"><div class="bloc-t"><span>2</span>Ma méthode</div>${cb.creF&&FORMATS[cb.creF]?`<p style="margin:0"><b>${FORMATS[f].nom}</b> · ${h(FORMATS[f].fr)} <span class="petit doux">(imposée par ton enseignant)</span></p>`:`<div class="formats">${formesDe(w.theme).map(k=>`<button class="puce ${f===k?"on":""}" data-act="creFm" data-cv="${k}">${FORMATS[k].nom} <small>${FORMATS[k].fr}</small></button>`).join("")}</div>`}${creReglage(w,p)}<p class="petit" style="margin:10px 0 0"><b>${h(decrire(w))}</b></p></section>`}
     <section class="bloc"><div class="bloc-t"><span>${E?1:3}</span>Mes exercices <small>${w.items.length}</small></div>${w.items.map((it,k)=>{ const e=exParId(it.exId); if(!e) return ""; const nv=(e.niveaux||[]).length||1;
       return `<div class="cre-x"><span><b>${h(e.en||e.fr)}</b><small>${h((e.niveaux[it.niv-1]||{}).nom||"")}</small></span>${nv>1?`<span class="cre-s">${Array.from({length:nv},(_,j)=>`<button class="${it.niv===j+1?"on":""}" data-act="creNv" data-cj="${k}" data-cv="${j+1}">N${j+1}</button>`).join("")}</span>`:""}${IVF(f)&&!E?"":`<span class="cre-s"><button data-act="creQ" data-cj="${k}" data-cv="-1" aria-label="Moins">−</button><b>${it.qte} ${MESURE[e.mesure]||""}</b><button data-act="creQ" data-cj="${k}" data-cv="1" aria-label="Plus">+</button></span>`}<button class="cre-r" data-act="creX" data-cj="${k}" aria-label="Retirer">✕</button></div>`; }).join("")||`<p class="doux">Aucun exercice pour l'instant.</p>`}
       ${w.prop?`<p class="petit alerte" style="margin:8px 0 0">💡 Ce n'est qu'une <b>proposition</b> : change les exercices, les niveaux et les quantités pour en faire <b>ton</b> WOD.</p>`:""}
@@ -1709,8 +1711,8 @@ function creAct(d){ const K=jwChaine(), i=jw().i, cb=(K[i]||{l:{}}).l; if(!cb.cr
   else if(a==="creOk"){ C.ed=-1; scrollTo(0,0); }
   else if(a==="creGo"){ const b=C.B[j]; if(!b||!b.items.length) return; const jr=S.lecon.jour; S.lecon=Object.assign(JSON.parse(JSON.stringify(b)),{id:Date.now().toString(36), jour:jr, cid:b.id}); sauver(); creSet(C); return lancerTimer(); }
   else if(w){
-    if(a==="creTh"){ w.theme=d.cv; if(!formesDe(w.theme).includes(w.format)){ w.format=formesDe(w.theme)[0]; w.params=creParams(w.format,cb); } }
-    else if(a==="creFm"){ w.format=d.cv; w.params=creParams(w.format,cb); }
+    if(a==="creTh"){ w.theme=d.cv; if(!(cb.creF&&FORMATS[cb.creF])&&!formesDe(w.theme).includes(w.format)){ w.format=formesDe(w.theme)[0]; w.params=creParams(w.format,cb); } }
+    else if(a==="creFm"&&!cb.creF){ w.format=d.cv; w.params=creParams(w.format,cb); }
     else if(a==="creP"){ const p=params(w); w.params=Object.assign({},p,{[d.ck]:Math.max(1,Math.min(60,(+p[d.ck]||0)+ +d.cv))}); }
     else if(a==="creIv"){ const [x,y]=String(d.cv).split(":").map(Number); w.params=Object.assign({},params(w),{travail:x,repos:y}); }
     else if(a==="creNv"){ const it=w.items[j]; if(it) it.niv=+d.cv; }
@@ -2018,8 +2020,11 @@ function sauverResultat(){
       ...(()=>{ const z=zoneDeFC(+$("#fc").value||0); return z?{zone:z}:{}; })(), /* zone de la FC relevée (R, M, C, bas, haut), si l'élève a donné son âge : comparée au thème dans l'évaluation */
       ...(TM.duo?{duo:{ath:roles().ath, coach:roles().coach, paser:paserResume(), rpeCoach:$("#rpeC").value!==""?+$("#rpeC").value:null}}:{})}});
   const duo=TM.duo, finAt=TM.finAt, K=jwChaine(), i=jw().i, nx=K[i+1]; TM=null; tmGarder(null); fermer(); toast("Enregistré dans ton carnet ✓");
-  if(duo && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
-  else if(nx){ jwSet(i+1,finAt); aller("lecon"); if(!nx.l.sit) lancerTimer(); } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
+  const dr=AF().dr||"", KF=(()=>{ const J=leconDuJour(); return J&&J.wod?CTD.chaine(J.wod):[]; })(), estW=x=>x&&!x.l.sit&&!x.l.echauf, wSuite=KF.slice(i+1).some(estW);
+  if(duo && dr==="wod"){ const v=LS.get("jwr",null), dj=v&&v.k===jw().k&&v.i===i; if(!dj){ LS.set("jwr",{k:jw().k,i}); LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x!==i)}); changerRole(); toast("On inverse : "+roles().ath+" devient athlète"); aller("lecon"); return; } LS.set("jwr",null); }
+  if(duo && dr==="ac" && !wSuite && !jwAcInv() && KF.some(estW)){ const w0=KF.findIndex(estW); LS.set("jwac",{k:jw().k}); changerRole(); LS.set("jwf",{k:jw().k,d:jwFaits().filter(x=>x<w0)}); jwSet(w0,finAt); toast("On inverse : "+roles().ath+" devient athlète, on reprend au premier WOD"); aller("lecon"); return; }
+  if(duo && !dr && confirm("Changer de rôle "+(nx?"et refaire ce WOD":"pour le prochain WOD")+" ? ("+roles().coach+" devient athlète)")){ changerRole(); aller("lecon"); }
+  else if(nx){ jwSet(i+1,finAt); aller("lecon"); if(!nx.l.sit){ S.duoNext=!!(duo&&dr); lancerTimer(); S.duoNext=false; } } /* WOD suivant : le décompte du repos part tout de suite (depuis la fin du WOD) */
   else aller("carnet");
 }
 /* 🧭 Pilotage de leçon : sous le nom de chaque élève, le timer de son WOD (tm, tenu à la seconde par eps-lecons.js) et ce qu'il fait (t).
