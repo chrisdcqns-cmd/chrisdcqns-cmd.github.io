@@ -219,6 +219,8 @@
   function fastMs(rapide, lent) { return FASTV ? rapide : lent; }
   var busy = false, timer = null, lastErr = "", lastOk = 0, lastBackup = null, lastBackupJ = 0;
   function stamp() { return Math.max(Date.now(), (D.maxU || 0) + 1); }
+  /* lance fn sur chaque élément, n à la fois (une erreur n'arrête pas les autres) */
+  async function parN(L, n, fn) { var i = 0; async function w() { while (i < L.length) { var x = L[i++]; try { await fn(x); } catch (e) {} } } var W = []; for (var k = 0; k < Math.min(n, L.length); k++) W.push(w()); await Promise.all(W); }
   async function sync() {
     if (window.EPS_SIM) return; /* 🧪 simulation : rien ne part */
     var cfg = shCfg();
@@ -226,6 +228,11 @@
     busy = true;
     try {
       migrer(cfg);
+      /* ⚡ 17/12/2026 (l'enseignant voyait souvent « le script commun répond lentement, l'échange continue ») : les échanges avec le script
+         partaient l'un après l'autre (dispenses, listes, réglages, emploi du temps, puis chaque magasin), chacun attendant 1 à 3 s de Google :
+         10 à 30 s pour un tour. Ces parties ne touchent pas aux mêmes données : elles partent maintenant en même temps (4 magasins à la fois). */
+      var changed = false, lch = false, CHG = null;
+      var pDisp = (async function () {
       var ks = Object.keys(D.pend);
       if (ks.length) {
         var recs = [];
@@ -246,21 +253,6 @@
           D.essais[id] = (D.essais[id] || 0) + 1; if (D.essais[id] >= ESSAIS_MAX) { delete D.pend[id]; delete D.essais[id]; abandon("disp"); } });
         sv(D);
       }
-      var LL = lld(), lk = Object.keys(LL.pend);
-      if (lk.length) {
-        var lr = [];
-        for (var li = 0; li < lk.length; li++) { var lo = LL.items[lk[li]]; if (!lo) continue; lr.push(lo.del ? { k: "lst|" + lk[li], u: LL.pend[lk[li]], d: 1 } : { k: "lst|" + lk[li], u: LL.pend[lk[li]], d: 0, x: await enc(cfg.key, JSON.stringify(lo)) }); }
-        if (lr.length) await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, sync: { dev: "listes", recs: lr } }) });
-        await new Promise(function (r) { setTimeout(r, 1200); });
-        var lw = {}, lcf = null; lk.forEach(function (k) { if (LL.items[k]) lw["lst|" + k] = LL.pend[k]; });
-        try { lcf = lr.length ? await confirmes(cfg, lw) : {}; } catch (e) { lcf = null; }
-        var LN = lld(); LN.essais = LN.essais || {};
-        lk.forEach(function (k) { if (LN.pend[k] !== LL.pend[k]) return;
-          if (!LL.items[k] || lcf === "ancien" || (lcf && lcf["lst|" + k])) { delete LN.pend[k]; delete LN.essais[k]; return; }
-          LN.essais[k] = (LN.essais[k] || 0) + 1; if (LN.essais[k] >= ESSAIS_MAX) { delete LN.pend[k]; delete LN.essais[k]; abandon("lst"); } });
-        lsv(LN);
-      }
-      var changed = false;
       for (var loop = 0; loop < 20; loop++) {
         var r = await jsonp(cfg, { pull: 1, since: D.since || 0, pre: "disp|" });
         if (!r || !r.keyOk || !r.sync) { lastErr = !r ? "pas de connexion" : !r.keyOk ? "clé" : "script à mettre à jour"; break; }
@@ -282,8 +274,23 @@
       }
       sv(D);
       if (changed) fire();
+      })();
+      var pLst = (async function () {
+      var LL = lld(), lk = Object.keys(LL.pend);
+      if (lk.length) {
+        var lr = [];
+        for (var li = 0; li < lk.length; li++) { var lo = LL.items[lk[li]]; if (!lo) continue; lr.push(lo.del ? { k: "lst|" + lk[li], u: LL.pend[lk[li]], d: 1 } : { k: "lst|" + lk[li], u: LL.pend[lk[li]], d: 0, x: await enc(cfg.key, JSON.stringify(lo)) }); }
+        if (lr.length) await fetch(cfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: cfg.key, sync: { dev: "listes", recs: lr } }) });
+        await new Promise(function (r) { setTimeout(r, 1200); });
+        var lw = {}, lcf = null; lk.forEach(function (k) { if (LL.items[k]) lw["lst|" + k] = LL.pend[k]; });
+        try { lcf = lr.length ? await confirmes(cfg, lw) : {}; } catch (e) { lcf = null; }
+        var LN = lld(); LN.essais = LN.essais || {};
+        lk.forEach(function (k) { if (LN.pend[k] !== LL.pend[k]) return;
+          if (!LL.items[k] || lcf === "ancien" || (lcf && lcf["lst|" + k])) { delete LN.pend[k]; delete LN.essais[k]; return; }
+          LN.essais[k] = (LN.essais[k] || 0) + 1; if (LN.essais[k] >= ESSAIS_MAX) { delete LN.pend[k]; delete LN.essais[k]; abandon("lst"); } });
+        lsv(LN);
+      }
       /* listes de classes reçues d'une autre tablette → appliquées dans Escalade, Relais Vitesse, OrienRun */
-      var lch = false;
       for (var lp = 0; lp < 20; lp++) {
         var LS2 = lld(), rr = await jsonp(cfg, { pull: 1, since: LS2.since || 0, pre: "lst|" });
         if (!rr || !rr.keyOk || !rr.sync) break;
@@ -300,16 +307,20 @@
         LS2.since = RL.length ? +RL[RL.length - 1][0] : Math.max(LS2.since || 0, +rr.seq || 0); lsv(LS2);
         if (!rr.more) break;
       }
-      if (lch) { try { await applyLocal(); } catch (e) {} if (HUB) try { window.dispatchEvent(new CustomEvent("eps-lists")); } catch (e) {} }
-      try { await syncReg(cfg); } catch (e) {}
-      try { await syncEdt(cfg); } catch (e) {}
-      try { edtApply(); } catch (e) {}
+      })();
+      var pReg = (async function () { try { await syncReg(cfg); } catch (e) {} })();
+      var pEdt = (async function () { try { await syncEdt(cfg); } catch (e) {} })();
       /* ⚡ un seul appel « qu'est-ce qui a changé ? » : seuls ces magasins (et ceux qui ont des envois en attente) sont relevés */
-      var CHG = null; if (FASTV && !FULLPULL) { try { var rc = await jsonp(cfg, { chg: JSON.stringify(STORES.map(function (x) { return [x.pre, stLd(x.key).since || 0]; })) }, 15000); if (rc && rc.keyOk && Array.isArray(rc.chg)) CHG = rc.chg; } catch (e) { CHG = null; } }
-      for (var si = 0; si < STORES.length; si++) { var st0 = STORES[si]; if (CHG && CHG.indexOf(st0.pre) < 0 && !Object.keys(stLd(st0.key).pend || {}).length) continue; try { await syncStore(cfg, st0); } catch (e) {} }
+      var pChg = (async function () { if (!FASTV) { try { await pDisp; } catch (e) {} } /* tablette neuve : le premier relevé dit si le script connaît « chg » */ if (FASTV && !FULLPULL) { try { var rc = await jsonp(cfg, { chg: JSON.stringify(STORES.map(function (x) { return [x.pre, stLd(x.key).since || 0]; })) }, 15000); if (rc && rc.keyOk && Array.isArray(rc.chg)) CHG = rc.chg; } catch (e) { CHG = null; } } })();
+      await Promise.all([pDisp, pLst, pReg, pEdt, pChg]);
+      if (lch) { try { await applyLocal(); } catch (e) {} if (HUB) try { window.dispatchEvent(new CustomEvent("eps-lists")); } catch (e) {} }
+      try { edtApply(); } catch (e) {}
+      var todo = [];
+      for (var si = 0; si < STORES.length; si++) { var st0 = STORES[si]; if (CHG && CHG.indexOf(st0.pre) < 0 && !Object.keys(stLd(st0.key).pend || {}).length) continue; todo.push(st0); }
       /* magasins des autres applis présents sur la tablette : leurs données en attente partent d'ici aussi (sinon elles ne partaient
          qu'appli ouverte, et une saisie suivie d'une sortie rapide restait sur la tablette). Envoi seulement, sauf « Tout récupérer ». */
-      var AU = autoStores(FULLPULL); for (var ai = 0; ai < AU.length; ai++) { if (!FULLPULL && !Object.keys(stLd(AU[ai].key).pend || {}).length) continue; try { await syncStore(cfg, Object.assign({ pushOnly: !FULLPULL }, AU[ai])); } catch (e) {} }
+      var AU = autoStores(FULLPULL); for (var ai = 0; ai < AU.length; ai++) { if (!FULLPULL && !Object.keys(stLd(AU[ai].key).pend || {}).length) continue; todo.push(Object.assign({ pushOnly: !FULLPULL }, AU[ai])); }
+      await parN(todo, 4, function (st) { return syncStore(cfg, st); });
     } catch (e) { lastErr = "réseau"; }
     finally { busy = false; sched(); try { syncBadge(); } catch (e) {} if (ABAN.n) setTimeout(function () { try { if (!MAJ_BUSY) abandonMsg(); } catch (e) {} }, 400); }
   }
@@ -2686,7 +2697,9 @@
          script Google met souvent 5 à 15 s à répondre au premier appel (démarrage) et l'échange en enchaîne plusieurs : un échange lent passait pour
          une panne. Plus de limite courte : après 8 s, « répond lentement, l'échange continue », résultat à la fin (3 min au plus), puis, en cas d'échec, une fenêtre qui dit la vraie raison (syncDiag). */
       if (cfg) { var t0 = Date.now(), pS = Promise.resolve(sync()), r = await wait(pS, 8000);
-        if (r === "délai") { tip.textContent = "⏳ Le script commun répond lentement, l'échange continue…"; try { r = await wait(pS, 170000); } catch (e) { r = "erreur"; } }
+        /* 17/12/2026 (demande de l'enseignant : message trop fréquent) : plus de texte quand Google est lent ; le bandeau se retire, 🔄 reste
+           grisé jusqu'à la fin (tout est déjà enregistré sur la tablette) ; un message seulement à la fin, ou une vraie panne (syncDiag) */
+        if (r === "délai") { tip.style.display = "none"; try { r = await wait(pS, 170000); } catch (e) { r = "erreur"; } tip.style.display = ""; }
         dOk = r !== "délai" && r !== "erreur"; if (dOk && lastErr && (!lastOk || lastOk < t0)) dOk = false; if (!dOk) { fin(); syncDiag(cfg, r === "délai"); return; } }
       /* 04/12/2026 : la synchro propre de l'appli ouverte (Volley, Badminton, Relais, Escalade : syCycle ; Danse, Cross-training : synchroniser ;
          Step, Quiz… : epsSyncNow) est attendue, plus seulement demandée : « ✓ Tout est à jour » ne s'affiche qu'une fois ses données échangées */

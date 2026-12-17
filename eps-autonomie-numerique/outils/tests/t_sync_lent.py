@@ -20,12 +20,14 @@ async def main():
         ctl("reset=1&delay=0&down=0"); await p.goto(B); await p.wait_for_timeout(5000)
         ctl("delay=1.5")  # chaque appel met 1,5 s : l échange complet dépasse les 8 s d avant
         await p.evaluate("window._T=[];new MutationObserver(function(m){m.forEach(function(x){x.addedNodes.forEach(function(n){if(n.nodeType===1&&n.textContent&&n.textContent.length<200){window._T.push(n.textContent);sessionStorage.setItem('tT',(sessionStorage.getItem('tT')||'')+'|'+n.textContent)}})})}).observe(document.body,{childList:true})")
-        await p.evaluate("document.getElementById('eps-upd').click()"); await p.wait_for_timeout(9500)
-        ok("script lent : « répond lentement » au lieu d'une panne", "répond lentement" in await p.evaluate("document.body.innerText"))
+        t0 = time.time(); await p.evaluate("document.getElementById('eps-upd').click()"); await p.wait_for_timeout(9500)
+        # 17/12/2026 : plus de bandeau « répond lentement » (demande de l'enseignant), 🔄 reste grisé jusqu'à la fin
+        ok("script lent : pas de message « répond lentement »", "répond lentement" not in await p.evaluate("document.body.innerText"))
         for _ in range(120):
             t = await p.evaluate(TOAST)
             if t: break
-            await p.wait_for_timeout(1000)
+            await p.wait_for_timeout(500)
+        print("durée de l'échange (1,5 s par appel) :", round(time.time() - t0, 1), "s")
         h = await p.evaluate("sessionStorage.getItem('tT')||''")
         # « à jour » : soit le message, soit la nouvelle version de l'appli installée tout de suite après l'échange réussi (rechargement)
         ok("script lent : échange réussi (« Tout est à jour » ou nouvelle version installée), jamais « non échangées »", ("Tout est à jour" in (t or h) or await p.evaluate("typeof window._T==='undefined'")) and "non échangées" not in h, (t, h[-300:]))

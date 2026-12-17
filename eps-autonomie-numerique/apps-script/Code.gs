@@ -167,11 +167,20 @@ function syncPull_(p) {
   if (pfxOk_(p.pre)) { try { const v = CacheService.getScriptCache().get('ps:' + p.pre); if (v != null && Number(v) <= since) return { seq: since, recs: [], more: false, fast: 1 }; } catch (err) {} }
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SYNC_SHEET);
   if (!sh || sh.getLastRow() < 2) return { seq: seq, recs: [], more: false };
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
-    .filter(r => Number(r[0]) > since && (!p.pre || String(r[1]).indexOf(String(p.pre)) === 0))
-    .sort((a, b) => Number(a[0]) - Number(b[0]));
-  const out = rows.slice(0, 300).map(r => [Number(r[0]), String(r[1]), Number(r[2]), Number(r[3]) ? 1 : 0, String(r[4])]);
-  return { seq: seq, recs: out, more: rows.length > 300 };
+  /* 17/12/2026 (l'enseignant voyait souvent « le script commun répond lentement ») : avant, chaque relevé lisait toute la feuille, données
+     chiffrées comprises (documents, images : plusieurs Mo). Maintenant : n°, clé, date, supprimé d'abord (léger), tri, puis seulement le bloc
+     de lignes qui contient les éléments à rendre pour la colonne des données. */
+  const n = sh.getLastRow() - 1;
+  const head = sh.getRange(2, 1, n, 4).getValues();
+  const idx = [];
+  head.forEach((r, i) => { if (Number(r[0]) > since && (!p.pre || String(r[1]).indexOf(String(p.pre)) === 0)) idx.push(i); });
+  idx.sort((a, b) => Number(head[a][0]) - Number(head[b][0]));
+  const pick = idx.slice(0, 300);
+  if (!pick.length) return { seq: seq, recs: [], more: false };
+  let lo = n, hi = -1; pick.forEach(i => { if (i < lo) lo = i; if (i > hi) hi = i; });
+  const dat = sh.getRange(2 + lo, 5, hi - lo + 1, 1).getValues();
+  const out = pick.map(i => { const r = head[i]; return [Number(r[0]), String(r[1]), Number(r[2]), Number(r[3]) ? 1 : 0, String(dat[i - lo][0])]; });
+  return { seq: seq, recs: out, more: idx.length > 300 };
 }
 
 /* accents envoyés en \uXXXX : lisibles sur toutes les tablettes, quel que soit le jeu de caractères du navigateur (sinon « Ã© » au lieu de « é ») */
