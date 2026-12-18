@@ -159,7 +159,7 @@ function clsManual(id){let LL;try{LL=JSON.parse(localStorage.getItem('eps.lists.
   ${old?'':`<label class="lab">Nom de la classe (comme dans Pronote, ex. CAP2 MBC)</label><input id="cmN" autocomplete="off">`}
   <p class="lab">Élèves${old?` (déjà ${have.length} dans la liste)`:''}</p><div class="row wrapf"><input id="cmA" placeholder="NOM" autocomplete="off"><input id="cmB" placeholder="Prénom" autocomplete="off"><button class="b p" data-add>＋ Ajouter</button></div>
   <div id="cmL" class="chips"></div>
-  <label class="b s p cmf">📄 Importer un fichier (export Pronote .csv, Excel)<input type="file" id="cmF" accept=".csv,.txt,.xlsx,.xls,.ods" hidden></label>
+  <label class="b s p cmf">📄 Importer un fichier (export Pronote .csv, Excel)<input type="file" id="cmF" hidden></label>
   <details class="emhl"><summary>📋 Coller une liste (une ligne par élève)</summary><textarea id="cmT" rows="6" placeholder="DUPONT Léa&#10;MARTIN Hugo"></textarea><button class="b s" data-paste>Ajouter ces élèves</button></details>
   <div class="row end" style="margin-top:12px"><button class="b p" data-ok>✓ Enregistrer la liste</button></div>`,{wide:1,lock:1});
  d.classList.add('emm');d.setAttribute('data-eps-nolp','');
