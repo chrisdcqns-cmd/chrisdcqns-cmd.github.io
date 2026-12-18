@@ -173,6 +173,7 @@ html.ccf-verrou #eps-home{display:none!important}
 .emg2 thead{display:table-header-group}.emg2 tr{break-inside:avoid;page-break-inside:avoid}
 @media print{html.prt .emprint{display:block!important}.emg2 .emps path{stroke:#000}html.prt .eps-1b,html.prt #eps-undo,html.prt .toast{display:none!important}}/* barre unique de l'espace enseignant : jamais sur le papier (tous les documents de la CCF) */
 .epr{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:10px 0 12px}.epr .epr-acc{margin-left:auto}.epr .sgm{margin:0}@media(max-width:600px){.epr .epr-acc{margin-left:0;flex:1 1 100%}}
+.bklan{border:1px solid var(--line,#cfd6dd);padding:10px;margin:8px 0;background:#fff}.bklc{display:grid;gap:4px;margin-top:6px}.bklc button{display:grid;text-align:left;padding:10px 12px;border:1px solid #cfd6dd;background:#f5f7f9;border-radius:3px;font:inherit;min-height:56px}.bklc button small{color:#5b6670;font-size:13px}.bklc button.on{background:#1F5F8B;color:#fff;border-color:#1F5F8B}.bklc button.on small{color:#e6eef4}
 </style>
 </head>
 <body>
@@ -1335,7 +1336,7 @@ function bkEnd(){if(!confirm('Arrêter le match maintenant ?'))return;bkUpd(m=>{
 function bkDel(){if(!confirm('Supprimer ce match ?'))return;del(bkId());MATCH=null;render()}
 /* enseignant : matchs et classement dans l'onglet Groupes */
 function bkClassHtml(P,S,c){PX=Object.assign(PX||{},{act:'bk',cls:c.id,c,S,P,J:P.jeu});const M=bkMatches(c.id);
- return `<h3 class="h3">Matchs (${M.length})</h3>${M.length?`<div class="mlist">${M.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))}</b> <span>contre</span> <b>${esc(eqNom(S,m.b.eq))}</b><small>${m.fin?'Terminé · '+R.a+' – '+R.b:m.ph&&m.ph!=='prep'?'En cours · '+R.a+' – '+R.b:'Prévu'}</small></button>`}).join('')}</div>`:'<p class="mut">Les élèves créent et comptent leurs matchs sur les tablettes.</p>'}`+bkRankHtml(P.jeu,S,c.id)}
+ return bkLancerHtml(S,c)+`<h3 class="h3">Matchs (${M.length})</h3>${M.length?`<div class="mlist">${M.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))}</b> <span>contre</span> <b>${esc(eqNom(S,m.b.eq))}</b><small>${m.fin?'Terminé · '+R.a+' – '+R.b:m.ph&&m.ph!=='prep'?'En cours · '+R.a+' – '+R.b:'Prévu'}</small></button>`}).join('')}</div>`:'<p class="mut">Les élèves créent et comptent leurs matchs sur les tablettes.</p>'}`+bkRankHtml(P.jeu,S,c.id)}
 /* aides de la fiche d'évaluation (données des matchs) */
 function bkAide(auto,P,ctx){const J=P.jeu,{cls,S,k}=ctx,s=bkStatsEl(J,cls,S,k),t=teamOf(S,k);
  if(auto==='bk-gain'){if(!s.j)return '<p class="mut">Aucun match terminé.</p>';return `<p>Matchs gagnés : <b>${s.v} / ${s.j}</b>${s.n?' ('+s.n+' nul'+(s.n>1?'s':'')+')':''} · points de l'équipe : <b>${s.pts}</b>. <button class="b s" onclick="ficheGain(${s.v+s.n/2},${s.j})">Placer dans le degré selon le gain des matchs</button></p>`}
@@ -1344,6 +1345,18 @@ function bkAide(auto,P,ctx){const J=P.jeu,{cls,S,k}=ctx,s=bkStatsEl(J,cls,S,k),t
   return `<p>${M.map(m=>{const me=(m.a||{}).eq===t.id?'a':'b',R=bkCalc(J,m,S),H=bkMalHist(m,me);return `${esc(eqNom(S,m[me==='a'?'b':'a'].eq))} : ${H.map(x=>esc(ML[x.m]||'?')).join(' → ')||'—'} ${R.over?(R.win===me?'✅':R.win==='='?'=':'❌'):'…'}`}).join('<br>')||'Aucun match.'}</p>`}
  if(auto==='bk-roles'){const r=t?((get('tm:bk:'+cls+':'+t.id)||{}).roles||{})[k]:'';return `<p>Rôle choisi : <b>${r?esc((BK_ROLES.find(x=>x[0]===r)||['',r])[1]):'—'}</b></p>`}
  return ''}
+
+/* ▶ Lancer un match depuis la tablette de l'enseignant (18/12/2026, « je clique sur lancer un match, je sélectionne les équipes avec les élèves et la tablette passe en mode observation ») : panneau fixe dans Suivi et dans la feuille de classe, sans fenêtre */
+var BKL={on:0,a:'',b:''};
+function bkLancerHtml(S,c){const EQ=(S.eq||[]).filter(t=>(t.el||[]).length);
+ if(EQ.length<2)return `<p class="mut">Pour lancer un match, forme d'abord au moins 2 équipes (onglet Groupes).</p>`;
+ if(!BKL.on)return `<div class="row wrapf"><button class="b p" onclick="BKL.on=1;BKL.a='';BKL.b='';render()">▶ Lancer un match</button></div>`;
+ const col=(s,l)=>`<div class="card"><b>${l}</b><div class="bklc">${EQ.filter(t=>t.id!==BKL[s==='a'?'b':'a']).map(t=>`<button class="${BKL[s]===t.id?'on':''}" onclick="BKL.${s}=BKL.${s}==='${t.id}'?'':'${t.id}';render()"><b>${esc(t.nom)}</b><small>${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></button>`).join('')}</div></div>`;
+ return `<div class="bklan"><div class="row"><b style="flex:1">▶ Lancer un match : choisis les deux équipes</b><button class="b s" onclick="BKL.on=0;render()">✕</button></div><div class="g2">${col('a','Équipe A')}${col('b','Équipe B')}</div><div class="row end"><button class="b p" ${BKL.a&&BKL.b?'':'disabled'} onclick="bkLancer()">▶ Lancer l'observation</button></div></div>`}
+function bkLancer(){const S=ses(T.act,T.cls),c=clsById(T.cls),ta=(S.eq||[]).find(t=>t.id===BKL.a),tb=(S.eq||[]).find(t=>t.id===BKL.b);if(!ta||!tb)return;
+ const ab=k=>(evOf('bk',T.cls,k)||{}).st!=='abs',id='m'+uid();
+ put('mb:'+T.cls+':'+id,{id,t:Date.now(),a:{eq:ta.id,el:(ta.el||[]).filter(ab)},b:{eq:tb.id,el:(tb.el||[]).filter(ab)},arb:[],ph:'prep',acts:[],mal:{a:[],b:[]},tmu:{a:0,b:0},org:ta.id});
+ BKL.on=0;BKL.a=BKL.b='';go('match',{mt:id})}
 
 /* ================== MODE ÉLÈVE ================== */
 function openActs(cls){return Object.keys(ACTS).filter(a=>{const s=get(sesId(a,cls));return s&&s.open})}
@@ -2287,7 +2300,7 @@ function suiviScreen(m){const c=needCls(m,'Suivi');if(!c)return;const S=ses(T.ac
  h+=stepBar(S,P);
  /* 🎲 14/12/2026 (« je dois tirer les voies dans Évaluer, puis revenir sur Suivi ») : le tirage des voies est aussi ici, replié quand toutes les cordées ont leurs voies sans conflit */
  if(T.act==='esc'&&typeof escTirCard==='function'){const tc=escTirCard(c,S,P);if(tc){const EQ0=(S.eq||[]).filter(t=>(t.el||[]).length),manque=EQ0.some(t=>{const v=escTmT(c.id,t.id).voies||{};return !v.A||!v.B}),cf=EQ0.some(t=>Object.keys(escConf(c.id,t.id)).length),op=SVTIR.o!=null?SVTIR.o:(manque||cf);h+=`<details class="svtir"${op?' open':''} ontoggle="SVTIR.o=this.open"><summary><b>🎲 Voies des cordées</b> <span class="svm">${manque?'à tirer':cf?'⚠ conflit':'toutes tirées'}</span></summary>${tc}</details>`}}
- if(T.act==='bk'){const MB=bkMatches(c.id).filter(m=>!m.fin&&m.ph&&m.ph!=='prep');if(MB.length)h+=`<div class="mlist bksv">${MB.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))} ${R.a} – ${R.b} ${esc(eqNom(S,m.b.eq))}</b><small>${m.ph==='tm'?'⏸ temps mort':m.ph==='malus'?'choix des malus':'⏱ '+tmFmt(Math.max(0,bkClkLeft(P.jeu,m))/1000)} · ouvrir le compteur</small></button>`}).join('')}</div>`}
+ if(T.act==='bk'){h+=bkLancerHtml(S,c);const MB=bkMatches(c.id).filter(m=>!m.fin&&m.ph&&m.ph!=='prep');if(MB.length)h+=`<div class="mlist bksv">${MB.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))} ${R.a} – ${R.b} ${esc(eqNom(S,m.b.eq))}</b><small>${m.ph==='tm'?'⏸ temps mort':m.ph==='malus'?'choix des malus':'⏱ '+tmFmt(Math.max(0,bkClkLeft(P.jeu,m))/1000)} · ouvrir le compteur</small></button>`}).join('')}</div>`}
  const ctx={P,c,S,act:T.act,cls:c.id},L=people(c),cols=SV_COLS[T.act]||[],EQ=(S.eq||[]).filter(t=>(t.el||[]).length),libres=L.filter(p=>!teamOf(S,p.k)),ET={fait:0,cours:0,att:0};
  const ligne=(p,X,tm)=>{const ev=evRaw(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),rep=repOf(P,ev,ix),r=ev.st?{e:'att',c:null}:X.row(p.k),ab=!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom),dz=dispOf(c.nom,p.full);if(!ev.st&&!ab)ET[r.e]++;
   return `<tr class="sv-${r.e}" data-k="${p.k}"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">${esc(dz)}</small>`:''}${ab?'<small class="dz">absent(e) à l\'appel</small>':''}</td>${r.c?r.c.map(x=>`<td>${x}</td>`).join(''):`<td colspan="${cols.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`}<td>${rep?esc(rep)+(ix.rep&&!ev.rep?' <span class="svm">élève</span>':''):'<span class="svm">—</span>'}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td>${T.act==='esc'?`<td class="sved">${tm?svEd(c,tm,p.k):''}</td>`:''}</tr>`};

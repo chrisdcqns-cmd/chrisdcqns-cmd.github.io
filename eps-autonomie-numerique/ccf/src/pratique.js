@@ -419,7 +419,7 @@ function bkEnd(){if(!confirm('Arrêter le match maintenant ?'))return;bkUpd(m=>{
 function bkDel(){if(!confirm('Supprimer ce match ?'))return;del(bkId());MATCH=null;render()}
 /* enseignant : matchs et classement dans l'onglet Groupes */
 function bkClassHtml(P,S,c){PX=Object.assign(PX||{},{act:'bk',cls:c.id,c,S,P,J:P.jeu});const M=bkMatches(c.id);
- return `<h3 class="h3">Matchs (${M.length})</h3>${M.length?`<div class="mlist">${M.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))}</b> <span>contre</span> <b>${esc(eqNom(S,m.b.eq))}</b><small>${m.fin?'Terminé · '+R.a+' – '+R.b:m.ph&&m.ph!=='prep'?'En cours · '+R.a+' – '+R.b:'Prévu'}</small></button>`}).join('')}</div>`:'<p class="mut">Les élèves créent et comptent leurs matchs sur les tablettes.</p>'}`+bkRankHtml(P.jeu,S,c.id)}
+ return bkLancerHtml(S,c)+`<h3 class="h3">Matchs (${M.length})</h3>${M.length?`<div class="mlist">${M.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))}</b> <span>contre</span> <b>${esc(eqNom(S,m.b.eq))}</b><small>${m.fin?'Terminé · '+R.a+' – '+R.b:m.ph&&m.ph!=='prep'?'En cours · '+R.a+' – '+R.b:'Prévu'}</small></button>`}).join('')}</div>`:'<p class="mut">Les élèves créent et comptent leurs matchs sur les tablettes.</p>'}`+bkRankHtml(P.jeu,S,c.id)}
 /* aides de la fiche d'évaluation (données des matchs) */
 function bkAide(auto,P,ctx){const J=P.jeu,{cls,S,k}=ctx,s=bkStatsEl(J,cls,S,k),t=teamOf(S,k);
  if(auto==='bk-gain'){if(!s.j)return '<p class="mut">Aucun match terminé.</p>';return `<p>Matchs gagnés : <b>${s.v} / ${s.j}</b>${s.n?' ('+s.n+' nul'+(s.n>1?'s':'')+')':''} · points de l'équipe : <b>${s.pts}</b>. <button class="b s" onclick="ficheGain(${s.v+s.n/2},${s.j})">Placer dans le degré selon le gain des matchs</button></p>`}
@@ -428,3 +428,15 @@ function bkAide(auto,P,ctx){const J=P.jeu,{cls,S,k}=ctx,s=bkStatsEl(J,cls,S,k),t
   return `<p>${M.map(m=>{const me=(m.a||{}).eq===t.id?'a':'b',R=bkCalc(J,m,S),H=bkMalHist(m,me);return `${esc(eqNom(S,m[me==='a'?'b':'a'].eq))} : ${H.map(x=>esc(ML[x.m]||'?')).join(' → ')||'—'} ${R.over?(R.win===me?'✅':R.win==='='?'=':'❌'):'…'}`}).join('<br>')||'Aucun match.'}</p>`}
  if(auto==='bk-roles'){const r=t?((get('tm:bk:'+cls+':'+t.id)||{}).roles||{})[k]:'';return `<p>Rôle choisi : <b>${r?esc((BK_ROLES.find(x=>x[0]===r)||['',r])[1]):'—'}</b></p>`}
  return ''}
+
+/* ▶ Lancer un match depuis la tablette de l'enseignant (18/12/2026, « je clique sur lancer un match, je sélectionne les équipes avec les élèves et la tablette passe en mode observation ») : panneau fixe dans Suivi et dans la feuille de classe, sans fenêtre */
+var BKL={on:0,a:'',b:''};
+function bkLancerHtml(S,c){const EQ=(S.eq||[]).filter(t=>(t.el||[]).length);
+ if(EQ.length<2)return `<p class="mut">Pour lancer un match, forme d'abord au moins 2 équipes (onglet Groupes).</p>`;
+ if(!BKL.on)return `<div class="row wrapf"><button class="b p" onclick="BKL.on=1;BKL.a='';BKL.b='';render()">▶ Lancer un match</button></div>`;
+ const col=(s,l)=>`<div class="card"><b>${l}</b><div class="bklc">${EQ.filter(t=>t.id!==BKL[s==='a'?'b':'a']).map(t=>`<button class="${BKL[s]===t.id?'on':''}" onclick="BKL.${s}=BKL.${s}==='${t.id}'?'':'${t.id}';render()"><b>${esc(t.nom)}</b><small>${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></button>`).join('')}</div></div>`;
+ return `<div class="bklan"><div class="row"><b style="flex:1">▶ Lancer un match : choisis les deux équipes</b><button class="b s" onclick="BKL.on=0;render()">✕</button></div><div class="g2">${col('a','Équipe A')}${col('b','Équipe B')}</div><div class="row end"><button class="b p" ${BKL.a&&BKL.b?'':'disabled'} onclick="bkLancer()">▶ Lancer l'observation</button></div></div>`}
+function bkLancer(){const S=ses(T.act,T.cls),c=clsById(T.cls),ta=(S.eq||[]).find(t=>t.id===BKL.a),tb=(S.eq||[]).find(t=>t.id===BKL.b);if(!ta||!tb)return;
+ const ab=k=>(evOf('bk',T.cls,k)||{}).st!=='abs',id='m'+uid();
+ put('mb:'+T.cls+':'+id,{id,t:Date.now(),a:{eq:ta.id,el:(ta.el||[]).filter(ab)},b:{eq:tb.id,el:(tb.el||[]).filter(ab)},arb:[],ph:'prep',acts:[],mal:{a:[],b:[]},tmu:{a:0,b:0},org:ta.id});
+ BKL.on=0;BKL.a=BKL.b='';go('match',{mt:id})}
