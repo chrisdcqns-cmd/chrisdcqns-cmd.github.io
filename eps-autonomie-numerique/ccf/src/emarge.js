@@ -159,16 +159,21 @@ function clsManual(id){let LL;try{LL=JSON.parse(localStorage.getItem('eps.lists.
   ${old?'':`<label class="lab">Nom de la classe (comme dans Pronote, ex. CAP2 MBC)</label><input id="cmN" autocomplete="off">`}
   <p class="lab">Élèves${old?` (déjà ${have.length} dans la liste)`:''}</p><div class="row wrapf"><input id="cmA" placeholder="NOM" autocomplete="off"><input id="cmB" placeholder="Prénom" autocomplete="off"><button class="b p" data-add>＋ Ajouter</button></div>
   <div id="cmL" class="chips"></div>
+  <label class="b s p cmf">📄 Importer un fichier (export Pronote .csv, Excel)<input type="file" id="cmF" accept=".csv,.txt,.xlsx,.xls,.ods" hidden></label>
   <details class="emhl"><summary>📋 Coller une liste (une ligne par élève)</summary><textarea id="cmT" rows="6" placeholder="DUPONT Léa&#10;MARTIN Hugo"></textarea><button class="b s" data-paste>Ajouter ces élèves</button></details>
   <div class="row end" style="margin-top:12px"><button class="b p" data-ok>✓ Enregistrer la liste</button></div>`,{wide:1,lock:1});
  d.classList.add('emm');d.setAttribute('data-eps-nolp','');
  const draw=()=>{d.querySelector('#cmL').innerHTML=N.map((p,i)=>`<button class="chip on" data-rm="${i}">${esc(p.nom)} ${esc(p.prenom)} ✕</button>`).join('')||'<span class="mut sm">Aucun élève ajouté pour l\'instant.</span>'};
  const add=p=>{if(!p||!(p.nom||p.prenom))return false;p={nom:String(p.nom||'').toUpperCase().trim(),prenom:capW(p.prenom).trim()};const k=nk(p.prenom+' '+p.nom);if(have.includes(k)||N.some(x=>nk(x.prenom+' '+x.nom)===k)){toast('Déjà dans la liste : '+p.nom+' '+p.prenom);return false}N.push(p);return true};
  draw();
+ d.querySelector('#cmF').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let rows;try{rows=await clsReadFile(f)}catch(x){toast('Impossible de lire ce fichier : enregistre-le en .csv');return}
+  const X=clsParse(rows);let n=0;X.L.forEach(p=>{if(add(p))n++});draw();ev.target.value='';
+  const cn=d.querySelector('#cmN');if(cn&&!cn.value.trim()&&X.cls)cn.value=X.cls;
+  toast(n?n+' élève(s) ajouté(s) depuis le fichier'+(X.out?' · '+X.out+' sorti(s) de la classe écarté(s)':''):'Aucun élève trouvé dans ce fichier')};
  const one=()=>{const a=d.querySelector('#cmA'),b=d.querySelector('#cmB');if(!a.value.trim()&&!b.value.trim()){toast('Écris le nom de l\'élève');return}if(add({nom:a.value,prenom:b.value})){a.value='';b.value='';draw()}a.focus()};
  d.querySelector('#cmB').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();one()}});d.querySelector('#cmA').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();d.querySelector('#cmB').focus()}});
  d.addEventListener('click',e=>{if(e.target.closest('[data-add]'))return one();const r=e.target.closest('[data-rm]');if(r){N.splice(+r.dataset.rm,1);draw();return}
-  if(e.target.closest('[data-paste]')){const ta=d.querySelector('#cmT');let n=0;ta.value.split(/\r?\n/).forEach(l=>{if(add(clsMSplit(l)))n++});ta.value='';draw();toast(n+' élève(s) ajouté(s)');return}
+  if(e.target.closest('[data-paste]')){const ta=d.querySelector('#cmT');const R0=clsRows(ta.value);let n=0;clsParse(R0).L.forEach(p=>{if(add(p))n++});ta.value='';draw();toast(n+' élève(s) ajouté(s)');return}
   if(e.target.closest('[data-ok]')){let nom=old?old.nom:String((d.querySelector('#cmN')||{}).value||'').trim();if(!nom){toast('Écris le nom de la classe');return}if(!N.length){toast('Ajoute au moins un élève');return}
    LL=JSON.parse(localStorage.getItem('eps.lists.v1')||'null')||LL;LL.items=LL.items||{};LL.pend=LL.pend||{};let cid=id;
    if(!cid){const same=Object.values(LL.items).find(o=>o&&!o.del&&EPSL.norm(o.nom)===EPSL.norm(nom));cid=same?same.id:clsMId(nom);if(LL.items[cid]&&LL.items[cid].del)delete LL.items[cid]}
@@ -178,3 +183,24 @@ function clsManual(id){let LL;try{LL=JSON.parse(localStorage.getItem('eps.lists.
    try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(err){}d.remove();toast('✓ '+N.length+' élève(s) enregistré(s) dans '+nom);
    const c=clsById(cid);if(c&&!ccfCls(c))T.all=true;go(T.view==='plan'?'cls':T.view,{cls:cid})}});
  setTimeout(()=>{const f=d.querySelector(old?'#cmA':'#cmN');if(f)f.focus()},50)}
+
+/* 📄 18/12/2026 (« je n'arrive pas à importer la classe », export CSV de Pronote) : lecture d'un fichier dans la fenêtre de saisie de la liste.
+   CSV (; , ou tabulation, champs entre guillemets, UTF-8 avec BOM ou Windows-1252) ou Excel (epsLoadXLSX). Colonnes reconnues : « Élèves » / « Nom » + « Prénom » /
+   noms en 1re colonne ; « Classe » (proposée comme nom de classe) ; « Sortie » : élève sorti de la classe (date passée) écarté. Même lecture pour une liste collée. */
+function clsRows(t){t=String(t||'').replace(/^\uFEFF/,'');const lines=t.split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return[];
+ const hd=lines[0],sep=(hd.match(/;/g)||[]).length?';':(hd.match(/\t/g)||[]).length?'\t':(hd.match(/,/g)||[]).length>1?',':null;
+ if(!sep)return lines.map(l=>[l.trim()]);
+ return lines.map(l=>{const o=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===sep){o.push(cur.trim());cur=''}else cur+=ch}o.push(cur.trim());return o})}
+async function clsReadFile(f){const low=f.name.toLowerCase();
+ if(/\.(csv|txt)$/.test(low)){const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(t.indexOf('\uFFFD')>=0)t=new TextDecoder('windows-1252').decode(b);return clsRows(t)}
+ const X=await epsLoadXLSX(),wb=X.read(await f.arrayBuffer(),{type:'array'});return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}
+function clsParse(rows){const nm=s=>EPSL.norm(s);rows=(rows||[]).map(r=>[].map.call(r||[],v=>String(v==null?'':v).trim())).filter(r=>r.some(Boolean));
+ let h=-1,iN=-1,iP=-1,iF=-1,iC=-1,iS=-1;
+ for(let r=0;r<Math.min(rows.length,12)&&h<0;r++){let a=-1,b=-1,f=-1,c=-1,s=-1;rows[r].forEach((x,j)=>{const n=nm(x);if(/^(nom|nom de famille|nom eleve|nom de l eleve)$/.test(n))a=j;else if(/^prenom/.test(n))b=j;else if(/^(eleve|eleves|nom prenom|prenom nom|nom et prenom|nom et prenoms|identite|nom complet)$/.test(n))f=j;else if(/^(classe|division|classe eleve)$/.test(n))c=j;else if(/^(sortie|date de sortie)$/.test(n))s=j});
+  if(a>=0||b>=0||f>=0){h=r;iN=a;iP=b;iF=f;iC=c;iS=s}}
+ const td=today(),dt=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v||'');return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
+ const L=[],C={};let out=0;
+ rows.slice(h+1).forEach(r=>{if(iS>=0){const s=dt(r[iS]);if(s&&s<=td){out++;return}}let e=null;
+  if(iN>=0||iP>=0){const a=iN>=0?r[iN]:'',b=iP>=0?r[iP]:'';e=a&&!b&&iP<0?clsMSplit(a):(a||b)?{nom:a,prenom:b}:null}else e=clsMSplit(iF>=0?r[iF]:r[0]);
+  if(!e||!(e.nom||e.prenom)||/^(total|effectif)/i.test(e.nom+e.prenom))return;L.push(e);if(iC>=0&&r[iC])C[r[iC]]=(C[r[iC]]||0)+1});
+ const cls=Object.keys(C).sort((a,b)=>C[b]-C[a])[0]||'';return {L,out,cls}}

@@ -610,18 +610,21 @@
   }
   function parseList(rows) {
     rows = (rows || []).map(function (r) { return Array.prototype.map.call(r || [], function (v) { return String(v == null ? "" : v).trim(); }); }).filter(function (r) { return r.some(Boolean); });
-    var h = -1, iN = -1, iP = -1, iF = -1, iC = -1;
+    var h = -1, iN = -1, iP = -1, iF = -1, iC = -1, iS = -1; /* iS : colonne « Sortie » de l'export Pronote (élève sorti de la classe, date passée = écarté, 18/12/2026) */
     for (var r = 0; r < Math.min(rows.length, 12) && h < 0; r++) {
       rows[r].forEach(function (c, j) { var n = norm(c);
         if (/^(nom|nom de famille|nom eleve|nom de l eleve)$/.test(n)) iN = j;
         else if (/^prenom/.test(n)) iP = j;
         else if (/^(eleve|eleves|nom prenom|prenom nom|nom et prenom|nom et prenoms|identite|nom complet)$/.test(n)) iF = j;
-        else if (/^(classe|division|classe eleve)$/.test(n)) iC = j; });
-      if (iN >= 0 || iF >= 0 || iP >= 0) h = r; else iC = -1;
+        else if (/^(classe|division|classe eleve)$/.test(n)) iC = j;
+        else if (/^(sortie|date de sortie)$/.test(n)) iS = j; });
+      if (iN >= 0 || iF >= 0 || iP >= 0) h = r; else { iC = -1; iS = -1; }
     }
     var out = [], seen = {};
+    var td = new Date(); td = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0");
     rows.slice(h + 1).forEach(function (r) {
       var e = null;
+      if (iS >= 0) { var ms = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(r[iS] || ""); if (ms && ms[3] + "-" + ms[2].padStart(2, "0") + "-" + ms[1].padStart(2, "0") <= td) return; }
       if (iN >= 0 || iP >= 0) { var nm = iN >= 0 ? r[iN] : "", pr = iP >= 0 ? r[iP] : ""; if (nm && !pr && iP < 0) e = splitFull(nm); else if (nm || pr) e = { nom: nm, prenom: pr }; }
       else e = splitFull(iF >= 0 ? r[iF] : r[0]);
       if (!e || !(e.nom || e.prenom) || /^(total|effectif)/i.test(e.nom + e.prenom)) return;
