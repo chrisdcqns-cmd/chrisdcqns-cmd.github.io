@@ -6,7 +6,7 @@
    (window.epsCtlOwn, init.js) ; relevé du magasin toutes les 6 s tant que l'écran est ouvert. */
 function svHM(t){if(!t)return'';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 const SV_COLS={esc:['Passage','Voie','Vise','Atteint','Points','Assure','Contre-assure'],bad:['Matchs','Gagnés','Points','Coach','Stratégies devinées','En ce moment'],
- ct:['Entraînement','Tours','FC relevées','FC cible','Objectif atteint'],ori:['Annoncé','Réalisé','Balises','N2 · N3','Hors temps']};
+ ct:['Entraînement','Tours','FC relevées','FC cible','Objectif atteint'],bk:['Rôle','Matchs','Gagnés','Paniers','Rebonds','Points apportés','En ce moment'],ori:['Annoncé','Réalisé','Balises','N2 · N3','Hors temps']};
 /* une équipe : {info: texte de la ligne d'équipe, row(k) → {e: 'fait' | 'cours' | 'att', c: [cases]}} */
 /* ✎ 14/12/2026 (« modifier après coup les projets, les grimpes… depuis le Suivi ») : un bouton par voie de chaque grimpeur ouvre sa carte (projet + grimpe) dans la feuille de la cordée, tout modifiable en mode enseignant. Le Suivi reste en lecture. */
 const SVTIR={o:null};
@@ -21,6 +21,10 @@ function svTeam(act,ctx,t){const {P,c,S}=ctx,J=P.jeu,cls=c.id,F=t?get('tm:'+act+
   return {info:rk&&rk.j?`${rk.v} victoire(s) sur ${rk.j} match(s) · ${rk.pts} pts`+(t.g?' · poule '+esc(t.g):''):'pas encore de match'+(t.g?' · poule '+esc(t.g):''),
    row:k=>{const s=badStatsEl(J,cls,k);let now='';M.forEach(m=>{if(m.fin||badCalc(J,m).over)return;['a','b'].forEach(sd=>{const x=m[sd]||{},o=m[sd==='a'?'b':'a']||{};if(x.j===k)now='joue contre '+esc(nom(o.eq));else if(x.c===k&&!now)now='coache'});if(m.arb===k&&!now)now='arbitre'});
     return {e:now?'cours':s.j||s.coach?'fait':'att',c:[String(s.j),String(s.v),`<b>${s.pts}</b>`,s.coach?s.coach+' match(s)':'—',String(s.dev),now||'—']}}}}
+ if(act==='bk'){const rk=bkRanking(J,S,cls).find(x=>x.t.id===t.id),M=bkMatches(cls),RL=F.roles||{};
+  return {info:rk&&rk.j?`${rk.v} victoire(s) sur ${rk.j} match(s) · ${rk.pts} pts`:'pas encore de match',
+   row:k=>{const s=bkStatsEl(J,cls,S,k);let now='';M.forEach(m=>{if(m.fin||!m.ph||m.ph==='prep')return;const R=bkCalc(J,m,S);['a','b'].forEach(sd=>{const x=m[sd]||{};if((x.el||[]).includes(k))now=`joue contre ${esc(eqNom(S,m[sd==='a'?'b':'a'].eq))} · <b>${R[sd]} – ${R[sd==='a'?'b':'a']}</b> <span class="svm">${tmFmt(Math.max(0,bkClkLeft(J,m))/1000)}</span>`});if((m.arb||[]).includes(k)&&!now)now='arbitre'});const r=RL[k];
+    return {e:now?'cours':s.j?'fait':'att',c:[r?esc((BK_ROLES.find(x=>x[0]===r)||['',r])[1]):'—',String(s.j),String(s.v),String(s.pan)+(s.c?` <span class="svm">+${s.c} cercle</span>`:''),String(s.reb),`<b>${s.perso}</b>`,now||'—']}}}}
  if(act==='ct'){const L=F.log||[],rech=L.filter(l=>l.rech).length;
   return {info:F.forme?`${esc(F.forme)}${F.duree?' · '+esc(F.duree)+' min':''} · ${(F.ex||[]).length} exercice(s)`+(rech?` · ${rech} réchappe(s)`:'')+(F.lock?' · entraînement validé':''):'entraînement pas encore construit',
    row:k=>{const I=ixOf(act,cls,k),tours=L.filter(l=>l.k===k&&l.tour).length,fc=L.filter(l=>l.k===k&&l.fc).map(l=>l.fc).concat(I.fc||[]),cib=(F.fcc||{})[k],at={oui:'oui',non:'non',part:'en partie'}[I.atteint];
@@ -33,6 +37,7 @@ function suiviScreen(m){const c=needCls(m,'Suivi');if(!c)return;const S=ses(T.ac
  h+=stepBar(S,P);
  /* 🎲 14/12/2026 (« je dois tirer les voies dans Évaluer, puis revenir sur Suivi ») : le tirage des voies est aussi ici, replié quand toutes les cordées ont leurs voies sans conflit */
  if(T.act==='esc'&&typeof escTirCard==='function'){const tc=escTirCard(c,S,P);if(tc){const EQ0=(S.eq||[]).filter(t=>(t.el||[]).length),manque=EQ0.some(t=>{const v=escTmT(c.id,t.id).voies||{};return !v.A||!v.B}),cf=EQ0.some(t=>Object.keys(escConf(c.id,t.id)).length),op=SVTIR.o!=null?SVTIR.o:(manque||cf);h+=`<details class="svtir"${op?' open':''} ontoggle="SVTIR.o=this.open"><summary><b>🎲 Voies des cordées</b> <span class="svm">${manque?'à tirer':cf?'⚠ conflit':'toutes tirées'}</span></summary>${tc}</details>`}}
+ if(T.act==='bk'){const MB=bkMatches(c.id).filter(m=>!m.fin&&m.ph&&m.ph!=='prep');if(MB.length)h+=`<div class="mlist bksv">${MB.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))} ${R.a} – ${R.b} ${esc(eqNom(S,m.b.eq))}</b><small>${m.ph==='tm'?'⏸ temps mort':m.ph==='malus'?'choix des malus':'⏱ '+tmFmt(Math.max(0,bkClkLeft(P.jeu,m))/1000)} · ouvrir le compteur</small></button>`}).join('')}</div>`}
  const ctx={P,c,S,act:T.act,cls:c.id},L=people(c),cols=SV_COLS[T.act]||[],EQ=(S.eq||[]).filter(t=>(t.el||[]).length),libres=L.filter(p=>!teamOf(S,p.k)),ET={fait:0,cours:0,att:0};
  const ligne=(p,X,tm)=>{const ev=evRaw(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),rep=repOf(P,ev,ix),r=ev.st?{e:'att',c:null}:X.row(p.k),ab=!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom),dz=dispOf(c.nom,p.full);if(!ev.st&&!ab)ET[r.e]++;
   return `<tr class="sv-${r.e}" data-k="${p.k}"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">${esc(dz)}</small>`:''}${ab?'<small class="dz">absent(e) à l\'appel</small>':''}</td>${r.c?r.c.map(x=>`<td>${x}</td>`).join(''):`<td colspan="${cols.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`}<td>${rep?esc(rep)+(ix.rep&&!ev.rep?' <span class="svm">élève</span>':''):'<span class="svm">—</span>'}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td>${T.act==='esc'?`<td class="sved">${tm?svEd(c,tm,p.k):''}</td>`:''}</tr>`};

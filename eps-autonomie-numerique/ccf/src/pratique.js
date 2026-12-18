@@ -10,7 +10,7 @@ function tmUpd(f,keep){upd(tmIdOf(),{},f);if(!keep)render()}
 function subTabs(L){const cur=curSub(L);return `<div class="subt">${L.map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="setSub('${k}')">${l}</button>`).join('')}</div>`}
 function curSub(L){const s=SUB[PX.act];return L.some(x=>x[0]===s)?s:L[0][0]}
 function praHtml(ctx){PX=ctx;if(!ctx.t)return '<p class="mut">Choisis d\'abord ton équipe (onglet « Mon équipe »).</p>';
- return ctx.act==='esc'?escHtml():ctx.act==='bad'?badHtml():ctx.act==='ori'?coHtml():ctHtml()}
+ return ctx.act==='esc'?escHtml():ctx.act==='bad'?badHtml():ctx.act==='bk'?bkHtml():ctx.act==='ori'?coHtml():ctHtml()}
 function memNames(){return (PX.t.el||[]).map(k=>({k,n:pfirst(PX.c,k),f:pname(PX.c,k)}))}
 
 /* ================== ESCALADE ================== */
@@ -317,3 +317,114 @@ async function ctIxFc(k){const v=await numPad('Fréquence cardiaque (bpm)');if(v
 function repInline(k){const P=PX.P,ix=ixOf(PX.act,PX.cls,k),ev=evOf(PX.act,PX.cls,k),X=P.fil.retenus.map(id=>(aflFil(P,id)||{}).code||id);
  return `<div class="repi"><span class="lab">🎯 Répartition de ${esc(pfirst(PX.c,k))}</span>${P.fil.reps.map(r=>{const n=repPts(r);return `<button class="b s${ix.rep===r?' p':''}" onclick="repSet('${k}','${r}')">${X.map((x,j)=>esc(x)+' '+n[j]).join(' / ')}</button>`}).join('')}${ix.rep?'':'<span class="warn sm" style="padding:2px 8px;border-radius:8px">à choisir</span>'}${ev.rep&&ev.rep!==ix.rep?`<span class="mut sm">enseignant : ${esc(ev.rep)}</span>`:''}</div>`}
 function repSet(k,r){upd(ixId(PX.act,PX.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()});toast('Répartition enregistrée');render()}
+
+/* ================== BASKET-BALL · CAP (18/12/2026, demande de l'enseignant : « un compteur de points en fonction de la règle ») ==================
+   Protocole : équipes de 3, match de 8 min, 1 TM de 30" par équipe, malus choisi pour l'équipe adverse (2 min), score parlant :
+   cercle sur le dernier tir 10 · panier dans l'arc 20 · panier dans la zone de charge 30 · tout le monde marque +5 · rebond offensif 1 · rebond défensif 3.
+   Match « mb:<classe>:<id> » = {id, t, a:{eq, el:[joueurs du match]}, b:{…}, arb:[élèves], ph:'prep'|'malus'|'jeu'|'tm'|'fin', fin,
+     mal:{a:[{m, at, n}], b:[…]} (malus choisis PAR l'équipe, imposés à l'autre ; n = n° d'action au moment du choix),
+     acts:[{w, k:'z'|'r'|'c'|'ro'|'rd', el, t}], clk:{run, end, left} (ms), tmu:{a, b} (temps morts pris), tmo:{s, end}} */
+const BKS={v:null};/* action touchée, en attente du joueur (gardée entre deux dessins) */
+const BK_SUB=[['roles','1 · Nos rôles'],['matchs','2 · Matchs'],['class','3 · Classement']];
+const BK_ROLES=[['gen','Échauffement général'],['spe','Échauffement spécifique avec ballon'],['eti','Étirements']];
+function BKK(J){return [['z','Panier zone de charge',+J.pZone],['r','Panier dans l\'arc',+J.pArc],['c','Cercle (dernier tir)',+J.pCercle],['ro','Rebond offensif',+J.pRO],['rd','Rebond défensif',+J.pRD]]}
+const bkPanier=k=>k==='z'||k==='r';
+function bkMalusL(P){const L=(P&&P.malus||BK_MALUS).filter(x=>String(x||'').trim());return L.length?L:BK_MALUS}
+function bkMatches(cls){return items('mb:'+cls+':').sort((a,b)=>(a.t||0)-(b.t||0))}
+function bkClkLeft(J,m){const c=m.clk||{},D=(+J.duree||8)*60000;return c.run?c.end-Date.now():(c.left!=null?c.left:D)}
+function bkCalc(J,m,S){const R={a:0,b:0,bonus:{a:0,b:0},pan:{a:0,b:0},reb:{a:0,b:0},el:{},over:!!m.fin,win:null};const V={};BKK(J).forEach(x=>V[x[0]]=x[2]);
+ const mem=s=>((m[s]||{}).el&&(m[s].el||[]).length?m[s].el:(((S&&S.eq)||[]).find(t=>t.id===(m[s]||{}).eq)||{}).el||[]),seen={a:{},b:{},ok:{a:0,b:0}};
+ (m.acts||[]).forEach(p=>{const s=p.w;if(s!=='a'&&s!=='b')return;const v=V[p.k]||0;R[s]+=v;if(bkPanier(p.k))R.pan[s]++;if(p.k==='ro'||p.k==='rd')R.reb[s]++;
+  if(p.el){const e=R.el[p.el]=R.el[p.el]||{pts:0,z:0,r:0,c:0,ro:0,rd:0};e.pts+=v;e[p.k]++}
+  if(bkPanier(p.k)&&p.el&&+J.tous){const M=mem(s);if(!M.length)return;seen[s][p.el]=1;if(M.every(k=>seen[s][k])&&(+J.tous===2||!seen.ok[s])){seen.ok[s]++;R.bonus[s]+=+J.pTous||0;R[s]+=+J.pTous||0;if(+J.tous===2)seen[s]={}}}});
+ if(R.over){R.win=R.a>R.b?'a':R.b>R.a?'b':'=';if(R.win==='='&&!+J.nul)R.win=R.pan.a!==R.pan.b?(R.pan.a>R.pan.b?'a':'b'):R.reb.a!==R.reb.b?(R.reb.a>R.reb.b?'a':'b'):'='}
+ return R}
+function bkStatsEl(J,cls,S,k){const st={j:0,v:0,n:0,pts:0,perso:0,pan:0,c:0,reb:0,arb:0,chg:0,mal:0};
+ bkMatches(cls).forEach(m=>{if((m.arb||[]).includes(k))st.arb++;['a','b'].forEach(s=>{const x=m[s]||{},t=((S.eq||[]).find(q=>q.id===x.eq)||{}),inM=(x.el&&x.el.length?x.el:t.el||[]).includes(k);if(!inM)return;const R=bkCalc(J,m,S);
+  const e=R.el[k];if(e){st.perso+=e.pts;st.pan+=e.z+e.r;st.c+=e.c;st.reb+=e.ro+e.rd}const ML=(m.mal||{})[s]||[];if(ML.length){st.mal++;st.chg+=ML.filter(x=>x.tm).length}
+  if(R.over){st.j++;st.pts+=R[s];if(R.win===s)st.v++;else if(R.win==='=')st.n++}})});return st}
+function bkRanking(J,S,cls){const X={};(S.eq||[]).forEach(t=>X[t.id]={t,j:0,v:0,n:0,pts:0,ct:0});
+ bkMatches(cls).forEach(m=>{const R=bkCalc(J,m,S);if(!R.over)return;['a','b'].forEach(s=>{const x=X[(m[s]||{}).eq];if(!x)return;x.j++;if(R.win===s)x.v++;else if(R.win==='=')x.n++;x.pts+=R[s];x.ct+=R[s==='a'?'b':'a']})});
+ return Object.values(X).sort((a,b)=>b.v-a.v||b.n-a.n||b.pts-a.pts||a.ct-b.ct)}
+function bkMalHist(m,s){const L=(m.mal||{})[s]||[];return L.filter((x,i)=>x.tm||!L.slice(i+1).some(y=>!y.tm))}
+function bkMalNow(m,s){const L=(m.mal||{})[s]||[];return L.length?L[L.length-1].m:null}
+
+function bkHtml(){const J=PX.J,s=curSub(BK_SUB);let h=subTabs(BK_SUB);
+ if(s==='roles'){const F=F0(),R=F.roles||{},mem=memNames();
+  h+=`<p class="mut">3 rôles à répartir dans l'équipe. Touche ton rôle : vous préparez toute l'équipe.</p><div class="bkrl">${mem.map(x=>`<div class="card"><b>${esc(x.n)}</b><div class="sgm">${BK_ROLES.map(([id,l])=>`<button class="${R[x.k]===id?'on':''}" onclick="bkRole('${x.k}','${id}')">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>
+  ${BK_ROLES.filter(([id])=>!mem.some(x=>R[x.k]===id)).length&&Object.keys(R).length?`<p class="warn">Rôle sans élève : ${BK_ROLES.filter(([id])=>!mem.some(x=>R[x.k]===id)).map(x=>esc(x[1])).join(', ')}</p>`:''}`}
+ if(s==='matchs'){const M=bkMatches(PX.cls),mine=M.filter(m=>(m.a||{}).eq===PX.t.id||(m.b||{}).eq===PX.t.id),others=M.filter(m=>!mine.includes(m));
+  h+=`<div class="row wrapf"><button class="b p" onclick="bkNew()">➕ Nouveau match</button></div><p class="mut">La tablette qui compte les points d'un match peut être celle de n'importe quelle équipe : touche le match pour l'ouvrir.</p>
+  <h3 class="h3">Nos matchs</h3>${bkList(mine)}${others.length?`<h3 class="h3">Les autres matchs</h3>${bkList(others)}`:''}`}
+ if(s==='class')h+=bkRankHtml(J,PX.S,PX.cls);
+ return h}
+function bkRole(k,id){tmUpd(F=>{F.roles=F.roles||{};F.roles[k]=F.roles[k]===id?'':id;F.rolesAt=Date.now()})}
+function bkList(M){const J=PX.J,S=PX.S;if(!M.length)return '<p class="mut">Aucun match.</p>';
+ return `<div class="mlist">${M.map(m=>{const R=bkCalc(J,m,S);return `<button class="mrow" onclick="bkOpen('${m.id}')"><b>${esc(eqNom(S,(m.a||{}).eq))}</b> <span>contre</span> <b>${esc(eqNom(S,(m.b||{}).eq))}</b><small>${m.fin?'Terminé · '+R.a+' – '+R.b:m.ph&&m.ph!=='prep'?'En cours · '+R.a+' – '+R.b+' · '+tmFmt(bkClkLeft(J,m)/1000):'Prévu'}${(m.arb||[]).length?' · arbitres : '+m.arb.map(k=>esc(pfirst(PX.c,k))).join(', '):''}</small></button>`}).join('')}</div>`}
+function bkRankHtml(J,S,cls){const R=bkRanking(J,S,cls);
+ return `<h3 class="h3">Classement</h3><div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>Équipe</th><th>Joués</th><th>Victoires</th><th>Nuls</th><th>Points marqués</th><th>Points encaissés</th></tr></thead><tbody>${R.map((x,i)=>`<tr${PX&&PX.t&&x.t.id===PX.t.id?' class="me"':''}><td>${i+1}</td><td>${esc(x.t.nom)}</td><td>${x.j}</td><td><b>${x.v}</b></td><td>${x.n}</td><td>${x.pts}</td><td>${x.ct}</td></tr>`).join('')}</tbody></table></div>`}
+function bkNew(){const S=PX.S,me=PX.t,opp=(S.eq||[]).filter(t=>t.id!==me.id&&(t.el||[]).length);
+ if(!opp.length){toast('Pas d\'autre équipe');return}
+ const d=modal(`<h3>Nouveau match</h3><p class="lab">Adversaire</p><div class="chips">${opp.map(t=>`<button class="chip" data-o="${t.id}">${esc(t.nom)}</button>`).join('')}</div><p class="lab">Arbitres (2 si possible, d'une équipe qui ne joue pas)</p><div class="chips" id="arbs"></div><div class="row end"><button class="b" data-x>Annuler</button><button class="b p" id="mok" disabled>✓ Créer le match</button></div>`,{wide:1});
+ let o=null,A=[];const arbs=()=>{const no=[me.id,o];d.querySelector('#arbs').innerHTML=(S.eq||[]).filter(t=>!no.includes(t.id)).flatMap(t=>t.el||[]).map(k=>`<button class="chip${A.includes(k)?' on':''}" data-a="${k}">${esc(pfirst(PX.c,k))}</button>`).join('')||'<span class="mut">—</span>'};arbs();
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-o],[data-a]');if(!b)return;if(b.dataset.o){o=b.dataset.o;A=[];d.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b))}else{const k=b.dataset.a;A=A.includes(k)?A.filter(x=>x!==k):A.concat(k).slice(-2)}arbs();d.querySelector('#mok').disabled=!o});
+ d.querySelector('#mok').onclick=()=>{const id='m'+uid(),ta=me,tb=(S.eq||[]).find(t=>t.id===o)||{},ab=k=>(evOf(PX.act,PX.cls,k)||{}).st!=='abs';
+  put('mb:'+PX.cls+':'+id,{id,t:Date.now(),a:{eq:me.id,el:(ta.el||[]).filter(ab)},b:{eq:o,el:(tb.el||[]).filter(ab)},arb:A,ph:'prep',acts:[],mal:{a:[],b:[]},tmu:{a:0,b:0},org:me.id});d.remove();bkOpen(id)}}
+function bkOpen(id){MATCH=id;BKS.v=null;render()}
+function matchAny(){return PX&&PX.act==='bk'?bkMatchHtml():matchHtml()}
+function bkId(){return 'mb:'+PX.cls+':'+MATCH}
+function bkUpd(f,keep){const m0=get(bkId());if(!m0)return;upd(bkId(),{},m=>{f(m);m.pu=Date.now()});if(!keep)render()}
+/* horloge du match (partagée : rangée dans le match, lue par toutes les tablettes) */
+function bkClk(run){const J=PX.J;bkUpd(m=>{const L=Math.max(0,bkClkLeft(J,m));m.clk=run?{run:true,end:Date.now()+L}:{run:false,left:L}})}
+function bkClkHtml(J,m){const L=bkClkLeft(J,m);return `<div class="bkclk${(m.clk||{}).run?' run':''}${L<=60000?' last':''}" data-bkclk="${esc(m.id)}" data-end="${(m.clk||{}).run?m.clk.end:''}" data-left="${(m.clk||{}).run?'':L}">${tmFmt(L/1000)}</div>`}
+setInterval(()=>{document.querySelectorAll('[data-bkclk]').forEach(el=>{const e=+el.dataset.end,L=e?e-Date.now():+el.dataset.left;el.textContent=tmFmt(Math.max(0,L)/1000);el.classList.toggle('last',L<=60000);
+ if(e&&L<=0&&!el.dataset.done&&typeof PX!=='undefined'&&PX&&MATCH&&el.dataset.bkclk===MATCH&&PX.act==='bk'){el.dataset.done=1;beep(3);bkUpd(m=>{if(m.ph==='jeu'){m.clk={run:false,left:0};m.ph='fin'}})}});
+ document.querySelectorAll('[data-bktm]').forEach(el=>{const L=+el.dataset.bktm-Date.now();el.textContent=tmFmt(Math.max(0,L)/1000);if(L<=0&&!el.dataset.done){el.dataset.done=1;beep(2)}})},250);
+
+function bkMatchHtml(){const J=PX.J,S=PX.S,m=get(bkId());if(!m){MATCH=null;return ''}const R=bkCalc(J,m,S),nA=eqNom(S,m.a.eq),nB=eqNom(S,m.b.eq),side={a:nA,b:nB},ot=s=>s==='a'?'b':'a',ML=bkMalusL(PX.P);
+ const memb=s=>((m[s]||{}).el||[]);
+ let h=`<div class="match bkm"><div class="row"><button class="b" onclick="MATCH=null;render()">← Retour</button><h2 class="h2" style="flex:1;margin:0">${esc(nA)} <span class="mut">contre</span> ${esc(nB)}</h2>${PX.teach?`<button class="b s" onclick="bkDel()">🗑 Supprimer</button>`:''}</div>`;
+ const ph=m.fin?'fin':m.ph||'prep';
+ if(ph==='prep'){h+=`<p class="mut">Joueurs du match (touche un nom pour le retirer ou le remettre).</p><div class="g2">${['a','b'].map(s=>{const t=(S.eq||[]).find(x=>x.id===m[s].eq)||{el:[]};return `<div class="card"><b>${esc(side[s])}</b><div class="chips">${(t.el||[]).map(k=>`<button class="chip${memb(s).includes(k)?' on':''}" onclick="bkPl('${s}','${k}')">${esc(pfirst(PX.c,k))}</button>`).join('')}</div></div>`}).join('')}</div>
+  <div class="row end"><button class="b p" ${memb('a').length&&memb('b').length?'':'disabled'} onclick="bkUpd(m=>{m.ph='malus'})">Choix des malus (${J.tMalus} min) ▶</button></div>`}
+ else if(ph==='malus'){h+=`<div class="row wrapf">${tmHtml('bkmal'+m.id,'Choix des malus',(+J.tMalus||2)*60)}</div><div class="g2">${['a','b'].map(s=>`<div class="card"><h3 class="h3">${esc(side[s])} choisit le malus de ${esc(side[ot(s)])}</h3><div class="bkml">${ML.map((t,i)=>`<button class="${bkMalNow(m,s)===i?'on':''}" onclick="bkMal('${s}',${i})">${esc(t)}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="row end"><button class="b p" ${bkMalNow(m,'a')!=null&&bkMalNow(m,'b')!=null?'':'disabled'} onclick="bkStart()">▶ Check-ball : début du match</button></div>`}
+ else if(ph==='jeu'||ph==='tm'){const sel=BKS.v;
+  h+=`<div class="bkhd">${bkClkHtml(J,m)}${ph==='jeu'?`<button class="b ${(m.clk||{}).run?'':'p'}" onclick="bkClk(${(m.clk||{}).run?'false':'true'})">${(m.clk||{}).run?'⏸ Arrêter l\'horloge':'▶ Lancer l\'horloge'}</button>`:''}</div>`;
+  if(ph==='tm'){const s=m.tmo.s;h+=`<div class="secret"><h3 class="h3">⏸ Temps mort de ${esc(side[s])} <b class="bktmv" data-bktm="${m.tmo.end}">${tmFmt((m.tmo.end-Date.now())/1000)}</b></h3><p class="mut">Le coach peut changer le malus donné à ${esc(side[ot(s)])}.</p><div class="bkml">${ML.map((t,i)=>`<button class="${bkMalNow(m,s)===i?'on':''}" onclick="bkMal('${s}',${i},1)">${esc(t)}</button>`).join('')}</div><div class="row end"><button class="b p" onclick="bkTmEnd()">▶ Reprise (check-ball)</button></div></div>`}
+  h+=`<div class="bkg">${['a','b'].map(s=>{const mi=bkMalNow(m,ot(s));return `<div class="bkc t${s}"><div class="bksc"><b>${esc(side[s])}</b><span>${R[s]}</span>${R.bonus[s]?`<small>dont +${R.bonus[s]} tout le monde a marqué</small>`:''}</div><p class="bkmal">Défend avec : <b>${mi!=null?esc(ML[mi]||'?'):'—'}</b></p>
+   ${sel&&sel.w===s?`<div class="bkwho"><p class="lab">${esc((BKK(J).find(x=>x[0]===sel.k)||[])[1]||'')} : qui ?</p>${memb(s).map(k=>`<button class="b big" onclick="bkAdd('${s}','${sel.k}','${k}')">${esc(pfirst(PX.c,k))}</button>`).join('')}<button class="b" onclick="bkAdd('${s}','${sel.k}','')">Je ne sais pas</button><button class="b" onclick="BKS.v=null;render()">Annuler</button></div>`
+   :`<div class="bkk">${BKK(J).map(([k,l,v])=>`<button class="bkb k${k}" ${ph==='tm'?'disabled':''} onclick="bkPick('${s}','${k}')"><b>+${v}</b><span>${esc(l)}</span></button>`).join('')}</div>`}
+   <button class="b" ${ph==='tm'||(m.tmu||{})[s]>=(+J.tmN||1)?'disabled':''} onclick="bkTm('${s}')">⏸ Temps mort ${esc(side[s])}${(m.tmu||{})[s]?' (pris)':''}</button></div>`}).join('')}</div>
+  <div class="row wrapf"><button class="b" onclick="bkUndo()" ${(m.acts||[]).length?'':'disabled'}>↶ Annuler la dernière action</button><span style="flex:1"></span><button class="b" onclick="bkEnd()">🏁 Fin du match</button></div>
+  ${(m.acts||[]).length?`<p class="mut sm">Dernières actions : ${(m.acts||[]).slice(-4).reverse().map(p=>esc(side[p.w])+' '+esc((BKK(J).find(x=>x[0]===p.k)||[])[1]||p.k)+(p.el?' ('+esc(pfirst(PX.c,p.el))+')':'')).join(' · ')}</p>`:''}
+  <p class="mut sm">Check-ball en début de match et après chaque faute. Pas d'interruption sauf temps mort du coach (${J.tTM}").</p>`}
+ else{h+=`<div class="sb fin"><div class="sd"><b>${esc(nA)}</b><span>${R.a}</span></div><div class="sm2">${R.over?(R.win==='a'?'🏆 '+esc(nA):R.win==='b'?'🏆 '+esc(nB):'Match nul'):'Temps écoulé'}</div><div class="sd"><b>${esc(nB)}</b><span>${R.b}</span></div></div>
+  <div class="g2">${['a','b'].map(s=>`<div class="card"><b>${esc(side[s])}</b><p>Malus donné : ${bkMalHist(m,s).map(x=>esc(ML[x.m]||'?')).join(' → ')||'—'}</p><table class="tbl"><thead><tr><th>Joueur</th><th>Paniers</th><th>Cercle</th><th>Rebonds</th><th>Points</th></tr></thead><tbody>${memb(s).map(k=>{const e=R.el[k]||{pts:0,z:0,r:0,c:0,ro:0,rd:0};return `<tr><td>${esc(pfirst(PX.c,k))}</td><td>${e.z+e.r}</td><td>${e.c}</td><td>${e.ro+e.rd}</td><td><b>${e.pts}</b></td></tr>`}).join('')}</tbody></table>${R.bonus[s]?`<p>Tout le monde a marqué : +${R.bonus[s]}</p>`:''}</div>`).join('')}</div>
+  ${m.fin?(PX.teach?`<div class="row end"><button class="b" onclick="bkUpd(m=>{m.fin=false;m.ph='jeu'})">✎ Rouvrir le match</button></div>`:''):`<div class="row end"><button class="b" onclick="bkUpd(m=>{m.ph='jeu'})">← Revenir au match</button><button class="b p" onclick="bkUpd(m=>{m.fin=true;m.ph='fin';m.clk={run:false,left:Math.max(0,bkClkLeft(PX.J,m))}})">✓ Enregistrer le résultat</button></div>`}`}
+ return h+'</div>'}
+function bkPl(s,k){bkUpd(m=>{const L=m[s].el||[];m[s].el=L.includes(k)?L.filter(x=>x!==k):L.concat(k)})}
+function bkMal(s,i,tm){bkUpd(m=>{m.mal=m.mal||{a:[],b:[]};const L=m.mal[s]=m.mal[s]||[],n=(m.acts||[]).length,last=L[L.length-1];if(last&&last.m===i)return;if(last&&(m.ph==='malus'||(tm&&last.n===n&&last.tm)))L.pop();L.push({m:i,at:Date.now(),n,tm:tm?1:0})})}
+function bkStart(){bkUpd(m=>{m.ph='jeu';m.clk={run:true,end:Date.now()+(+PX.J.duree||8)*60000}});toast('Check-ball : le match commence')}
+function bkPick(s,k){const m=get(bkId());if(!m)return;if(((m[s]||{}).el||[]).length<1){bkAdd(s,k,'');return}BKS.v={w:s,k};render()}
+function bkAdd(s,k,el){BKS.v=null;bkUpd(m=>{if(m.fin||m.ph!=='jeu')return;m.acts=(m.acts||[]).concat({w:s,k,el,t:Date.now()})})}
+function bkUndo(){bkUpd(m=>{const L=m.acts||[],x=L[L.length-1];if(!x)return;m.ux=(m.ux||[]).concat(bkAk(x)).slice(-200);m.acts=L.slice(0,-1)})}
+/* fusion entre tablettes (deux tablettes sur le même match) : actions réunies par clé, annulations (ux) gardées, le reste = la version la plus récente */
+function bkAk(p){return p.t+'|'+p.w+'|'+p.k+'|'+(p.el||'')}
+function bkMerge(cur,o){if(!cur||!o||!Array.isArray(cur.acts)||!Array.isArray(o.acts)||cur.id!==o.id||!cur.mal||!o.mal)return null;const nw=(+o.pu||+o.u||0)>=(+cur.pu||+cur.u||0)?o:cur,M=clone(nw),ux=[...new Set((cur.ux||[]).concat(o.ux||[]))],A={};
+ cur.acts.concat(o.acts).forEach(p=>{const k=bkAk(p);if(!ux.includes(k))A[k]=p});M.acts=Object.values(A).sort((a,b)=>a.t-b.t);M.ux=ux.slice(-200);['a','b'].forEach(s=>{const L={};((cur.mal||{})[s]||[]).concat((o.mal||{})[s]||[]).forEach(x=>L[x.at+'|'+x.m]=x);M.mal[s]=Object.values(L).sort((a,b)=>a.at-b.at)});if(cur.fin||o.fin)M.fin=nw.fin;return M}
+function bkTm(s){const J=PX.J;bkUpd(m=>{m.tmu=m.tmu||{a:0,b:0};if((m.tmu[s]||0)>=(+J.tmN||1))return;m.tmu[s]=(m.tmu[s]||0)+1;const L=Math.max(0,bkClkLeft(J,m));m.clk={run:false,left:L};m.tmo={s,end:Date.now()+(+J.tTM||30)*1000};m.ph='tm'})}
+function bkTmEnd(){bkUpd(m=>{m.ph='jeu';const L=Math.max(0,bkClkLeft(PX.J,m));m.clk={run:true,end:Date.now()+L};m.tmo=null})}
+function bkEnd(){if(!confirm('Arrêter le match maintenant ?'))return;bkUpd(m=>{m.clk={run:false,left:Math.max(0,bkClkLeft(PX.J,m))};m.ph='fin'})}
+function bkDel(){if(!confirm('Supprimer ce match ?'))return;del(bkId());MATCH=null;render()}
+/* enseignant : matchs et classement dans l'onglet Groupes */
+function bkClassHtml(P,S,c){PX=Object.assign(PX||{},{act:'bk',cls:c.id,c,S,P,J:P.jeu});const M=bkMatches(c.id);
+ return `<h3 class="h3">Matchs (${M.length})</h3>${M.length?`<div class="mlist">${M.map(m=>{const R=bkCalc(P.jeu,m,S);return `<button class="mrow" onclick="go('match',{mt:'${m.id}'})"><b>${esc(eqNom(S,m.a.eq))}</b> <span>contre</span> <b>${esc(eqNom(S,m.b.eq))}</b><small>${m.fin?'Terminé · '+R.a+' – '+R.b:m.ph&&m.ph!=='prep'?'En cours · '+R.a+' – '+R.b:'Prévu'}</small></button>`}).join('')}</div>`:'<p class="mut">Les élèves créent et comptent leurs matchs sur les tablettes.</p>'}`+bkRankHtml(P.jeu,S,c.id)}
+/* aides de la fiche d'évaluation (données des matchs) */
+function bkAide(auto,P,ctx){const J=P.jeu,{cls,S,k}=ctx,s=bkStatsEl(J,cls,S,k),t=teamOf(S,k);
+ if(auto==='bk-gain'){if(!s.j)return '<p class="mut">Aucun match terminé.</p>';return `<p>Matchs gagnés : <b>${s.v} / ${s.j}</b>${s.n?' ('+s.n+' nul'+(s.n>1?'s':'')+')':''} · points de l'équipe : <b>${s.pts}</b>. <button class="b s" onclick="ficheGain(${s.v+s.n/2},${s.j})">Placer dans le degré selon le gain des matchs</button></p>`}
+ if(auto==='bk-jeu')return `<p>Paniers : <b>${s.pan}</b> · cercles sur le dernier tir : <b>${s.c}</b> · rebonds : <b>${s.reb}</b> · points apportés : <b>${s.perso}</b>${s.arb?' · arbitre : '+s.arb+' match(s)':''}</p>`;
+ if(auto==='bk-malus'){if(!t)return '<p class="mut">Pas d\'équipe.</p>';const ML=bkMalusL(P),M=bkMatches(cls).filter(m=>(m.a||{}).eq===t.id||(m.b||{}).eq===t.id);
+  return `<p>${M.map(m=>{const me=(m.a||{}).eq===t.id?'a':'b',R=bkCalc(J,m,S),H=bkMalHist(m,me);return `${esc(eqNom(S,m[me==='a'?'b':'a'].eq))} : ${H.map(x=>esc(ML[x.m]||'?')).join(' → ')||'—'} ${R.over?(R.win===me?'✅':R.win==='='?'=':'❌'):'…'}`}).join('<br>')||'Aucun match.'}</p>`}
+ if(auto==='bk-roles'){const r=t?((get('tm:bk:'+cls+':'+t.id)||{}).roles||{})[k]:'';return `<p>Rôle choisi : <b>${r?esc((BK_ROLES.find(x=>x[0]===r)||['',r])[1]):'—'}</b></p>`}
+ return ''}

@@ -4,13 +4,14 @@
    - Déposé par l'enseignant : base IndexedDB « eps-ccf-docs » de la tablette (trop lourd pour le partage entre tablettes) :
      {nom, at, pages:[images JPEG], blob} ; un PDF est mis en images à l'aide de pdf.js (chargé à la demande, comme dans OrienRun).
    - Écran plein : document d'origine à gauche, protocole de l'appli à droite (un seul des deux, au choix, sur un écran étroit). */
-const ORIG={'esc-pro':{nom:'Protocole Escalade · Bac pro · Camille Claudel, Fourmies (session 2024)',pdf:'docs/esc-pro.pdf',pages:['docs/esc-pro-1.webp','docs/esc-pro-2.webp','docs/esc-pro-3.webp']}};
+const ORIG={'esc-pro':{nom:'Protocole Escalade · Bac pro · Camille Claudel, Fourmies (session 2024)',pdf:'docs/esc-pro.pdf',pages:['docs/esc-pro-1.webp','docs/esc-pro-2.webp','docs/esc-pro-3.webp']},
+ 'bk-cap':{nom:'Protocole Basket-ball · CAP · Camille Claudel, Fourmies (session 2024)',pdf:'docs/bk-cap.pdf',pages:['docs/bk-cap-1.webp','docs/bk-cap-2.webp','docs/bk-cap-3.webp']}};
 const ODB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('eps-ccf-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
  tx(mode,f){return this.open().then(db=>new Promise(res=>{try{const q=f(db.transaction('d',mode).objectStore('d'));q.onsuccess=()=>res(q.result==null?null:q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))},
  get(k){return this.tx('readonly',s=>s.get(k)).catch(()=>null)},set(k,v){return this.tx('readwrite',s=>s.put(v,k))},del(k){return this.tx('readwrite',s=>s.delete(k)).catch(()=>null)}};
 async function origDoc(id){const L=await ODB.get(id);if(L&&(L.pages||[]).length||L&&L.blob)return Object.assign({local:1},L);const B=ORIG[id];return B?Object.assign({local:0},B):null}
 let OV={id:'',v:'o',z:1,u:''};
-async function origOpen(id){id=id||protoId(T.act,T.pv||ses(T.act,T.cls).voie||'pro');OV.id=id;const [act,voie]=id.split('-'),P=proto(act,voie),D=await origDoc(id);
+async function origOpen(id){id=id||protoId(T.act,voieDef(T.act,T.pv||ses(T.act,T.cls).voie));OV.id=id;const [act,voie]=id.split('-'),P=proto(act,voie),D=await origDoc(id);
  if(OV.u){try{URL.revokeObjectURL(OV.u)}catch(e){}OV.u=''}
  const pdf=D&&(D.blob?(OV.u=URL.createObjectURL(D.blob)):D.pdf);
  let o=document.getElementById('ccf-orig');if(!o){o=document.createElement('div');o.id='ccf-orig';document.body.appendChild(o)}

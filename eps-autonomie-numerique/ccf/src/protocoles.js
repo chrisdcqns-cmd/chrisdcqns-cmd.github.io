@@ -158,3 +158,43 @@ const EXOS=[
  ['Mountain climbers','Abdominaux, fléchisseurs de hanche, épaules (+ cardio)'],['Burpees','Corps entier : pectoraux, triceps, quadriceps, fessiers (+ cardio)'],['Jumping jacks','Mollets, deltoïdes (+ cardio)'],['Montées de genoux','Fléchisseurs de hanche, mollets (+ cardio)'],['Talons-fesses','Ischio-jambiers, mollets (+ cardio)'],['Corde à sauter (sans corde)','Mollets (+ cardio)'],['Skater (sauts latéraux)','Fessiers, quadriceps (+ cardio)']
 ];
 const FORMES={EMOM:"Every Minute On the Minute : chaque minute, je fais le travail prévu, je récupère le temps qui reste.",AMRAP:"As Many Rounds As Possible : le plus de tours possible dans le temps donné.",'FOR TIME':"Pour le temps : je réalise tout le travail prévu le plus vite possible (temps limite)."};
+/* ===== Basket-ball · CAP (CA4) · 18/12/2026, protocole envoyé par l'enseignant (FCE_CAP_CA4_Basket_CamilleClaudel_Fourmies_050083V_Session_2024)
+   Recopié à la lettre ; corrigé : « utilisant efficace le malus défensif choisie » → « utilisant efficacement le malus défensif choisi »,
+   « Si tout le marque » → « Si tout le monde marque », « temps-mort de 30’ » → 30", AFLP1 du principe complété d'après le tableau (« pour prendre l'avantage sur la défense »).
+   Malus : P.malus (modifiable dans l'éditeur). Score parlant et temps : P.jeu (JEU_LAB.bk). */
+VOIES.cap='CAP';
+const RAPPEL_CAP="Notée sur 8 points, l'évaluation au fil de la séquence porte sur 2 AFLP retenus par l'équipe pédagogique parmi les 4. La répartition des 8 points est au choix des élèves avec trois possibilités de répartition : AFLX = 4 pts / AFLY = 4 pts ; AFLX = 6 pts / AFLY = 2 pts ; AFLX = 2 pts / AFLY = 6 pts.\nEn fin de formation, le candidat choisit de répartir les 8 points entre les deux AFLP retenus avant la situation d'évaluation. La répartition choisie doit être annoncée par l'élève au cours des premières leçons de la séquence, avant la situation d'évaluation.";
+const BK_MALUS=["Défense hors de la raquette","8 s sur le porteur de balle pour piquer la balle","Défense mains dans le dos","Le tireur ou celui qui perd la balle sort toucher un plot placé par le coach avant de revenir défendre"];
+PROTOS['bk-cap']={id:'bk-cap',act:'bk',voie:'cap',apsa:'Basket-ball',ca:'CA4',session:'2024',etab:ETAB0,ref:'FCE_CAP_CA4_Basket_CamilleClaudel_Fourmies_050083V_Session_2024',
+ oe:"S'organiser collectivement en attaque en utilisant efficacement le malus défensif choisi pour l'équipe adverse pour renverser le rapport de force.",
+ principe:["Équipe de 3 joueurs ; 2 arbitres sur le terrain si possible","Match de 8 minutes avec TM de 30\"","Toutes les équipes se rencontrent si le nombre d'équipes le permet","Répartition des rôles : échauffement général ; échauffement spécifique ; étirements","Match avec des malus à score parlant",
+  "Score parlant : cercle sur le dernier tir = 10 points ; panier dans l'arc de cercle = 20 points ; panier dans la zone de charge = 30 points ; si tout le monde marque = +5 ; rebond offensif = 1 ; rebond défensif = 3",
+  "Check-ball (engagement) en début de match et après chaque faute","Pas d'interruption de match sauf pour un temps mort du coach"],
+ malus:BK_MALUS.slice(),
+ fin:{titre:FIN_TITRE,afl:[
+  {id:'p1',code:'AFLP CAP 1',pts:7,off:"Identifier le déséquilibre adverse et en profiter pour produire rapidement l'action décisive choisie et marquer le point.",decl:"Exploiter le malus choisi par l'équipe pour prendre l'avantage sur la défense",
+   regles:["Les attaquants s'organisent pour jouer rapidement et profiter de la supériorité numérique"],
+   ajust:"Après avoir déterminé le degré d'acquisition, le gain des matchs permet de positionner l'élève au sein même du degré choisi.",degAj:"Gain des matchs",auto:'bk-gain',
+   deg:dg(["L'avantage offensif est peu exploité","Exploitation partielle de l'avantage offensif","Exploitation efficace de l'avantage offensif","Exploitation totale de l'avantage sur chaque attaque"],R7)},
+  {id:'p2',code:'AFLP CAP 2',pts:5,off:"Utiliser des techniques et des tactiques d'attaque adaptées pour favoriser des occasions de marque et mobiliser des moyens de défense pour s'opposer.",decl:"Adopter une posture efficace en attaque",
+   regles:["Changement de statut dès la récupération de balle"],ajust:"",degAj:"",auto:'bk-jeu',
+   deg:dg(["Changement de statut lent et implication sur l'attaque minime","Changement de statut compris mais difficulté à se libérer pour jouer avec ses partenaires","Changement de statut rapide et joueur percutant sur la majorité des attaques","Anticipation de récupération de balle et créateur de situation favorable au tir"],R5)}]},
+ fil:{titre:FIL_TITRE,pts:8,reps:['4-4','6-2','2-6'],bareme:BAREME_PRO,retenus:['p4','p5'],rappel:RAPPEL_CAP,note:"Seuls deux AFLP CAP seront retenus par l'enseignant pour constituer cette partie de la note sur 8 points. Les « points » dans les tableaux sont à définir par l'équipe EPS.",afl:[
+  {id:'p3',code:'AFLP CAP 3',off:"Persévérer face à la difficulté et accepter la répétition pour améliorer son efficacité motrice.",decl:'',regles:[],deg:['','','','']},
+  {id:'p4',code:'AFLP CAP 4',off:"Terminer la rencontre et accepter la défaite ou la victoire dans le respect de l'adversaire ; intégrer les règles et s'impliquer dans les rôles sociaux pour permettre le bon déroulement du jeu.",decl:"Choisir un malus pour l'équipe adverse afin de renverser le rapport de force",
+   regles:["2 minutes pour choisir le malus","Malus : défense hors de la raquette ; 8 s sur le PB pour piquer la balle ; défense mains dans le dos ; le tireur ou celui qui perd la balle sort toucher un plot placé par le coach avant de revenir défendre","1 temps mort de 30\" possible pour modifier le malus distribué à l'équipe adverse → travail sur le TM des 2 équipes"],auto:'bk-malus',
+   deg:["Choix aléatoire sans prendre en compte l'équipe adverse","Choix peu efficace mais tentative de modification en cours de match","Choix efficace durant plusieurs attaques","Choix efficient permettant de renverser le rapport de force à chaque attaque"]},
+  {id:'p5',code:'AFLP CAP 5',off:"Se préparer et systématiser sa préparation générale et spécifique pour être en pleine possession de ses moyens lors de la confrontation.",decl:"Choisir un rôle adapté à ses capacités pour préparer au mieux son équipe",
+   regles:["3 rôles à répartir : échauffement général ; échauffement spécifique avec ballon ; étirements"],auto:'bk-roles',
+   deg:["Le rôle est assumé par ses partenaires","Échauffement / étirements stéréotypés","Échauffement / étirements assumés et guidés","Échauffement / étirements assumés entièrement et de manière autonome"]},
+  {id:'p6',code:'AFLP CAP 6',off:"Connaître les pratiques sportives dans la société contemporaine pour situer et comprendre le sens des pratiques scolaires.",decl:'',regles:[],deg:['','','','']}]},
+ jeu:{nEq:3,duree:8,tTM:30,tmN:1,tMalus:2,pCercle:10,pArc:20,pZone:30,pTous:5,pRO:1,pRD:3,tous:1,nul:1}};
+JEU_LAB.bk=[['nEq','Joueurs par équipe'],['duree','Durée d\'un match (min)'],['tTM','Temps mort (s)'],['tmN','Temps morts par équipe et par match'],['tMalus','Choix du malus (min)'],
+ ['pCercle','Cercle sur le dernier tir (points)'],['pArc','Panier dans l\'arc de cercle (points)'],['pZone','Panier dans la zone de charge (points)'],['pTous','Si tout le monde marque (points en plus)'],['pRO','Rebond offensif (points)'],['pRD','Rebond défensif (points)'],
+ ['tous','« Si tout le monde marque = +5 »',[[1,'une fois par match, quand chaque joueur de l\'équipe a marqué au moins un panier (proposé)'],[2,'à chaque panier qui fait que tous les joueurs ont marqué depuis le dernier bonus'],[0,'pas de bonus']]],
+ ['nul','Égalité à la fin du match',[[1,'match nul'],[0,'victoire à l\'équipe qui a marqué le plus de paniers (puis le plus de rebonds)']]]];
+ACTS.bk={nom:'Basket-ball',app:'basket',color:'#A4161A',eq:'Équipe de 3',icon:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>'};
+/* voies : Bac pro, CAP (18/12/2026), Bac général ; seules celles qui ont un protocole sont proposées (+ la voie en cours) */
+const VOIE_K=['pro','cap','gt'];
+function voiesFor(act,cur){const L=VOIE_K.filter(v=>hasProto(act,v)||v===cur);return L.length?L:['pro','gt']}
+function voieDef(act,v){return v&&hasProto(act,v)?v:(VOIE_K.find(x=>hasProto(act,x))||v||'pro')}

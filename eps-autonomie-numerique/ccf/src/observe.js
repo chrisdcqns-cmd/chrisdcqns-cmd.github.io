@@ -18,6 +18,13 @@ function obsDef(act){
   {id:'o2',afl:'p2',type:'deg',titre:'Panel de frappes'},
   {id:'o3',afl:'p1',type:'check',titre:'Stratégie',opts:['Joue dans les zones de sa stratégie','Varie ses zones pour cacher sa stratégie','Marque des points directs dans sa stratégie','N\'attend pas la faute de l\'adversaire']},
   {id:'o4',afl:'p1',type:'deg',titre:'Choix stratégiques'}];
+ if(act==='bk')return [
+  {id:'o1',afl:'p1',type:'count',titre:'Attaques face au malus',opts:['Attaque rapide en supériorité numérique','Tir dans la zone de charge','Attaque arrêtée / balle perdue']},
+  {id:'o2',afl:'p1',type:'deg',titre:'Exploitation du malus'},
+  {id:'o3',afl:'p2',type:'check',titre:'Posture en attaque',opts:['Change de statut dès la récupération de balle','Se libère pour recevoir','Joue avec ses partenaires','Crée des situations favorables au tir']},
+  {id:'o4',afl:'p2',type:'deg',titre:'Posture en attaque'},
+  {id:'o5',afl:'p4',type:'check',titre:'Choix du malus (coach)',opts:['Tient compte de l\'équipe adverse','Change le malus au temps mort si besoin','Le malus renverse le rapport de force']},
+  {id:'o6',afl:'p5',type:'check',titre:'Rôle de préparation',opts:['Assume son rôle','Guide son équipe sans aide','Échauffement / étirements variés (pas stéréotypés)']}];
  if(act==='ct')return [
   {id:'s1',afl:'p2',type:'fc',titre:'Fréquence cardiaque et zone cible',opts:['10']},
   {id:'o1',afl:'p1',type:'check',titre:'Motricité sécuritaire',opts:['Trajet','Respiration','Posture','Amplitude','Rythme']},

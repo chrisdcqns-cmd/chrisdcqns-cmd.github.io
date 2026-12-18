@@ -26,24 +26,21 @@ function renderT(m){planArrive();if(T.view==='plan')return planScreen(m);if(!T.a
 /* ---------- choix de l'activité ---------- */
 function actScreen(m){
  m.innerHTML=`<div class="wrap"><h2 class="h2">Choisis l'activité du CCF</h2><p class="mut">Chaque activité a son protocole (Bac pro, Bac général), sa forme de pratique pour les élèves et l'évaluation /20. Les protocoles sont modifiables (⚙ Réglages → Modifier le protocole).</p>
- <div class="tiles">${Object.keys(ACTS).map(a=>{const A=ACTS[a];return `<button class="tile" style="--c:${A.color}" onclick="go('plan',{act:'${a}',pk:''})"><span class="ti">${svgIco(A.icon)}</span><span><b>${esc(A.nom)}</b><small>${['pro','gt'].map(v=>VOIES[v]+(hasProto(a,v)?' ✓':' · à venir')).join(' · ')}</small><small>${esc(A.eq)}</small></span></button>`}).join('')}</div>
+ <div class="tiles">${Object.keys(ACTS).map(a=>{const A=ACTS[a];return `<button class="tile" style="--c:${A.color}" onclick="go('plan',{act:'${a}',pk:''})"><span class="ti">${svgIco(A.icon)}</span><span><b>${esc(A.nom)}</b><small>${voiesFor(a).map(v=>VOIES[v]+(hasProto(a,v)?' ✓':' · à venir')).join(' · ')}</small><small>${esc(A.eq)}</small></span></button>`}).join('')}</div>
  <p class="mut" style="margin-top:18px">Les protocoles du Bac général arriveront ici dès que tu les enverras.</p></div>`}
 
 /* ---------- puces des classes ---------- */
 function clsChips(){const L=classesFor(T.act,T.all);
  return `<div class="chips">${L.map(o=>{const S=get(sesId(T.act,o.id));return `<button class="chip${o.id===T.cls?' on':''}" onclick="go('${T.view==='fiche'?'eval':T.view}',{cls:'${o.id}'})">${esc(o.nom)}${S&&S.open?' <i>●</i>':''}</button>`}).join('')}
- <label class="tg"><input type="checkbox" ${T.all?'checked':''} onchange="go(T.view,{all:this.checked})"> toutes les classes</label></div>`+(L.length?'':'<p class="mut">Aucune classe attribuée à cette activité. Coche « toutes les classes », ou attribue l\'activité dans Réglages communs → Listes d\'élèves.</p>')}
+ <label class="tg"><input type="checkbox" ${T.all?'checked':''} onchange="go(T.view,{all:this.checked})"> toutes les classes</label>${['pres','cls','plan'].includes(T.view)||!L.length?'<button class="b s" onclick="clsManual()">✍ Nouvelle classe saisie à la main</button>':''}</div>`+(L.length?'':'<p class="mut">Aucune classe attribuée à cette activité. Coche « toutes les classes », ou attribue l\'activité dans Réglages communs → Listes d\'élèves.</p>')}
 function needCls(m,title){const c=clsById(T.cls);if(c&&(T.all||!(c.off||[]).includes(T.act)))return c;
  m.innerHTML=`<div class="wrap"><h2 class="h2">${title}</h2>${clsChips()}<p class="mut">Choisis une classe.</p></div>`;return null}
-function noProto(S){return `<div class="card warn"><b>Pas encore de protocole ${esc(VOIES[S.voie])} pour ${esc(ACTS[T.act].nom)}.</b><p>Envoie-le dans la conversation avec Claude : il sera ajouté ici. En attendant, tu peux passer la classe en ${S.voie==='pro'?'Bac général':'Bac pro'} ci-dessus.</p></div>`}
+function noProto(S){return `<div class="card warn"><b>Pas encore de protocole ${esc(VOIES[S.voie])} pour ${esc(ACTS[T.act].nom)}.</b><p>Envoie-le dans la conversation avec Claude : il sera ajouté ici. En attendant, tu peux passer la classe dans une autre voie ci-dessus.</p></div>`}
 
 /* ---------- 📋 Évaluation : la classe ---------- */
 function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const S=ses(T.act,c.id),P=proto(T.act,S.voie),L=people(c);
  let h=`<div class="wrap"><div class="row"><h2 class="h2" style="flex:1">📋 Évaluation · ${esc(ACTS[T.act].nom)}</h2><button class="b s" onclick="OBS={k:'',by:'',v:{}};go('obs',{el:''})">👁 Observer</button></div>${clsChips()}
- <div class="card row wrapf"><span class="lab">Voie</span>${['pro','gt'].map(v=>`<button class="b s${S.voie===v?' p':''}" onclick="sesSet('voie','${v}')">${VOIES[v]}</button>`).join('')}
- <span class="lab" style="margin-left:10px">Date du CCF</span><input type="date" value="${esc(S.date||today())}" onchange="sesSet('date',this.value)">
- <label class="tg big"><input type="checkbox" ${S.open?'checked':''} onchange="sesSet('open',this.checked)"> Ouvert sur les tablettes élèves</label>
- <button class="b s" style="margin-left:auto" onclick="accOpen()">Accès des élèves · ${esc(accTxt(S))}</button></div>`;
+ <div class="epr">${eprBar(S)}</div>`;
  if(T.act==='ori')h+=coImportCard(c);
  if(!P){m.innerHTML=h+noProto(S)+'</div>';return}
  if(T.act==='esc')h+=escTirCard(c,S,P);
@@ -53,6 +50,17 @@ function evalScreen(m){const c=needCls(m,'📋 Évaluation');if(!c)return;const 
  L.map(p=>{const ev=evOf(T.act,c.id,p.k),ix=ixOf(T.act,c.id,p.k),N=notes(P,ev,ix),t=teamOf(S,p.k),dz=dispOf(c.nom,p.full),rep=repOf(P,ev,ix);
   return `<tr onclick="go('fiche',{el:'${p.k}',sq:false,back:'eval'})"><td><b>${esc(p.full)}</b>${dz?`<small class="dz">🩹 ${esc(dz)}</small>`:''}${!ev.st&&window.epsAbsJour&&epsAbsJour(p.full,c.nom)?`<small class="dz">🙋 absent(e) à l'appel du jour</small>`:''}</td><td>${esc(t?t.nom:'—')}</td>${ev.st?`<td colspan="${ids.length}" class="st">${ev.st==='abs'?'Absent(e)':'Dispensé(e)'}</td>`:N.aff.map(v=>`<td>${fr(v)}</td>`).join('')}<td>${rep?esc(rep):'<span class="mut">—</span>'}${ix.rep&&!ev.rep?' 🙋':''}</td><td><b>${ev.st?(ev.st==='abs'?'A':'D'):fr(N.tot)}</b></td></tr>`}).join('')+`</tbody></table></div></div>`;
  m.innerHTML=h}
+/* ---------- réglages de l'épreuve sur une ligne (14/12/2026, demande de l'enseignant : « simplifier, moins de surcharge visuelle ») :
+   [⚙ Bac pro · lun. 14 déc.] → fenêtre (voie + date) · [Ouvert / Fermé sur les tablettes] · [Accès des élèves · …] ---------- */
+function eprDate(d){try{return new Date((d||today())+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}catch(e){return d||''}}
+function eprBar(S){return `<button class="b s epr-reg" onclick="eprOpen()">⚙ ${esc(VOIES[S.voie])} · ${esc(eprDate(S.date))}</button>
+ <span class="sgm epr-op"><button class="${S.open?'on':''}" onclick="sesSet('open',true)">✓ Ouvert aux élèves</button><button class="${S.open?'':'on'}" onclick="sesSet('open',false)">Fermé</button></span>
+ <button class="b s epr-acc" onclick="accOpen()">Accès des élèves · ${esc(accTxt(S))}</button>`}
+function eprSet(k,v){sesSet(k,v);eprOpen()}
+function eprOpen(){document.querySelectorAll('.mdl').forEach(x=>x.remove());const S=ses(T.act,T.cls);
+ modal(`<h3>Réglages de l'épreuve</h3><div class="accl"><div><b>Voie</b><div class="sgm">${voiesFor(T.act,S.voie).map(v=>`<button class="${S.voie===v?'on':''}" onclick="eprSet('voie','${v}')">${VOIES[v]}</button>`).join('')}</div></div>
+ <div><b>Date du CCF</b><input type="date" value="${esc(S.date||today())}" onchange="eprSet('date',this.value)"></div></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="b p" data-x>✓ Terminé</button></div>`)}
 /* ---------- 🔒 accès des élèves pendant l'épreuve ---------- */
 function accTxt(S){const a=accOf(S),n=['proto','obs','choix'].filter(k=>+a[k]).length+(a.res!=='non'?1:0);return (n===0?'épreuve seule':'épreuve + '+n)+(+a.verrou?' · tablette gardée':'')}
 function accSet(k,v){sesPut(T.act,T.cls,S=>{S.acc=Object.assign(accOf(S),{[k]:v})});accOpen()}
@@ -106,9 +114,9 @@ function ficheGain(v,j){const P=ficheCtx().P,a=P.fin.afl[0],ev=evOf(T.act,T.cls,
 /* ---------- 👥 Classe : équipes ---------- */
 /* 👥 taille des groupes (13/12/2026 : « la cordée doit comprendre 4 élèves ; il se peut que je n'en mette que 3 selon les présents ; tout ça doit être configurable ») :
    S.eqN (réglé dans Groupes, pour toutes les classes du CCF) > protocole (nEq, « Élèves par équipe ») > 4 en escalade, 2 ailleurs */
-function eqSize(S){S=S||ses(T.act,T.cls);if(+S.eqN)return +S.eqN;if(T.act==='esc'){const P=proto('esc',S.voie)||proto('esc','pro');return +(P&&P.jeu&&P.jeu.nEq)||4}return 2}
+function eqSize(S){S=S||ses(T.act,T.cls);if(+S.eqN)return +S.eqN;if(T.act==='esc'||T.act==='bk'){const P=proto(T.act,S.voie)||proto(T.act,voieDef(T.act));return +(P&&P.jeu&&P.jeu.nEq)||(T.act==='bk'?3:4)}return 2}
 function eqNSet(n){(typeof stepCls==='function'?stepCls():[T.cls]).forEach(id=>sesPut(T.act,id,S=>{S.eqN=n}));render()}
-function eqNHtml(S){const n=eqSize(S),w=grpNom().toLowerCase(),O=T.act==='esc'?[3,4,5]:[2,3,4];return `<div class="row wrapf" style="margin:8px 0"><span class="lab">Élèves par ${w}</span><div class="sgm">${O.map(x=>`<button class="${n===x?'on':''}" onclick="eqNSet(${x})">${x}</button>`).join('')}</div><span class="mut sm">une ${w} peut en avoir un de moins selon les présents</span></div>`}
+function eqNHtml(S){const n=eqSize(S),w=grpNom().toLowerCase(),O=T.act==='esc'?[3,4,5]:T.act==='bk'?[3,4,5]:[2,3,4];return `<div class="row wrapf" style="margin:8px 0"><span class="lab">Élèves par ${w}</span><div class="sgm">${O.map(x=>`<button class="${n===x?'on':''}" onclick="eqNSet(${x})">${x}</button>`).join('')}</div><span class="mut sm">une ${w} peut en avoir un de moins selon les présents</span></div>`}
 /* 🙋 absents du jour : « Absent(e) » au CCF (fiche d'évaluation, note A) ou à l'appel ; jamais mis dans un groupe au hasard */
 function absAppel(c,p){try{return !!window.epsAbsJour&&clsNames(c).some(n=>epsAbsJour(p.full,n))}catch(e){return false}}
 function eqAbs(k){const ab=evOf(T.act,T.cls,k).st==='abs';upd(evId(T.act,T.cls,k),{},e=>{e.st=ab?'':'abs'});if(!ab)sesPut(T.act,T.cls,S=>{(S.eq||[]).forEach(t=>t.el=(t.el||[]).filter(x=>x!==k))});GSEL='';toast(ab?'Présent(e) : à remettre dans un groupe':'Absent(e) au CCF (note A), retiré(e) de son groupe');render()}
@@ -126,6 +134,7 @@ function clsScreen(m){const c=needCls(m,'👥 Groupes');if(!c)return;const S=ses
   ${GSEL&&!(t.el||[]).includes(GSEL)?`<button class="b s p gdrop" data-gd="${t.id}">⤵ Ici</button>`:''}<div class="mems">${(t.el||[]).map(k=>`<button class="mem${GSEL===k?' sel':''}" data-gk="${esc(k)}">${esc(pname(c,k))}${tag(k)}</button>`).join('')||'<p class="mut sm">Aucun élève</p>'}</div>${(t.el||[]).length&&(t.el||[]).length!==N0?`<p class="mut sm" style="margin:6px 0 0">${(t.el||[]).length<N0-1?'⚠ ':''}${(t.el||[]).length} élève${(t.el||[]).length>1?'s':''} (${N0} prévus)</p>`:''}</div>`).join('')}</div>
  ${free.length||GSEL?`<h3 class="h3">Sans groupe (${free.length})</h3><div class="teams"><div class="team"><div class="row wrapf">${GSEL&&teamOf(S,GSEL)?'<button class="b s gdrop" data-gd="">⤵ Retirer du groupe</button>':''}${GSEL?`<button class="b s" data-gab="1">${evOf(T.act,c.id,GSEL).st==='abs'?'✓ Présent(e) finalement':'🙋 Absent(e) au CCF'}</button>`:''}</div><div class="mems">${free.slice().sort((a,b)=>(ab(a)?1:0)-(ab(b)?1:0)).map(p=>`<button class="mem${GSEL===p.k?' sel':''}" data-gk="${esc(p.k)}">${esc(p.full)}${tag(p.k)}</button>`).join('')}</div></div></div>`:''}`;
  if(P&&T.act==='bad')h+=badClassHtml(P,S,c);
+ if(P&&T.act==='bk')h+=bkClassHtml(P,S,c);
  m.innerHTML=h+'</div>';
  m.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>{GSEL=GSEL===b.dataset.gk?'':b.dataset.gk;render()});
  m.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{const k=GSEL;GSEL='';eqMove(k,b.dataset.gd)});
@@ -146,7 +155,7 @@ function tabAuto(){sesPut(T.act,T.cls,S=>{(S.eq||[]).forEach(t=>{delete t.tab})}
 function pjHtml(S){if(T.act!=='esc')return'';const off=+S.pjOff===1;return `<div class="row wrapf" style="margin:8px 0"><span class="lab">Épreuve sur la tablette</span><div class="sgm"><button class="${off?'':'on'}" onclick="pjSet(0)">Projet d'équipe + passages</button><button class="${off?'on':''}" onclick="pjSet(1)">Grimpes seulement</button></div>${off?'<span class="mut sm">la voie, la zone annoncée et les prises bonus se renseignent juste avant chaque grimpe</span>':''}</div>`}
 function pjSet(v){(typeof stepCls==='function'?stepCls():[T.cls]).forEach(id=>sesPut(T.act,id,S=>{S.pjOff=v}));render()}
 function tpcSet(n){const ids=typeof stepCls==='function'?stepCls():[T.cls];TSEL='';ids.forEach(id=>sesPut(T.act,id,S=>{S.tpc=n;S.tcl=ids.slice()}));render()}
-function grpNom(){return T.act==='esc'?'Cordée':T.act==='ct'||T.act==='ori'||T.act==='bad'?'Binôme':'Groupe'}
+function grpNom(){return T.act==='bk'?'Équipe':T.act==='esc'?'Cordée':T.act==='ct'||T.act==='ori'||T.act==='bad'?'Binôme':'Groupe'}
 /* 📥 groupes formés dans l'appli Escalade (escalade.cf → gps, dernière leçon de la classe), rattachés aux élèves des listes par leur nom */
 /* cordées de la dernière leçon d'Escalade (13/12/2026 : « reprends les cordées de la dernière leçon ») : historique synchronisé des groupes (eps.grphist.v1, appli escalade),
    sinon escalade.cf de cette tablette ; toutes les classes de la classe réunie, le jour le plus récent ; un élève n'est pris qu'une fois */
@@ -164,7 +173,7 @@ function cgMake(){const ids=stepCls(),e=stepEnt(),act=T.act,L=ids.map(id=>clsByI
 /* session et données des classes réunies → la classe réunie (sans rien écraser ; les classes d'origine sont fermées aux élèves) */
 function cgMigrate(act,gid,ids){const SS=ids.map(id=>get(sesId(act,id))).filter(Boolean);
  if(SS.length&&!get(sesId(act,gid))){const B=clone(SS[0]);B.cls=gid;B.eq=[];SS.forEach(S=>(S.eq||[]).forEach(t=>{if((t.el||[]).length)B.eq.push(clone(t))}));if(new Set(B.eq.map(t=>t.nom)).size<B.eq.length)B.eq.forEach((t,i)=>{t.nom=grpNom()+' '+(i+1)});B.open=SS.some(S=>S.open);B.tcl=[gid];delete B.u;put(sesId(act,gid),B)}
- const C=[];Object.keys(DB.items).forEach(k=>{const o=DB.items[k];if(!o||o.del)return;const a=k.split(':');if(/^(tm|ev|ix|os|sv)$/.test(a[0])&&a[1]===act&&ids.includes(a[2]))C.push([[a[0],act,gid].concat(a.slice(3)).join(':'),o]);else if(a[0]==='mt'&&act==='bad'&&ids.includes(a[1]))C.push([['mt',gid].concat(a.slice(2)).join(':'),o])});
+ const C=[];Object.keys(DB.items).forEach(k=>{const o=DB.items[k];if(!o||o.del)return;const a=k.split(':');if(/^(tm|ev|ix|os|sv)$/.test(a[0])&&a[1]===act&&ids.includes(a[2]))C.push([[a[0],act,gid].concat(a.slice(3)).join(':'),o]);else if((a[0]==='mt'&&act==='bad'||a[0]==='mb'&&act==='bk')&&ids.includes(a[1]))C.push([[a[0],gid].concat(a.slice(2)).join(':'),o])});
  C.forEach(([k,o])=>{if(!get(k)){const x=clone(o);delete x.u;put(k,x)}});
  ids.forEach(id=>{const S=get(sesId(act,id));if(S&&S.open)sesPut(act,id,S2=>{S2.open=false})})}
 function cgSplit(){const c=clsById(T.cls);if(!c||!c.virt)return;if(!confirm('Séparer '+clsParts(c).map(o=>o.nom).join(' et ')+' ?\n\nChaque classe retrouve ses propres groupes ; les '+grpNom().toLowerCase()+'s mélangées restent gardées (réunir à nouveau les retrouve).'))return;

@@ -9,13 +9,14 @@ window.EPSTCCF=window.EPST?EPST.init({app:'ccf',nom:'CCF',color:COL,suivi:true,i
   bil:{go:()=>go('bil'),on:()=>T.view==='bil'},
   pres:{go:()=>go('pres'),on:()=>T.view==='pres'}},/* ✍ Présence (14/12/2026) : feuille d'émargement, signatures au doigt (emarge.js) */
  biblio:[{ico:'📂',label:'Mes documents',sub:'Tes PDF et photos (fiches, protocole, consignes), gardés sur cette tablette',go:()=>docsOpen()},{ico:'🖨',label:'Documents à imprimer',sub:'Le déroulé du CCF, le terrain / le mur, les fiches à remplir sans tablette',go:()=>go('print')},{ico:'📜',label:'Le protocole',sub:'Lecture et impression (Bac pro, Bac général)',go:()=>go('proto')},{ico:'📚',label:'Ressources de l\'activité',sub:'Celles de l\'appli de l\'activité + celles ajoutées ici ; les élèves ne les voient que si tu l\'autorises (Accès des élèves)',go:()=>go('res')}],
- reglages:[{ico:'✏️',label:'Modifier le protocole',sub:'Textes, degrés, points, AFLP retenus, forme de pratique',go:()=>go('edit',{pv:(T.cls&&ses(T.act,T.cls).voie)||T.pv||'pro'})},{ico:'🔀',label:'Changer d\'activité',sub:'Escalade, Badminton, Cross training, Course d\'orientation',go:()=>go('act')}]}):null;
+ reglages:[{ico:'✏️',label:'Modifier le protocole',sub:'Textes, degrés, points, AFLP retenus, forme de pratique',go:()=>go('edit',{pv:voieDef(T.act,(T.cls&&ses(T.act,T.cls).voie)||T.pv)})},{ico:'🔀',label:'Changer d\'activité',sub:'Escalade, Badminton, Basket-ball, Cross training, Course d\'orientation',go:()=>go('act')}]}):null;
 /* 🧩 Outils à manipuler (13/12/2026, demande de l'enseignant : reprendre les outils des leçons, ex. renseigner des grimpes selon les critères du CCF ou les siens) :
    les écrans de l'épreuve, ouverts tout de suite sur la classe fictive de la 👁 vue élève (le premier groupe est choisi à la place de l'élève) */
 function outGo(tab,sub){const S=ses(E.act,E.cls),t=(S.eq||[])[0];E.team=t?t.id:'';E.tab=tab;saveE();if(sub){SUB[E.act]=sub;lset('ccf.sub',SUB)}MATCH=null;render();window.scrollTo(0,0)}
 window.epsOutils=()=>{const a=E.act||T.act||'esc',L={
  esc:[['grimpe','🧗','Renseigner les passages','Grimpe de chaque élève : voie, zone atteinte, prises bonus, points (critères du protocole)','grimpe'],['projet','📝','Projet d\'équipe','Voies tirées, zone visée, prises bonus, ordre de passage','projet'],['score','🏁','Score de l\'équipe','Le total des passages du groupe','score']],
  bad:[['matchs','🏸','Matchs et points','Score de chaque match, points directs dans la stratégie','matchs'],['panel','🎯','Mon panel de stratégies','Les zones visées, choisies avant les matchs','panel'],['class','🏆','Classement de la poule','Victoires et points','class']],
+ bk:[['matchs','🏀','Compteur de points du match','Score parlant, malus, temps mort, horloge du match','matchs'],['roles','🔥','Nos rôles','Échauffement général, spécifique, étirements','roles'],['class','🏆','Classement','Victoires et points','class']],
  ct:[['seance','📝','Feuille de séance','Forme de travail, exercices, tours, repos','seance'],['prod','⏱','Production','La séance en cours, relevés de FC','prod'],['moi','❤️','Ma fiche','Ressentis, sensations, objectif','moi']],
  ori:[['kif','🧭','KIFEKOI','Projet du binôme : ordre des balises, N2 / N3, points annoncés','']]}[a]||[];
  return L.map(x=>({id:x[0],ico:x[1],nom:x[2],sub:x[3],go:()=>outGo('pra',x[4])})).concat([
@@ -57,7 +58,7 @@ function tmMerge(cur,o){if(!cur||!o||!Array.isArray(cur.pass)||!Array.isArray(o.
  const nw=(+o.u||0)>=(+cur.u||0)?o:cur,ol=nw===o?cur:o,M=clone(nw),kk=p=>p.el+'~'+(p.voie||'A'),mp={};ol.pass.forEach(p=>{mp[kk(p)]=p});
  M.pass=M.pass.map(p=>{const q=mp[kk(p)];delete mp[kk(p)];return q&&(+q.pu||0)>(+p.pu||0)?q:p});Object.keys(mp).forEach(k=>M.pass.push(mp[k]));
  ['t1','t1B'].forEach(k=>{const a=+cur[k]||0,b=+o[k]||0;if(a||b)M[k]=a&&b?Math.min(a,b):a||b});return M}
-function hookStore(){if(window.EPSD&&EPSD.store){EPSD.store({pre:'ccf|',key:KEY,merge:(a,b)=>tmMerge(a,b)||emMerge(a,b),onChange:()=>{if(!document.querySelector('.mdl')&&!isTyping())render()}});return true}return false}
+function hookStore(){if(window.EPSD&&EPSD.store){EPSD.store({pre:'ccf|',key:KEY,merge:(a,b)=>tmMerge(a,b)||bkMerge(a,b)||emMerge(a,b),onChange:()=>{if(!document.querySelector('.mdl')&&!isTyping())render()}});return true}return false}
 function isTyping(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 if(!hookStore()){const iv=setInterval(()=>{if(hookStore())clearInterval(iv)},300);setTimeout(()=>clearInterval(iv),20000)}
 addEventListener('storage',e=>{if(e.key===KEY&&!isTyping()&&!document.querySelector('.mdl'))render()});

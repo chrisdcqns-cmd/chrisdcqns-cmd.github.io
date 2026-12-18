@@ -52,7 +52,7 @@ function presScreen(m){const c=needCls(m,'✍ Présence');if(!c)return;const S=s
  m.innerHTML=`<div class="wrap emw" data-eps-nolp><span data-eps-ownundo class="on" hidden></span><div class="noprint"><h2 class="h2">✍ Présence · feuille d'émargement</h2>${clsChips()}
  <p class="mut sm">CCF ${esc(A.nom)} · ${esc(VOIES[S.voie]||'')} · ${esc(c.nom)}${c.parts?' ('+clsParts(c).map(o=>esc(o.nom)).join(' + ')+')':''} · touche une case vide : l'élève, puis les signatures au doigt.</p>
  <div class="emtb"><div class="emst">${etat}<span class="mut sm"> · ${R.length} élève${R.length>1?'s':''} · convocation ${nbCv} · présence ${nbPr}${nbAb?' · absents '+nbAb:''}</span></div>
- <div class="row">${reste?`<button class="b s" onclick="emFill()">＋ Toute la classe (${reste})</button>`:''}<button class="b s" onclick="emExport()">⬇ Signatures (fichier)</button><button class="b s p" onclick="emPrint()">🖨 Imprimer</button></div></div>
+ <div class="row">${reste?`<button class="b s" onclick="emFill()">＋ Toute la classe (${reste})</button>`:''}<button class="b s" onclick="clsManual('${c.parts?'':c.id}')">✍ ${L.length?'Compléter la liste':'Saisir la liste'}</button><button class="b s" onclick="emExport()">⬇ Signatures (fichier)</button><button class="b s p" onclick="emPrint()">🖨 Imprimer</button></div></div>
  <div class="emtw"><table class="emt" data-eps-nosort data-eps-nofreeze><thead><tr><th class="emno">N°</th><th>NOM</th><th>Prénom</th><th class="emd">Date</th><th class="ems">Émargement<br><small>réception de la convocation</small></th><th class="ems">Émargement<br><small>présence</small></th></tr></thead><tbody>${rows}</tbody></table></div></div>
  <div id="prdocs" class="emprint"></div></div>`;
  m.querySelector('.emt tbody').addEventListener('click',e=>{const td=e.target.closest('[data-emt]');if(!td)return;const tr=td.closest('tr');emTap(tr.dataset.rid||'',td.dataset.emt)})}
@@ -133,7 +133,7 @@ function emPrint(){const c=clsById(T.cls);if(!c)return;const go=sel=>{const m=$(
  d.classList.add('emm');d.setAttribute('data-eps-nolp','');d.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;d.remove();go(b.dataset.s)})}
 /* document papier : sel = '' (toute la feuille), '*' (une page par classe d'origine) ou le nom d'une classe */
 function pdEmarg(c,S,P,sel){/* papier : élèves par ordre alphabétique (NOM, prénom) ; à l'écran, l'ordre d'arrivée */const R=emRows(T.act,c.id).slice().sort((a,b)=>String(a.nom||'').localeCompare(String(b.nom||''),'fr')||String(a.prenom||'').localeCompare(String(b.prenom||''),'fr')),A=ACTS[T.act];let rg={};try{rg=window.EPSR?EPSR.get():{}}catch(e){}
- const voie=S.voie==='gt'?'Baccalauréat général et technologique':/CAP/i.test(c.nom)?'CAP':'Baccalauréat professionnel';
+ const voie=S.voie==='gt'?'Baccalauréat général et technologique':S.voie==='cap'||/CAP/i.test(c.nom)?'CAP':'Baccalauréat professionnel';
  const one=(nom,L)=>{const n=Math.max(L.length+2,12);let tr='';for(let i=0;i<n;i++){const r=L[i];tr+=`<tr><td class="c">${i+1}</td><td>${r?esc(r.nom||''):''}</td><td>${r?esc(r.prenom||''):''}</td><td class="c">${r?esc(dFR(r.d)):''}</td><td class="sg">${r&&r.cv&&r.cv.p?emSvg(r.cv.p,'emps'):''}</td><td class="sg">${r&&r.pr?(r.pr.abs?'<b>ABSENT(E)</b>':r.pr.p?emSvg(r.pr.p,'emps'):''):''}</td></tr>`}
   const L2=[['Établissement',rg.etab||(P&&P.etab)||''],['Diplôme',voie],['Session',emSessLab()],['Activité',(P&&P.apsa||A.nom)+(P&&P.ca?' ('+P.ca+')':'')],['Classe',nom],['Enseignant',rg.prof||''],['Date de l\'épreuve',dFR(S.date&&S.date<=today()?S.date:(L[0]&&L[0].d)||today())]];
   return `<section class="pdoc emdoc"><div class="emti">FEUILLE D'ÉMARGEMENT</div><div class="emst2">Épreuve d'éducation physique et sportive en contrôle en cours de formation (CCF)</div>
@@ -142,3 +142,39 @@ function pdEmarg(c,S,P,sel){/* papier : élèves par ordre alphabétique (NOM, p
  if(c.parts&&sel==='*')return clsParts(c).map(o=>one(o.nom,R.filter(r=>r.cl===o.nom))).join('');
  if(c.parts&&sel)return one(sel,R.filter(r=>r.cl===sel));
  return one(c.parts?clsParts(c).map(o=>o.nom).join(' + '):c.nom,R)}
+
+/* ✍ Liste saisie à la main (18/12/2026, demande de l'enseignant : « laisse-moi la possibilité de rentrer à la main la liste des élèves », CCF basket des CAP) :
+   la classe va dans les listes communes (eps.lists.v1, synchronisées entre tablettes, visibles dans toutes les applis), comme une classe importée.
+   clsManual() = nouvelle classe ; clsManual(id) = compléter une classe existante. NOM + Prénom, « Ajouter » (ou Entrée) passe à l'élève suivant ;
+   « Coller une liste » : une ligne par élève (NOM Prénom ou Prénom NOM : les mots en MAJUSCULES sont le nom). Rien n'est enregistré avant « Enregistrer la liste ». */
+function clsMSplit(t){const w=String(t).replace(/[\t;,]+/g,' ').replace(/\s+/g,' ').trim().split(' ');if(!w[0])return null;const up=x=>x.length>1&&x===x.toUpperCase()&&x!==x.toLowerCase();
+ let i=0;while(i<w.length-1&&up(w[i]))i++;if(i>0)return {nom:w.slice(0,i).join(' '),prenom:w.slice(i).join(' ')};
+ let j=w.length;while(j>1&&up(w[j-1]))j--;if(j<w.length)return {prenom:w.slice(0,j).join(' '),nom:w.slice(j).join(' ')};
+ return w.length===1?{nom:w[0],prenom:''}:{nom:w.slice(1).join(' '),prenom:w[0]}}
+const capW=s=>String(s||'').toLowerCase().replace(/(^|[\s'-])(\S)/g,(m,a,b)=>a+b.toUpperCase());
+function clsMId(n){let h=5381;const t=String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'n'+(h>>>0).toString(36)}
+function clsManual(id){let LL;try{LL=JSON.parse(localStorage.getItem('eps.lists.v1')||'null')}catch(e){}if(!LL||!LL.items)LL={items:{},pend:{},since:0,app:{}};
+ const old=id?LL.items[id]:null,nk=s=>EPSL.nkey(s),have=old?people(old).map(p=>p.k):[],N=[];
+ const d=modal(`<div class="emhd"><h3>${old?'Compléter la liste · '+esc(old.nom):'Nouvelle classe saisie à la main'}</h3><button class="b s" data-x>Annuler</button></div>
+  ${old?'':`<label class="lab">Nom de la classe (comme dans Pronote, ex. CAP2 MBC)</label><input id="cmN" autocomplete="off">`}
+  <p class="lab">Élèves${old?` (déjà ${have.length} dans la liste)`:''}</p><div class="row wrapf"><input id="cmA" placeholder="NOM" autocomplete="off"><input id="cmB" placeholder="Prénom" autocomplete="off"><button class="b p" data-add>＋ Ajouter</button></div>
+  <div id="cmL" class="chips"></div>
+  <details class="emhl"><summary>📋 Coller une liste (une ligne par élève)</summary><textarea id="cmT" rows="6" placeholder="DUPONT Léa&#10;MARTIN Hugo"></textarea><button class="b s" data-paste>Ajouter ces élèves</button></details>
+  <div class="row end" style="margin-top:12px"><button class="b p" data-ok>✓ Enregistrer la liste</button></div>`,{wide:1,lock:1});
+ d.classList.add('emm');d.setAttribute('data-eps-nolp','');
+ const draw=()=>{d.querySelector('#cmL').innerHTML=N.map((p,i)=>`<button class="chip on" data-rm="${i}">${esc(p.nom)} ${esc(p.prenom)} ✕</button>`).join('')||'<span class="mut sm">Aucun élève ajouté pour l\'instant.</span>'};
+ const add=p=>{if(!p||!(p.nom||p.prenom))return false;p={nom:String(p.nom||'').toUpperCase().trim(),prenom:capW(p.prenom).trim()};const k=nk(p.prenom+' '+p.nom);if(have.includes(k)||N.some(x=>nk(x.prenom+' '+x.nom)===k)){toast('Déjà dans la liste : '+p.nom+' '+p.prenom);return false}N.push(p);return true};
+ draw();
+ const one=()=>{const a=d.querySelector('#cmA'),b=d.querySelector('#cmB');if(!a.value.trim()&&!b.value.trim()){toast('Écris le nom de l\'élève');return}if(add({nom:a.value,prenom:b.value})){a.value='';b.value='';draw()}a.focus()};
+ d.querySelector('#cmB').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();one()}});d.querySelector('#cmA').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();d.querySelector('#cmB').focus()}});
+ d.addEventListener('click',e=>{if(e.target.closest('[data-add]'))return one();const r=e.target.closest('[data-rm]');if(r){N.splice(+r.dataset.rm,1);draw();return}
+  if(e.target.closest('[data-paste]')){const ta=d.querySelector('#cmT');let n=0;ta.value.split(/\r?\n/).forEach(l=>{if(add(clsMSplit(l)))n++});ta.value='';draw();toast(n+' élève(s) ajouté(s)');return}
+  if(e.target.closest('[data-ok]')){let nom=old?old.nom:String((d.querySelector('#cmN')||{}).value||'').trim();if(!nom){toast('Écris le nom de la classe');return}if(!N.length){toast('Ajoute au moins un élève');return}
+   LL=JSON.parse(localStorage.getItem('eps.lists.v1')||'null')||LL;LL.items=LL.items||{};LL.pend=LL.pend||{};let cid=id;
+   if(!cid){const same=Object.values(LL.items).find(o=>o&&!o.del&&EPSL.norm(o.nom)===EPSL.norm(nom));cid=same?same.id:clsMId(nom);if(LL.items[cid]&&LL.items[cid].del)delete LL.items[cid]}
+   const o=LL.items[cid]||{id:cid,nom,el:[],st:{},rm:[],ts:0};o.el=o.el||[];o.st=o.st||{};o.rm=(o.rm||[]);
+   N.forEach(p=>{const f=(p.prenom+' '+p.nom).trim();o.el.push(f);o.st[nk(f)]=[p.prenom,p.nom];o.rm=o.rm.filter(x=>x!==nk(f))});o.ts=Date.now();LL.items[cid]=o;LL.pend[cid]=Date.now();
+   try{localStorage.setItem('eps.lists.v1',JSON.stringify(LL))}catch(err){toast('Pas enregistré : mémoire de la tablette pleine');return}
+   try{window.EPSD&&EPSD.syncSoon&&EPSD.syncSoon()}catch(err){}d.remove();toast('✓ '+N.length+' élève(s) enregistré(s) dans '+nom);
+   const c=clsById(cid);if(c&&!ccfCls(c))T.all=true;go(T.view==='plan'?'cls':T.view,{cls:cid})}});
+ setTimeout(()=>{const f=d.querySelector(old?'#cmA':'#cmN');if(f)f.focus()},50)}

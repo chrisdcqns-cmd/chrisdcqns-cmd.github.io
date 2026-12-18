@@ -28,6 +28,7 @@ function aideHtml(auto,P,ctx){if(auto&&auto.indexOf('co-')===0)return coAide(aut
   return `<p>Prises bonus : ${B.map(b=>`Z${b.z} ${esc(b.rep||'')} ${b.ok===true?'✅ utilisée':b.ok===false?'❌ oubliée':'…'}`).join(' · ')||'aucune'}${x.F.regu?' · régulation : '+esc(x.F.regu):''}</p>`}
  if(auto==='esc-roles'){const t=teamOf(S,k);if(!t)return '<p class="mut">Pas d\'équipe.</p>';const F=get('tm:'+act+':'+cls+':'+t.id)||{};let a=0,cc=0,o=0,fu=0;(F.pass||[]).forEach(p=>{if(p.asr===k){a++;fu+=+p.fus||0}if(p.cas===k)cc++;if(p.obs===k)o++});
   return `<p>Assureur : <b>${a}</b> fois · contre-assureur : <b>${cc}</b> · observateur : <b>${o}</b> · fusibles sautés en assurant : <b>${fu}</b>${a&&cc?'':' · <span class="warn">⚠ les 2 rôles sont obligatoires</span>'}</p>`}
+ if(auto&&auto.indexOf('bk-')===0)return bkAide(auto,P,ctx);
  if(auto==='bad-gain'){const s=badStatsEl(J,cls,k);if(!s.j)return '<p class="mut">Aucun match terminé comme joueur.</p>';const a=P.fin.afl[0];
   return `<p>Matchs gagnés : <b>${s.v} / ${s.j}</b> · points marqués : <b>${s.pts}</b>. <button class="b s" onclick="ficheGain(${s.v},${s.j})">Placer dans le degré selon les matchs gagnés</button></p>`}
  if(auto==='bad-strat'){const s=badStatsEl(J,cls,k);return `<p>Comme coach : <b>${s.coach}</b> match${s.coach>1?'s':''} · changements de stratégie : <b>${s.chg}</b> · stratégies adverses devinées : <b>${s.dev}</b>${s.arb?' · arbitre : '+s.arb:''}</p>`}
@@ -44,6 +45,7 @@ function pratiqueTxt(act,P,cls,S,k){const J=P.jeu,out=[];
  if(act==='esc'){const x=escPassOf(act,cls,S,k);if(x&&x.p){(x.F.pass||[]).filter(q=>q.el===k).forEach(p=>{const r=escPts(J,p);out.push(`Voie ${p.voie||'?'} · zone annoncée Z${p.zone||'?'} · atteint ${dgTxt(J,p.dg)} · ${r.tot} pts (zone ${r.zone}${escBonusOn(J)?`, bonus ${r.bonus>=0?'+':''}${r.bonus}`:''})`)});
   const T=(x.F.pass||[]).reduce((s,q)=>s+escPts(J,q).tot,0);out.push('Total de l\'équipe : '+T+' pts')}}
  if(act==='bad'){const s=badStatsEl(J,cls,k);out.push(`Joueur : ${s.v}/${s.j} matchs gagnés, ${s.pts} points marqués · coach : ${s.coach} match(s), ${s.chg} changement(s) de stratégie, ${s.dev} stratégie(s) devinée(s)`)}
+ if(act==='bk'){const s=bkStatsEl(J,cls,S,k);out.push(`Matchs : ${s.v} gagné(s) sur ${s.j}${s.n?', '+s.n+' nul(s)':''} · ${s.pan} panier(s), ${s.c} cercle(s), ${s.reb} rebond(s) · ${s.perso} points pour l'équipe`);const t=teamOf(S,k),r=t?((get('tm:bk:'+cls+':'+t.id)||{}).roles||{})[k]:'';if(r)out.push('Rôle : '+(BK_ROLES.find(x=>x[0]===r)||['',r])[1])}
  if(act==='ct'){const t=teamOf(S,k),F=t?get('tm:'+act+':'+cls+':'+t.id)||{}:{},I=ixOf(act,cls,k);if(F.forme)out.push(`${F.forme}${F.duree?' · '+F.duree+' min':''} · ${(F.ex||[]).length} exercice(s) · objectif : ${(F.obj||{})[k]||'—'} · FC cible ${(F.fcc||{})[k]||'—'}`);
   const tours=(F.log||[]).filter(l=>l.k===k&&l.tour).length;if(tours)out.push(tours+' tour(s) réalisé(s)');if(I.atteint)out.push('Objectif atteint : '+({oui:'oui',non:'non',part:'en partie'}[I.atteint]))}
  return out}

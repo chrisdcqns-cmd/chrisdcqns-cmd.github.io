@@ -27,7 +27,7 @@ function renderE(m){
  /* 📌 consignes du jour posées par l'enseignant dans « Préparer le CCF » (13/12/2026) */
  const stE=stepCur(S);if(stE)h+=`<div class="stel"><span>Étape ${stE.i+1} · <b>${esc(stE.t)}</b></span><span class="stcd" data-stcd="${stE.at+stE.min*60000}">${cdTxt(stE.at+stE.min*60000)}</span></div>`;
  if(S.cons&&(E.tab==='pra'||E.tab==='eq'))h+=`<div class="card soft cons"><b>📌 Consignes</b><div>${nl2br(S.cons)}</div></div>`;
- if(E.tab==='pra'){PX=ctx;const BK1=t?tabBlockOf(S,t.id,E.cls,E.act):null;if(BK1&&BK1.length>1)h+=`<div class="sgm tsw">${BK1.map(x=>`<button class="${x.id===t.id?'on':''}" onclick="E.team='${x.id}';saveE();MATCH=null;render()"><b>${esc(x.nom)}</b><small>${(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}${escRun(E.cls,x.id)?' · ⏱ en cours':''}</small></button>`).join('')}</div>`;h+=t?(MATCH&&E.act==='bad'?matchHtml():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
+ if(E.tab==='pra'){PX=ctx;const BK1=t?tabBlockOf(S,t.id,E.cls,E.act):null;if(BK1&&BK1.length>1)h+=`<div class="sgm tsw">${BK1.map(x=>`<button class="${x.id===t.id?'on':''}" onclick="E.team='${x.id}';saveE();MATCH=null;render()"><b>${esc(x.nom)}</b><small>${(x.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}${escRun(E.cls,x.id)?' · ⏱ en cours':''}</small></button>`).join('')}</div>`;h+=t?(MATCH&&(E.act==='bad'||E.act==='bk')?matchAny():`<h2 class="h2">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2>`+praHtml(ctx)):''}
  else if(E.tab==='eq')h+=eqEleveHtml(c,S,t);
  else if(E.tab==='obs'){PXO=ctx;h+=`<h2 class="h2">Observer un camarade</h2>`+obsHtml(ctx)}
  else if(E.tab==='choix')h+=choixHtml(c,S,P,t);
@@ -56,7 +56,7 @@ function choixSet(k,r){upd(ixId(E.act,E.cls,k),{},o=>{o.rep=r;o.repAt=Date.now()
 function teamScreenT(m){const S=ses(T.act,T.cls),c=clsById(T.cls),P=c&&proto(T.act,S.voie),t=(S.eq||[]).find(x=>x.id===T.tm);
  if(!t||!P){go('cls');return}
  m.innerHTML=`<div class="wrap"><div class="row"><button class="b" onclick="MATCH=null;go(T.backT==='suivi'?'suivi':'cls')">← Retour</button><h2 class="h2" style="flex:1;margin:0">${esc(t.nom)} <small class="mut">${(t.el||[]).map(k=>esc(pfirst(c,k))).join(', ')}</small></h2></div><p class="mut">Feuille de l'équipe, comme sur la tablette des élèves : tu peux la corriger.</p>`+
- (MATCH&&T.act==='bad'?(PX={act:T.act,cls:T.cls,c,S,P,J:P.jeu,t,teach:true},matchHtml()):praHtml({act:T.act,cls:T.cls,c,S,P,J:P.jeu,t,teach:true}))+'</div>'}
+ (MATCH&&(T.act==='bad'||T.act==='bk')?(PX={act:T.act,cls:T.cls,c,S,P,J:P.jeu,t,teach:true},matchAny()):praHtml({act:T.act,cls:T.cls,c,S,P,J:P.jeu,t,teach:true}))+'</div>'}
 function matchScreenT(m){const S=ses(T.act,T.cls),c=clsById(T.cls),P=c&&proto(T.act,S.voie);if(!P){go('cls');return}
- PX={act:'bad',cls:T.cls,c,S,P,J:P.jeu,t:null,teach:true};MATCH=T.mt;const h=matchHtml();if(!MATCH){go('cls');return}
+ PX={act:T.act==='bk'?'bk':'bad',cls:T.cls,c,S,P,J:P.jeu,t:null,teach:true};MATCH=T.mt;const h=matchAny();if(!MATCH){go('cls');return}
  m.innerHTML=`<div class="wrap">${h.replace('onclick="MATCH=null;render()"','onclick="MATCH=null;go(\'cls\')"')}</div>`}
