@@ -17,24 +17,24 @@
       { n: "Talons-fesses en arrière", c: "Retour vers le fond, face au filet.", col: R, g: "talons", a: [-2.75, .35], o: 0 /* 27/12/2026, l'enseignant : « en badminton on regarde toujours le filet » */ },
       { n: "Pas chassés, raquette haute", c: "Le long de la ligne de fond.", col: R, g: "chasses", a: [2.3, .35], o: 0, h: 1 },
       { n: "Diagonale et fente revers", c: "Pas chassés face au filet, puis fente côté revers.", col: G, g: "fente", rev: 1, a: [-2.1, 5.7], o: 0, h: 1 },
-      { n: "Pas reculés, raquette haute", c: "Face au filet, regard devant.", col: G, g: "recule", a: [-2.1, .5], o: 0, h: 1 },
+      { n: "Pas reculés, raquette haute", c: "Face au filet : le pied droit recule, le gauche le suit, sans se croiser.", col: G, g: "recule", a: [-2.1, .5], o: 0, h: 1 },
       { n: "Diagonale et fente avant", c: "Pas chassés face au filet, puis fente côté coup droit.", col: G, g: "fente", a: [2.1, 5.7], o: 0, h: 1 },
-      { n: "Pas reculés, raquette haute", c: "Face au filet, puis le suivant part.", col: G, g: "recule", a: [2.1, .5], o: 0, h: 1 }] },
+      { n: "Pas reculés, raquette haute", c: "Face au filet : un pied recule, l'autre le suit. Puis le suivant part.", col: G, g: "recule", a: [2.1, .5], o: 0, h: 1 }] },
     vol1: { titre: "Courses · Temps I", net: 9, W: 9, L: 9, sol: "#E58A4B", ext: "#3E93C4", sport: "volley", dep: [4.9, .3], et: [
       { n: "Montées de genoux", c: "Du bord droit jusqu'au filet.", col: V1, g: "genoux", a: [4.9, 8.1], o: 0 },
-      { n: "Pas chassés", c: "Le long du filet, en activant les bras.", col: B1, g: "chasses", bras: 1, a: [-4.9, 8.1], o: 0 },
+      { n: "Pas chassés, bras en haut", c: "Le long du filet : les bras s'activent en haut.", col: B1, g: "chasses", bras: "haut", a: [-4.9, 8.1], o: 0 },
       { n: "Talons-fesses en arrière", c: "Vers le fond du terrain, face au filet.", col: V, g: "talons", a: [-4.9, .3], o: 0 },
-      { n: "Pas chassés", c: "Retour au départ, en activant les bras.", col: O, g: "chasses", bras: 1, a: [4.9, .3], o: 0 },
+      { n: "Pas chassés, bras en bas", c: "Le long de la ligne de fond : les bras restent bas.", col: O, g: "chasses", bras: "bas", a: [4.9, .3], o: 0 },
       { n: "Arrivée", c: "Recommence jusqu'à te sentir prêt(e) à sauter.", col: "#C0392B", g: "pause", a: [4.9, .3], o: 0 }] },
     vol2: { titre: "Courses · Temps II", net: 9, W: 9, L: 9, sol: "#E58A4B", ext: "#3E93C4", sport: "volley", dep: [4.9, .3], et: [
       { n: "Montées de genoux", c: "Du bord droit jusqu'à la ligne des 3 m.", col: V1, g: "genoux", a: [4.9, 6], o: 0 },
       { n: "Montées au filet", c: "Depuis les 3 m : saut bras tendus, je reviens en arrière, je continue jusqu'au suivant.", col: B1, g: "filet", rep: [3, 0, -3], a: [-4.9, 6], o: 0 },
       { n: "Course arrière", c: "Vers le fond du terrain, face au filet.", col: V, g: "arriere", a: [-4.9, .3], o: 0 },
-      { n: "Pas chassés bas", c: "Retour au départ, jambes fléchies.", col: O, g: "bas", a: [4.9, .3], o: 0 },
+      { n: "Pas chassés bas", c: "Le long de la ligne de fond : jambes fléchies, bras en bas.", col: O, g: "bas", bras: "bas", a: [4.9, .3], o: 0 },
       { n: "Arrivée", c: "Recommence jusqu'à te sentir prêt(e) à fournir des efforts.", col: "#C0392B", g: "pause", a: [4.9, .3], o: 0 }] }
   };
   var AFF = [[/echauffement-deplacements/, "bad"], [/echauffement-temps1/, "vol1"], [/echauffement-temps2/, "vol2"]];
-  var VIT = { genoux: 1.9, talons: 2, chasses: 2.3, bas: 1.9, recule: 1.9, arriere: 2.4, fente: 2.2 }, CAD = { genoux: 1.75, talons: 1.9, chasses: 1.5, bas: 1.3, recule: 1.35, arriere: 1.7, fente: 1.5 };
+  var VIT = { genoux: 1.9, talons: 2, chasses: 2.3, bas: 1.9, recule: 1.9, arriere: 2.4, fente: 2.2 }, CAD = { genoux: 1.75, talons: 1.9, chasses: 1.5, bas: 1.3, recule: 2, arriere: 1.7, fente: 1.5 };
   function on() { var d = 1; try { if (window.EPSP) d = +EPSP.p({ id: "ech_anime", sec: "Vue élève", label: "Échauffement de badminton et de volley : 1 = animation (l'affiche reste dessous), 0 = affiche seule", type: "number", def: 1 }) ? 1 : 0; } catch (e) {} return !!d; }
 
   /* ---------- trajet ---------- */
@@ -52,8 +52,9 @@
     if (g === "genoux") { D = { a: 1.5 * l1, k: .12 + 1.65 * l1, b: .04 }; L = { a: 1.5 * l2, k: .12 + 1.65 * l2, b: .04 }; Db = { sa: -.75 * s, sb: .12, el: 1.5 }; Lb = { sa: .75 * s, sb: .12, el: 1.5 }; fl = .03 * Math.abs(s); }
     else if (g === "talons") { D = { a: .05 - .1 * l1, k: .15 + 2.15 * l1, b: .04 }; L = { a: .05 - .1 * l2, k: .15 + 2.15 * l2, b: .04 }; Db = { sa: -.6 * s, sb: .12, el: 1.5 }; Lb = { sa: .6 * s, sb: .12, el: 1.5 }; buste = .1; fl = .03 * Math.abs(s); }
     else if (g === "chasses" || g === "bas" || g === "fente") { var o = .5 + .5 * c, fx = g === "bas" ? 1 : .45; D = { a: fx, k: 1.75 * fx, b: .05 + .42 * o }; L = { a: fx, k: 1.75 * fx, b: .05 + .42 * o }; buste = g === "bas" ? .5 : .22; fl = .05 * (1 - o);
-      Db = { sa: .55, sb: .35, el: 1.1 }; Lb = { sa: .55, sb: .35, el: 1.1 }; if (e.bras) { Db = { sa: .2, sb: .25 + 1.1 * o, el: .35 }; Lb = { sa: .2, sb: .25 + 1.1 * o, el: .35 }; } }
-    else if (g === "recule" || g === "arriere") { var m = g === "arriere" ? .62 : .42; D = { a: .15 + m * s, k: .35 + .75 * Math.max(0, c), b: .06 }; L = { a: .15 - m * s, k: .35 + .75 * Math.max(0, -c), b: .06 }; Db = { sa: -m * s, sb: .15, el: 1.3 }; Lb = { sa: m * s, sb: .15, el: 1.3 }; buste = g === "arriere" ? .02 : .15; }
+      Db = { sa: .55, sb: .35, el: 1.1 }; Lb = { sa: .55, sb: .35, el: 1.1 }; if (e.bras === "haut") { Db = { sa: 2.75 - .75 * o, sb: .2, el: .15 + 1.15 * o }; Lb = { sa: 2.75 - .75 * o, sb: .2, el: .15 + 1.15 * o }; } else if (e.bras === "bas") { Db = { sa: .3, sb: .2, el: .3 }; Lb = { sa: .3, sb: .2, el: .3 }; } }
+    else if (g === "recule") { /* 27/12/2026, l'enseignant : un pied recule, l'autre le suit, jamais croisés, toujours face au filet */ var q0 = .5 - .5 * c; D = { a: .38 - .62 * q0, k: .72 - .25 * q0, b: .06 }; L = { a: .5 + .22 * q0, k: .78 + .1 * q0, b: .06 }; Db = { sa: .5, sb: .25, el: 1.1 }; Lb = { sa: .75, sb: .35, el: .9 }; buste = .17; fl = .03 * (1 - q0); }
+    else if (g === "arriere") { var m = g === "arriere" ? .62 : .42; D = { a: .15 + m * s, k: .35 + .75 * Math.max(0, c), b: .06 }; L = { a: .15 - m * s, k: .35 + .75 * Math.max(0, -c), b: .06 }; Db = { sa: -m * s, sb: .15, el: 1.3 }; Lb = { sa: m * s, sb: .15, el: 1.3 }; buste = g === "arriere" ? .02 : .15; }
     if (e.h && g !== "saut") Db = { sa: 2.35, sb: .35, el: .75 };
     if (av != null) { var q = sm(av < .35 ? av / .35 : av > .75 ? (1 - av) / .25 : 1), F = function (A, Z) { return lerp(A, Z, q); }; /* fente : jambe avant pliée, jambe arrière tendue, raquette tendue devant */
       D = { a: F(D.a, 1.18), k: F(D.k, 1.28), b: F(D.b, .02) }; L = { a: F(L.a, -.72), k: F(L.k, .22), b: F(L.b, .04) }; buste = F(buste, .3); fl = 0; Db = { sa: F(Db.sa, 1.35), sb: F(Db.sb, e.rev ? -.55 : .35), el: F(Db.el, .12) }; Lb = { sa: F(Lb.sa, -.6), sb: F(Lb.sb, .45), el: F(Lb.el, .2) }; }
