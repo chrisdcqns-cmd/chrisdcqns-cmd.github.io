@@ -14,7 +14,7 @@
     bad: { titre: "Déplacements badiste", net: 6.7, W: 6.1, L: 6.7, sol: "#1465B0", ext: "#0E4F8C", sport: "badminton", dep: [2.75, .35], rq: 1, et: [
       { n: "Montées de genoux", c: "Jusqu'au filet, genoux à hauteur de hanche.", col: R, g: "genoux", a: [2.75, 5.9], o: 0 },
       { n: "Pas chassés, raquette haute", c: "Le long du filet, sans croiser les pieds.", col: R, g: "chasses", a: [-2.75, 5.9], o: 0, h: 1 },
-      { n: "Talons-fesses", c: "Retour vers le fond.", col: R, g: "talons", a: [-2.75, .35], o: 180 },
+      { n: "Talons-fesses en arrière", c: "Retour vers le fond, face au filet.", col: R, g: "talons", a: [-2.75, .35], o: 0 /* 27/12/2026, l'enseignant : « en badminton on regarde toujours le filet » */ },
       { n: "Pas chassés, raquette haute", c: "Le long de la ligne de fond.", col: R, g: "chasses", a: [2.3, .35], o: 0, h: 1 },
       { n: "Diagonale et fente revers", c: "Pas chassés face au filet, puis fente côté revers.", col: G, g: "fente", rev: 1, a: [-2.1, 5.7], o: 0, h: 1 },
       { n: "Pas reculés, raquette haute", c: "Face au filet, regard devant.", col: G, g: "recule", a: [-2.1, .5], o: 0, h: 1 },
