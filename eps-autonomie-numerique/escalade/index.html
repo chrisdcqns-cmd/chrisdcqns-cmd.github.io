@@ -815,7 +815,7 @@ const PED0={
   {id:'top',ti:'Taux de réussite',k:'top',u:'%',dir:'hi',v:66,o:33,txt:'Voies terminées au Top sur voies tentées : choisis des voies à ton niveau.'},
   {id:'perf',ti:'Indice de performance',k:'perf',u:'',dir:'hi',v:0.1,o:0,txt:'Cotation × hauteur atteinte : comparé à ta meilleure leçon précédente (vert = tu progresses).'},
   {id:'flu',ti:'Fluidité (temps d\'arrêt)',k:'flu',u:'% du temps à l\'arrêt',dir:'lo',v:20,o:40,txt:'Part du temps passé immobile, chronométrée par l\'observateur : moins d\'arrêts = grimpe plus fluide.'}],
- b5:['Avaler : tirer le brin du grimpeur, la main frein monte vers le système','Bloquer : la main frein descend sous le système','Pincer : la main haute vient tenir le brin frein sous la main frein','Remonter : la main frein glisse jusqu\'au système','Revenir : la main haute retourne sur le brin du grimpeur'],
+ b5:['Avaler : tirer le brin du grimpeur, la main frein monte vers le système','Bloquer : la main frein descend sous le système','Pincer : la main haute vient tenir le brin frein au-dessus de la main frein','Remonter : la main frein glisse jusqu\'au système','Revenir : la main haute retourne sur le brin du grimpeur'],
  pens:[{t:'Main frein lâchée',g:1},{t:'Mou dans la corde / pas d\'assurage en 5 temps',g:0},{t:"Inattention pendant l'assurage",g:0},{t:'Nœud ou baudrier non vérifié',g:1},{t:'Mousqueton non verrouillé',g:1},{t:'Autre comportement dangereux',g:1}]};
 /* attendus de fin de lycée, champ d'apprentissage 2 : AFL (voie générale et technologique) et AFLP (voie professionnelle) */
 const AFLT={gt:{AFL1:"S'engager à l'aide d'une motricité spécifique pour réaliser en sécurité et à son meilleur niveau, un itinéraire dans un contexte incertain.",AFL2:"S'entraîner individuellement et collectivement, pour se déplacer de manière efficiente et en toute sécurité.",AFL3:"Coopérer pour réaliser un projet de déplacement, en toute sécurité."},
@@ -829,6 +829,8 @@ const aflTag=(x,nom)=>{const v=voieOf(nom),c=x&&x[v];return c?`<span class="afl 
  const i7=P.sit.findIndex(x=>x.id=='s7'&&x.ti=='Chute contrôlée');if(i7>=0)P.sit[i7]=clone(D.find(x=>x.id=='s7'));
  if(!P.sit.some(x=>x.id=='s8'))P.sit.push(clone(D.find(x=>x.id=='s8')));
  P.sit.forEach(x=>{const d=D.find(y=>y.id==x.id);if(d&&!x.gt&&!x.pro){x.gt=d.gt;x.pro=d.pro}});P.m3=1;SV('cf',CF)})();
+/* 26/12/2026 : phrase du temps 3 corrigée aussi sur les tablettes où le contenu a déjà été enregistré (texte non modifié par l'enseignant) */
+(function(){const b=CF.ped&&CF.ped.b5;if(b&&b[2]=='Pincer : la main haute vient tenir le brin frein sous la main frein'){b[2]=PED0.b5[2];SV('cf',CF)}})();
 const PED=()=>CF.ped||PED0,sitOf=id=>PED().sit.find(x=>x.id==id);
 function pedW(){if(!CF.ped)CF.ped=clone(PED0);return CF.ped}
 function pedSet(path,v){const P=pedW(),k=path.split('.');let o=P;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;save()}
