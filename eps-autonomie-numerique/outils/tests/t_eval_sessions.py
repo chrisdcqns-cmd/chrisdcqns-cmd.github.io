@@ -68,7 +68,7 @@ async def main():
         n0 = await p.evaluate("document.querySelectorAll('.epse-fiche .epse-deg.on').length")
         ok("avant : des degrés sont posés (" + str(n0) + ")", n0 >= 1, n0)
         ok("bouton « ＋ Nouvelle évaluation » et liste « Évaluation »", await p.evaluate("!!document.querySelector('[data-sesnew]')&&!!document.querySelector('[data-ses]')"))
-        await p.click("[data-sesnew]"); await p.wait_for_timeout(400)
+        await p.evaluate("(function(){var s=document.querySelector('[data-sesnew]'),b=document.querySelector('.epse-oxb');if(s&&b&&s.offsetParent===null)b.click()})()"); await p.click("[data-sesnew]"); await p.wait_for_timeout(400)
         await p.fill("#epse-sesd [data-n]", "Évaluation de jeudi"); await p.click("#epse-sesd [data-ok]"); await p.wait_for_timeout(900)
         n1 = await p.evaluate("document.querySelectorAll('.epse-fiche .epse-deg.on').length"); cm = await p.evaluate("document.querySelector('.epse-fiche [data-comm]').value")
         ok("après : fiche remise à zéro", n1 == 0 and cm == "", [n1, cm])
@@ -89,6 +89,7 @@ async def main():
         # ---- fiche PDF : auto-positionnement déjà fait (pas d'erreur à la génération)
         await p.select_option("[data-ses]", index=1); await p.wait_for_timeout(700)   # l'ancienne évaluation porte l'auto-positionnement de la classe fictive
         await p.evaluate("(function(){var c=EVESC.classes().filter(function(x){return /DÉMO/.test(x.nom)})[0],e=c.eleves[0],G=EVESC.adapter.grid(),ev={};G.criteres.forEach(function(cr,i){ev[cr.id]={d:(i+1)%4,pos:.5}});EVESC.adapter.setAp(e,{ev:ev})})()")
+        await p.click(".epse-fiche [data-fmo]"); await p.wait_for_timeout(200)  # 26/12/2026 : PDF, absent, effacer… dans le ⋯ de la fiche
         async with p.expect_download(timeout=20000) as dl:
             await p.click(".epse-fiche [data-pdf]")
         d = await dl.value; await d.save_as("/tmp/t/fiche.pdf")

@@ -58,7 +58,7 @@ async def main():
         await p.wait_for_timeout(1500); await p.evaluate("EPSD.syncOne('eps.tabs.v1')"); await p.evaluate("syCycle()"); await p.wait_for_timeout(2500)
         # 1) 🧭 Leçons : composer la leçon du jour DANS la page
         await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),x=>x.innerText.trim()==='Leçons'&&x.offsetParent)[0];if(b)b.click()})()"); await p.wait_for_timeout(800)
-        await tap(p, "[data-ltop] [data-ltc]")
+        await tap(p, "[data-ltc]")
         inl = await p.evaluate("(function(){var m=document.getElementById('lc-jed');return m?JSON.stringify({dans:!!m.closest('[data-ltop]'),pos:getComputedStyle(m).position}):'absent'})()")
         ok("« Composer la leçon du jour » s'ouvre dans la page (pas de fenêtre)", '"dans":true' in inl and '"pos":"static"' in inl, inl)
         await shot(p, "lecon_composer_dans_la_page")

@@ -29,5 +29,12 @@ Lire ceci d'abord ; le détail et l'historique sont dans `CLAUDE.md` (charte com
 ## 🧩 Outils à manipuler (13/12/2026)
 - 👁 Vue élève → « 🧩 Outils à manipuler » : chaque appli déclare `window.epsOutils=()=>[{id, ico, nom, sub, go | seq | prof}]` juste avant `EPSG_Q`. Un outil s'ouvre directement sur la classe fictive, sans rien demander (ni classe, ni groupe, ni élève). Tout nouvel écran que les élèves manipulent s'y ajoute. Test : `outils/tests/t_outils.py`.
 
+## Ergonomie (26/12/2026, 14 points relus par l'enseignant)
+- Élève (`showStudent`) : une situation = un écran ; bandeau d'une ligne (titre, élève, appel, ⋯) ; le nom se choisit une fois, en plein écran (tablette partagée ou téléphone), jamais sur une tablette attribuée à un groupe ; couleur de l'activité ; aucun bouton flottant (`window.epsCallHost`).
+- Enseignant, onglet Leçon (`lecUne`) : un seul grand bouton (Composer, ou ▶ Lancer si la leçon est prête) ; le reste en petits boutons. L'éditeur prend la place du bloc (`inlVue`).
+- Évaluer : la barre garde les trois entrées, le reste dans « ⋯ Plus » et « ⋯ Outils » (classe `epse-oxo`, pas `epse-open`, déjà prise par Acrosport et OrienRun) ; fiche compacte, critères à déplier. « Message » (aux élèves) seulement dans Suivi, sinon dans ⋯.
+- `eps-parcours.js` : échauffements animés (`PARC` : badminton, volley) et gestes des fiches techniques (`GESTE`) ; conseils à toucher. Pas pour Cross-training (160 vidéos). Paramètre `ech_anime`. Les personnages 3D de l'enseignant pourront remplacer le dessin. Test : `t_parcours.py`.
+- Une appli qui change d'écran par `location.hash` (Danse) déclenche `popstate` : le geste retour (`eleveLock`) l'ignore.
+
 ## Avant de publier
 - Augmenter `eps-core-vN`, lancer `outils/verifier.py`, `outils/tests/t_matin.py` et les tests liés au changement ; tour complet (`t_tour.py`) seulement sur demande.

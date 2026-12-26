@@ -9,12 +9,14 @@
 <script src="../eps-club.js"></script>
 <script src="../eps-shell.js"></script>
 <script src="../eps-zones.js"></script>
+<script src="../eps-parcours.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#1B1E24">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <title>Évaluation Volley-ball – EPS</title>
 <style>
+.conew>summary{cursor:pointer;font-weight:800;font-size:1.15rem;min-height:44px;display:flex;align-items:center;gap:10px}.conew>summary small{font-weight:600;color:#6A6F78}
 :root{
   --navy:#1B1E24; --blue:#1F5F8B; --orange:#D9481F; --vol:#6B3FA0; --bg:#F4F1EA; --card:#fff; --ink:#1B1E24; --muted:#6A6F78; --line:#E2DDD2;
   --d1:#d64545; --d2:#f0a030; --d3:#3aa0d8; --d4:#2e9e5b;
@@ -497,6 +499,7 @@ html:not(.eps-teach) body>header,html:not(.eps-teach) body>main{visibility:hidde
 .dltb{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 10px;border:1px solid #C9CDD3;background:#fff}.dltb>div{padding:6px 10px;border-right:1px solid #E3E5E8;min-height:50px}.dltb>div:last-child{border-right:0}.dltb small{display:block;font:700 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5A6270}.dltb b{font:800 15px system-ui,sans-serif}.dltb i{font-style:normal;color:#6A3FA0;padding:0 6px}.dltb .jeu{background:#EAF6EE}.dltb .al{background:#FDECEA}
 </style>
 
+<style>.conew>summary{list-style:none;cursor:pointer}.conew>summary::after{content:"▾";margin-left:10px;color:#6B3FA0}.conew[open]>summary::after{content:"▴"}</style>
 </head>
 <body>
 <header>
@@ -1321,9 +1324,11 @@ function renderCoach0(){
     box.innerHTML=`<div class="chd"><h1>🧢 ${esc(c.nom)} · Choisis ton équipe</h1><button class="lockbtn" onclick="coachQuit()">⌂ Accueil</button></div><div class="cbody">
      ${E.length?`<div class="tiles">${E.map(x=>{const j=(x.jours||{})[today()];const ch=j&&CHAS.find(k=>k[0]===j.chas);return `<button class="tile" onclick="CO.tid='${x.id}';CO.tab='lecon';CO.step=0;coSave();renderCoach()">${ch?`<span class="dot" style="background:${ch[1]};width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid #ccc;vertical-align:-3px"></span> `:''}${esc(x.nom)}${(()=>{const cid=(j&&j.coach)||coachAuto(c,x),e=cid&&elOf(c,cid);return e?`<br><span style="font-size:1.1rem">🧢 Coach : ${esc(fullName(e))}</span>`:''})()}<br><small class="muted" style="font-weight:600">${(x.el||[]).map(id=>shortName(elOf(c,id))).join(', ')}</small></button>`}).join('')}</div>`
        :`<div class="card"><p>Ton enseignant n'a pas encore créé les équipes. Créez la vôtre :</p></div>`}
-     <div class="card"><h2>➕ Créer notre équipe</h2><input type="text" id="coNew" placeholder="Nom de l'équipe">
-      <p class="muted">Coche les joueurs :</p><div class="pres" id="coNewEl">${c.eleves.filter(e=>!E.some(x=>(x.el||[]).includes(e.id))).map(e=>`<button data-id="${e.id}" onclick="this.classList.toggle('p')">${esc(fullName(e))}</button>`).join('')}</div>
-      <button class="btn or" style="margin-top:10px" onclick="coNewTeam()">Créer l'équipe</button></div></div>`;return}
+     ${(()=>{/* 26/12/2026 (demande de l'enseignant) : replié quand des équipes existent ; plus de liste vide quand tout le monde a déjà la sienne */
+        const L=c.eleves.filter(e=>!E.some(x=>(x.el||[]).includes(e.id)));if(E.length&&!L.length)return'';
+        return `<details class="card conew"${E.length?'':' open'}><summary>Créer notre équipe${E.length?` <small>${L.length} élève${L.length>1?'s':''} sans équipe</small>`:''}</summary><p class="muted">Touchez les joueurs :</p><div class="pres" id="coNewEl">${L.map(e=>`<button data-id="${e.id}" onclick="this.classList.toggle('p')">${esc(fullName(e))}</button>`).join('')}</div>
+       <label class="muted" style="display:block;margin-top:12px">Nom de l'équipe<input type="text" id="coNew" value="Équipe ${E.length+1}"></label>
+       <button class="btn" style="margin-top:10px;background:#6B3FA0;color:#fff" onclick="coNewTeam()">Créer l'équipe</button></details>`})()}</div>`;return}
   const j=jour(t),need=!j.ok,steps=coSteps(c,t).map(i=>[['Coach'],['Présents'],['Chasuble'],['Terrain et matériel']][i].concat(i));
   const ch=CHAS.find(k=>k[0]===j.chas);
   const head=`<div class="chd">${ch?`<span class="dot" style="background:${ch[1]}"></span>`:''}<h1>${esc(t.nom)} · ${esc(c.nom)}${j.coach?` · 🧢 ${esc(shortName(elOf(c,j.coach)))}`:''}${j.terrain?` · Terrain ${j.terrain}`:''}</h1>

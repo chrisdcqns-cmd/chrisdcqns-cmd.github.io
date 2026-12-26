@@ -16,7 +16,7 @@ async def main():
         p = await ct.new_page(); p.set_default_timeout(6000); p.on("pageerror", lambda e: E.append(str(e)[:200])); p.on("dialog", lambda d: asyncio.ensure_future(d.dismiss()))
         await p.goto(B); await p.wait_for_timeout(4000); await p.evaluate("(function(){try{epsSelectClass('%s')}catch(e){}})()" % CL)
         await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),x=>x.innerText.trim()==='Leçons'&&x.offsetParent)[0];if(b)b.click()})()"); await p.wait_for_timeout(700)
-        await p.click("[data-ltop] [data-ltc]"); await p.wait_for_timeout(400)
+        await p.click("[data-ltc]"); await p.wait_for_timeout(400)
         # modes de la leçon du jour
         for m in await p.evaluate("[].map.call(document.querySelectorAll('#lc-jed [data-jm]'),function(x){return x.getAttribute('data-jm')})"):
             n0 = len(E); await p.click("#lc-jed [data-jm='%s']" % m); await p.wait_for_timeout(250)

@@ -103,7 +103,7 @@ async def main():
         s0 = await p.evaluate(SEL)
         ok("lien direct : Acrosport → Évaluation finale de la classe fictive", s0 is not None and await p.evaluate("(function(){var s=document.querySelector('select[data-cls]');return s?s.value:''})()") == CL, s0)
         if s0:
-            await p.click("[data-sesnew]"); await p.wait_for_timeout(300); await p.fill("#epse-sesd [data-n]", "Erreur"); await p.click("#epse-sesd [data-ok]"); await p.wait_for_timeout(600)
+            await p.evaluate("(function(){var s=document.querySelector('[data-sesnew]'),b=document.querySelector('.epse-oxb');if(s&&b&&s.offsetParent===null)b.click()})()"); await p.click("[data-sesnew]"); await p.wait_for_timeout(300); await p.fill("#epse-sesd [data-n]", "Erreur"); await p.click("#epse-sesd [data-ok]"); await p.wait_for_timeout(600)
             s1 = await p.evaluate(SEL)
             ok("évaluation « Erreur » créée " + str(s1), s1 and "Erreur" in s1[1], [s0, s1])
             await p.click("[data-sesdel]"); await p.wait_for_timeout(300)

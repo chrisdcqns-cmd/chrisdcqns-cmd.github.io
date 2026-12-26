@@ -63,7 +63,7 @@ async def main():
         t1 = await cc.new_page(); t1.set_default_timeout(8000); t1.on("pageerror", lambda e: E.append("tab " + str(e)[:200])); t1.on("dialog", lambda d: asyncio.ensure_future(d.accept())); await t1.goto(B)
         await p.wait_for_timeout(7000)
         await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),x=>x.innerText.trim()==='Leçons'&&x.offsetParent)[0];if(b)b.click()})()"); await p.wait_for_timeout(800)
-        await tap(p, "[data-ltop] [data-ltc]", touch=True)
+        await tap(p, "[data-ltc]", touch=True)
         await tap(p, "#lc-jed [data-jm='fiche']", touch=True)
         await tap(p, "#lc-jed [data-jf]", "Leçon 4", touch=True)
         await tap(p, "#lc-jed [data-go]", touch=True); await p.wait_for_timeout(1200)

@@ -32,7 +32,7 @@ try:
     ok("2 leçons sous son niveau", p.evaluate("""n=>{const a=sousNiv('2GT6',n),N=R.length;['2030-01-01','2030-01-08'].forEach(d=>[1,2].forEach(i=>R.push({id:d+i,ts:d+' 10:0'+i,cl:'2GT6',el:n,vo:13,c:'Rose',d:'4',h:9})));const b=sousNiv('2GT6',n);R.length=N;return !a&&b}""",el[0]))
     p.evaluate("()=>EPSTESC.go('eval')"); p.wait_for_timeout(700)
     if SH: p.screenshot(path=SH+"/eval.png")
-    p.get_by_text("Voies proposées").first.click(); p.wait_for_timeout(500); v=p.evaluate("document.querySelector('#m').innerText")
+    p.locator(".epst-tb [data-more]").first.click(); p.wait_for_timeout(300); p.get_by_text("Voies proposées").first.click(); p.wait_for_timeout(500); v=p.evaluate("document.querySelector('#m').innerText")
     ok("voies proposées par élève", "Corde 5" in v and "1 élève à faire grimper" in v, v[:300]); p.locator(".vpb").first.click()
     if SH: p.screenshot(path=SH+"/vp.png")
     p.get_by_text("Par équipe").click(); ok("voies proposées par équipe", "meilleur niveau 5a" in p.evaluate("document.querySelector('#m').innerText.toLowerCase()")); p.evaluate("()=>{S.t='ctl';render()}")

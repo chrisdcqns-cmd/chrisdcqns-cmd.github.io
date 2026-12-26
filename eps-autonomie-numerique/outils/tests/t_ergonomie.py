@@ -21,7 +21,7 @@ async def main():
         await p.click('.epst-tb>button.seg:nth-of-type(2)'); await p.wait_for_timeout(900)
         a = [await p.evaluate(VIS + "('.epse-oxb')"), await p.evaluate(VIS + "('.epse-sub [data-tab=grille]')"), await p.evaluate(VIS + "('.epse-seg')")]
         await p.click(".epse-oxb"); await p.wait_for_timeout(300)
-        a2 = [await p.evaluate(VIS + "('.epse-sub [data-tab=grille]')"), await p.evaluate("!!document.querySelector('.epse-sub.epse-open')")]
+        a2 = [await p.evaluate(VIS + "('.epse-sub [data-tab=grille]')"), await p.evaluate("!!document.querySelector('.epse-sub.epse-oxo')")]
         await p.click(".epse-oxb"); await p.wait_for_timeout(300)
         ok("Évaluation finale : outils rangés derrière « ⋯ Outils », un appui les montre", a == [True, False, True] and a2 == [True, True] and not await p.evaluate(VIS + "('.epse-sub [data-tab=grille]')"), [a, a2])
         # 👥 bande d'élèves : élève en cours + « Tous les élèves » ; la fenêtre montre tous les prénoms d'un coup, un appui = l'élève

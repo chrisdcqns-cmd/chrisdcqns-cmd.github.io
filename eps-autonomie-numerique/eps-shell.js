@@ -310,7 +310,7 @@
     var CLSON = C.app !== "ccf" && !!(C.tabs && C.tabs.cls) && /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|crosstraining|basket|biathlon|natation|tennistable|handball|ultimate|step)\//.test(location.pathname);
     function clsSegs() { return [{ seg: 1, ord: -2.8, ico: "👥", label: "Élèves", get on() { return !M.grp; }, go: function () { M.clsEl = 1; go("cls"); M.clsEl = 0; } },
       { seg: 1, ord: -2.9, ico: "🧩", label: "Groupes", get on() { return !!M.grp; }, go: function () { var cc = null; try { cc = window.epsCurrentClass && window.epsCurrentClass(); } catch (e) {} closeVue(); var el = panel(window.EPSLC && EPSLC.groupesPanel ? "" : '<p class="mut">Chargement…</p>'); M.grp = 1; try { if (window.EPSLC && EPSLC.groupesPanel) EPSLC.groupesPanel(el, (cc && cc.nom) || ""); } catch (e) { console.warn(e); } mark("cls"); } }]; }
-    function mark(id) { M.cur = id; nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === id); });
+    function mark(id) { M.cur = id; if (nav.querySelector('[data-t="suivi"]')) document.documentElement.setAttribute("data-ens-tab", id); /* 26/12/2026 : « Message » (aux élèves) n'a rien à faire pendant la préparation ou l'évaluation : visible dans 📡 Suivi (et toujours dans ⋯) */ nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === id); });
       /* raccourcis propres à l'onglet (ex. Séquence : leçon en cours, tablette de contrôle) */
       var A = id === "eval" && EVON ? evActs() : (id === "cls" && CLSON ? clsSegs() : []).concat((((C.tabs || {})[id] || {}).actions || []).filter(function (a) { return !(id === "cls" && CLSON && /^(Élèves|Équipes|Groupes)$/.test(a.label)); })).concat(id === "seq" && window.EPSLC && !NOLEC ? EPSLC.actions() : []).concat(id === "eval" && window.EPSLC && EPSLC.evalActions && !NOLEC ? EPSLC.evalActions() : []).concat(id === "bil" && window.EPSLC && EPSLC.bilActions && !NOLEC ? EPSLC.bilActions() : []) /* + leçons communes (eps-lecons.js) */
         .map(function (a, i) { return [a.ord != null ? a.ord : 1, i, a]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
@@ -332,7 +332,10 @@
     function drawActs(A) {
       var P = pins(), nrm = function (t) { return String(t).replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").trim().toLowerCase().replace(/^leçon en cours$/, "leçon du jour"); }, PN = P ? P.map(nrm) : null,
         isMain = function (x) { return !!x.seg || !!x.fix /* toujours dans la barre, même si l'enseignant a choisi ses boutons */ || (PN ? PN.indexOf(nrm(x.label)) >= 0 || PN.indexOf(nrm(short(x.label))) >= 0 : ((x.main && !/^Leçon du jour$/.test(x.label)) || MAIN.test(x.label))); }, N = A.filter(function (x) { return !x.seg; }).length; /* les entrées d'un onglet (segments) restent toujours dans la barre et ne comptent pas */
-      var top = N <= 5 ? A : A.filter(isMain), rest = N <= 5 ? [] : A.filter(function (x) { return !isMain(x); });
+      /* 26/12/2026 (demande de l'enseignant : Évaluer trop chargé) : dans 📋 Évaluer, la barre ne garde que les trois entrées ; modalités, coévaluation, éléments à évaluer… dans ⋯ Plus
+         (sauf les boutons épinglés ★ par l'enseignant) */
+      var LITE = M.cur === "eval" && !PN && A.some(function (x) { return x.seg; }) && N > 0; if (LITE) isMain = function (x) { return !!x.seg || !!x.fix || (M.ev === "bil" && /^\W*Bilans? de/.test(x.label)); };
+      var top = N <= 5 && !LITE ? A : A.filter(isMain), rest = N <= 5 && !LITE ? [] : A.filter(function (x) { return !isMain(x); });
       if (PN) { var pos = function (x) { if (x.seg) return -1; if (x.fix) return -0.5; var i = PN.indexOf(nrm(x.label)); if (i < 0) i = PN.indexOf(nrm(short(x.label))); return i < 0 ? 999 : i; }; top = top.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return pos(a[0]) - pos(b[0]) || a[1] - b[1]; }).map(function (z) { return z[0]; }); }
       if (!top.length) { top = A.slice(0, 4); rest = A.slice(4); }
       /* 🗂 plus de 3 entrées (ex. Volley : Séquence, Leçons, Échauffement, Technique, AFL, Idées) : seule l'entrée affichée reste, avec ▾ ;
@@ -345,7 +348,7 @@
       var sep1 = -1; top.forEach(function (x, i) { if (sep1 < 0 && !x.seg && i && top.slice(0, i).some(function (y) { return y.seg; })) sep1 = i; });
       var H = '<div class="epst-tb">' + top.map(function (x, ix) { if (x.seg && fold && !SEGO && x !== cur0) return ""; var tg = x.seg && fold && x === cur0;
           return (ix === sep1 ? '<span class="epst-sep" aria-hidden="true"></span>' : "") + '<button type="button"' + (x.seg ? ' class="seg' + (x.on ? " on" : "") + '" aria-pressed="' + !!x.on + '"' : sep1 >= 0 && ix >= sep1 && M.cur === "eval" ? ' class="dep"' : "") + (tg ? " data-segt" : ' data-a="' + A.indexOf(x) + '"') + ' title="' + esc(x.label) + '"><i>' + (x.ico || "•") + "</i>" + esc(short(x.label)) + (tg ? (SEGO ? " ▴" : " ▾") : "") + "</button>"; }).join("") +
-        (rest.length || N > 5 ? '<button type="button" class="more" data-more aria-haspopup="true" title="Autres actions"><i>⋯</i>Plus' + (rest.length ? " (" + rest.length + ")" : "") + "</button>" : "") + "</div>";
+        (rest.length || N > 5 || LITE ? '<button type="button" class="more" data-more aria-haspopup="true" title="Autres actions"><i>⋯</i>Plus' + (rest.length ? " (" + rest.length + ")" : "") + "</button>" : "") + "</div>";
       /* 🎬 barre inchangée : on ne la redessine pas (29/11/2026 : elle était refaite à l'identique toutes les 0,7 s ; un appui en cours pouvait se perdre) */
       if (acts._h !== H || !acts.firstChild) { acts.innerHTML = H; acts._h = H; }
       acts.querySelectorAll("[data-a]").forEach(function (b) { b.onclick = function () { var wasSeg = b.classList.contains("seg"); if (wasSeg) SEGO = false; run(A[+b.dataset.a]); if (wasSeg) mark(M.cur); /* 08/12/2026 : liste recalculée (l'ancienne rallumait l'entrée précédente) */ }; }); hilite();
@@ -590,8 +593,8 @@
           if (ev === "mod" && window.EPSLC && EPSLC.modalites) { try { if (EVON) evGo("fin"); EPSLC.modalites({ cls: cls }); } catch (e) { console.warn(e); } return; }
           if (!EVON) { try { go("eval"); } catch (e) {} return; }
           /* la classe de l'évaluation, le temps d'ouvrir l'onglet (les applis lisent epsCurrentClass) */
-          var o0 = window.epsCurrentClass; if (cls) window.epsCurrentClass = function () { var r = null; try { r = o0 && o0(); } catch (e) {} return { nom: cls, eleves: r && r.nom === cls ? r.eleves : [] }; };
-          M.evDay = ev === "jour" ? day : ""; try { evGo(ev === "jour" ? "jour" : "fin"); } catch (e) { console.warn(e); } finally { if (cls) window.epsCurrentClass = o0; M.evDay = ""; } }, 400); })(0); })();
+          try { if (cls && window.epsSelectClass && ((window.epsCurrentClass && window.epsCurrentClass()) || {}).nom !== cls) window.epsSelectClass(cls); } catch (e) {} var o0 = window.epsCurrentClass; if (cls) window.epsCurrentClass = function () { var r = null; try { r = o0 && o0(); } catch (e) {} return { nom: cls, eleves: r && r.nom === cls ? r.eleves : [] }; };
+          M.evDay = ev === "jour" ? day : ""; try { undock(true); /* 26/12/2026 : l'écran Leçon, ouvert d'office au lancement, restait par-dessus l'évaluation demandée */ evGo(ev === "jour" || ev === "bil" ? ev : "fin"); } catch (e) { console.warn(e); } finally { if (cls) window.epsCurrentClass = o0; M.evDay = ""; } }, 400); })(0); })();
     M.go = go; M.closePanel = closePanel; M.tick = tick; M.mark = mark; M.evGo = function (k) { if (EVON) { undock(true); evGo(k === "jour" || k === "bil" ? k : "fin"); } };
     if (document.body) tick(); else document.addEventListener("DOMContentLoaded", tick);
     setInterval(tick, 700); setInterval(function () { try { if (M.oneBar) M.oneBar(); } catch (e) {} }, 150);
@@ -623,6 +626,7 @@
         ".eps-1b .epst-nav.in-bar>:not([data-t]){order:99}.eps-1b .epst-nav.in-bar>#eps-upd{margin-left:auto!important}" +
         ".eps-1b .epst-nav.in-bar>#eps-upd,.eps-1b .epst-nav.in-bar>#eps-callb,.eps-1b .epst-nav.in-bar>#eob-btn,.eps-1b .epst-nav.in-bar>#eps-finib{align-self:center;height:36px!important;margin:0 4px!important;border-radius:3px!important}" +
         ".eps-1r{display:flex;align-items:stretch;flex:none}.eps-1r>*{display:flex;align-items:center;padding:0 12px;border:0;border-left:1px solid rgba(255,255,255,.1);font:600 13.5px Inter,system-ui,sans-serif;color:#D5D8DE;white-space:nowrap;background:none;cursor:pointer;border-radius:0}" +
+        "html[data-ens-tab]:not([data-ens-tab=suivi]) .eps-1b [data-1msg]{display:none!important}" +
         ".eps-1r .eps-1m{background:#6B3FA0;color:#fff;border-left:0;gap:8px}.eps-1r .eps-1m i{border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #fff}" +
         ".eps-1r .eps-1p{min-width:150px;justify-content:center}.eps-1r .eps-1p b{color:#fff;margin-left:5px}.eps-1r .eps-1h{color:#fff;font-variant-numeric:tabular-nums;cursor:default}.eps-1r .eps-1f{color:#F8B567;cursor:default}.eps-1r .eps-1f.fin{background:#C92A2A;color:#fff;cursor:pointer;font-weight:800}.eps-1r .eps-1x{font-size:20px;padding:0 14px}" +
         "html.eps-1bar [data-eps-1hid]{display:none!important}" +
@@ -677,6 +681,7 @@
           add = function (b, t, on) { if (!b || seen.indexOf(b) >= 0) return; seen.push(b); L.push({ t: t, on: on, go: function () { b.click(); } }); };
         var SKIP = "#eor-tb,#epsd-pill,#eps-clsb,#eps-more,#eps-sigb,#eps-home,#eps-quitb,#eps-backb,#eps-upd,#eps-callb,#eps-finib,#eps-ovw,.eps-navb,.eps-1px *,[data-eps-ownclass],[data-eps-ownclass] *,[data-eps-ownquit],.epst-nav *";
         add(q("#eps-find"), "🔍 Rechercher un élève, une leçon");
+        if (H.getAttribute("data-ens-tab") && H.getAttribute("data-ens-tab") !== "suivi" && BAR && BAR.querySelector("[data-1msg]")) L.push({ t: "📣 Message aux élèves", go: function () { BAR.querySelector("[data-1msg]").click(); } });
         /* 🥇 et 🩹 ne se créaient qu'une fois l'ancien bandeau affiché (d'où les boutons qui arrivaient après coup) : appelés directement */
         if (window.EPSD && EPSD.inaptes) { var cl = cnt(), nb = 0; try { nb = cl ? EPSD.dispenses(cl.nom).length : 0; } catch (e) {} L.push({ t: "🩹 Élèves inaptes" + (nb ? " (" + nb + ")" : ""), go: function () { EPSD.inaptes(); } }); }
         try { if (window.EPSOR && EPSOR.dispo() && !H.classList.contains("eps-ess")) L.push({ t: "🥇 Partenaire en or", on: !!EPSOR.active(), go: function () { EPSOR.open(); } }); } catch (e) {}

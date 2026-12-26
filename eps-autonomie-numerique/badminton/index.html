@@ -7,6 +7,7 @@
 <script src="../eps-shell.js"></script>
 <script src="../eps-eval.js"></script>
 <script src="../eps-zones.js"></script>
+<script src="../eps-parcours.js" defer></script>
 <script src="../eps-maniere.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#1B1E24">
@@ -2808,9 +2809,9 @@ function techHtml(teach){
   return `${teach?`<div class="card"><div class="row" style="justify-content:space-between"><div class="muted">Fiches techniques : critères de réalisation repris de tes leçons, complétés à partir des ressources académiques (Lyon, Nancy-Metz…). Ajoute une vidéo (lien YouTube, Peertube…) ou une photo : tout est déposé en ligne et retrouvé sur toutes les tablettes, et les élèves les consultent sur la tablette de terrain.</div>
     <div class="row"><button class="btn sm" onclick="techNew()">+ Fiche</button><button class="btn alt sm" onclick="techReset()">Rétablir les fiches proposées</button></div></div></div>`:''}
   <div class="subtabs">${['',...cats].map(k=>`<button class="${TECHCAT===k?'on':''}" onclick="TECHCAT='${esc(k)}';${teach?'renderSeq()':'renderTerr()'}">${k||'Toutes'}</button>`).join('')}</div>
-  <div class="tgrid">${L.map(f=>`<div class="tcard"><div class="row" style="justify-content:space-between"><h3>${esc(f.nom)}</h3><span class="tag">${esc(f.cat||'')}</span></div>
-    <p style="margin:4px 0 8px"><b>${esc(f.but)}</b></p>${f.img?`<img src="${f.img}" alt="" class="timg" onclick="document.getElementById('full').innerHTML='<img src=&quot;'+this.src+'&quot;>';document.getElementById('full').classList.add('on')">`:''}
-    <span class="lb">Critères de réalisation</span><ul>${f.cr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <div class="tgrid">${L.map(f=>`<div class="tcard" data-gac><div class="row" style="justify-content:space-between"><h3>${esc(f.nom)}</h3><span class="tag">${esc(f.cat||'')}</span></div>
+    <p style="margin:4px 0 8px"><b>${esc(f.but)}</b></p>${f.img?`<img src="${f.img}" alt="" class="timg" onclick="document.getElementById('full').innerHTML='<img src=&quot;'+this.src+'&quot;>';document.getElementById('full').classList.add('on')">`:window.EPSPARC&&EPSPARC.gesteDe('bad',f.nom)?`<div data-ga="bad:${esc(f.nom)}" style="margin:0 0 8px"></div>`:''}
+    <span class="lb">Critères de réalisation</span><ul data-gal>${f.cr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     ${f.err.length?`<span class="lb" style="color:var(--d1)">Erreurs fréquentes</span><ul>${f.err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${f.astuce?`<p class="astuce">💡 ${esc(f.astuce)}</p>`:''}
     <div class="row">${f.video?`<a class="btn sm" href="${esc(f.video)}" target="_blank" rel="noopener">▶ Vidéo</a>`:''}${teach?`<button class="btn alt sm" onclick="TECHED='${f.id}';renderSeq()">✎ Modifier</button>`:''}</div></div>`).join('')}</div>`}

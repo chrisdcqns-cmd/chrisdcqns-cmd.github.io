@@ -99,7 +99,7 @@ async def main():
         ok("par groupe : 2 groupes du jour, 4 élèves affichés ; « même degré pour tout le groupe » sans toucher l'absent", g["g"] == 2 and g["r"] == 4 and all(x == "P3" or x[0] == "A" and x != "A3" for x in g2) and "P3" in g2, (g, g2))
         if SHOTS: await p.screenshot(path=os.path.join(SHOTS, "evaluer-groupe.png"))
         # grille : bouton à droite, retour
-        await p.click("[data-mode=eleve]"); await p.wait_for_timeout(400); await p.click(".epse-sub [data-tab=grille]"); await p.wait_for_timeout(600)
+        await p.click("[data-mode=eleve]"); await p.wait_for_timeout(400); await p.evaluate("(function(){var s=document.querySelector('.epse-sub [data-tab=grille]'),b=document.querySelector('.epse-oxb');if(s&&b&&s.offsetParent===null)b.click()})()"); await p.click(".epse-sub [data-tab=grille]"); await p.wait_for_timeout(600)
         gr = await p.evaluate("!!document.querySelector('.epse-ged')"); await p.click(".epse-sub [data-tab=eval]"); await p.wait_for_timeout(500)
         ok("🧩 Grille s'ouvre depuis l'évaluation finale et « ← Retour » y ramène", gr and await p.evaluate("!!document.querySelector('.epse-col')"))
         # bilan et export : ordre de Volley, tableur

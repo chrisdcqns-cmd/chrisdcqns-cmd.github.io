@@ -42,10 +42,11 @@ async def main():
         # fiche élève (aperçu)
         await p.evaluate("EPSLC.open('edit','L2')"); await p.wait_for_timeout(900); await p.evaluate("document.querySelector('[data-see]').click()"); await p.wait_for_timeout(900)
         await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('#lc-st .lc-who button'),x=>/Alécia/.test(x.innerText))[0];b.click()})()"); await p.wait_for_timeout(300)
-        await p.evaluate("[].filter.call(document.querySelectorAll('#lc-st .lc-pastabs button'),x=>/C4/.test(x.innerText))[0].click()"); await p.wait_for_timeout(300)
+        await p.evaluate("(function(){var b=document.querySelector('#lc-st [data-whook]');if(b&&b.offsetParent)b.click()})()"); await p.wait_for_timeout(300)  # 26/12/2026 : le choix du nom se fait une fois, en plein écran
+        await p.evaluate("[].filter.call(document.querySelectorAll('#lc-st .lc-pastabs button'),x=>/C4/.test(x.textContent))[0].click()"); await p.wait_for_timeout(300)
         await p.evaluate("document.getElementById('lc-st').scrollTop=700"); await p.wait_for_timeout(200)
-        g = await p.evaluate("(function(){var o=document.getElementById('lc-st'),t=o.querySelector('.lc-pastabs').getBoundingClientRect(),m=o.querySelector('[data-moi]').getBoundingClientRect();return Math.round(m.top-t.bottom)})()")
-        ok("« C'est moi » collé sous les onglets (pas de texte au-dessus)", abs(g) <= 1, g)
+        g = await p.evaluate("!!document.querySelector('#lc-st .hd [data-moi]')&&/Alécia/.test(document.querySelector('#lc-st .hd [data-moi]').innerText)")
+        ok("nom de l'élève dans le bandeau du haut (26/12/2026)", g, g)
         ok("indicateur : plus de champ à remplir au clavier", await p.evaluate("!document.querySelector('#lc-st .bk.cur input[data-iv]')&&!!document.querySelector('#lc-st .bk.cur .lc-ind')"))
         for i in range(5): await p.tap("#lc-st .bk.cur [data-ivs='5']"); await p.wait_for_timeout(80)
         await p.tap("#lc-st .bk.cur [data-ivs='1']"); await p.wait_for_timeout(150)
@@ -58,7 +59,7 @@ async def main():
         ok("toucher la valeur : pavé de l'appli (pas le clavier)", await p.evaluate("!!document.querySelector('#eps-pin,.eps-pin,[data-eps-pin]')") or await p.evaluate("document.activeElement.tagName!=='INPUT'"))
         await p.keyboard.press("Escape"); await p.wait_for_timeout(200)
         await p.evaluate("(function(){var x=document.querySelector('#eps-pin,.eps-pin');if(x)x.remove()})()")
-        await p.evaluate("[].filter.call(document.querySelectorAll('#lc-st .lc-pastabs button'),x=>/C13/.test(x.innerText))[0].click()"); await p.wait_for_timeout(300)
+        await p.evaluate("[].filter.call(document.querySelectorAll('#lc-st .lc-pastabs button'),x=>/C13/.test(x.textContent))[0].click()"); await p.wait_for_timeout(300)
         cy = []
         for i in range(3):
             await p.tap("#lc-st .bk.cur [data-ej='0']"); await p.wait_for_timeout(120); cy.append(await p.evaluate("document.querySelector('#lc-st .bk.cur [data-ej=\"0\"]').className"))

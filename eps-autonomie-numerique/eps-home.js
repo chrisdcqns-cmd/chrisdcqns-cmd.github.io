@@ -2295,7 +2295,10 @@
       return best; }
     function fermer(el) { var x = el.querySelector("[data-x]") || [].filter.call(el.querySelectorAll("button"), function (b) { return /^\s*(✕|×|✖|Fermer|Annuler)/.test(b.textContent || "") && b.getClientRects().length; })[0];
       if (x) { x.click(); return; } if (el.matches(".epsd-ov,.mdl")) el.remove(); }
-    window.addEventListener("popstate", function () { if (eleve()) { retourAppli(); arm(); return; } if (retourAppli()) arm(); }, true);
+    /* 26/12/2026 : Danse change d'écran par l'adresse (#bilan, #classe…) ; le navigateur le signale comme un retour, et l'appli repartait aussitôt à l'écran
+       d'avant (« Bilan et export » ramenait à Séquence). Nouvelle adresse # et entrée neuve = navigation voulue, pas un geste retour. */
+    var HASH0 = location.hash;
+    window.addEventListener("popstate", function () { var h0 = HASH0; HASH0 = location.hash; if (HASH0 !== h0 && history.state == null) { arm(); return; } if (eleve()) { retourAppli(); arm(); return; } if (retourAppli()) arm(); }, true);
     /* Chrome ne compte une entrée d'historique que si elle suit un geste : on la (re)pose au premier appui */
     document.addEventListener("pointerdown", function () { if (eleve() || !HUB) arm(); }, true);
     setTimeout(function () { if (eleve() || !HUB) arm(); }, 600);
@@ -5065,6 +5068,7 @@
         if (!L.length) return; L.forEach(function (x) { tbSil[x.id] = x.at; }); bip("info"); toastHub("📴 " + L.map(function (x) { return tabName(x) + " (" + ago(x.at).replace("il y a ", "") + ")"; }).join(", ") + " : plus de nouvelles. Tablette éteinte, en veille ou sans Wi-Fi ?"); }, function () {}); } catch (e) {} }, 60000);
   /* où poser le bouton : la barre commune si elle est vraiment à l'écran ; si un écran plein écran de l'appli la recouvre
      (tablette du coach de Volley, groupes de Badminton, Acrosport, fiche de leçon), le bandeau du haut de cet écran. */
+  window.epsCallHost = function () { return callHost(); };
   function callHost() { /* 04/12/2026 : un écran peut réserver la place de « ✋ Enseignant » / « ✅ On a fini » ([data-eps-callhost]) : plus de devinette
        sur la hauteur du bandeau (un bandeau sur plusieurs lignes, téléphone, faisait partir puis revenir le bouton : l'écran grandissait et rétrécissait) */
     var HL = document.querySelectorAll("[data-eps-callhost]"); for (var h = 0; h < HL.length; h++) if (HL[h].getClientRects().length) return HL[h];

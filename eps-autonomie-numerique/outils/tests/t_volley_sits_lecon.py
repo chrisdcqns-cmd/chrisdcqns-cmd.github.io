@@ -62,7 +62,7 @@ async def main():
         await p.wait_for_timeout(7000)
         # 1) la leçon 4 (fiche aux 3 situations choisies) est lancée depuis la page Leçons
         await p.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('button'),x=>x.innerText.trim()==='Leçons'&&x.offsetParent)[0];if(b)b.click()})()"); await p.wait_for_timeout(800)
-        await tap(p, "[data-ltop] [data-ltc]", touch=True)
+        await tap(p, "[data-ltc]", touch=True)
         await tap(p, "#lc-jed [data-jm='fiche']", touch=True)
         await tap(p, "#lc-jed [data-jf]", "Leçon 4", touch=True)
         pv = await p.evaluate("(function(){var b=document.querySelector('#lc-jed [data-jpv]');return b?b.innerText:''})()")
