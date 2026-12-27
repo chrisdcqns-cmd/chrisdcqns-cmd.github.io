@@ -22,15 +22,15 @@
       { n: "Pas reculés, raquette haute", c: "Face au filet : un pied recule, l'autre le suit. Puis le suivant part.", col: G, g: "recule", a: [2.1, .5], o: 0, h: 1 }] },
     vol1: { titre: "Courses · Temps I", net: 9, W: 9, L: 9, sol: "#E58A4B", ext: "#3E93C4", sport: "volley", dep: [4.9, .3], et: [
       { n: "Montées de genoux", c: "Du bord droit jusqu'au filet.", col: V1, g: "genoux", a: [4.9, 8.1], o: 0 },
-      { n: "Pas chassés, bras en haut", c: "Le long du filet : les bras s'activent en haut.", col: B1, g: "chasses", bras: "haut", a: [-4.9, 8.1], o: 0 },
+      { n: "Pas chassés, mains en haut", c: "Le long du filet : les mains se croisent au-dessus de la tête.", col: B1, g: "chasses", bras: "haut", a: [-4.9, 8.1], o: 0 },
       { n: "Talons-fesses en arrière", c: "Vers le fond du terrain, face au filet.", col: V, g: "talons", a: [-4.9, .3], o: 0 },
-      { n: "Pas chassés, bras en bas", c: "Le long de la ligne de fond : les bras restent bas.", col: O, g: "chasses", bras: "bas", a: [4.9, .3], o: 0 },
+      { n: "Pas chassés, mains en bas", c: "Le long de la ligne de fond : les mains se croisent devant le nombril.", col: O, g: "chasses", bras: "bas", a: [4.9, .3], o: 0 },
       { n: "Arrivée", c: "Recommence jusqu'à te sentir prêt(e) à sauter.", col: "#C0392B", g: "pause", a: [4.9, .3], o: 0 }] },
     vol2: { titre: "Courses · Temps II", net: 9, W: 9, L: 9, sol: "#E58A4B", ext: "#3E93C4", sport: "volley", dep: [4.9, .3], et: [
       { n: "Montées de genoux", c: "Du bord droit jusqu'à la ligne des 3 m.", col: V1, g: "genoux", a: [4.9, 6], o: 0 },
       { n: "Montées au filet", c: "Depuis les 3 m : saut bras tendus, je reviens en arrière, je continue jusqu'au suivant.", col: B1, g: "filet", rep: [3, 0, -3], a: [-4.9, 6], o: 0 },
       { n: "Course arrière", c: "Vers le fond du terrain, face au filet.", col: V, g: "arriere", a: [-4.9, .3], o: 0 },
-      { n: "Pas chassés bas", c: "Le long de la ligne de fond : jambes fléchies, bras en bas.", col: O, g: "bas", bras: "bas", a: [4.9, .3], o: 0 },
+      { n: "Pas chassés bas", c: "Le long de la ligne de fond : jambes fléchies, les mains se croisent devant le nombril.", col: O, g: "bas", bras: "bas", a: [4.9, .3], o: 0 },
       { n: "Arrivée", c: "Recommence jusqu'à te sentir prêt(e) à fournir des efforts.", col: "#C0392B", g: "pause", a: [4.9, .3], o: 0 }] }
   };
   var AFF = [[/echauffement-deplacements/, "bad"], [/echauffement-temps1/, "vol1"], [/echauffement-temps2/, "vol2"]];
@@ -52,16 +52,16 @@
     if (g === "genoux") { D = { a: 1.5 * l1, k: .12 + 1.65 * l1, b: .04 }; L = { a: 1.5 * l2, k: .12 + 1.65 * l2, b: .04 }; Db = { sa: -.75 * s, sb: .12, el: 1.5 }; Lb = { sa: .75 * s, sb: .12, el: 1.5 }; fl = .03 * Math.abs(s); }
     else if (g === "talons") { D = { a: .05 - .1 * l1, k: .15 + 2.15 * l1, b: .04 }; L = { a: .05 - .1 * l2, k: .15 + 2.15 * l2, b: .04 }; Db = { sa: -.6 * s, sb: .12, el: 1.5 }; Lb = { sa: .6 * s, sb: .12, el: 1.5 }; buste = .1; fl = .03 * Math.abs(s); }
     else if (g === "chasses" || g === "bas" || g === "fente") { var o = .5 + .5 * c, fx = g === "bas" ? 1 : .45; D = { a: fx, k: 1.75 * fx, b: .05 + .42 * o }; L = { a: fx, k: 1.75 * fx, b: .05 + .42 * o }; buste = g === "bas" ? .5 : .22; fl = .05 * (1 - o);
-      Db = { sa: .55, sb: .35, el: 1.1 }; Lb = { sa: .55, sb: .35, el: 1.1 }; if (e.bras === "haut") { Db = { sa: 2.75 - .75 * o, sb: .2, el: .15 + 1.15 * o }; Lb = { sa: 2.75 - .75 * o, sb: .2, el: .15 + 1.15 * o }; } else if (e.bras === "bas") { Db = { sa: .3, sb: .2, el: .3 }; Lb = { sa: .3, sb: .2, el: .3 }; } }
+      Db = { sa: .55, sb: .35, el: 1.1 }; Lb = { sa: .55, sb: .35, el: 1.1 }; if (e.bras === "haut") { /* mains croisées au-dessus de la tête, comme aux jumping jacks */ Db = { sa: 0, sb: 3.6 - 1.75 * o, el: .05 }; Lb = { sa: .12, sb: 3.6 - 1.75 * o, el: .05 }; } else if (e.bras === "bas") { /* mains croisées devant le nombril */ Db = { sa: .5, sb: -.46 + 1.05 * o, el: .12 }; Lb = { sa: .38, sb: -.46 + 1.05 * o, el: .12 }; } }
     else if (g === "recule") { /* 27/12/2026, l'enseignant : un pied recule, l'autre le suit, jamais croisés, toujours face au filet */ var q0 = .5 - .5 * c; D = { a: .38 - .62 * q0, k: .72 - .25 * q0, b: .06 }; L = { a: .5 + .22 * q0, k: .78 + .1 * q0, b: .06 }; Db = { sa: .5, sb: .25, el: 1.1 }; Lb = { sa: .75, sb: .35, el: .9 }; buste = .17; fl = .03 * (1 - q0); }
     else if (g === "arriere") { var m = g === "arriere" ? .62 : .42; D = { a: .15 + m * s, k: .35 + .75 * Math.max(0, c), b: .06 }; L = { a: .15 - m * s, k: .35 + .75 * Math.max(0, -c), b: .06 }; Db = { sa: -m * s, sb: .15, el: 1.3 }; Lb = { sa: m * s, sb: .15, el: 1.3 }; buste = g === "arriere" ? .02 : .15; }
-    if (e.h && g !== "saut") Db = { sa: 2.35, sb: .35, el: .75 };
+    var tw = 0, rd = null; if (e.h && g !== "saut") { /* bras droit armé derrière, main gauche active devant, épaule droite en retrait (27/12/2026) */ Db = { sa: 1.35, sb: .5, el: 1.75 }; Lb = { sa: 1.45 + .12 * s, sb: .12, el: .55 }; tw = .6; rd = 3.65; }
     if (av != null) { var q = sm(av < .35 ? av / .35 : av > .75 ? (1 - av) / .25 : 1), F = function (A, Z) { return lerp(A, Z, q); }; /* fente : jambe avant pliée, jambe arrière tendue, raquette tendue devant */
-      D = { a: F(D.a, 1.18), k: F(D.k, 1.28), b: F(D.b, .02) }; L = { a: F(L.a, -.72), k: F(L.k, .22), b: F(L.b, .04) }; buste = F(buste, .3); fl = 0; Db = { sa: F(Db.sa, 1.35), sb: F(Db.sb, e.rev ? -.55 : .35), el: F(Db.el, .12) }; Lb = { sa: F(Lb.sa, -.6), sb: F(Lb.sb, .45), el: F(Lb.el, .2) }; }
+      D = { a: F(D.a, 1.18), k: F(D.k, 1.28), b: F(D.b, .02) }; L = { a: F(L.a, -.72), k: F(L.k, .22), b: F(L.b, .04) }; buste = F(buste, .3); fl = 0; Db = { sa: F(Db.sa, 1.35), sb: F(Db.sb, e.rev ? -.55 : .35), el: F(Db.el, .12) }; Lb = { sa: F(Lb.sa, -.6), sb: F(Lb.sb, .45), el: F(Lb.el, .2) }; tw = F(tw, -.4); if (rd != null) rd = F(rd, 1.75); }
     if (g === "elan") { D = { a: .75 * s, k: .3 + .8 * Math.max(0, c), b: .04 }; L = { a: -.75 * s, k: .3 + .8 * Math.max(0, -c), b: .04 }; Db = { sa: -.8 * s, sb: .12, el: 1.3 }; Lb = { sa: .8 * s, sb: .12, el: 1.3 }; buste = .18; }
     if (g === "saut") { var h = Math.sin(Math.PI * Math.max(0, Math.min(1, (u - .22) / .56))), cr = u < .22 ? sm(u / .22) : u > .78 ? sm((1 - u) / .22) : 0; D = L = { a: .75 * cr, k: 1.35 * cr + .1, b: .07 }; var up = u < .12 ? 0 : u > .88 ? 0 : sm(Math.min((u - .12) / .16, (.88 - u) / .14)); Db = Lb = { sa: lerp(-.5, 3.02, up), sb: .12, el: .12 }; fl = .5 * h; buste = .3 * cr; }
     if (g === "pause") { var r = Math.sin(2 * Math.PI * ph * .35); Db = { sa: .02, sb: .12 + .02 * r, el: .2 }; Lb = { sa: .02, sb: .12 + .02 * r, el: .2 }; }
-    return { D: D, L: L, Db: Db, Lb: Lb, bu: buste, fl: fl, rq: !!(e.h || g === "fente") }; }
+    return { D: D, L: L, Db: Db, Lb: Lb, bu: buste, fl: fl, tw: tw, rd: rd, rq: !!(e.h || g === "fente") }; }
 
   /* squelette (m, 1,75 m) : +x = droite du personnage, +z = devant lui */
   function os(p) { var J = {}, H = [0, 0, 0], leg = function (q, sd) { var hx = .1 * sd, a = q.a, b = q.b * sd, T = .45, S = .44, k = [hx + Math.sin(b) * Math.cos(a) * T, -Math.cos(a) * Math.cos(b) * T, Math.sin(a) * T], a2 = a - q.k; return { h: [hx, 0, 0], k: k, c: [k[0] + Math.sin(b) * Math.cos(a2) * S * .6, k[1] - Math.cos(a2) * S, k[2] + Math.sin(a2) * S], an: a2 }; };
@@ -96,7 +96,7 @@
     var os0 = u([0, 0, 0]); g.save(); g.fillStyle = "rgba(0,0,0,.26)"; g.beginPath(); g.ellipse(os0[0], S.p([x, 0, z])[1], .34 * m, .15 * m, 0, 0, 7); g.fill(); g.restore();
     /* membre d'un seul tenant : largeur qui varie, sans trait aux articulations */
     var mem = function (A, l, c) { g.fillStyle = c; for (var i = 0; i < A.length - 1; i++) { var a = A[i], b = A[i + 1], r = l[i] * m, r2 = l[i + 1] * m, an = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); g.arc(a[0], a[1], r, an + Math.PI / 2, an + 3 * Math.PI / 2); g.arc(b[0], b[1], r2, an - Math.PI / 2, an + Math.PI / 2); g.closePath(); g.fill(); } }, mix = function (a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
-    var dos = co > 0, loin = function (a, b) { return a[2] > b[2] ? 1 : 0; };
+    var dos = co > 0 && M.q[2] - M.te[2] < .03 /* gros plan vu de face : on dessine le visage */, loin = function (a, b) { return a[2] > b[2] ? 1 : 0; };
     var jambe = function (n, f) { mem([M["h" + n], M["k" + n], mix(M["k" + n], M["c" + n], .35), M["c" + n]], [.092, .062, .06, .036], f ? C.peau2 : C.peau); mem([M["c" + n], M["p" + n]], [.045, .036], f ? C.cha2 : C.chau); mem([M["h" + n], mix(M["h" + n], M["k" + n], .55)], [.105, .1], f ? C.sho2 : C.sho); },
       bras = function (n, f) { mem([M["s" + n], M["e" + n], M["m" + n]], [.052, .042, .034], f ? C.peau2 : C.peau); mem([M["s" + n], mix(M["s" + n], M["e" + n], .5)], [.066, .06], f ? C.mai2 : C.mai); g.fillStyle = f ? C.peau2 : C.peau; g.beginPath(); g.arc(M["m" + n][0], M["m" + n][1], .043 * m, 0, 7); g.fill();
         if (n === "D" && P.rq && p.rq) { var d = J.dD, up = p.Db.sa > 1.8 && p.rd == null; if (p.rd != null) { var rl = p.rl || 0; d = [Math.sin(rl), -Math.cos(p.rd) * Math.cos(rl), Math.sin(p.rd) * Math.cos(rl)]; } var e1 = [J.mD[0] + d[0] * .05, J.mD[1] + (up ? .3 : d[1] * .3), J.mD[2] + (up ? .05 : d[2] * .3)], e2 = [J.mD[0] + d[0] * .08, J.mD[1] + (up ? .5 : d[1] * .5), J.mD[2] + (up ? .08 : d[2] * .5)], a = M.mD, b = u(e1), c = u(e2); g.strokeStyle = "#222"; g.lineWidth = Math.max(2, .022 * m); g.lineCap = "round"; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.beginPath(); g.ellipse(c[0], c[1], .15 * m, .105 * m, Math.atan2(c[1] - b[1], c[0] - b[0]), 0, 7); g.fillStyle = "rgba(255,255,255,.55)"; g.fill(); g.strokeStyle = "#C8102E"; g.lineWidth = Math.max(2, .026 * m); g.stroke(); M.r = c; J.r = e2; } };
@@ -108,10 +108,10 @@
     /* tête : cheveux derrière ou visage devant selon l'orientation */
     var te = M.te, r = .112 * m; g.fillStyle = C.peau; g.beginPath(); g.ellipse(te[0], te[1], r * .88, r * 1.08, 0, 0, 7); g.fill(); g.fillStyle = C.chev;
     if (dos) { g.beginPath(); g.ellipse(te[0], te[1] - r * .06, r * .95, r * 1.08, 0, 0, 7); g.fill(); mem([M.q, u([0, J.q[1] - .2, J.q[2] - .06])], [.045, .025], C.chev); }
-    else { g.beginPath(); g.ellipse(te[0], te[1] - r * .1, r * .95, r * 1.05, 0, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.ellipse(te[0], te[1] - r * .1, r * .95, r * 1.05, 0, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill(); [-1, 1].forEach(function (i) { var y = u([J.te[0] + .042 * i, J.te[1] + .012, J.te[2] + .1]); g.beginPath(); g.arc(y[0], y[1], r * .1, 0, 7); g.fill(); }); }
     lb.forEach(function (n) { if (!arr(n)) bras(n, 0); }); M.u = u; M.J = J; M.m = m; return M; }
   /* 🔍 gros plan du geste : profil pour les gestes d'avant en arrière, face / dos pour les déplacements de côté */
-  function loupe(S, P, s, E) { var g = S.g, w = S.bw, e = s.e.sub ? s.e.g : s.e.g, q = E.q || e, psi = (q === "chasses" || q === "bas" ? .35 : q === "pause" ? .5 : q === "fente" ? (E.av != null ? 1.25 : .55) : 1.2), H = 2.95, sc = Math.min(S.hh * .88 / H, w / (q === "fente" ? 2.45 : 1.75)), cx = w * (q === "fente" ? .42 : .5), cy = S.hh * .9, ci = Math.cos(.16), si = Math.sin(.16), a = Math.cos(psi), b = Math.sin(psi);
+  function loupe(S, P, s, E) { var g = S.g, w = S.bw, e = s.e.sub ? s.e.g : s.e.g, q = E.q || e, psi = (s.e.bras === "bas" ? 2.8 /* de face : on voit les mains se croiser */ : q === "chasses" || q === "bas" ? .35 : q === "pause" ? .5 : q === "fente" ? (E.av != null ? 1.25 : .55) : 1.2), H = 2.95, sc = Math.min(S.hh * .88 / H, w / (q === "fente" ? 2.45 : 1.75)), cx = w * (q === "fente" ? .42 : .5), cy = S.hh * .9, ci = Math.cos(.16), si = Math.sin(.16), a = Math.cos(psi), b = Math.sin(psi);
     g.fillStyle = "#F5F3EE"; g.fillRect(0, 0, w, S.h); g.fillStyle = "#fff"; g.beginPath(); g.ellipse(cx, cy - .02 * sc, w * .46, w * .11, 0, 0, 7); g.fill(); g.fillStyle = "#C9CDD3"; g.fillRect(w - 1, 0, 1, S.h);
     var N = { g: g, f: sc * 100, w: w, h: S.h, p: function (v) { var X = v[0] * a + v[2] * b, Z = -v[0] * b + v[2] * a; return [cx + X * sc, cy - (v[1] * ci + Z * si * .5) * sc, 100 + Z * .5]; } };
     g.save(); g.beginPath(); g.rect(0, 0, w - 1, S.hh); g.clip(); perso(N, P, q === "fente" && E.av != null ? 0 : 0, q === "fente" && E.av != null ? -.15 : 0, 0, E.p); g.restore(); }
