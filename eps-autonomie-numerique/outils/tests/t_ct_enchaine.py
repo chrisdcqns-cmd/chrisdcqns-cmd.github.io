@@ -13,7 +13,7 @@ async def shot(p, n):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--no-sandbox"])
-        c = await b.new_context(service_workers="block", viewport={"width": 686, "height": 1000}); await c.add_init_script("try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
+        c = await b.new_context(service_workers="block", viewport={"width": 686, "height": 1000}); await c.add_init_script("window.EPS_OPT_OUVERT=1;try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
         p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("prof " + str(x)[:300])); await p.goto(B); await p.wait_for_timeout(3500)
         await p.evaluate("epsSelectClass('TGT');EPSP.set('ct_tel_prep',10);[['u1','Alpha','M','amrap',{minutes:1,cible:3},'squat'],['u2','Beta','R','circuit',{tours:1,recupEx:0,recupTour:0},'pompe'],['u3','Gamma','M','amrap',{minutes:2,cible:3},'burpee']].forEach(x=>CTP.xPut('wod',{id:x[0],nom:x[1],theme:x[2],format:x[3],params:x[4],items:[[x[5],1,2]],duo:'tour'})); /* 08/12/2026 : « à deux sur ce téléphone » seulement pour effort = repos ou un WOD à se partager */rendre();const K='eps.lecons.crosstraining.v1',V=JSON.parse(localStorage[K]||'null')||{items:{},pend:{},since:0};V.items.L1={id:'L1',titre:'Leçon 1',sits:[],cls:['TGT'],statut:'ok',u:Date.now()};localStorage[K]=JSON.stringify(V);EPSLC.ctl.start('TGT','L1')"); await p.wait_for_timeout(900)
         await p.evaluate("ctsOpen('TGT')"); await p.wait_for_timeout(500); await p.locator("[data-cts=wod]").click(); await p.locator("#ctEn [data-k=add]").click(); await p.locator("#ctCh .l button", has_text="Alpha").click(); await p.locator("#ctEn [data-k=add]").click(); await p.locator("#ctCh .l button", has_text="Beta").click()
@@ -23,7 +23,7 @@ async def main():
         v = await p.evaluate("Object.keys(localStorage).filter(k=>k!=='ct.v1'&&(localStorage[k]||'').includes('Alpha + Beta')).join()"); ok("gardé dans la leçon lancée et dans sa fiche", len(v.split(",")) >= 2, v)
         J = await p.evaluate("localStorage['ct.v1']")
         # tablette élève
-        ce = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 760}); await ce.add_init_script("try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300])); e.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        ce = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 760}); await ce.add_init_script("window.EPS_OPT_OUVERT=1;try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300])); e.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await e.goto(B); await e.evaluate("j=>localStorage.setItem('ct.v1',j)", J); await e.reload(); await e.wait_for_timeout(3000)
         await e.evaluate("S.classe='c1';SS.set('classe','c1');S.groupe={noms:['DURAND Hugo']};SS.set('groupe',JSON.stringify(S.groupe));document.querySelectorAll('.epsg').forEach(x=>x.remove());aller('lecon')"); await e.wait_for_timeout(500)
         ok("élève : WOD 1 chargé, suite visible", await e.evaluate("S.lecon.titre") == "Alpha" and await e.locator(".jw button").count() == 2, await e.evaluate("[S.lecon.titre,S.classe,nomClasse(),JSON.stringify(leconDuJour())]")); await shot(e, "el1")

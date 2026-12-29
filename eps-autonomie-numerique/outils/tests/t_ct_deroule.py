@@ -10,7 +10,7 @@ def ok(t, c, x=""): res.append(bool(c)); print("✅" if c else "❌", t, "" if c
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--no-sandbox"])
-        c = await b.new_context(service_workers="block", viewport={"width": 686, "height": 1000}); await c.add_init_script("try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
+        c = await b.new_context(service_workers="block", viewport={"width": 686, "height": 1000}); await c.add_init_script("window.EPS_OPT_OUVERT=1;try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
         p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("prof " + str(x)[:300])); await p.goto(B); await p.wait_for_timeout(3500)
         await p.evaluate("epsSelectClass('TGT');[['u1','Alpha','M','amrap',{minutes:1,cible:3},'squat'],['u2','Beta','R','circuit',{tours:1,recupEx:0,recupTour:0},'pompe']].forEach(x=>CTP.xPut('wod',{id:x[0],nom:x[1],theme:x[2],format:x[3],params:x[4],items:[[x[5],1,2]]}));rendre()")
         await p.evaluate("ctLeconSimple('TGT')"); await p.wait_for_timeout(500)
@@ -23,7 +23,7 @@ async def main():
         r = await p.evaluate("(()=>{const l={creQ:'wod',creF:'fortime',creMin:10};return [creTxt(l),creNouveau('w',l).format,CTD.contenuCre?1:1]})()"); ok("élève : WOD créé en For Time", "For Time" in r[0] and r[1] == "fortime", r)
         r = await p.evaluate("(()=>{const w=creNouveau('w',{creT:'*',creQ:'wod'});return [w.libre,w.theme,formesTous().length>formesDe('R').length,creTxt({creQ:'wod',creT:'*'})]})()"); ok("aucun mobile précis : WOD libre, toutes les méthodes", r[0] == 1 and r[2] and "aucun mobile précis" in r[3], r)
         Js = await p.evaluate("localStorage['ct.v1']")
-        ce = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 760}); await ce.add_init_script("try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300])); e.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        ce = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 760}); await ce.add_init_script("window.EPS_OPT_OUVERT=1;try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300])); e.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await e.goto(B); await e.evaluate("j=>localStorage.setItem('ct.v1',j)", Js); await e.reload(); await e.wait_for_timeout(3000)
         await e.evaluate("S.classe='c1';SS.set('classe','c1');S.groupe={noms:['MARTIN Léa','DURAND Hugo']};SS.set('groupe',JSON.stringify(S.groupe));document.querySelectorAll('.epsg').forEach(x=>x.remove());aller('lecon')"); await e.wait_for_timeout(500)
         t = await e.inner_text("#vue"); ok("élèves : un seul départ, athlète Léa, coach Hugo", await e.locator("[data-act=timer]").count() == 0 and "ATHLÈTE MARTIN LÉA, COACH DURAND HUGO" in t.upper() and "inversez" in t, t[:500])

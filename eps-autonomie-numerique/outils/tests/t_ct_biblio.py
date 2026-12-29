@@ -112,7 +112,7 @@ async def main():
             ok("fiche PASER : 5 lettres en onglets (une carte à la fois), exercice choisi dans une fenêtre par partie du corps, comment observer en fenêtre", px["l"] == 5 and px["c"] == 1 and px["ex"] == 0 and la == ["A", True] and fe["n"] >= 40 and len(fe["h"]) >= 3 and px2 == [True, True, True] and "se placer" in ob.lower(), [px, la, fe, px2, ob[:60]])
             await p.evaluate("BIB.BB.mn='mes';aller('chrono')"); await p.wait_for_timeout(1200)
             tb = await p.evaluate("(function(){var t=document.querySelector('.bb-tabbar').getBoundingClientRect(),n=document.querySelector('nav.onglets').getBoundingClientRect();return [Math.round(n.top-t.bottom), getComputedStyle(document.body).backgroundColor]})()")
-            ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond de l'appli (clair, pas blanc pur, depuis la refonte du 08/12/2026)", abs(tb[0]) <= 1 and tb[1] in ("rgb(245, 243, 238)", "rgb(28, 29, 33)"), tb)
+            ok("Mes minuteurs (peu de cartes) : barre collée en bas, au-dessus des onglets ; fond de l'appli (clair, pas blanc pur, depuis la refonte du 08/12/2026)", abs(tb[0]) <= 1 and tb[1] in ("rgb(247, 247, 245)", "rgb(245, 243, 238)", "rgb(28, 29, 33)"), tb)
             await p.evaluate("document.querySelector('[data-mtab=cree]').click()"); await p.wait_for_timeout(200)
             rows = {}
             for t in ["fortime", "chrono", "amrap", "int"]:

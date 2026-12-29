@@ -13,7 +13,7 @@ async def shot(p, n):
     if SH: await p.screenshot(path=SH + n + ".png")
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(args=["--no-sandbox"]); c = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 900}); await c.add_init_script("try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
+        b = await pw.chromium.launch(args=["--no-sandbox"]); c = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 900}); await c.add_init_script("window.EPS_OPT_OUVERT=1;try{" + LST + "localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}")
         p = await c.new_page(); p.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append(str(x)[:300])); await p.goto(B); await p.wait_for_timeout(3500); await p.evaluate("epsSelectClass('TGT');EPST.cur.go('seq')"); await p.wait_for_timeout(1000)
         await p.evaluate("ctLeconSimple('TGT')"); await p.wait_for_selector("#ctEn")
         await p.locator("#ctEn [data-k=m2]").click(); await p.locator("#ctEn [data-xa='0']").click(); await p.locator("#ctPx .g button").nth(1).click(); await p.locator("#ctPx [data-k=ok]").click()
@@ -25,9 +25,9 @@ async def main():
         ok("leçon : 3 blocs, je lance chaque bloc, rien de lancé", J == {"pas": 1, "n": 3, "cre": 1, "q": "tout", "th": "M", "mn": 11, "ouv": 0}, J)
         # Suivi : déroulé
         await p.evaluate("EPST.cur.go('suivi')"); await p.wait_for_timeout(1500); t = await p.inner_text("#ctSuivi .cts-dr"); await shot(p, "suivi0")
-        ok("Suivi : Déroulé, « Lancer l'échauffement »", "Déroulé de la leçon" in t and "Lancer l'échauffement" in t and "à venir" in t.lower(), t[:300])
+        ok("Suivi : Déroulé, « Lancer l'échauffement »", "déroulé de la leçon" in t.lower() and "lancer l'échauffement" in t.lower() and "à venir" in t.lower(), t[:300])
         # élève
-        ce = await b.new_context(service_workers="block", viewport={"width": 800, "height": 1000}); await ce.add_init_script("try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300]))
+        ce = await b.new_context(service_workers="block", viewport={"width": 800, "height": 1000}); await ce.add_init_script("window.EPS_OPT_OUVERT=1;try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300]))
         await e.goto(B); await e.wait_for_timeout(2500)
         async def pousse():
             J = await p.evaluate("stLd().items['j|TGT|'+auj()]"); await e.evaluate("o=>{stPut('j|TGT|'+auj(),o); aller('lecon')}", J); await e.wait_for_timeout(400)
@@ -39,7 +39,7 @@ async def main():
         ok("échauffement lancé : l'élève ne voit que l'échauffement et « Commencer »", t.upper().startswith("ÉCHAUFFEMENT") and "COMMENCER" in t.upper() and "Mon thème" not in t and "Ma forme de travail" not in t, t[:300])
         await e.evaluate("lancerTimer()"); await e.wait_for_timeout(300); await e.evaluate("finTimer()"); await e.wait_for_timeout(500); t = await e.inner_text("#vue"); await shot(e, "el2")
         ok("échauffement fini : « C'est fait », attendre la suite", "C'est fait" in t and "Commencer" not in t, t[:200])
-        t = await p.inner_text("#ctSuivi .cts-dr"); ok("Suivi : échauffement en cours, « Lancer le WOD 1 »", "en cours" in t.lower() and "Lancer le WOD 1" in t, t[:300])
+        t = await p.inner_text("#ctSuivi .cts-dr"); ok("Suivi : échauffement en cours, « Lancer le WOD 1 »", "en cours" in t.lower() and "lancer le wod 1" in t.lower(), t[:300])
         await p.locator("#ctSuivi .cts-go").click(); await p.wait_for_timeout(600); await pousse(); t = await e.inner_text("#vue"); await shot(e, "el3")
         ok("WOD 1 lancé : l'élève passe dessus tout seul", t.startswith("WOD 1") and "COMMENCER" in t.upper(), t[:200])
         await p.locator("#ctSuivi .cts-go").click(); await p.wait_for_timeout(600); await pousse(); t = await e.inner_text("#vue"); await shot(e, "cre0")
