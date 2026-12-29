@@ -298,7 +298,8 @@ const EXIGEANT = ["sautgroupe", "fentebulgare", "pompedeclinee", "doubleunder", 
 const DUREES = [15, 15, 35, 15, 10], TEMPS = ["Échauffement", "Skill du jour", "Mobile et WOD", "Défi ou jeu", "Retour au calme et carnet"];
 const OPTS = [["charge", "Famille « H · charge »", "Filtre et pastille pour les exercices au kettlebell et au medicine ball"], ["diff", "Pastille de difficulté", "Point orange sur les exercices exigeants"],
  ["phrases", "Phrases de motivation", "Une phrase à la fin de chaque WOD"], ["plan", "Leçon en 5 temps", "Onglet « Leçon » de l'élève quand tu as rempli les temps de la leçon du jour"],
- ["reperes", "Repères chiffrés par niveau", "Sur la fiche de l'exercice ; quantité proposée quand l'élève ajoute l'exercice ou change de niveau"]];
+ ["reperes", "Repères chiffrés par niveau", "Sur la fiche de l'exercice ; quantité proposée quand l'élève ajoute l'exercice ou change de niveau"],
+ ["remplacer", "⇄ Remplacer par…", "L'élève blessé ou en difficulté change un exercice de son WOD, même imposé : l'appli propose jusqu'à 4 exercices. La liste se corrige sur la fiche de l'exercice"]];
 /* options à activer (2/12/2026, demande de l'enseignant : « en option ») : désactivées par défaut, liste cfg.on du magasin ct.v1 */
 const OPTS_ON = [["qual", "Qualités physiques et « pour mon sport » (sans source)", "Étiquettes choisies à la main, sans base de données qui relie un exercice à une qualité physique ou à un sport : filtre de la bibliothèque, étiquettes des fiches, WOD pour mon sport. Coupé par défaut depuis le 08/12/2026"],
  ["wodtemps", "⏱ WOD selon le temps disponible", "Dans 📚 WOD types : tu donnes la durée et le mobile, l'appli propose un WOD qui tient dans ce temps"],

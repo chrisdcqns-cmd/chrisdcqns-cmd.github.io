@@ -278,6 +278,62 @@ function choisirExs(o, cb) { const P = { q: "", th: o.th || "", mat: "", mu: "",
     if (d.f) { const [k, v] = d.f.split(":"); P[k] = v; maj(); z.querySelector(".g").scrollTop = 0; return; }
     if (d.x) { if (o.un) { z.remove(); return cb([d.x]); } const i = sel.indexOf(d.x); if (i < 0) sel.push(d.x); else sel.splice(i, 1); maj(); } }); }
 
+/* ======================= ⇄ REMPLACER PAR (29/12/2026, demande de l'enseignant : « pour les élèves qui sont blessés ou qui ne peuvent pas ») =======================
+   L'élève dit ce qui le gêne, l'appli propose jusqu'à 4 exercices : même muscle d'abord, puis même zone du corps, puis une autre zone.
+   CHARGE[id] = parties sollicitées : g genou ou cheville, d dos, e épaule ou poignet. Repères : « Marguerite cross-training », académie de Nice, 2023
+   (genou : pas de saut, de choc, de déplacement latéral ni de grande flexion ; dos : posture contrôlée, dos en contact avec une surface) ; le reste est à relire par l'enseignant.
+   L'enseignant retire (✕) ou ajoute (＋) des exercices sur la fiche : champ remp = {off:{gêne:[ids]}, add:{gêne:[ids]}}.
+   ⚠ La gêne n'est JAMAIS enregistrée (donnée de santé d'un élève) : seul l'exercice d'origine est gardé (item.rp), pour pouvoir le remettre. */
+const GENES = [["dur", "Trop dur"], ["saut", "Pas de saut"], ["g", "Genou, cheville"], ["d", "Dos"], ["e", "Épaule, poignet"]];
+const CHARGE = { squat: "g", fente: "g", pompe: "e", situp: "d", planche: "e", hollow: "d", superman: "d", pont: "", chaise: "g", ours: "ge", shouldertap: "e", chenille: "gde", russiantwist: "d", jumpingjack: "ge", grimpeur: "ge", burpee: "gde",
+  montees: "g", navette: "g", patineur: "g", saut: "gd", wallball: "ge", slam: "gde", mbclean: "gd", chestpass: "e", corde: "ge", cordecourse: "ge", doubleunder: "ge", kbdeadlift: "d", goblet: "gd", swing: "gde", kbclean: "gde", farmer: "gde",
+  gainagelat: "e", birddog: "ge", donkey: "ge", bicyclette: "d", relevejambes: "d", mollets: "g", hrpu: "e", pompedeclinee: "e", fentemarchee: "g", talonsfesses: "g", sautgroupe: "gd", fentebulgare: "g", echelle: "g", boxjump: "gd", dips: "e",
+  tirageelas: "e", ecarteelas: "e", thruster: "gde", pushpress: "gde", twistmb: "d" };
+/* exercice créé par l'enseignant : sans fiche dans la table, on déduit de ses muscles (prudent) */
+const charge = e => CHARGE[e.id] != null ? CHARGE[e.id] : [...e.prim || [], ...e.sec || []].reduce((a, m) => a + (/Quadriceps|Mollets|Ischio|Adducteurs/.test(m) ? "g" : /Épaules|Pectoraux|Triceps|Biceps|Dorsaux/.test(m) ? "e" : /Lombaires|Abdominaux|Obliques|Fléchisseurs/.test(m) ? "d" : ""), "") + (e.impact === "faible" ? "" : "g");
+const rempListe = (e, g, k) => ((e.remp || {})[k] || {})[g] || [];
+function remplacer(e, g, o) { o = o || {}; const n0 = +o.niv || 2, L = o.items || [], pris = new Set(L.map(x => x.exId).concat(e.id)), mats = new Set(["PC", e.materiel || "PC"].concat(L.map(x => (exParId(x.exId) || {}).materiel || "PC")));
+  const reps = /^(echelle|montante|deathby)$/.test(o.format || ""), off = rempListe(e, g, "off"), add = rempListe(e, g, "add"), c0 = cible(e).k, z0 = zoneDe(e), R = [];
+  const bas = Math.max(1, g === "dur" ? n0 - 1 : 2); if (n0 > 1 && (g === "dur" || (g === "saut" && e.impact === "faible" && n0 > 2))) R.push([e, bas]);
+  const N = x => Math.min(g === "saut" ? Math.min(2, n0) : 1, (x.niveaux || []).length || 1);
+  const ok = x => !pris.has(x.id) && !off.includes(x.id) && visibleEleve(x) && (x.niveaux || []).length && (!reps || x.mesure === "reps");
+  add.map(exParId).filter(x => x && ok(x)).forEach(x => R.push([x, N(x)]));
+  S.fiches.exercices.filter(x => ok(x) && !add.includes(x.id) && mats.has(x.materiel || "PC") && (g === "dur" ? x.impact === "faible" && zoneDe(x) === z0 : g === "saut" ? x.impact === "faible" : x.impact === "faible" && !charge(x).includes(g)))
+    .map((x, i) => [x, (cible(x).k === c0 ? 0 : zoneDe(x) === z0 ? 4 : 8) + (o.theme && !(x.themes || []).includes(o.theme) ? 2 : 0) + (x.mesure === e.mesure ? 0 : 1) + i / 1000]).sort((a, b) => a[1] - b[1]).forEach(([x]) => R.push([x, N(x)]));
+  return R.slice(0, 4); }
+const rempOn = () => CTP.opt("remplacer");
+/* bouton et panneau sous l'exercice, dans la page (jamais une fenêtre) ; S.rempl = {i, g} */
+function rempHtml(it, i, l) { if (S.prof || !rempOn()) return ""; const e = exParId(it.exId), P = S.rempl && S.rempl.i === i ? S.rempl : null, o = it.rp && exParId(it.rp);
+  if (!P && !o) return ""; let t = `<div class="rmp">${o ? `<div class="ligne"><span class="petit doux">à la place de ${esc(o.en || o.fr)}${it.rn ? " · niveau " + it.rn : ""}</span><button class="btn clair petit" data-remp0="${i}">Remettre</button></div>` : ""}`;
+  if (P) { t += `<p class="petit" style="margin:10px 0 6px"><b>Qu'est-ce qui te gêne ?</b></p><div class="bb-seg">${GENES.map(([k, n]) => `<button data-rempg="${i}:${k}" class="${P.g === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+    if (P.g) { const R = remplacer(e, P.g, { niv: it.niv, items: l.items, theme: l.theme, format: l.format });
+      t += (/^[gde]$/.test(P.g) ? `<div class="alerte" style="margin-top:8px"><b>Tu as mal ? Arrête et préviens ton enseignant</b> avant de continuer.</div>` : "") +
+        (R.length ? `<div class="rmp-l">${R.map(([x, n]) => `<button data-rempx="${i}:${esc(x.id)}:${n}"><b>${esc(x.en || x.fr)}</b><small>${esc(x.fr !== x.en ? x.fr : "")}</small><small>Niveau ${n} · ${esc((x.niveaux[n - 1] || {}).nom || "")}</small></button>`).join("")}</div>` : `<p class="petit">Pas d'exercice à proposer : demande à ton enseignant.</p>`) +
+        (S.groupe && (S.groupe.noms || []).length > 1 ? `<p class="petit doux" style="margin:6px 0 0">Même tablette : le changement compte aussi pour ton partenaire. Il peut toucher « Remettre » à son tour.</p>` : ""); } }
+  return t + "</div>"; }
+const rempBtn = i => S.prof || !rempOn() ? "" : `<button class="btn contour petit" data-remp="${i}" style="padding:4px 10px;min-height:40px">${S.rempl && S.rempl.i === i ? "Fermer" : "Remplacer par…"}</button>`;
+function rempClic(d) { const l = S.lecon;
+  if (d.remp != null) { S.rempl = S.rempl && S.rempl.i === +d.remp ? null : { i: +d.remp, g: "" }; return 1; }
+  if (d.rempg) { const [i, g] = d.rempg.split(":"); S.rempl = { i: +i, g }; return 1; }
+  if (d.rempx) { const [i, id, n] = d.rempx.split(":"), it = l.items[+i], e = exParId(id); if (!it || !e) return 1; const org = it.rp || it.exId, on = it.rp ? it.rn : it.niv, oq = it.rp ? it.rq : it.qte;
+    l.items[+i] = Object.assign({}, it, { exId: id, niv: +n, qte: qteDe(e, +n, l), rp: org, rn: on, rq: oq }); S.rempl = null; sauver(); toast((e.en || e.fr) + " · niveau " + n); return 1; }
+  if (d.remp0 != null) { const it = l.items[+d.remp0]; if (it && it.rp) { const { rp, rn, rq, ...r } = it; l.items[+d.remp0] = Object.assign(r, { exId: rp, niv: rn || r.niv, qte: rq }); S.rempl = null; sauver(); } return 1; }
+  return 0; }
+/* WOD modifié par l'enseignant : les remplacements de l'élève sont gardés quand l'exercice d'origine y est encore */
+const rempGarder = (vieux, neufs) => neufs.map(y => (vieux || []).find(z => z.rp && z.rp === y.exId) || y);
+/* fiche de l'exercice, enseignant : liste proposée pour chaque gêne, à corriger d'un appui */
+function rempFiche(e) { if (!S.prof || !rempOn()) return ""; const g = S.rempF || "g";
+  return `<section class="bloc"><div class="bloc-t">Remplacer par… <small>proposé aux élèves</small></div><div class="bb-seg">${GENES.map(([k, n]) => `<button data-rempfg="${k}" class="${g === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    <div class="rmp-l prof">${remplacer(e, g, { niv: FICHE.niv }).map(([x, n]) => `<div><span><b>${esc(x.en || x.fr)}</b><small>Niveau ${n}</small></span>${x.id === e.id ? "" : `<button data-rempoff="${esc(x.id)}" aria-label="Retirer ${esc(x.en || x.fr)}">✕</button>`}</div>`).join("") || `<p class="petit">Aucun exercice proposé.</p>`}</div>
+    <div class="ligne" style="margin-top:8px"><button class="btn contour petit" data-rempadd="1">＋ Ajouter un exercice</button>${e.remp ? `<button class="btn clair petit" data-rempraz="1">Liste d'origine</button>` : ""}</div></section>`; }
+function rempFClic(d) { const e = exParId(FICHE.id), g = S.rempF || "g"; if (!e) return 0;
+  const met = (k, id, k2) => { const r = e.remp = e.remp || {}; [k, k2].forEach(q => { r[q] = r[q] || {}; r[q][g] = (r[q][g] || []).filter(x => x !== id); }); r[k][g].push(id); S.nonPublie = true; sauver(); };
+  if (d.rempfg) { S.rempF = d.rempfg; rendreFiche(); return 1; }
+  if (d.rempoff) { met("off", d.rempoff, "add"); rendreFiche(); return 1; }
+  if (d.rempraz) { delete e.remp; S.nonPublie = true; sauver(); rendreFiche(); return 1; }
+  if (d.rempadd) { choisirExs({ titre: "Peut remplacer « " + (e.en || e.fr) + " »", un: 1 }, ([id]) => { if (id !== e.id) met("add", id, "off"); rendreFiche(); }); return 1; }
+  return 0; }
+
 /* ======================= ⏱ MINUTEURS ======================= */
 const TYPES = { int: ["Intervalles", "⏱"], circuit: ["Circuit", "⟳"], emom: ["EMOM", "◷"], amrap: ["AMRAP", "∞"], fortime: ["For Time", "⚑"], chrono: ["Chrono", "◉"], decompte: ["Rebours", "⧗"], seq: ["Étapes", "☰"] };
 const Mo = (id, nom, desc, col, o) => Object.assign({ id: "m-" + id, nom, desc, col, prep: 10, modele: 1 }, o);
@@ -569,5 +625,5 @@ function vuePaser() {
 const OLD_S = {"squat": "Genoux dans l'axe des pieds, poids réparti sur tout le pied.", "fente": "Alterner les jambes, même amplitude des deux côtés.", "pompe": "Coudes à 45° du corps, des deux côtés pareil.", "situp": "Monter droit, sans tourner.", "planche": "Poids réparti sur les deux bras.", "hollow": "Corps en forme de banane, symétrique.", "superman": "Lever les deux côtés à la même hauteur.", "pont": "Bassin horizontal, genoux écartés largeur de hanches.", "chaise": "Poids égal sur les deux pieds.", "ours": "Main et pied opposés avancent ensemble.", "shouldertap": "Alterner gauche/droite.", "chenille": "Avancer une main puis l'autre.", "russiantwist": "Même amplitude à gauche et à droite.", "jumpingjack": "Bras et jambes ensemble.", "grimpeur": "Alterner gauche/droite.", "burpee": "Pieds qui partent et reviennent ensemble.", "montees": "Alterner, bras opposés qui accompagnent.", "navette": "Changer de pied d'appui au demi-tour.", "patineur": "Même distance des deux côtés.", "saut": "Décollage et réception pieds joints.", "wallball": "Pousser avec les deux mains.", "slam": "Deux mains, ballon devant les pieds.", "mbclean": "Mains de chaque côté du ballon.", "chestpass": "Deux mains.", "corde": "Deux poignets qui tournent.", "cordecourse": "Alterner droite et gauche.", "doubleunder": "Deux poignets ensemble.", "kbdeadlift": "Deux mains sur la poignée.", "goblet": "Genoux dans l'axe des pieds.", "swing": "Deux mains.", "kbclean": "Changer de bras à chaque série.", "farmer": "Même charge des deux côtés (sauf niveau 3).", "gainagelat": "Même durée des deux côtés.", "birddog": "Alterner droite et gauche.", "donkey": "Même nombre de chaque côté.", "bicyclette": "Alterner droite et gauche.", "relevejambes": "Les deux jambes ensemble.", "mollets": "Poids réparti sur les deux pieds.", "hrpu": "Pousser des deux bras en même temps.", "pompedeclinee": "Coudes à 45° du corps.", "fentemarchee": "Un pas à droite, un pas à gauche.", "talonsfesses": "Alterner droite et gauche.", "sautgroupe": "Décollage et réception sur les deux pieds.", "fentebulgare": "Même nombre de chaque côté.", "echelle": "Départ pied droit puis pied gauche.", "boxjump": "Décollage et réception sur les deux pieds.", "dips": "Descendre droit, coudes vers l'arrière.", "tirageelas": "Tirer des deux côtés pareil.", "ecarteelas": "Les deux bras s'écartent en même temps.", "thruster": "Pousser des deux bras.", "pushpress": "Pousser des deux bras.", "twistmb": "Tourner autant à droite qu'à gauche."};
 function migrerS(F) { let n = 0; (F.exercices || []).forEach(e => { if (e && e.paser && e.secu && OLD_S[e.id] && e.paser.S === OLD_S[e.id]) { e.paser.S = e.secu; n++; } }); return n; }
 
-window.BIB = { paserChoix, paserObs, choisirExs, muscles, cible, GRP, CIBLE, ZN, ZNN, zoneDe, PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
+window.BIB = { remplacer, rempHtml, rempBtn, rempClic, rempGarder, rempFiche, rempFClic, GENES, CHARGE, paserChoix, paserObs, choisirExs, muscles, cible, GRP, CIBLE, ZN, ZNN, zoneDe, PASER_F, nav, vuePaser, vueWods, ficheWod, lancerWod, chronoWod, editWod, vueMinuteurs, hubMinuteurs, migrerS, MODELES, parIdM, TYPES, BB, versChrono, theme, txtSur };
 })();

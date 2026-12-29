@@ -268,6 +268,8 @@ h2{font-size:22px;margin:4px 0 14px}
 .carte{border-radius:18px;margin-bottom:14px;box-shadow:0 2px 6px rgba(20,23,28,.04)}
 .puce.on{background:var(--app);border-color:var(--app)}
 .niv-mini button.on{background:var(--app)}
+.rmp{margin:-2px 0 12px;padding:0 2px}.rmp .ligne{align-items:center;gap:8px}.rmp-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px;border:1px solid var(--ligne);border-radius:4px;overflow:hidden}
+.rmp-l>button,.rmp-l>div{border:0;background:var(--carte);color:inherit;box-shadow:0 0 0 .5px var(--ligne);padding:10px 12px;min-height:64px;text-align:left;font:inherit}.rmp-l b,.rmp-l small{display:block}.rmp-l small{opacity:.75}.rmp-l>div{display:flex;align-items:center;gap:8px}.rmp-l>div>span{flex:1}.rmp-l>div>button{border:0;background:none;font-size:20px;min-width:44px;min-height:44px;color:inherit}
 .niveaux button.on{color:var(--app)}
 /* Grand chrono */
 .liste-chronos{display:grid;gap:8px}
@@ -1043,7 +1045,7 @@ function rendreFiche(){
       <section class="bloc"><div class="bloc-t">Repères PASER</div>
       <div class="paser">${[["P","Placement"],["A","Amplitude"],["S","Sécurité"],["E","Expiration"],["R","Rythme"]].filter(([k])=>e.paser?.[k]).map(([k,t])=>`<div${k==="S"?' class="secu"':""}><b>${k}</b><span><em>${t}${k==="S"?" ⚠":""}</em>${h(e.paser[k])}</span></div>`).join("")}</div>
       ${errDe(e).length?`<div class="bloc-t" style="margin-top:12px">Erreurs fréquentes</div><ul class="errs">${errDe(e).map(x=>`<li>${h(x)}</li>`).join("")}</ul>`:""}
-      </section><section class="bloc"><div class="bloc-t">Pour quels thèmes ?</div>
+      </section>${BIB.rempFiche(e)}<section class="bloc"><div class="bloc-t">Pour quels thèmes ?</div>
       <div class="ligne">${e.themes.map(t=>`<span class="m" style="background:var(--${t}-c);color:var(--${t})">${THEMES[t].nom}</span>`).join("")}
         <span class="m s">Impact ${e.impact}</span>${e.echauffement?`<span class="m s">Bon pour l'échauffement</span>`:""}${CTP.opt("qual")?(CTP.QUAL[e.id]||[]).map(q=>`<span class="m s">${q}</span>`).join(""):""}</div></section>
       ${CTP.optOn&&CTP.optOn("exchrono")?`<section class="bloc"><div class="bloc-t">⏱ Chrono sur cet exercice</div><div class="bb-seg">${EXCHR.map(([t,r,n,l],i)=>`<button data-exchr="${i}" data-id="${e.id}">${l}</button>`).join("")}</div></section>`:""}
@@ -1147,8 +1149,8 @@ function ligneItem(it,i,l,fige){
     <button class="mini" data-fiche="${e.id}" data-n="${it.niv}" style="${vg?`background-image:url('${vg}')`:""}">${vg?"":"Niv. "+it.niv}</button>
     <div class="nom"><b>${i+1}. ${h(e.en)}</b><span class="petit doux">${h(e.niveaux[it.niv-1]?.nom||"")}</span>
       <div class="ligne"><div class="niv-mini">${e.niveaux.map((_,j)=>j+1).map(k=>`<button class="${k===it.niv?"on":""}" data-item="${i}" data-setniv="${k}">Niveau ${k}</button>`).join("")}</div>
-      ${fixe?`<span class="petit"><b>${params(l).travail} s</b></span>`:fige?`<span class="petit"><b>${it.qte}</b></span>`:`<input class="qte" type="number" min="1" data-item="${i}" data-qte value="${it.qte}"><span class="petit doux">${MESURE[e.mesure]}</span>`}${fige?"":`<button class="btn contour petit" data-item="${i}" data-chex style="padding:6px 12px;min-height:40px">Changer</button>`}</div></div>
-    <div class="outils" ${fige?'style="display:none"':""}><button data-item="${i}" data-move="-1" aria-label="Monter">▲</button><button data-item="${i}" data-move="1" aria-label="Descendre">▼</button><button data-item="${i}" data-suppr aria-label="Retirer">✕</button></div></div>`;
+      ${fixe?`<span class="petit"><b>${params(l).travail} s</b></span>`:fige?`<span class="petit"><b>${it.qte}</b></span>`:`<input class="qte" type="number" min="1" data-item="${i}" data-qte value="${it.qte}"><span class="petit doux">${MESURE[e.mesure]}</span>`}${fige?"":`<button class="btn contour petit" data-item="${i}" data-chex style="padding:6px 12px;min-height:40px">Changer</button>`}${BIB.rempBtn(i)}</div></div>
+    <div class="outils" ${fige?'style="display:none"':""}><button data-item="${i}" data-move="-1" aria-label="Monter">▲</button><button data-item="${i}" data-move="1" aria-label="Descendre">▼</button><button data-item="${i}" data-suppr aria-label="Retirer">✕</button></div></div>${BIB.rempHtml(it,i,l)}`;
 }
 function zonesDe(e){ return Object.keys(ZONES).filter(z=>e.prim.some(m=>ZONES[z].includes(m))); }
 function dureeEstimee(l){
@@ -1489,6 +1491,8 @@ document.addEventListener("click", ev=>{
   if(d.video!==undefined && t.classList.contains("diapo")){ lancerVideo(t); return; }
   if(d.niv && !d.champ){ FICHE.niv=+d.niv; rendreFiche(); return; }
   /* 08/12/2026 : changer ou ajouter des exercices sans quitter le WOD */
+  if((d.remp!=null||d.rempg||d.rempx||d.remp0!=null)&&BIB.rempClic(d)){ const y=scrollY; rendre(); scrollTo(0,y); return; } /* ⇄ Remplacer par (29/12/2026) */
+  if((d.rempfg||d.rempoff||d.rempadd||d.rempraz)&&BIB.rempFClic(d)) return;
   if(d.chex!==undefined){ const i=+d.item, it=l.items[i], e0=exParId(it.exId); BIB.choisirExs({titre:"Remplacer « "+(e0.en||e0.fr)+" »", th:l.theme, un:1}, ([id])=>{ const e=exParId(id), niv=Math.min(it.niv,(e.niveaux||[]).length||3); l.items[i]=Object.assign({},it,{exId:id, niv, qte:qteDe(e,niv,l)}); sauver(); rendre(); }); return; }
   if(d.act==="addEx"){ if(verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant"); BIB.choisirExs({titre:"Ajouter des exercices", th:l.theme}, L=>{ L.forEach(id=>{ const e=exParId(id), niv=Math.min(2,(e.niveaux||[]).length||1); l.items.push({exId:id, niv, qte:qteDe(e,niv,l)}); }); sauver(); if(S.onglet==="lecon") rendre(); else aller("lecon"); toast(`${L.length} exercice${L.length>1?"s ajoutés":" ajouté"} au WOD`); }); return; }
   if(d.ajout){ if(verrou().wod) return toast("Aujourd'hui, tu réalises le WOD de ton enseignant"); const e=exParId(d.ajout); l.items.push({exId:e.id, niv:+d.n, qte:qteDe(e,+d.n,l)});
@@ -1735,7 +1739,7 @@ function appliquerJour(){
   const V=verrou(), J=V.J; if(!J) return; const cle=J.c+"|"+J.date;
   if(V.ad){ if(S.lecon.jour!==cle+"|a"){ S.lecon=wodEnLecon(V.ad); S.lecon.jour=cle+"|a"; sauver(); } return; } /* ♿ WOD adapté attribué à un élève du groupe */
   /* plusieurs WOD dans la leçon (08/12/2026) : jw() = où en est ce groupe ; un WOD changé par l'enseignant est rechargé (empreinte dans la clé) */
-  if(V.wod && J.wod){ jwSuivre(); const K=jwK(J); if(!K.length) return; const i=Math.min(jw().i,K.length-1), w=K[i].l, c2=cle+"|"+i+"|"+empr(JSON.stringify([w.titre,w.format,w.params,w.items])); if(S.lecon.jour!==c2){ S.lecon=w; S.lecon.id=Date.now().toString(36); S.lecon.jour=c2; S.lecon.titre=(!i&&J.titre)||w.titre||"WOD du jour"; sauver(); } }
+  if(V.wod && J.wod){ jwSuivre(); const K=jwK(J); if(!K.length) return; const i=Math.min(jw().i,K.length-1), w=K[i].l, c2=cle+"|"+i+"|"+empr(JSON.stringify([w.titre,w.format,w.params,w.items])); if(S.lecon.jour!==c2){ if(String(S.lecon.jour||"").startsWith(cle+"|"+i+"|")) w.items=BIB.rempGarder(S.lecon.items,w.items); S.lecon=w; S.lecon.id=Date.now().toString(36); S.lecon.jour=c2; S.lecon.titre=(!i&&J.titre)||w.titre||"WOD du jour"; sauver(); } }
   else if(modeJour(J)==="forme"){ if(J.theme) S.lecon.theme=J.theme; if(J.format) S.lecon.format=J.format; if(J.params) S.lecon.params=Object.assign({},J.params); if(S.lecon.jour!==cle){ S.lecon.jour=cle; sauver(); } }
 }
 function leconDuJour(){ const n=nomClasse(); if(!n) return null; return jourJ(n,auj()); }
@@ -1964,8 +1968,8 @@ function annulerAppui(){ const u=TM&&TM.und; if(!u||u.sig!==[TM.i,TM.k,TM.tours,
 /* ---------- ✎ WOD modifié par l'enseignant pendant que l'élève le fait (08/12/2026, « modifier le WOD en direct, sans arrêter leur WOD ») ----------
    Même forme et mêmes exercices pour moitié au moins : réglages, quantités et exercices changent sur place ; le compte, le niveau choisi et la place dans le WOD sont gardés. */
 function tmDirect(){ try{ if(!TM||TM.res||S.prof) return; const V=verrou(), J=V.J; if(!J||V.ad) return; const o=S.lecon; let l2=null;
-  if(V.wod&&J.wod){ const i=jw().i, w=(CTD.chaine(J.wod)[i]||{}).l, pre=J.c+"|"+J.date+"|"+i+"|"; if(!w||!String(o.jour||"").startsWith(pre)) return; const c2=pre+empr(JSON.stringify([w.titre,w.format,w.params,w.items])); if(o.jour===c2||w.format!==o.format||o.items.filter(x=>w.items.some(y=>y.exId===x.exId)).length*2<o.items.length) return;
-    l2=Object.assign({},w,{id:o.id,jour:c2,titre:o.titre,rep:o.rep,items:w.items.map((y,k)=>{ const x=(o.items[k]||{}).exId===y.exId?o.items[k]:o.items.find(z=>z.exId===y.exId); if(!x||x.niv===y.niv) return y; const q=CTP.repQte(exParId(y.exId),x.niv); return Object.assign({},y,{niv:x.niv,qte:q??y.qte}); })}); }
+  if(V.wod&&J.wod){ const i=jw().i, w=(CTD.chaine(J.wod)[i]||{}).l, pre=J.c+"|"+J.date+"|"+i+"|"; if(!w||!String(o.jour||"").startsWith(pre)) return; const c2=pre+empr(JSON.stringify([w.titre,w.format,w.params,w.items])); if(o.jour===c2||w.format!==o.format||o.items.filter(x=>w.items.some(y=>y.exId===(x.rp||x.exId))).length*2<o.items.length) return;
+    l2=Object.assign({},w,{id:o.id,jour:c2,titre:o.titre,rep:o.rep,items:BIB.rempGarder(o.items,w.items).map((y,k)=>{ if(y.rp) return y; const x=(o.items[k]||{}).exId===y.exId?o.items[k]:o.items.find(z=>z.exId===y.exId); if(!x||x.niv===y.niv) return y; const q=CTP.repQte(exParId(y.exId),x.niv); return Object.assign({},y,{niv:x.niv,qte:q??y.qte}); })}); }
   else if(modeJour(J)==="forme"&&J.format===o.format&&J.params&&JSON.stringify(Object.assign({},o.params,J.params))!==JSON.stringify(o.params)) l2=Object.assign({},o,{params:Object.assign({},o.params,J.params)});
   if(!l2||!l2.items.length) return; const av=tmSnap(), eff=x=>x.t==="work"||x.t==="bloc", cur=TM.P[TM.i], n=TM.P.slice(0,TM.i).filter(eff).length, P=phases(l2), W=P.map((x,i)=>eff(x)?i:-1).filter(i=>i>=0), p0=TM.P[0];
   S.lecon=l2; sauver(); P[0]=p0; TM.P=P; toast("Ton enseignant a modifié le WOD"); if(!TM.i) return dessinerTimer();
