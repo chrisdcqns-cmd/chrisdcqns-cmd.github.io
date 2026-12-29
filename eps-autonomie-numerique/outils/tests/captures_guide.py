@@ -14,6 +14,7 @@ TEACH = "try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3)
 ELEVE = "try{localStorage.removeItem('eps.teach.until');localStorage.removeItem('eps.console.trust');" + SH + "}catch(e){}"
 APPS = [("acro", "acrosport"), ("esc", "escalade"), ("ori", "orientation"), ("rel", "relais"), ("vol", "volley"), ("bad", "badminton"), ("dan", "danse"), ("ct", "crosstraining"), ("bk", "basket"), ("bia", "biathlon"), ("hb", "handball"), ("ult", "ultimate"), ("step", "step"), ("ccf", "ccf")]
 DEMO = "()=>{const b=[...document.querySelectorAll('button')].find(x=>/DÉMO/.test(x.innerText)&&x.offsetParent);if(b){b.click();return true}return false}"
+CTW = "Object.assign(nouvelleLecon(),{titre:'Renforcement',theme:'R',format:'circuit',params:{tours:3,recupEx:0,recupTour:60},items:[{exId:'squat',niv:2,qte:12},{exId:'pompe',niv:2,qte:12},{exId:'fente',niv:2,qte:10},{exId:'planche',niv:2,qte:30}]})"
 faits = []
 async def shot(pg, nom, w=920):
     if SEUL and SEUL != nom: return
@@ -52,6 +53,9 @@ async def main():
                     await shot(p, k + "-eleve"); await p.evaluate("()=>A.runSuppr()"); return
                 await e.goto(B + d + "/"); await e.wait_for_timeout(2600)
                 if k not in ("acro",): await e.evaluate(DEMO); await e.wait_for_timeout(1500)
+                if k == "ct":  # le WOD du jour, un élève seul (classe et nom inventés, page à part)
+                    x = await b.new_context(service_workers="block", viewport={"width": 920, "height": 1180}); await x.add_init_script("try{localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'TGT',el:['MARTIN Léa','DURAND Hugo'],u:1}},pend:{},since:0}))}catch(e){}")
+                    q = await x.new_page(); await q.goto(B + d + "/"); await q.wait_for_timeout(2800); await q.evaluate("()=>{document.querySelectorAll('.epsg').forEach(x=>x.remove());S.classe='c1';S.groupe={noms:['DURAND Hugo']};stPut('j|TGT|'+auj(),{c:'TGT',date:auj(),mode:'impose',wod:" + CTW + "});aller('lecon')}"); await q.wait_for_timeout(1500); await shot(q, k + "-eleve"); await x.close(); return
                 await shot(e, k + "-eleve")
             async def pr(k=k, d=d):
                 await p.goto(B + d + "/"); await p.wait_for_timeout(3000)
@@ -59,6 +63,8 @@ async def main():
                     await p.evaluate("()=>{const b=[...document.querySelectorAll('button,.card,[onclick]')].find(x=>x.offsetParent&&/^\\s*Escalade/.test(x.innerText||''));if(b)b.click()}"); await p.wait_for_timeout(1500)
                 if k == "bia":  # l'épreuve du jour, réglée avec des boutons
                     await p.evaluate("()=>{EPST.cur.go('suivi')}"); await p.wait_for_timeout(700); await p.evaluate("()=>aller('epr')"); await p.wait_for_timeout(500)
+                if k == "ct":  # la leçon du jour : un WOD, un repos, une création
+                    await p.evaluate("()=>{const c=(classesCT()[0]||{}).nom,a=" + CTW + ";a.suite=[{r:180,l:Object.assign(nouvelleLecon(),{titre:'Création',sit:1,cre:1,creQ:'wod',creT:'',creMin:12,cons:'',items:[]})}];a.pas=1;ctsEnch(c,a,auj())}"); await p.wait_for_timeout(1200)
                 await shot(p, k + "-prof")
             await essai(k + "-eleve", el); await essai(k + "-prof", pr)
         # --- espace enseignant commun (escalade) : onglets, fiches, leçon en cours, contrôle, ma classe, évaluation, bilans

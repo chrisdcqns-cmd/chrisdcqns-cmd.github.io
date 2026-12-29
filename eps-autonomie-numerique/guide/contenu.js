@@ -312,16 +312,16 @@ window.EPS_GUIDE = (function () {
 
   act("ct",
     [ { t: "Je fais quoi, dans quel ordre", b: [
-        ["flow", [["Ma classe", "seul, ou avec un partenaire"], ["Exercices", "je regarde la vidéo, je choisis mon niveau N1, N2 ou N3"], ["Mon WOD", "thème, format, exercices"], ["▶ Timer", "travail, repos, bips"], ["❤️ Mon pouls", "je compte 30 s"], ["Mon bilan", "ressenti, ce que je retiens"]]],
-        ["img", "ct-eleve.jpg", "« Avec qui travailles-tu ? », puis les quatre onglets du bas."] ] },
-      { t: "Mes boutons", b: [["strip", [["🏋 Exercices", "fiches et vidéos, 3 niveaux"], ["📚 WOD types", "des WOD prêts"], ["⏱ Mon WOD", "je construis, je lance"], ["🧘 Étirements", "de la tête aux pieds"], ["❤️", "mes zones de fréquence cardiaque"], ["✓ REP / ✗ NO REP", "le coach compte"]]]] },
+        ["flow", [["Ma classe", "seul, ou avec un partenaire"], ["Ma leçon", "je lis le WOD du jour, je choisis mon niveau"], ["Commencer", "chrono, exercice en grand"], ["REP / NO REP", "je compte, ou mon coach compte"], ["Mon ressenti", "de 6 à 20, et ma FC"], ["Carnet", "je retrouve mes WOD"]]],
+        ["img", "ct-eleve.jpg", "« Ma leçon » : les exercices du jour, mon niveau, puis « Commencer »."] ] },
+      { t: "Mes boutons", b: [["strip", [["Carnet", "mes WOD et mes progrès"], ["Exercices", "fiches, mannequin ou vidéo, 3 ou 4 niveaux"], ["Ma leçon", "le WOD du jour, ou je crée le mien"], ["?", "le mot est expliqué"], ["Au repos · Ma cible · Fin du WOD", "ma fréquence cardiaque"], ["REP / NO REP", "je touche à chaque répétition"]]]] },
       { t: SI, b: [["strip", [["WOD imposé 🔒", "je choisis seulement mon niveau"], ["Vidéo qui ne démarre pas", "elle se télécharge en Wi-Fi"], ["Douleur", "j'arrête et je préviens mon enseignant"]]]] } ],
     [ { t: "L'essentiel", b: [
         ["cols", [["Avant", ["🎬 Vidéos et fiches : dossier du Drive", "📌 Leçon du jour : WOD imposé, forme imposée, ou libre", "👥 Groupes autorisés"]], ["Pendant", ["⏱ Grand chrono", "👥 Athlète / coach", "📲 Tablette partagée ou tablette ressource"]], ["Après", ["Carnets de la classe : WOD, ressenti, analyse", "📋 Évaluation CA5", "📄 PDF, .zip, Pronote"]]]],
-        ["img", "ct-prof.jpg", "L'espace enseignant de Cross-training."] ] },
+        ["img", "ct-prof.jpg", "La leçon du jour : un bandeau par WOD, « Modifier », puis « Valider »."] ] },
       { t: "Le propre de l'activité", b: [["strip", [["52 fiches d'exercice", "niveaux, sécurité, muscles"], ["43 WOD types", "par matériel, thème, à 2"], ["Échauffements et jeux", "12 formes, 7 défis, retour au calme"], ["Formats", "Circuit, EMOM, AMRAP, For Time, intervalles"], ["Fréquence cardiaque", "zones par thème"]]]] } ],
     [ { t: "Mise en route", b: [["steps", ["Sur le Drive : un dossier « Vidéo crosstraining », un sous-dossier par exercice, N1.mp4, N2.mp4, N3.mp4.", "Bibliothèque → 🎬 Vidéos et fiches : colle le lien du dossier, « Enregistrer le dossier », puis « Lire le Drive ».", "Relis les fiches, puis « Publier pour les élèves ».", "Sur chaque tablette, en Wi-Fi : Bibliothèque → « Télécharger »."]]] },
-      { t: "Conduire une leçon", b: [["steps", ["📅 Séquence → 📌 Leçon du jour : classe, date, consigne, puis 🔒 WOD choisi, 🧩 forme de travail imposée ou ✏️ WOD de son choix.", "Les élèves construisent ou reçoivent leur WOD, puis ▶ Lancer le timer.", "En binôme : « 👥 Lancer en athlète / coach », écran coupé en deux.", "❤️ : mesure du pouls, zone visée affichée."]]] },
+      { t: "Conduire une leçon", b: [["steps", ["Leçon → « Composer la leçon du jour » : ajoute un WOD, un échauffement ou une création des élèves, puis « Valider ».", "« Lancer la leçon » : elle arrive sur les tablettes et le Suivi s'ouvre.", "Sans tablette : « Sur les téléphones », les élèves scannent le QR code.", "En binôme : « 👥 Lancer en athlète / coach », écran coupé en deux.", "❤️ : mesure du pouls, zone visée affichée."]]] },
       { t: "Toutes les fonctions", b: [["aide", "ct"]] },
       { t: "Cas particuliers et dépannage", b: [["tab", ["Situation", "Que faire"], [["Vidéo absente du rapport", "Vérifier le nom du fichier : N1.mp4, N2.mp4, N3.mp4"], ["Une seule tablette pour deux groupes", "Réglages → 📲 Tablette partagée : deux boxes"], ["Élève sur téléphone", "Bouton 📱 Téléphone dans la barre du haut"], ["Classe de terminale professionnelle", "La grille reprend le protocole CCF Bac pro"]]]] } ]
   );

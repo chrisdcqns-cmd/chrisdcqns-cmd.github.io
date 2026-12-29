@@ -2,6 +2,7 @@
 # la tablette qui repose la même leçon ne remet pas à zéro un élève en plein WOD. python3 t_ct_tel_horsligne.py <racine du dépôt>
 import asyncio, sys, subprocess, time
 from playwright.async_api import async_playwright
+import majuscules  # noqa
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8858", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 gs = subprocess.Popen([sys.executable, "-I", "mockgs.py"]); time.sleep(1.5)

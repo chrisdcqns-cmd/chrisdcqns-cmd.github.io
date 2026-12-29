@@ -2,6 +2,7 @@
 # WOD en direct sur les téléphones (tablette + 2 téléphones, faux script). python3 t_ct_tel.py <racine du dépôt>
 import asyncio, sys, subprocess, time, os
 from playwright.async_api import async_playwright
+import majuscules  # noqa
 import pret
 ROOT = sys.argv[1]; SH = os.environ.get("SHOTS", "")
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8847", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

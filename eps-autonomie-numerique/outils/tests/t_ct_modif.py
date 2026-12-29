@@ -1,6 +1,7 @@
 # Cross-training (08/12/2026) : modifier le WOD en direct, sans arrêter les élèves (récupération du circuit à 0), sur tablette et téléphones
 import asyncio, sys, subprocess, time, os
 from playwright.async_api import async_playwright
+import majuscules  # noqa
 ROOT = sys.argv[1]; SH = os.environ.get("SHOTS", "")
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8852", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 gs = subprocess.Popen([sys.executable, "-I", "mockgs.py"]); time.sleep(1.5)

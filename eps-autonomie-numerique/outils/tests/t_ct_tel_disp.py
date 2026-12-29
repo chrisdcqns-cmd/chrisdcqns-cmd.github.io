@@ -3,6 +3,7 @@
 # (problème vu + proposition), réponse de l'athlète, récapitulatif de l'enseignant. python3 t_ct_coach.py <racine du dépôt>
 import asyncio, sys, subprocess, time, os
 from playwright.async_api import async_playwright
+import majuscules  # noqa
 ROOT = sys.argv[1]
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8846", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 gs = subprocess.Popen([sys.executable, "-I", "mockgs.py"]); time.sleep(1.5)

@@ -1,6 +1,7 @@
 # Cross-training (08/12/2026) : encadré « Leçon du jour » de l'écran Leçons, sens des méthodes, options du chrono des élèves (REP, NO REP, PASER, ressenti…), WOD enregistrés
 import asyncio, sys, subprocess, time, os
 from playwright.async_api import async_playwright
+import majuscules  # noqa
 ROOT = sys.argv[1]; SH = os.environ.get("SHOTS", "")
 srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", "8855", "--bind", "127.0.0.1", "--directory", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 gs = subprocess.Popen([sys.executable, "-I", "mockgs.py"]); time.sleep(1.5)
