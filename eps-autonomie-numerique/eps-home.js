@@ -4966,20 +4966,25 @@
     if (!R.length && cl && window.EPSL) try { EPSL.items().forEach(function (it) { if (EPSL.norm(it.nom) === EPSL.norm(cl)) R = EPSL.people(it).map(function (x) { return x.full; }); }); } catch (e) {}
     return { cls: cl, eq: String(o.eq || ""), who: n, liste: R, lieu: String(o.lieu || "") }; }
   function callZones() { try { var o = stLd("eps.terrain.v1").items["lay|" + appDir()]; if (o && !o.del && Array.isArray(o.zones)) return o.zones.map(function (z) { return String(z.nom || "").trim(); }).filter(Boolean).slice(0, 16); } catch (e) {} return []; }
+  /* envoi d'un appel ; window.epsCallExtra (facultatif, par appli) = () => {t, go(appeler)} : motif en tête de liste que l'appli traite d'abord elle-même,
+     puis appeler(motif) si l'élève confirme (29/12/2026, cross-training : « J'ai mal ou je ne peux pas faire un exercice ») */
+  function callSend(motif, lieu, qui) { if (window.EPS_VUE_ELEVE) { toastHub("Aperçu : en vue élève, aucun appel n'est envoyé."); return; }
+    var w = callWho(), d = devInfo(); if (!w.who.length && qui && qui.length) w.who = qui.slice(); stPutRaw(KSG, { id: "call|" + d.id, k: "call", app: appDir(), cls: w.cls, who: w.who, eq: w.eq, tab: d.nom || "", lieu: lieu || "", motif: motif, at: Date.now(), st: 0, from: d.id });
+    try { EPSD.syncOne(KSG); } catch (e) {} toastHub(shCfg() ? "✋ Appel envoyé à ton enseignant." : "✋ Appel noté. Sans partage entre tablettes, lève aussi la main."); callDraw(); }
+  function callExtra() { try { return (typeof window.epsCallExtra === "function" && window.epsCallExtra()) || null; } catch (e) { return null; } }
   function callAsk() {
+    var XT = callExtra();
     var mine = callMine(), M = callMotifs(), Z = callZones(), W = callWho(), lieu = (mine && mine.lieu) || W.lieu || "", QUI = [], ask = !W.who.length && !W.eq && W.liste.length > 0 && W.liste.length <= 45;
     var o = overlay('<h2 style="margin:0 0 6px">✋ Appeler l\'enseignant</h2>' +
       (mine ? '<p style="background:' + (mine.st === 1 ? "#E3F4E8" : "#fff4dc") + ';border-radius:10px;padding:10px;font-weight:700;margin:0 0 10px">' + (mine.st === 1 ? "👍 Ton enseignant arrive." : "⏳ Appel envoyé : " + esc(mine.motif) + ". Ton enseignant le voit sur sa tablette.") + '</p><div class="epsd-act"><button data-stop>✕ Annuler mon appel</button><button data-x>✕ Fermer</button></div>' :
       (ask ? '<p class="m" style="margin:0 0 4px">Qui appelle ?</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;max-height:150px;overflow:auto">' + W.liste.map(function (n, i) { return '<button type="button" class="epsd-b2" data-qi="' + i + '" aria-pressed="false" style="min-height:40px">' + esc(n) + "</button>"; }).join("") + "</div>" : "") +
       (Z.length && !W.lieu ? '<p class="m" style="margin:0 0 4px">Où es-tu ?</p><div data-z style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">' + Z.map(function (z, i) { return '<button type="button" class="epsd-b2" data-zi="' + i + '" aria-pressed="false" style="min-height:44px">' + esc(z) + "</button>"; }).join("") + "</div>" : "") +
-      '<p class="m" style="margin:0 0 4px">Pourquoi ?</p><div style="display:grid;gap:8px">' + M.map(function (t, i) { return '<button type="button" class="epsd-b2" data-mi="' + i + '" style="min-height:56px;font-size:18px;text-align:left;padding:0 14px">' + esc(t) + "</button>"; }).join("") + '</div><div class="epsd-act"><button data-x>✕ Fermer</button></div>'));
+      '<p class="m" style="margin:0 0 4px">Pourquoi ?</p><div style="display:grid;gap:8px">' + (XT ? '<button type="button" class="epsd-b2" data-xt style="min-height:56px;font-size:18px;text-align:left;padding:0 14px">' + esc(XT.t) + "</button>" : "") + M.map(function (t, i) { return '<button type="button" class="epsd-b2" data-mi="' + i + '" style="min-height:56px;font-size:18px;text-align:left;padding:0 14px">' + esc(t) + "</button>"; }).join("") + '</div><div class="epsd-act"><button data-x>✕ Fermer</button></div>'));
     var st = o.querySelector("[data-stop]"); if (st) st.onclick = function () { callSet(mine.id, 2); o.remove(); callDraw(); };
+    var xb = o.querySelector("[data-xt]"); if (xb) xb.onclick = function () { o.remove(); XT.go(function (m) { callSend(m, lieu, QUI); }); };
     Array.prototype.forEach.call(o.querySelectorAll("[data-zi]"), function (b) { b.onclick = function () { lieu = lieu === Z[+b.dataset.zi] ? "" : Z[+b.dataset.zi]; Array.prototype.forEach.call(o.querySelectorAll("[data-zi]"), function (x) { var on = Z[+x.dataset.zi] === lieu; x.setAttribute("aria-pressed", on ? "true" : "false"); x.style.background = on ? "#14171C" : ""; x.style.color = on ? "#fff" : ""; }); }; });
     Array.prototype.forEach.call(o.querySelectorAll("[data-qi]"), function (b) { b.onclick = function () { var n = W.liste[+b.dataset.qi], i = QUI.indexOf(n); if (i >= 0) QUI.splice(i, 1); else if (QUI.length < 6) QUI.push(n); var on = QUI.indexOf(n) >= 0; b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? "#14171C" : ""; b.style.color = on ? "#fff" : ""; }; });
-    Array.prototype.forEach.call(o.querySelectorAll("[data-mi]"), function (b) { b.onclick = function () { o.remove();
-      if (window.EPS_VUE_ELEVE) { toastHub("Aperçu : en vue élève, aucun appel n'est envoyé."); return; }
-      var w = callWho(), d = devInfo(); if (!w.who.length && QUI.length) w.who = QUI.slice(); stPutRaw(KSG, { id: "call|" + d.id, k: "call", app: appDir(), cls: w.cls, who: w.who, eq: w.eq, tab: d.nom || "", lieu: lieu, motif: M[+b.dataset.mi], at: Date.now(), st: 0, from: d.id });
-      try { EPSD.syncOne(KSG); } catch (e) {} toastHub(shCfg() ? "✋ Appel envoyé à ton enseignant." : "✋ Appel noté. Sans partage entre tablettes, lève aussi la main."); callDraw(); }; });
+    Array.prototype.forEach.call(o.querySelectorAll("[data-mi]"), function (b) { b.onclick = function () { o.remove(); callSend(M[+b.dataset.mi], lieu, QUI); }; });
     return o;
   }
   var callSeen = +(sessionStorage.getItem("eps.call.seen") || 0) || Date.now() - 60000, callAck = 0;
