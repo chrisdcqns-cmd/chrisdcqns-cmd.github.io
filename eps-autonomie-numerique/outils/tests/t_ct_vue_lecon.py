@@ -24,7 +24,7 @@ async def main():
             await p.wait_for_timeout(500); fr = [x for x in p.frames if x != p.main_frame]
             if fr:
                 try:
-                    if "Qui es-tu" in await fr[0].evaluate("document.body.innerText"): F = fr[0]; break
+                    if "QUI ES-TU" in (await fr[0].evaluate("document.body.innerText")).upper(): F = fr[0]; break
                 except Exception: pass
         ok("vue élève ouverte sur la classe fictive", F is not None)
         j = await F.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('ct.v1')||'{}');const o=Object.entries(v.items||{}).find(([k])=>k.startsWith('j|DÉMO'));return o?{k:o[0],t:o[1].wod&&o[1].wod.titre,src:o[1].vsrc,pend:Object.keys(v.pend||{}).some(k=>k.startsWith('j|DÉMO'))}:null})()")
@@ -33,11 +33,11 @@ async def main():
         await F.locator("#vue button", has_text="Démo").first.click(); await p.wait_for_timeout(800)
         for _ in range(3):
             t = await F.evaluate("document.body.innerText")
-            if "WOD prévu demain" in t: break
+            if "WOD PRÉVU DEMAIN" in t.upper(): break
             for lab in ("Seul", "Valider", "C'est parti", "Commencer"):
-                if await F.evaluate("l=>{const b=[...document.querySelectorAll('#vue button')].find(x=>x.innerText.includes(l));if(b){b.click();return 1}return 0}", lab): await p.wait_for_timeout(700); break
+                if await F.evaluate("l=>{const b=[...document.querySelectorAll('#vue button')].find(x=>x.innerText.toLowerCase().includes(l.toLowerCase()));if(b){b.click();return 1}return 0}", lab): await p.wait_for_timeout(700); break
         await p.screenshot(path="/tmp/vue_ct.png")
-        t = await F.evaluate("document.body.innerText"); ok("l'élève fictif voit le WOD prévu, sans la fiche de démonstration par-dessus", "WOD prévu demain" in t and "Leçon de démonstration" not in t, t[:400])
+        t = await F.evaluate("document.body.innerText"); ok("l'élève fictif voit le WOD prévu, sans la fiche de démonstration par-dessus", "WOD PRÉVU DEMAIN" in t.upper() and "LEÇON DE DÉMONSTRATION" not in t.upper(), t[:400])
         n = await p.evaluate("stItems('j|').filter(x=>/DÉMO/.test(x[0])).length"); ok("côté enseignant : la copie n'apparaît dans aucune liste", n == 0, n)
         ok("aucune erreur de page", not errs, errs)
         await b.close()

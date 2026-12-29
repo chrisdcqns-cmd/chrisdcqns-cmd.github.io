@@ -20,8 +20,8 @@ async def main():
           S.lecon=w([40,20]); sauver(); aller('lecon'); R.non=document.querySelectorAll('#vue [data-act=timerAlt]').length;
           S.lecon=w([30,30]); sauver(); aller('lecon'); R.oui=document.querySelectorAll('#vue [data-act=timerAlt]').length; R.txt=(document.querySelector('#vue [data-act=timerAlt]')||{}).innerText||'';
           document.querySelector('#vue [data-act=timerAlt]').click(); R.m=TM.eqm; R.np=TM.P.length; R.rest=TM.P.filter(p=>p.t==='rest').length; R.ath=TM.P.slice(1).map(p=>p.ath).join('');
-          suivante(); R.h1=document.querySelector('.tm-haut span').innerText; R.r1=document.querySelectorAll('#tmZone .tm-eqr').length; R.n1=document.querySelector('#tmZone .tm-eqn').innerText;
-          compter('rep',0); compter('rep',0); compter('no',0); suivante(); R.h2=document.querySelector('.tm-haut span').innerText; R.n2=document.querySelector('#tmZone .tm-eqn').innerText; compter('rep',1);
+          suivante(); R.h1=document.querySelector('.tm-haut span,.a5-ht').innerText; R.r1=document.querySelectorAll('#tmZone .tm-eqr').length; R.n1=document.querySelector('#tmZone .tm-eqn').innerText;
+          compter('rep',0); compter('rep',0); compter('no',0); suivante(); R.h2=document.querySelector('.tm-haut span,.a5-ht').innerText; R.n2=document.querySelector('#tmZone .tm-eqn').innerText; compter('rep',1);
           finTimer(); R.par=TM.res.par.map(p=>[p.nom,p.rep,p.no]); return R; })()""")
         await shot(e, "fin")
         ok("bouton « À deux en alternant » : seulement pour un binôme en intervalles effort = repos (30/30 oui, 40/20 non)", x["oui"] == 1 and x["non"] == 0 and "Léa fait, Hugo compte" in x["txt"], x)

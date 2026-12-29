@@ -26,7 +26,7 @@ async def main():
         ce = await b.new_context(service_workers="block", viewport={"width": 1000, "height": 760}); await ce.add_init_script("try{" + LST + "}catch(e){}"); e = await ce.new_page(); e.on("pageerror", lambda x: "Wake Lock" in str(x) or errs.append("élève " + str(x)[:300])); e.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await e.goto(B); await e.evaluate("j=>localStorage.setItem('ct.v1',j)", Js); await e.reload(); await e.wait_for_timeout(3000)
         await e.evaluate("S.classe='c1';SS.set('classe','c1');S.groupe={noms:['MARTIN Léa','DURAND Hugo']};SS.set('groupe',JSON.stringify(S.groupe));document.querySelectorAll('.epsg').forEach(x=>x.remove());aller('lecon')"); await e.wait_for_timeout(500)
-        t = await e.inner_text("#vue"); ok("élèves : un seul départ, athlète Léa, coach Hugo", await e.locator("[data-act=timer]").count() == 0 and "athlète MARTIN Léa, coach DURAND Hugo" in t and "inversez" in t, t[:500])
+        t = await e.inner_text("#vue"); ok("élèves : un seul départ, athlète Léa, coach Hugo", await e.locator("[data-act=timer]").count() == 0 and "ATHLÈTE MARTIN LÉA, COACH DURAND HUGO" in t.upper() and "inversez" in t, t[:500])
         F = "S.duoNext=true;lancerTimer();S.duoNext=false;suivante();finTimer();sauverResultat()"
         await e.evaluate(F); await e.wait_for_timeout(400); r = await e.evaluate("[S.lecon.titre,roles().ath,!!(TM&&TM.duo)]"); ok("WOD 1 fini : WOD 2, mêmes rôles, en athlète / coach", r == ["Beta", "MARTIN Léa", True], r)
         await e.evaluate("suivante();finTimer();sauverResultat()"); await e.wait_for_timeout(400); r = await e.evaluate("[S.lecon.titre,roles().ath,jw().i,jwAcInv(),!!TM]"); ok("WOD 2 fini : rôles inversés, retour au WOD 1", r == ["Alpha", "DURAND Hugo", 0, True, False], r)
@@ -44,9 +44,9 @@ async def main():
         ok("au choix : « Qui commence ? » avec un bouton par élève", "Qui commence" in t and await e.locator("[data-act=timerDuo]").count() == 2, t[:400])
         await e.locator("[data-act=timerDuo][data-p='2']").click(); await e.wait_for_timeout(400); r = await e.evaluate("[roles().ath,roles().coach,!!(TM&&TM.duo)]"); ok("Hugo choisi : athlète Hugo, coach Léa, chrono lancé", r == ["DURAND Hugo", "MARTIN Léa", True], r)
         await e.evaluate(RZ, "2"); await e.wait_for_timeout(400); t = await e.inner_text("#vue")
-        ok("imposé (2e) : un seul bouton, athlète Hugo", await e.locator("[data-act=timerDuo]").count() == 1 and "athlète DURAND Hugo, coach MARTIN Léa" in t and "Qui commence" not in t, t[:400])
+        ok("imposé (2e) : un seul bouton, athlète Hugo", await e.locator("[data-act=timerDuo]").count() == 1 and "ATHLÈTE DURAND HUGO, COACH MARTIN LÉA" in t.upper() and "Qui commence" not in t, t[:400])
         await e.locator("[data-act=timerDuo]").click(); await e.wait_for_timeout(300); await e.evaluate("if(TM){clearInterval(TM.iv);TM=null};fermer();aller('lecon')"); await e.wait_for_timeout(300); t = await e.inner_text("#vue")
-        ok("imposé : pas de double inversion après abandon du chrono", "athlète DURAND Hugo, coach MARTIN Léa" in t and await e.evaluate("roles().ath") == "DURAND Hugo", t[:300])
+        ok("imposé : pas de double inversion après abandon du chrono", "ATHLÈTE DURAND HUGO, COACH MARTIN LÉA" in t.upper() and await e.evaluate("roles().ath") == "DURAND Hugo", t[:300])
         # dispensé (coache seulement) et élève greffé
         await e.evaluate("S.groupe=null;SS.del('groupe');S.choixGroupe=null;aller('groupe')"); await e.wait_for_timeout(400)
         ok("choix du groupe : « Dispensé » et « Je me greffe » proposés", await e.locator("[data-gn='MARTIN Léa']").count() == 1)

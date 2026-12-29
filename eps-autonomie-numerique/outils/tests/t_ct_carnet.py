@@ -73,7 +73,7 @@ async def main():
             # « Ce n'est pas moi » : confirmation
             await e.locator("[data-cn=pasmoi]").click(); await e.wait_for_timeout(200); ok(nom + " : « Ce n'est pas moi » demande une confirmation", await e.locator("#eps-conf").count() == 1)
             await e.locator("#eps-conf [data-n]").click(); await e.wait_for_timeout(200); ok(nom + " : « Non, je reste » : rien ne change", await e.evaluate("!!S.groupe && S.onglet") == "carnet")
-            await e.locator("[data-cn=pasmoi]").click(); await e.locator("#eps-conf [data-y]").click(); await e.wait_for_timeout(400); t = await e.inner_text("#vue"); ok(nom + " : confirmé : retour à « Qui es-tu ? »", "Qui es-tu" in t and await e.evaluate("S.groupe") is None, t[:120])
+            await e.locator("[data-cn=pasmoi]").click(); await e.locator("#eps-conf [data-y]").click(); await e.wait_for_timeout(400); t = await e.inner_text("#vue"); ok(nom + " : confirmé : retour à « Qui es-tu ? »", "QUI ES-TU" in t.upper() and await e.evaluate("S.groupe") is None, t[:120])
             # prénom déjà pris sur un autre appareil, prénom hors liste
             pr = await e.evaluate("(()=>{ const libre=!stItems('p|TGT|'+auj()+'|').some(x=>x[1].n==='MARTIN Léa'); stPut('p|TGT|'+auj()+'|DURAND Hugo',{c:'TGT',date:auj(),n:'DURAND Hugo',dev:'autre'}); vueGroupe(); const b=[...document.querySelectorAll('#vue [data-gn]')].find(x=>x.dataset.gn==='DURAND Hugo'); return [libre, b.disabled, b.innerText.indexOf('déjà pris')>0]; })()")
             ok(nom + " : mon prénom est libéré, un prénom pris ailleurs est grisé", pr == [True, True, True], pr)

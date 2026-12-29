@@ -326,7 +326,7 @@ function enchainer(l, cb, o) { o = o || {}; const L = aLecon(l) ? chaine(l) : []
       const cle = x => JSON.stringify([x.titre, x.format, x.items]); L.forEach(x => { const c = seul(x.l); if (c.sit) return; if (c.echauf) return LS.set("echaufDer", c); if (c.orig) return; /* WOD repris de la liste puis retouché : la leçon le garde, « Mes WOD » ne change pas */ versBib(x.l); }); LS.set("affDef", AFS);
       const r = L[0].l; r.aff = Object.assign({}, AFS); if (PZ) r.pas = 1; LS.set("leconDer", Object.assign({}, r, L.length > 1 ? { suite: L.slice(1) } : {})); if (L.length > 1) r.suite = L.slice(1); z.remove(); return cb(r); }
     if (d.fx) { FX = FX ? 0 : 1; return dw(); }
-    if (d.af) { AFS[d.af] = AFS[d.af] ? 0 : 1; return dw(); } if (d.drm != null) { AFS.dr = d.drm; return dw(); } if (d.dpm != null) { AFS.dp = d.dpm; return dw(); } if (d.pz) { PZ = +d.pz; return dw(); }
+    if (d.af) { AFS[d.af] = AFS[d.af] ? 0 : 1; if (AFS[d.af] && d.af === "fcfin") AFS.fc = 0; if (AFS[d.af] && d.af === "fc") AFS.fcfin = 0; return dw(); } /* FC : à chaque WOD ou une seule fois à la fin */ if (d.drm != null) { AFS.dr = d.drm; return dw(); } if (d.dpm != null) { AFS.dp = d.dpm; return dw(); } if (d.pz) { PZ = +d.pz; return dw(); }
     const nSit = () => Object.assign(nouvelleLecon(), { id: Date.now().toString(36) + "s" + L.length, sit: 1, titre: "", cons: "", crQ: "" });
     if (d.k === "sit") { L.push({ r: 0, l: nSit() }); op = L.length - 1; return bas(); }
     if (d.k === "cre") { L.push({ r: 0, l: Object.assign(nSit(), { cre: 1, titre: "Création des élèves", creQ: "wod", creT: "", creMin: 10 }) }); op = L.length - 1; return bas(); }

@@ -46,7 +46,7 @@ async def main():
         await e.evaluate("(()=>{ const E=S.fiches.exercices; S.lecon=Object.assign(nouvelleLecon(),{titre:'Test',theme:'M',format:'amrap',params:{minutes:1,cible:2},items:[{exId:E[0].id,niv:1,qte:5}]}); sauver(); aller('lecon'); lancerTimer(); finTimer(); })()"); await e.wait_for_timeout(500); await shot(e, "fin")
         v = await e.evaluate("[...document.querySelectorAll('#calque [data-rsv^=\"rpe:\"]')].map(b=>+b.textContent)")
         ok("fin du WOD : ressenti de 6 à 20 en boutons", v == list(range(6, 21)), v)
-        await e.locator("#calque [data-rsv='rpe:15']").click(); t = await e.inner_text("#rpeTxt"); ok("15 = Difficile", "15 · Difficile" in t, t)
+        await e.locator("#calque [data-rsv='rpe:15']").click(); t = await e.inner_text("#rpeTxt"); ok("15 = Difficile", "15 · Difficile" in " ".join(t.split()), t)
         await e.evaluate("sauverResultat()"); await e.wait_for_timeout(300); r = await e.evaluate("(()=>{ const w=stItems('w|').map(x=>x[1]).pop(); return [w.res.rpe, w.res.ech]; })()")
         ok("gardé avec son échelle", r == [15, "borg"], r)
         await e.evaluate("aller('carnet')"); await e.wait_for_timeout(400); t = await e.inner_text("#vue"); ok("carnet : « ressenti 15 (Borg) »", "15 (Borg)" in t, t[:300])

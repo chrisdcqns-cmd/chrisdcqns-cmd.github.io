@@ -93,7 +93,7 @@ function vueWods() {
   const f = S.filtreW || (S.filtreW = { mat: "", theme: "" });
   const L = wodsVis().filter(w => (!f.mat || (w.mat || []).includes(f.mat)) && (!f.theme || w.theme === f.theme) && (!f.genre || !!w[f.genre]));
   const seg = (cle, val, txt) => `<button class="${f[cle] === val ? "on" : ""}" data-fw="${cle}" data-val="${val}">${txt}</button>`;
-  const groupes = Object.keys(THEMES).filter(k => !f.theme || f.theme === k).map(k => { const G = L.filter(w => w.theme === k); return G.length ? `<h3 class="bb-h" style="--c:${THC[k]}">${esc(THEMES[k].nom)} <small>${G.length} WOD</small></h3>${G.map(carteW).join("")}` : ""; }).join("");
+  const groupes = Object.keys(THEMES).filter(k => !f.theme || f.theme === k).map(k => { const G = L.filter(w => w.theme === k); return G.length ? `<h3 class="bb-h" style="--c:${THC[k]}">${esc(THEMES[k].nom)}${A5.q("m", k)} <small>${G.length} WOD</small></h3>${G.map(carteW).join("")}` : ""; }).join("");
   peindre("wods", `<div class="bb-head"><h2>📚 WOD</h2><span class="bb-seg">${CTP.optOn && CTP.optOn("wodtemps") ? `<button data-bwtemps="1">⏱ WOD pour mon temps</button>` : ""}${S.prof ? `<button class="on" data-bwnew="1">＋ Nouveau WOD</button>` : ""}</span></div>
     <p class="bb-doux">Touche un WOD pour tout voir ; ▶ lance son chrono ici.</p>
     <div class="bb-segs"><div class="bb-seg">${seg("theme", "R", "Renforcement")}${seg("theme", "M", "Mental")}${seg("theme", "C", "Cardio")}</div>
