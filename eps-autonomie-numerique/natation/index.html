@@ -464,6 +464,7 @@ setInterval(()=>{ try{ if(S.vue==="run"){ const o=cur(), el=$("#chrono"); if(o&&
 /* ======================= BRANCHEMENTS COMMUNS ======================= */
 window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
 window.epsSelectClass=function(n){ const c=classesNA().find(x=>x.nom===n); if(!c) return; S.classe=c.id; SS.set("classe",S.classe); rendre(); if(PAN) try{ PAN(); }catch(e){} };
+/* ✅ « On a fini » seulement quand tout est rempli (29/12/2026) : ce qui reste à remplir, null = l'appli ne sait pas (eps-home.js finiPret) */ window.epsFiniPret=()=>{ const r=cur(); return r&&r.st!==1?1:null; };
 window.epsTabInfo=()=>{ try{ const o=cur(); if(!estProf()&&aClasse()&&o&&o.st!==1) return {mode:"observation", cls:nomClasse(), who:[o.who].concat(S.par?[S.par]:[]), lieu:"Bord du bassin"}; }catch(e){} return {}; };
 window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesNA().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};
 window.epsConseil=cls=>{ try{ const D={}; obsDe(cls,auj()).filter(o=>o.st===1).forEach(o=>{ if(!D[kz(o.who)]||o.u>D[kz(o.who)].u) D[kz(o.who)]=o; }); return Object.values(D).map(o=>{ const x=conseilSit(o), I=indic(o).filter(i=>i.c==="k"||i.c==="o")[0]; return x?{qui:o.who,pb:I?I.l+" : "+fr(I.v)+(I.u?" "+I.u:""):"",sit:x.nom}:null; }).filter(Boolean); }catch(e){ return []; } };

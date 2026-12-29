@@ -755,6 +755,7 @@ window.epsClubApp={sport:"basket", color:"#A4161A",
  results:cls=>matchsDe(cls).filter(m=>m.st===1).map(m=>{ const s=score(m); return {day:m.day, a:m.a, b:m.b, sa:s.a, sb:s.b}; }),
  plan:cls=>{ const j=jour(cls), E=eqs(cls).filter(e=>!e.demi&&e.j.some(n=>!absent(n,cls))); if(E.length<2) return; jourSet(cls,{r:EPSCLUB.schedule(cls,terA(j).length,E.map(e=>e.id))}); },
  redraw:()=>{ try{ refaire(); }catch(e){} }};
+/* ✅ « On a fini » seulement quand tout est rempli (29/12/2026) : ce qui reste à remplir, null = l'appli ne sait pas (eps-home.js finiPret) */ window.epsFiniPret=()=>{ const m=matchCur(); return m&&m.st!==1?1:null; };
 window.epsTabInfo=()=>{ try{ if(!estProf()&&aClasse()&&S.eq){ const m=matchCur(); const e0=eqDe(nomClasse(),S.eq); return {mode:"équipe", cls:nomClasse(), eq:eqNom(nomClasse(),S.eq), who:e0&&Array.isArray(e0.j)?e0.j.slice():[], lieu:m&&m.ter&&m.st!==1?"Terrain "+m.ter:""}; } }catch(e){} return {}; };
 /* un seul écran de suivi en basket : la leçon du jour de l'enseignant (terrains dessinés, ✋ appels en tête) ; le pilotage commun n'est pas proposé */
 window.epsCtlOwn={on:()=>{ try{ return estProf()&&S.vue==="prof"&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesBK().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};

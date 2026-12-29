@@ -5251,6 +5251,11 @@
   if ((SVAPPS[APP] || DLAPPS[APP]) && window.MutationObserver) { var svMo = function () { try { new MutationObserver(function () { svSoon(); }).observe(document.body, { childList: true, subtree: true }); svSoon(); } catch (e) {} };
     if (document.body) svMo(); else document.addEventListener("DOMContentLoaded", svMo); window.addEventListener("eps-live", function () { setTimeout(svRefresh, 80); }); window.addEventListener("eps-live-sync", function () { setTimeout(svRefresh, 80); }); }
   window.EPSLC = { conseilHtml: conseilHtml, wodSet: wodSet,
+    /* ✅ ce qui reste à remplir dans la leçon lancée (29/12/2026, bouton « On a fini ») : résultats de situations manquants pour ces élèves, jusqu'à la situation
+       lancée par l'enseignant (toutes s'il n'en a lancé aucune) ; null = pas de leçon lancée, pas de fiche ou pas d'élève connu */
+    reste: function (cls, who) { var v = cls ? live(cls) : null, l = v && v.on ? lecOf(v) : null; if (!l) return null; var S = sitList(l), W = whoGet(cls); if (!S.length) return null; if (!W.length) { var R = whoList(cls), K = (who || []).map(ekey); W = R.filter(function (n) { return K.indexOf(ekey(n)) >= 0; }); } if (!W.length) return null;
+      var i = -1; S.forEach(function (s, k) { if (v.part && s.k === l.id + ":" + v.part) i = k; }); if (i >= 0) S = S.slice(0, i + 1);
+      return W.reduce(function (t, n) { return t + S.filter(function (s) { return resGet(cls, n, s.k) == null; }).length; }, 0); },
     /* 📋 « Enregistrer dans la séquence » (08/12/2026, cross-training : une leçon composée pour le jour, gardée plus tard si on veut) : crée une fiche à la suite
        de la séquence de la classe (sans classe : pour toutes les classes), son WOD dans prep.wod (relancé « Avec une fiche ») ; lecWods = fiches qui portent un WOD */
     lecNew: function (o) { o = o || {}; var c = o.cls && o.cls !== "*" ? o.cls : "", L0 = lecons().filter(function (x) { return x.statut !== "brouillon" && (!c || forCls(x, c)); }), sq = "", mx = 0;

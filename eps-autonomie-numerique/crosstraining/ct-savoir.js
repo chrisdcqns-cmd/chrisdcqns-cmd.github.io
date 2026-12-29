@@ -218,5 +218,5 @@ function pourquoi(id) { const P = POURQUOI[id]; if (!P) return; const d = docume
     <p style="margin:0 0 4px"><b>Références</b></p><ul class="petit" style="margin:0 0 14px;padding-left:18px">${P.r.map(k => { const r = REFS[k]; return `<li>${esc(r[0])}${r[1] ? ` <a href="${esc(r[1])}" target="_blank" rel="noopener">lien</a>` : ""} <i>(${esc(r[2])})</i></li>`; }).join("")}</ul>
     <button class="btn ct plein" data-pqx>Fermer</button></div>`;
   d.onclick = e => { if (e.target === d || e.target.dataset.pqx != null) d.remove(); }; }
-window.SAV = { MOB, PAGES, vueFormes, vueLexique, generer, wodsDuTheme, duree, imprimer, page, DOCS, pourquoi, POURQUOI, REFS };
+window.SAV = { MOB, FORME, PAGES, vueFormes, vueLexique, generer, wodsDuTheme, duree, imprimer, page, DOCS, pourquoi, POURQUOI, REFS };
 })();

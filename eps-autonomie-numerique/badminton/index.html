@@ -3430,6 +3430,7 @@ window.epsGroupTabOwn=true;/* 📡 phases communes : la tablette de terrain est 
 window.epsCtlOwn={on:()=>{try{return tabNow()==='live'}catch(e){return false}},open:()=>{showTab('live');scrollTo(0,0)}};
 function badCt(n){const e=document.querySelector('#t-live .lg[data-ter="'+n+'"]');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
 /* ✋ appel de l'enseignant : classe, groupe et terrain de la tablette */
+/* ✅ « On a fini » seulement quand tout est rempli (29/12/2026) : ce qui reste à remplir, null = l'appli ne sait pas (eps-home.js finiPret) */ window.epsFiniPret=()=>{ const m=curMatch(); return m&&!m.fin?1:null; };
 window.epsTabInfo=()=>{try{if(terrOn()&&!isUnlocked()){const c=classById(TERR.cls),g=c&&TERR.grp&&(c.groupes||{})[TERR.grp],t=g&&terrOf(c,g);return{mode:'terrain',cls:c?c.nom:'',eq:g?g.nom:'',who:g?(g.el||[]).filter(id=>!obsTOf(c)[id]).concat(t?Object.keys(obsTOf(c)).filter(id=>obsTOf(c)[id]===+t):[]).map(id=>{const e=c.eleves.find(x=>x.id===id);return e&&!isAbs(e)?((e.prenom||'')+' '+(e.nom||'')).trim():''}).filter(Boolean):[],lieu:t?'Terrain '+t:''}}}catch(e){}return{}}; /* 07/12/2026 : un observateur envoyé ailleurs compte sur la tablette du terrain d'arrivée */
 /* 🟩 multicompteur « Gagner avec la manière » (eps-lecons.js, 29/11/2026) : l'appli donne ses contrats, la zone verte et la cible de la situation « contrat », le barème des points
    de match ; à la validation, le match compté va dans la fiche contrat des deux joueurs (comme un match ajouté à la main : manu, avec ctb pour le joueur B) */

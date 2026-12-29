@@ -526,6 +526,7 @@ setInterval(()=>{ try{ if(S.vue==="run"){ const r=cur(), el=$("#chrono"); if(r&&
 /* ======================= BRANCHEMENTS COMMUNS ======================= */
 window.epsCurrentClass=()=>{ const c=clsObj(); return c?{nom:c.nom, eleves:(c.el||[])}:null; };
 window.epsSelectClass=function(n){ const c=classesBI().find(x=>x.nom===n); if(!c) return; S.classe=c.id; SS.set("classe",S.classe); rendre(); if(PAN) try{ PAN(); }catch(e){} };
+/* ✅ « On a fini » seulement quand tout est rempli (29/12/2026) : ce qui reste à remplir, null = l'appli ne sait pas (eps-home.js finiPret) */ window.epsFiniPret=()=>{ const r=cur(); return r&&r.st!==1?1:null; };
 window.epsTabInfo=()=>{ try{ const r=cur(); if(!estProf()&&aClasse()&&r&&r.st!==1) return {mode:"épreuve", cls:nomClasse(), who:[r.who], lieu:"Pas de tir"}; }catch(e){} return {}; };
 /* un seul écran de suivi en biathlon : épreuves en course et classement du jour (✋ appels en tête) ; le pilotage commun n'est pas proposé */
 window.epsCtlOwn={on:()=>{ try{ return estProf()&&["prof","epr"].includes(S.vue)&&!!S.suivi; }catch(e){ return false; } }, open:cls=>{ try{ const c=classesBI().find(x=>nk(x.nom)===nk(cls)); if(c){ S.classe=c.id; SS.set("classe",S.classe); } }catch(e){} S.suivi=1; aller("prof"); scrollTo(0,0); }};

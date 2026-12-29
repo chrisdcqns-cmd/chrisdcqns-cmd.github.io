@@ -5015,12 +5015,23 @@
   /* ✅ « On a fini » (29/11/2026, demande de l'enseignant) : un appui, sans menu, à côté de « ✋ Enseignant » (tablettes élèves des
      applis d'activité) ; même file que les appels (sg|call|fini|<tablette>, fini:1), son doux côté enseignant, jamais en rouge.
      Paramètre fini_actif (1 = affiché). Un second appui l'annule. */
+  /* 29/12/2026, demande de l'enseignant : « On a fini » seulement quand les élèves ont rempli tout ce qui est à remplir, dans toutes les applis.
+     1) l'appli le dit : window.epsFiniPret() → nombre de choses qui restent (0 = tout est rempli, null = elle ne sait pas) ;
+     2) sinon la fiche de la leçon lancée : EPSLC.reste(classe, élèves) = résultats de situations qui manquent (jusqu'à la situation lancée) ;
+     3) sinon, appli qui a le point 1 (matchs, épreuves) : prêt dès qu'une saisie commencée sur cette tablette est terminée (finiVu, pour la journée) ;
+     4) rien à remplir de connu : le bouton reste proposé, comme avant. */
+  function finiCle(W) { var d = new Date(); return [appDir(), d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), W.cls || "", W.eq || ""].join("|"); }
+  function finiVu(W) { try { return sessionStorage.getItem("eps.fini.vu") === finiCle(W); } catch (e) { return false; } }
+  function finiPret(W) { var h = typeof window.epsFiniPret === "function", r = null, f = null; try { r = h ? window.epsFiniPret() : null; } catch (e) { r = null; }
+    if (r > 0) { try { if (!finiVu(W)) sessionStorage.setItem("eps.fini.vu", finiCle(W)); } catch (e) {} return false; } if (r === 0) return true;
+    try { f = window.EPSLC && EPSLC.reste ? EPSLC.reste(W.cls, W.who) : null; } catch (e) { f = null; }
+    if (f != null) return f === 0; return h ? finiVu(W) : true; }
   function finiDraw() {
-    var c = document.getElementById("eps-callb"), b = document.getElementById("eps-finib"), on = c && c.parentNode && c.style.display !== "none" && !callT() && !HUB && CALL_APPS.indexOf(appDir()) >= 0 && +callP("fini_actif", "✅ Bouton « On a fini » sur les tablettes élèves (1 = affiché, 0 = masqué)", "number", 1) !== 0;
+    var c = document.getElementById("eps-callb"), b = document.getElementById("eps-finib"), on = c && c.parentNode && c.style.display !== "none" && !callT() && !HUB && CALL_APPS.indexOf(appDir()) >= 0 && +callP("fini_actif", "✅ Bouton « On a fini » sur les tablettes élèves, quand tout est rempli (1 = affiché, 0 = masqué)", "number", 1) !== 0;
     /* 30/11/2026, demande de l'enseignant : « On a fini » seulement quand un groupe est choisi sur la tablette (noms du groupe, équipe) ou
        quand la tablette est attribuée à un groupe dans 📡 Leçon en cours ; plus jamais affiché partout. Un message déjà envoyé reste visible (pour l'annuler). */
     if (on && !finiMine()) { var W = callWho(), gi = -1; try { gi = W.cls && window.EPSLC && EPSLC.tabGroup ? EPSLC.tabGroup(W.cls) : -1; } catch (e) {}
-      on = !!(W.eq || W.who.length || gi >= 0); }
+      on = !!(W.eq || W.who.length || gi >= 0) && finiPret(W); if (!on && finiVu(W) && !(W.eq || W.who.length || gi >= 0)) on = finiPret(W); }
     if (!on) { if (b) b.style.display = "none"; return; }
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "eps-finib"; b.className = c.className; b.setAttribute("data-eps-a11y-h", "0"); }
     if (b.parentNode !== c.parentNode || b.nextSibling !== c) c.parentNode.insertBefore(b, c);
