@@ -101,7 +101,7 @@ th{background:#FAF8F3;font-size:13px}
         CW.forEach(function (o) { var L = LD[o.date] || (LD[o.date] = { d: o.date, n: JR.indexOf(o.date) + 1, w: [] }), r = 0, x = 0; (o.res.par || o.res.cpt || []).forEach(function (c) { r += +c.rep || 0; x += +c.no || 0; });
           L.nb = Math.max(L.nb || 0, (o.noms || []).length); /* jamais le nom d'un partenaire dans l'espace d'un élève : seulement « en binôme » */
           L.w.push({ t: String(o.wod.titre || "WOD").slice(0, 60), th: TH[o.wod.theme] || "", te: String((o.texte || {}).tete || "").slice(0, 80), sc: String(o.res.score || "").slice(0, 60), du: +o.res.duree || 0, rp: o.res.rpe != null ? o.res.rpe + (o.res.ech === "borg" ? " (Borg)" : "/10") : "", fc: +o.res.fc || 0, rn: r || x ? r + " / " + x : "", pp: o.res.report ? 1 : 0,
-            ex: (o.wod.items || []).slice(0, 12).map(function (it) { return [String(CF[it.exId] || it.exId).slice(0, 40), +it.niv || 1]; }) }); });
+            ex: (o.wod.items || []).slice(0, 12).map(function (it) { return [String(CF[it.exId] || it.exId).slice(0, 40), +it.niv || 1, String(it.exId || "").slice(0, 20)]; }) }); });
         get(DIRS.crosstraining).ct = { l: Object.keys(LD).sort().slice(-12).map(function (d) { var L = LD[d], c = CR[d]; if (c) { L.ret = (c.ret || []).slice(0, 6).map(function (s) { return String(s).slice(0, 40); }); if (c.reg) L.pj = String((c.sens ? c.sens + " de " : "") + c.reg + (c.pq ? ", parce que " + c.pq : "")).toLowerCase().slice(0, 120); } return L; }) }; }
     } catch (e) {}
     /* Step : la chorégraphie du groupe de l'élève (blocs + pas utilisés) part dans son espace : il la revoit animée et l'exporte en PDF ou en vidéo (step/export.js) */
