@@ -12,7 +12,10 @@ const CT = s => { s = Math.max(0, Math.round(+s || 0)); return s < 60 ? ":" + St
 const THC = { R: "#3EB0EA", M: "#B04DE0", C: "#EE3A2C" };
 const PAL = ["#FCE83A", "#8EE54A", "#EE3A2C", "#3EB0EA", "#FF9F1A", "#B04DE0", "#FF5DA2", "#2DD4BF", "#8B9099"];
 const lum = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ""); if (!m) return 0; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
-const txtSur = c => lum(c) > 0.6 ? "#14171C" : "#fff";
+const txtSur = c => /^#F2561A$/i.test(c || "") ? "#1B1206" : lum(c) > 0.6 ? "#14171C" : "#fff";
+/* 🎨 minuteurs au style « Affiche » (30/12/2026, demande de l'enseignant : « leur donner un style comme l'appli ») */
+const affOn = () => /\bct-affp?\b/.test(document.documentElement.className);
+const PALA = ["#F2561A", "#1E2A38", "#E9EAEA", "#4A5C70", "#17693A", "#C81E12", "#FFE9A8", "#7A33B8"], pal = () => affOn() ? PALA : PAL;
 const BB = { wp: null, mn: "", mo: "", ME: null, mv: null, PK: null };
 
 /* ---------- thème de l'appli (paramètre « Thème » : clair par défaut depuis le 08/12/2026, sombre possible) ---------- */
@@ -50,7 +53,7 @@ const echW = w => String(w.ech || "21-15-9");
 function chronoWod(w) {
   const p = parW(w), it = (w.items || []).filter(([id]) => exParId(id)), col = THC[w.theme] || "#8EE54A";
   const lig = ([id, , q]) => (nomEx(id) + " " + unite(exParId(id), q)).trim();
-  const base = { nom: w.nom, col, wod: w.id };
+  const base = { nom: w.nom, col, wod: w.id, mq: Object.fromEntries(it.map(([id, niv]) => [nomEx(id), window.A5 && A5.src ? A5.src(exParId(id), +niv || 2) : ""])) };
   switch (w.format) {
     case "ctraining": case "intervalles": return Object.assign(base, { type: "int", travail: +p.travail, repos: +p.repos, stations: Math.max(1, it.length), tours: +p.tours, recupTour: 0, ex: it.map(([id]) => nomEx(id)) });
     case "emom": case "e2mom": { const every = w.format === "emom" ? 60 : 120, n = Math.max(1, Math.floor(p.minutes * 60 / every)); let L;
@@ -418,12 +421,12 @@ function resumeC(c) {
   if (c.type === "amrap") return `le plus de tours possible en ${c.minutes} min`;
   if (c.type === "fortime") return +c.cap ? `le plus vite possible, cap ${c.cap} min` : "le plus vite possible, sans limite";
   if (c.type === "decompte") return `compte à rebours de ${M2(c.duree)}`;
-  if (c.type === "seq") return `${(c.etapes || []).length} étapes${c.tours > 1 ? ` · ${c.tours} tours` : ""}`;
+  if (c.type === "seq") return `${(c.etapes || []).length} étape${(c.etapes || []).length > 1 ? "s" : ""}${c.tours > 1 ? ` · ${c.tours} tours` : ""}`;
   return "sans limite de temps"; }
 const bipTxt = c => +c.bipTous > 0 && ["amrap", "fortime", "chrono"].includes(c.type) ? " · bip toutes les " + (c.bipTous % 60 ? c.bipTous + " s" : c.bipTous / 60 + " min") : "";
-function carteM(c, perso) {
-  const o = BB.mo === c.id;
-  return `<div class="bb-c" style="--c:${c.col || "#8EE54A"}"><button class="bb-go" data-mgo="${esc(c.id)}"><span class="bb-l1"><span class="bb-d">${dureeC(c)}</span><span class="bb-n">${esc(c.nom)}</span></span><small>${esc(resumeC(c) + (c.desc ? "" : bipTxt(c)))}</small></button>
+function carteM(c, perso, i) {
+  const o = BB.mo === c.id, k = PALA.includes(c.col) ? c.col : "", nb = Math.max(0, +i || 0) % 3; /* nouveau style : couleur choisie par l'enseignant, sinon bandes bleu nuit, grise, orange */
+  return `<div class="bb-c mnb ${k ? "kc" : "k" + nb}" style="--c:${c.col || "#8EE54A"}${k ? `;--k:${k};--kt:${txtSur(k)}` : ""}"><button class="bb-go" data-mgo="${esc(c.id)}"><span class="bb-l1"><span class="bb-d">${dureeC(c)}</span><span class="bb-n">${esc(c.nom)}</span></span><small>${esc(resumeC(c) + (c.desc ? "" : bipTxt(c)))}</small></button>
     ${S.prof ? `<button class="bb-run bb-mm" data-mmenu="${esc(c.id)}" aria-label="Plus">•••</button>` : ""}</div>
     ${o ? `<div class="bb-seg bb-menu">${perso ? `<button data-med="${esc(c.id)}">✎ Modifier</button><button data-mdup="${esc(c.id)}">⧉ Dupliquer</button><button data-mdel="${esc(c.id)}">🗑 Supprimer</button>` : `<button data-mdup="${esc(c.id)}">✎ Modifier une copie</button>`}<button data-mgo="${esc(c.id)}">▶ Lancer</button>${typeof diffOk === "function" && diffOk(versChrono(c)) ? `<button data-mdiff="${esc(c.id)}">📡 Sur toutes les tablettes</button>` : ""}</div>` : ""}`;
 }
@@ -435,9 +438,9 @@ function vueMinuteurs() {
   if (BB.mn === "cree" && S.prof) { if (!BB.ME) nouveauMe(); return BB.mv ? pageVal(true) : (BB.PK ? pagePk(true) : pageMe(true)); }
   if (BB.mn === "cree") BB.mn = "mes";
   let corps; const titre = { mes: "Mes minuteurs", mod: "Modèles", ech: "Échauffement · retour au calme" }[BB.mn];
-  if (BB.mn === "mes") corps = mes.length ? mes.map(c => carteM(c, true)).join("") : `<p class="bb-doux bb-vide">${S.prof ? "Aucun minuteur pour l'instant.<br>Touche « ＋ Créer » en bas, ou copie un modèle." : "Ton enseignant n'a pas encore créé de minuteur.<br>Regarde les modèles."}</p>`;
-  else if (BB.mn === "ech") { const Z = chauds(); corps = Z.length ? Z.map(c => carteM(c, false)).join("") : `<p class="bb-doux">Aucune forme guidée.</p>`; }
-  else corps = MODELES.map(([g, L]) => `<h3 class="bb-h">${esc(g)}</h3>${L.map(c => carteM(c, false)).join("")}`).join("");
+  if (BB.mn === "mes") corps = mes.length ? mes.map((c, i) => carteM(c, true, i)).join("") : `<p class="bb-doux bb-vide">${S.prof ? "Aucun minuteur pour l'instant.<br>Touche « ＋ Créer » en bas, ou copie un modèle." : "Ton enseignant n'a pas encore créé de minuteur.<br>Regarde les modèles."}</p>`;
+  else if (BB.mn === "ech") { const Z = chauds(); corps = Z.length ? Z.map((c, i) => carteM(c, false, i)).join("") : `<p class="bb-doux">Aucune forme guidée.</p>`; }
+  else corps = MODELES.map(([g, L]) => `<h3 class="bb-h">${esc(g)}</h3>${L.map((c, i) => carteM(c, false, i)).join("")}`).join("");
   peindre("mn:" + BB.mn + ":" + BB.mo, `<div class="bb-top"><span></span><span class="bb-tt">${esc(titre)}</span><span></span></div>${corps}${barreMn()}`);
 }
 function migrerLS() { /* anciens « Mes chronos » (localStorage de la tablette) → minuteurs synchronisés, une fois */
@@ -458,7 +461,7 @@ const ROWS = {
   seq: [["prep", "Préparer", "Compte à rebours avant de commencer", "pret", "s"], ["tours", "Tours", "Les étapes se répètent", "", "n"], ["recupTour", "Repos entre les tours", "Récupération entre deux tours", "cyc", "s"], ["recupFin", "Récupération", "Récupération après l'entraînement", "recup", "s"]]
 };
 const DEF = { prep: 10, travail: 20, repos: 10, stations: 1, tours: 8, cycles: 1, recupCycle: 30, recupTour: 60, recupFin: 0, minutes: 12, every: 60, cap: 15, duree: 60, bipTous: 0 };
-const COUL0 = () => (typeof GC_COL !== "undefined" ? Object.assign({}, GC_COL) : { pret: "#FCE83A", work: "#8EE54A", rest: "#EE3A2C", cyc: "#3EB0EA", recup: "#3EB0EA" });
+const COUL0 = () => (typeof gcPal !== "undefined" ? Object.assign({}, gcPal()) : { pret: "#FCE83A", work: "#8EE54A", rest: "#EE3A2C", cyc: "#3EB0EA", recup: "#3EB0EA" });
 const MIN_N = { tours: 1, cycles: 1, stations: 1 }, MAX_N = { tours: 50, cycles: 20, stations: 20 };
 function nouveauMe(id, dup) {
   const c = id ? parIdM(id) : null;
@@ -466,7 +469,7 @@ function nouveauMe(id, dup) {
   ME.edit = !!(c && !dup && !c.modele);
   if (!ME.edit) { ME.id = "c" + Date.now().toString(36); if (c) ME.nom = c.nom + " (copie)"; delete ME.modele; delete ME.guide; }
   Object.keys(DEF).forEach(k => { if (ME[k] == null) ME[k] = DEF[k]; }); ME.ex = ME.ex || []; ME.etapes = ME.etapes || [{ ex: "", travail: 30, repos: 10 }];
-  ME.couleurs = Object.assign(COUL0(), ME.couleurs || {}); BB.ME = ME; BB.mv = null; BB.PK = null;
+  { const V = ME.couleurs || {}, N = COUL0(); Object.keys(V).forEach(k => { if (!(affOn() && V[k] === GC_COL[k])) N[k] = V[k]; }); ME.couleurs = N; } /* les couleurs d'origine de l'ancien style suivent le nouveau ; celles choisies restent */ BB.ME = ME; BB.mv = null; BB.PK = null;
 }
 const vTxt = (ME, k, sorte) => k === "bipTous" && !+ME[k] ? "Aucun" : sorte === "s" ? CT(ME[k]) : sorte === "min" ? (+ME[k] || 0) + " min" : String(+ME[k] || 0);
 function pageMe(garder) {
@@ -480,10 +483,10 @@ function pageMe(garder) {
     <div class="bb-chips">${ME.ex.map((x, i) => `<span>${esc(x)}<button data-mexrm="${i}" aria-label="Retirer">✕</button></span>`).join("")}<button class="bb-b" data-mexadd="1">＋ Exercice</button></div>`;
   peindre("cree:" + ME.id + ":" + ME.type, `<div class="bb-top"><button class="bb-b" data-mex="1">Annuler</button><span class="bb-tt">${esc(ME.nom || TYPES[ME.type][0])}</span><button class="bb-b vert" data-msave="1">Enregistrer</button></div>
     <div id="bbMe">
-      <div class="bb-sum"><span class="bb-d" style="color:${ME.col}">${dureeC(ME)}</span><span>${esc(resumeC(Object.assign({}, ME, { desc: "" })) + bipTxt(ME))}</span><button class="bb-b" data-mtry="1">▶ Essayer</button></div>
+      <div class="bb-sum"><span class="bb-d" style="${affOn() ? "" : "color:" + ME.col}">${dureeC(ME)}</span><span>${esc(resumeC(Object.assign({}, ME, { desc: "" })) + bipTxt(ME))}</span><button class="bb-b" data-mtry="1">▶ Essayer</button></div>
       <label class="bb-lab">Nom</label><input type="text" id="bbMnom" maxlength="32" value="${esc(ME.nom)}" placeholder="ex. Tabata 2nde">
       <label class="bb-lab">Description <span class="bb-doux">(facultatif)</span></label><input type="text" id="bbMdesc" maxlength="80" value="${esc(ME.desc || "")}" placeholder="ex. Minuteur classique 20/10 avec 8 rounds">
-      <label class="bb-lab">Couleur de la carte</label><div class="bb-cols">${PAL.map(c => `<button class="${ME.col === c ? "on" : ""}" style="background:${c};color:${txtSur(c)}" data-mcol="${c}" aria-label="Couleur">${ME.col === c ? "✓" : ""}</button>`).join("")}</div>
+      <label class="bb-lab">Couleur de la carte</label><div class="bb-cols">${pal().map(c => `<button class="${ME.col === c ? "on" : ""}" style="background:${c};color:${txtSur(c)}" data-mcol="${c}" aria-label="Couleur">${ME.col === c ? "✓" : ""}</button>`).join("")}</div>
       <h3 class="bb-h">${esc(TYPES[ME.type][0])}</h3>
       <div class="bb-mrs">${R.map(row).join("")}</div>${etapes}${exs}
     </div>
@@ -507,7 +510,7 @@ function pageVal(garder) {
   else roues = roue("bbW1", MIN_N[V.k] || 0, MAX_N[V.k] || 60, V.k === "cycles" ? "CYCLES" : V.k === "stations" ? "ATELIERS" : V.k === "tours" ? (ME.type === "int" ? "ROUNDS" : "TOURS") : "");
   peindre(cle, `<div class="bb-top"><button class="bb-b" data-mvx="1">Retour</button><span class="bb-tt">${esc(I.titre)}</span><button class="bb-b vert" data-mvok="1">Fait</button></div>
     <div class="bb-wheels"><div class="bb-wband"></div>${roues}</div>
-    ${I.ph ? `<div class="bb-wcolors">${PAL.slice(0, 8).map(c => `<button style="background:${c};color:${txtSur(c)}" data-mvcol="${c}" aria-label="Couleur de la phase">${V.col === c ? "✓" : ""}</button>`).join("")}</div>` : ""}`);
+    ${I.ph ? `<div class="bb-wcolors">${pal().slice(0, 8).map(c => `<button style="background:${c};color:${txtSur(c)}" data-mvcol="${c}" aria-label="Couleur de la phase">${V.col === c ? "✓" : ""}</button>`).join("")}</div>` : ""}`);
   const regle = (id, v) => { const w = document.getElementById(id); if (!w) return; const n0 = +w.dataset.n0;
     w.scrollTop = (v - n0) * ITEM; requestAnimationFrame(() => { w.scrollTop = (v - n0) * ITEM; marque(w); }); marque(w);
     let t = 0; w.addEventListener("scroll", () => { marque(w); clearTimeout(t); t = setTimeout(lire, 90); }, { passive: true }); };
@@ -531,7 +534,7 @@ function sauverMe() { const c = propreMe(); if (c.type === "seq" && !c.etapes.le
   CTP.xPut("chr", c); BB.ME = null; BB.mv = null; BB.mn = "mes"; BB.mo = ""; toast("Minuteur enregistré"); vueMinuteurs(); }
 
 /* ---------- minuteurs dans la page Échauffements ---------- */
-function hubMinuteurs() { const L = mesMin(); return `<div class="bloc"><div class="bloc-t">⏱ Mes minuteurs<small>${L.length}</small></div>${L.slice(0, 6).map(c => carteM(c, false)).join("") || `<p class="petit doux" style="margin:0">Aucun minuteur à toi pour l'instant.</p>`}
+function hubMinuteurs() { const L = mesMin(); return `<div class="bloc"><div class="bloc-t">⏱ Mes minuteurs<small>${L.length}</small></div>${L.slice(0, 6).map((c, i) => carteM(c, false, i)).join("") || `<p class="petit doux" style="margin:0">Aucun minuteur à toi pour l'instant.</p>`}
   <button class="btn clair petit" data-onglet="chrono" style="margin-top:8px">Tous les minuteurs et modèles</button></div>`; }
 
 /* ======================= clics ======================= */

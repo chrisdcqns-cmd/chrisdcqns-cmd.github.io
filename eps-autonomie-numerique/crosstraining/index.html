@@ -2704,36 +2704,44 @@ function tickGC(){
 /* auto = fin de phase au chrono (le bip a déjà été programmé) ; sinon appui sur Passer / ✓ Fait / Terminé : bip tout de suite */
 function gcSuivante(auto){ if(GC.P[GC.i]&&GC.P[GC.i].s===0) GC.P[GC.i].fait=gcEcoule()/1000; if(!auto) gcAnnule(); GC.i++; GC.t0=Date.now(); GC.dern=null; GC.bk=0; if(GC.i>=GC.P.length) return finGC(auto); if(!auto&&GC.c.muet!==2) bip(GC.P[GC.i].t==="rest"?440:990,GC.c.muet?.15:.4); vibre(250); dessinerGC(); gcPlan(); annoncePhase(); }
 function finGC(auto){ if(GC.fini) return; GC.fini=true; clearInterval(GC.iv); try{ GC.lock&&GC.lock.release(); }catch(e){} if(!auto) bip(1200,.7); vibre([300,120,300]); dire("Terminé"); if(GC.diff==="recu") LS.set("diffVu",GC.k); if(GC.diff==="maitre") diffMaj({on:0, fin:1});
-  $("#calque").innerHTML=`<div class="voile gc" style="background:#14171C"><div class="gc-in"><div class="gc-lab">Terminé</div><div class="gc-t">🏁</div><div class="gc-bas">${GC.diff==="recu"?"":`<button class="btn ct" data-act="gcRejouer">${GC.diff?"📡 Relancer sur les tablettes":"↻ Relancer"}</button>`}<button class="btn contour" data-act="gcFermer">Fermer</button></div></div></div>`; }
+  $("#calque").innerHTML=`<div class="voile gc gcf" style="background:#14171C"><div class="gc-in"><div class="gc-lab">Terminé</div><div class="gc-t">🏁</div><div class="gc-bas">${GC.diff==="recu"?"":`<button class="btn ct" data-act="gcRejouer">${GC.diff?"📡 Relancer sur les tablettes":"↻ Relancer"}</button>`}<button class="btn contour" data-act="gcFermer">Fermer</button></div></div></div>`; }
 const gcNomPhase = ph => ph.nomR ? ph.nomR : ph.t==="rest"?(/atelier/i.test(ph.lab)?"Changement":/tours/.test(ph.lab)?"Récupération":"Repos"):ph.t==="pret"?"Prêt":(ph.ex||"Travail");
 /* écran du chrono, le même partout (échauffement, retour au calme, WOD et minuteurs de la bibliothèque) — 1/12/2026 :
    bandeau (nom, temps restant), phase en grand dans sa couleur (Préparer jaune, Exercice vert, Repos rouge, Repos entre cycles / Récupération bleu),
    phase suivante dans sa couleur, compteurs Round / Cycle, Pause, Passer (✓ Fait pour un travail à son rythme) */
 const GC_COL = {pret:"#FCE83A",work:"#8EE54A",rest:"#EE3A2C",cyc:"#3EB0EA",recup:"#3EB0EA"}, GC_CALME = {pret:"#7C6BC4",work:"#0F766E",rest:"#6D5DB8",cyc:"#5B4FA8",recup:"#4C6FA8"};
 /* couleurs des phases : celles du minuteur (c.couleurs, choisies dans l'éditeur), sinon jaune / vert / rouge / bleu ; texte noir ou blanc selon la couleur */
-const gcCol = (ph,c) => ((c&&c.couleurs)||{})[ph.k||ph.t] || (c&&c.calme?GC_CALME:GC_COL)[ph.k||ph.t] || "#8EE54A";
+/* style « Affiche » (30/12/2026) : effort orange, repos bleu nuit, préparation grise ; une couleur choisie par l'enseignant dans l'éditeur est gardée */
+const GC_AFF = {pret:"#E9EAEA",work:"#F2561A",rest:"#1E2A38",cyc:"#4A5C70",recup:"#4A5C70"}, GC_AFFC = {pret:"#E9EAEA",work:"#1E2A38",rest:"#4A5C70",cyc:"#4A5C70",recup:"#4A5C70"};
+const gcAff = () => /\bct-affp?\b/.test(document.documentElement.className), gcPal = calme => gcAff() ? (calme?GC_AFFC:GC_AFF) : (calme?GC_CALME:GC_COL);
+const gcCol = (ph,c) => { const k=ph.k||ph.t, v=((c&&c.couleurs)||{})[k]; return (v&&!(gcAff()&&v===GC_COL[k])?v:"") || gcPal(c&&c.calme)[k] || gcPal().work; };
+/* mannequin de l'exercice annoncé (« Air squat × 12 ») : niveau du WOD s'il est connu, sinon niveau 2 */
+function gcMq(ph,c){ if(!ph||!ph.ex||!gcAff()) return ""; const t=String(ph.ex), M=(c&&c.mq)||{}, k=Object.keys(M).filter(n=>n&&t.indexOf(n)===0).sort((a,b)=>b.length-a.length)[0]; if(k) return M[k];
+  const e=S.fiches.exercices.filter(x=>[x.en,x.fr].some(n=>n&&(t===n||t.indexOf(n+" ")===0))).sort((a,b)=>(b.en||"").length-(a.en||"").length)[0]; return e?mannequin(e):""; }
 const gcTxt = (ph,c) => window.BIB ? BIB.txtSur(gcCol(ph,c)) : "#fff";
 function dessinerGC(){
   const ph=GC.P[GC.i], col=gcCol(ph,GC.c), tx=gcTxt(ph,GC.c), suiv=GC.P[GC.i+1], apres=GC.P[GC.i+2];
   const phImg = ph.img ? ph : (ph.t!=="work" ? GC.P.slice(GC.i+1).find(x=>x.t==="work"&&x.img) : null);
-  const prochainEx = GC.P.slice(GC.i+1).find(x=>x.t==="work");
+  const prochainEx = GC.P.slice(GC.i+1).find(x=>x.t==="work"), mq = phImg?"":gcMq(ph.t==="work"?ph:prochainEx,GC.c);
   const grand = ph.t==="work" ? (ph.ex||(ph.liste&&ph.liste.length?ph.lab.toUpperCase():"EXERCICE")) : ph.t==="rest" ? gcNomPhase(ph).toUpperCase() : "PRÉPARER";
   const petitSous = ph.t!=="work" && prochainEx && prochainEx.ex ? `Prochain exercice : <b>${h(prochainEx.ex)}</b>` : "";
   const nomS = x => x.t==="work" ? (x.ex||"Exercice") : gcNomPhase(x);
   const cpt = GC.P.slice(GC.i).find(x=>x.rd&&x.nr>1) || ph, infini=GC.P.some(x=>x.s===0);
   const reste = GC.P.slice(GC.i+1).reduce((a,x)=>a+(+x.s||0),0)+(+ph.s||0);
+  /* phase suivante de la même couleur (EMOM : effort puis effort) : bande d'une autre couleur, pour bien la voir */
+  const meme = suiv&&gcAff()&&gcCol(suiv,GC.c)===col, nxC = meme?(col==="#1E2A38"?"#4A5C70":"#1E2A38"):suiv?gcCol(suiv,GC.c):"", nxT = meme?"#fff":suiv?gcTxt(suiv,GC.c):"";
   $("#calque").innerHTML = `<div class="voile gc gc2${phImg?" avec-img":""}${GC.grand?" gc-grand":""}"><div class="gc2-in">
     <div class="gc2-top"><span class="gc2-nm">${h(GC.c.nom||GC_TYPES[GC.c.type]||"Minuteur")}</span><span class="gc2-tt"><small>${infini?"écoulé":"reste"}</small><b id="gcR">${mmss(infini?gcTotEcoule():reste)}</b></span><button class="gc2-ic" data-act="gcVoix" aria-label="Annonce vocale" title="Annonce vocale">${voixOn()?"🗣":"🔇"}</button>${estProf()?`<button class="gc2-ic" data-act="gcGrand" aria-label="Grand écran" title="Grand écran">⛶</button>`:""}${GC.diff==="recu"?`<span class="gc2-dif">📡 lancé par l'enseignant</span>`:`<button class="tm-x" data-act="gcStop" aria-label="Arrêter">✕</button>`}</div>
-    <div class="gc2-main" style="background:${col};color:${tx}">
-      ${ph.t==="pret"?"":`<div class="gc2-ph">${h(ph.lab)}${ph.sub?" · "+h(ph.sub):""}</div>`}
+    <div class="gc2-main p-${ph.t}" style="background:${col};color:${tx}">
+      ${ph.t==="pret"||(gcAff()&&!ph.sub&&String(ph.lab||"").toLowerCase()===grand.toLowerCase())?"":`<div class="gc2-ph">${h(ph.lab)}${ph.sub?" · "+h(ph.sub):""}</div>`}
       ${phImg?`<div class="gc-img${ph.img?"":" prochain"}">${etirImg(phImg.img,phImg.flip)}</div>`:""}
       <div class="gc-lab ${ph.t==="work"&&ph.ex?"gc-exo":""}">${h(grand)}</div>
-      ${petitSous?`<div class="gc-sub">${petitSous}</div>`:""}
+      ${petitSous?`<div class="gc-sub">${petitSous}</div>`:""}${mq?`<img class="gc-mq" src="${mq}" alt="" draggable="false">`:""}
       <div class="gc-t" id="gcT">${ph.up?"0:00":mmss(ph.s)}</div>
       ${ph.s>0?`<div class="gc-barre" style="background:${tx==="#fff"?"rgba(255,255,255,.3)":"rgba(0,0,0,.18)"}"><div id="gcB" style="background:${tx}"></div></div>`:""}
       ${ph.liste&&ph.liste.length?`<div class="gc-liste">${ph.liste.map(x=>`<span>${h(x)}</span>`).join("")}</div>`:""}
     </div>
-    ${suiv?`<div class="gc2-next" style="background:${gcCol(suiv,GC.c)};color:${gcTxt(suiv,GC.c)}"><span class="gc-sl">Ensuite</span><b>${h(nomS(suiv))}</b><span class="gc-sd">${suiv.s?mmss(suiv.s):"à ton rythme"}</span>${apres?`<span class="gc-puis">puis ${h(nomS(apres))}${apres.s?" · "+mmss(apres.s):""}</span>`:""}</div>`:`<div class="gc2-next" style="background:#2A2E35;color:#fff"><span class="gc-sl">Dernière phase</span></div>`}
+    ${suiv?`<div class="gc2-next" style="background:${nxC};color:${nxT}"><span class="gc-sl">Ensuite</span><b>${h(nomS(suiv))}</b><span class="gc-sd">${suiv.s?mmss(suiv.s):"à ton rythme"}</span>${apres?`<span class="gc-puis">puis ${h(nomS(apres))}${apres.s?" · "+mmss(apres.s):""}</span>`:""}</div>`:`<div class="gc2-next der" style="background:#2A2E35;color:#fff"><span class="gc-sl">Dernière phase</span></div>`}
     <div class="gc2-ctl">
       <div class="gc2-k">${cpt.rd&&cpt.nr>1?`<b>${cpt.rd}/${cpt.nr}</b><small>${/Atelier/.test(cpt.lab||"")?"Tour":/Étape|Étirement/.test(cpt.lab||"")?"Tour":/Minute|Bloc/.test(cpt.lab||"")?"Minute":"Round"}</small>`:`<b>${GC.i+1}/${GC.P.length}</b><small>Phase</small>`}</div>
       ${GC.diff==="recu"?`<span class="gc2-play gc2-vide">${GC.enPause?"⏸":"📡"}<small>${GC.enPause?"En pause":"Synchro"}</small></span>`:`<button class="gc2-play" data-act="gcPause" style="border-color:${col}">${GC.enPause?"▶":"⏸"}<small>${GC.enPause?"Reprendre":"Pause"}</small></button>`}
