@@ -262,7 +262,7 @@
       ".omc-t:not(.omc-x):not(.l) .omc-p{align-items:flex-start;justify-content:flex-start;overflow:hidden;padding:14px 16px calc(var(--mn) + 6px)}",
       ".omc-t:not(.omc-x):not(.l) .omc-c{align-items:flex-start;width:100%}",
       ".omc-t:not(.omc-x):not(.l) .omc-n{position:relative;z-index:1;text-align:left;font-weight:800;font-size:clamp(19px,min(14cqh,9cqw),50px);line-height:1.12}",
-      ".omc-t:not(.omc-x):not(.l) .omc-v{position:absolute;right:12px;bottom:0;font-weight:900;font-size:clamp(90px,min(78cqh,50cqw),400px);line-height:1;opacity:.42}",
+      ".omc-t:not(.omc-x):not(.l) .omc-v{position:absolute;right:12px;bottom:0;font-weight:900;font-size:clamp(90px,min(78cqh,50cqw),400px);line-height:1;opacity:.6}",
       "@container (max-aspect-ratio:5/4){.omc-t:not(.omc-x):not(.l) .omc-v{bottom:var(--mn);font-size:clamp(64px,min(52cqh,62cqw),300px)}}", /* case étroite (deux élèves, téléphone) : le nombre au-dessus du « − », jamais dessus */
       ".omc-t:not(.omc-x) .omc-b{border:0;background:rgba(0,0,0,.28);color:#fff}",
       ".omc-t:not(.omc-x):not(.l) .omc-b{width:clamp(58px,calc(var(--mn) * 1.2),124px);height:var(--mn);font-size:calc(var(--mn) * .66)}",
