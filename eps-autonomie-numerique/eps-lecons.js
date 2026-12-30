@@ -255,6 +255,19 @@
       "#lc-on button:not(.omc-b):not(.omc-s){border-radius:3px!important}",
       ".omc-t .omc-s{border-radius:0;border:1px solid #C4C8CF;background:#fff;color:#14171C}.omc-t .omc-s.m{background:#F3F4F6}.omc-t .omc-s:not(.m){background:var(--oc,#6B3FA0);color:var(--oi,#fff);border-color:var(--oc,#6B3FA0)}",
       ".omc-t .omc-ok{color:#2F8442}",
+      /* 30/12/2026, demande de l'enseignant (« reprendre ce style pour les autres compteurs au lieu du + et − », « un négatif un peu plus grand », « le chiffre en fond est très bien ») :
+         case pleine à la couleur du compteur, toute la case ajoute, chiffre géant en transparent derrière le nom, « − » dans le coin ; le mode boutons de valeur (.omc-x) ne change pas */
+      ".omc-t:not(.omc-x){border:0;background:var(--oc,#6B3FA0);color:var(--oi,#fff);--mn:clamp(48px,34cqh,104px)}",
+      ".omc-t:not(.omc-x) span.omc-b{display:none}.omc-t:not(.omc-x) .omc-ok{color:inherit}.omc-t:not(.omc-x) .omc-p:active{background:rgba(255,255,255,.16)}",
+      ".omc-t:not(.omc-x):not(.l) .omc-p{align-items:flex-start;justify-content:flex-start;overflow:hidden;padding:14px 16px calc(var(--mn) + 6px)}",
+      ".omc-t:not(.omc-x):not(.l) .omc-c{align-items:flex-start;width:100%}",
+      ".omc-t:not(.omc-x):not(.l) .omc-n{position:relative;z-index:1;text-align:left;font-weight:800;font-size:clamp(19px,min(14cqh,9cqw),50px);line-height:1.12}",
+      ".omc-t:not(.omc-x):not(.l) .omc-v{position:absolute;right:12px;bottom:0;font-weight:900;font-size:clamp(90px,min(78cqh,50cqw),400px);line-height:1;opacity:.42}",
+      "@container (max-aspect-ratio:5/4){.omc-t:not(.omc-x):not(.l) .omc-v{bottom:var(--mn);font-size:clamp(64px,min(52cqh,62cqw),300px)}}", /* case étroite (deux élèves, téléphone) : le nombre au-dessus du « − », jamais dessus */
+      ".omc-t:not(.omc-x) .omc-b{border:0;background:rgba(0,0,0,.28);color:#fff}",
+      ".omc-t:not(.omc-x):not(.l) .omc-b{width:clamp(58px,calc(var(--mn) * 1.2),124px);height:var(--mn);font-size:calc(var(--mn) * .66)}",
+      ".omc-t:not(.omc-x):not(.l) .omc-ok{left:calc(var(--mn) * 1.2 + 12px);right:auto;bottom:0;height:var(--mn);font-size:clamp(14px,8cqh,22px)}",
+      ".omc-t.l:not(.omc-x) .omc-b{width:clamp(64px,18cqw,120px);font-size:clamp(34px,56cqh,60px)}.omc-t.l:not(.omc-x) .omc-n{text-align:left}.omc-t.l:not(.omc-x) .omc-c{justify-content:flex-start}.omc-t.l:not(.omc-x) .omc-v{margin-left:auto;padding-right:16px}",
       ".lc-ov{position:fixed;inset:0;z-index:2147481200;background:#F5F3EE;color:#14171C;display:flex;flex-direction:column;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
       ".lc-top{display:flex;align-items:center;gap:8px;background:#14171C;color:#fff;padding:10px 14px;box-shadow:inset 0 -4px 0 " + COL + ";flex-wrap:wrap}",
       ".lc-suiv>.lc-top{display:none!important}",
