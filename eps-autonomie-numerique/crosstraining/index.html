@@ -10,6 +10,7 @@
 <script src="ct-saisie.js"></script>
 <script src="ct-biblio.js"></script>
 <script src="ct-affiche.js"></script>
+<script src="ct-muscles.js"></script>
 <script src="ct-savoir.js"></script>
 <script src="ct-direct.js"></script>
 <script src="ct-carnet.js"></script>
@@ -663,12 +664,12 @@ exercices: [
 
 { id:"russiantwist", dossier:"Russian twist", en:"Russian twist", fr:"Rotation du buste, assis", famille:"G", mesure:"reps", qte:20, impact:"faible", themes:["R","M"],
   prim:["Obliques"], sec:["Abdominaux","Fléchisseurs de hanche"],
-  paser:{P:"Assis, buste incliné en arrière, dos droit.",A:"Les mains touchent le sol de chaque côté.",S:"Même amplitude à gauche et à droite.",E:"Souffler à chaque rotation.",R:"Régulier."},
+  paser:{P:"Assis, buste incliné en arrière, dos droit.",A:"Les épaules tournent nettement de chaque côté.",S:"Même amplitude à gauche et à droite.",E:"Souffler à chaque rotation.",R:"Régulier."},
   secu:"Dos droit, pas arrondi ; les épaules tournent, pas seulement les bras.",
   niveaux:[
-   {nom:"Pieds au sol",consigne:"Talons posés, tourner les épaules de chaque côté.",rep:"Mains au sol de chaque côté.",norep:"Seuls les bras bougent."},
-   {nom:"Russian twist",consigne:"Pieds décollés du sol, tourner de chaque côté.",rep:"Pieds décollés + mains au sol de chaque côté.",norep:"Pieds qui se posent, dos arrondi."},
-   {nom:"Russian twist jambes tendues",consigne:"Pieds décollés, jambes presque tendues, rotation large.",rep:"Jambes décollées et tendues + touches.",norep:"Jambes qui retombent."}]},
+   {nom:"Pieds au sol",consigne:"Talons posés, tourner les épaules de chaque côté.",rep:"Épaules tournées de chaque côté (toucher le sol n'est pas obligatoire).",norep:"Seuls les bras bougent."},
+   {nom:"Russian twist",consigne:"Pieds décollés du sol, tourner de chaque côté.",rep:"Pieds décollés + épaules tournées de chaque côté.",norep:"Pieds qui se posent, dos arrondi."},
+   {nom:"Russian twist jambes tendues",consigne:"Pieds décollés, jambes presque tendues, rotation large.",rep:"Jambes décollées et tendues + épaules tournées de chaque côté.",norep:"Jambes qui retombent."}]},
 
 { id:"jumpingjack", dossier:"Jumping jack", en:"Jumping jack", fr:"Jumping jack", famille:"M", mesure:"reps", qte:30, impact:"moyen", themes:["C","M"], echauffement:true,
   prim:["Mollets","Épaules"], sec:["Adducteurs","Fessiers"],
@@ -737,7 +738,7 @@ exercices: [
 /* Zones pour l'équilibre d'une leçon */
 const ZONES = {
   "Bas du corps":["Quadriceps","Fessiers","Ischio-jambiers","Mollets","Adducteurs"],
-  "Haut du corps":["Pectoraux","Épaules","Triceps","Biceps","Dorsaux","Trapèzes"],
+  "Haut du corps":["Pectoraux","Épaules","Triceps","Biceps","Avant-bras","Dorsaux","Trapèzes"],
   "Sangle abdominale":["Abdominaux","Obliques","Transverse","Lombaires","Fléchisseurs de hanche"]
 };
 const MUSCLES = [].concat(...Object.values(ZONES));
@@ -996,7 +997,7 @@ function vueBiblio(){
   const nb={}; base.forEach(e=>{ const k=BIB.cible(e).k; nb[k]=(nb[k]||0)+1; });
   const seg=(cle,val,txt,n)=>`<button class="${(f[cle]||"")===val?"on":""}" data-filtre="${cle}" data-val="${val}" ${n===0?"disabled":""}>${txt}${n!=null&&n>0?` <small>${n}</small>`:""}</button>`;
   const ligne=(t,html)=>`<div class="bb-seg bib-l"><span>${t}</span>${html}</div>`;
-  $("#vue").innerHTML = BIB.nav() + carteHorsLigne() + `
+  $("#vue").innerHTML = BIB.nav() + carteHorsLigne() + M3D.bande() + `
     <section class="bloc bib-f" style="padding:12px 12px 6px"><div class="recherche"><span>⌕</span><input type="text" id="q" placeholder="Exercice, muscle, niveau…" value="${h(f.q)}"></div>
     ${ligne("Zone du corps", seg("zn","","Tout",null)+BIB.ZN.map(([k,t])=>seg("zn",k,t)).join(""))}
     ${(()=>{ /* 14/12/2026 (demande de l'enseignant : moins d'éléments qui prennent de la place) : muscle, « pour » et matériel repliés derrière « Plus de filtres » */
@@ -1039,7 +1040,7 @@ function rendreFiche(){
       <button class="fermer" data-act="fermer">✕</button></div>
     <div class="niveaux">${e.niveaux.map((_,j)=>j+1).map(k=>`<button class="${k===n?"on":""}" data-niv="${k}">Niveau ${k}<small>${h(e.niveaux[k-1]?.nom||"—")}</small></button>`).join("")}</div>${CTP.repereHtml(e,n)}
     <div class="corps">
-      ${lecteur(vids, `${e.en} · niveau ${n}`, mannequin(e,n))}
+      ${lecteur(vids, `${e.en} · niveau ${n}`, mannequin(e,n))}${M3D.voir(e.id,n)}
       <section class="bloc"><div class="consigne" style="margin-top:0">${h(L.consigne||"Consigne à compléter.")}</div>
       <div class="std"><div class="rep"><b>✓ REP</b>${h(L.rep||"—")}</div><div class="norep"><b>✗ NO REP</b>${h(L.norep||"—")}</div></div>
       </section><section class="bloc"><div class="bloc-t">Muscles sollicités</div>
@@ -1435,7 +1436,7 @@ document.addEventListener("click", ev=>{
   if(d.gctype){ S.gcForm.type=d.gctype; vueChrono(); return; }
   if(d.etirtenue){ S.etirTenue=+d.etirtenue; LS.set("etirTenue",+d.etirtenue); vueEtir(); return; }
   if(d.etz!=null){ S.etZ=d.etz; S.etM=""; vueEtir(); return; } if(d.etm!=null){ S.etM=S.etM===d.etm?"":d.etm; vueEtir(); return; }
-  if(d.etirun){ const r=etirRoutine(false); r.etapes=r.etapes.filter(e=>e.img===d.etirun); r.etapes[r.etapes.length-1].repos=0; r.nom="Étirement"; lancerGC(r); return; }
+  if(d.etirun){ const r=etirRoutine(false,ETIRS.filter(e=>e.id===d.etirun)); if(!r.etapes.length) return; r.etapes[r.etapes.length-1].repos=0; r.nom="Étirement"; lancerGC(r); return; }
   if(d.act==="etirTout"||d.act==="etirCourt"){ lancerGC(etirRoutine(d.act==="etirCourt")); return; }
   if(d.gcxp){ S.gcForm.xp=d.gcxp; vueChrono(); return; }
   if(d.gcetsuppr!=null){ S.gcForm.etapes.splice(+d.gcetsuppr,1); vueChrono(); return; }
@@ -2405,7 +2406,7 @@ const EXOS_MATERIEL = [
    {nom:"Tirage haut un bras",consigne:"Coude qui monte, kettlebell près du corps.",rep:"Kettlebell à la poitrine, coude haut.",norep:"Kettlebell loin du corps."},
    {nom:"Clean un bras",consigne:"Réception en position de rack, debout immobile.",rep:"Rack, poignet droit.",norep:"Kettlebell qui tape l'avant-bras."}]},
 { id:"farmer", dossier:"Farmer carry", en:"Farmer carry", fr:"Marche avec une charge dans chaque main", materiel:"KB", famille:"G", mesure:"distance", qte:2, impact:"faible", themes:["R","M"],
-  prim:["Transverse","Obliques"], sec:["Épaules","Fessiers","Mollets"],
+  prim:["Transverse","Obliques"], sec:["Trapèzes","Avant-bras","Épaules","Fessiers","Mollets"],
   paser:{P:"Kettlebells le long du corps, bras tendus.",A:"Aller-retour complet.",S:"Même charge des deux côtés (sauf niveau 3).",E:"Respirer calmement.",R:"Pas réguliers."},
   secu:"Poser les kettlebells en pliant les jambes, dos plat.",
   niveaux:[
@@ -2902,12 +2903,44 @@ const ETIRS = [
  {id:"molletsmur", nom:"Mollets (pointe contre le mur)", zone:"Bas du corps", muscles:"gastrocnémiens, soléaire", cotes:1,
   consigne:"Face au mur, pointe du pied contre le mur, talon au sol, genou tendu. Avance doucement le bassin vers le mur.",
   cles:"Le talon ne décolle pas. Plus la pointe monte sur le mur, plus l'étirement est fort.",
-  dessin:{t:[150,58], l:[["m",174,20,174,192],["a",60,186,80,156,100,124],["b",100,124,128,150,124,186],["a",100,124,140,72],["a",138,76,156,84,170,76],["h",64,180,78,158]]}}
+  dessin:{t:[150,58], l:[["m",174,20,174,192],["a",60,186,80,156,100,124],["b",100,124,128,150,124,186],["a",100,124,140,72],["a",138,76,156,84,170,76],["h",64,180,78,158]]}},
+ {id:"cou", nom:"Côté et avant du cou", zone:"Haut du corps", muscles:"scalènes, sterno-cléido-mastoïdien", cotes:1, plus:1,
+  consigne:"Debout, épaules basses. Pose une main à plat sous la clavicule du côté à étirer. Incline la tête de l'autre côté, un tout petit peu en arrière.",
+  cles:"Mouvement très lent. La main retient la peau, elle n'appuie pas sur le cou. Arrête si la tête tourne."},
+ {id:"avbrasdessus", nom:"Dessus de l'avant-bras", zone:"Haut du corps", muscles:"extenseurs du poignet et des doigts", cotes:1, plus:1,
+  consigne:"Bras tendu devant, paume vers le bas. L'autre main se pose sur le dos de la main et la fait descendre doucement.",
+  cles:"Coude tendu, sans le verrouiller. Épaule basse. Utile après le kettlebell, la raquette ou l'escalade."},
+ {id:"grandorsal", nom:"Grand dorsal (mains sur une table)", zone:"Tronc", muscles:"grand dorsal, grand rond", cotes:0, plus:1,
+  consigne:"Face à une table, mains à plat dessus, bras tendus. Recule les fesses et laisse descendre la poitrine entre les bras.",
+  cles:"Dos plat, tête entre les bras, genoux souples. Souffle en descendant."},
+ {id:"chatvache", nom:"Dos rond, dos creux (le chat)", zone:"Tronc", muscles:"muscles le long de la colonne, abdominaux", cotes:0, plus:1,
+  consigne:"À quatre pattes. Souffle et arrondis le dos, menton vers la poitrine. Puis inspire et creuse doucement le dos, regard devant.",
+  cles:"Bras tendus, mouvement lent et continu, 5 à 10 fois. Creuse sans forcer dans le bas du dos."},
+ {id:"rotquatre", nom:"Rotation du dos à quatre pattes", zone:"Tronc", muscles:"haut du dos, arrière de l'épaule", cotes:1, plus:1,
+  consigne:"À quatre pattes, glisse un bras sous le corps, paume vers le haut, jusqu'à poser l'épaule et le côté de la tête.",
+  cles:"Les hanches restent au-dessus des genoux. L'autre main pousse un peu dans le sol. N'appuie pas fort sur la tête."},
+ {id:"pigeon", nom:"Fessiers au sol (le pigeon)", zone:"Bas du corps", muscles:"grand fessier, piriforme", cotes:1, plus:1,
+  consigne:"À quatre pattes, avance un genou entre les mains et couche la jambe devant toi. Allonge l'autre jambe derrière. Avance doucement la poitrine vers le sol.",
+  cles:"Bassin face au sol, dos long. Plus le talon avant est près du bassin, plus c'est doux. Si le genou avant fait mal, arrête et fais « le 4 » couché."},
+ {id:"fessiersassis", nom:"Fessiers assis (torsion)", zone:"Bas du corps", muscles:"grand fessier, piriforme", cotes:1, plus:1,
+  consigne:"Assis, une jambe tendue. Pose l'autre pied au sol, de l'autre côté du genou tendu. Avec le bras opposé, ramène le genou plié vers l'épaule opposée.",
+  cles:"Les deux fesses restent au sol, dos droit. Une main derrière pour te tenir. Le buste tourne du côté du genou plié."},
+ {id:"ischiosassis", nom:"Ischio-jambiers assis (une jambe pliée)", zone:"Bas du corps", muscles:"ischio-jambiers (arrière de la cuisse)", cotes:1, plus:1,
+  consigne:"Assis, une jambe tendue, le pied de l'autre contre l'intérieur de la cuisse. Penche le buste vers le pied, les mains glissent le long de la jambe.",
+  cles:"Penche-toi depuis les hanches, dos long. L'important n'est pas de toucher le pied. Genou tendu, sans forcer."},
+ {id:"fendeur", nom:"Adducteurs (fente sur le côté)", zone:"Bas du corps", muscles:"adducteurs (intérieur des cuisses)", cotes:1, plus:1,
+  consigne:"Debout, pieds très écartés, pointes devant. Plie un genou et recule les fesses, l'autre jambe reste tendue.",
+  cles:"Les deux pieds restent à plat. Le genou plié suit la direction du pied. Descends doucement, sans à-coups."},
+ {id:"soleaire", nom:"Bas du mollet (genou plié)", zone:"Bas du corps", muscles:"soléaire (bas du mollet)", cotes:1, plus:1,
+  consigne:"Mains au mur, un pied un petit pas derrière. Plie doucement les deux genoux, le talon arrière reste au sol.",
+  cles:"Le pied arrière pointe vers le mur. Garde le buste droit : c'est le genou qui avance, pas le dos qui se penche."}
 ];
+/* plus:1 (30/12/2026, accord de l'enseignant) : 10 étirements de plus dans la banque, pas dans la routine complète ; images tirées du mannequin 3D */
+const ETIR_BASE = ETIRS.filter(e=>!e.plus);
 const ETIR_COURTE = ["nuque","epaules","flancs","dos","psoas","quadri","ischios","mollets"];
-const ETIR_MG = {nuque:"Nuque et trapèzes",epaules:"Épaules",deltoide:"Épaules",biceps:"Biceps",triceps:"Triceps",pecto:"Pectoraux",pectocoude:"Pectoraux",pectodos:"Pectoraux",fessiersdebout:"Fessiers",molletsmur:"Mollets",flancs:"Grand dorsal",avbras:"Avant-bras",dos:"Dos",rotation:"Lombaires",abdos:"Abdominaux",fessiers:"Fessiers",psoas:"Fléchisseurs de hanche",quadri:"Quadriceps",ischios:"Ischio-jambiers",adduc:"Adducteurs",mollets:"Mollets"};
-function etirRoutine(courte){
-  const tenue=+(S.etirTenue||LS.get("etirTenue",20)), L=ETIRS.filter(e=>!courte||ETIR_COURTE.includes(e.id)), E=[];
+const ETIR_MG = {nuque:"Nuque et trapèzes",epaules:"Épaules",deltoide:"Épaules",biceps:"Biceps",triceps:"Triceps",pecto:"Pectoraux",pectocoude:"Pectoraux",pectodos:"Pectoraux",fessiersdebout:"Fessiers",molletsmur:"Mollets",flancs:"Grand dorsal",avbras:"Avant-bras",dos:"Dos",rotation:"Lombaires",abdos:"Abdominaux",fessiers:"Fessiers",psoas:"Fléchisseurs de hanche",quadri:"Quadriceps",ischios:"Ischio-jambiers",adduc:"Adducteurs",mollets:"Mollets",cou:"Nuque et trapèzes",avbrasdessus:"Avant-bras",grandorsal:"Grand dorsal",chatvache:"Dos",rotquatre:"Dos",pigeon:"Fessiers",fessiersassis:"Fessiers",ischiosassis:"Ischio-jambiers",fendeur:"Adducteurs",soleaire:"Mollets"};
+function etirRoutine(courte,liste){
+  const tenue=+(S.etirTenue||LS.get("etirTenue",20)), L=liste||ETIR_BASE.filter(e=>!courte||ETIR_COURTE.includes(e.id)), E=[];
   L.forEach((e,i)=>{ const dernier=i===L.length-1;
     if(e.cotes){ E.push({ex:e.nom+" · côté droit", travail:tenue, repos:5, reposNom:"Change de côté", img:e.id});
                  E.push({ex:e.nom+" · côté gauche", travail:tenue, repos:dernier?0:8, img:e.id, flip:1}); }
@@ -2918,7 +2951,8 @@ function etirRoutine(courte){
    Une fiche peut avoir plusieurs vues (triceps : face et dos) ; une vue peut n'avoir que l'étape 2. Le chrono guidé montre l'étape 2 (retournée pour le 2e côté). Sans image : le dessin. */
 const ETIR_PH = {nuque:[["nuque-1","nuque-2"]], epaules:[["epaules-1","epaules-2"]], triceps:[["triceps-1","triceps-2"],["tricepsdos-1","tricepsdos-2"]], pecto:[["pecto-1","pecto-2"]], pectocoude:[["pectocoude-1","pectocoude-2"]], pectodos:[["pectodos-1","pectodos-2"]],
   abdos:[["abdos-1","abdos-2"]], deltoide:[["deltoide-1","deltoide-2"]], biceps:[["biceps-1","biceps-2"]], flancs:[["flancs-1","flancs-2"]], avbras:[["avbras-1","avbras-2"]], dos:[["dos-1","dos-2"]], rotation:[["rotation-1","rotation-2"]], fessiers:[["fessiers-1","fessiers-2"]], fessiersdebout:[["fessiersdebout-2"]],
-  psoas:[["psoas-1","psoas-2"]], quadri:[["quadri-1","quadri-2"]], ischios:[["ischios-1","ischios-2"]], adduc:[["adduc-1","adduc-2"]], mollets:[["mollets-1","mollets-2"]], molletsmur:[["molletsmur-1","molletsmur-2"]]};
+  psoas:[["psoas-1","psoas-2"]], quadri:[["quadri-1","quadri-2"]], ischios:[["ischios-1","ischios-2"]], adduc:[["adduc-1","adduc-2"]], mollets:[["mollets-1","mollets-2"]], molletsmur:[["molletsmur-1","molletsmur-2"]],
+  cou:[["cou-1","cou-2"]], avbrasdessus:[["avbrasdessus-1","avbrasdessus-2"]], grandorsal:[["grandorsal-1","grandorsal-2"]], chatvache:[["chatvache-1","chatvache-2"]], rotquatre:[["rotquatre-1","rotquatre-2"]], pigeon:[["pigeon-1","pigeon-2"]], fessiersassis:[["fessiersassis-1","fessiersassis-2"],["fessiersassisdos-2"]], ischiosassis:[["ischiosassis-1","ischiosassis-2"]], fendeur:[["fendeur-1","fendeur-2"]], soleaire:[["soleaire-1","soleaire-2"]]};
 const etirSrc = n => "img/etir/"+n+".webp";
 const etirImg = (id,flip) => { const e=ETIRS.find(x=>x.id===id); if(!e) return ""; const P=ETIR_PH[id]; return `<div class="etir-img${flip?" flip":""}">${P?`<img src="${etirSrc(P[0][P[0].length-1])}" alt="${h(e.nom)}" loading="lazy">`:etirSvg(e.dessin)}</div>`; };
 const etirPhotos = id => { const P=ETIR_PH[id]; return P?`<div class="etir-ph">${P.map((v,j)=>`<div>${v.map((n,k)=>`<figure><img src="${etirSrc(n)}" alt="" loading="lazy"><figcaption>${v.length>1?(k?"2 · étirement":"1 · départ"):"étirement"}${P.length>1?(j?" · de dos":" · de face"):""}</figcaption></figure>`).join("")}</div>`).join("")}</div>`:""; };
@@ -2930,7 +2964,7 @@ function vueEtir(){
     <section class="bloc"><div class="bloc-t"><span>▶</span>Routine guidée, de la tête aux pieds</div>
       <p class="petit doux">Au retour au calme : l'appli enchaîne les étirements avec l'image, le chrono et un bip. Les étirements d'un seul côté se font à droite puis à gauche.</p>
       <div class="formats">${[15,20,30].map(t=>`<button class="puce ${tenue===t?"on":""}" data-etirtenue="${t}">Tenir ${t} s</button>`).join("")}</div>
-      <div class="ligne" style="margin-top:8px"><button class="btn ct" data-act="etirTout" style="flex:1">▶ Routine complète · ${ETIRS.length} étirements · ${dur(false)}</button><button class="btn contour" data-act="etirCourt" style="flex:1">▶ Routine courte · ${ETIR_COURTE.length} étirements · ${dur(true)}</button></div>
+      <div class="ligne" style="margin-top:8px"><button class="btn ct" data-act="etirTout" style="flex:1">▶ Routine complète · ${ETIR_BASE.length} étirements · ${dur(false)}</button><button class="btn contour" data-act="etirCourt" style="flex:1">▶ Routine courte · ${ETIR_COURTE.length} étirements · ${dur(true)}</button></div>
     </section>
     <section class="bloc etir-regles"><div class="bloc-t"><span>!</span>Les règles</div>
       <ul class="petit"><li><b>Doux et sans douleur</b> : va jusqu'à sentir une tension, jamais une douleur.</li><li><b>Sans à-coups</b> : tiens la position, immobile, 15 à 30 s.</li><li><b>Respire</b> lentement : souffle en allant un peu plus loin.</li><li>Après un effort très intense, fais des étirements <b>courts et légers</b> (ou marche et respire).</li></ul>
@@ -2941,7 +2975,7 @@ function vueEtir(){
     ${zones.filter(z=>vus.some(e=>e.zone===z)).map(z=>`<h3 class="etir-z">${z}</h3><div class="etir-grille">${vus.filter(e=>e.zone===z).map(e=>`
       <article class="etir-carte${ETIR_PH[e.id]?" ph":""}">${ETIR_PH[e.id]?etirPhotos(e.id):etirImg(e.id)}<div class="etir-txt"><b>${h(e.nom)}</b>${e.cotes?` <span class="m">2 côtés</span>`:""}
         ${ETIR_MG[e.id]&&!e.nom.startsWith(ETIR_MG[e.id])?`<div class="petit"><b>${h(ETIR_MG[e.id])}</b></div>`:""}<div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle">👉 ${h(e.cles)}</p>
-        <button class="btn clair petit" data-etirun="${e.id}" style="padding:6px 10px">▶ ${tenue} s${e.cotes?" × 2":""}</button></div></article>`).join("")}</div>`).join("")}
+        <button class="btn clair petit" data-etirun="${e.id}" style="padding:6px 10px">▶ ${tenue} s${e.cotes?" × 2":""}</button> ${M3D.voirEt(e.id)}</div></article>`).join("")}</div>`).join("")}
     <p class="petit doux" style="margin-top:14px">Dessins : silhouette, muscle étiré en orange. Durées : 10 à 30 s par étirement (recommandations de l'ACSM). Postures tirées des routines courantes de retour au calme (NHS, Décathlon Conseil Sport, mobilesport.ch).</p>`;
 }
 
@@ -3066,6 +3100,7 @@ navBouton(); /* posé tout de suite, avec les onglets (rien ne bouge à l'ouvert
  window.epsOutils=()=>[T("chrono","⏱","Les minuteurs","AMRAP, EMOM, Tabata, « pour le temps » : régler et lancer","chrono"),
   T("wod","🏋","Mon WOD","Le WOD du jour : compter ses tours et ses répétitions","lecon"),
   T("biblio","▦","La bibliothèque d'exercices","Fiches par muscle, niveaux, erreurs fréquentes","biblio"),
+  {id:"muscles",ico:"💪",nom:"Les muscles en 3D",sub:"Toucher un muscle : son rôle, ses exercices, ses étirements",go:()=>M3D.ouvrir({})},
   T("paser","🔍","PASER","Observer un partenaire : placement, amplitude, sécurité, exécution, respiration","paser"),
   T("mobiles","🎯","Les mobiles","Renforcement, Mental, Cardio : choisir son projet","mobiles"),
   T("wods","📚","Les WOD","Les WOD proposés et ceux de la classe","wods"),

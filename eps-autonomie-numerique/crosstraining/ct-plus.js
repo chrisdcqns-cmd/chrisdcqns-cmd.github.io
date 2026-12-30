@@ -48,7 +48,7 @@ X("mollets", "Mollets debout", "Calf raise", "Mollets debout", { qte: 15, prim: 
   [["Deux pieds", "Monter sur la pointe des deux pieds, redescendre.", "Talons décollés au maximum.", "Petite amplitude, rebond."],
    ["Deux pieds, 2 s tenues", "Monter, tenir 2 s en haut, redescendre lentement.", "2 s tenues en haut.", "Pas de maintien."],
    ["Un pied", "Sur un seul pied, l'autre décollé.", "Montée complète sur un pied.", "Pied libre qui aide, amplitude réduite."]]),
-X("hrpu", "Hand release push-up", "Hand-release push-up", "Pompe mains relâchées", { qte: 8, themes: ["R", "M"], prim: ["Pectoraux", "Triceps"], sec: ["Épaules", "Transverse", "Dorsaux"] },
+X("hrpu", "Hand release push-up", "Hand-release push-up", "Pompe mains relâchées", { qte: 8, themes: ["R", "M"], prim: ["Pectoraux", "Triceps"], sec: ["Épaules", "Transverse", "Abdominaux"] },
   ["Mains sous les épaules, corps gainé.", "Poitrine posée au sol, bras tendus en haut.", "Pousser des deux bras en même temps.", "Souffler en poussant.", "Poser, décoller les mains, pousser."],
   "Corps en bloc : le bassin monte avec les épaules.",
   [["Sur les genoux", "Poser la poitrine, décoller les mains du sol, pousser sur les genoux.", "Mains décollées + bras tendus, corps aligné.", "Mains qui restent au sol, bassin qui traîne."],
@@ -105,14 +105,14 @@ X("dips", "Dips sur banc", "Bench dip", "Dips sur banc", { qte: 10, prim: ["Tric
    ["Jambes pliées, coudes à 90°", "Pieds près du banc, descendre jusqu'à 90°.", "Coudes à 90° puis bras tendus.", "Amplitude réduite."],
    ["Jambes tendues", "Jambes tendues, talons au sol.", "Coudes à 90° puis bras tendus.", "Jambes qui poussent."],
    ["Jambes tendues, 2 s en bas", "Jambes tendues, tenir 2 s en bas.", "2 s tenues à 90°.", "Pas de maintien."]]),
-X("tirageelas", "Tirage elastique", "Band row", "Tirage à l'élastique", { materiel: "ELAS", qte: 12, prim: ["Dorsaux"], sec: ["Épaules", "Transverse"] },
+X("tirageelas", "Tirage elastique", "Band row", "Tirage à l'élastique", { materiel: "ELAS", qte: 12, prim: ["Dorsaux"], sec: ["Trapèzes", "Biceps", "Épaules", "Transverse"] },
   ["Élastique fixé à hauteur de poitrine (espalier, poteau) ou tenu par un partenaire.", "Mains jusqu'aux côtes, bras tendus au retour.", "Tirer des deux côtés pareil.", "Souffler en tirant.", "Tirer en 1 s, revenir en 2 s."],
   "Vérifier l'attache et l'état de l'élastique ; ne jamais le lâcher tendu.",
   [["Deux mains, peu tendu", "Debout, tirer les deux mains vers les côtes.", "Coudes derrière le buste, épaules basses.", "Épaules qui montent, buste qui recule."],
    ["Élastique tendu, 2 s tenues", "Reculer d'un pas, tenir 2 s coudes en arrière.", "2 s tenues, omoplates serrées.", "Pas de maintien."],
    ["Un bras", "Tirer d'une main, l'autre sur la hanche.", "Coude derrière le buste, bassin de face.", "Buste qui tourne."],
    ["Un bras, pieds joints", "Un bras, pieds joints : le tronc résiste à la rotation.", "Bassin et épaules de face.", "Rotation du tronc."]]),
-X("ecarteelas", "Ecarte elastique", "Band pull-apart", "Écarté à l'élastique", { materiel: "ELAS", qte: 12, echauffement: true, prim: ["Épaules", "Dorsaux"], sec: [] },
+X("ecarteelas", "Ecarte elastique", "Band pull-apart", "Écarté à l'élastique", { materiel: "ELAS", qte: 12, echauffement: true, prim: ["Épaules", "Trapèzes"], sec: [] },
   ["Debout, élastique tenu bras tendus devant, mains largeur d'épaules.", "Écarter jusqu'à toucher la poitrine.", "Les deux bras s'écartent en même temps.", "Souffler en écartant.", "Écarter en 1 s, revenir en 2 s."],
   "Bras à hauteur de poitrine ; ne pas lâcher l'élastique tendu.",
   [["Petite amplitude", "Écarter les mains de 30 cm, revenir.", "Bras tendus, épaules basses.", "Coudes pliés."],
@@ -134,9 +134,9 @@ X("pushpress", "Push press", "Push press", "Développé avec élan des jambes", 
    ["3 kg", "Avec un ballon de 3 kg.", "Bras tendus, oreilles dégagées.", "Dos cambré."],
    ["4 kg", "Avec un ballon de 4 kg.", "Bras tendus, ventre serré.", "Dos cambré, bras pliés."]]),
 X("twistmb", "Twist russe ballon", "Weighted Russian twist", "Rotation du buste, assis, avec ballon", { materiel: "MB", qte: 20, prim: ["Obliques", "Abdominaux"], sec: ["Fléchisseurs de hanche"] },
-  ["Assis, buste incliné, dos droit, ballon devant la poitrine.", "Ballon posé au sol de chaque côté.", "Tourner autant à droite qu'à gauche.", "Souffler à chaque rotation.", "Rotation contrôlée, sans lancer."],
+  ["Assis, buste incliné, dos droit, ballon devant la poitrine.", "Ballon claqué au sol de chaque côté.", "Tourner autant à droite qu'à gauche.", "Souffler à chaque rotation.", "Rotation contrôlée, sans lancer."],
   "Dos droit : ce sont les épaules qui tournent, pas seulement les bras.",
-  [["Pieds au sol, 2 kg", "Talons posés, ballon au sol de chaque côté.", "Ballon qui touche le sol de chaque côté.", "Seuls les bras bougent."],
+  [["Pieds au sol, 2 kg", "Talons posés, claquer le ballon au sol de chaque côté.", "Ballon qui touche le sol de chaque côté.", "Seuls les bras bougent."],
    ["Pieds décollés, 2 kg", "Pieds décollés du sol.", "Pieds décollés + ballon au sol.", "Pieds qui se posent."],
    ["Pieds décollés, 3 kg", "Pieds décollés, ballon de 3 kg.", "Pieds décollés + ballon au sol.", "Dos arrondi."],
    ["À 2, dos à dos", "Assis dos à dos, se passer le ballon d'un côté puis de l'autre.", "Passe donnée de main à main, des deux côtés.", "Ballon lancé, dos qui s'arrondit."]])
@@ -644,6 +644,21 @@ function migrer(F) { if (!F) return 0; let n = 0; const fix = (id, i, avant, apr
     if (N && N.rep === "Poitrine au sol ET saut avec claquement des mains au-dessus de la tête.") { N.rep = "Poitrine au sol ET saut bras tendus au-dessus de la tête."; n++; }
     F.m1211 = 1; }
   if (!F.fr1211) { (F.exercices || []).forEach(e => { const a = e && FR0[e.id]; if (a && e.fr === a[0]) { e.fr = a[1]; n++; } }); fix("chenille", 0, "Chenille genoux pliés", "Inchworm genoux pliés"); fix("patineur", 0, "Pas du patineur sans saut", "Skater sans saut"); F.fr1211 = 1; }
+  /* 30/12/2026 (corrections de l'enseignant, réécrites une seule fois, sauf si la fiche a été modifiée) : rotation du buste sans ballon, toucher le sol
+     n'est pas obligatoire (ça déséquilibre) ; avec ballon, on le claque au sol. Muscles accordés au mannequin 3D : omoplates serrées = trapèzes, pas dorsaux ; pas de dos sur la pompe mains relâchées */
+  if (!F.m3012) { const E = id => (F.exercices || []).find(x => x && x.id === id), tx = (o, k, a, b) => { if (o && o[k] === a) { o[k] = b; n++; } }, mu = (id, k, a, b) => { const e = E(id); if (e && JSON.stringify(e[k]) === JSON.stringify(a)) { e[k] = b; n++; } };
+    const r = E("russiantwist"), t = E("twistmb"), nv = (e, i) => e && e.niveaux && e.niveaux[i];
+    tx(r && r.paser, "A", "Les mains touchent le sol de chaque côté.", "Les épaules tournent nettement de chaque côté.");
+    tx(nv(r, 0), "rep", "Mains au sol de chaque côté.", "Épaules tournées de chaque côté (toucher le sol n'est pas obligatoire).");
+    tx(nv(r, 1), "rep", "Pieds décollés + mains au sol de chaque côté.", "Pieds décollés + épaules tournées de chaque côté.");
+    tx(nv(r, 2), "rep", "Jambes décollées et tendues + touches.", "Jambes décollées et tendues + épaules tournées de chaque côté.");
+    tx(t && t.paser, "A", "Ballon posé au sol de chaque côté.", "Ballon claqué au sol de chaque côté.");
+    tx(nv(t, 0), "consigne", "Talons posés, ballon au sol de chaque côté.", "Talons posés, claquer le ballon au sol de chaque côté.");
+    mu("hrpu", "sec", ["Épaules", "Transverse", "Dorsaux"], ["Épaules", "Transverse", "Abdominaux"]);
+    mu("tirageelas", "sec", ["Épaules", "Transverse"], ["Trapèzes", "Biceps", "Épaules", "Transverse"]);
+    mu("ecarteelas", "prim", ["Épaules", "Dorsaux"], ["Épaules", "Trapèzes"]);
+    mu("farmer", "sec", ["Épaules", "Fessiers", "Mollets"], ["Trapèzes", "Avant-bras", "Épaules", "Fessiers", "Mollets"]);
+    F.m3012 = 1; }
   return n; }
 
 /* ======================= ÉVÉNEMENTS ======================= */
