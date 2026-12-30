@@ -83,9 +83,11 @@ function lancerWod(id) { const w = WODS.find(x => x.id === id); if (!w) return; 
 
 /* ======================= 📚 WOD ======================= */
 const wodsVis = () => WODS.filter(w => CTP.wodOn(w) && CTP.fmtOn(w.format) && (S.prof || !w.adapt));
-function carteW(w) {
+const mnqW = (id, niv) => { const e = exParId(id), u = affOn() && e && window.A5 && A5.src ? A5.src(e, +niv || 2) || A5.src(e, 1) : ""; return u ? `<img class="mq" src="${u}" alt="" loading="lazy" draggable="false">` : ""; };
+function carteW(w, i) {
   const c = THC[w.theme] || "#8EE54A", ex = (w.items || []).map(([id]) => nomEx(id)).filter(Boolean);
-  return `<div class="bb-c" style="--c:${c}"><button class="bb-go" data-bw="${esc(w.id)}"><span class="bb-l1"><span class="bb-d">${dureeW(w)}</span><span class="bb-n">${esc(w.nom)}</span>${w.mod ? `<span class="bb-tag">modifié</span>` : w.perso ? `<span class="bb-tag">à moi</span>` : ""}${w.test ? `<span class="bb-tag">test</span>` : ""}${w.duo ? `<span class="bb-tag">à 2</span>` : ""}</span>
+  const pm = (w.items || []).reduce((r, x) => r || mnqW(x[0], x[1]), "");
+  return `<div class="bb-c mnb bbw k${Math.max(0, +i || 0) % 3}" style="--c:${c}">${pm}<button class="bb-go" data-bw="${esc(w.id)}"><span class="bb-l1"><span class="bb-d">${dureeW(w)}</span><span class="bb-n">${esc(w.nom)}</span>${w.mod ? `<span class="bb-tag">modifié</span>` : w.perso ? `<span class="bb-tag">à moi</span>` : ""}${w.test ? `<span class="bb-tag">test</span>` : ""}${w.duo ? `<span class="bb-tag">à 2</span>` : ""}</span>
     <small>${esc(formeTxt(w))} · ${esc(ex.slice(0, 4).join(", "))}${ex.length > 4 ? "…" : ""}</small></button>
     <button class="bb-run" data-bwgo="${esc(w.id)}" aria-label="Lancer le chrono">▶</button></div>`;
 }
@@ -96,8 +98,8 @@ function vueWods() {
   const f = S.filtreW || (S.filtreW = { mat: "", theme: "" });
   const L = wodsVis().filter(w => (!f.mat || (w.mat || []).includes(f.mat)) && (!f.theme || w.theme === f.theme) && (!f.genre || !!w[f.genre]));
   const seg = (cle, val, txt) => `<button class="${f[cle] === val ? "on" : ""}" data-fw="${cle}" data-val="${val}">${txt}</button>`;
-  const groupes = Object.keys(THEMES).filter(k => !f.theme || f.theme === k).map(k => { const G = L.filter(w => w.theme === k); return G.length ? `<h3 class="bb-h" style="--c:${THC[k]}">${esc(THEMES[k].nom)}${A5.q("m", k)} <small>${G.length} WOD</small></h3>${G.map(carteW).join("")}` : ""; }).join("");
-  peindre("wods", `<div class="bb-head"><h2>📚 WOD</h2><span class="bb-seg">${CTP.optOn && CTP.optOn("wodtemps") ? `<button data-bwtemps="1">⏱ WOD pour mon temps</button>` : ""}${S.prof ? `<button class="on" data-bwnew="1">＋ Nouveau WOD</button>` : ""}</span></div>
+  const groupes = Object.keys(THEMES).filter(k => !f.theme || f.theme === k).map(k => { const G = L.filter(w => w.theme === k); return G.length ? `<h3 class="bb-h" style="--c:${THC[k]}">${esc(THEMES[k].nom)}${A5.q("m", k)} <small>${G.length} WOD</small></h3>${G.map((w, i) => carteW(w, i)).join("")}` : ""; }).join("");
+  peindre("wods", `<div class="bb-head"><h2>${affOn() ? "" : "📚 "}WOD</h2><span class="bb-seg">${CTP.optOn && CTP.optOn("wodtemps") ? `<button data-bwtemps="1">⏱ WOD pour mon temps</button>` : ""}${S.prof ? `<button class="on" data-bwnew="1">＋ Nouveau WOD</button>` : ""}</span></div>
     <p class="bb-doux">Touche un WOD pour tout voir ; ▶ lance son chrono ici.</p>
     <div class="bb-segs"><div class="bb-seg">${seg("theme", "R", "Renforcement")}${seg("theme", "M", "Mental")}${seg("theme", "C", "Cardio")}</div>
     <div class="bb-seg">${Object.entries(MATERIELS).map(([k, t]) => seg("mat", k, t)).join("")}</div>
@@ -110,11 +112,11 @@ function ficheWod(id) {
   const T = THEMES[w.theme] || {}, F = FORMATS[w.format] || { p: [] }, p = parW(w), c = THC[w.theme] || "#8EE54A", ch = chronoWod(w);
   const it = (w.items || []).filter(([x]) => exParId(x));
   const lignes = it.map(([x, niv, q, o], i) => { const e = exParId(x), N = (e.niveaux || [])[Math.max(0, Math.min((e.niveaux || []).length, niv) - 1)] || {};
-    return `<tr><td class="bb-i">${i + 1}</td><td><button class="bb-lk" data-fiche="${esc(x)}" data-n="${niv}">${esc(e.en || e.fr)}</button><div class="bb-doux">${esc(e.en && e.fr !== e.en ? e.fr : "")}</div></td>
+    return `<tr><td class="bb-i">${i + 1}</td><td>${mnqW(x, niv)}<button class="bb-lk" data-fiche="${esc(x)}" data-n="${niv}">${esc(e.en || e.fr)}</button><div class="bb-doux">${esc(e.en && e.fr !== e.en ? e.fr : "")}</div></td>
       <td><b>N${niv}</b> <span class="bb-doux">${esc(N.nom || "")}</span></td><td class="bb-q">${esc(unite(e, q) || "—")}${o && o.fixe ? " <small>fixe</small>" : ""}${o && o.g ? ` <small>minute ${o.g}</small>` : ""}</td></tr>`; }).join("");
   const mats = (w.mat || []).filter(m => m !== "BANC").map(m => MATERIELS[m] || m).join(", ") || "Poids du corps";
   peindre("fiche:" + id, `<div class="bb-top"><button class="bb-b" data-bwback="1">← Retour</button><span class="bb-tt" style="color:${c}">${esc(T.nom || "")}</span><span></span></div>
-    <div class="bb-hero" style="--c:${c}"><span class="bb-d">${dureeW(w)}</span><h2>${esc(w.nom)}</h2><p>${esc(formeTxt(w))}</p></div>
+    <div class="bb-hero" style="--c:${c}">${it.reduce((r, x) => r || mnqW(x[0], x[1]), "")}<span class="bb-d">${dureeW(w)}</span><h2>${esc(w.nom)}</h2><p>${esc(formeTxt(w))}</p></div>
     <div class="bb-kv">
       <div><span>Mobile</span><b style="color:${c}">${esc(T.nom || "")}</b><small>${esc(T.accroche || "")}</small></div>
       <div><span>Forme</span><b>${esc(F.nom || "")}</b><small>${esc(F.fr || "")}</small></div>
@@ -638,15 +640,16 @@ function vuePaser() {
   if (!BB.px || !L.some(e => e.id === BB.px)) BB.px = (L.find(e => e.id === "squat") || L[0] || {}).id;
   if (!BB.pxl || !PASER_F.some(f => f[0] === BB.pxl)) BB.pxl = PASER_F[0][0];
   const e = L.find(x => x.id === BB.px), p = (e && e.paser) || {}, F = PASER_F.find(f => f[0] === BB.pxl);
-  const [l, m, c, q, ok, ko, dit] = F;
-  peindre("paser", `<div class="bb-head"><h2>🔍 PASER</h2><span class="bb-seg"><button data-pxobs="1">👀 Comment observer</button><button data-act="moPrint" data-af="paser">🖨 Affiche</button></span></div>
+  /* nouveau style : les cinq couleurs des affiches PASER (ct-savoir.js) */
+  const CP = affOn() ? { P: "#1F63C9", A: "#7A33B8", S: "#C62E26", E: "#0B7F78", R: "#A86A00" } : {}, [l, m, c0, q, ok, ko, dit] = F, c = CP[l] || c0;
+  peindre("paser", `<div class="bb-head"><h2>${affOn() ? "" : "🔍 "}PASER</h2><span class="bb-seg"><button data-pxobs="1">👀 Comment observer</button><button data-act="moPrint" data-af="paser">🖨 Affiche</button></span></div>
     <p class="bb-doux">Cinq repères pour observer un camarade et lui donner un conseil utile. Touche une lettre.</p>
-    <div class="bb-px bb-pxt">${PASER_F.map(([l2, m2, c2]) => `<button style="--c:${c2}" class="${l2 === BB.pxl ? "on" : ""}" data-pxl="${l2}"><b>${l2}</b><span>${m2}</span></button>`).join("")}</div>
+    <div class="bb-px bb-pxt">${PASER_F.map(([l2, m2, c2]) => `<button style="--c:${CP[l2] || c2}" class="${l2 === BB.pxl ? "on" : ""}" data-pxl="${l2}"><b>${l2}</b><span>${m2}</span></button>`).join("")}</div>
     <div class="bb-c bb-pxc" style="--c:${c}"><div class="bb-go"><span class="bb-l1"><span class="bb-d">${l}</span><span class="bb-n">${m}</span></span><small>${esc(q)}</small>
       <div class="bb-kv bb-pxkv"><div><span>✅ Je vois</span><b>${esc(ok)}</b></div><div><span>❌ Erreurs fréquentes</span><b>${esc(ko)}</b></div><div><span>💬 Ce que je dis</span><b>${esc(dit)}</b></div></div></div></div>
     <h3 class="bb-h">PASER d'un exercice</h3>
     <div class="bb-pxsel"><button class="bb-b" data-pxch="1">${e ? esc(e.en || e.fr) : "Choisir"} <small>· changer d'exercice (${L.length})</small></button>${e ? `<button class="bb-b" data-fiche="${esc(e.id)}" data-n="1">Fiche de l'exercice</button><button class="bb-b" data-act="moPrint" data-af="paserex">🖨</button>` : ""}</div>
-    ${e ? `<div class="bb-tw" style="margin-top:8px"><table class="bb-t" data-eps-nosort data-eps-nofreeze><tbody>${PASER_F.map(([l2, m2, c2]) => `<tr class="${l2 === BB.pxl ? "bb-pxon" : ""}"><td class="bb-i" style="color:${c2}">${l2}</td><td><b>${m2}</b><div>${esc(p[l2] || "—")}</div></td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${e ? `<div class="bb-tw" style="margin-top:8px"><table class="bb-t" data-eps-nosort data-eps-nofreeze><tbody>${PASER_F.map(([l2, m2, c2]) => `<tr class="${l2 === BB.pxl ? "bb-pxon" : ""}"><td class="bb-i" style="color:${CP[l2] || c2};--c:${CP[l2] || c2}">${l2}</td><td><b>${m2}</b><div>${esc(p[l2] || "—")}</div></td></tr>`).join("")}</tbody></table></div>` : ""}
     <p class="bb-doux" style="margin-top:14px">Pendant le WOD, le coach touche P, A, S, E ou R sous le chrono pour noter un repère ; le bilan les reprend.</p>`);
 }
 

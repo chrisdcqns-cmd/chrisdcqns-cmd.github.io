@@ -1034,7 +1034,7 @@ function rendreFiche(){
   const e=exParId(FICHE.id); if(!e) return fermer();
   const n=FICHE.niv, L=e.niveaux[n-1]||{}, vids=videos(e,n);
   const dejaDansLecon = S.lecon.items.some(i=>i.exId===e.id && i.niv===n);
-  $("#calque").innerHTML = `<div class="voile" data-act="fermer-fond"><div class="feuille">
+  $("#calque").innerHTML = `<div class="voile" data-act="fermer-fond"><div class="feuille fx">
     <div class="tete"><div class="t"><div class="en">${h(e.en)}</div><div class="doux">${h(e.fr)} · ${FAMILLE[CTP.familleDe(e)]}</div></div>
       <button class="fermer" data-act="fermer">✕</button></div>
     <div class="niveaux">${e.niveaux.map((_,j)=>j+1).map(k=>`<button class="${k===n?"on":""}" data-niv="${k}">Niveau ${k}<small>${h(e.niveaux[k-1]?.nom||"—")}</small></button>`).join("")}</div>${CTP.repereHtml(e,n)}
@@ -1044,7 +1044,7 @@ function rendreFiche(){
       <div class="std"><div class="rep"><b>✓ REP</b>${h(L.rep||"—")}</div><div class="norep"><b>✗ NO REP</b>${h(L.norep||"—")}</div></div>
       </section><section class="bloc"><div class="bloc-t">Muscles sollicités</div>
       <div class="muscles">${e.prim.map(m=>`<span class="m p">${h(m)}</span>`).join("")}${e.sec.map(m=>`<span class="m s">${h(m)}</span>`).join("")}</div>
-      <p class="petit doux" style="margin:6px 0 0">Plein : principaux · pointillés : secondaires</p>
+      <p class="petit doux" style="margin:6px 0 0">${gcAff()?"Rouge : principaux · orange : secondaires, comme sur le mannequin":"Plein : principaux · pointillés : secondaires"}</p>
       ${(c=>`<p class="petit" style="margin:8px 0 0">Muscle principal (bibliothèque) : <b>${h(c.t)}</b> <span class="doux">· ${c.perso?"choisi par l'enseignant":c.src?"d'après "+h(c.src):"d'après le premier muscle principal de la fiche"}</span></p>`)(BIB.cible(e))}
       </section>
       ${e.secu&&e.secu!==(e.paser||{}).S?`<section class="bloc"><div class="bloc-t">Sécurité</div><div class="alerte">⚠ ${h(e.secu)}</div></section>`:""}
@@ -2461,7 +2461,7 @@ function vueMobiles(){
   const pc=k=>ZONES_FC[k].map(x=>Math.round(x*100)).join(" à ")+" % de la FC max";
   const fmt=f=>{ const F=FORMATS[f]; if(!F) return ""; return `<div class="mo-f"><b>${h(F.nom)}</b><span>${h(F.fr)}</span>${SENS[f]?`<small>${h(SENS[f])}</small>`:""}<small>${F.p.map(([,l,v])=>h(l.replace(/ \(.*\)/,""))+" "+v).join(" · ")}</small></div>`; };
   const K=Object.keys(THEMES);
-  $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">🎯 Les mobiles</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="mobiles">🖨 Les 3 mobiles</button></span></div><div class="mo-h" style="justify-content:flex-start;gap:8px 14px;flex-wrap:wrap">${Object.keys(THEMES).map(k=>`<span class="bb-seg"><button data-act="moPrint" data-af="mob${k}">🖨 ${h(THEMES[k].nom)} : comprendre</button><button data-act="moPrint" data-af="ctr${k}">Durée</button><button data-act="moPrint" data-af="lec${k}">Leçon</button></span>`).join("")}</div>
+  $("#vue").innerHTML = BIB.nav() + `<div class="mo-h"><h2 style="margin:0">${gcAff()?"":"🎯 "}Les mobiles</h2><span class="bb-seg"><button data-act="moPrint" data-af="tout">🖨 Mobiles + PASER</button><button data-act="moPrint" data-af="mobiles">🖨 Les 3 mobiles</button></span></div><details class="mo-af"${gcAff()?"":" open"}><summary>Affiches de chaque mobile</summary><div class="mo-h" style="justify-content:flex-start;gap:8px 14px;flex-wrap:wrap">${Object.keys(THEMES).map(k=>`<span class="bb-seg"><button data-act="moPrint" data-af="mob${k}">🖨 ${h(THEMES[k].nom)} : comprendre</button><button data-act="moPrint" data-af="ctr${k}">Durée</button><button data-act="moPrint" data-af="lec${k}">Leçon</button></span>`).join("")}</div></details>
     <p class="petit doux" style="margin:4px 0 12px">Le mobile, c'est la raison pour laquelle on s'entraîne : il fixe la zone de fréquence cardiaque, les formes de travail et l'indicateur à relever.${FCT.age?` Zones calculées pour ${FCT.age} ans.`:""}</p>
     <section class="bloc mo-tab"><table data-eps-nosort data-eps-nofreeze><thead><tr><th></th>${K.map(k=>`<th class="mo-${k}">${h(THEMES[k].nom)}</th>`).join("")}</tr></thead><tbody>
       <tr><th>Je…</th>${K.map(k=>`<td>${h(THEMES[k].accroche)}</td>`).join("")}</tr>
@@ -2471,7 +2471,7 @@ function vueMobiles(){
       <tr><th>Formes</th>${K.map(k=>`<td>${THEMES[k].formats.filter(f=>CTP.fmtOn(f)&&FORMATS[f]).map(f=>h(FORMATS[f].nom)).join(", ")}</td>`).join("")}</tr>
     </tbody></table></section>
     ${K.map(k=>{ const T=THEMES[k], W=wds(k);
-      return `<section class="bloc mo-c" style="border-left:6px solid var(--${k})">
+      return `<section class="bloc mo-c" style="border-left:6px solid var(--${k});--c:var(--${k})">
         <div class="mo-t"><b class="m" style="background:var(--${k}-c);color:var(--${k})">${h(T.nom)}</b><b>${h(T.accroche)}</b></div>
         <div class="mo-g">
           <div><div class="mo-l">❤️ Zone de travail</div><b>${h(T.fc)}</b> <span class="doux">(${pc(k)})</span>${FCT.age?`<div>Pour toi : <b>${zoneTxt(k)}</b></div>`:`<div class="petit doux">Donne ton âge dans ❤️ pour voir tes battements.</div>`}</div>

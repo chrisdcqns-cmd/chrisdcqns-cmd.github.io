@@ -106,7 +106,7 @@ async def main():
             await p.evaluate("document.querySelector('#vue [data-pxch]').click()"); await p.wait_for_timeout(200)
             fe = await p.evaluate("({n:document.querySelectorAll('#ctPick [data-pxex]').length, h:[].map.call(document.querySelectorAll('#ctPick h3'),x=>x.innerText.split(' ')[0])})")
             await p.evaluate("document.querySelector('#ctPick [data-pxex=pompe]').click()"); await p.wait_for_timeout(200)
-            px2 = await p.evaluate("[!document.getElementById('ctPick'), document.querySelector('#vue [data-pxch]').innerText.indexOf(exParId('pompe').en||exParId('pompe').fr)>=0, document.querySelector('#vue .bb-t').innerText.indexOf(exParId('pompe').paser.A)>=0]")
+            px2 = await p.evaluate("[!document.getElementById('ctPick'), document.querySelector('#vue [data-pxch]').textContent.indexOf(exParId('pompe').en||exParId('pompe').fr)>=0, document.querySelector('#vue .bb-t').innerText.indexOf(exParId('pompe').paser.A)>=0]")
             await p.evaluate("document.querySelector('#vue [data-pxobs]').click()"); await p.wait_for_timeout(200)
             ob = await p.evaluate("(document.getElementById('ctPick')||{innerText:''}).innerText"); await p.evaluate("ctFermer()")
             ok("fiche PASER : 5 lettres en onglets (une carte à la fois), exercice choisi dans une fenêtre par partie du corps, comment observer en fenêtre", px["l"] == 5 and px["c"] == 1 and px["ex"] == 0 and la == ["A", True] and fe["n"] >= 40 and len(fe["h"]) >= 3 and px2 == [True, True, True] and "se placer" in ob.lower(), [px, la, fe, px2, ob[:60]])
