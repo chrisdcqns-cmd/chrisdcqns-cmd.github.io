@@ -30,7 +30,7 @@ const regl = f => FORMATS[f].p.map(([, l, v]) => l.replace(/ \((s|min|tours)\)/,
 /* ---------- pages Connaissances ---------- */
 const tete = (t, af) => BIB.nav() + `<div class="mo-h"><h2 style="margin:0 0 8px">${t}</h2>${af ? `<button class="btn clair petit" data-act="moPrint" data-af="${af}">🖨 Affiche à imprimer</button>` : ""}</div>`;
 function vueFormes() {
-  $("#vue").innerHTML = tete("⏱ Formes de travail", "formes") + Object.keys(THEMES).map(k => { const T = THEMES[k], L = formesDe(k);
+  $("#vue").innerHTML = tete((gcAff() ? "" : "⏱ ") + "Formes de travail", "formes") + Object.keys(THEMES).map(k => { const T = THEMES[k], L = formesDe(k);
     return `<section class="bloc" style="border-left:6px solid var(--${k})"><div class="mo-t"><b class="m" style="background:var(--${k}-c);color:var(--${k})">${esc(T.nom)}</b><b>${esc(T.fc)}</b></div>
       <div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th>Forme</th><th>Ce que je fais</th><th>Durée</th><th>Réglages de départ</th></tr></thead><tbody>${L.map(f => `<tr><td><b>${esc(FORMATS[f].nom)}</b><div class="bb-doux">${esc(FORMATS[f].fr)}</div></td><td>${esc((FORME[f] || [""])[0])}</td><td><b>${esc(duree(k, f) || "—")}</b></td><td class="bb-doux">${esc(regl(f))}</td></tr>`).join("")}</tbody></table></div></section>`; }).join("") +
     /* ➕ Buy-in et cash-out (08/12/2026, demande de l'enseignant) : ce ne sont pas des formes, ils s'ajoutent à n'importe laquelle */
@@ -38,7 +38,7 @@ function vueFormes() {
       <div class="bb-tw"><table class="bb-t" data-eps-nosort data-eps-nofreeze><thead><tr><th>Ajout</th><th>Ce que je fais</th><th>Exemples par mobile</th></tr></thead><tbody>${ADD.map(a => `<tr><td><b>${esc(a[0])}</b><div class="bb-doux">${esc(a[1])}</div></td><td>${esc(a[2])}</td><td class="bb-doux">${a[3].map(x => esc(x)).join("<br>")}</td></tr>`).join("")}</tbody></table></div></section>` +
     `<p class="petit doux">Les formes et les durées de chaque thème se modifient dans Réglages → Paramètres → Thèmes et formes de travail.</p>`;
 }
-function vueLexique() { S.hub = "savoir"; CTP.vueHub(); const v = $("#vue"), t = v.querySelector("h2"); while (v.firstChild && v.firstChild !== t) v.firstChild.remove(); if (t) t.remove(); v.insertAdjacentHTML("afterbegin", tete("📖 Lexique et règles", "lexique")); }
+function vueLexique() { S.hub = "savoir"; CTP.vueHub(); const v = $("#vue"), t = v.querySelector("h2"); while (v.firstChild && v.firstChild !== t) v.firstChild.remove(); if (t) t.remove(); v.insertAdjacentHTML("afterbegin", tete((gcAff() ? "" : "📖 ") + "Lexique et règles", "lexique")); }
 
 /* ---------- WOD généré pour un thème et une forme ---------- */
 const mel = A => { const a = A.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

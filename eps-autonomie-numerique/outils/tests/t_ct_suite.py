@@ -47,11 +47,11 @@ async def main():
         # modifier un contenu d'origine, puis revenir à l'origine
         await p.evaluate(CLIC("[data-cp='xed:ech:reveil']")); await p.wait_for_timeout(150)
         avant = await p.evaluate("({nom:document.querySelector('#cpfNom').value, et:document.querySelector('#cpfEt').value.split('\\n').length})")
-        await p.fill("#cpfNom", "Réveil articulaire long"); await p.evaluate(CLIC("[data-cp='xsave']")); await p.wait_for_timeout(200)
+        await p.fill("#cpfNom", "Mobilisation articulaire long"); await p.evaluate(CLIC("[data-cp='xsave']")); await p.wait_for_timeout(200)
         m = await p.evaluate("(function(){var o=CTP.ECHAUF.find(function(x){return x.id==='reveil'});return {nom:o.nom, mod:o.mod, et:o.chrono.etapes.length, pos:CTP.ECHAUF.indexOf(o), raz:!!document.querySelector(\"[data-cp='xraz:ech:reveil']\")}})()")
         await p.evaluate(CLIC("[data-cp='xraz:ech:reveil']")); await p.wait_for_timeout(200)
         m["apres"] = await p.evaluate("(function(){var o=CTP.ECHAUF.find(function(x){return x.id==='reveil'});return o.nom+'|'+(o.mod||0)})()")
-        ok("Contenus : un échauffement de l'appli se modifie (chrono gardé), puis « ↺ Version d'origine » le rétablit", avant["nom"] == "Réveil articulaire" and avant["et"] > 5 and m["nom"] == "Réveil articulaire long" and m["mod"] == 1 and m["et"] == avant["et"] and m["pos"] == 0 and m["raz"] and m["apres"] == "Réveil articulaire|0", [avant, m])
+        ok("Contenus : un échauffement de l'appli se modifie (chrono gardé), puis « ↺ Version d'origine » le rétablit", avant["nom"] == "Mobilisation articulaire" and avant["et"] > 5 and m["nom"] == "Mobilisation articulaire long" and m["mod"] == 1 and m["et"] == avant["et"] and m["pos"] == 0 and m["raz"] and m["apres"] == "Mobilisation articulaire|0", [avant, m])
         # règle, mot, phrase, WOD
         await p.evaluate("S.cpOpen={reg:true,lex:true,phr:true,wod:true,ech:true};rendre()"); await p.wait_for_timeout(150)
         await p.fill("#cpx-reg", "Je range mon matériel avant de partir."); await p.evaluate(CLIC("[data-cp='xadd:reg']")); await p.wait_for_timeout(150)
@@ -68,7 +68,7 @@ async def main():
         await p.evaluate(CLIC("[data-cp='xdel:ech:" + n["id"] + "']")); await p.wait_for_timeout(600)
         s = await p.evaluate("""(function(){var T=JSON.parse(localStorage.getItem('eps.trash.v1')||'{"items":{}}').items, L=Object.keys(T).map(function(k){return T[k]}).filter(function(o){return o&&!o.del});
           return {n:CTP.ECHAUF.length, la:CTP.ECHAUF.some(function(x){return x.perso}), tr:L.length, lab:L.map(function(o){return o.label}), type:(L[0]||{}).type, deb:""" + DEB + """}})()""")
-        ok("Contenus : supprimer un échauffement à soi le retire et en garde une copie dans la corbeille commune", s["n"] == 15 and not s["la"] and s["tr"] == 2 and "Béret d'échauffement" in s["lab"] and "Réveil articulaire long" in s["lab"] and s["deb"] <= 1, s)
+        ok("Contenus : supprimer un échauffement à soi le retire et en garde une copie dans la corbeille commune", s["n"] == 15 and not s["la"] and s["tr"] == 2 and "Béret d'échauffement" in s["lab"] and "Mobilisation articulaire long" in s["lab"] and s["deb"] <= 1, s)
         if SHOTS:
             await p.evaluate("aller('contenus');document.querySelector('details[data-cpdet=ech]').open=true;document.querySelector('details[data-cpdet=reg]').open=true"); await p.wait_for_timeout(300); await p.screenshot(path=SHOTS + "/ct_contenus_perso.png", full_page=True)
         store = await p.evaluate("localStorage.getItem('ct.v1')")

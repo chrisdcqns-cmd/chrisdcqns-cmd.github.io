@@ -24,7 +24,7 @@ async def main():
             sq, hier = await e.evaluate(PASSE)
             large = lambda: e.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             await e.evaluate("aller('carnet')"); await e.wait_for_timeout(400); t = await e.inner_text("#vue"); await shot(e, "lecons-" + nom)
-            ok(nom + " : quatre onglets, prénom, « Ce n'est pas moi »", await e.locator(".cn-tabs button").count() == 4 and "MARTIN Léa" in t and await e.locator("[data-cn=pasmoi]").count() == 1, t[:200])
+            ok(nom + " : quatre onglets, prénom, « Ce n'est pas moi »", await e.locator(".cn-tabs button").count() == 4 and "MARTIN LÉA" in t.upper() and await e.locator("[data-cn=pasmoi]").count() == 1, t[:200])
             ok(nom + " : rappel de la projection de la leçon précédente", "Ma projection de la leçon 2" in t and "moins de récupération" in t, t[:400])
             ok(nom + " : récapitulatif (mobile, méthode, exercices) de la dernière leçon", "La dernière fois" in t and "Mobile : Renforcement" in t and "Méthode : EMOM" in t and sq in t, t[:500])
             ok(nom + " : leçons passées listées, pas de débordement", "Leçon 1" in t and "Leçon 2" in t and await large())

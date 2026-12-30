@@ -2259,7 +2259,7 @@ async function iaConseil(b){
 /* ======================= ENSEIGNANT : réglages, bilans ======================= */
 function vueParam(){
   const c=cfgCT();
-  $("#vue").innerHTML = `<h2>⚙ Réglages du cross-training</h2>
+  $("#vue").innerHTML = `<h2>${gcAff()?"":"⚙ "}Réglages du cross-training</h2>
     <div class="carte"><b>Groupes proposés aux élèves</b><p class="petit doux">Après le choix de la classe, l'élève choisit parmi ces possibilités.</p>
       ${[["solo","Seul(e)"],["duo","Avec 1 partenaire (binôme)"],["trio","Avec 2 partenaires (trinôme)"]].map(([k,t])=>`<label class="ligne" style="margin:6px 0"><input type="checkbox" data-cg="${k}" ${c.groupes[k]?"checked":""}> ${t}</label>`).join("")}</div>
     <div class="carte"><b>Claude (IA)</b>
@@ -2531,7 +2531,7 @@ function fcCorpsHtml(a,r){ return `      <section class="bloc"><div class="bloc-
         <p class="petit doux" style="margin-top:0">Deux doigts sur le poignet ou sur le cou. Appuie sur Start, compte les battements, puis Stop.</p>
         <div id="pulsZone">${pulsHtml()}</div></section>`; }
 function vueFCtab(){ const a=FCT.age, r=FCT.repos;
-  $("#vue").innerHTML=(S.prof?BIB.nav():"")+`<div class="mo-h"><h2 style="margin:0 0 8px">❤️ Zones et pouls</h2>${S.prof?`<button class="btn clair petit" data-act="moPrint" data-af="fc">🖨 Affiche à imprimer</button>`:""}</div>${RESS?`<p class="petit doux">Rien n'est enregistré sur cette tablette : tes données s'effacent en quittant l'écran.</p>`:""}${fcCorpsHtml(a,r)}${RESS?`<button class="btn clair plein" data-act="fcEffacer">Effacer mes données</button>`:""}`; brancherFC(); }
+  $("#vue").innerHTML=(S.prof?BIB.nav():"")+`<div class="mo-h"><h2 style="margin:0 0 8px">${gcAff()?"":"❤️ "}Zones et pouls</h2>${S.prof?`<button class="btn clair petit" data-act="moPrint" data-af="fc">🖨 Affiche à imprimer</button>`:""}</div>${RESS?`<p class="petit doux">Rien n'est enregistré sur cette tablette : tes données s'effacent en quittant l'écran.</p>`:""}${fcCorpsHtml(a,r)}${RESS?`<button class="btn clair plein" data-act="fcEffacer">Effacer mes données</button>`:""}`; brancherFC(); }
 function zonesHtml(a,r){
   if(!a) return `<p class="petit doux">Entre ton âge pour voir tes zones.</p>`+fcCalcul(0,0);
   return `<div class="petit">FCM estimée : <b style="font-size:20px">${fcm(a)} bpm</b></div>

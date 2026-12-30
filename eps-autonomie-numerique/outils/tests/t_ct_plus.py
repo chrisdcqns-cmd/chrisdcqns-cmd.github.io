@@ -38,7 +38,7 @@ async def main():
         for hk in ["echauf", "defis", "calme", "savoir"]:
             await p.evaluate("S.hub='" + hk + "';aller('etir')"); await p.wait_for_timeout(200); deb["hub " + hk] = await p.evaluate(DEB)
         ok("enseignant : aucun débordement horizontal sur les onglets et les 4 bases", all(v <= 1 for v in deb.values()), deb)
-        hub = await p.evaluate("(function(){var r={};['echauf','defis','calme','savoir'].forEach(function(k){S.hub=k;S.cpOutil=null;aller('etir');r[k]=document.querySelectorAll('#vue section.bloc').length});r.txt=document.querySelector('#vue').innerText;return r})()")
+        hub = await p.evaluate("(function(){var r={};['echauf','defis','calme','savoir'].forEach(function(k){S.hub=k;S.cpOutil=null;aller('etir');r[k]=document.querySelectorAll('#vue section.bloc').length});r.txt=document.querySelector('#vue').textContent;return r})()")
         ok("enseignant : 12 échauffements, 7 défis, 6 routines + étirements, savoir avec idées reçues et tableau des AFL", hub["echauf"] == 15 and hub["defis"] == 7 and hub["calme"] >= 8 and "Idées reçues" in hub["txt"] and "AFL1 · Analyser" in hub["txt"], {k: v for k, v in hub.items() if k != "txt"})
         # formes de travail : timer
         r = await p.evaluate("""(function(){var R={};function go(id){S.lecon=wodEnLecon(WODS.find(function(w){return w.id===id}));lancerTimer();suivante()}
@@ -59,7 +59,7 @@ async def main():
         # réglages → contenus
         await p.evaluate("aller('contenus')"); await p.wait_for_timeout(200)
         await p.evaluate("document.querySelector(\"[data-cp='off:wod:p5']\").click()"); await p.evaluate("document.querySelector(\"[data-cp='off:ech:roxanne']\").click()"); await p.evaluate("document.querySelector(\"[data-cp='off:fmt:deathby']\").click()"); await p.evaluate("document.querySelector(\"[data-cp='exoff:hrpu']\").click()"); await p.wait_for_timeout(300)
-        s = await p.evaluate("""(function(){var R={off:(stLd().items.cfg||{}).off,ex:!!exParId('hrpu'),np:S.nonPublie};aller('wods');R.w=document.querySelector('#vue').textContent;S.hub='echauf';aller('etir');R.e=document.querySelector('#vue').innerText;S.lecon=nouvelleLecon();aller('lecon');R.f=[].map.call(document.querySelectorAll('[data-format]'),function(b){return b.dataset.format});return R})()""")
+        s = await p.evaluate("""(function(){var R={off:(stLd().items.cfg||{}).off,ex:!!exParId('hrpu'),np:S.nonPublie};aller('wods');R.w=document.querySelector('#vue').textContent;S.hub='echauf';aller('etir');R.e=document.querySelector('#vue').textContent;S.lecon=nouvelleLecon();aller('lecon');R.f=[].map.call(document.querySelectorAll('[data-format]'),function(b){return b.dataset.format});return R})()""")
         ok("Contenus : WOD, échauffement, forme et exercice supprimés disparaissent partout", "Death by burpees" not in s["w"] and "Death by trio" not in s["w"] and "21-15-9 lycée" in s["w"] and "Roxanne" not in s["e"] and "Sally up" in s["e"] and "deathby" not in s["f"] and "emom" in s["f"] and not s["ex"] and s["np"], {k: v for k, v in s.items() if k not in ("w", "e")})
         await p.evaluate("aller('contenus')"); await p.evaluate("document.querySelector(\"[data-cp='toutremettre']\").click()"); await p.wait_for_timeout(300)
         s = await p.evaluate("({off:(stLd().items.cfg||{}).off, ex:!!exParId('hrpu'), n:S.fiches.exercices.length, g:cfgCT().groupes})")
@@ -68,7 +68,7 @@ async def main():
         await p.evaluate("aller('jour')"); await p.wait_for_timeout(200)
         await p.evaluate("""(function(){var f=S.formJour;f.c='""" + CL + """';f.titre='Leçon 4';f.mode='libre';f.blocs={e1:'reveil',e2:'oie',skill:'burpee',defi:'de',calme:'respiration'};f.adapt={"Ines O'BRIEN":'p27'};programmer()})()"""); await p.wait_for_timeout(300)
         j = await p.evaluate("(function(){var o=stLd().items['j|" + CL + "|'+auj()];return {b:o&&o.blocs,a:o&&o.adapt,t:document.querySelector('#vue').innerText}})()")
-        ok("leçon du jour : les 5 temps et le WOD adapté sont enregistrés et résumés", j["b"] and j["b"]["skill"] == "burpee" and j["a"] == {"Ines O'BRIEN": "p27"} and "Réveil articulaire" in j["t"] and "WOD adapté : Ines O'BRIEN" in j["t"], {k: v for k, v in j.items() if k != "t"})
+        ok("leçon du jour : les 5 temps et le WOD adapté sont enregistrés et résumés", j["b"] and j["b"]["skill"] == "burpee" and j["a"] == {"Ines O'BRIEN": "p27"} and "Mobilisation articulaire" in j["t"] and "WOD adapté : Ines O'BRIEN" in j["t"], {k: v for k, v in j.items() if k != "t"})
         if SHOTS:
             for nom, js in [("ct_contenus", "aller('contenus');document.querySelector('details[data-cpdet=wod]').open=true"), ("ct_echauffements", "S.hub='echauf';aller('etir')"), ("ct_lecon_jour", "aller('jour')")]:
                 await p.evaluate(js); await p.wait_for_timeout(300); await p.screenshot(path=SHOTS + "/" + nom + ".png")
@@ -80,11 +80,11 @@ async def main():
         await p.goto(B); await p.wait_for_timeout(3500)
         await p.evaluate("(function(){S.classe='c1';SS.set('classe','c1');S.choixGroupe={mode:'solo',noms:['Lina MARTIN']};S.groupe=null;rendre();document.querySelector(\"[data-act='groupeOk']\").click()})()"); await p.wait_for_timeout(300)
         e = await p.evaluate("({o:S.onglet, tabs:[].map.call(document.querySelectorAll('#onglets button'),function(b){return b.dataset.onglet}), n:document.querySelectorAll('#vue .cp-temps').length, t:document.querySelector('#vue').innerText, d:" + DEB + "})")
-        ok("élève : après le groupe, onglet « Leçon » avec les 5 temps, sans débordement sur téléphone", e["o"] == "plan" and e["tabs"][0] == "plan" and e["n"] == 5 and "Réveil articulaire" in e["t"] and "Burpee" in e["t"] and "Respiration lente" in e["t"] and e["d"] <= 1, {k: v for k, v in e.items() if k != "t"})
+        ok("élève : après le groupe, onglet « Leçon » avec les 5 temps, sans débordement sur téléphone", e["o"] == "plan" and e["tabs"][0] == "plan" and e["n"] == 5 and "Mobilisation articulaire" in e["t"] and "Burpee" in e["t"] and "Respiration lente" in e["t"] and e["d"] <= 1, {k: v for k, v in e.items() if k != "t"})
         if SHOTS: await p.screenshot(path=SHOTS + "/ct_eleve_lecon.png", full_page=True)
         await p.evaluate("document.querySelector(\"[data-cp='gc:ech:reveil']\").click()"); await p.wait_for_timeout(300)
         g = await p.evaluate("({gc:!!GC, n:GC&&GC.P.length, nom:GC&&GC.c.nom})"); await p.evaluate("clearInterval(GC.iv);GC=null;fermer()")
-        ok("élève : l'échauffement guidé se lance au grand chrono", g["gc"] and g["n"] > 10 and g["nom"] == "Réveil articulaire", g)
+        ok("élève : l'échauffement guidé se lance au grand chrono", g["gc"] and g["n"] > 10 and g["nom"] == "Mobilisation articulaire", g)
         await p.evaluate("document.querySelector(\"[data-cp='outil:oie']\").click()"); await p.wait_for_timeout(200); await p.evaluate("document.querySelector(\"[data-cp='oie:lancer']\").click()"); await p.wait_for_timeout(200)
         o = await p.evaluate("({pos:S.cpOie.pos[0], de:S.cpOie.de, cases:document.querySelectorAll('.cp-oie div').length, d:" + DEB + "})")
         await p.evaluate("rendre()"); o["reste"] = await p.evaluate("!!document.querySelector('.cp-oie')")
