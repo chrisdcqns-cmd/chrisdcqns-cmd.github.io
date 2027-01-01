@@ -88,7 +88,7 @@ html.eps-tr .tr-rail>*{height:92px;flex:none;display:flex;flex-direction:column;
 html.tr-rl body{padding-left:106px!important}html.tr-rl .epst-dock,html.tr-rl .epst-vue{left:106px!important;width:auto!important;right:0!important}
 @media print{.tr-rail{display:none!important}html.tr-rl body{padding-left:0!important}}
 html.tr-rl .eps-1b .epst-nav.in-bar>button[data-t],html.tr-rl .eps-1b .epst-nav.in-bar>[data-1bil]{display:none!important}
-html.tr-rl[data-tr-g=prep] .eps-1b .epst-nav.in-bar>button:is([data-t=seq],[data-t=bib]):not([style*="none"]),html.tr-rl[data-tr-g=eval] .eps-1b .epst-nav.in-bar>button:is([data-t=eval],[data-1bil]):not([style*="none"]){display:flex!important}
+html.tr-rl[data-tr-g=prep] .eps-1b .epst-nav.in-bar>button:is([data-t=seq],[data-t=bib]):not([style*="none"]),html.tr-rl[data-tr-g=live] .eps-1b .epst-nav.in-bar>button:is([data-t=suivi],[data-t=cls]):not([style*="none"]),html.tr-rl[data-tr-g=eval] .eps-1b .epst-nav.in-bar>button:is([data-t=eval],[data-1bil]):not([style*="none"]){display:flex!important}
 /* ---- barre de l'enseignant */
 html.eps-tr:not([data-tr=ccf]) .eps-1b{background:#fff;color:var(--encre);box-shadow:inset 0 -5px 0 var(--sol)}
 html.eps-tr:not([data-tr=ccf]) .eps-1b .eps-1t{font-size:20px!important;font-weight:800!important;font-stretch:118%;border-right:0;color:var(--encre)}html.eps-tr .eps-1b .eps-1t i{background:var(--sol)}
@@ -133,3 +133,12 @@ html.eps-tr[data-tr=escalade] body nav:not(.epst-nav):not(.tr-rail){background:v
 html.eps-tr[data-tr=acrosport] .tr-m .tr-p{height:min(58%,330px);transform:translateX(-50%)}
 html.eps-tr .tr-rail>.bas.bas{margin-top:auto!important}
 @media(max-width:1350px){.tr-cj a{padding-left:7px}.tr-cj a b{font-size:14.5px;font-stretch:96%}.tr-cj a small{font-size:12.5px}}
+.tr-an{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:#4A5260;background:inherit;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- menu « Plus » : deux colonnes, plus court */
+@media(min-width:700px){html.eps-tr .epst-mn{display:grid;grid-template-columns:1fr 1fr;width:min(640px,94vw);padding:10px;gap:0 10px;border:0;border-radius:0!important;border-top:6px solid var(--jaune)}html.eps-tr .epst-mn .h{grid-column:1/-1;font-size:14px;text-transform:none;letter-spacing:0;color:var(--encre)}}
+html.eps-tr .epst-mn .r>button:first-child{min-height:50px;font-size:16px;color:var(--encre)}html.eps-tr .epst-mn .pin{width:44px;height:44px}
+html.tr-rl[data-tr-g=cls] .eps-1b .epst-nav.in-bar>button[data-t=cls]:not([style*="none"]){display:flex!important}
+html.tr-rl[data-tr-g=live] .eps-1b .epst-nav.in-bar>button[data-t=suivi]{order:-1!important}
+html.eps-tr .epst-sec[open]>summary{background:var(--sol);color:#fff}
+/* ---- petites cibles agrandies (contrôle du 01/01/2027) */
+html.eps-tr .phl span{min-height:44px;display:inline-flex;align-items:center;padding:0 14px!important;font-size:15px}html.eps-tr[data-tr=crosstraining] [data-act=fcBulle]{min-height:44px}
