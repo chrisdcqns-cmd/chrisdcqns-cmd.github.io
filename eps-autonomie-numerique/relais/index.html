@@ -798,6 +798,11 @@ body.chr-off #v-course.ps [data-chrono]{display:none}
 .ps-f.g b{left:auto;right:5px}
 .ps-f.ci{background:repeating-linear-gradient(180deg,#fff 0 8px,var(--en) 8px 16px)}.ps-f.ci b{background:#fff}
 .ps-f.de{background:none}.ps-f.de b{background:var(--so);color:#fff;outline:2px solid #fff;outline-offset:-2px;left:0;right:auto;transform:translateX(-50%)}.ps-f.de.ht b{bottom:calc(var(--L) + 6px)}.ps-tr.hz .ps-r.b button{visibility:hidden}
+/* trois derniers essais, un couloir chacun */
+.ps-es b,.ps-es em,.ps-es i{position:absolute;z-index:4;pointer-events:none}.ps-es i{height:4px;background:repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 18px)}
+.ps-es b{transform:translate(-50%,-50%);background:#fff;color:var(--en);font-size:17px;font-weight:800;line-height:1;padding:6px 8px;white-space:nowrap}.ps-es b.j{background:var(--ja)}.ps-es b.r{color:#A3200B}
+.ps-es em{transform:translateY(-50%);font-style:normal;font-weight:800;font-size:16.5px;color:#fff;background:var(--so);padding:2px 5px;white-space:nowrap}
+.ps-tr.es .ps-r svg{display:none}.ps-mi{margin:4px 0 10px}
 /* coureurs */
 .ps-r{position:absolute;left:0;top:0;z-index:4;width:0;height:0;will-change:transform}
 .ps-r svg{position:absolute;left:-34px;top:calc(var(--T,34px) + 1px);width:68px;height:var(--H,94px);overflow:visible;pointer-events:none}
@@ -3540,12 +3545,13 @@ function ficheHTML(e){
         +M.map(x=>{const c=x.c,d1=isD(c),v=typeof c.ecart==="number";
           return `<tr><td class="n">${c.n||"–"}${c.heure?`<br><small style="color:var(--muted)">${esc(c.heure)}</small>`:""}</td><td><b>${d1?"Donneur":"Receveur"}</b></td><td>${esc(d1?c.p2:c.p1)} <small>${esc(((d1?c.n2:c.n1)||"")[0]||"")}${(d1?c.n2:c.n1)?".":""}</small></td>
             <td class="n">${typeof c.cible==="number"?fmt(c.cible):"–"}</td><td class="n ${v?(c.ecart>=0?"pos":"neg"):""}">${v?sgn(c.ecart):"–"}</td><td class="n">${typeof c.realise==="number"?fmt(c.realise):"–"}</td><td class="n">${zt(c.zone)}</td><td class="n">${typeof c.pm==="number"?c.pm:"–"}</td></tr>`}).join("")+`</tbody></table></div>`});
+    try{h+=`<h3>🤝 Ses essais avec chaque personne</h3>`+essHTML(e)}catch(x){console.warn(x)}
     h+=`</div>`}
   return h;
 }
 /* « 🔎 Toutes ses courses, une par une » de l'évaluation : même fiche (ficheHTML), dans une fenêtre qu'on referme ; on reste sur l'évaluation. */
 let FE_POP=null;
-function fePop(id){if(id!=null)FE_POP=id;const e=FE_POP!=null?byId(FE_POP):null;if(!e){feClose();return}
+function fePop(id){{const b=$("#femodal .fepop-top b");if(b&&b.dataset.t)b.textContent=b.dataset.t}if(id!=null)FE_POP=id;const e=FE_POP!=null?byId(FE_POP):null;if(!e){feClose();return}
   $("#fe-pop").innerHTML=ficheHTML(e);const m=$("#femodal");if(!m.classList.contains("on")){m.classList.add("on");m.querySelector(".box").scrollTop=0}}
 function feClose(){$("#femodal").classList.remove("on");FE_POP=null}
 $("#fe-close").addEventListener("click",feClose);
@@ -5146,6 +5152,28 @@ function psSet(a,b,keep){const s1=$("#r-r1"),s2=$("#r-r2"),has=(s,v)=>v===""||[.
   PSS.keep=keep==null?null:keep;PSS.run=0;PSS.fin=0;resetST();s1.value=a;s2.value=b;const r=psR(),sv=PSS.sv;
   if(r&&sv){if(sv.g===CURG()){ST=sv.st;if(sv.v!=null)ST.ecart=ps2(sv.v-r.cible)}PSS.sv=null}
   PSS.pick=a===""?1:b===""?2:0;if(!PSS.pick)PSS.both=PSS.oth=0;onCourse();psGuide();return true}
+/* ---- 🤝 essais avec la même personne (demande de l'enseignant, 01/01/2027 : « les essais avec la personne […] voir ce qu'on a fait avec les autres ne risque pas
+   de les intéresser […] ça pourrait être quelque chose dans le bilan, avec le nombre d'essais ») : sur la piste, les trois derniers des deux coureurs du moment,
+   dans les mêmes rôles ; dans le bilan, tous, personne par personne. Lu dans les courses, rien n'est enregistré en plus. Styles écrits dans la page : le carnet s'imprime ailleurs. */
+function essDuo(i1,i2){const ld=id=>{const l=CL().lecons.find(x=>x.id===id);return l?l.date:""};
+  return ALLCO().filter(c=>c.i1===i1&&c.i2===i2).map(c=>({c,date:ld(c.lid)})).sort((a,b)=>a.date.localeCompare(b.date)||(a.c.n||0)-(b.c.n||0)).map((x,i)=>Object.assign(x,{k:i+1}))}
+const essZ=z=>{const k=z&&z!==NR?zK(z):null;return k==="Zone 1"?0:k==="Zone 10"?1:k==="Zone 100"?2:k===HZ?3:-1};
+/* une ligne = un essai : marque, zone du passage, plot atteint (placé d'après l'écart : la cible est toujours au même endroit) */
+function essRows(L,dates){const NM=Math.max(10,...L.map(x=>typeof x.c.pm==="number"?x.c.pm:0)),B=(x,v,bg,co,pt)=>`<b style="position:absolute;left:${x}%;top:50%;transform:translate(-50%,-50%);background:${bg};color:${co};font-size:${pt?13:15}px;line-height:1;font-weight:800;padding:${pt?"6px 3px":"5px 6px"};white-space:nowrap">${v}</b>`,
+  V=(x,s)=>`<i style="position:absolute;left:${x}%;top:0;bottom:0;border-left:${s}"></i>`,tete=(x,v)=>`<span style="position:absolute;left:${x}%;transform:translateX(-50%);white-space:nowrap">${v}</span>`;
+  const row=x=>{const c=x.c,z=essZ(c.zone),xm=typeof c.pm==="number"?(NM-c.pm+.5)/NM*37:null,xz=z<0?null:z===3?64.8:38.5+z*8.3+4.1,ec=typeof c.ecart==="number"?c.ecart:null,xa=ec==null?null:77+(Math.max(-4,Math.min(5,ec))+4)/9*20,P=[xm,xz,xa].filter(v=>v!=null),a=Math.min(...P),b=Math.max(...P);
+    return `<div style="display:flex;align-items:center;gap:8px"><span style="flex:0 0 ${dates?62:58}px;font-size:14px;font-weight:700;line-height:1.15">essai ${x.k}${dates&&x.date?`<br><span style="font-weight:500;font-size:13px">${fmtShort(x.date).slice(0,5)}</span>`:""}</span><div style="flex:1;position:relative;height:36px;background:#B0380F;border-top:3px solid #fff;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact"><i style="position:absolute;left:38.5%;width:24.9%;top:0;bottom:0;background:#C4633C"></i>${V(38.5,"2px solid #fff")+V(46.8,"2px solid #fff")+V(55.1,"2px solid #fff")+V(63.4,"2px solid #fff")+V(85.9,"3px dashed #fff")}${P.length>1?`<i style="position:absolute;left:${a}%;width:${b-a}%;top:50%;margin-top:-1.5px;border-top:3px dashed #fff"></i>`:""}${xm!=null?B(xm,c.pm,"#FFD84A","#421504"):""}${xz!=null?B(xz,["1","10","100","hors"][z],"#fff","#421504",z===3):""}${xa!=null?B(xa,psKm(c.realise),ec>=0?"#FFD84A":"#fff",ec>=0?"#421504":"#A3200B"):""}</div></div>`};
+  return `<div style="display:flex;gap:8px;font-size:13px;font-weight:700;line-height:18px"><span style="flex:0 0 ${dates?62:58}px"></span><div style="flex:1;position:relative;height:18px">${tete(18,"marque")+tete(51,"zone")+tete(85.9,"cible")}</div></div>`+L.map(row).join("")}
+/* bilan d'un élève : chaque personne avec qui il a couru, rôle par rôle, avec le nombre d'essais */
+function essHTML(e,moi,i2){const G=new Map(),k=ekey(e);
+  evCourses(e).sort((a,b)=>a.date.localeCompare(b.date)||(a.c.n||0)-(b.c.n||0)).forEach(x=>{const c=x.c,d=ekey({prenom:c.p1,nom:c.n1}),q=ekey({prenom:c.p2,nom:c.n2}),g=G.get(d+">"+q)||{d:d===k,a:c.p1,b:c.p2,o:d===k?q:d,L:[]};g.L.push(Object.assign({},x,{k:g.L.length+1}));G.set(d+">"+q,g)});
+  let A=[...G.values()];if(i2){const q=ekey(i2);A=A.filter(g=>g.o===q)}A.sort((x,y)=>y.L.length-x.L.length||y.L[y.L.length-1].date.localeCompare(x.L[x.L.length-1].date));
+  if(!A.length)return moi?`<p>Pas encore de course enregistrée au relais.</p>`:"";
+  return A.map(g=>{const n=g.L.length,V=g.L.filter(x=>typeof x.c.ecart==="number"),Z=g.L.filter(x=>essZ(x.c.zone)>=0),z1=Z.filter(x=>essZ(x.c.zone)===2).length,ok=V.filter(x=>x.c.ecart>=0).length,N=[...g.L].reverse(),s=v=>v>1?"s":"";
+    return `<section style="margin:14px 0 20px;break-inside:avoid"><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:20px">${esc(g.a)} donne à ${esc(g.b)}</b><b style="font-size:20px">${n} essai${s(n)}</b><span style="font-size:15px">${[V.length?`cible atteinte ${ok} fois sur ${V.length}`:"",Z.length?`Zone 100 ${z1} fois sur ${Z.length}`:""].filter(Boolean).join(", ")}</span></div>${essRows(N.slice(0,10),1)}${n>10?`<details style="margin-top:6px"><summary style="min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer">Les ${n-10} essai${s(n-10)} d'avant</summary>${essRows(N.slice(10),1)}</details>`:""}</section>`}).join("")}
+/* « Mon carnet d'entraînement » de l'élève et fiche élève commune (eps-lecons.js, eps-home.js) */
+window.epsCarnetApp=function(cls,nom){try{const C=DATA.classes.find(x=>nrm(x.name)===nrm(cls));if(!C)return "";const e=window.epsMatchNom?epsMatchNom(C.eleves,nom,x=>((x.prenom||"")+" "+(x.nom||"")).trim()):C.eleves.find(x=>nrm((x.prenom||"")+" "+(x.nom||""))===nrm(nom));if(!e)return "";
+  const cur=DATA.cur;DATA.cur=C.id;let h="";try{h=essHTML(e,1)}finally{DATA.cur=cur}return `<h3>Mes essais au relais, personne par personne</h3>${h}`}catch(x){console.warn(x);return ""}};
 /* ---- dessin ---- */
 const PS_K='<path d="M2 43h30l-4-7H6z"/><path d="M8 34 14 4h6l6 30z"/>';
 const psCone=(c,cl)=>`<svg viewBox="0 0 34 43" aria-hidden="true"${cl?` class="${cl}"`:""}${c?` style="fill:${c}"`:""}>${PS_K}</svg>`;
@@ -5184,10 +5212,11 @@ function psInfo(r,nx){
     else if(nx==="ecart"||nx==="zone")h+=psProj(r,cfg,c);
     return h+psDep(cfg)}
   h+=psProj(r,cfg,c);
-  if(c)h+=`<p>Dernier essai : ${[c.realise!=null?`plot ${psKm(c.realise)} <strong>(${sgn(c.ecart)})</strong>`:"",c.zone&&c.zone!==NR?esc(c.zone):"",typeof c.pm==="number"?"marque au plot "+c.pm:""].filter(Boolean).join(", ")}.</p>`+(c.conseil?psCons(c,c.pm,cfg,1):"");
+  const E=nx==="run"?[]:psEssL();
+  if(c)h+=(E.length&&PSS.n<4?`<div class="ps-mi">${essRows(E)}</div>`:"")+(c.conseil?psCons(c,c.pm,cfg,1):"");
   else h+=`<p>Premier essai ensemble. L'appli dira ensuite s'il faut reculer ou avancer la marque.</p>`;
-  const un=UNDO&&nx!=="run"&&CO().some(x=>x.cid===UNDO.cid)?`<button type="button" class="ps-lk" data-ps="undo">Erreur ? Annuler la course n°${UNDO.n}</button>`:"",si=c&&c.conseil?psSitu(c.conseil):"";
-  return h+(un||si?`<div class="ps-ls">${un}${si}</div>`:"")+psDep(cfg)}
+  const un=UNDO&&nx!=="run"&&CO().some(x=>x.cid===UNDO.cid)?`<button type="button" class="ps-lk" data-ps="undo">Erreur ? Annuler la course n°${UNDO.n}</button>`:"",si=c&&c.conseil?psSitu(c.conseil):"",ne=c?essDuo(r.e1.id,r.e2.id).length:0,tt=ne?`<button type="button" class="ps-lk" data-ps="essais">${ne>1?`Voir nos ${ne} essais`:"Voir notre essai"}</button>`:"";
+  return h+(un||si||tt?`<div class="ps-ls">${tt}${un}${si}</div>`:"")+psDep(cfg)}
 function psProj(r){const pm=ST.pm;return `<p class="pj">Projet : plot ${psKm(r.cible)}${typeof pm==="number"?`, marque au plot ${pm} (${psPied(pmDist(pm))} pieds)`:""}</p>`}
 function psSitu(k){try{const id=sitFor(k),s=id&&SITS.find(x=>x.id===id);return s?`<button type="button" class="ps-lk" data-sitgo="${s.id}" data-sitadv="1">Situation conseillée : ${esc(s.t)}</button>`:""}catch(e){return ""}}
 function psCons(q,pm,cfg,seul){const np=q.recul&&typeof pm==="number"?pm+Math.round(q.recul):null;
@@ -5230,7 +5259,7 @@ function psMesure(r){const W=$("#r-piste").clientWidth||innerWidth,cfg=CFG(),nm=
   const wz=L==="l1"?Math.max(nz*zm,Math.min(nz*96,W-(nm+na)*(W<1270?48:50))):L==="l2"?Math.max(nz*zm,Math.min(nz*100,W-nm*54)):1,re=W-wz;
   PSS.wz=wz;PSS.wm=L==="l1"?re*nm/(nm+na):L==="l2"?re:1;PSS.wa=L==="l1"?re*na/(nm+na):1;
   PSS.gc=L==="l1"?`${PSS.wm}fr ${PSS.wz}fr ${PSS.wa}fr`:L==="l2"?`${PSS.wm}fr ${PSS.wz}fr`:"minmax(0,1fr)";PSS.dm=L==="l3"&&W/nm<48;PSS.da=L==="l3"&&W/na<48;
-  PSS.cp=L==="l2"&&innerHeight<900;PSS.zf=Math.max(24,Math.min(36,Math.floor((L==="l3"?W:wz)/nz*.5)));PSS.n=L==="l1"?(innerHeight>=740?4:3):L==="l2"?(innerHeight>=1000?3:2):2;return W}
+  PSS.cp=L==="l2"&&innerHeight<900;PSS.zf=Math.max(24,Math.min(36,Math.floor((L==="l3"?W:wz)/nz*.5)));PSS.n=L==="l1"?(innerHeight>=740?4:3):L==="l2"?(innerHeight>=1000?4:2):2;return W}
 function psCorps(){const on=PST()&&$("#v-course").classList.contains("on")&&!!CLE();document.body.classList.toggle("ps-on",on)}
 function psDraw(){
   const box=$("#r-piste");if(!box)return;const on=PST(),v=$("#v-course");v.classList.toggle("ps",on);box.hidden=!on;psCorps();
@@ -5262,12 +5291,21 @@ function psPose(el,q,G,mv,pale){if(!el)return;const S=G.S[q.s],x=Math.max(S.l+30
 function psRep(G){ /* marque du duo, cible, dernier essai */
   const tr=$("#ps-tr");tr.querySelectorAll(".ps-f").forEach(e=>e.remove());const r=psR();if(!r||PSS.pick)return;const cfg=CFG();let h="";
   const f=(q,cl,t,d)=>{const S=G.S[q.s],hL=PSS.n*(PSS.cp?40:48);const top=d?S.t+parseFloat(getComputedStyle(tr).getPropertyValue("--T"))+12:S.t+4,g=q.x>S.r-150;return `<div class="ps-f ${cl}${g?" g":""}" style="left:${q.x}px;top:${top}px;height:${S.t+hL-top}px">${t?`<b>${t}</b>`:""}</div>`};
-  if(typeof ST.pm==="number"&&cfg.pm){const q=psAt(G,G.D.zs-pmDist(ST.pm),"m");h+=f(q,"",PSS.n>2||PSS.lay==="l2"?`${psPied(pmDist(ST.pm))} pieds`:"",1)}
+  const es=PSS.n>=4&&psEssL().length;if(typeof ST.pm==="number"&&cfg.pm&&!es){const q=psAt(G,G.D.zs-pmDist(ST.pm),"m");h+=f(q,"",PSS.n>2||PSS.lay==="l2"?`${psPied(pmDist(ST.pm))} pieds`:"",1)}
   if(!tr.querySelector(".ps-h")){const ar=psArr(r),c=lastPairCourse(r.e1.id,r.e2.id);h+=f(psAt(G,r.cible*G.D.T/3.6,"a"),"ci","cible");
-    if(c&&c.realise!=null&&ar.length&&c.realise>=ar[0]-1&&c.realise<=ar[ar.length-1]+1&&ST.ecart===null&&PSS.n>2)h+=f(psAt(G,c.realise*G.D.T/3.6,"a"),c.realise<r.cible?"de":"de ht","dernier")}
+    if(c&&c.realise!=null&&ar.length&&c.realise>=ar[0]-1&&c.realise<=ar[ar.length-1]+1&&ST.ecart===null&&PSS.n===3)h+=f(psAt(G,c.realise*G.D.T/3.6,"a"),c.realise<r.cible?"de":"de ht","dernier")}
   tr.insertAdjacentHTML("afterbegin",h)}
-function psPlace(f){const tr=$("#ps-tr"),r=psR();if(!r){tr.querySelectorAll(".ps-f").forEach(e=>e.remove());return}
-  if(f==null||!PSS.g){PSS.g=psGeo();if(!PSS.g)return;psRep(PSS.g)}const G=PSS.g,D=G.D,a=tr.querySelector(".ps-r.a"),b=tr.querySelector(".ps-r.b"),out=r.cible*D.T/3.6;if(!a||!b)return;
+/* les trois derniers essais des deux coureurs, un couloir par essai ; tant que rien n'est noté pour la course suivante */
+function psEssL(){const r=psR();if(!r||PSS.pick||PSS.run||PSS.fin||ST.ecart!==null||ST.zone)return [];return essDuo(r.e1.id,r.e2.id).slice(-3).reverse()}
+function psEssais(G){const tr=$("#ps-tr");tr.querySelectorAll(".ps-es").forEach(x=>x.remove());const L=PSS.n>=4?psEssL():[];tr.classList.toggle("es",L.length>0);if(!L.length)return;const r=psR(),l1=PSS.lay==="l1";
+  const T=(s,y,a,b)=>b>a?`<i style="left:${a}px;width:${b-a}px;top:${G.S[s].t+y-2}px"></i>`:"",B=(s,y,x,v,c)=>`<b class="${c||""}" style="left:${x}px;top:${G.S[s].t+y}px">${v}</b>`;
+  tr.insertAdjacentHTML("beforeend",L.map((e,i)=>{const c=e.c,y=48*(i+1)+26,z=essZ(c.zone),zb=z<0?null:z===3?tr.querySelector(".ps-z.hz"):[...tr.querySelectorAll(".ps-z:not(.hz)")].find(b=>essZ(b.dataset.psZ)===z),TR=tr.getBoundingClientRect(),zr=zb&&zb.getBoundingClientRect(),
+    xm=typeof c.pm==="number"?psAt(G,G.D.zs-pmDist(c.pm),"m").x:G.S.m.l+30,xz=zr?(zr.left+zr.right)/2-TR.left:null,pv=c.realise!=null?c.realise:null,xa=pv!=null?psAt(G,pv*G.D.T/3.6,"a").x:null;
+    let h=l1?T("m",y,xm,xa!=null?xa:xz||xm):T("m",y,xm,xz||G.S.z.r)+(xa!=null?T("a",y,0,xa):"");const gauche=xm-G.S.m.l>128;
+    h+=`<em style="left:${gauche?G.S.m.l+34:xm+24}px;top:${G.S.m.t+y}px">essai ${e.k}</em>`;if(typeof c.pm==="number")h+=B("m",y,xm,c.pm,"j");if(xz!=null)h+=B("z",y,xz,["1","10","100","hors"][z]);if(xa!=null)h+=B("a",y,xa,psKm(c.realise),c.ecart>=0?"j":"r");
+    return `<div class="ps-es" style="opacity:${[1,.86,.72][i]}">${h}</div>`}).join(""))}
+function psPlace(f){const tr=$("#ps-tr"),r=psR();if(!r){tr.querySelectorAll(".ps-f,.ps-es").forEach(e=>e.remove());tr.classList.remove("es");return}
+  if(f==null||!PSS.g){PSS.g=psGeo();if(!PSS.g)return;psRep(PSS.g);psEssais(PSS.g)}const G=PSS.g,D=G.D,a=tr.querySelector(".ps-r.a"),b=tr.querySelector(".ps-r.b"),out=r.cible*D.T/3.6;if(!a||!b)return;
   if(f!=null){ /* course : le donneur accélère, le témoin passe vers la fin de la zone, le receveur finit à hauteur de la cible (repère visuel) */
     const t=f*D.T,v=out/(D.T-1),p=t<2?v*t*t/4:v*(t-1),mi=(D.z10+D.z100)/2,mk=D.zs-(typeof ST.pm==="number"?pmDist(ST.pm):5),q=p<mi;
     const pb=p<mk?D.zs:q?D.zs+(mi-D.zs)*Math.pow((p-mk)/(mi-mk),1.6):p;tr.dataset.bat=q?"a":"b";
@@ -5313,7 +5351,8 @@ $("#r-piste").addEventListener("click",e=>{const b=e.target.closest("button");if
     case "stop":psNote();PSS.fin=0;onCourse();return;
     case "m":$("#r-minus").click();return;case "p":$("#r-plus").click();return;
     case "save":$("#r-save").click();return;
-    case "undo":courseUndo();return}});
+    case "undo":courseUndo();return;
+    case "essais":if(r){FE_POP=null;const b=$("#femodal .fepop-top b");b.dataset.t=b.dataset.t||b.textContent;b.textContent=`${pnm(r.e1)} et ${pnm(r.e2)} : nos essais`;$("#fe-pop").innerHTML=`<div class="card fe">${essHTML(r.e2,1,r.e1)}</div>`;const m=$("#femodal");m.classList.add("on");m.querySelector(".box").scrollTop=0}return}});
 $("#ps-bascule").addEventListener("click",()=>{if(!teachOn())return;EPSP.set("ecran_course",PST()?0:1);psNote();PSS.pick=0;onCourse();try{renderNow()}catch(e){}window.scrollTo(0,0);toast(PST()?"Écran de la piste, sur toutes les tablettes":"Écran d'avant, sur toutes les tablettes")});
 $("#ps-sits").addEventListener("click",()=>{SITS_BACK="course";SIT_OPEN=null;SIT_CAT="day";go("sits")});
 {let t=0;const f=()=>{clearTimeout(t);t=setTimeout(()=>{if(document.body.classList.contains("ps-on")&&!PSS.run){PSS.h["ps-tr"]="";psDraw()}},120)};window.addEventListener("resize",f);try{document.fonts.ready.then(f)}catch(e){}
