@@ -17,7 +17,7 @@ SEED = """o=>{try{EPSLC.persoSet(!!o.tel)}catch(e){}const k=CL.find(c=>c.nom=='2
  CF.gps=[];let i=0;(o.g||[3,3,4]).forEach((n,j)=>{CF.gps.push({id:'g'+j,cl:k.id,d,el:k.el.slice(i,i+n),ts:1,...(o.tab&&!j?{tab:SY.dev}:{})});i+=n});S.T=false;S.mo='';S.free=false;fresh();document.querySelectorAll('.epsg').forEach(x=>x.remove());save();S.t='gr';render();scrollTo(0,0);return k.el}"""
 PETIT = """()=>[...document.querySelectorAll('.mur button,.mu-bas button')].filter(b=>b.offsetParent&&!b.closest('.mu-e,.redl,.optm,.sg,.whys')).map(b=>[b.className||b.textContent,+b.getBoundingClientRect().width.toFixed(1),+b.getBoundingClientRect().height.toFixed(1)]).filter(x=>x[1]<48||x[2]<48).slice(0,6)"""
 HORS = """()=>[...document.querySelectorAll('.mur *')].filter(e=>e.offsetParent&&!e.closest('svg')&&(e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().left<-1)).map(e=>e.className).slice(0,5)"""
-COUPE = """()=>[...document.querySelectorAll('.mu-nm,.mu-s b,.mu-s small,.mu-go b,.mu-go small,.mu-v,.mu-v small,.mu-c>small,.mu-k small,.mu-bas button,.mu-ok h2,.mu-ok p')].filter(e=>e.offsetParent&&getComputedStyle(e).display!='inline'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+3)).map(e=>e.className+' '+e.textContent).slice(0,5)"""
+COUPE = """()=>[...document.querySelectorAll('.mu-nm,.su-n button,.mu-s b,.mu-s small,.mu-go b,.mu-go small,.mu-v,.mu-v small,.mu-c>small,.mu-k small,.mu-bas button,.mu-ok h2,.mu-ok p')].filter(e=>e.offsetParent&&getComputedStyle(e).display!='inline'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+3)).map(e=>e.className+' '+e.textContent).slice(0,5)"""
 try:
   with sync_playwright() as pw:
     b = pw.chromium.launch(args=["--no-sandbox"])
