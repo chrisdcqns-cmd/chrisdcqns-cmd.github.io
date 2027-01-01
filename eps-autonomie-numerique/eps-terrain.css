@@ -147,3 +147,4 @@ html.eps-tr .lc-st .hd .lc-moi{background:transparent!important}html.eps-tr .lc-
 html.eps-tr .lc-st .lc-moi:not(.hd .lc-moi){background:#fff!important}html.eps-tr .lc-st .lc-moi:not(.hd .lc-moi) button{color:var(--encre)!important}
 html.eps-tr[data-tr=escalade] .tiles .tile.sm{font-size:16.5px;line-height:1.15;height:auto!important;min-height:140px;overflow:visible}html.eps-tr[data-tr=escalade] .tiles .tile{border-left-width:0!important;border-top:8px solid var(--sol)}
 html.eps-tr .lc-st button[data-rv]{min-height:100px;padding-bottom:10px}
+@media(max-width:999px){html.eps-tr:not(.tr-rl):not([data-tr=ccf]) .eps-1b .eps-1t{font-size:14px!important;font-stretch:88%;max-width:118px;overflow:hidden;text-overflow:ellipsis;flex:none}}

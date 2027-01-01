@@ -151,6 +151,7 @@ input:focus,select,textarea:focus{outline-color:var(--accent)}
 .defi-steps b{display:block;font-size:1.45rem;line-height:1.2;margin-top:4px}
 h3.sec{margin:22px 4px 10px;color:var(--sc);display:flex;align-items:center;gap:8px}h3.sec::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sc)}
 .memo{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+/* 01/01/2027 : la grille « .mc » du curseur de degré (plus bas) s'appliquait aussi aux fiches des procédés : titre et textes se chevauchaient */.memo .mc{display:block;padding:12px 14px}
 .mc{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:var(--sh);border-top:4px solid var(--sc)}
 .mc b{font-size:1rem}.mc p{margin:.35em 0 0;font-size:.86rem}.mc .try{color:var(--sc);font-weight:600}
 
