@@ -3,7 +3,7 @@
 # façons (champs et valeurs), appuis comptés, bascule retenue, réglage de l'enseignant, permis d'assurer, ligne rouge, éléments obligatoires, glisser,
 # cibles de 48 px, rien ne déborde, prénoms sans pastille d'initiale, aucune erreur.
 #   python3 outils/tests/t_esc_mur.py <racine du site>      SHOTS=dossier/ pour garder les écrans
-import sys, subprocess, time, json, os
+import re, sys, subprocess, time, json, os
 import pret
 from playwright.sync_api import sync_playwright
 ROOT = sys.argv[1]; SH = os.environ.get("SHOTS", "")
@@ -69,8 +69,11 @@ try:
             p.get_by_text("Annuler cette grimpe").click(); p.locator(".dlg [data-r='1']").click(); p.wait_for_timeout(200); ok(o + " : annuler revient à la saisie", p.evaluate("R.length") == 0 and p.locator(".mu-go").count() == 1)
             # éléments obligatoires de la leçon
             seed(p, req=["m", "pof"]); nom(p, "Lina").click(); deg(p, 4, 4); p.locator(".mu-v").nth(0).click(); ok(o + " : élément obligatoire annoncé", "À remplir : Mains" in p.inner_text(".mu-go"), p.inner_text(".mu-go")); p.locator(".mu-go").click(); p.wait_for_timeout(200)
-            ok(o + " : élément obligatoire réclamé", p.evaluate("R.length") == 0 and p.locator(".dlg").count() == 1); p.locator(".dlg button").click(); p.wait_for_timeout(100); ok(o + " : et ouvert tout seul", p.locator(".mu-e #cr_m").count() == 1); photo(p, f"{W_}-oblig")
-            p.locator(".mu-e .step .b").nth(1).click(); p.locator(".mu-e .step .b").nth(1).click(); p.locator(".mu-k button").nth(5).click(); p.locator(".mu-e .row .b").first.click(); p.locator(".mu-go").click(); p.wait_for_timeout(200); r = der(p); ok(o + " : valeurs de la leçon enregistrées", r["m"] == 2 and r["pof"] == 0 and r["h"] == 4, r)
+            ok(o + " : élément obligatoire réclamé", p.evaluate("R.length") == 0 and p.locator(".dlg").count() == 1); p.locator(".dlg button").click(); p.wait_for_timeout(100); ok(o + " : et ouvert tout seul", p.locator(".mu-pv").count() == 1 and p.locator("#cr_m.on").count() == 1); photo(p, f"{W_}-oblig")
+            K = lambda *D: [(p.locator(".mu-pv button", has_text=re.compile("^" + re.escape(d) + "$")).click(), p.wait_for_timeout(60)) for d in D]
+            n[0] = 0; K("2", "3"); ok(o + " : 23 prises de mains en deux chiffres", p.evaluate("F.mains") == 23 and p.inner_text("#cr_m b") == "23"); ok(o + " : pavé à 48 px, rien ne déborde", not p.evaluate(PETIT) and not p.evaluate(HORS) and not p.evaluate(COUPE), [p.evaluate(PETIT), p.evaluate(HORS), p.evaluate(COUPE)]); photo(p, f"{W_}-pave")
+            p.locator("#cr_p").click(); K("3", "1", "+ 1"); p.locator("#cr_cp").click(); K("4"); p.locator("#cr_a").click(); K("1", "⌫", "2"); p.locator("#cr_pof").click(); K("0"); p.locator("#cr_k").click(); p.locator(".mu-e textarea").fill("bien posé"); p.locator(".mu-go").click(); p.wait_for_timeout(200); r = der(p)
+            ok(o + " : nombres enregistrés comme par la liste", [r[x] for x in ("m", "p", "cp", "h", "a", "pm", "pof", "k")] == [23, 32, 4, 4, 2, 0, 0, "bien posé"], r)
             # leçon sans la hauteur : on touche seulement la corde
             seed(p, cr=["m", "p"]); nom(p, "Lina").click(); deg(p, 4, 6); p.locator(".mu-v").nth(1).click(); p.locator(".mu-go").click(); p.wait_for_timeout(200); r = der(p); ok(o + " : hauteur pas au programme, rien d'inventé", r["h"] == "" and r["c"] == "Noir", r)
             # permis d'assurer retiré, cordée de quatre
