@@ -1632,7 +1632,7 @@ html:not(.eps-tr) [data-pibas],#v-course.pi [data-pibas="2"],#v-course:not(.pi) 
     <button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2>Enregistrer une course · <span class="cname"></span></h2>
     <span class="chip" id="r-lecon"></span>
-    <button class="btn ghost sm" id="ps-sits" style="display:none">Situations de la leçon</button><button class="btn ghost sm" id="ps-auto" data-go="auto" style="display:none">Auto-évaluation</button><button class="btn primary sm" data-chrono style="margin-left:auto">⏱ <span class="ps-lg">J'utilise le chrono</span><span class="ps-ct">Chrono</span></button><button class="btn ghost sm" data-vid>🎥 Filmer<span class="ps-lg"> la transmission</span></button><button class="btn ghost sm teach" id="ps-bascule"></button>
+    <button class="btn ghost sm" id="ps-bil" style="display:none">Mon bilan</button><button class="btn ghost sm" id="ps-sits" style="display:none">Situations de la leçon</button><button class="btn ghost sm" id="ps-auto" data-go="auto" style="display:none">Auto-évaluation</button><button class="btn primary sm" data-chrono style="margin-left:auto">⏱ <span class="ps-lg">J'utilise le chrono</span><span class="ps-ct">Chrono</span></button><button class="btn ghost sm" data-vid>🎥 Filmer<span class="ps-lg"> la transmission</span></button><button class="btn ghost sm teach" id="ps-bascule"></button>
   </div>
   <div class="needgmsg pi-x">👋 Qui va courir ? <b>Touchez le nom de votre groupe</b> pour commencer.</div>
   <div class="card gcard pi-x"><div class="label">Ton groupe</div><div class="gpick" id="r-g"></div><div class="coachw" id="r-coach"></div></div>
@@ -5311,7 +5311,7 @@ function psCorps(){const on=PST()&&$("#v-course").classList.contains("on")&&!!CL
 function psDraw(){
   const box=$("#r-piste");if(!box)return;const on=PST(),v=$("#v-course");v.classList.toggle("ps",on);box.hidden=!on;psCorps();
   {const b=$("#ps-bascule");if(b)b.textContent=on?"Écran d'avant":"Écran de la piste";if(b)b.style.display=window.EPSSOL&&EPSSOL.on?"":"none";
-   const s=$("#ps-sits");if(s)s.style.display=on&&CLE()&&(CLE().sits||[]).length?"":"none";const a=$("#ps-auto");if(a)a.style.display=on&&CFG().autoOn?"":"none"}
+   const bl=$("#ps-bil");if(bl)bl.style.display=on&&CLE()?"":"none";const s=$("#ps-sits");if(s)s.style.display=on&&CLE()&&(CLE().sits||[]).length?"":"none";const a=$("#ps-auto");if(a)a.style.display=on&&CFG().autoOn?"":"none"}
   if(!on||!CLE()||!v.classList.contains("on"))return;
   if(!box.firstChild)box.innerHTML='<div id="ps-g"></div><div class="ps-tr" id="ps-tr"></div><div id="ps-b"></div>';
   if(psReprend()){onCourse();return}
@@ -5401,6 +5401,13 @@ $("#r-piste").addEventListener("click",e=>{const b=e.target.closest("button");if
     case "undo":courseUndo();return;
     case "essais":if(r){FE_POP=null;const b=$("#femodal .fepop-top b");b.dataset.t=b.dataset.t||b.textContent;b.textContent=`${pnm(r.e1)} et ${pnm(r.e2)} : nos essais`;$("#fe-pop").innerHTML=`<div class="card fe">${essHTML(r.e2,1,r.e1)}</div>`;const m=$("#femodal");m.classList.add("on");m.querySelector(".box").scrollTop=0}return}});
 $("#ps-bascule").addEventListener("click",()=>{if(!teachOn())return;EPSP.set("ecran_course",PST()?0:1);psNote();PSS.pick=0;onCourse();try{renderNow()}catch(e){}window.scrollTo(0,0);toast(PST()?"Écran de la piste, sur toutes les tablettes":"Écran d'avant, sur toutes les tablettes")});
+/* 📊 « Mon bilan » depuis la tablette (demande de l'enseignant) : prénoms du groupe, puis le bilan du carnet (essChiffres) */
+function psBilan(id){const e=id!=null?byId(id):null,b=$("#femodal .fepop-top b");FE_POP=null;b.dataset.t=b.dataset.t||b.textContent;b.textContent=e?pnm(e):"Qui es-tu ?";
+  $("#fe-pop").innerHTML=e?`<div style="padding-top:6px">${essChiffres(e)||"<p>Pas encore de course.</p>"}<button type="button" data-psbil="" style="width:100%;min-height:56px;margin-top:16px;font-size:18px;font-weight:700;text-decoration:underline">Autre élève</button></div>`
+    :`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding-top:10px">${poolFor().slice().sort((a,b)=>a.prenom.localeCompare(b.prenom,"fr")).map(x=>`<button type="button" data-psbil="${x.id}" style="min-height:72px;padding:6px;background:#F8E8E0;color:#421504;font-size:20px;font-weight:800">${esc(pnm(x))}</button>`).join("")}</div>`;
+  const m=$("#femodal");m.classList.add("on");m.querySelector(".box").scrollTop=0}
+$("#ps-bil").addEventListener("click",()=>psBilan());
+$("#fe-pop").addEventListener("click",ev=>{const b=ev.target.closest("[data-psbil]");if(b)psBilan(b.dataset.psbil===""?null:+b.dataset.psbil)});
 $("#ps-sits").addEventListener("click",()=>{SITS_BACK="course";SIT_OPEN=null;SIT_CAT="day";go("sits")});
 {let t=0;const f=()=>{clearTimeout(t);t=setTimeout(()=>{if(document.body.classList.contains("ps-on")&&!PSS.run){PSS.h["ps-tr"]="";psDraw()}},120)};window.addEventListener("resize",f);try{document.fonts.ready.then(f)}catch(e){}
  /* le réglage peut changer depuis une autre tablette */
