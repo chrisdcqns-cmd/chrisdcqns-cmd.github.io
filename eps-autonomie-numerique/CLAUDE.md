@@ -36,7 +36,12 @@ Né en volley (« le match au toucher », `volley/CLAUDE.md`). Validé par l'ens
   - Acrosport, Cross-training : la silhouette ; quelle partie du corps → bras fléchis, dos creusé, appui mal posé. Jamais de jugement sur le corps : on note un placement.
   - Natation : le bassin en longueur ; où l'élève s'arrête, respire ou change de nage → pourquoi.
   - Orientation : la carte ; où le groupe a hésité ou s'est trompé → lecture, relief, vitesse.
-- **Idées communes, sur les mêmes données** : revoir les points un par un, dans l'ordre, pendant la pause ; une phrase tirée de la trace (« Ils marquent surtout au fond à droite : qui couvre cette zone ? ») ; une situation proposée d'après l'endroit faible ; une zone défi posée par l'enseignant sur la tablette ; la trace de plusieurs leçons superposée pour voir les progrès ; un seul geste par point (poser le doigt, glisser vers la réponse, lâcher).
+- **Ce qu'on fait ensuite de ces données (choix de l'enseignant, 01/01/2027 ; fait en volley, `rv…`, `vc…`, `pg…`)** :
+  - Revoir les points un par un : oui, « si ça ne surcharge pas les choses ». Prendre la place d'un bouton qui existe, jamais un bouton de plus.
+  - Proposer une situation d'après l'endroit faible : « en général, je préfère le faire moi-même, mais tu peux me le suggérer dans mon suivi ». Donc seulement dans le Suivi de l'enseignant (`window.epsConseil`), jamais sur une tablette d'élève, et rien ne part sans son appui.
+  - Zone défi : ne pas la construire, ce sont les situations de match aménagées (terrain à zones : volley `smEdit`, badminton et tennis de table `eps-zones.js`). Vérifier seulement que les zones se voient sur l'écran où l'on touche.
+  - Progrès d'une leçon à l'autre : dans le bilan, deux terrains côte à côte (première et dernière leçon de match) et trois nombres.
+  - Encore à l'état d'idée : une phrase tirée de la trace à la pause ; un seul geste par point (poser le doigt, glisser vers la réponse, lâcher).
 
 ## 🧱 Modèle commun de toute nouvelle appli (demande de l'enseignant)
 Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que les autres**, sans lui poser de questions sur la structure :

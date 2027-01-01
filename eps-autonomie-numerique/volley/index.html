@@ -1775,7 +1775,7 @@ function bilanEquipe(c,t,teacher){const M=BIL==='jour'?teamMatches(t,today()):te
   return `<div class="subtabs"><button class="${BIL==='jour'?'on':''}" onclick="BIL='jour';${teacher?'renderEquipes()':'renderCoach()'}">Aujourd'hui</button><button class="${BIL==='seq'?'on':''}" onclick="BIL='seq';${teacher?'renderEquipes()':'renderCoach()'}">Toute la séquence</button></div>
   <div class="stats"><div class="stat"><b>${a.G}-${a.N}-${a.P}</b><span>Gagnés · nuls · perdus</span></div><div class="stat"><b>${a.w} / ${a.l}</b><span>Points marqués / perdus</span></div>
    <div class="stat"><b>${a.w?Math.round((a.win.a3||0)/a.w*100):0} %</b><span>Points en 3 touches</span></div><div class="stat"><b>${Object.keys(v).filter(k=>A.some(x=>x.id===k)).length}/${A.length}</b><span>Situations validées</span></div></div>
-  <div class="card" style="margin-top:12px"><h2>🧭 Notre parcours</h2>${parcours(c,t)}</div>
+  ${pgHtml(t)}<div class="card" style="margin-top:12px"><h2>🧭 Notre parcours</h2>${parcours(c,t)}</div>
   ${M.length?`<div class="card">${statsHtml_(M)}</div><div class="card"><h2>Matchs</h2>${M.slice().reverse().map(m=>`<div class="erow" style="flex-wrap:wrap"><span class="nm">${new Date(m.date+'T12:00').toLocaleDateString('fr-FR')} · contre ${esc(m.adv)}${m.mode==='obs'?' · 👀 observé':''}</span><b>${m.nous} – ${m.eux}</b> ${m.nous>m.eux?'✅':m.nous<m.eux?'❌':'➖'}
    ${m.mode==='obs'?`<details style="width:100%"><summary class="muted" style="cursor:pointer">Bilan des observateurs</summary>${obsTexte(m,t,c)}</details>`:''}</div>`).join('')}</div>`:'<div class="card"><p>Aucun match terminé sur cette période.</p></div>'}
   <div class="card"><h2>Situations validées</h2>${A.filter(x=>v[x.id]).map(x=>`<div>✓ ${esc(x.nom)} <small class="muted">${new Date(v[x.id]+'T12:00').toLocaleDateString('fr-FR')}</small></div>`).join('')||'<p class="muted">Aucune pour l\'instant.</p>'}
@@ -2452,7 +2452,7 @@ function vsvHtml(c,T,AR,P,OLD){const E=c.equipes||[],d=today(),V=window.VSV||(na
     ${V==='t'?`<div class="vsv-pl">${plan}</div><div class="vsv-cs">${cards}</div>`:V==='e'?dlTer(cts)+OLD:V==='el'?(window.EPSLC&&EPSLC.sitTab?EPSLC.sitTab(c.nom):''):tab}</div>
     <style>.vsv .dbtop .eps-lbar,.vsv .dbtop .eps-lacc,.vsv .dbtop [data-eps-sigs]{display:none!important}.vsv-lb .eps-lbar{gap:6px!important}.vsv-lb .eps-lbar>span{flex:1 1 100%!important}.vsv-lb .eps-lbar>button{flex:1 1 100%}.snsq{align-self:stretch;margin:0 0 0 auto;padding:0 10px;border:0;border-left:1px solid #D9CFEA;background:#6B3FA0;color:#fff;font:700 13px system-ui;border-radius:0;cursor:pointer}.vsv-sg{display:flex;align-items:center}.vsv-sg .eps-sigs{margin:0!important;border:1px solid #C9CDD3}.vsv-oa{border-top:1px solid #D3D6DB;background:#fff}.vsv-oa summary{padding:12px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;list-style:none}.vsv-oa summary::-webkit-details-marker{display:none}.vsv-oa summary::after{content:'▾';float:right}.vsv-oa[open] summary::after{content:'▴'}.vsv-oa .eps-lacc{margin:0!important;border:0!important;border-top:1px solid #E3E5E8!important}.vsv-dlh{padding:12px 14px;background:#F2F3F5;border-top:1px solid #D3D6DB;border-bottom:1px solid #D3D6DB}.vsv-dlh b{display:block;font:700 15px system-ui,sans-serif}.vsv-dlh span{display:block;font:400 13px system-ui,sans-serif;color:#5A6270;margin-top:2px}.vsv-dl .dlst{flex-direction:column;border:0;margin:0}.vsv-dl .dlst button{width:100%;flex:none;text-align:left;border-right:0;border-bottom:1px solid #E3E5E8;min-height:46px;padding:0 14px;font:600 15px system-ui,sans-serif}.vsv-dl .dlst button.on{background:#232830;color:#fff;font-weight:700}.vsv-dl .dlnow{margin:0;border:0;border-bottom:1px solid #E3E5E8}.vsv-ph .eps-phs{margin:0!important;border:0!important;border-top:1px solid #E6E1D6!important}.vsv-ph .eps-phs button{flex:1 1 45%!important;border-bottom:1px solid #E6E1D6!important}</style><aside class="vsv-s"><div class="vsv-h">Sur les tablettes</div><div class="vsv-lb">${LB}</div><div class="vsv-ph">${window.VTH||''}</div>${(()=>{const d=dlHtml(c);return d?`<div class="vsv-dl"><div class="vsv-dlh"><b>🧭 Déroulé de la leçon</b><span>ce qu'affichent les tablettes des élèves</span></div>${d}</div>`:''})()}${OA}${typeof EPSD!='undefined'&&EPSD.appels?`<div class="vsv-h">À traiter</div><div class="vsv-ap">${EPSD.appels.html('volley')||'<p class="muted" style="margin:8px 14px">Rien pour l\'instant.</p>'}</div>`:''}
     ${per.length?`<div class="vsv-h">À regarder<b>${per.length}</b></div>${per.map(t=>`<div class="vsv-r"><b>${esc(t.nom)}</b><span>2 matchs perdus ou plus</span></div>`).join('')}`:''}
-    ${(K=>K.length?`<div class="vsv-h">Situation conseillée<b>${K.length}</b></div>${K.map(k=>`<div class="vsv-r"><b>${esc(k.qui)}</b><span>${esc(k.pb)} → « ${esc(k.sit)} »</span></div>`).join('')}`:'')(window.epsConseil?window.epsConseil(c.nom):[])}
+    ${(K=>K.length?`<div class="vsv-h">Situation conseillée<b>${K.length}</b></div>${K.map(k=>`<div class="vsv-r"><b>${esc(k.qui)}</b><span>${esc(k.pb)}</span><button type="button" class="vcb" onclick="vcLire('${k.tid}','${jsq(k.sit)}')">Lire « ${esc(k.sit)} »</button></div>`).join('')}`:'')(window.epsConseil?window.epsConseil(c.nom):[])}
     ${abs.length?`<div class="vsv-h">Repos<b>${abs.length}</b></div><div class="vsv-t2">${abs.map(e=>esc(shortName(e))).join(', ')}</div>`:''}</aside></div>`}
 function dashHtml(c){
   const E=c.equipes||[],d=today(),T={0:[]},tr=tourn(c);
@@ -3016,10 +3016,10 @@ window.epsConseil=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c)retur
   (c.equipes||[]).forEach(t=>{let M=teamMatches(t,d);if(!M.length)M=teamMatches(t);const a=agg(M);if(a.w+a.l<10)return;
     const pl=k=>a.l?Math.round((a.loss[k]||0)/a.l*100):0,att=(a.win.a3||0)+(a.win.a12||0);let r=null;
     if(pl('sv')>=30)r=[pl('sv')+' % des points perdus sur service raté','Service placé'];
-    else if(pl('rc')+pl('ad')>=50)r=[(pl('rc')+pl('ad'))+' % des points perdus en réception ou sur attaque adverse','Défense et relance'];
+    else if(pl('rc')+pl('ad')>=50)r=[(pl('rc')+pl('ad'))+' % des points perdus en réception ou sur attaque adverse'+vcOu(M),'Défense et relance'];
     else if((a.win.a12||0)>(a.win.a3||0)||pl('fa')>=40)r=[(a.win.a12||0)>(a.win.a3||0)?'Renvoie en 1 ou 2 touches plus souvent qu\'en 3':pl('fa')+' % des points perdus sur faute de l\'équipe','Construire en trois touches'];
     else if(a.w&&att/a.w<.4)r=['Peu de points marqués en attaque ('+Math.round(att/a.w*100)+' %)','Rupture par attaque'];
-    if(r)R.push({qui:t.nom,pb:r[0],sit:r[1]})});return R}catch(e){return []}};
+    if(r)R.push({qui:t.nom,pb:r[0],sit:r[1],tid:t.id})});return R}catch(e){return []}};
 window.epsRecapApp=(nom)=>{try{const c=S.classes.find(x=>x.nom===nom);if(!c||!(c.equipes||[]).length)return '';const d=today();
   return '<div class="lc-box"><h3>🏐 Équipes</h3><table><thead><tr><th>Équipe</th><th>Coach</th><th>Matchs</th><th>Gagnés</th></tr></thead><tbody>'+c.equipes.map(t=>{const j=(t.jours||{})[d]||{},M=teamMatches(t,d),a=agg(M);return '<tr><td>'+esc(t.nom)+'</td><td>'+(j.coach?esc(shortName(elOf(c,j.coach))):'—')+'</td><td>'+M.length+'</td><td>'+(a.G||0)+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){return ''}};
 window.epsAssign=(eq)=>{try{if(!coachOn())coachStart();const c=coC();if(!c)return false;const t=(c.equipes||[]).find(x=>x.nom===eq);if(!t)return false;CO.tid=t.id;CO.tab='lecon';coSave();renderCoach();return true}catch(e){return false}};
@@ -4230,15 +4230,15 @@ function vtFinOk(X,sm){const f=sm&&sm.fin;if(!f||X.ty!=='eq')return false;const 
 function vtSco(X){return X.ty==='om'?omScore(X.o):scOf(X.o)}
 function vtBas(X,sm){const P=X.o.pts||[],l=P[P.length-1],q=VT.q,I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg>',eq=X.ty==='eq',fin=vtFinOk(X,sm);
   const an=q?`<button type="button" class="vt-an" onclick="vtUndo()">${I}<span><b>Annuler ce ballon</b><small>rien n'est encore noté</small></span></button>`:`<button type="button" class="vt-an" onclick="vtUndo()" ${l?'':'disabled'}>${I}<span><b>Annuler le dernier point</b><small>${l?esc(vtDit(X,l)):'aucun point noté'}</small></span></button>`;
-  const bo=eq&&bonusOn()&&l&&l.w&&!q?`<button type="button" class="${ptBon(l)?'on':''}" onclick="coBonus()">★ Bonus</button>`:'',al=`<button type="button" class="tp${VT.all?' on':''}" aria-pressed="${!!VT.all}" onclick="VT.all=VT.all?0:1;VT.sh='';vtPaint()">Tous les points</button>`,
+  const bo=eq&&bonusOn()&&l&&l.w&&!q?`<button type="button" class="${ptBon(l)?'on':''}" onclick="coBonus()">★ Bonus</button>`:'',al=`<button type="button" class="tp" ${l?'':'disabled'} onclick="rvOpen('l')">Revoir</button>`,/* 01/01/2027 : tous les points, puis un par un (rvOpen) ; remplace « Tous les points » */
     co=`<button type="button" aria-label="Changer de côté" onclick="vtCote()"><u>Changer de </u>côté</button>`,fi=`<button type="button" class="fi${fin?' or':''}" onclick="vtFin()">Fin du match</button>`;
   return `<div class="vt-ft" data-eps-compact>${an}${eq?bo+`<button type="button" class="${VT.sh==='bil'?'on':''}" onclick="VT.sh=VT.sh==='bil'?'':'bil';vtPaint()">Bilan</button>${al}${co}`:
     `<button type="button" class="ro" onclick="VT.q={s:'f'};VT.sh='';vtPaint()">Faute</button><button type="button" ${l?'':'disabled'} onclick="VT.ct={};VT.q=null;VT.sh='cont';vtPaint()">Contester</button><button type="button" class="lg" onclick="vtPause()">Pause</button><button type="button" class="${VT.sh==='plus'?'on':''}" onclick="VT.sh=VT.sh==='plus'?'':'plus';VT.q=null;vtPaint()">Plus</button>`}${vtSeg()}${eq?fi:fi.replace('class="fi','class="lg fi')}</div>`}
 /* feuilles posées à la place du terrain : bilan, règles de la situation, contestation, correction du score, plus */
 function vtSh(X,sm){const k=VT.sh,N=us=>esc(vtNom(X,us)),[a,b]=vtSco(X);let h='',t='';
-  if(k==='bil'){t='Bilan du match';h=(X.o.pts.length?`<div class="vt-g" style="margin-bottom:12px"><button type="button" onclick="VT.all=1;VT.sh='';vtPaint()">Voir tous les points sur le terrain</button></div>`:'')+(X.o.pts.length?statsHtml_([X.o]):'<p class="big">Aucun point noté pour le moment.</p>')}
+  if(k==='bil'){t='Bilan du match';h=(X.o.pts.length?`<div class="vt-g" style="margin-bottom:12px"><button type="button" onclick="rvOpen('l')">Revoir les points sur le terrain</button></div>`:'')+(X.o.pts.length?statsHtml_([X.o]):'<p class="big">Aucun point noté pour le moment.</p>')}
   else if(k==='sit'&&sm){smCss();t='La situation';h=X.ty==='om'?smBandO(X.c,X.o):smBand(Object.assign({},X.o,{sm}))}
-  else if(k==='plus'){t='Plus';h=`<div class="vt-g"><button type="button" onclick="VT.sc=null;VT.sh='score';vtPaint()">Corriger le score</button><button type="button" onclick="vtPause()">Pause d'analyse</button><button type="button" onclick="vtCote()">Changer de côté</button><button type="button" onclick="VT.all=VT.all?0:1;VT.sh='';vtPaint()">${VT.all?'Voir les 5 derniers points':'Voir tous les points'}</button><button type="button" class="fi" onclick="vtFin()">Fin du match</button></div>${(X.o.cont||[]).length?`<h3>Contestations</h3>${X.o.cont.map(x=>`<p>${esc(ISSUES[x.issue][0].replace(/^\S+\s/,''))}, demandé par ${N(x.qui==='n'||x.qui==='a')} : ${esc(x.mo)} (${x.sc})</p>`).join('')}`:''}`}
+  else if(k==='plus'){t='Plus';h=`<div class="vt-g"><button type="button" onclick="VT.sc=null;VT.sh='score';vtPaint()">Corriger le score</button><button type="button" onclick="vtPause()">Pause d'analyse</button><button type="button" onclick="vtCote()">Changer de côté</button><button type="button" onclick="rvOpen('l')">Revoir les points</button><button type="button" class="fi" onclick="vtFin()">Fin du match</button></div>${(X.o.cont||[]).length?`<h3>Contestations</h3>${X.o.cont.map(x=>`<p>${esc(ISSUES[x.issue][0].replace(/^\S+\s/,''))}, demandé par ${N(x.qui==='n'||x.qui==='a')} : ${esc(x.mo)} (${x.sc})</p>`).join('')}`:''}`}
   else if(k==='score'){const s=VT.sc=VT.sc||{a,b,c:X.o.cible};t='Corriger le score';const r=(f,l,mn)=>`<div class="vt-st"><span>${l}</span><button type="button" aria-label="moins" onclick="VT.sc.${f}=Math.max(${mn},VT.sc.${f}-1);vtPaint()">−</button><b>${s[f]}</b><button type="button" aria-label="plus" onclick="VT.sc.${f}++;vtPaint()">+</button></div>`;
     h=r('a',N(1),0)+r('b',N(0),0)+r('c','Set en',5)+`<button type="button" class="vt-ok" onclick="vtScore()">Valider</button>`}
   else if(k==='cont'){const s=VT.ct=VT.ct||{};t='Contestation du dernier point';h=`<h3>Quelle équipe ?</h3><div class="vt-g">${[1,0].map(us=>`<button type="button" class="${s.q===us?'on':''}" onclick="VT.ct.q=${us};vtPaint()">${N(us)}</button>`).join('')}</div><h3>Quel doute ?</h3><div class="vt-g">${MOTIFS.map((x,i)=>`<button type="button" class="${s.mo===i?'on':''}" onclick="VT.ct.mo=${i};vtPaint()">${esc(x)}</button>`).join('')}</div>
@@ -4385,13 +4385,88 @@ function vdDebut(c,t){const E=(c.equipes||[]).filter(x=>x.id!==t.id),tr=tourn(c)
   pd.forEach(x=>{const a=hNom(c,x.adv);P.push([a,t.nom+' '+x.h.toUpperCase()+', terrain '+x.k,`coNewMatch('${jsq(a)}','','${x.h}')`])});
   if(!nx&&af&&af.mode==='jeu'&&af.adv){const a=hNom(c,af.adv);P.push([a,'match prévu, terrain '+af.k+(af.ar?', arbitre : '+hNom(c,af.ar):', auto-arbitrage'),`coNewMatch('${jsq(a)}')`])}
   const noms=new Set(P.map(x=>x[0])),adv=P.length?P[0][0]:'';
-  return `<section class="vd${!nx&&af&&af.mode==='jeu'&&af.adv?' pv':''}"><i></i><div><h2>${esc(t.nom)}</h2><p>${P.length?'Le match est prêt. Touche l\'adversaire.':'Contre qui ? Touche l\'adversaire.'}</p>${sm?`<p>${esc(smTitre(sm).replace(/ · /g,', '))}</p>`:''}${F.map(x=>`<p>${x.nous} à ${x.eux} contre ${esc(x.adv)}</p>`).join('')}</div>
+  return `<section class="vd${!nx&&af&&af.mode==='jeu'&&af.adv?' pv':''}"><i></i><div><h2>${esc(t.nom)}</h2><p>${P.length?'Le match est prêt. Touche l\'adversaire.':'Contre qui ? Touche l\'adversaire.'}</p>${sm?`<p>${esc(smTitre(sm).replace(/ · /g,', '))}</p>`:''}${F.map(x=>(x.pts||[]).length>2?`<button type="button" class="tile c" onclick="rvOpen('m:${esc(x.id)}')">Revoir ${x.nous} à ${x.eux} contre ${esc(x.adv)}</button>`:`<p>${x.nous} à ${x.eux} contre ${esc(x.adv)}</p>`).join('')}</div>
    <div>${P.map(x=>b(x[0],x[1],x[2],'j')).join('')}${E.filter(x=>!noms.has(x.nom)).map(x=>b(x.nom,'',`coNewMatch('${jsq(x.nom)}')`)).join('')}${b('Une autre équipe','',"coNewMatch('Adversaire')",'c')}${b("Prêter la tablette à l'équipe qui observe",'',`OBS={adv:'${jsq(adv)}',h:'${pd.length?pd[0].h:''}',rid:'${nx?nx.id:''}',cible:15,pause:8};renderCoach()`,'c')}</div></section>${F.length?`<button class="btn or" onclick="CO.tab='rem';renderCoach()">Temps de remédiation</button>`:''}`}
 {const _cm=coMatch;coMatch=function(c,t){if(vtMode()==='t'&&!curMatch(t)&&!OBS&&!omMineArb(c,t)&&!omArbOf(c,t)&&!(t.matchs||[]).some(x=>x&&x.virt&&!x.fini&&x.date===today()))try{return vdDebut(c,t)}catch(e){console.warn(e)}return _cm.apply(this,arguments)}}
 /* commencer le match prévu sur un terrain, c'est y être : l'enseignant le voit, sans « Nous sommes au terrain n » à toucher en plus */
 {const _nm=coNewMatch;coNewMatch=function(){const r=_nm.apply(this,arguments);try{const c=coC(),t=coT(),a=c&&t&&affOf(c,t);if(vtMode()==='t'&&a&&a.mode==='jeu'&&a.k&&!affOk(c,t))coIci()}catch(e){console.warn(e)}return r}}
 /* bilan : où l'adversaire marque chez nous (p.zn, noté en touchant le terrain ; rien d'affiché sans lui) */
 {const _sh=statsHtml_;statsHtml_=function(M){const h=_sh.apply(this,arguments);try{const z={};(M||[]).forEach(m=>(m.pts||[]).forEach(p=>{if(!p.w&&p.zn&&(p.k==='ad'||p.k==='rc'))z[p.zn]=(z[p.zn]||0)+1}));return Object.keys(z).length?h+`<h3>Où ils marquent chez nous</h3>${zoneMap(z)}`:h}catch(e){return h}}}
+</script>
+<style>
+/* 🏐 revoir le match point par point (.rv), nos progrès (.pg) : 01/01/2027 */
+#coach .rv{position:fixed;inset:0;z-index:40;display:flex;background:#CDBFE3}#coach .rv .vt{width:100%}
+.rv-h{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;background:#26123F;color:#fff}#coach .rv-h h2{margin:0;flex:1;min-width:0;font-size:22px;font-weight:800;color:#fff}
+#coach .rv-h button,#coach .rv-b button{min-height:52px;padding:4px 20px;border:0;background:#4A2E70;color:#fff;font-size:18px;font-weight:700}#coach .rv-h button{background:#fff;color:#26123F}
+.rv .vt-sol{cursor:default}.rv-b{flex:none;background:#26123F;color:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.rv-t{margin:0;font-size:19px;font-weight:700;min-height:1.3em;text-align:center}
+.rv-f{display:flex;gap:2px;height:56px;cursor:pointer;touch-action:none}.rv-f i{flex:1 1 0;min-width:0;height:26px;opacity:.38}.rv-f i.n{background:#FFD84A;align-self:flex-start}.rv-f i.e{background:#fff;align-self:flex-end}.rv-f i.v{opacity:1}.rv-f i.on{outline:3px solid #fff;outline-offset:1px;position:relative;z-index:1}
+.rv-c{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#coach .rv-c button{flex:1 1 130px;max-width:320px}#coach .rv-c button.or{background:#FFD84A;color:#26123F}#coach .rv-c button:disabled{opacity:.45}
+@media(max-width:560px){#coach .rv-h h2{font-size:18px}.rv-t{font-size:16px;min-height:2.6em}#coach .rv-c button{flex:1 1 30%;font-size:16px;padding:4px 8px}.rv-f{gap:1px}}
+@media(max-height:480px){.rv-h{padding:4px 12px}#coach .rv-h button,#coach .rv-b button{min-height:48px}.rv-b{grid-template-columns:1fr 1fr;padding:6px 12px;gap:6px 12px;align-items:center}.rv-t{grid-column:1/-1;font-size:16px}.rv-f{height:44px}.rv-f i{height:20px}.rv-c{flex-wrap:nowrap}#coach .rv-c button{font-size:15px;padding:2px 8px;flex:1 1 auto}}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}.pg figure{margin:0}.pg figcaption{font-size:18px;font-weight:800;margin-bottom:6px}.pg figcaption small{font-weight:600}
+.pg svg{display:block;width:100%;height:auto}.pg-n{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0}.pg-n div{border-top:4px solid #57308C;padding-top:8px}.pg-n b{display:block;font-size:26px;font-weight:800;line-height:1.15}.pg-n span{font-size:16px}
+@media(max-width:620px){.pg{gap:12px}.pg figcaption{font-size:16px}.pg-n{grid-template-columns:1fr}.pg-n div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:4px}.pg-n b{font-size:20px;white-space:nowrap}}
+.vcb{align-self:flex-start;min-height:44px;margin-top:6px;padding:4px 14px;border:2px solid #26123F;border-radius:0;background:#fff;color:#26123F;font:700 15px system-ui;text-align:left;cursor:pointer}
+</style>
+<script>
+/* ================== 01/01/2027, réponses de l'enseignant aux idées du volley ==================
+   « pourquoi pas pour le 1 si ça ne surcharge pas » → Revoir, à la place de « Tous les points » ; « pour le 2, je préfère le faire moi-même, mais tu peux me le suggérer dans mon
+   suivi » → Situation conseillée (Suivi, jamais sur une tablette d'élève) ; « pour le 4, pourquoi pas pour un bilan » → Nos progrès. Aucune donnée nouvelle. */
+
+/* ---- 1. revoir le match : s'ouvre sur tous les points, puis les rejoue dans l'ordre ---- */
+let RV=null;
+function rvCtx(s){const c=coC(),t=coT();if(!c)return null;if(s==='l')return vtCtx();const id=s.slice(2);if(s[0]==='o'){const o=omOf(c)[id];return o?{ty:'om',c,t,o,id}:null}const m=t&&(t.matchs||[]).find(x=>x.id===id);return m?{ty:m.mode==='obs'&&!m.virt?'obs':'eq',c,t,o:m,id}:null}
+function rvOpen(s){const X=rvCtx(s),P=X&&X.o.pts||[];if(!P.length)return;rvClose();const el=document.createElement('div');el.id='rv';el.className='rv';el.dataset.epsCompact='';
+  /* plus longue série de chaque équipe (3 points au moins) : là où le match a basculé */
+  const S2={};let a=0;for(let i=1;i<=P.length;i++)if(i===P.length||vtUs(X,P[i])!==vtUs(X,P[a])){const k=vtUs(X,P[a])?'n':'e',n=i-a;if(n>2&&(!S2[k]||n>S2[k].n))S2[k]={a,n};a=i}
+  RV={X:{...X,o:JSON.parse(JSON.stringify(X.o))},i:P.length,n:P.length,all:1,end:P.length,tm:0,S:S2,el};document.getElementById('coach').appendChild(el);rvDraw()}
+function rvClose(){if(!RV)return;clearTimeout(RV.tm);RV.el.remove();RV=null}
+function rvStop(){clearTimeout(RV.tm);RV.tm=0}
+function rvGo(i){if(!RV)return;rvStop();RV.all=0;RV.i=Math.max(0,Math.min(RV.n,i));rvDraw()}
+function rvPlay(){if(!RV)return;if(RV.tm){rvStop();rvDraw();return}RV.end=RV.n;if(RV.all||RV.i>=RV.n)RV.i=0;RV.all=0;rvRun()}
+function rvSerie(k){if(!RV||!RV.S[k])return;rvStop();RV.all=0;RV.i=RV.S[k].a;RV.end=RV.S[k].a+RV.S[k].n;rvRun()}
+function rvRun(){RV.tm=setTimeout(()=>{if(!RV)return;RV.i++;const fini=RV.i>=RV.end;if(fini)RV.tm=0;else rvRun();rvDraw()},RV.i?1300:500);rvDraw()}
+function rvDraw(){const {X,i,n,all,S:Z}=RV,sm=vtSm(X),P=X.o.pts,p=P[i-1],fin=i===n,o=fin?X.o:{...X.o,pts:P.slice(0,i),adj:X.ty==='om'?{a:0,b:0}:{n:0,e:0}},Y={...X,o},va=VT.all,vc=VT.cote;VT.or=innerWidth>innerHeight*1.05?'h':'v';VT.cote=X.id===VT.id?vc:0;VT.all=all;
+  const [a,b]=vtSco(Y),sv=vtServ(Y,sm),L=sm?(+sm.L||18):18,W=sm?(+sm.W||9):9,N=us=>esc(vtNom(X,us));let bal='',h='';
+  if(p&&!all){const q=vtOu(X,p);if(q){const [x,y]=vtXY(Math.max(-3,Math.min(103,q[0])),Math.max(-4,Math.min(104,q[1])));bal=`<i class="vt-q" style="left:${x}%;top:${y}%"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="none" stroke="#FFD84A" stroke-width="5"/></svg></i>`}}
+  h=`<div class="vt ${VT.or}" data-r="${Math.max(1.6,Math.min(2.5,L/W))}"><div class="rv-h"><h2>Revoir le match</h2><button type="button" onclick="rvClose()">Fermer</button></div>
+   <div class="vt-sol"><div class="vt-ct">${vtSol(Y,sm)}${vtEq(Y,1,a,sm,sv)}${vtEq(Y,0,b,sm,sv)}${vtMarks(Y)}<i class="vt-fi"></i>${bal}</div></div>
+   <div class="rv-b"><p class="rv-t">${all?'Tous les points. Touche « Lecture » pour les revoir un par un.':p?'Point '+i+'. '+esc(vtDit(X,p)):'Début du match'}</p>
+    <div class="rv-f" aria-label="Les points dans l'ordre" onpointerdown="rvSlide(event)" onpointermove="if(event.buttons)rvSlide(event)">${P.map((q,k)=>`<i class="${vtUs(X,q)?'n':'e'}${all||k<i?' v':''}${!all&&k===i-1?' on':''}"></i>`).join('')}</div>
+    <div class="rv-c"><button type="button" onclick="rvGo(RV.i-1)" ${i?'':'disabled'}>Avant</button><button type="button" class="or" onclick="rvPlay()">${RV.tm?'Pause':'Lecture'}</button><button type="button" onclick="rvGo(RV.all?1:RV.i+1)" ${!all&&fin?'disabled':''}>Après</button>${['n','e'].map(k=>Z[k]?`<button type="button" onclick="rvSerie('${k}')">${X.ty==='eq'?(k==='n'?'Notre série':'Leur série'):'Série '+N(k==='n')} : ${Z[k].n}</button>`:'').join('')}</div></div></div>`;
+  VT.all=va;VT.cote=vc;RV.el.innerHTML=h;rvFit()}
+function rvSlide(ev){const r=ev.currentTarget.getBoundingClientRect(),i=Math.max(1,Math.min(RV.n,Math.ceil((ev.clientX-r.left)/r.width*RV.n)));if(i!==RV.i||RV.all||RV.tm)rvGo(i)}
+/* même mise en place que le match (vtFit), pour ce terrain-là */
+function rvFit(){const d=RV&&RV.el.querySelector('.vt'),s=d&&d.querySelector('.vt-sol'),c=s&&s.querySelector('.vt-ct');if(!c)return;const W=s.clientWidth,H=s.clientHeight,r=+d.dataset.r||2,h=d.classList.contains('h'),lo=h?W:H,la=h?H:W,ml=Math.max(20,Math.min(44,lo*.035)),mt=Math.max(18,Math.min(38,la*.055)),l=Math.max(60,Math.min(lo-2*ml,(la-2*mt)*r)),w=Math.max(40,Math.min(la-2*mt,l/1.55)),f=l/3;
+  c.style.width=(h?l:w)+'px';c.style.height=(h?w:l)+'px';c.style.setProperty('--fs',Math.round(h?Math.min(f*.68,w*.56):Math.min(f*.72,w*.5,Math.max(44,(f-76)/.8)))+'px')}
+addEventListener('resize',()=>{if(RV)rvDraw()});
+/* une synchronisation redessine la tablette : l'écran ouvert reste en place */
+{const _rc=renderCoach;renderCoach=function(){const r=_rc.apply(this,arguments);if(RV){const b=document.getElementById('coach');if(b&&coachOn()&&coC())b.appendChild(RV.el);else rvClose()}return r}}
+/* à la pause et à la fin d'un match observé : à côté de Graphique, Imagé, Texte */
+{const aj=(h,s)=>{const b='📝 Texte</button>';return h.indexOf(b)>0?h.replace(b,b+`<button onclick="rvOpen('${s}')">Revoir les points</button>`):h};
+ const _ob=obsPause;obsPause=function(c,t,m){const h=_ob.apply(this,arguments);return (m.pts||[]).length>2?aj(h,'m:'+m.id):h};
+ const _op=omPause;omPause=function(c,o){const h=_op.apply(this,arguments);return (o.pts||[]).length>2?aj(h,'o:'+o.id):h}}
+
+/* ---- 2. situation conseillée, pour l'enseignant seulement : l'endroit qui pose problème, et la situation à lire ; c'est lui qui envoie, ou non ---- */
+function vcOu(M){const z={};let n=0;(M||[]).forEach(m=>(m.pts||[]).forEach(p=>{if(!p.w&&p.zn&&(p.k==='ad'||p.k==='rc')){z[p.zn]=(z[p.zn]||0)+1;n++}}));const k=Object.keys(z).sort((a,b)=>z[b]-z[a])[0];return n>3&&z[k]/n>=.4?', surtout en '+((ZONES.find(x=>x[0]===k)||[])[1]||'').toLowerCase()+' ('+z[k]+' sur '+n+')':''}
+let VCX=null,VCT=0;
+{const _ss=snSources;snSources=function(c){const L=_ss.apply(this,arguments);if(VCX&&!L.some(x=>x.t===VCX.t))L.push(VCX);return L}}
+function vcLire(tid,t){const c=C(),b=((window.EPSBQ&&EPSBQ.SITS&&EPSBQ.SITS.vol)||[]).find(x=>x.t===t)||{};VCX={t,sk:'',but:'',cons:String(b.cons||''),cr:String(b.crQ||''),rr:String(b.crR||''),org:'',secu:'',simp:String(b.simp||''),comp:String(b.comp||''),img:'',src:'Banque',th:'Situation conseillée'};
+  const i=snSources(c).findIndex(x=>x.t===t);if(i<0)return;SNTG=new Set([tid]);VCT=1;snOpen(i)}
+/* refermée sans envoyer : la situation suivante repart sur toutes les équipes */
+{const _sc=snClose;snClose=function(){if(VCT){VCT=0;SNTG=new Set(['all'])}return _sc.apply(this,arguments)}}
+
+/* ---- 4. nos progrès : la première leçon de match et la dernière, côte à côte ---- */
+function pgHtml(t){const D={};(t.matchs||[]).forEach(m=>{if(m.fini&&m.date&&(m.pts||[]).length)(D[m.date]=D[m.date]||[]).push(m)});const K=Object.keys(D).filter(d=>D[d].reduce((n,m)=>n+m.pts.length,0)>=8).sort();if(K.length<2)return '';
+  const A=[K[0],K[K.length-1]].map(d=>{const a=agg(D[d]),zn={},zt=Object.values(a.zone).filter(Boolean).length;D[d].forEach(m=>m.pts.forEach(p=>{if(!p.w&&p.zn)zn[p.zn]=(zn[p.zn]||0)+1}));const l=D[d].find(m=>m.lecon);return{d,a,zn,zt,l:l?l.lecon:0,a3:a.w?Math.round((a.win.a3||0)/a.w*100):0,fa:a.l?Math.round(((a.loss.fa||0)+(a.loss.sv||0))/a.l*100):0}});
+  const nom=x=>`<figcaption>${x.l?'Leçon '+x.l:'Match'} <small>${new Date(x.d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small></figcaption>`;
+  /* vu de dessus, nous à gauche ; jaune : nos points chez eux ; blanc : leurs points chez nous ; le nombre est écrit */
+  const ter=x=>{let h='<rect width="360" height="180" fill="#57308C"/><rect x="120" width="120" height="180" fill="#6A41A3"/>';const mx=Math.max(1,...Object.values(x.a.zone),...Object.values(x.zn)),Y={G:0,C:60,D:120};
+    [['n',x.a.zone],['e',x.zn]].forEach(([w,z])=>Object.keys(z).forEach(k=>{const v=z[k],av=k[0]==='V',X0=w==='n'?(av?180:240):(av?120:0),W0=av?60:120;if(!v||Y[k[1]]==null)return;h+=`<rect x="${X0}" y="${Y[k[1]]}" width="${W0}" height="60" fill="${w==='n'?'#FFD84A':'#fff'}" opacity="${(.45+.55*v/mx).toFixed(2)}"/><text x="${X0+W0/2}" y="${Y[k[1]]+40}" text-anchor="middle" font-size="28" font-weight="800" fill="#26123F">${v}</text>`}));
+    return `<svg viewBox="-3 -6 366 192" role="img" aria-label="Où tombent les ballons">${h}<path d="M0 0H360V180H0ZM120 0V180M240 0V180" fill="none" stroke="#fff" stroke-width="3"/><path d="M180-6V186" stroke="#26123F" stroke-width="5"/><rect x="-1.5" y="-1.5" width="363" height="183" fill="none" stroke="#26123F" stroke-width="3"/></svg>`};
+  const n=(k,l,u)=>`<div><b>${A[0][k]}${u} → ${A[1][k]}${u}</b><span>${l}</span></div>`;
+  return `<div class="card" style="margin-top:12px"><h2>Nos progrès</h2><div class="pg">${A.map(x=>`<figure>${nom(x)}${ter(x)}</figure>`).join('')}<div class="pg-n">${n('a3','de nos points en 3 touches',' %')}${n('zt','zones où nous marquons','')}${n('fa','de nos points perdus sur une faute',' %')}</div></div></div>`}
 </script>
 
 </body>
