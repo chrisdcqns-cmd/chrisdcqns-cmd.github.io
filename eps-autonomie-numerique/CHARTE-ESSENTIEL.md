@@ -16,6 +16,9 @@ Lire ceci d'abord ; le détail et l'historique sont dans `CLAUDE.md` (charte com
 - Chaque activité a son sol (couleur et lignes du terrain), jaune pour l'action principale, angles droits, police Archivo. Fichiers `eps-terrain.js` / `.css`, rien à écrire dans les applis. Cross-training garde son affiche ; une autre appli peut avoir son style particulier. Détail : `CLAUDE.md`, « 🏟 Style Terrain ».
 - Enseignant : cinq destinations à gauche (Aujourd'hui · Préparer · En leçon · Évaluer · Classes). Élève : trois portes (Ma leçon · M'entraîner · Mon bilan).
 
+## Observer : « je touche où ça se passe, puis je dis comment » (01/01/2027, validé par l'enseignant en volley)
+- L'écran est le lieu de l'activité ; un appui dit où, un autre dit comment ; les compteurs s'en déduisent. Toujours à côté de l'ancienne façon, avec une bascule. Règles, modèles et pistes par activité : `CLAUDE.md`, « 👆 Je touche où ça se passe ». Une appli à la fois, avec son accord.
+
 ## Structure commune d'une appli d'activité
 - Barre : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan ; 🔄 ⌂ 🔓 toujours visibles.
 - 🧭 Leçons : bandeau Aujourd'hui (Appel, Lancer) + encadré « Leçon du jour » (Composer, Comme la dernière, Préparer un autre jour) + « Préparation détaillée ». 🗂 Séquence, 🔥 Échauffement, 📘 Techniques.

@@ -16,6 +16,28 @@ Ces règles valent pour **toutes** les applications du dossier (CCF, Escalade, O
 - **Doublons enlevés (01/01/2027, « s'il y a des doublons, tu peux les enlever »)** : accueil sans « Savoir-nager » (dans Natation), « Téléphones des élèves » et « Carnet de l'élève » côté enseignant (dans « Espace élève »), « Textes officiels » (onglet de Suivi et compétences : rare, mais doit rester consultable), « Console ordinateur » seulement sur ordinateur ; outil « Validations » = onglet de Ma classe. Les anciens raccourcis suivent (`REUNI`, index.html) et la recherche de l'accueil trouve tous les outils (`OT`, `searchStudents`). Ne pas recréer de tuile pour une page déjà rangée dans une autre.
 - Mise en ligne : `python3 eps-autonomie-numerique/outils/livrer.py "phrase" [fichier d'attribution]` fait tout (reprise du travail des autres conversations, versions +1, empreintes, vérification, envoi). Ne plus changer les numéros de version à la main : deux conversations peuvent travailler en même temps.
 
+## 👆 « Je touche où ça se passe, puis je dis comment » : principe d'observation à reprendre (01/01/2027)
+Né en volley (« le match au toucher », `volley/CLAUDE.md`). Validé par l'enseignant : « Très bonne idée, le terrain, tu combines plusieurs choses, c'est vraiment bien », avec la demande d'« utiliser le même principe dans d'autres applications pour l'observation ». **Les pistes ci-dessous sont des propositions : n'en construire une qu'avec son accord, une appli à la fois.**
+- **Le principe** : l'écran EST le lieu de l'activité (terrain, mur, bassin, scène, corps). Premier appui = où. Deuxième appui = comment. Un seul geste donne trois choses : le score ou le résultat, la façon, l'endroit. Les compteurs et les statistiques s'en déduisent : l'élève ne remplit plus de fiche.
+- **Ce qui le fait marcher** :
+  1. L'endroit décide déjà de quelque chose (chez eux = point pour nous) : on ne demande pas ce que le premier appui a dit.
+  2. Les réponses s'ouvrent à côté de l'endroit touché, jamais dessus ; cinq au plus pour un élève qui joue ou coache, la plus attendue en jaune.
+  3. Rien n'est noté avant le deuxième appui : retoucher déplace, « Annuler » est toujours visible et dit ce qu'il annule.
+  4. La trace des derniers appuis reste dessinée ; un bouton montre tout. C'est elle qui fait parler le groupe à la pause.
+  5. Un seul écran : score, réponses, annulation, fin. Il tient debout, couché et au téléphone, boutons de 48 px au moins. « Changer de côté » si l'élève est assis en face.
+- **Données** : écrire par les fonctions qui existent déjà (mêmes champs, mêmes bilans) ; en plus, seulement l'endroit `xy = [0-100, 0-100]`, dans le repère de l'équipe ou de l'élève observé. Un test note la même chose des deux façons et compare champ par champ, appuis comptés.
+- **Toujours à côté de l'ancienne façon** : bascule sur l'écran, retenue sur la tablette, et réglage de l'enseignant (au choix, seulement l'une, seulement l'autre). Modèles déjà faits : volley (`vt…`), Escalade « Le mur » (`mur…`), Relais « La piste » (les plots restent ce qu'on touche). Dessins à reprendre : `EPSSOL.sol`, terrains d'`eps-tactique.js`, `eps-zones.js`, fiche « Carte des zones de marque » (`ZNDEF`, eps-lecons.js).
+- **Pistes par activité** (où → comment ; vérifier d'abord ce que l'appli enregistre déjà) :
+  - Basket-ball : d'où part le tir → marqué, raté, contré ; ballon perdu → mauvaise passe, sortie, interception.
+  - Handball : la carte des tirs et les compteurs « Notre attaque » deviennent un seul écran ; d'où part le tir → but, arrêté, hors cadre. Puis, en option, où dans le but.
+  - Ultimate : la carte des possessions et les compteurs deviennent un seul écran ; où le disque est perdu ou gagné → passe ratée, échappée, interception, point.
+  - Badminton, Tennis de table : l'endroit est déjà touché ; ajouter le coup gagnant ou la faute en un appui, et la trace des derniers points.
+  - Danse, Step : la scène vue de dessus ; où sont les danseurs → niveau, formation, regard. La trace montre les coins jamais occupés.
+  - Acrosport, Cross-training : la silhouette ; quelle partie du corps → bras fléchis, dos creusé, appui mal posé. Jamais de jugement sur le corps : on note un placement.
+  - Natation : le bassin en longueur ; où l'élève s'arrête, respire ou change de nage → pourquoi.
+  - Orientation : la carte ; où le groupe a hésité ou s'est trompé → lecture, relief, vitesse.
+- **Idées communes, sur les mêmes données** : revoir les points un par un, dans l'ordre, pendant la pause ; une phrase tirée de la trace (« Ils marquent surtout au fond à droite : qui couvre cette zone ? ») ; une situation proposée d'après l'endroit faible ; une zone défi posée par l'enseignant sur la tablette ; la trace de plusieurs leçons superposée pour voir les progrès ; un seul geste par point (poser le doigt, glisser vers la réponse, lâcher).
+
 ## 🧱 Modèle commun de toute nouvelle appli (demande de l'enseignant)
 Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que les autres**, sans lui poser de questions sur la structure :
 - `eps-lists.js` (synchrone, en tête) + `eps-home.js` (différé, fin) ; dossier ajouté au test de dossier d'`eps-home.js` (leçons communes), à `APPS` d'`eps-lecons.js` / `eps-obs.js`, à `DEMO_APPS` (simulation), à `/sw.js`, tuile sur l'accueil, couleur dans la charte.
