@@ -4990,7 +4990,9 @@
     /* 07/12/2026 : rien de noté par les élèves (ni participation, ni rôle) mais l'appli a ses résultats (grimpes, matchs…) → pas de tableau de tirets */
     if (!tot && !np && !nRl && app) { strip = '<div class="lc-rst"><div><b>' + P.length + " / " + R.length + "</b><span>présents" + (A.length ? " · " + A.length + " absent" + (A.length > 1 ? "s" : "") : "") + "</span></div></div>"; tab = ""; }
     return strip + tab + (none.length && tot ? '<p class="lc-mut" style="margin:8px 0">Rien noté : ' + esc(none.join(", ")) + "</p>" : "") +
-      (v && v.rang && v.rang.g != null ? '<div class="lc-box"><h3>🧹 Rangement</h3><p>Groupe ' + (v.rang.g + 1) + (v.rang.noms ? " : " + esc(v.rang.noms.join(", ")) : "") + "</p></div>" : "") + app; }
+      (v && v.rang && v.rang.g != null ? '<div class="lc-box"><h3>🧹 Rangement</h3><p>Groupe ' + (v.rang.g + 1) + (v.rang.noms ? " : " + esc(v.rang.noms.join(", ")) : "") + "</p></div>" : "") + grpFin(cls, v) + app; }
+  /* 🏁 ce que les groupes ont touché sur l'écran « Fin de leçon » (rangé, réussi ou à revoir), à jour tant que le bilan est ouvert (02/01/2027) */
+  function grpFin(cls, v) { try { if (!v || !v.st || new Date(v.st).toDateString() !== new Date().toDateString() || !window.EPSD || !EPSD.sigStrip) return ""; var h = EPSD.sigStrip(cls); return h ? '<div class="lc-box"><h3>🏁 Les groupes en fin de leçon</h3>' + h + "</div>" : ""; } catch (e) { return ""; } }
   /* 🎯 Situations conseillées d'après les observations (13/12/2026) : POUR L'ENSEIGNANT SEULEMENT (« tant que je n'ai rien corrigé et réglé,
      les élèves ne doivent pas le voir »). L'appli dit ce qu'elle sait par window.epsConseil(classe) → [{qui, pb: constat, sit: situation}] ;
      affiché dans le 📊 bilan de fin de leçon (et, par l'appli elle-même, dans son écran de suivi). Jamais dans un écran d'élève. */
@@ -5032,7 +5034,7 @@
   var HK = "eps.lhist." + APP + ".v1";
   function histAll() { var H = jget(HK, []); return Array.isArray(H) ? H : []; }
   function histSave(cls, v, inner) { if (!v || !v.st || !inner) return; /* à l'arrêt, v est la leçon encore « en cours » : l'heure d'arrêt est maintenant */ var H = histAll().filter(function (x) { return x.id !== nn(cls) + "|" + v.st; }), l = null; try { l = lecOf(v); } catch (e) {}
-    H.push({ id: nn(cls) + "|" + v.st, cls: cls, st: v.st, stopAt: v.stopAt || Date.now(), titre: l ? titreL(l) : "Leçon du jour", html: inner }); H.sort(function (a, b) { return a.st - b.st; }); H = H.slice(-60);
+    H.push({ id: nn(cls) + "|" + v.st, cls: cls, st: v.st, stopAt: v.stopAt || Date.now(), titre: l ? titreL(l) : "Leçon du jour", html: String(inner).replace(/ data-eps-sigs="[^"]*"/g, "") }); H.sort(function (a, b) { return a.st - b.st; }); H = H.slice(-60);
     for (var n = 0; n < 4; n++) { try { localStorage.setItem(HK, JSON.stringify(H)); return; } catch (e) { H = H.slice(Math.ceil(H.length / 2)); } } }
   function histDate(st) { return new Date(st).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " · " + hhmm(st); }
   function histWire(cls, v) { var r = document.getElementById("lc-recap"); if (!r) return; var box = r.querySelector("[data-hist]"); if (!box) return; var HC = cls, cur = v && v.st ? nn(cls) + "|" + v.st : "", sel = cur;

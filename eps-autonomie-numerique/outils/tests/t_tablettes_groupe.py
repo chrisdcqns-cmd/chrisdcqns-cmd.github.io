@@ -1,6 +1,6 @@
 # 📍 plan (appui 4 s) · 🚦 feux · ⏱ temps de pratique précis · 🏁 fin de leçon · ⚥ groupes mélangés (05/12/2026)
 # python3 t_tablettes_groupe.py <racine du dépôt>
-import asyncio,sys,subprocess,time,json
+import os,asyncio,sys,subprocess,time,json
 from playwright.async_api import async_playwright
 ROOT=sys.argv[1]
 srv=subprocess.Popen([sys.executable,"-I","-m","http.server","8853","--bind","127.0.0.1","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
@@ -46,11 +46,18 @@ async def main():
     # 🏁 fin de leçon
     await p.evaluate("EPSLC.ctl.stop('2GT6')"); await p.wait_for_timeout(500)
     live2=await p.evaluate("localStorage.getItem('%s')"%K)
-    await q.evaluate("localStorage.setItem('%s',%s)"%(K,json.dumps(live2))); await q.wait_for_timeout(1800)
+    L2=json.loads(live2)
+    for v_ in L2["items"].values():
+      if v_.get("gtab"): gi_=[x for x in v_["gtab"].values() if isinstance(x,int)]; v_["rg"]={"at":1,"it":{"0":gi_[:1] or [0]}}
+    await q.evaluate("localStorage.setItem('%s',%s)"%(K,json.dumps(json.dumps(L2)))); await q.wait_for_timeout(1800)
     fn=await q.evaluate("(function(){var o=document.getElementById('eps-fin');return o?o.innerText:''})()")
     ok("🏁 tablette : « Fin de leçon », ranger, ramener la tablette", "Fin de leçon" in fn and "Rangez" in fn and "Ramenez la tablette" in fn, fn[:200])
     ok("barre du groupe masquée en fin de leçon", await q.evaluate("(function(){var b=document.getElementById('eps-gbar');return !b||b.style.display==='none'})()"))
     if fn:
+      ok("le rangement attribué par l'enseignant est affiché (pas la consigne par défaut)", "matériel utilisé" not in fn and "Réussi" in fn and "À revoir" in fn, fn[:200])
+      if os.environ.get("SHOTS"): await q.screenshot(path=os.environ["SHOTS"]+"fin-lecon.png")
+      await q.locator("#eps-fin [data-fbl=v]").dispatch_event("click"); await q.wait_for_timeout(300)
+      ok("leçon à revoir en un appui", await q.evaluate("Object.values(JSON.parse(localStorage.getItem('eps.gsig.v1')).items)[0].bl==='v'&&document.querySelector('#eps-fin [data-fbl=v]').classList.contains('on')"))
       await q.locator("#eps-fin [data-frg]").dispatch_event("click"); await q.wait_for_timeout(1300)
       ok("✓ c'est rangé (remonte à l'enseignant)", await q.evaluate("Object.values(JSON.parse(localStorage.getItem('eps.gsig.v1')).items)[0].rg===1"))
       bb=await q.locator("#eps-fin [data-fx]").bounding_box(); await q.mouse.move(bb['x']+10,bb['y']+10); await q.mouse.down(); await q.wait_for_timeout(4300); await q.mouse.up(); await q.wait_for_timeout(1300)
