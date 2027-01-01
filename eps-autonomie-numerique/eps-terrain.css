@@ -174,3 +174,6 @@ html.eps-tr .tr-o.on{background:var(--encre);color:#fff}
 html.eps-tr .lc-moi .fin,html.eps-tr .lc-st .lc-moi:not(.hd .lc-moi) button.fin{color:#fff!important}
 html.eps-tr #eps-h2 .acts a.tr-tu b,html.eps-tr #eps-h2 .acts a.tr-tu h2,html.eps-tr #eps-h2 .acts a.tr-tu span{font-stretch:104%!important;hyphens:auto;overflow-wrap:anywhere}
 @media(min-width:1000px){html.eps-tr[data-tr=accueil] .reg .dbtns .p{display:none}}/* « Réglages » est déjà dans la barre de gauche ; il reste la sauvegarde */
+/* équipes sur le terrain */
+.tr-eq{position:relative;isolation:isolate;overflow:hidden;background:var(--sol);padding:0 0 34px}.tr-eq>.tr-sol{z-index:-1}.tr-eq .tr-h{background:var(--encre);padding:18px 26px!important;font-size:30px!important}
+.tr-eqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;padding:30px 26px 0}html.eps-tr .tr-eq .tr-j{max-width:none;min-height:150px}html.eps-tr .tr-eq .tr-j b{font-size:28px;margin-bottom:4px}

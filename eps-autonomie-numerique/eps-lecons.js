@@ -4587,7 +4587,8 @@
       var w = JSON.parse(sessionStorage.getItem("eps.lcwho." + APP) || "null"); if (ok(w)) return w.n || [];
       var j = JSON.parse(localStorage.getItem("eps.lcwho." + APP + ".j") || "null"); if (j && j.day === today() && ok(j) && Array.isArray(j.n) && j.n.length) return j.n.slice();
       return A; } catch (e) { return []; } }
-  function whoSet(cls, n) { try { var g = whoSig(cls); sessionStorage.setItem("eps.lcwho." + APP, JSON.stringify({ cls: cls, n: n, g: g })); localStorage.setItem("eps.lcwho." + APP + ".j", JSON.stringify({ cls: cls, day: today(), n: n, g: g })); } catch (e) {} }
+  function whoSet(cls, n) { try { var g = whoSig(cls); sessionStorage.setItem("eps.lcwho." + APP, JSON.stringify({ cls: cls, n: n, g: g })); localStorage.setItem("eps.lcwho." + APP + ".j", JSON.stringify({ cls: cls, day: today(), n: n, g: g })); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("eps-who", { detail: { cls: cls, n: (n || []).slice() } })); } catch (e) {} } /* 01/01/2027 : l'appli ne redemande pas l'équipe déjà choisie à l'arrivée */
   function whoGroupe(cls, n) { try { var v = live(cls), G = v && v.grp && v.grp.g; if (!Array.isArray(G)) return [n]; var R = whoList(cls), g = G.filter(function (g) { return (g || []).some(function (x) { return ekey(x) === ekey(n); }); })[0]; if (!g) return [n];
       var out = [n]; g.forEach(function (x) { var m = R.filter(function (r) { return ekey(r) === ekey(x); })[0]; if (m && out.indexOf(m) < 0 && !isAbs(cls, m, today())) out.push(m); }); return out; } catch (e) { return [n]; } }
   /* 🎨 indicateur coloré d'une situation (repris d'Escalade) : « intitulé ; seuil orange ; seuil vert ; unité » ; l'élève saisit sa valeur,
@@ -5357,6 +5358,7 @@
     resDay: function (cls, day) { try { return all(KS).filter(function (o) { return o && !o.del && same(o.cls, cls) && o.day && (!day || String(o.day).slice(0, 10) === day); }).map(function (o) { return { ek: o.ek, day: String(o.day).slice(0, 10), r: o.r || {}, x: o.x || {} }; }); } catch (e) { return []; } }, /* résultats des situations notés (eps.lecres) d'une classe, d'un jour ou de tous */
     ekey: function (n) { return ekey(n); },
     sitsFor: function (cr) { try { return sitsForCrit(cr).map(function (o) { return o.k; }); } catch (e) { return []; } }, /* situations liées à un critère (eps-eval.js : proposition par critère) */
+    who: function (cls) { try { return whoGet(cls) || []; } catch (e) { return []; } },
     liveFor: function (cls) { try { var v = cls && live(cls), v0 = v;
       /* 29/11/2026 (bug signalé en Escalade : « 📅 Ma leçon » ouvrait « La leçon a commencé… » sans leçon programmée) : une leçon lancée il y a
          plus de 4 h (oubliée, jamais arrêtée) ou sans fiche lisible (pas de fiche, fiche effacée ou en brouillon) ne compte pas : l'appli garde

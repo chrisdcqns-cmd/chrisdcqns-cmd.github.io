@@ -444,7 +444,11 @@ const retour=(v,l)=>`<button class="retour" data-act="aller" data-v="${v}">← $
 const retourEleve=()=>estProf()?retour("prof","Leçon du jour"):aClasse()?retour("home","Mon équipe"):`<button class="retour" data-act="quitter">← Retour</button>`;
 
 /* ======================= ÉLÈVE : équipe, accueil ======================= */
+/* 👥 équipe déjà connue (01/01/2027) : les noms choisis à l'arrivée dans la leçon (EPSLC.who) donnent l'équipe ; « ✓ Fini » (tablette pour tous) la libère */
+function eqQui(cls,N){ let W=N; try{ W=W||(window.EPSLC&&EPSLC.who?EPSLC.who(cls):[]); }catch(e){} if(!W||!W.length) return ""; const k=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").sort().join(" "), K=W.map(k); let b="",m=0; eqs(cls).forEach(e=>{ const n=e.j.filter(x=>K.includes(k(x))).length; if(n>m){ m=n; b=e.id; } }); return m*2>=W.length?b:""; }
+addEventListener("eps-who",ev=>{ try{ if(estProf()||!aClasse()||!["eq","home"].includes(S.vue)||nk(ev.detail.cls)!==nk(nomClasse())) return; if(S.mid&&stGet(S.mid)&&stGet(S.mid).st!==1) return; const q=ev.detail.n.length?eqQui(nomClasse(),ev.detail.n):""; if(q===(S.eq||"")||(ev.detail.n.length&&!q)) return; S.eq=q; if(q) SS.set("eq",q); else SS.del("eq"); aller(q?"home":"eq"); }catch(e){} });
 function vEq(){ const cls=nomClasse(), E=eqs(cls);
+  if(E.length&&window.EPSSOL&&EPSSOL.on&&EPSSOL.groupes) return EPSSOL.groupes({titre:"Quelle est ton équipe ?",L:E.map(e=>({nom:e.nom,noms:e.j.filter(n=>!absent(n,cls)).map(prenom).join(", ")||"—",col:e.col,attr:`data-act="eq" data-id="${h(e.id)}"`}))})+`<p style="margin-top:18px"><button class="btn contour" data-act="aller" data-v="regles">Les règles</button> <button class="btn contour" data-act="aller" data-v="echauf">L'échauffement</button></p>`;
   return `<h2>Quelle est ton équipe ?</h2>`+(E.length?`<div class="tuiles">${E.map(e=>`<button class="tuile eq" style="border-left-color:${h(e.col)}" data-act="eq" data-id="${h(e.id)}"><span><b>${h(e.nom)}</b><small>${e.j.filter(n=>!absent(n,cls)).map(prenom).map(h).join(", ")||"—"}</small></span></button>`).join("")}</div>`
    :`<div class="carte"><b>Les équipes ne sont pas encore faites.</b><p class="doux">Ton enseignant les prépare : reviens dans un instant.</p></div>`)+
    `<p style="margin-top:14px"><button class="btn contour" data-act="aller" data-v="regles">📏 Les règles</button> <button class="btn contour" data-act="aller" data-v="esprit">🤝 L'esprit du jeu</button> <button class="btn contour" data-act="aller" data-v="echauf">🔥 L'échauffement</button></p>`; }
@@ -967,7 +971,7 @@ window.epsOutils=()=>Object.keys(OBS).map(k=>({id:"obs-"+k,ico:OBS[k].ico,nom:"C
   classes:()=>classesUL().map(c=>({id:c.id, nom:c.nom, note:(c.el||[]).length+" élèves · "+MODES[jour(c.nom).mode].nom})),
   current:()=>S.classe,
   demo:n=>{ if(eqs(n).length) return; const P=personnes(n); if(P.length>=4) eqFaire(n,[P.slice(0,3),P.slice(3,6),P.slice(6)]); }, /* 👁 vue élève : la classe fictive a ses équipes */
-  select:id=>{ S.classe=id; SS.set("classe",id); S.eq=""; SS.del("eq"); aller("eq"); },
+  select:id=>{ S.classe=id; SS.set("classe",id); S.eq=eqQui(nomClasse()); if(S.eq) SS.set("eq",S.eq); else SS.del("eq"); aller(S.eq?"home":"eq"); },
   resources:[{ico:"📏",label:"Règles",sub:"3 contre 3, 4 contre 4, 5 contre 5",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("regles"); }},
              {ico:"🤝",label:"Esprit du jeu",sub:"jouer sans arbitre",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("esprit"); }},
              {ico:"📋",label:"Schémas de jeu",sub:"schémas à travailler",open:()=>{ S.classe="-"; SS.set("classe","-"); aller("sys"); }},
