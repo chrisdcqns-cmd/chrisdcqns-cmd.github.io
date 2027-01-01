@@ -43,9 +43,13 @@ with sync_playwright() as pw:
             c.close()
         if a == "volley": continue
         # une tablette pour tout le monde : les groupes du jour, un appui = tout le groupe, « ✓ Fini » rend la tablette au suivant ; une tablette par groupe non attribuée : le groupe reste
-        for mode in ("partagees", "groupe"):
+        for mode in ("partagees", "groupe", "avant"):
+            if mode == "avant": # pas de groupes aujourd'hui : ceux de la dernière fois (historique commun) sont proposés
+                mode = "partagees"; V9 = json.loads(live); [x.pop("grp", None) for x in V9["items"].values()]; live = json.dumps(V9); c0 = True
+            else: c0 = False
             o = f"{a} ({'tablette pour tous' if mode == 'partagees' else 'une par groupe'})"; c = b.new_context(service_workers="block", viewport=dict(width=1180, height=740))
             PRM = "localStorage.setItem('eps.param.v1',JSON.stringify({items:{'%s|tablettes_mode':{id:'%s|tablettes_mode',v:'%s',u:5}},pend:{},since:0}));" % (a, a, mode)
+            if c0: PRM += "localStorage.setItem('eps.grphist.v1',JSON.stringify({items:{h:{id:'h',app:'%s',cls:'2GT6',day:'2026-12-15',src:'equipes',g:[['Lina MARTIN','Noah PETIT'],['Hugo LEROY','Jade MOREAU']],at:Date.now()-9e8,u:1}},pend:{},since:0}));" % a; o += " sans groupes du jour"
             c.add_init_script("window.EPS_TR=1;try{" + LST + PRM + "localStorage.setItem('eps.teach.until','0');localStorage.setItem('eps.dev.v1',JSON.stringify({id:'tabB',nom:'B'}));if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('%s',%s);" % (K, json.dumps(live)) + LEC + "}}catch(e){}")
             g = c.new_page(); g.on("pageerror", lambda e: errs.append(o + " " + str(e)[:200])); g.goto(B + a + "/"); g.wait_for_timeout(4500); g.evaluate("(()=>{const b=document.querySelector('.epsg [data-c]');if(b)b.click()})()"); g.wait_for_timeout(2500)
             if not g.evaluate("!!document.querySelector('#lc-st [data-whog]')"): g.evaluate("(()=>{const v=EPSLC.liveFor('2GT6');if(v)v.open()})()"); g.wait_for_timeout(1500)
