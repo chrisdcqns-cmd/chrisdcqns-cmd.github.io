@@ -40,7 +40,7 @@ async def main():
     chk("21 km/h" in t and "25 km/h" in t and "20 · 21 · 22" in t,"vitesses et essais affichés")
     chk("3 courses sur 3 leçons" in t and "2 · 1" in t,"ses 3 courses, 2 comme donneur et 1 comme receveur")
     chk("1 / 3" in t and "2 / 3" in t and "Hors zone" in t and "Receveur" in t and "Donneur" in t,"comptes bruts et détail course par course (cible, écart, zone, rôle)")
-    chk(await p.evaluate("document.querySelectorAll('#fe-body table tbody tr').length")==3 and "k4" not in t,"une ligne par course, sans les courses des autres")
+    chk(await p.evaluate("document.querySelectorAll('#fe-body table.evrec tbody tr').length")==3 and "k4" not in t,"une ligne par course, sans les courses des autres")
     chk("Ce que l'évaluation en déduit" in t and "coefficient ×1, ×2, ×3" in t,"calcul de l'évaluation expliqué (degrés, coefficients)")
     chk(await p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),"pas de débordement horizontal")
     if SHOT: await p.evaluate("document.querySelector('#fe-body').scrollIntoView()"); await p.wait_for_timeout(500); await p.screenshot(path=SHOT+"fiche.png")
