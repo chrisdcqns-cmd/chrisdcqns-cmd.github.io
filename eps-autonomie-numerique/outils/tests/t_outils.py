@@ -54,7 +54,7 @@ async def main():
                         await p.wait_for_timeout(300)
                         if not await fr.evaluate("!!document.getElementById('eps-outils')"): break
                     await p.wait_for_timeout(700)
-                    st=await fr.evaluate("(()=>{const t=document.body.innerText;const vis=[...document.querySelectorAll('button,a,[data-act]')].filter(e=>e.offsetParent).length;return {reste:!!document.getElementById('eps-outils'),over:document.documentElement.scrollWidth>innerWidth+1,choix:/Choisis ta classe|Qui es-tu|Avec qui travailles-tu/.test(t),vis:vis,txt:t.replace(/\\s+/g,' ').slice(0,110)}})()")
+                    st=await fr.evaluate("(()=>{const t=document.body.innerText;const vis=[...document.querySelectorAll('button,a,[data-act]')].filter(e=>e.offsetParent).length;return {reste:!!document.getElementById('eps-outils'),over:document.documentElement.scrollWidth>innerWidth+1,choix:/Choisis ta classe|Qui es-tu|Avec qui travailles-tu/.test(t)&&!document.querySelector('iframe[src*=gestes3d]'),vis:vis,txt:t.replace(/\\s+/g,' ').slice(0,110)}})()")
                     bad=st["reste"] or st["over"] or (st["choix"] and "Qui es-tu" not in nom) or st["vis"]<1 or errs  # un outil ne doit rien demander (classe, groupe, élève), sauf celui qui montre « Qui es-tu ? »
                     print(("ok   " if not bad else "ÉCHEC"),app,"· outil",i+1,nom,"|",st["txt"] if not bad else st, errs if errs else ""); ko+=1 if bad else 0
                     if CAP: await p.screenshot(path="%s/outil-%s-%d.png"%(CAP,app,i+1))

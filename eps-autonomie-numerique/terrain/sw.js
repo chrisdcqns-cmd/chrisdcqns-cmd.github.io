@@ -1,8 +1,8 @@
 // Terrain (OrienRun) — service worker : appli utilisable sans réseau ; fonds de carte IGN gardés en cache quand on les a vus.
 importScripts("../eps-sw.js"); // copie si la version publiée est celle de la tablette, réseau sinon (08/12/2026)
-const CORE = "terrain-core-v104", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
-const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../eps-lists.js", "../icones/pose_des_balises.webp", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css", "../vendor/leaflet/images/marker-icon.png", "../vendor/leaflet/images/marker-icon-2x.png", "../vendor/leaflet/images/marker-shadow.png", "../vendor/leaflet/images/layers.png", "../vendor/leaflet/images/layers-2x.png"];
-const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+|icones\/[^/]+)$/.test(p);
+const CORE = "terrain-core-v105", LIBS = "terrain-libs-v1", TILES = "terrain-tiles-v1", MAX_TILES = 2500;
+const CORE_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../eps-lists.js", "../eps-terrain.js", "../eps-terrain.css", "../vendor/polices/archivo-variable.woff2", "../icones/pose_des_balises.webp", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css", "../vendor/leaflet/images/marker-icon.png", "../vendor/leaflet/images/marker-icon-2x.png", "../vendor/leaflet/images/marker-shadow.png", "../vendor/leaflet/images/layers.png", "../vendor/leaflet/images/layers-2x.png"];
+const isShared = p => /\/eps-autonomie-numerique\/(eps-[a-z-]+\.(?:js|css)|vendor\/(?:polices\/)?[^/]+|icones\/[^/]+|persos\/[^/]+)$/.test(p);
 const LIB_FILES = []; /* 11/12/2026 : Leaflet copié dans ../vendor/leaflet (plus de unpkg.com) */
 /* 07/12/2026 : répond au bouton 🔄 (« eps-ver » : sa version, pour savoir si la page est ancienne) */
 self.addEventListener("message", e => { if (e.data === "eps-ver" && e.source) e.source.postMessage({ epsVer: CORE }); });
@@ -23,7 +23,7 @@ self.addEventListener("fetch", e => {
   if (url.hostname === "unpkg.com") { e.respondWith(caches.open(LIBS).then(async c => (await c.match(req)) || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))); return; }
   if (url.origin !== location.origin || !(url.pathname.startsWith(new URL("./", self.registration.scope).pathname) || isShared(url.pathname))) return;
   e.respondWith((async () => { const c = await caches.open(CORE); const hit = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
-    const md = await EPSW.mode(e, CORE, new URL("sw.js", self.registration.scope).pathname), sh = /\/eps-autonomie-numerique\/(eps-[a-z-]+\.js|vendor\/[^/]+|icones\/[^/]+)$/.test(url.pathname);
+    const md = await EPSW.mode(e, CORE, new URL("sw.js", self.registration.scope).pathname), sh = /\/eps-autonomie-numerique\/(eps-[a-z-]+\.(?:js|css)|vendor\/(?:polices\/)?[^/]+|icones\/[^/]+|persos\/[^/]+)$/.test(url.pathname);
     if (md && sh) { const x = await EPSW.commun(req); if (x) return x; if (hit && md === "loc") return hit; } // fichiers communs : copie de la racine, si c'est la version publiée
     else if (hit && md && md !== "net") { if (md === "same" && EPSW.vieux(hit)) e.waitUntil(fetch(req, { cache: "no-cache" }).then(r => { if (okSame(r)) return c.put(req, r); }).catch(() => {})); return hit; }
     const net = fetch(req, { cache: "no-cache" }).then(r => { if (okSame(r)) c.put(req, r.clone()); return r; }); e.waitUntil(net.catch(() => {}));

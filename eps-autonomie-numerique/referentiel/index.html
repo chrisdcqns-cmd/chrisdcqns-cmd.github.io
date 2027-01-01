@@ -1226,6 +1226,8 @@ table.cc textarea.ap-ai{background:#FFF8D6}table.cc tr.ap-ok td{background:#F1F8
     try { var am = /[?&#]ap=([^&]*)/.exec(location.search + location.hash); if (am) { UI.tab = "cc"; UI.cls = decodeURIComponent(am[1]); UI.ccP = null; } } catch (e) {}
     /* #txt : ouverture directe des 📜 Textes officiels (tuile « Textes officiels » de l'accueil, 29/11/2026) */
     try { if (/^#txt\b/.test(location.hash)) { UI.tab = "txt"; UI.txs = "ref"; history.replaceState(null, "", location.pathname); } } catch (e) {}
+    /* #cl : page « Classe » (rail de l'accueil, style « Terrain », 01/01/2027) */
+    try { if (/^#cl$/.test(location.hash)) { UI.tab = "cl"; history.replaceState(null, "", location.pathname); } } catch (e) {}
     render(); setTimeout(echSave, 2500);
     window.addEventListener("eps-bul", function () { if (UI.tab === "cc" && !$("#ov") && !UI.busy) { var y = window.scrollY; render(); window.scrollTo(0, y); } });
     document.addEventListener("eps-ref", function () { if (!$("#ov") && !UI.busy) { var y = window.scrollY; render(); window.scrollTo(0, y); } }); }

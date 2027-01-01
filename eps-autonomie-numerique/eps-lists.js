@@ -1,3 +1,5 @@
+/* 🏟 Style « Terrain » (01/01/2027) : eps-terrain.js écrit tout de suite derrière ce fichier, donc avant le premier dessin de la page. */
+(function () { try { var s = document.currentScript, u = s && s.src ? s.src.replace(/eps-lists\.js.*$/, "eps-terrain.js") : "/eps-autonomie-numerique/eps-terrain.js"; if (document.readyState === "loading" && s) document.write('<script src="' + u + '"><\/script>'); } catch (e) {} })();
 /* 👤 Enseignant fixé dans le code (15/12/2026, demande de l'enseignant : « des fois ça perd mon nom, et en arrivant dans une appli il n'y a pas de classe ;
    mets-moi immédiatement, je ne partage pas l'appli pour l'instant »). Avant : « Qui es-tu ? » gardé sur chaque appareil (eps.edt.moi), qui changeait
    aussi quand on touchait le prénom d'un collègue dans l'Emploi du temps → les applis suivaient alors l'emploi du temps du collègue.

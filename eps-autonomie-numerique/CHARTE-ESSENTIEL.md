@@ -12,6 +12,10 @@ Lire ceci d'abord ; le détail et l'historique sont dans `CLAUDE.md` (charte com
 - Confirmation avant toute suppression (`epsConfirm`), corbeille (`EPSD.trash.keep`), ↩ Annuler.
 - Aucun bouton enseignant visible des élèves : appui long 2 s sur le logo.
 
+## Style « Terrain » (01/01/2027)
+- Chaque activité a son sol (couleur et lignes du terrain), jaune pour l'action principale, angles droits, police Archivo. Fichiers `eps-terrain.js` / `.css`, rien à écrire dans les applis. Cross-training garde son affiche ; une autre appli peut avoir son style particulier. Détail : `CLAUDE.md`, « 🏟 Style Terrain ».
+- Enseignant : cinq destinations à gauche (Aujourd'hui · Préparer · En leçon · Évaluer · Classes). Élève : trois portes (Ma leçon · M'entraîner · Mon bilan).
+
 ## Structure commune d'une appli d'activité
 - Barre : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan ; 🔄 ⌂ 🔓 toujours visibles.
 - 🧭 Leçons : bandeau Aujourd'hui (Appel, Lancer) + encadré « Leçon du jour » (Composer, Comme la dernière, Préparer un autre jour) + « Préparation détaillée ». 🗂 Séquence, 🔥 Échauffement, 📘 Techniques.
