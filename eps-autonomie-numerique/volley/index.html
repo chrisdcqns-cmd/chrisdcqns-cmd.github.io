@@ -1274,7 +1274,10 @@ function defDeroule(){return[{nom:'Installation',min:5},{nom:'Échauffement',min
 const ROLES=(()=>{const N=EPSP.p({id:'roles',sec:'Rôles sociaux',label:'Noms des 3 rôles',type:'list',fixed:3,def:['📋 Marqueur','🟨 Arbitre','👀 Observateur']}),D=EPSP.p({id:'rolesd',sec:'Rôles sociaux',label:'Missions des 3 rôles (même ordre)',type:'list',fixed:3,def:['Annonce le score à voix haute, note qui sert, vérifie la rotation.','Siffle les fautes (filet, balle tenue, dehors, 4 touches), explique sa décision.','Regarde son équipe : où on marque, pourquoi on perd des points ; aide le coach à choisir la remédiation.']});return ['marqueur','arbitre','observateur'].map((k,i)=>[k,N[i],D[i]])})();
 const coachKey='eps_volley_coach_v1';
 let CO=Object.assign({cid:null,tid:null,tab:'lecon',step:0,pt:null},jget(coachKey,{})||{});
-const coSave=()=>{try{localStorage.setItem(coachKey,JSON.stringify({cid:CO.cid,tid:CO.tid,on:CO.on}))}catch(e){}};
+const coSave=()=>{try{localStorage.setItem(coachKey,JSON.stringify({cid:CO.cid,tid:CO.tid,on:CO.on}));if(CO.cid&&CO.tid&&!CO.ter){const M=jget('eps.volley.tabeq',{})||{};if(M[CO.cid]!==CO.tid){M[CO.cid]=CO.tid;localStorage.setItem('eps.volley.tabeq',JSON.stringify(M))}}}catch(e){}};
+/* l'équipe qui avait cette tablette la dernière fois (01/01/2027) : proposée en premier, en grand ; gardée par classe, sur la tablette */
+function coDern(c){try{const id=(jget('eps.volley.tabeq',{})||{})[c.id];return (c.equipes||[]).find(t=>t.id===id)||null}catch(e){return null}}
+function coPick(id){CO.tid=id;CO.tab='lecon';CO.step=0;coSave();renderCoach()}
 function coachOn(){return !!CO.on}
 function coachStart(){CO.on=1;CO.tab='lecon';coSave();setLock();renderCoach()}
 function coachQuit(){CO.on=0;CO.tid=null;CO.cid=null;coSave();setLock()}
@@ -1322,7 +1325,10 @@ function renderCoach0(){
      ${L.length?`<div class="tiles">${L.map(x=>`<button class="tile" onclick="CO.cid='${x.id}';coSave();renderCoach()">${esc(x.nom)}</button>`).join('')}</div>`:'<p>Aucune classe sur cette tablette : demande à ton enseignant.</p>'}</div></div>`;return}
   if(!t){const E=c.equipes||[];
     box.innerHTML=`<div class="chd"><h1>🧢 ${esc(c.nom)} · Choisis ton équipe</h1><button class="lockbtn" onclick="coachQuit()">⌂ Accueil</button></div><div class="cbody">
-     ${E.length?`<div class="tiles">${E.map(x=>{const j=(x.jours||{})[today()];const ch=j&&CHAS.find(k=>k[0]===j.chas);return `<button class="tile" onclick="CO.tid='${x.id}';CO.tab='lecon';CO.step=0;coSave();renderCoach()">${ch?`<span class="dot" style="background:${ch[1]};width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid #ccc;vertical-align:-3px"></span> `:''}${esc(x.nom)}${(()=>{const cid=(j&&j.coach)||coachAuto(c,x),e=cid&&elOf(c,cid);return e?`<br><span style="font-size:1.1rem">🧢 Coach : ${esc(fullName(e))}</span>`:''})()}<br><small class="muted" style="font-weight:600">${(x.el||[]).map(id=>shortName(elOf(c,id))).join(', ')}</small></button>`}).join('')}</div>`
+     ${E.length?(()=>{const D=E.length>1?coDern(c):null,N={};E.forEach(x=>(x.el||[]).forEach(id=>{const e=elOf(c,id);if(e){const k=e.prenom||e.nom;N[k]=(N[k]||0)+1}}));
+       const T=(x,d)=>{const j=(x.jours||{})[today()],ch=j&&CHAS.find(k=>k[0]===j.chas),cid=(j&&j.coach)||coachAuto(c,x),e=cid&&elOf(c,cid),nm=y=>y?(y.prenom&&N[y.prenom]<2?y.prenom:shortName(y)):'';
+         return `<button class="tile${d?' dern':''}" onclick="CO.tid='${x.id}';coPick(CO.tid)">${ch?`<svg viewBox="0 0 10 10" width="18" height="18" aria-hidden="true"><rect width="10" height="10" fill="${ch[1]}" stroke="#888"/></svg> `:''}<b>${esc(x.nom)}</b><span>${(x.el||[]).map(id=>esc(nm(elOf(c,id)))).filter(Boolean).join(', ')}</span>${e?`<small>Coach : ${esc(nm(e))}</small>`:''}${d?'<em>C\'est nous</em>':''}</button>`};
+       return D?`<div class="coeq"><div><h2>La dernière fois, cette tablette était à</h2>${T(D,1)}</div><div><h2>Une autre équipe</h2><div class="tiles">${E.filter(x=>x!==D).map(x=>T(x)).join('')}</div></div></div>`:`<div class="tiles coeqs">${E.map(x=>T(x)).join('')}</div>`})()
        :`<div class="card"><p>Ton enseignant n'a pas encore créé les équipes. Créez la vôtre :</p></div>`}
      ${(()=>{/* 26/12/2026 (demande de l'enseignant) : replié quand des équipes existent ; plus de liste vide quand tout le monde a déjà la sienne */
         const L=c.eleves.filter(e=>!E.some(x=>(x.el||[]).includes(e.id)));if(E.length&&!L.length)return'';
@@ -1354,25 +1360,30 @@ function coNewTeam(){const c=coC(),nom=(document.getElementById('coNew').value||
   const t={id:'t'+uid(),nom,el,jours:{},matchs:[],valid:{},rem:[]};c.equipes.push(t);CO.tid=t.id;CO.step=0;coSave();save();renderCoach()}
 /* 🏐 feuille de terrain (01/01/2027, demande de l'enseignant : « c'est un peu pénible avec des écrans qui se succèdent ») : coach, présents, chasubles, terrain et matériel
    sur UN écran, puis « On commence ». Tout le monde est présent au départ (sauf l'appel de l'enseignant) : on ne touche que les absents. Étape par étape si feuille = 0 ou en style d'avant. */
-function feuilleOn(){return !!(window.EPSSOL&&EPSSOL.on&&EPSSOL.feuille)&&+EPSP.p({id:'feuille',sec:'Installation',label:'Tablette du coach : tout installer sur un seul écran (1 = oui, 0 = un écran par étape)',type:'number',def:1})!==0}
+function feuilleReg(){try{return +EPSP.p({id:'feuille',sec:'Installation',label:'Tablette du coach : installation de l\'équipe',type:'number',def:1,opts:['1','0'],optl:['Sur un seul écran','Un écran par étape']})}catch(e){return 1}}
+function feuilleOn(){return !!(window.EPSSOL&&EPSSOL.on&&EPSSOL.feuille)&&feuilleReg()!==0}
 var CO_CH=0;/* 1 : on est en train de changer de coach (le prochain prénom touché devient coach) */
 function coFTap(id){if(CO_CH){CO_CH=0;coSet(t=>{const J=jour(t);J.coach=id;J.pres[id]=1;J.roles=null;const c=coC();appelSync(c,elOf(c,id),false)});return}
   const c=coC(),a=jour(coT()).pres[id]===0;coSet(t=>{const J=jour(t);J.pres[id]=a?1:0;if(!a&&J.coach===id)J.coach=null;J.roles=null;appelSync(c,elOf(c,id),!a)})}
-function coFGo(){const c=coC(),t=coT();if(!c||!t)return;const a=affOf(c,t),j=jour(t);if(!(a&&a.k)&&!j.terrain){toast('Touche le numéro de votre terrain');const z=document.getElementById('coTer');if(z)z.scrollIntoView({block:'center',behavior:'smooth'});return}
+/* terrain de la dernière leçon de l'équipe, s'il est ouvert et qu'il reste de la place (deux équipes au plus) : déjà choisi, un appui pour en changer */
+function coFTer(c,t){const J=t.jours||{},d=Object.keys(J).filter(x=>x<today()&&J[x]&&J[x].terrain).sort().pop(),n=d?+J[d].terrain:0;if(!n||terOffV().includes(n))return 0;
+  return (c.equipes||[]).filter(x=>x.id!==t.id&&+(((x.jours||{})[today()]||{}).terrain)===n).length<2?n:0}
+function coFGo(){const c=coC(),t=coT();if(!c||!t)return;const a=affOf(c,t),j=jour(t);if(!(a&&a.k)&&!j.terrain){const n=coFTer(c,t);if(n)j.terrain=n}
+  if(!(a&&a.k)&&!j.terrain){toast('Touche le numéro de votre terrain');const z=document.getElementById('coTer');if(z)z.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(!(t.el||[]).some(id=>j.pres[id]!==0)){toast('Il faut au moins un joueur présent');return}
   CO_CH=0;coSet(t=>{const J=jour(t);(t.el||[]).forEach(id=>{if(J.pres[id]==null)J.pres[id]=1});if(a&&a.k&&a.mode!=='arb')J.terrain=a.k;J.ok=1});CO.step=0;CO.tab='lecon';coSave();renderCoach()}
 function coFeuille(c,t,j){const pl=(t.el||[]).map(id=>elOf(c,id)).filter(Boolean),p=planOf(c)||{},aff=affOf(c,t),pose=aff&&aff.k;
   pl.forEach(e=>{if(j.pres[e.id]==null&&window.epsAbsJour&&epsAbsJour(e,c.nom))j.pres[e.id]=0});
   if(!j.coach||j.pres[j.coach]===0)j.coach=coachAuto(c,t);if(!j.roles)j.roles=rolesAuto(c,t,j.coach);
   const N={};pl.forEach(e=>{const k=e.prenom||e.nom;N[k]=(N[k]||0)+1});const nm=e=>e.prenom&&N[e.prenom]<2?e.prenom:shortName(e),ce=elOf(c,j.coach),used=(c.equipes||[]).filter(x=>x.id!==t.id).map(x=>({t:x,j:(x.jours||{})[today()]})).filter(x=>x.j&&x.j.terrain);
-  const MI=aff&&aff.mode==='site'?MAT.filter(([k])=>aff.matK.includes(k)):MAT,nv=mtNew(c,t);
+  const MI=aff&&aff.mode==='site'?MAT.filter(([k])=>aff.matK.includes(k)):MAT,nv=mtNew(c,t),TR=pose?0:j.terrain||coFTer(c,t),tout=MI.every(([k])=>j.mat[k]);
   const bas=(p.chas?`<div><h3>Nos chasubles</h3><div class="tr-fl2">${CHAS.map(([n,col])=>`<button class="tr-o ${j.chas===n?'on':''}" onclick="coSet(t=>{jour(t).chas='${n}'})"><span class="dot" style="background:${col};width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid #888;vertical-align:-3px;margin-right:8px"></span>${n}</button>`).join('')}</div></div>`:'')+
-    (pose?'':`<div style="grid-column:1/-1"><h3>Matériel installé</h3><div class="tr-fl2">${MI.map(([k,n])=>`<button class="tr-o ${j.mat[k]?'on':''}" aria-pressed="${!!j.mat[k]}" onclick="coSet(t=>{const J=jour(t);J.mat['${k}']=J.mat['${k}']?0:1})">${j.mat[k]?'✓ ':''}${n}</button>`).join('')}</div></div>`)+
+    (pose?'':`<div style="grid-column:1/-1"><h3>Matériel installé</h3><div class="tr-fl2">${tout?'':`<button class="tr-o coTout" onclick="coSet(t=>{const J=jour(t);${MI.map(([k])=>`J.mat['${k}']=1`).join(';')}})">Tout est installé</button>`}${MI.map(([k,n])=>`<button class="tr-o ${j.mat[k]?'on':''}" aria-pressed="${!!j.mat[k]}" onclick="coSet(t=>{const J=jour(t);J.mat['${k}']=J.mat['${k}']?0:1})">${j.mat[k]?'✓ ':''}${n}</button>`).join('')}</div></div>`)+
     `<details${CO_R?' open':''} ontoggle="CO_R=this.open?1:0"><summary>Les rôles : ${ROLES.map(([k,n])=>{const e=elOf(c,(j.roles||{})[k]);return n.replace(/^[^A-Za-zÀ-ÿ]+/,'')+' '+(e?esc(nm(e)):'à choisir')}).join(', ')}</summary>${rolesHtml(c,t,j,1)}</details>`;
-  const ter=pose?'':`<div class="tr-ft" id="coTer"><span>Terrain</span>${[1,2,3].filter(n=>!terOffV().includes(n)).map(n=>{const o=used.filter(x=>x.j.terrain===n).map(x=>x.t.nom);return `<button type="button" class="${j.terrain===n?'on':''}" aria-label="Terrain ${n}" aria-pressed="${j.terrain===n}" onclick="coSet(t=>{jour(t).terrain=${n}})">${n}${o.length?`<small>avec ${esc(o.join(', '))}</small>`:''}</button>`}).join('')}</div>`;
+  const ter=pose?'':`<div class="tr-ft" id="coTer"><span>Terrain</span>${[1,2,3].filter(n=>!terOffV().includes(n)).map(n=>{const o=used.filter(x=>x.j.terrain===n).map(x=>x.t.nom);return `<button type="button" class="${TR===n?'on':''}" aria-label="Terrain ${n}" aria-pressed="${TR===n}" onclick="coSet(t=>{jour(t).terrain=${n}})">${n}${o.length?`<small>avec ${esc(o.join(', '))}</small>`:''}</button>`}).join('')}</div>`;
   return EPSSOL.feuille({app:'volley',nom:t.nom,sous:'Leçon '+lessonNow(),el:pl.map(e=>({id:e.id,nom:nm(e),abs:j.pres[e.id]===0,chef:e.id===j.coach,note:dispOf(e)?'dispensé(e)':nv.some(m=>m.eid===e.id)?'nouveau':'',clic:`coFTap('${e.id}')`})),chef:{titre:'Coach',mot:'coach',nom:ce?nm(ce):'à choisir'},
     aide:CO_CH?'Touche le prénom du nouveau coach.':'Un absent ? Touche son prénom.',actions:`<button type="button" class="tr-2${CO_CH?' on':''}" onclick="CO_CH=CO_CH?0:1;renderCoach()">${CO_CH?'Annuler':'Changer de coach'}</button>`+ter,
-    go:{t:!pose&&!j.terrain?'Choisis le terrain':'On commence',off:!pose&&!j.terrain,clic:'coFGo()'},bas})}
+    go:{t:pose?'On commence':TR?'On commence, terrain '+TR:'Choisis le terrain',off:!pose&&!TR,clic:'coFGo()'},bas})}
 var CO_R=0;
 function coStep(c,t,j){
   const pl=(t.el||[]).map(id=>elOf(c,id)).filter(Boolean);
@@ -1565,10 +1576,10 @@ function coMatch(c,t){
   if(!m&&OBS)return obsSetup(c,t);
   if(!m){const others=(c.equipes||[]).filter(x=>x.id!==t.id),today_=teamMatches(t,today()),tr=tourn(c),nx=tr&&tr.rc.find(r=>(r.a===t.id||r.b===t.id)&&!rcScore(c,r));
     const af=affOf(c,t),pd=af&&af.mode==='demi'?af.L.filter(x=>x.k&&!x.arb&&x.adv):[],pm=pd.length?`<div class="card" style="border-left:6px solid var(--d4)"><h2>📍 Matchs prévus (demi-groupes)</h2>${pd.map(x=>`<div class="row" style="justify-content:space-between;margin:6px 0"><p class="big" style="margin:0">Terrain ${x.k} : <b>${esc(t.nom)} ${x.h.toUpperCase()}</b> contre <b>${esc(hNom(c,x.adv))}</b></p><button class="btn" style="background:var(--d4)" onclick="coNewMatch('${jsq(hNom(c,x.adv))}','','${x.h}')">▶ Commencer</button></div>`).join('')}<p class="muted">Une tablette compte un match à la fois : l'autre match est compté par la tablette de l'équipe adverse.</p></div>`:af&&af.mode==='jeu'&&af.adv&&!nx?`<div class="card" style="border-left:6px solid var(--d4)"><h2>📍 Match prévu par ton enseignant</h2><p class="big">Terrain ${af.k} contre <b>${esc(tnom(c,af.adv))}</b></p><button class="pbtn" style="background:var(--d4)" onclick="coNewMatch('${jsq(tnom(c,af.adv))}')">▶ Commencer</button></div>`:'';
-    return `${pm}${nx?`<div class="card" style="border-left:6px solid var(--vol)"><h2>🏆 Match du tournoi</h2><p class="big">Tour ${nx.tour} · terrain ${nx.terrain} contre <b>${esc(tnom(c,nx.a===t.id?nx.b:nx.a))}</b></p><button class="pbtn" style="background:var(--d4)" onclick="coNewMatch('${jsq(tnom(c,nx.a===t.id?nx.b:nx.a))}','${nx.id}')">▶ Commencer</button></div>`:''}<div class="card" style="border-left:6px solid #0f3d7a"><h2>👀 Match observé par une autre équipe</h2><p class="muted">Une équipe au repos prend notre tablette (et celle de nos adversaires) : elle arbitre, tient la table de marque et observe. À la pause, elle nous rend la tablette pour qu'on analyse le match.</p>
-     <button class="pbtn" style="background:#0f3d7a" onclick="OBS={adv:'${nx?jsq(tnom(c,nx.a===t.id?nx.b:nx.a)):pd.length?jsq(hNom(c,pd[0].adv)):af&&af.mode==='jeu'&&af.adv?jsq(hNom(c,af.adv)):''}',h:'${pd.length?pd[0].h:''}',rid:'${nx?nx.id:''}',cible:15,pause:8};renderCoach()">👀 Transformer en tablette d'observation</button></div>
-    <div class="card"><h2>🏐 ${nx?'Autre match':'Nouveau match'}</h2><p class="muted">Contre quelle équipe ?</p><div class="tiles">${others.map(x=>`<button class="tile" onclick="coNewMatch('${jsq(x.nom)}')">${esc(x.nom)}</button>`).join('')}</div>
+    return `${pm}${nx?`<div class="card" style="border-left:6px solid var(--vol)"><h2>🏆 Match du tournoi</h2><p class="big">Tour ${nx.tour} · terrain ${nx.terrain} contre <b>${esc(tnom(c,nx.a===t.id?nx.b:nx.a))}</b></p><button class="pbtn" style="background:var(--d4)" onclick="coNewMatch('${jsq(tnom(c,nx.a===t.id?nx.b:nx.a))}','${nx.id}')">▶ Commencer</button></div>`:''}<div class="card"><h2>🏐 ${nx?'Autre match':'Nouveau match'}</h2><p class="muted">Contre quelle équipe ?</p><div class="tiles">${others.map(x=>`<button class="tile" onclick="coNewMatch('${jsq(x.nom)}')">${esc(x.nom)}</button>`).join('')}</div>
      <div class="row" style="margin-top:10px"><input type="text" id="coAdv" placeholder="Autre adversaire" style="flex:1"><button class="btn" onclick="coNewMatch(document.getElementById('coAdv').value||'Adversaire')">Commencer</button></div></div>
+    <div class="card" style="border-left:6px solid #0f3d7a"><h2>👀 Match observé par une autre équipe</h2><p class="muted">Une équipe au repos prend notre tablette (et celle de nos adversaires) : elle arbitre, tient la table de marque et observe. À la pause, elle nous rend la tablette pour qu'on analyse le match.</p>
+     <button class="pbtn" style="background:#0f3d7a" onclick="OBS={adv:'${nx?jsq(tnom(c,nx.a===t.id?nx.b:nx.a)):pd.length?jsq(hNom(c,pd[0].adv)):af&&af.mode==='jeu'&&af.adv?jsq(hNom(c,af.adv)):''}',h:'${pd.length?pd[0].h:''}',rid:'${nx?nx.id:''}',cible:15,pause:8};renderCoach()">👀 Transformer en tablette d'observation</button></div>
     ${today_.length?`<div class="card"><h2>Matchs d'aujourd'hui</h2>${today_.map(x=>`<div class="erow"><span class="nm">${x.h?esc(t.nom+' '+x.h.toUpperCase())+' ':''}contre ${esc(x.adv)}</span><b>${x.nous} – ${x.eux}</b> ${x.nous>x.eux?'✅':x.nous<x.eux?'❌':'➖'}</div>`).join('')}
       <button class="btn or" style="margin-top:10px" onclick="CO.tab='rem';renderCoach()">🔁 Temps de remédiation</button></div>`:''}`}
   const [nous,eux]=scOf({pts:m.pts});
@@ -3416,8 +3427,8 @@ window.EPSTV=window.EPST?EPST.init({app:'vol',nom:'Volley-ball',color:'#6B3FA0',
 /* écran élève commun (eps-home.js) : choisir sa classe en premier, puis son équipe (tablette du coach) */
 /* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : la tablette du coach s'ouvre par la suite d'appuis d'une équipe
    (équipe, coach, présents, terrain), faite à la place des élèves sur la classe fictive ; une étape déjà passée est sautée. */
-(function(){const O=()=>window.EPSO, pret=()=>!!O().un("[onclick*=\"CO.tab='match'\"]"), st=f=>()=>pret()?true:f(),
-  base=[st(()=>O().un(".tile[onclick*='CO.tid=']")),st(()=>O().txt("C'est bien moi")),st(()=>O().txt("Tous présents")),st(()=>O().txt("Continuer")),st(()=>O().un(".tile[onclick*='terrain=']")),st(()=>O().txt("Terrain prêt"))],
+(function(){const O=()=>window.EPSO, pret=()=>!!O().un("[onclick*=\"CO.tab='match'\"]"), st=f=>()=>pret()?true:f(),fe=()=>!!O().un("#coach .tr-f .tr-go"),
+  base=[st(()=>O().un(".tile[onclick*='CO.tid=']")),st(()=>fe()||O().txt("C'est bien moi")),st(()=>fe()||O().txt("Tous présents")),st(()=>fe()||O().txt("Continuer")),st(()=>O().un(".tile[onclick*='terrain=']")||(O().un(".tr-go:not(.off)")?true:O().un("#coTer button"))),st(()=>O().txt("Terrain prêt")||O().un(".tr-go:not(.off)"))],
   tab=t=>()=>O().un("[onclick*=\"CO.tab='"+t+"'\"]");
  window.epsOutils=()=>[
   {id:"match",ico:"🏐",nom:"Saisir un match",sub:"Point par point : qui marque, comment le point est gagné ou perdu",seq:base.concat([tab("match"),()=>O().un(".tile[onclick^='coNewMatch']")||true])},
@@ -4014,8 +4025,9 @@ const SMDEF={L:18,W:9,np:2,nl:3,prof:[3],lat:[3,6],zones:{}};
 function smHalf(sm,on,nl0){const g=sm||SMDEF,Z=smZ(g),{pd,pl}=Z.bounds(g,0),N=Z.NET,W=Z.CW,U=100,M=30,D=[0,...pd,N],Lb=[0,...pl,W],np=g.np||1,nl=g.nl||1,H=N*U,al=Math.min(3,N/3);
   let z='';for(let r=0;r<np;r++)for(let c=0;c<nl;c++){const id='r'+r+'c'+c,ru=Z.zoneRule(g,id),x=M+Lb[c]*U,w=(Lb[c+1]-Lb[c])*U,y=M+H-D[r+1]*U,h=(D[r+1]-D[r])*U,
     fill=!sm?'#23599A':ru.m==='b'?'#E3A008':ru.m==='x'?'url(#smx)':'#23599A',tc=ru.m==='b'&&sm?'#14171C':'#fff',fs=Math.max(34,Math.min(64,Math.min(w,h)/4.2)),
+    nm=Z.zoneName(g,id).replace(/^Tout le terrain$/,'Terrain'),ni=nm.indexOf(' '),N2=ni>0&&nm.length*fs*.62>w?[nm.slice(0,ni),nm.slice(ni+1)]:[nm],
     sub=!sm?'':ru.m==='x'?"⛔ point à l'adversaire":ru.m==='b'?'★ '+ru.v+' points':'1 point';
-    z+=`<g class="smz" onclick="${on(id)}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#fff" stroke-width="4"/><text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${tc}" pointer-events="none">${esc(Z.zoneName(g,id).replace(/^Tout le terrain$/,'Terrain'))}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+fs*1.1}" text-anchor="middle" font-size="${fs*.62}" font-weight="700" fill="${tc}" pointer-events="none">${esc(sub)}</text>`:''}</g>`}
+    z+=`<g class="smz" onclick="${on(id)}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#fff" stroke-width="4"/><text x="${x+w/2}" y="${y+h/2-(N2.length-1)*fs*.45}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${tc}" pointer-events="none">${N2.length>1?N2.map((s,i)=>`<tspan x="${x+w/2}" dy="${i?fs*1.05:0}">${esc(s)}</tspan>`).join(''):esc(nm)}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+fs*(1.1+(N2.length-1)*.55)}" text-anchor="middle" font-size="${fs*.62}" font-weight="700" fill="${tc}" pointer-events="none">${esc(sub)}</text>`:''}</g>`}
   const ya=M+H-al*U;
   return `<svg class="smhalf" viewBox="0 0 ${W*U+2*M} ${H+2*M+70}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif"><defs><pattern id="smx" width="36" height="36" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#C0392B"/><line x1="0" y1="0" x2="0" y2="36" stroke="#A93226" stroke-width="16"/></pattern></defs>
    <rect x="0" y="0" width="${W*U+2*M}" height="${H+2*M+70}" fill="#3A78BD"/>${z}<rect x="${M}" y="${M}" width="${W*U}" height="${H}" fill="none" stroke="#fff" stroke-width="10" pointer-events="none"/>
@@ -4128,9 +4140,213 @@ function smHowO(id,how){const q=OMA;OMA=null;if(!q)return;const c0=S.classes.fin
     setTimeout(()=>{try{const x=document.querySelector('#coach .smask');if(x)x.scrollIntoView({block:'start'})}catch(e){}},30);
     return omHead(c,o)+`<div class="card smask">${ask}</div>`}}catch(e){console.warn(e)}return _sc2(c,o)}}
 {const _ms=miSel;miSel=function(c){const r=_ms(c);if(r.length)return r;try{const sm=smNow(c);if(sm&&(sm.obs||[]).length){const C0=miCat();return sm.obs.map(k=>C0.find(x=>x[0]===k)).filter(Boolean)}}catch(e){}return r}}
+/* ================== 🏐 LE MATCH AU TOUCHER (01/01/2027) ==================
+   Demande de l'enseignant : « rendre la saisie des données plus simple, l'accès aux élèves beaucoup plus simple, car des fois c'est un peu pénible avec des écrans qui se
+   succèdent, en s'imprégnant de l'identité de l'activité », en gardant l'ancienne façon ET la nouvelle, avec une bascule.
+   UN écran : le terrain vu de dessus, le score peint dessus. On touche l'endroit où le ballon est tombé (chez eux : point pour nous ; chez nous : point pour eux ;
+   filet ou dehors : une faute), la moitié libre du terrain devient les réponses « comment », un appui et c'est noté. Trois matchs différents, même écran (vtCtx) :
+   « eq » tablette d'une équipe (coMatch), « obs » tablette prêtée aux observateurs (obsMatch), « om » tablette du terrain ou de l'équipe qui arbitre (omScreen).
+   Rien de neuf dans ce qui est compté : mêmes champs (w, k, z, np, sz, sb, nc, zx, f), écrits par les mêmes fonctions (smRec, coAdd, obsPt, omSet + omAuto). En plus, sans rien
+   casser : xy = [u, v] endroit touché, en % (u : de NOTRE ligne de fond, 0, à la leur, 100 ; v : de notre gauche à notre droite ; pour « om », notre = équipe a), et
+   zn = zone du terrain chez nous d'un point perdu (mêmes 6 codes que z, vus de chez nous).
+   Qui sert et qui tourne : déduits des points (celui qui marque sert ; il tourne quand il reprend le service), rien d'enregistré. Pause d'analyse, fin du set : obsAuto / omAuto. */
+var VT={id:'',q:null,sh:'',all:0,cote:0,or:'h',dn:0,lt:0,sc:null,ct:null};
+function vtReg(){let v=0;try{v=+EPSP.p({id:'match_saisie',sec:'Match : marque et statistiques',label:'Noter un match sur les tablettes',type:'number',def:0,opts:['0','2','1'],optl:['Au choix des élèves','Seulement sur le terrain','Seulement avec les boutons']})||0}catch(e){}return v}
+vtReg();feuilleReg(); /* déclarés dès l'ouverture : l'enseignant les trouve dans ⚙ Paramètres sans passer par la tablette du coach */
+function vtMode(){const r=vtReg();if(r===1)return 'b';if(r===2)return 't';let v='';try{v=localStorage.getItem('eps.volley.saisie')||''}catch(e){}return v==='b'||v==='t'?v:window.EPSSOL&&EPSSOL.on?'t':'b'}
+function vtSet(v){try{localStorage.setItem('eps.volley.saisie',v)}catch(e){}VT.q=null;VT.sh='';CO.pt=null;CO.big=0;OBA=null;OMA=null;renderCoach()}
+function vtSeg(){if(vtReg())return '';const m=vtMode();return `<div class="vt-seg" role="group" aria-label="Façon de noter le match" data-eps-compact><button type="button" class="${m==='t'?'on':''}" aria-pressed="${m==='t'}" onclick="vtSet('t')">Terrain</button><button type="button" class="${m==='b'?'on':''}" aria-pressed="${m==='b'}" onclick="vtSet('b')">Boutons</button></div>`}
+/* le match compté en ce moment par cette tablette (rien pendant la pause et la fin : bilans habituels) */
+function vtCtx(){if(!coachOn())return null;const c=coC();if(!c)return null;const jeu=o=>o&&o.ph!=='P'&&o.ph!=='F';
+  if(CO.ter){const o=omToday(c).find(o=>o.by&&o.by.ty==='ter'&&+o.by.k===+CO.ter&&!o.fini&&o.ph);return jeu(o)?{ty:'om',c,o,id:o.id}:null}
+  const t=coT(),j=t&&(t.jours||{})[today()];if(!t||!j||!j.ok||CO.tab!=='match')return null;
+  const a=omMineArb(c,t);if(a)return jeu(a)?{ty:'om',c,t,o:a,id:a.id}:null;
+  const m=curMatch(t);return jeu(m)?{ty:m.mode==='obs'?'obs':'eq',c,t,o:m,id:m.id}:null}
+function vtSm(X){return X.ty==='obs'?null:smOf(X.c,X.o)}
+function vtNom(X,us){return X.ty==='om'?hNom(X.c,X.o[us?'a':'b']):us?(X.ty==='eq'?'Nous':X.t.nom):X.o.adv}
+function vtUs(X,p){return X.ty==='om'?p.w==='a':!!p.w}
+/* repère de notre équipe (u, v) ↔ écran ; VT.cote = on a changé de côté */
+function vtXY(u,v){if(VT.cote){u=100-u;v=100-v}return VT.or==='h'?[u,v]:[v,100-u]}
+function vtUV(x,y){let u=VT.or==='h'?x:100-y,v=VT.or==='h'?y:x;if(VT.cote){u=100-u;v=100-v}return [u,v]}
+function vtCoin(us){return VT.or==='h'?(!!us!==!!VT.cote?'l':'r'):(!!us!==!!VT.cote?'b':'t')}
+/* zone touchée, vue par l'équipe qui attaque (zid de la situation) ou par celle qui défend (code des 6 zones) */
+function vtZid(sm,u,v){const g=sm||SMDEF,Z=smZ(g),th=u>50,d=Math.abs(u-50)/50*Z.NET,l=(th?v:100-v)/100*Z.CW;return Z.zoneOf(g,Math.min(Z.NET-.01,d),Math.max(0,Math.min(Z.CW-.01,l)),0)}
+function vtZn(u,v){return (Math.abs(u-50)/50*9<3?'V':'A')+(v<100/3?'G':v<200/3?'C':'D')}
+function vtZL(z){return (ZONES.find(x=>x[0]===z)||[])[1]||''}
+function vtOu(X,p){if(Array.isArray(p.xy))return p.xy;if(!p.z&&!p.zn||p.zx)return null;const us=vtUs(X,p),z=us||X.ty==='om'?p.z:p.zn;if(!z)return null;
+  const d=z[0]==='V'?8.5:33,l={G:16.7,C:50,D:83.3}[z[1]]||50;return us?[50+d,l]:X.ty==='om'?[50-d,100-l]:[50-d,l]}
+const VTB='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><g fill="none" stroke="#26123F" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 12a10 10 0 0 1 4.4-8.9M12 12a10 10 0 0 1-9.9 1.2M12 12a10 10 0 0 1 5.6 8.3M8.2 2.8A13 13 0 0 1 12 12M21.9 11A13 13 0 0 1 12 12M5.9 19.9A13 13 0 0 1 12 12"/></g></svg>',
+  VTX='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#26123F" stroke-width="7"/><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
+/* ce que dit un point, en une ligne (bouton « Annuler le dernier point ») */
+function vtDit(X,p){const us=vtUs(X,p),co=s=>String(s||'').replace(/\s*\(.*\)\s*$/,''),F=p.f&&(FAUTES.find(x=>x[0]===p.f)||[])[1];
+  const k=p.zx?'zone interdite':F?co(F):us||X.ty==='om'?(p.np?'attaque en '+p.np+' touche'+(p.np>1?'s':''):co(WIN[p.k])):co(LOSS[p.k]),z=p.zx?'':vtZL(us||X.ty==='om'?p.z:p.zn);
+  return vtNom(X,us)+' : '+(k?k.charAt(0).toLowerCase()+k.slice(1):'point')+(z?', '+z.toLowerCase():'')}
+
+/* ---- dessin ---- */
+function vtSol(X,sm){const g=sm||SMDEF,Z=smZ(g),N=Z.NET,al=Math.min(3,N/3)/N*50,h=VT.or==='h',VB=h?'0 0 200 100':'0 0 100 200',
+    P=(u,v)=>{const [x,y]=vtXY(u,v);return h?[x*2,y]:[x,y*2]},R=(u0,v0,u1,v1,at)=>{const a=P(u0,v0),b=P(u1,v1);return `<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(a[0]-b[0])}" height="${Math.abs(a[1]-b[1])}" ${at}/>`},
+    L=(u0,v0,u1,v1,c)=>{const a=P(u0,v0),b=P(u1,v1);return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="${c||''}"/>`};
+  let z='',tx='';if(sm&&smSplit(sm))[1].concat(X.ty==='om'?[0]:[]).forEach(th=>{const {pd,pl}=Z.bounds(g,0),D=[0,...pd,N],B=[0,...pl,Z.CW];
+    for(let r=0;r<D.length-1;r++)for(let c=0;c<B.length-1;c++){const ru=Z.zoneRule(g,'r'+r+'c'+c),s=th?1:-1,v=x=>th?x/Z.CW*100:100-x/Z.CW*100,u0=50+s*D[r]/N*50,u1=50+s*D[r+1]/N*50;
+      z+=R(u0,v(B[c]),u1,v(B[c+1]),`class="vz ${ru.m}"`);if(ru.m!=='n'){const [x,y]=vtXY((u0+u1)/2,(v(B[c])+v(B[c+1]))/2);tx+=`<span class="vt-zt ${ru.m}" style="left:${x}%;top:${y}%">${ru.m==='x'?'interdite':'★ '+ru.v}</span>`}}});
+  return `<svg class="vt-lg" viewBox="${VB}" preserveAspectRatio="none" aria-hidden="true">${R(0,0,100,100,'class="f"')}${R(50-al,0,50+al,100,'class="a"')}${z}
+    ${[50-al,50+al].map(u=>L(u,0,u,100)+L(u,-9,u,0,'t')+L(u,100,u,109,'t')).join('')}${[[0,-1],[100,1]].map(([u,s])=>L(u+s*1,0,u+s*3,0)+L(u+s*1,100,u+s*3,100)).join('')}${R(0,0,100,100,'class="b"')}</svg>${tx}`}
+function vtMarks(X){const P=(X.o.pts||[]),n=VT.all?P.length:5,R=[];for(let i=P.length-1,k=0;i>=0&&k<n;i--){k++;const o=vtOu(X,P[i]);if(!o)continue;const us=vtUs(X,P[i]),[x,y]=vtXY(Math.max(-3,Math.min(103,o[0])),Math.max(-4,Math.min(104,o[1])));
+    R.push(`<i class="vt-m ${us?'n':'e'}${k===1?' d':!VT.all&&k>3?' p':''}" style="left:${x}%;top:${y}%;opacity:${VT.all?(k===1?1:.8):[1,.95,.85,.75,.65][k-1]}">${P[i].k==='fa'||P[i].k==='sv'&&!us&&X.ty!=='om'?VTX:VTB}</i>`)}
+  return R.reverse().join('')}
+/* au service : celui qui vient de marquer ; il tourne s'il reprend le service à l'autre */
+function vtServ(X,sm){const P=X.o.pts||[];if(!P.length)return null;const a=vtUs(X,P[P.length-1]),b=P.length>1?vtUs(X,P[P.length-2]):a;return{us:a,tour:a!==b&&!(sm&&sm.forme==='1c1')}}
+function vtEq(X,us,sc,sm,sv){const ch=X.t&&us&&X.ty!=='om'?CHAS.find(k=>k[0]===jour(X.t).chas):null,s=sv&&sv.us===!!us;let b='';
+  if(sm&&smStar(sm)){const bo=X.ty==='om'?smBonO(X.o,us?'a':'b'):smBonus(X.o,us?0:1);b=`<em>${sc+bo} avec les bonus</em>`}else if(us&&X.ty==='eq'&&bonusOn()){const n=bonusOf(X.o);if(n)b=`<em>★ ${n} bonus</em>`}
+  return `<div class="vt-eq ${vtCoin(us)}"><p>${ch?`<svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" fill="${ch[1]}" stroke="#fff"/></svg>`:''}<span>${esc(vtNom(X,us))}</span></p><b class="${sc>9?'dd':''}">${sc}</b><p class="s">${s?VTB+(sv.tour?'tourne et sert':'au service'):''}${b}</p></div>`}
+/* la moitié libre du terrain = les réponses */
+function vtB(k,t,sub,cl){return `<button type="button" class="vt-r ${cl||''}" onclick="vtRep('${k}')"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</button>`}
+function vtFau(X,us){const s=us?'us':'th';return FAUTES.map(([k,l])=>vtB('f:'+s+':'+k,esc(l),'','w1')).join('')}
+function vtPan(X,us,tit,h){return `<div class="vt-pan ${vtCoin(us)}" data-eps-compact><h2>${esc(tit)}</h2>${h}</div>`}
+function vtQ(X,sm){const q=VT.q;if(!q)return '';const on1=sm&&smPVon(sm),R=smPV(sm),V=k=>!on1?'':R[k]===0?'ne compte pas':R[k]>1?'★ '+R[k]+' points':'1 point',vc=k=>on1&&R[k]===0?' nc':'',N=us=>vtNom(X,us),obs=X.ty!=='eq',co=s=>esc(String(s||'').replace(/\s*\(.*\)\s*$/,'')),
+    pt=us=>X.ty==='eq'?(us?'Point pour nous':'Point pour eux'):'Point pour '+N(us),fa=us=>X.ty==='eq'?(us?'Notre faute':'Leur faute'):'Faute : '+N(us);
+  const zl=q.s==='th'||q.s==='us'&&X.ty==='om'?(sm?smZoneLab(sm,q.zid).replace(/ \(.*/,''):vtZL(smMap(SMDEF,q.zid))):q.s==='us'?vtZL(q.zn):'';
+  if(q.s==='f')return vtPan(X,1,fa(1),`<div class="g2 gf">${vtFau(X,1)}</div>`)+vtPan(X,0,fa(0),`<div class="g2 gf">${vtFau(X,0)}</div>`);
+  if(q.off)return vtPan(X,q.s==='th',fa(q.off==='us')+', laquelle ?',`<div class="g2 gf">${vtFau(X,q.off==='us')}</div>`);
+  if(q.s==='net'||q.s==='out'){const f=q.s==='net'?'filet':'dehors',fl=(FAUTES.find(x=>x[0]===f)||[])[1]||(f==='net'?'Filet touché':'Ballon dehors');
+    if(obs)return [1,0].map(us=>{const s=us?'us':'th';return vtPan(X,us,fa(us),vtB('f:'+s+':'+f,esc(fl),'','or')+vtB('f:'+s+':service',co(LOSS.sv))+vtB('o:'+s,'Autre faute'))}).join('');
+    return vtPan(X,1,fa(1),vtB('sv-',co(LOSS.sv),on1?V('fa'):'',''+vc('fa'))+vtB('fa-','Faute',on1?V('fa'):(q.s==='net'?'filet':'ballon dehors'),vc('fa')))+vtPan(X,0,fa(0),vtB('fa','Faute',on1?V('fa'):(q.s==='net'?'filet':'ballon dehors'),'or'+vc('fa')))}
+  /* ballon tombé dans le terrain : q.s = la moitié touchée, l'autre moitié répond */
+  const us=q.s==='th',at=us||X.ty==='om';let h='';
+  if(at){const rx=sm&&smZ(sm).zoneRule(sm,q.zid).m==='x';
+    if(rx)h=vtB('p1','Zone interdite',X.ty==='eq'?'point pour eux':'point pour '+esc(N(!us)),'or')+vtB(obs?'o:'+(us?'th':'us'):'fa',co(WIN.fa),V('fa'),vc('fa'));
+    else h=vtB('p3','Attaque en 3 touches',V('p3'),'or'+vc('p3'))+`<div class="g2">${vtB('p2','En 2 touches',V('p2'),vc('p2'))}${vtB('p1','En 1 touche',V('p1'),vc('p1'))}</div><div class="g2">${vtB('sv',co(WIN.sv),V('sv'),vc('sv'))}${vtB(obs?'o:'+(us?'th':'us'):'fa',co(WIN.fa),V('fa'),vc('fa'))}</div>`}
+  else if(X.ty==='eq'&&sm&&smPVpass(sm))h=`<p class="vt-l">Leur attaque</p><div class="g3">${[3,2,1].map(n=>vtB('ad'+n,'En '+n,V('p'+n),(n===3?'or':'')+vc('p'+n))).join('')}</div><div class="g2">${vtB('rc',co(LOSS.rc),V('sv'),vc('sv'))}${vtB('sv-',co(LOSS.sv),V('fa'),vc('fa'))}</div>${vtB('fa-',co(LOSS.fa),V('fa'),vc('fa'))}`;
+  else h=vtB('ad',co(LOSS.ad),'','or')+vtB('rc',co(LOSS.rc),V('sv'),vc('sv'))+`<div class="g2">${obs?vtB('f:us:service',co(LOSS.sv))+vtB('o:us','Une faute'):vtB('sv-',co(LOSS.sv),V('fa'),vc('fa'))+vtB('fa-','Notre faute',V('fa'),vc('fa'))}</div>`;
+  return vtPan(X,us,pt(us)+(zl?', '+zl.toLowerCase():''),h)}
+function vtInd(X){const L=miSel(X.c);if(!L.length)return '';const om=X.ty==='om',A=om?omSide(X.c,X.o,'a'):X.o,B2=om?omSide(X.c,X.o,'b'):null,
+    b=(k,s,d)=>`<button type="button" aria-label="${d>0?'Ajouter':'Retirer'} 1" onclick="${om?`miAddO('${X.id}','${s}','${k}',${d})`:`miAddT('${k}',${d})`}">${d>0?'+':'−'}</button>`,
+    c=(k,s,M)=>k[0]==='c'?`${b(k,s,-1)}<em>${miN(M,k)}</em>${b(k,s,1)}`:`<em>${miN(M,k)}</em>`;
+  return `<div class="vt-in" data-eps-compact>${L.map(([k,l])=>`<span>${c(k,'a',A)}<i>${esc(l)}</i>${om?c(k,'b',B2):''}</span>`).join('')}</div>`}
+function vtTop(X,sm){const o=X.o,R=[];if(X.ty!=='eq'){const f=sm&&sm.fin;R.push(f&&f.t==='min'?`Match en ${f.min||8} min`:`Set en ${o.cible}`);if(o.pause&&o.ph===1&&!(f&&f.t==='min'))R.push('pause à '+o.pause);const ob=o.obs||{};if(ob.arbitre)R.push('arbitre '+shortName(elOf(X.c,ob.arbitre)));if(ob.marqueur)R.push('marque '+shortName(elOf(X.c,ob.marqueur)))}
+  const f=sm&&sm.fin;if(f&&f.t==='min'){const mn=Math.floor((Date.now()-(o.st||Date.now()))/60000);R.push(mn>=(+f.min||8)?'temps écoulé':mn+' min jouées')}
+  return R.length||sm?`<div class="vt-top">${sm?`<button type="button" onclick="VT.sh='sit';vtPaint()"><s>${esc(smTitre(sm))}</s><u>Règles</u></button>`:''}<span>${esc(R.join(', '))}</span></div>`:''}
+function vtFinOk(X,sm){const f=sm&&sm.fin;if(!f||X.ty!=='eq')return false;const [a,b]=vtSco(X);return f.t==='min'?Date.now()-(X.o.st||0)>=(+f.min||8)*6e4:Math.max(a,b)>=(+f.n||15)&&(!f.ec||Math.abs(a-b)>=2)}
+function vtSco(X){return X.ty==='om'?omScore(X.o):scOf(X.o)}
+function vtBas(X,sm){const P=X.o.pts||[],l=P[P.length-1],q=VT.q,I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg>',eq=X.ty==='eq',fin=vtFinOk(X,sm);
+  const an=q?`<button type="button" class="vt-an" onclick="vtUndo()">${I}<span><b>Annuler ce ballon</b><small>rien n'est encore noté</small></span></button>`:`<button type="button" class="vt-an" onclick="vtUndo()" ${l?'':'disabled'}>${I}<span><b>Annuler le dernier point</b><small>${l?esc(vtDit(X,l)):'aucun point noté'}</small></span></button>`;
+  const bo=eq&&bonusOn()&&l&&l.w&&!q?`<button type="button" class="${ptBon(l)?'on':''}" onclick="coBonus()">★ Bonus</button>`:'',al=`<button type="button" class="tp${VT.all?' on':''}" aria-pressed="${!!VT.all}" onclick="VT.all=VT.all?0:1;VT.sh='';vtPaint()">Tous les points</button>`,
+    co=`<button type="button" aria-label="Changer de côté" onclick="vtCote()"><u>Changer de </u>côté</button>`,fi=`<button type="button" class="fi${fin?' or':''}" onclick="vtFin()">Fin du match</button>`;
+  return `<div class="vt-ft" data-eps-compact>${an}${eq?bo+`<button type="button" class="${VT.sh==='bil'?'on':''}" onclick="VT.sh=VT.sh==='bil'?'':'bil';vtPaint()">Bilan</button>${al}${co}`:
+    `<button type="button" class="ro" onclick="VT.q={s:'f'};VT.sh='';vtPaint()">Faute</button><button type="button" ${l?'':'disabled'} onclick="VT.ct={};VT.q=null;VT.sh='cont';vtPaint()">Contester</button><button type="button" class="lg" onclick="vtPause()">Pause</button><button type="button" class="${VT.sh==='plus'?'on':''}" onclick="VT.sh=VT.sh==='plus'?'':'plus';VT.q=null;vtPaint()">Plus</button>`}${vtSeg()}${eq?fi:fi.replace('class="fi','class="lg fi')}</div>`}
+/* feuilles posées à la place du terrain : bilan, règles de la situation, contestation, correction du score, plus */
+function vtSh(X,sm){const k=VT.sh,N=us=>esc(vtNom(X,us)),[a,b]=vtSco(X);let h='',t='';
+  if(k==='bil'){t='Bilan du match';h=(X.o.pts.length?`<div class="vt-g" style="margin-bottom:12px"><button type="button" onclick="VT.all=1;VT.sh='';vtPaint()">Voir tous les points sur le terrain</button></div>`:'')+(X.o.pts.length?statsHtml_([X.o]):'<p class="big">Aucun point noté pour le moment.</p>')}
+  else if(k==='sit'&&sm){smCss();t='La situation';h=X.ty==='om'?smBandO(X.c,X.o):smBand(Object.assign({},X.o,{sm}))}
+  else if(k==='plus'){t='Plus';h=`<div class="vt-g"><button type="button" onclick="VT.sc=null;VT.sh='score';vtPaint()">Corriger le score</button><button type="button" onclick="vtPause()">Pause d'analyse</button><button type="button" onclick="vtCote()">Changer de côté</button><button type="button" onclick="VT.all=VT.all?0:1;VT.sh='';vtPaint()">${VT.all?'Voir les 5 derniers points':'Voir tous les points'}</button><button type="button" class="fi" onclick="vtFin()">Fin du match</button></div>${(X.o.cont||[]).length?`<h3>Contestations</h3>${X.o.cont.map(x=>`<p>${esc(ISSUES[x.issue][0].replace(/^\S+\s/,''))}, demandé par ${N(x.qui==='n'||x.qui==='a')} : ${esc(x.mo)} (${x.sc})</p>`).join('')}`:''}`}
+  else if(k==='score'){const s=VT.sc=VT.sc||{a,b,c:X.o.cible};t='Corriger le score';const r=(f,l,mn)=>`<div class="vt-st"><span>${l}</span><button type="button" aria-label="moins" onclick="VT.sc.${f}=Math.max(${mn},VT.sc.${f}-1);vtPaint()">−</button><b>${s[f]}</b><button type="button" aria-label="plus" onclick="VT.sc.${f}++;vtPaint()">+</button></div>`;
+    h=r('a',N(1),0)+r('b',N(0),0)+r('c','Set en',5)+`<button type="button" class="vt-ok" onclick="vtScore()">Valider</button>`}
+  else if(k==='cont'){const s=VT.ct=VT.ct||{};t='Contestation du dernier point';h=`<h3>Quelle équipe ?</h3><div class="vt-g">${[1,0].map(us=>`<button type="button" class="${s.q===us?'on':''}" onclick="VT.ct.q=${us};vtPaint()">${N(us)}</button>`).join('')}</div><h3>Quel doute ?</h3><div class="vt-g">${MOTIFS.map((x,i)=>`<button type="button" class="${s.mo===i?'on':''}" onclick="VT.ct.mo=${i};vtPaint()">${esc(x)}</button>`).join('')}</div>
+    <h3>Décision de l'arbitre</h3><div class="vt-g">${Object.entries(ISSUES).map(([i,[l]])=>`<button type="button" class="de" ${s.q==null||s.mo==null?'disabled':''} onclick="vtCont('${i}')">${esc(l.replace(/^\S+\s/,''))}</button>`).join('')}</div>`}
+  return `<div class="vt-sh"><div class="vt-shi"><div class="vt-shh"><h2>${t}</h2><button type="button" onclick="VT.sh='';vtPaint()">Revenir au terrain</button></div>${h}</div></div>`}
+function vtHtml(X){VT.or=innerWidth>innerHeight*1.05?'h':'v';const sm=vtSm(X),[a,b]=vtSco(X),sv=vtServ(X,sm),q=VT.q,L=sm?(+sm.L||18):18,W=sm?(+sm.W||9):9;
+  const aide=!(X.o.pts||[]).length&&!q?`<p class="vt-ai">${X.ty==='eq'?'Touche l\'endroit où le ballon est tombé. Chez eux : point pour nous.':'Touche l\'endroit où le ballon est tombé.'} Filet et dehors : une faute.</p>`:'';
+  let bal='';if(q&&q.u!=null&&q.s!=='net'){const [x,y]=vtXY(Math.max(-3,Math.min(103,q.u)),Math.max(-4,Math.min(104,q.v)));bal=`<i class="vt-q" style="left:${x}%;top:${y}%"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="none" stroke="#FFD84A" stroke-width="5"/></svg>${VTB}</i>`}
+  return `<div class="vt ${VT.or}" data-r="${Math.max(1.6,Math.min(2.5,L/W))}">${vtTop(X,sm)}${VT.sh?vtSh(X,sm):`<div class="vt-sol" onclick="vtTap(event)"><div class="vt-ct">${vtSol(X,sm)}${vtEq(X,1,a,sm,sv)}${vtEq(X,0,b,sm,sv)}${vtMarks(X)}${q?vtQ(X,sm):''}<i class="vt-fi"></i>${bal}</div>${aide}</div>${vtInd(X)}`}${vtBas(X,sm)}</div>`}
+/* le terrain prend toute la place libre, à ses vraies proportions */
+function vtFit(){const d=document.querySelector('#coach .vt'),s=d&&d.querySelector('.vt-sol'),c=s&&s.querySelector('.vt-ct');if(!c)return;const W=s.clientWidth,H=s.clientHeight,r=+d.dataset.r||2,h=VT.or==='h',lo=h?W:H,la=h?H:W,ml=Math.max(20,Math.min(44,lo*.035)),mt=Math.max(22,Math.min(38,la*.055)),l=Math.max(60,Math.min(lo-2*ml,(la-2*mt)*r)),w=Math.max(40,Math.min(la-2*mt,l/1.55));
+  c.style.width=(h?l:w)+'px';c.style.height=(h?w:l)+'px';c.style.setProperty('--mx',Math.floor((W-(h?l:w))/2)+'px');c.style.setProperty('--my',Math.floor((H-(h?w:l))/2)+'px');const f=l/3;c.style.setProperty('--fs',Math.round(h?Math.min(f*.68,w*.56):Math.min(f*.72,w*.5,Math.max(48,(f-76)/.8)))+'px')}
+function vtDraw(){const box=document.getElementById('coach');if(!box)return;const X=vtMode()==='t'?vtCtx():null;box.classList.toggle('vtm',!!X);if(!X){VT.q=null;VT.sh='';return}
+  if(VT.id!==X.id){VT.id=X.id;VT.q=null;VT.sh='';VT.all=0;VT.cote=0;try{const k=JSON.parse(localStorage.getItem('eps.volley.cote')||'null');if(k&&k.id===X.id)VT.cote=k.c?1:0}catch(e){}}
+  const bar=box.querySelector('.tk-bar')||box.querySelector('.chd'),mo=CO.more&&box.querySelector('.ctabs.morel');box.innerHTML=(bar?bar.outerHTML:'')+(mo?mo.outerHTML:'')+vtHtml(X);try{tmTick()}catch(e){}vtFit()}
+function vtPaint(){const X=vtCtx(),d=document.querySelector('#coach .vt');if(!X||!d||VT.id!==X.id){renderCoach();return}d.outerHTML=vtHtml(X);vtFit()}
+
+/* ---- gestes ---- */
+function vtTap(ev){const X=vtCtx(),ct=document.querySelector('#coach .vt-ct');if(!X||!ct||VT.sh||(ev.target.closest&&ev.target.closest('.vt-pan')))return;
+  const r=ct.getBoundingClientRect();let [u,v]=vtUV((ev.clientX-r.left)/r.width*100,(ev.clientY-r.top)/r.height*100);const px=Math.abs(u-50)/100*(VT.or==='h'?r.width:r.height),sm=vtSm(X);
+  const bor=100*10/(VT.or==='h'?r.width:r.height),bov=100*10/(VT.or==='h'?r.height:r.width),inn=u>=-bor&&u<=100+bor&&v>=-bov&&v<=100+bov; /* la ligne fait partie du terrain */
+  const s=px<=20?'net':!inn?'out':u>50?'th':'us',q={s,u:Math.round(u),v:Math.round(v)};
+  if(s==='th'||s==='us'){const U=Math.max(0,Math.min(100,u)),V=Math.max(0,Math.min(100,v));q.u=Math.round(U);q.v=Math.round(V);q.zid=vtZid(sm,U,V);if(s==='us')q.zn=vtZn(U,V)}
+  VT.q=q;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}vtPaint()}
+function vtRep(k){const X=vtCtx(),q=VT.q;if(!X||!q)return;const sm=vtSm(X),P={};if(q.u!=null)P.xy=[q.u,q.v];if(q.zn&&X.ty!=='om')P.zn=q.zn;
+  if(k.slice(0,2)==='o:'){q.off=k.slice(2);if(q.s==='net'||q.s==='out'){q.s='f'}vtPaint();return}
+  VT.q=null;let a=k.split(':');
+  if(a[0]==='f'){const us=a[1]==='us',f=a[2];if(X.ty==='om'){const o=Object.assign({w:us?'b':'a',f},smRec(sm,'fa',''),P);omSet(X.id,m=>{m.pts.push(o);omAuto(m)});smRecMsg(o)}
+    else obsPt(Object.assign(us?{w:0,k:f==='service'?'sv':'fa',f}:{w:1,k:'fa',f},P));return}
+  if(/^(p[123]|sv|fa)$/.test(k)){const o=smRec(sm,k,q.zid||'');delete P.zn;
+    if(X.ty==='om'){const s=q.s==='us'?'b':'a';omSet(X.id,m=>{m.pts.push(Object.assign(o.x?{w:omOt(s),k:'fa',zx:1,z:o.z,sz:o.sz}:Object.assign({w:s},o),P));omAuto(m)})}
+    else if(X.ty==='obs')obsPt(Object.assign({w:1},o,P));else coAdd(o.x?Object.assign({w:0,k:'fa',zx:1,z:o.z,sz:o.sz},P):Object.assign({w:1},o,P));smRecMsg(o);return}
+  if(/^ad[123]$/.test(k)){const n=+k[2],o=smVal(Object.assign({w:0,k:'ad',np:n},P),smPV(sm)['p'+n]);coAdd(o);smRecMsg(o);return}
+  const o=Object.assign({w:0,k:k.replace('-','')},P);if(X.ty==='obs')obsPt(o);else coAdd(o)}
+function vtUndo(){const X=vtCtx();if(VT.q){VT.q=null;vtPaint();return}if(!X||!(X.o.pts||[]).length)return;VT.sh='';if(X.ty==='om')omUndo(X.id);else if(X.ty==='obs')obsUndo();else coUndo();const Y=vtCtx();if(Y)toast('Point annulé : '+vtSco(Y).join(' à '))}
+function vtCote(){VT.cote=VT.cote?0:1;VT.sh='';try{localStorage.setItem('eps.volley.cote',JSON.stringify({id:VT.id,c:VT.cote}))}catch(e){}vtPaint()}
+function vtFin(){const X=vtCtx();if(!X)return;if(X.ty==='eq'){coEndMatch();return}if(!confirm('Fin du match ?'))return;if(X.ty==='om')omSet(X.id,q=>{q.ph='F'});else obsSetPh('F')}
+function vtPause(){const X=vtCtx();if(!X)return;VT.sh='';if(X.ty==='om')omSet(X.id,q=>{q.ph='P'});else obsSetPh('P')}
+function vtScore(){const X=vtCtx(),s=VT.sc;if(!X||!s)return;VT.sh='';VT.sc=null;if(X.ty==='om'){OMA={s:'S',a:s.a,b:s.b,c:s.c};omAdj(X.id)}else{OBA={s:'S',n:s.a,e:s.b,c:s.c};obsAdj()}}
+function vtCont(i){const X=vtCtx(),s=VT.ct;if(!X||!s||s.q==null||s.mo==null)return;VT.sh='';VT.ct=null;if(X.ty==='om'){OMA={s:'C',q:s.q?'a':'b',mo:s.mo};omCont(X.id,i)}else{OBA={s:'C',q:s.q?'n':'e',mo:MOTIFS[s.mo]};obsCont(i)}}
+/* pause ou fin déclenchée par un point noté par erreur : on peut encore l'annuler (avant, le match restait arrêté) */
+function vtRev(id){if(id){omSet(id,q=>{q.pts.pop();const [a,b]=omScore(q);q.ph=q.pause&&Math.max(a,b)>=q.pause?2:1});return}coSet(t=>{const m=curMatch(t);if(!m)return;m.pts.pop();const [a,b]=scOf(m);m.ph=m.pause&&Math.max(a,b)>=m.pause?2:1})}
+/* ---- branchements : l'écran d'avant se dessine (onglets, appels, annonces), puis le terrain prend sa place ---- */
+{const _v=renderCoach0;renderCoach0=function(){const r=_v.apply(this,arguments);try{vtDraw()}catch(e){console.warn(e)}return r}}
+/* une synchro ne redessine jamais l'écran sous le doigt (l'appui se perdait) */
+{const _v=renderCoach;renderCoach=function(){if(VT.dn&&Date.now()-VT.dn<900&&document.querySelector('#coach .vt')){VT.lt=1;return}return _v.apply(this,arguments)}}
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#coach .vt'))VT.dn=Date.now()},true);
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{if(VT.dn)setTimeout(()=>{VT.dn=0;if(VT.lt){VT.lt=0;renderCoach()}},30)},true));
+addEventListener('resize',()=>{const d=document.querySelector('#coach.on .vt');if(!d)return;if((innerWidth>innerHeight*1.05?'h':'v')!==VT.or)vtPaint();else vtFit()});
+/* bascule visible aussi sur l'écran à boutons, et retour sur un point qui a arrêté le match */
+{const sw=(h,big)=>{const s=vtSeg();return !s?h:big?h.replace('</b><button','</b>'+s+'<button'):`<div class="vt-sw"><span>Noter le match</span>${s}</div>`+h},rv=(h,id)=>{const b=`<button type="button" class="btn alt" onclick="vtRev('${id}')">Annuler le dernier point</button>`;return `<div class="vt-sw">${b}</div>`+h};
+ const _c=coMatch;coMatch=function(c,t){const h=_c.apply(this,arguments);try{if(omMineArb(c,t))return h;const m=curMatch(t);if(!m)return h;if(m.mode==='obs'&&(m.ph==='P'||m.ph==='F'))return !m.vu&&!(m.ph==='F'&&m.vuF)&&m.pts.length?rv(h,''):h;return sw(h,m.mode!=='obs'&&CO.big)}catch(e){console.warn(e)}return h};
+ const _o=omScreen;omScreen=function(c,o){const h=_o.apply(this,arguments);try{return o.ph==='P'||o.ph==='F'?(o.pts||[]).length?rv(h,o.id):h:sw(h)}catch(e){console.warn(e)}return h}}
+/* l'équipe d'en face voit aussi où le ballon est tombé (match compté par une autre tablette) */
+{const _p=omPts;omPts=function(om,me){const r=_p(om,me);try{(om.pts||[]).forEach((p,i)=>{if(!r[i])return;if(Array.isArray(p.xy))r[i].xy=me==='a'?p.xy:[100-p.xy[0],100-p.xy[1]];if(p.w!==me&&p.z&&!p.zx)r[i].zn=p.z[0]+({G:'D',D:'G'}[p.z[1]]||p.z[1])})}catch(e){}return r}}
 </script>
 <style>
 html:has(#eps-gbar) .coach{padding-bottom:96px}
+/* 🏐 le match au toucher (01/01/2027) : couleurs du volley (eps-terrain.js, PAL), score peint sur le sol */
+#coach.on.vtm{display:flex;flex-direction:column;overflow:hidden;padding:0!important;height:100vh;height:100dvh;bottom:auto}#coach.on.vtm .tk-bar,#coach.on.vtm .chd,#coach.on.vtm .ctabs{flex:none;position:relative;margin:0}
+html:has(#coach.on.vtm) #eps-gbar,html:has(#coach.on .tr-f) #eps-gbar{display:none!important}
+#coach .vt{--ec:#26123F;--so:#57308C;--zo:#6A41A3;--ja:#FFD84A;flex:1;min-height:0;display:flex;flex-direction:column;background:#CDBFE3;color:var(--ec);font-family:"Archivo T",Archivo,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#coach .vt *{box-sizing:border-box;letter-spacing:0;text-transform:none}#coach .vt button{font-family:inherit;border-radius:0!important;cursor:pointer;touch-action:manipulation}
+.vt-sol{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:crosshair}
+.vt-ct{position:relative;flex:none}
+.vt-lg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.vt-lg .f{fill:#57308C}.vt-lg .a{fill:#6A41A3}.vt-lg .b{fill:none;stroke:#fff;stroke-width:6;vector-effect:non-scaling-stroke}.vt-lg line{stroke:#fff;stroke-width:5;vector-effect:non-scaling-stroke}.vt-lg line.t{stroke-dasharray:7 7;stroke-width:4}
+.vt-lg .vz{fill:transparent;stroke:#fff;stroke-width:2;stroke-dasharray:6 8;vector-effect:non-scaling-stroke}.vt-lg .vz.b{fill:#8A5FC7;stroke:#FFD84A;stroke-width:4;stroke-dasharray:none}.vt-lg .vz.x{fill:#1B0C2E;fill-opacity:.62}
+.vt-zt{position:absolute;transform:translate(-50%,-50%);color:#fff;font-weight:800;font-size:20px;pointer-events:none;z-index:2;white-space:nowrap}.vt-zt.b{color:#FFD84A;font-size:26px}
+.vt-fi{position:absolute;z-index:3;background:#26123F;pointer-events:none}.vt.h .vt-fi{left:calc(50% - 5px);width:10px;top:-16px;bottom:-16px;background:linear-gradient(90deg,#26123F 3px,#fff 3px 7px,#26123F 7px)}.vt.v .vt-fi{top:calc(50% - 5px);height:10px;left:-14px;right:-14px;background:linear-gradient(#26123F 3px,#fff 3px 7px,#26123F 7px)}
+.vt-fi::before,.vt-fi::after{content:"";position:absolute;width:18px;height:18px;background:#26123F}.vt.h .vt-fi::before{left:-4px;top:-4px}.vt.h .vt-fi::after{left:-4px;bottom:-4px}.vt.v .vt-fi::before{top:-4px;left:-4px}.vt.v .vt-fi::after{top:-4px;right:-4px}
+.vt-eq{position:absolute;color:#fff;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 16px;text-align:center;min-width:0}
+.vt-eq.l{left:0;top:0;bottom:0;width:33.3%}.vt-eq.r{right:0;top:0;bottom:0;width:33.3%}.vt-eq.t{top:0;left:0;right:0;height:33.3%}.vt-eq.b{bottom:0;left:0;right:0;height:33.3%}
+.vt-eq p{margin:0;width:100%;min-height:30px;font-size:clamp(18px,2.3vmin + 6px,28px);font-weight:800;line-height:1.1;display:flex;align-items:center;justify-content:center;gap:10px}.vt-eq p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vt-eq p svg{width:24px;height:24px;flex:none;color:#FFD84A}.vt-eq p em{font-style:normal;color:#FFD84A}.vt-eq p.s{font-size:clamp(16px,1.6vmin + 6px,21px);font-weight:700;flex-wrap:wrap;gap:4px 10px}
+.vt-eq>b{font-size:var(--fs,120px);line-height:.8;font-weight:800;font-stretch:125%;font-variant-numeric:lining-nums}.vt-eq>b.dd{font-stretch:88%}
+.vt.v .vt-eq{padding:8px 10px}.vt.v .vt-eq>b.dd{font-stretch:125%}
+.vt-m{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:4;color:#fff}.vt-m.n{color:#FFD84A}.vt-m svg{display:block;width:100%;height:100%}.vt-m.d{width:36px;height:36px;margin:-18px 0 0 -18px;z-index:5}.vt-m.p{width:18px;height:18px;margin:-9px 0 0 -9px}
+.vt-q{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;z-index:7;color:#FFD84A;animation:vtq .22s ease-out}.vt-q svg{position:absolute;inset:0;width:100%;height:100%}.vt-q svg+svg{inset:22px;width:40px;height:40px}@keyframes vtq{from{transform:scale(1.7);opacity:.2}}@media(prefers-reduced-motion:reduce){.vt-q{animation:none}}
+.vt-ai{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;margin:0;padding:14px 18px;background:#26123F;color:#fff;font-size:clamp(17px,1.5vmin + 9px,22px);font-weight:600;line-height:1.35;width:min(420px,76%);text-align:center;pointer-events:none}
+.vt-pan{position:absolute;z-index:6;background:#26123F;color:#fff;display:flex;flex-direction:column;gap:10px;padding:16px;cursor:default}.vt-pan.l{left:0;top:0;bottom:0;right:50%}.vt-pan.r{right:0;top:0;bottom:0;left:50%}.vt-pan.t{top:0;left:0;right:0;bottom:50%}.vt-pan.b{bottom:0;left:0;right:0;top:50%}
+#coach .vt-pan h2{margin:0;font-size:clamp(18px,1.8vmin + 8px,26px);font-weight:800;line-height:1.15;color:#fff}.vt-pan>.vt-r,.vt-pan>.g2,.vt-pan>.g3{flex:1;min-height:0}.vt-pan .g2,.vt-pan .g3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vt-pan .g3{grid-template-columns:repeat(3,1fr)}.vt-l{margin:0;font-weight:700;font-size:18px}
+#coach .vt-r{border:0!important;background:#fff!important;color:#26123F!important;min-height:48px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;line-height:1.1;min-width:0}#coach .vt-r b{font-size:clamp(17px,1.9vmin + 6px,26px);font-weight:800}#coach .vt-r.w1 b{font-size:clamp(15px,1.3vmin + 7px,20px)}#coach .vt-r small{font-size:16px;font-weight:600}
+#coach .vt-r.or{background:#FFD84A!important}#coach .vt-r.or b{font-size:clamp(19px,2.6vmin + 6px,32px)}#coach .vt-r.nc{background:#8C7BA6!important}#coach .vt-r:active{background:#E3D9F2!important}
+.vt-top{flex:none;display:flex;align-items:center;gap:16px;padding:6px 16px 0;font-size:18px;font-weight:700;min-height:36px;flex-wrap:wrap}#coach .vt-top button{min-height:48px;border:0;background:transparent;color:#26123F;font-size:18px;font-weight:800;padding:0;text-align:left}.vt-top button{display:flex;align-items:center;min-width:0}.vt-top s{text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vt-top u{margin-left:12px;flex:none;text-underline-offset:4px;font-weight:600}
+.vt-in{flex:none;display:flex;flex-wrap:wrap;gap:6px 26px;padding:0 16px 8px;justify-content:center;font-size:18px;font-weight:600}.vt-in span{display:flex;align-items:center;gap:10px;min-height:48px}.vt-in i{font-style:normal}.vt-in em{font-style:normal;font-weight:800;font-size:28px;min-width:1.3em;text-align:center}#coach .vt-in button{width:48px;height:48px;border:3px solid #26123F;background:#fff;color:#26123F;font-size:26px;font-weight:800;line-height:1;padding:0}
+.vt-ft{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#26123F}
+#coach .vt-ft>button{min-height:60px;padding:4px 16px;border:0;background:#4A2E70;color:#fff;font-size:18px;font-weight:700;line-height:1.15}#coach .vt-ft>button.on{background:#fff;color:#26123F}#coach .vt-ft>button.ro{background:#fff;color:#26123F}#coach .vt-ft>button.or{background:#FFD84A;color:#26123F}#coach .vt-ft>button:disabled{opacity:.5}
+#coach .vt-ft>.vt-an{flex:1 1 250px;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:#26123F;min-width:0}.vt-an svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:3}.vt-an span{min-width:0;display:block}.vt-an b{display:block;font-size:19px;font-weight:800}.vt-an small{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#coach .vt-seg{display:flex;flex:none}#coach .vt-seg button{min-height:60px;min-width:84px;padding:4px 12px;border:3px solid #8C6FB8;background:transparent;color:#fff;font-size:17px;font-weight:700;line-height:1.1;border-radius:0!important;margin:0}#coach .vt-seg button+button{border-left:0}#coach .vt-seg button.on{background:#8C6FB8;color:#fff}
+.vt-sw{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 10px;font-weight:700;font-size:17px}#coach .vt-sw .vt-seg button{min-height:48px;color:#26123F;border-color:#57308C}#coach .vt-sw .vt-seg button.on{background:#57308C;color:#fff}.vt-sw .btn{min-height:48px}
+.vt-sh{flex:1;min-height:0;overflow:auto;background:#ECE6F5;padding:18px}.vt-shi{max-width:1000px;margin:0 auto}.vt-shh{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;flex-wrap:wrap}#coach .vt-shh h2{margin:0;font-size:28px;font-weight:800}#coach .vt-shh button{min-height:52px;padding:0 18px;border:3px solid #26123F;background:transparent;color:#26123F;font-size:18px;font-weight:700}#coach .vt-sh h3{margin:18px 0 8px;font-size:20px;font-weight:800}
+.vt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}#coach .vt-g button{min-height:64px;border:0;background:#fff;color:#26123F;font-size:19px;font-weight:700;padding:8px 12px}#coach .vt-g button.on,#coach .vt-g button.de:not(:disabled){background:#FFD84A}#coach .vt-g button:disabled{opacity:.45}
+.vt-st{display:flex;align-items:center;gap:14px;padding:8px 0;font-size:22px;font-weight:700}.vt-st span{flex:1}.vt-st b{min-width:2em;text-align:center;font-size:44px;font-weight:800}#coach .vt-st button{width:72px;height:64px;border:0;background:#fff;color:#26123F;font-size:34px;font-weight:800}#coach .vt-ok{margin-top:14px;width:100%;min-height:76px;border:0;background:#FFD84A;color:#26123F;font-size:24px;font-weight:800}
+@media(min-width:1000px){#coach .vt-n{display:none}}@media(max-width:999px){#coach .vt-ft>button.lg{display:none}#coach .vt-ft>button{padding:4px 12px;font-size:17px}}
+@media(max-width:560px){.vt-ft{gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}#coach .vt-ft>button{flex:1 1 auto;min-height:52px;padding:4px 8px;font-size:15px}#coach .vt-ft>.vt-an{flex:1 1 260px;gap:8px}#coach .vt-ft>button{order:2}#coach .vt-ft>.vt-an,#coach .vt-ft>.fi,#coach .vt-ft>.ro{order:0}#coach .vt-seg{order:3}#coach .vt-ft>.tp,.vt-ft u{display:none}#coach .vt-ft>button[aria-label]::first-letter{text-transform:uppercase}.vt-an b{font-size:16px}.vt-an small{font-size:14px}.vt-an svg{width:24px;height:24px}#coach .vt-seg{flex:1 1 auto}#coach .vt-seg button{min-height:52px;min-width:0;flex:1;font-size:15px;padding:4px 8px}.vt-pan{padding:8px;gap:6px}.vt-pan .g2,.vt-pan .g3{gap:6px}#coach .vt-r small{font-size:14px}.vt-m{width:22px;height:22px;margin:-11px 0 0 -11px}.vt-in{gap:2px 14px;font-size:16px}.vt-sh{padding:12px}}
+.vt-ft u{text-decoration:none}@media(max-width:560px),(max-height:480px){.vt-pan.l,.vt-pan.r{top:calc(-1*var(--my,0px));bottom:calc(-1*var(--my,0px))}.vt-pan.l{left:calc(-1*var(--mx,0px))}.vt-pan.r{right:calc(-1*var(--mx,0px))}.vt-pan.t,.vt-pan.b{left:calc(-1*var(--mx,0px));right:calc(-1*var(--mx,0px))}.vt-pan.t{top:calc(-1*var(--my,0px))}.vt-pan.b{bottom:calc(-1*var(--my,0px))}#coach .vt-pan h2{font-size:17px}.vt-pan .gf{grid-template-columns:repeat(3,1fr)}#coach .vt-r.w1{padding:2px 5px}#coach .vt-r.w1 b{font-size:14px}
+ #coach.on.vtm .chd h1{flex:1 1 120px}.vt-top{padding:4px 10px 0;gap:0 12px;font-size:16px}#coach .vt-top button{font-size:16px;max-width:100%}.vt-in{padding:0 8px 6px}.vt-in span{gap:6px;min-width:0;max-width:100%}.vt-in i{min-width:0;font-size:15px;line-height:1.15}.vt-in em{font-size:24px;min-width:1.1em}}
+@media(max-height:480px){#coach .vt-ft>button,#coach .vt-seg button{min-height:48px}.vt-an small{display:none}.vt-ft{flex-wrap:nowrap;padding:5px 8px}#coach .vt-ft>button{font-size:15px;padding:2px 10px}#coach .vt-ft>.vt-an{flex:1 1 150px}.vt-an b{font-size:15px}.vt-pan{padding:6px 8px;gap:5px}.vt-pan .g2,.vt-pan .g3{gap:5px}#coach .vt-r{min-height:36px;padding:2px 6px}.vt-eq{padding:6px}.vt-top{min-height:28px;font-size:15px}}
+html.eps-tr .smhalf text{font-stretch:80%!important}
+/* choix de l'équipe : la dernière équipe de la tablette d'abord, en grand ; feuille de terrain : tout tient sur l'écran, grand bouton toujours visible */
+.coeq{display:grid;grid-template-columns:3fr 2fr;gap:22px;align-items:start}.coeq h2{margin:4px 0 10px;font-size:21px}.coeqs{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.coeq .tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+#coach .coeq .tile,#coach .coeqs .tile{min-height:132px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;border:0!important;padding:18px 20px;font-size:18px;font-weight:600;line-height:1.3}#coach .coeq .tile b,#coach .coeqs .tile b{font-size:28px;font-weight:800;line-height:1.1}#coach .coeq .tile small,#coach .coeqs .tile small{font-size:17px;font-weight:600}
+#coach .coeq .tile.dern{width:100%;min-height:min(440px,calc(100vh - 190px));background:#57308C linear-gradient(90deg,transparent 76%,#fff 76% calc(76% + 5px),#6A41A3 calc(76% + 5px))!important;color:#fff!important;padding:30px 34px;gap:10px;font-size:23px;justify-content:flex-start}#coach .coeq .tile.dern b{font-size:clamp(36px,4.4vw,58px);font-stretch:125%}#coach .coeq .tile.dern small{font-size:20px}
+.tile.dern em{margin-top:auto;align-self:stretch;font-style:normal;background:#FFD84A;color:#26123F;font-size:30px;font-weight:800;padding:26px;text-align:center}
+@media(max-width:760px){.coeq{grid-template-columns:1fr;gap:14px}#coach .coeq .tile.dern{min-height:300px;padding:22px 20px;font-size:20px}.tile.dern em{font-size:24px;padding:20px}#coach .coeq .tile,#coach .coeqs .tile{min-height:104px}}
+#coach .tr-ff{min-height:min(480px,calc(100vh - 330px))}#coach .tr-fd{gap:10px;padding:22px 24px}#coach .tr-fb{padding:16px 4px 8px;gap:8px 28px}#coach .tr-f summary{padding:10px 0}#coach .coTout{background:#26123F!important;color:#fff!important}
+@media(min-width:481px) and (max-width:820px){#coach .tr-fe{min-height:min(440px,38vh)}}
+@media(max-width:820px),(max-height:560px){#coach .tr-ff{min-height:0}#coach:has(.tr-f){padding-bottom:104px}html.eps-tr #coach .tr-f .tr-go{position:fixed;left:0;right:0;bottom:0;width:100%;min-height:80px;margin:0;z-index:20;box-shadow:0 0 0 6px #ECE6F5}html.eps-tr #coach .tr-f .tr-go.off{background:#26123F;border-width:3px}}
+@media(max-width:480px){#coach:has(.tr-f) .chd{padding:8px 10px}#coach:has(.tr-f) .chd h1{flex:1 1 100%}#coach:has(.tr-f) .chd{gap:6px;flex-wrap:wrap}#coach:has(.tr-f) .chd button{min-height:44px!important;padding:4px 7px!important;font-size:13px!important;margin:0!important}#coach .tr-fd>.tr-h,#coach .tr-fd>.tr-s{display:none}#coach .tr-fc{font-size:20px}#coach .tr-fc b{display:inline;font-size:24px}#coach .tr-fe{padding:16px 12px}}
 .mibar{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:0 0 10px;background:#fff;border:1.5px solid #C9C3B6}
 .mibar>b{flex:1 0 100%;padding:6px 10px;background:#14171C;color:#fff;font-size:.95rem}
 .mibar>span{flex:1 1 220px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #E6E1D6;border-right:1px solid #E6E1D6}
