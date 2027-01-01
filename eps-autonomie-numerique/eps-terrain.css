@@ -142,3 +142,8 @@ html.tr-rl[data-tr-g=live] .eps-1b .epst-nav.in-bar>button[data-t=suivi]{order:-
 html.eps-tr .epst-sec[open]>summary{background:var(--sol);color:#fff}
 /* ---- petites cibles agrandies (contrôle du 01/01/2027) */
 html.eps-tr .phl span{min-height:44px;display:inline-flex;align-items:center;padding:0 14px!important;font-size:15px}html.eps-tr[data-tr=crosstraining] [data-act=fcBulle]{min-height:44px}
+/* ---- leçon de l'élève : prénoms du groupe dans le bandeau */
+html.eps-tr .lc-st .hd .lc-moi{background:transparent!important}html.eps-tr .lc-st .hd .lc-moi button{color:#fff!important;background:transparent!important}html.eps-tr .lc-st .hd .lc-moi button.on{background:var(--jaune)!important;color:var(--encre)!important}
+html.eps-tr .lc-st .lc-moi:not(.hd .lc-moi){background:#fff!important}html.eps-tr .lc-st .lc-moi:not(.hd .lc-moi) button{color:var(--encre)!important}
+html.eps-tr[data-tr=escalade] .tiles .tile.sm{font-size:16.5px;line-height:1.15;height:auto!important;min-height:140px;overflow:visible}html.eps-tr[data-tr=escalade] .tiles .tile{border-left-width:0!important;border-top:8px solid var(--sol)}
+html.eps-tr .lc-st button[data-rv]{min-height:100px;padding-bottom:10px}
