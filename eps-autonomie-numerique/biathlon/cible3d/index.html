@@ -1,0 +1,45 @@
+<!DOCTYPE html><!-- eps-source-directe : cible laser du lycée en 3D (kit 3D, 30/12/2026). -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cible de biathlon 3D</title>
+<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#EEF1F5;color:#15243F;font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;height:100dvh;display:flex;flex-direction:column}header{padding:14px 16px 6px}h1{font-size:20px;margin:0}p{margin:4px 0 0;color:#46546E}#vue{flex:1;min-height:240px;position:relative;touch-action:none}canvas{display:block;width:100%;height:100%}footer{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap}#n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}button{font-family:inherit;font-weight:600;font-size:16px;line-height:1;padding:13px 18px;border-radius:10px;border:2px solid #15243F;background:#fff;color:#15243F;min-height:46px}button.p{background:#15243F;color:#fff}button:focus-visible{outline:3px solid #E0201B;outline-offset:2px}#retour{min-height:44px;padding:0 16px;margin:0 0 8px;border:1px solid #C9CFD8;border-radius:4px;background:#fff;color:#15243F;font:700 16px system-ui,sans-serif;cursor:pointer}</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.min.js","three/addons/":"../../vendor/three/"}}</script></head>
+<body><header><button type="button" id="retour">← Retour</button><h1>Cible de biathlon</h1><p>Touche une pastille : elle s’allume en rouge. Fais glisser pour tourner la cible.</p></header><div id="vue"></div><footer><span id="n" aria-live="polite">0 / 5</span><span style="display:flex;gap:10px"><button id="f">De face</button><button id="r" class="p">Nouvelle série</button></span></footer>
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+// Cible laser de biathlon, 5 pastilles : boîtier blanc, embouts noirs, vis, interrupteur. Longueur réelle 52 cm. Aucune marque.
+function cibleLaser({n=5,L=.52,H=.105,P=.075,r=.0165}={}){
+  const G=new THREE.Group();G.name='cible_laser';const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.42,metalness:0,...o});
+  const blanc=M('#F3F3F0',{roughness:.38}),noir=M('#17181B',{roughness:.55}),inox=M('#C9CDD2',{roughness:.25,metalness:.9}),fond=M('#2A2D32',{roughness:.6}),W=L-.016,ray=.006;
+  // boîtier : profil arrondi, façade percée
+  const X=i=>(i-(n-1)/2)*(W*.86/n),f=new THREE.Shape();const a=W/2,b=H/2;f.moveTo(-a,-b);f.lineTo(a,-b);f.lineTo(a,b);f.lineTo(-a,b);f.closePath();
+  for(let i=0;i<n;i++){const h=new THREE.Path();h.absarc(X(i),0,r,0,Math.PI*2,true);f.holes.push(h)}
+  const fa=new THREE.Mesh(new THREE.ExtrudeGeometry(f,{depth:.0016,bevelEnabled:true,bevelThickness:.0006,bevelSize:.0006,bevelSegments:3,curveSegments:48}),blanc);fa.position.z=P/2-.0022;G.add(fa);
+  const pr=new THREE.Shape();pr.moveTo(-P/2+ray,-b);pr.lineTo(P/2-.001,-b);pr.lineTo(P/2-.001,-b+.0012);pr.lineTo(-P/2+ray,-b+.0012);
+  const dos=(w,h,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.0016),blanc);m.position.set(x,y,z);return m};
+  const haut=new THREE.Mesh(new THREE.BoxGeometry(W,.0016,P-.002),blanc);haut.position.set(0,b-.0008,0);G.add(haut);const bas=haut.clone();bas.position.y=-b+.0008;G.add(bas);G.add(dos(W,H,0,0,-P/2+.0008));
+  const pan=new THREE.Mesh(new THREE.BoxGeometry(W-.004,H-.006,.002),fond);pan.position.z=P/2-.016;G.add(pan);
+  // embouts noirs arrondis
+  for(const s of[-1,1]){const e=new THREE.Shape(),w=P/2+.0012,h=b+.0012,q=.004;e.moveTo(-w+q,-h);e.lineTo(w-q,-h);e.quadraticCurveTo(w,-h,w,-h+q);e.lineTo(w,h-q);e.quadraticCurveTo(w,h,w-q,h);e.lineTo(-w+q,h);e.quadraticCurveTo(-w,h,-w,h-q);e.lineTo(-w,-h+q);e.quadraticCurveTo(-w,-h,-w+q,-h);const m=new THREE.Mesh(new THREE.ExtrudeGeometry(e,{depth:.007,bevelEnabled:true,bevelThickness:.0008,bevelSize:.0008,bevelSegments:3}),noir);m.rotation.y=Math.PI/2;m.position.x=s*(W/2)+(s<0?-.0075:.0004);G.add(m)}
+  // interrupteur et prise de charge, à droite
+  const cy=(R,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(R,R,h,28),m);o.rotation.z=Math.PI/2;o.position.set(x,y,z);G.add(o);return o};
+  cy(.0088,.003,inox,W/2+.0095,-.008,.006);cy(.0062,.010,noir,W/2+.013,-.008,.006);const lev=new THREE.Mesh(new THREE.CapsuleGeometry(.0026,.010,6,14),inox);lev.rotation.z=-.95;lev.position.set(W/2+.0205,-.003,.006);G.add(lev);cy(.0052,.004,inox,W/2+.0095,-.030,.006);cy(.0034,.0052,noir,W/2+.0095,-.030,.006);
+  // vis
+  for(const x of[(X(0)+X(1))/2,(X(n-2)+X(n-1))/2])for(const y of[-.029,.029]){const v=new THREE.Mesh(new THREE.CylinderGeometry(.0042,.0046,.0016,24),blanc);v.rotation.x=Math.PI/2;v.position.set(x,y,P/2+.0012);G.add(v);const t=new THREE.Mesh(new THREE.CylinderGeometry(.0017,.0017,.0006,6),M('#5B6067'));t.rotation.x=Math.PI/2;t.position.set(x,y,P/2+.0021);G.add(t)}
+  // pastilles : collerette et lentille bombée
+  const eteint=new THREE.Color('#F6F7F8'),rouge=new THREE.Color('#E0201B');G.userData.etat=Array(n).fill(false);G.userData.pastilles=[];
+  for(let i=0;i<n;i++){const c=new THREE.Mesh(new THREE.TorusGeometry(r-.0004,.0007,10,48),M('#D8DADD',{metalness:.35,roughness:.35}));c.position.set(X(i),0,P/2-.0002);G.add(c);const tu=new THREE.Mesh(new THREE.CylinderGeometry(r-.0002,r-.0002,.012,48,1,true),M('#B9BDC2',{side:THREE.BackSide,metalness:.4,roughness:.4}));tu.rotation.x=Math.PI/2;tu.position.set(X(i),0,P/2-.0065);G.add(tu);
+    const l=new THREE.Mesh(new THREE.SphereGeometry(.034,48,16,0,Math.PI*2,0,Math.asin((r-.0003)/.034)),new THREE.MeshPhysicalMaterial({color:eteint,roughness:.18,clearcoat:1,clearcoatRoughness:.08,emissive:rouge,emissiveIntensity:0}));l.rotation.x=Math.PI/2;l.position.set(X(i),0,P/2-.0065-.0265);l.name='pastille_'+(i+1);l.userData.i=i;G.add(l);G.userData.pastilles.push(l)}
+  G.userData.allume=(i,on=true)=>{const l=G.userData.pastilles[i];G.userData.etat[i]=on;l.material.color.copy(on?rouge:eteint);l.material.emissiveIntensity=on?.55:0};
+  G.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});return G}
+
+const v=document.getElementById('vue'),R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;v.append(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#EEF1F5');S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;const d=new THREE.DirectionalLight('#fff',2.1);d.position.set(.5,.9,.9);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-.5,right:.5,top:.5,bottom:-.5,near:.1,far:3});d.shadow.bias=-.0004;d.shadow.normalBias=.002;S.add(d);
+const sol=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.ShadowMaterial({opacity:.18}));sol.rotation.x=-Math.PI/2;sol.position.y=-.0545;sol.receiveShadow=true;S.add(sol);
+const C=cibleLaser();S.add(C);const cam=new THREE.PerspectiveCamera(28,1,.05,10),o=new OrbitControls(cam,R.domElement);o.enableDamping=true;o.enablePan=false;o.minPolarAngle=.5;o.maxPolarAngle=1.62;
+const place=(az,el)=>{const a=v.clientWidth/v.clientHeight,t=Math.tan(14*Math.PI/180),D=Math.max(.62/(2*t*a),.34/(2*t))*1.02;o.minDistance=D*.45;o.maxDistance=D*1.5;cam.position.set(D*Math.sin(az)*Math.cos(el),D*Math.sin(el),D*Math.cos(az)*Math.cos(el));o.target.set(0,0,0);o.update()};
+const taille=()=>{R.setSize(v.clientWidth,v.clientHeight,false);cam.aspect=v.clientWidth/v.clientHeight;cam.updateProjectionMatrix()};new ResizeObserver(taille).observe(v);taille();place(.42,.26);
+const n=document.getElementById('n'),maj=()=>n.textContent=C.userData.etat.filter(Boolean).length+' / 5';let bas=null;const ray=new THREE.Raycaster();
+R.domElement.addEventListener('pointerdown',e=>bas=[e.clientX,e.clientY]);R.domElement.addEventListener('pointerup',e=>{if(!bas||Math.hypot(e.clientX-bas[0],e.clientY-bas[1])>8)return;const b=R.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);const h=ray.intersectObject(C,true)[0];if(!h)return;let i=h.object.userData.i;if(i===undefined){const p=C.worldToLocal(h.point.clone());i=C.userData.pastilles.findIndex(l=>Math.hypot(l.position.x-p.x,p.y)<.026&&p.z>.02);if(i<0)return}C.userData.allume(i,!C.userData.etat[i]);maj()});
+document.getElementById('r').onclick=()=>{for(let i=0;i<5;i++)C.userData.allume(i,false);maj()};document.getElementById('f').onclick=()=>place(0,.02);
+R.setAnimationLoop(()=>{o.update();R.render(S,cam)});self.C=C;self.maj=maj;self.pret=true;
+</script>
+<script>document.getElementById('retour').onclick=()=>self.parent!==self?parent.postMessage({g3d:'ferme'},'*'):history.length>1?history.back():location.assign('../')</script></body></html>

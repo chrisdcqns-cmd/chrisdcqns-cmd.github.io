@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!-- eps-source-directe : compteur de répétitions à la caméra (prototype du 29/12/2026 mis au style de l'appli le 01/01/2027). Tout se passe sur la tablette : aucune image envoyée ni gardée. Moteur : MediaPipe Pose (moteur/LICENCE.txt). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compte mes répétitions</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Anton;src:url(../../vendor/polices/anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Archivo;src:url(../../vendor/polices/archivo-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Archivo;src:url(../../vendor/polices/archivo-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--orange:#ff8a3d;--encre:#1e1b3a;--blanc:#fff;--gris:#5d5a75;--doux:#f1effa;--vert:#2ee58f;--vertf:#0b7a47;--rouge:#ff5b52;--rougef:#b3261e;--nuit:#141226}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;color-scheme:light;background:var(--orange);color:var(--encre);font:600 17px/1.45 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:999px;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:4px solid var(--encre);outline-offset:3px}
+h1,h2,p{margin:0}
+h1,h2,b,strong{font-weight:900}
+[hidden]{display:none!important}
+
+/* accueil */
+#accueil{min-height:100dvh;display:grid;grid-template-rows:auto minmax(200px,1fr) auto}
+#accueil h1{font-size:clamp(30px,8.4vw,46px);line-height:1.05;padding:20px 22px 0;text-wrap:balance}
+#scene{width:100%;height:100%;min-height:200px;max-height:380px;display:block}
+.feuille{background:var(--blanc);border-radius:36px 36px 0 0;padding:20px 20px 26px;display:grid;gap:16px}
+.feuille>*{width:100%;max-width:560px;margin-inline:auto}
+.choix{display:flex;background:var(--doux);border-radius:999px;padding:6px;gap:6px}
+.choix button{flex:1;background:none;font-weight:800;padding:0 10px}
+.choix button[aria-pressed=true]{background:var(--encre);color:var(--blanc)}
+#exos button{font-size:20px;min-height:54px}
+.regle{display:grid;gap:8px}
+.regle p{padding-left:34px;position:relative}
+.regle p::before{content:"✓";position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--vertf);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:900}
+.regle p.n::before{content:"✗";background:var(--rougef)}
+.regle p.o::before{content:"?";background:var(--gris)}
+.go{background:var(--orange);font-size:22px;font-weight:900;min-height:64px;width:100%;box-shadow:0 6px 0 #d9641a}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #d9641a}
+.prive{background:var(--doux);border-radius:24px;padding:14px 18px;font-size:16px}
+.alerte{background:#ffe3e0;color:#7a1812;border-radius:24px;padding:14px 18px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gris);border-radius:16px}
+details .choix{margin-top:4px}
+.petit{font-size:15px;color:var(--gris)}
+
+.calib{border:3px solid var(--doux);border-radius:28px;padding:16px 18px}
+.calib h2{font-size:20px;line-height:1.2;margin-bottom:10px}
+.calib ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:n}
+.calib li{counter-increment:n;padding-left:42px;position:relative;min-height:30px}
+.calib li::before{content:counter(n);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--orange);display:grid;place-items:center;font-weight:900}
+
+/* série */
+#serie{position:fixed;inset:0;background:var(--nuit);color:#fff;display:flex;flex-direction:column;gap:10px;padding:10px}
+#zone{flex:1 1 0;display:grid;place-items:center;overflow:hidden}
+#cadre{position:relative;border-radius:32px;overflow:hidden;background:#000;box-shadow:0 0 0 0 transparent;transition:box-shadow .2s}
+#cadre video,#cadre canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cadre.miroir video,#cadre.miroir canvas{transform:scaleX(-1)}
+#cadre::after{content:"";position:absolute;inset:0;border-radius:32px;border:0 solid transparent;transition:border-width .15s;pointer-events:none}
+#cadre.bon::after{border:14px solid var(--vert)}
+#cadre.faux::after{border:14px solid var(--rouge)}
+#mot{position:absolute;left:12px;right:12px;top:12px;background:var(--blanc);color:var(--encre);border-radius:26px;padding:10px 18px;text-align:center;font-weight:900;font-size:clamp(24px,7.2vmin,50px);line-height:1.12;text-wrap:balance;z-index:2}
+#mot small{display:block;font-size:.62em;font-weight:800}
+#mot.c{background:#ffd166;padding-bottom:22px}
+#mot.c::after{content:"";position:absolute;left:20px;right:20px;bottom:9px;height:8px;border-radius:8px;background:var(--encre);transform-origin:left;animation:plein 1.2s linear both}
+@keyframes plein{from{transform:scaleX(0)}}
+#mot.r{background:var(--vert)}#mot.n{background:var(--rouge);color:#210604}
+#dec{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:min(56vmin,300px);line-height:1;color:#fff;text-shadow:0 6px 40px #000a;z-index:1}
+#bord{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.nb{border-radius:32px;padding:6px 8px 10px;text-align:center;display:grid;align-content:center}
+.nb span{font-weight:900;font-variant-numeric:tabular-nums;line-height:.95;font-size:clamp(84px,25vw,170px)}
+.nb i{font-style:normal;font-weight:900;font-size:20px}
+#nbR{background:var(--vert);color:#04301b}
+#nbN{background:#3a1820;color:#ffb3ad}#nbN span{font-size:clamp(56px,16vw,110px)}
+.bas{grid-column:1/-1;display:flex;gap:10px}
+.bas button{flex:1;background:#322e55;color:#fff;font-weight:800;padding:0 12px;min-height:54px}
+.bas #fin{background:#fff;color:var(--encre);font-weight:900}
+.bas button:focus-visible{outline-color:#fff}
+@media (orientation:landscape) and (max-height:620px){
+  #serie{flex-direction:row}
+  #bord{width:min(36vw,320px);grid-template-columns:1fr;grid-template-rows:minmax(0,3fr) minmax(0,2fr) auto;gap:8px}
+  .nb{padding:2px 8px 4px;overflow:hidden}.nb i{font-size:16px;line-height:1.1}
+  .nb span{font-size:min(30vh,130px)}#nbN span{font-size:min(16vh,80px)}
+  .bas{gap:8px}.bas button{min-height:48px;font-size:15px;line-height:1.1}
+  #accueil{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}
+  #scene{position:sticky;top:0;align-self:start;height:calc(100dvh - 130px);min-height:120px}
+  .feuille{grid-column:2;grid-row:1/3;border-radius:36px 0 0 36px}
+  #bilan .feuille{grid-column:1;grid-row:2;border-radius:36px 36px 0 0}
+}
+
+/* revoir les NO REP */
+#revue{position:fixed;inset:0;background:var(--nuit);color:#fff;display:flex;flex-direction:column;gap:12px;padding:12px}
+.rz{flex:1 1 0;display:grid;place-items:center;overflow:hidden}
+#rCan{max-width:100%;max-height:100%;border-radius:32px;background:#000}
+#rCan.miroir{transform:scaleX(-1)}
+.rb{display:grid;gap:10px;max-width:560px;width:100%;margin-inline:auto}
+.rb h2{font-size:26px;line-height:1.15}.rb p{font-size:18px;color:#d9d5f2}
+.rb button{font-weight:900;font-size:19px;min-height:60px;padding:0 16px}
+#rOui{background:var(--vert);color:#04301b}#rNon{background:var(--rouge);color:#210604}
+#rPas{background:none;color:#d9d5f2;font-size:16px;font-weight:800;min-height:48px}
+.rb button:focus-visible{outline-color:#fff}
+@media (orientation:landscape) and (max-height:620px){#revue{flex-direction:row}.rb{width:min(40vw,360px);align-content:center;gap:8px}.rb h2{font-size:21px}.rb p{font-size:16px}.rb button{min-height:50px;font-size:16px}}
+
+/* bilan */
+#bilan{min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+.tot{display:flex;gap:26px;align-items:flex-end;padding:24px 24px 20px;max-width:608px;width:100%;margin-inline:auto}
+.tot div{font-weight:900;font-size:20px;line-height:1.2}
+.tot b{display:block;font-size:clamp(76px,24vw,128px);line-height:.9;font-variant-numeric:tabular-nums}
+.tot div+div b{font-size:clamp(48px,14vw,78px)}
+#liste{display:flex;flex-wrap:wrap;gap:8px}
+#liste button{padding:0 16px;font-weight:900;background:#d3f7e4;color:#064a2b}
+#liste button.n{background:#ffe0dd;color:#7a1812}
+#liste button.i{background:#fff0c9;color:#5a4300}
+#liste button.x{background:var(--doux);color:var(--gris);text-decoration:line-through}
+#liste button.a{background:var(--doux);color:var(--encre)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* style « Affiche » de Cross-training : bleu nuit, orange, angles droits */
+:root{--orange:#F2561A;--encre:#1E2A38;--gris:#4C5866;--doux:#E8EBEA;--nuit:#121B26;--vertf:#1E7A3C}
+body{background:#1E2A38;font:500 17px/1.45 Archivo,"Segoe UI",system-ui,sans-serif}h1,h2,b,strong,.go,.nb,#mot,#dec{font-weight:400;font-family:Anton,Impact,"Arial Narrow",sans-serif;letter-spacing:.01em}
+#accueil h1{color:#fff;text-transform:uppercase;padding-top:8px}button,.nb,.choix,.choix button,.feuille,.prive,.alerte,.calib,summary,#cadre,#cadre::after,#mot{border-radius:0}.choix{padding:0;gap:0;border:2px solid var(--encre)}.choix button,#exos button{font-weight:700}
+.go{color:#fff;box-shadow:none;text-transform:uppercase;font-size:24px}.go:active{transform:none;box-shadow:none;background:#D9480F}.calib{border-width:2px;border-color:#C9CFCE}.calib li::before{border-radius:0;color:#fff;font-weight:700}.regle p::before{border-radius:0}
+#retour{justify-self:start;margin:14px 0 0 22px;padding:0 18px;border:2px solid #fff;background:none;color:#fff;font-weight:700}#accueil{grid-template-rows:auto auto minmax(160px,1fr) auto}
+@media(min-width:900px) and (orientation:landscape){#accueil{grid-template:auto auto 1fr/minmax(0,1fr) minmax(0,560px)}#scene{max-height:none}.feuille{grid-area:1/2/4/3;align-content:center;min-height:100dvh;padding:24px 28px}}
+</style>
+</head>
+<body>
+
+<main id="accueil"><button type="button" id="retour">← Retour</button>
+  <h1>Compte mes répétitions</h1>
+  <svg id="scene" viewBox="0 0 400 260" role="img" aria-label="Personnage de profil qui fait l'exercice, avec des points sur le corps"></svg>
+  <div class="feuille">
+    <div class="alerte" id="alerte" role="alert" hidden></div>
+    <div class="choix" id="exos" role="group" aria-label="Exercice"><button data-v="squat">Squat</button><button data-v="pompe">Pompe</button></div>
+    <div class="regle"><p id="rRep"></p><p class="n" id="rNo"></p><p class="o" id="rToi"></p></div>
+    <div class="calib"><h2>Le calibrage, en 3 étapes</h2><ol id="pas"></ol></div>
+    <p class="petit" id="nuit" hidden>Avant de commencer, règle la mise en veille de ton écran sur 5 minutes : ici, je ne peux pas l'empêcher de s'éteindre.</p>
+    <div class="choix" id="cams" role="group" aria-label="Caméra"><button data-v="user">Caméra avant</button><button data-v="environment">Caméra arrière</button></div>
+    <button class="go" id="ouvrir">Ouvrir la caméra</button>
+    <p class="prive" id="prive"></p>
+    <details><summary>Réglages d'essai</summary>
+      <p class="petit">Revoir mes NO REP à la fin</p>
+      <div class="choix" id="revs" role="group" aria-label="Revoir mes NO REP"><button data-v="oui">Oui</button><button data-v="non">Non</button></div>
+      <p class="petit" style="margin-top:12px">Vitesse du suivi</p>
+      <div class="choix" id="mods" role="group" aria-label="Suivi"><button data-v="rapide">Rapide</button><button data-v="precis">Précis</button></div>
+      <p class="petit">« Rapide » pour commencer. « Précis » demande un téléphone récent.</p></details>
+  </div>
+</main>
+
+<section id="serie" hidden>
+  <div id="zone"><div id="cadre"><video id="vid" playsinline muted></video><canvas id="tr"></canvas><div id="mot" role="status"></div><div id="dec" hidden></div></div></div>
+  <div id="bord">
+    <div class="nb" id="nbR"><span>0</span><i>REP</i></div>
+    <div class="nb" id="nbN"><span>0</span><i>NO REP</i></div>
+    <div class="bas"><button id="saut">Démarrer sans attendre</button><button id="corr" hidden>Changer la dernière</button><button id="fin">Terminer</button></div>
+  </div>
+</section>
+
+<section id="revue" hidden>
+  <div class="rz"><canvas id="rCan"></canvas></div>
+  <div class="rb">
+    <h2 id="rT"></h2><p id="rQ"></p>
+    <button id="rOui">✓ Elle est bonne : REP</button>
+    <button id="rNon"></button>
+    <button id="rPas">Passer et tout effacer</button>
+  </div>
+</section>
+
+<section id="bilan" hidden>
+  <div class="tot"><div><b id="bR">0</b>REP</div><div><b id="bN">0</b>NO REP</div></div>
+  <div class="feuille" style="align-content:start">
+    <h2 id="bC" style="font-size:22px;line-height:1.25"></h2>
+    <div id="liste" role="group" aria-label="Répétitions"></div>
+    <p class="petit">L'appli propose, c'est toi qui décides. Touche une répétition pour la changer : REP, NO REP, puis retirée.</p>
+    <p id="bV"></p>
+    <button class="go" id="encore">Recommencer</button>
+    <button id="chang" style="background:var(--doux);font-weight:800">Changer d'exercice</button>
+    <p class="petit">Ce compte n'est pas gardé : il disparaît quand tu fermes. <span id="bF"></span></p>
+  </div>
+</section>
+
+<script src="compteur.js"></script>
+<script src="moteur/pose.js?v=fcb703af"></script>
+<script src="app.js"></script>
+<script>document.getElementById('retour').onclick=()=>self.parent!==self?parent.postMessage({g3d:'ferme'},'*'):history.length>1?history.back():location.assign('../')</script>
+</body>
+</html>

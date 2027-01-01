@@ -866,7 +866,7 @@ const {vestiaire}=(()=>{
    - Ajouter un maillot : une ligne dans HAUTS. Un short : une ligne dans BAS.
    Unité des dessins : la hauteur de la pièce. x : 0 au milieu, positif à droite de l'image. y : 0 en bas, 1 en haut. */
 const vestiaire=(THREE,O)=>{
-const {REG,garde,el}=O, svg=(t,s,w)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`, {PI,abs,min,max,round,hypot,sin,cos,sqrt}=Math, mix=(a,b,u)=>a+(b-a)*u, liss=(a,b,x)=>{x=max(0,min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+const {REG,garde,el,outils}=O, svg=(t,s,w)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`, {PI,abs,min,max,round,hypot,sin,cos,sqrt}=Math, mix=(a,b,u)=>a+(b-a)*u, liss=(a,b,x)=>{x=max(0,min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 // ================================================================ dessin à plat
 /* une feuille par pièce : devant à gauche, dos à droite, manches dessous */
 const FE={haut:{U:.62,V0:-.04,V1:1.04,P:826,m:900,s:200},bas:{U:.86,V0:-.06,V1:1.06,P:446,m:0,s:0}};
@@ -971,8 +971,19 @@ function repere(geo,piece){if(geo.userData.rep)return;geo.userData.rep=piece;con
   const R=new Float32Array(n*4),D=new Float32Array(n*4);for(let i=0;i<n;i++){const v=y[i],ax=abs(x[i]),s=z[i]-en(v,'m'),a=haut?min(en(v,'a'),xs(v)):en(v,'a'),b=max(.03,en(v,'b')),r=min(1,ax/a),p=haut?liss(.45,.85,r):liss(.72,.97,r),t=mix(Math.asin(r),Math.atan2(ax/a,abs(s)/b),p),u=arc(a,b,t)+max(0,ax-a)*.6,Q=arc(a,b,PI/2);
     R[i*4]=(x[i]<0?-u:u)/H;R[i*4+1]=(v-yB)/H;R[i*4+2]=s;R[i*4+3]=haut?(ax-xs(v))/(xP-xs(v)):-1;
     D[i*4]=col.length?loin(col,i):9;D[i*4+1]=bB.length?y[i]-bB[0](i):9;D[i*4+2]=(p>.02?Q-u:.2)+(haut?max(0,v-yA)*1.5:0);{const b=bP.find(b=>b.s===(x[i]<0?-1:1));D[i*4+3]=!b?9:haut?b.f(i)-ax:y[i]-b.f(i)}}
-  geo.setAttribute('aRep',new THREE.BufferAttribute(R,4));geo.setAttribute('aBord',new THREE.BufferAttribute(D,4));geo.userData.haut=H;geo.userData.bas=yB}
+  geo.setAttribute('aRep',new THREE.BufferAttribute(R,4));geo.setAttribute('aBord',new THREE.BufferAttribute(D,4));geo.userData.haut=H;geo.userData.bas=yB;
+  /* tissu souple : numéro de colonne autour du corps, rang vers l'ourlet, zone (0 buste ou jambe gauche, 1 manche gauche ou jambe droite, 2 manche droite), part */
+  const S4=new Float32Array(n*4),dir=new Float32Array(n*3),tau=2*PI;if(haut){const cz=bouts.map(b=>{const S=[...new Set(b.a.flat())];return{s:Math.sign(b.x),y:S.reduce((t,i)=>t+y[i],0)/S.length,z:S.reduce((t,i)=>t+z[i],0)/S.length}});
+    for(let i=0;i<n;i++){const v=R[i*4+1],m=R[i*4+3],th=Math.atan2(x[i]/max(.05,min(en(y[i],'a'),xs(y[i]))),R[i*4+2]/max(.03,en(y[i],'b'))),man=m>0&&v>.45,c=cz.find(c=>c.s===(x[i]<0?-1:1))||cz[0];S4[i*4]=man?((Math.atan2(z[i]-c.z,y[i]-c.y)/tau+1)%1)*NM:0;S4[i*4+1]=man?min(2,m*2):0;S4[i*4+2]=man?(x[i]<0?2:1):0;S4[i*4+3]=man?1-liss(0,.55,m):1;dir[i*3]=((th/tau+1)%1)*NB_;dir[i*3+1]=max(0,min(3,(RH-v)/RH*3))}}
+  else{const c=bouts.map(b=>({x:b.x,z:(()=>{const S=[...new Set(b.a.flat())];return S.reduce((t,i)=>t+z[i],0)/S.length})()}));for(let i=0;i<n;i++){const v=R[i*4+1],g=x[i]<0?1:0,q=c.find(k=>(k.x<0?1:0)===g)||c[0];S4[i*4]=((Math.atan2(x[i]-q.x,z[i]-q.z)/tau+1)%1)*NM;S4[i*4+1]=max(0,min(2,(RJ-v)/RJ*2));S4[i*4+2]=g+1;S4[i*4+3]=mix(1,liss(0,.07,abs(x[i])),liss(.26,.38,v))}}
+  geo.setAttribute('aTis',new THREE.BufferAttribute(S4,4));geo.setAttribute('aTor',new THREE.BufferAttribute(dir,3));
+  /* les points souples : chacun est tenu par le sommet du vêtement le plus proche */
+  const N_=geo.attributes.normal,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,L_=[],zones=haut?[[0,NB_,3],[1,NM,2],[2,NM,2]]:[[1,NM,2],[2,NM,2]];for(const[zo,nc,nr]of zones)for(let rg=1;rg<=nr;rg++)for(let co=0;co<nc;co++){let bi=0,bd=1e9;for(let i=0;i<n;i++){const buste=zo===0;if(buste?R[i*4+3]>0&&R[i*4+1]>.45:S4[i*4+2]!==zo)continue;const a=buste?dir[i*3]:S4[i*4],b=buste?dir[i*3+1]:S4[i*4+1];let d=abs(a-co);d=min(d,nc-d)/nc*6;const q=d*d+((b-rg)*1.3)**2;if(q<bd){bd=q;bi=i}}
+    L_.push({zo,co,rg,nc,nr,i:bi,x:[x[bi],y[bi],z[bi]],n:[N_.getX(bi),N_.getY(bi),N_.getZ(bi)],b:[0,1,2,3].map(k=>SI.getComponent(bi,k)),w:[0,1,2,3].map(k=>SW.getComponent(bi,k))})}
+  geo.userData.noeuds=L_;geo.userData.bout=haut?xP:0}
 // ================================================================ matière
+/* tissu souple : colonnes autour du buste, autour d'une manche ou d'une jambe ; hauteur (en part du vêtement) où le tissu commence à bouger */
+const NB_=12,NM=8,RH=.80,RJ=.66;
 const TEX={},NUM=[],rien=new THREE.Vector4(1,1,1,0);
 const texture=(cv,o={})=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;Object.assign(t,o);return t};
 const UNI={};for(const p of['haut','bas']){const f=FE[p];UNI[p]={uAt:{value:null},uA:{value:new THREE.Vector4(f.P/f.H,f.V1,f.h/f.H,f.s/f.H)},uB:{value:new THREE.Vector2(1/(4*f.U),f.m/f.L)},uF:{value:new THREE.Color()},uCo:{value:rien.clone()},uOu:{value:rien.clone()},uCt:{value:rien.clone()},uPo:{value:rien.clone()},uNv:{value:new THREE.Vector4()},uNd:{value:new THREE.Vector4()}}}
@@ -983,7 +994,31 @@ function maj(force){for(const p of['haut','bas']){const K=choix(p);if(!force&&fa
   const K=choix('haut');/* numéro : centre et demi-taille, dans le dos */UNI.haut.uNv.value.set(0,K.grand?.52:.54,.5/2*.94,.4/2*(K.grand?1.18:1)*.94);if(K.grand)UNI.haut.uNv.value.z*=1.12;/* et devant, pour le maillot « Numéro » */UNI.haut.uNd.value.set(0,.60,K.grand?.155:0,.132);
   for(let i=0;i<NUM.length;i++){const k=K.id+numeroDe(i);if(!force&&NUM[i].k===k)continue;NUM[i].k=k;chiffre(NUM[i].t.image,K,numeroDe(i));NUM[i].t.needsUpdate=true}}
 const num=i=>{while(NUM.length<=i)NUM.push({k:'',t:texture(document.createElement('canvas'),{premultiplyAlpha:true,anisotropy:4})});return NUM[i].t};
-const ENT=`varying vec4 vRep;varying vec4 vBord;`;
+const ENT=`varying vec4 vRep;varying vec4 vBord;varying vec3 vPl;`;
+/* décalage d'un point du tissu : surface lisse qui passe entre les points souples ; dc, dr : comment il change autour du corps et vers l'ourlet */
+const SOUPLE=(haut)=>`attribute vec4 aTis;attribute vec3 aTor;uniform vec3 uD[${haut?NB_*3+NM*4:NM*4}];uniform vec4 uLo;
+vec4 bS(float t){float a=1.-t;return vec4(a*a*a,3.*t*t*t-6.*t*t+4.,-3.*t*t*t+3.*t*t+3.*t+1.,t*t*t)/6.;}
+vec4 eS(float t){float a=1.-t;return vec4(-a*a,3.*t*t-4.*t,-3.*t*t+2.*t+1.,t*t)*.5;}
+vec3 filet(int base,int nc,int nr,float c,float r,out vec3 dc,out vec3 dr){float i=floor(c),j=floor(r);vec4 wc=bS(c-i),ec=eS(c-i),wr=bS(r-j),er=eS(r-j);vec3 s=vec3(0.);dc=dr=vec3(0.);for(int b=0;b<4;b++){int q=int(j)-1+b;if(q<1)continue;vec3 a=vec3(0.),e=vec3(0.);int l=base+(min(q,nr)-1)*nc,l2=base+(nr-2)*nc;for(int k=0;k<4;k++){int p=(int(i)-1+k+nc)%nc;vec3 d=uD[l+p];if(q>nr)d=2.*d-uD[l2+p];a+=d*wc[k];e+=d*ec[k];}s+=a*wr[b];dc+=e*wr[b];dr+=a*er[b];}return s;}
+vec3 souple(out vec3 dc,out vec3 dr,out vec3 dc2,out vec3 dr2){dc=dr=dc2=dr2=vec3(0.);vec3 s=vec3(0.);
+${haut?`if(aTor.y>0.&&aTis.w>0.){s=filet(0,${NB_},3,aTor.x,aTor.y,dc,dr)*aTis.w;dc*=aTis.w;dr*=aTis.w;}if(aTis.z>0.)s+=filet(${NB_*3}+int(aTis.z-.5)*${NM*2},${NM},2,aTis.x,aTis.y,dc2,dr2);`:`if(aTis.y>0.){s=filet(int(aTis.z-.5)*${NM*2},${NM},2,aTis.x,aTis.y,dc,dr)*aTis.w;dc*=aTis.w;dr*=aTis.w;}`}return s;}
+`;
+const SOMMET=`vRep=aRep;vBord=aBord;`,AVANT=haut=>`vec3 dC,dR,dC2,dR2,dS=mat3(bindMatrixInverse)*souple(dC,dR,dC2,dR2);{mat3 bi=mat3(bindMatrixInverse);dC=bi*dC;dR=bi*dR;dC2=bi*dC2;dR2=bi*dR2;vec3 N=normalize(objectNormal),D=normalize(mat3(skinMatrix)*vec3(0.,-1.,0.)+N*.001);D=normalize(D-N*dot(N,D));float en_=dot(N,dS);if(en_<-.003)dS-=N*(en_+.003);vec3 T=cross(N,D);vec3 n=N-T*dot(N,dC)/uLo.x-D*dot(N,dR)/uLo.y;vPl=vec3(-dot(T,dC)/uLo.x,-dot(D,dR)/uLo.y,length(dS));
+${haut?`if(aTis.z>0.){float g=aTis.z>1.5?1.:-1.;D=normalize(mat3(skinMatrix)*vec3(-g,0.,0.)+N*.001);D=normalize(D-N*dot(N,D));T=cross(N,D)*g;n-=T*dot(N,dC2)/uLo.z+D*dot(N,dR2)/uLo.w;vPl.xy+=vec2(-dot(T,dC2)/uLo.z,-dot(D,dR2)/uLo.w);}`:''}
+objectNormal=normalize(n);}`;
+/* plis : de grands plis doux qui naissent quand le tissu se tasse, quand le buste se penche ou se tord, et quand le vêtement bouge */
+const PLIS=haut=>`uniform vec4 uV;
+/* un pli n'est jamais tout à fait pareil au voisin : écarts, longueur et force changent d'un endroit à l'autre */
+float pli(float x){x+=.9*sin(x*.41+uV.w)+.35*sin(x*.17-uV.w*2.);return sin(x)-.30*sin(2.*x+.6);}
+float relief(){float u=vRep.x,v=vRep.y,s=uV.w,fa=clamp(vRep.z/.035,-1.,1.),q=fa*1.7+s;float w1=sin(v*6.3+q*2.1+u*3.)*1.2+sin(v*2.9-q+u*5.)*.9,w2=sin(u*5.1+q*1.3)*1.7+sin(u*9.+v*4.+q)*.8,t1=.55+.45*sin(u*8.+v*5.+q*3.)*sin(v*7.-u*4.+q),t2=.5+.5*sin(u*7.-v*9.+q*2.3)*sin(u*3.5+v*6.-q);float av=clamp(vPl.x,-.05,.35),ah=clamp(vPl.y,-.05,.35),e=uV.z,pen=max(uV.x,0.);
+${haut?`float bas=1.-smoothstep(.12,.82,v),mi=smoothstep(.0,.16,v)*(1.-smoothstep(.34,.66,v)),f=fa*.5+.5,ma=smoothstep(-.05,.12,vRep.w)*step(.45,v),cor=1.-ma;
+float h=(.42+3.*max(av,0.)+1.1*e+.9*pen)*bas*t1*pli(u*27.+w1)*cor;/* grands plis tombants, vers l'ourlet */
+h+=(.05+4.*max(ah,0.)+1.2*mix(max(-uV.x,0.),.35*pen,f)+.3*e)*mi*t2*pli(v*36.+w2)*cor;/* plis couchés, quand le tissu se tasse à la taille */
+h+=(.22+1.5*abs(uV.y)+.5*pen)*t2*smoothstep(.15,.5,v)*(1.-smoothstep(.74,.93,v))*pli((v*.9+sqrt(u*u+.002)*1.15)*25.+w1*.5)*cor;/* plis qui partent des aisselles */
+h+=(.34+2.4*max(av+ah,0.)+.7*e)*ma*t1*pli(vRep.w*11.+sin(v*15.+s)*1.5);`
+:`float bas=1.-smoothstep(.15,.95,v);float h=(.34+2.8*max(av,0.)+1.*e)*bas*t1*pli(u*19.+w1)+(.18+3.*max(ah,0.)+1.3*pen)*t2*smoothstep(.22,.5,v)*(1.-smoothstep(.74,.95,v))*pli((v+sqrt(u*u+.002)*.5)*24.+w2);`}
+return h;}
+vec3 plisse(vec3 n,vec3 p){float h=relief()*.0030,e=fwidth(vRep.x)+fwidth(vRep.y);vec2 g=vec2(dFdx(h),dFdy(h));vec3 sx=dFdx(p),sy=dFdy(p),a=cross(sy,n),b=cross(n,sx);float d=dot(sx,a);float k=clamp(.030/max(e,1e-5)-.35,0.,1.);if(k<=0.||abs(d)<1e-12)return n;return normalize(n-k*clamp((g.x*a+g.y*b)/d,-.55,.55)*(gl_FrontFacing?1.:-1.));}`;
 const FRAG=`${ENT}uniform sampler2D uAt,uNu;uniform vec4 uA,uCo,uOu,uCt,uPo,uNv,uNd;uniform vec2 uB,uNs;uniform vec3 uF;
 float bande(float d,float l,float e){return l>0.?clamp((l-d)/e+.5,0.,1.):0.;}
 float couture(float d,float l,float e){return(1.-smoothstep(.0007,.0007+max(e,.0006),abs(d-l)))*clamp(.0016/e,0.,1.);}
@@ -1006,13 +1041,59 @@ vec3 tissu(){float u=vRep.x,v=vRep.y,s=vRep.z,m=vRep.w;vec2 gu=vec2(dFdx(u),dFdy
   c=mix(c,uOu.rgb,bande(vBord.y,uOu.w,e.y));c=mix(c,uPo.rgb,bande(vBord.w,uPo.w,e.w));c=mix(c,uCo.rgb,bande(vBord.x,uCo.w,e.x));
   c*=1.-.20*max(max(couture(vBord.y,.019,e.y),couture(vBord.w,.017,e.w)),couture(vBord.x,.0145,e.x));
   return c;}`;
-/* matière d'un vêtement : m0 est celle du personnage (on garde ses réglages et ses corrections de profondeur) ; i : rang du joueur dans l'équipe, pour son numéro */
-function tissu(m0,piece,i=0,ns=null){const m=m0.clone(),av=m0.onBeforeCompile,cle=m0.customProgramCacheKey?.()||'',N=piece==='haut'?{value:num(i)}:null;m.color.set('#ffffff');m.map=null;m.onBeforeCompile=(s,r)=>{av?.call(m0,s,r);Object.assign(s.uniforms,UNI[piece],N?{uNu:N,uNs:{value:ns||new THREE.Vector2(0,1)}}:{});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aRep;attribute vec4 aBord;'+ENT).replace('#include <begin_vertex>','#include <begin_vertex>\nvRep=aRep;vBord=aBord;');/* le haut du short passe toujours derrière le t-shirt (au badminton, la page le fait déjà) */if(!N&&!/derriere/.test(cle))s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{float bi=.012*smoothstep(.50,.72,aRep.y);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+bi/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}');s.fragmentShader=(N?'#define MANCHES\n':'')+s.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG).replace('#include <map_fragment>','diffuseColor.rgb=tissu();')};m.customProgramCacheKey=()=>'vest'+piece+cle;return m}
+const UNIE=`uniform vec3 uUni;float couture(float d,float l,float e){return(1.-smoothstep(.0007,.0007+max(e,.0006),abs(d-l)))*clamp(.0016/e,0.,1.);}
+vec3 tissu(){vec4 e=max(fwidth(vBord),vec4(1e-5));return uUni*(1.-.20*max(max(couture(vBord.y,.019,e.y),couture(vBord.w,.017,e.w)),couture(vBord.x,.0145,e.x)))*(gl_FrontFacing?1.:.62);}`;
+/* matière d'un vêtement : m0 est celle du personnage (on garde ses réglages et ses corrections de profondeur) ; o.i : rang du joueur dans l'équipe, pour son numéro ; o.uni : couleur unie, pour l'équipe d'en face ; o.D : ses points souples */
+function tissu(m0,piece,o){const m=m0.clone(),av=m0.onBeforeCompile,cle=m0.customProgramCacheKey?.()||'',haut=piece==='haut',N=haut&&!o.uni?{value:num(o.i)}:null,U={uD:{value:o.D},uLo:{value:o.lo},uV:{value:o.V}},C={value:new THREE.Color(o.uni||'#ffffff')};m.color.set('#ffffff');m.map=null;m.userData.souple=U;m.userData.uni=C;
+  m.onBeforeCompile=(s,r)=>{av?.call(m0,s,r);Object.assign(s.uniforms,UNI[piece],U,o.uni?{uUni:C}:{},N?{uNu:N,uNs:{value:o.ns||new THREE.Vector2(0,1)}}:{});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aRep;attribute vec4 aBord;'+ENT+SOUPLE(haut)).replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\n'+AVANT(haut)).replace('#include <begin_vertex>','#include <begin_vertex>\n'+SOMMET).replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed+=dS;');
+    /* le haut du short passe toujours derrière le t-shirt (au badminton, la page le fait déjà) */if(!haut&&!/derriere/.test(cle))s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{float bi=.024*smoothstep(.50,.72,aRep.y);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+bi/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}');
+    s.fragmentShader=(N?'#define MANCHES\n':'')+s.fragmentShader.replace('#include <common>','#include <common>\n'+(o.uni?ENT+UNIE:FRAG)+PLIS(haut)).replace('#include <map_fragment>','diffuseColor.rgb=tissu();').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=plisse(normal,-vViewPosition);')};
+  m.customProgramCacheKey=()=>'vest2'+piece+(o.uni?'uni':'')+cle;
+  /* l'ombre suit le tissu */const om=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});om.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SOUPLE(haut)).replace('#include <skinning_vertex>','#include <skinning_vertex>\n{vec3 a,b,c,d;transformed+=mat3(bindMatrixInverse)*souple(a,b,c,d);}')};om.customProgramCacheKey=()=>'vest2o'+piece;m.userData.ombre=om;return m}
 const MAT_=new Map();
-/* habille l'élève ou un équipier : toutes ses pièces d'un coup */
 /* longue queue de cheval : le numéro descend et rétrécit un peu, il n'est jamais caché */
 const LONG=new Map();function queue(racine,geo){const k=geo.uuid;if(LONG.has(k))return LONG.get(k);let b=9;racine.traverse(o=>{if(!o.isMesh||!/^(corps|cheveux|queue|haut)/.test(o.name))return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i++)if(P.getZ(i)<-.02)b=min(b,P.getY(i))});const{bas,haut}=geo.userData,v=(b-bas)/haut,q=v>.74?new THREE.Vector2(0,1):new THREE.Vector2(max(.30,v-.205)-.54,.82);LONG.set(k,q);return q}
-function habille(racine,i=0){const L=[];racine.traverse(o=>{if(o.isMesh&&/^(tshirt|col|short)$/.test(o.name))L.push(o)});for(const o of L){const p=o.name==='short'?'bas':'haut';repere(o.geometry,p);const k=o.material.uuid+p+i;if(!MAT_.has(k))MAT_.set(k,tissu(o.material,p,i,p==='haut'?queue(racine,o.geometry):null));o.material=MAT_.get(k)}maj()}
+/* habille un joueur, toutes ses pièces d'un coup. i : son rang ; o.face : équipe d'en face (t-shirt uni) ; o.cle : joueurs montrés en même temps qu'un match (salle, photos) */
+function habille(racine,i=0,o={}){const L=[];racine.traverse(x=>{if(x.isMesh&&/^(tshirt|col|short)$/.test(x.name))L.push(x)});racine.userData.tissus=[];for(const x of L){const p=x.name==='short'?'bas':'haut',uni=o.face?(p==='haut'?enFace():'#'+x.material.color.getHexString()):null;repere(x.geometry,p);const k=x.material.uuid+p+i+(uni?'e':'')+(o.cle||'');
+    if(!MAT_.has(k)){const n=x.geometry.userData.noeuds.length,H=x.geometry.userData.haut;MAT_.set(k,tissu(x.material,p,{i,uni,ns:p==='haut'?queue(racine,x.geometry):null,D:[...Array(n)].map(()=>new THREE.Vector3()),lo:p==='haut'?new THREE.Vector4(.085,RH*H/3,.055,.085):new THREE.Vector4(.072,RJ*H/2,1,1),V:new THREE.Vector4(0,0,0,(i*2.4+(uni?1.3:0))%6.28)}))}
+    const m=MAT_.get(k);if(uni)m.userData.uni.value.set(uni);for(const d of m.userData.souple.uD.value)d.set(0,0,0);x.material=m;x.customDepthMaterial=m.userData.ombre;racine.userData.tissus.push({x,p,U:m.userData.souple,V:null})}
+  /* la peau couverte passe toujours derrière le tissu, même quand il bouge */const g=p=>L.find(x=>(x.name==='short')===(p==='bas'))?.geometry.userData,h=g('haut'),b=g('bas');if(h&&b)racine.traverse(x=>{if(x.isMesh&&x.name==='peau'&&!/^couverte/.test(x.material.customProgramCacheKey?.()||''))x.material=cachee(x.material,h,b)});maj()}
+function cachee(m0,h,b){const k=m0.uuid+'peau';if(!MAT_.has(k)){const m=m0.clone(),f=v=>v.toFixed(3);m.onBeforeCompile=(s,r)=>{m0.onBeforeCompile?.call(m0,s,r);s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>',`#include <logdepthbuf_vertex>\n{float y=position.y,x=abs(position.x),bi=.024*smoothstep(${f(b.bas-.13)},${f(b.bas-.06)},y)*(1.-smoothstep(${f(h.bas+h.haut-.13)},${f(h.bas+h.haut-.07)},y)*(1.-smoothstep(.09,.12,x)))*(1.-smoothstep(${f(h.bout+.03)},${f(h.bout+.08)},x));if(bi>0.){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+bi/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`)};const c0=m0.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'couverte'+c0+f(b.bas)+f(h.bas)+f(h.bout);MAT_.set(k,m)}return MAT_.get(k)}
+// ================================================================ tissu souple : chaque joueur a 100 points qui suivent son vêtement avec un petit retard
+/* réglages : raideur (plus petit = plus lent), amorti, prise à l'air, décalage le plus grand à l'ourlet (m) */
+const SOU={haut:{k:95,c:4.2,air:2.3,max:.125,lie:70},manche:{k:170,c:5.5,air:2.4,max:.055,lie:85},bas:{k:135,c:5,air:2.1,max:.072,lie:80}};
+const M4=new Float64Array(16);
+/* matrice d'un point : mélange de ses os, comme le fait la carte graphique */
+function os4(n,B,bind){M4.fill(0);for(let k=0;k<4;k++){const w=n.w[k];if(!w)continue;const o=n.b[k]*16;for(let i=0;i<16;i++)M4[i]+=w*B[o+i]}return M4}
+/* prépare un joueur : j.o son objet, j.p ses mesures, j.B ses os */
+function vivant(j){const o=j.o,T=o.userData.tissus;if(!T)return;const peau=[];o.traverse(x=>{if(x.isMesh&&/^(peau|short)$/.test(x.name))peau.push(x)});
+  for(const t of T){const g=t.x.geometry,L=g.userData.noeuds;
+    /* place libre entre le vêtement et le corps : il ne rentre jamais dedans */if(L[0].jeu===undefined)for(const n of L){let m=.05;for(const q of peau){if(q.geometry===g)continue;const P=q.geometry.attributes.position;for(let i=0;i<P.count;i++){const dx=n.x[0]-P.getX(i),dy=n.x[1]-P.getY(i),dz=n.x[2]-P.getZ(i);if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>.16)continue;const d=dx*n.n[0]+dy*n.n[1]+dz*n.n[2],l=dx*dx+dy*dy+dz*dz-d*d;if(l<.0011&&d>-.01&&d<m)m=d}}n.jeu=max(0,min(t.p==='bas'||n.zo?0:n.rg===3?.006:.022,min(.05,m)*.4))}
+    /* sens de la pesanteur, pour chaque point, quand il se tient debout : là, le vêtement tombe déjà comme il faut */if(!L[0].g&&j.p?.M?.debout){const q=outils.neuve(j.p);outils.lire(j.p,j.p.M.debout,0,q);const av=j.B.map(b=>b.quaternion.clone()),pt=j.B[0].position.clone();j.B.forEach((b,i)=>b.quaternion.fromArray(q.q,i*4));o.updateMatrixWorld(true);const S=t.x.skeleton,I=S.boneInverses,W=new Float32Array(S.bones.length*16),mm=new THREE.Matrix4();S.bones.forEach((b,i)=>mm.multiplyMatrices(b.matrixWorld,I[i]).toArray(W,i*16));for(const n of L){const M=os4(n,W),l=hypot(M[1],M[5],M[9])||1;n.g=[-M[1]/l,-M[5]/l,-M[9]/l]}j.B.forEach((b,i)=>b.quaternion.copy(av[i]));j.B[0].position.copy(pt);o.updateMatrixWorld(true)}
+    t.P=new Float64Array(L.length*3);t.v=new Float64Array(L.length*3);t.X=new Float64Array(L.length*3);t.neuf=true;t.e=0}
+  const nom=n=>T[0].x.skeleton.bones.findIndex(b=>b.name===n);o.userData.osV=[nom('Hips'),nom('Spine')]}
+/* avance le tissu de dt secondes (temps du jeu : il ralentit avec lui) */
+function souffle(J,dt){if(!(dt>0))return;const ns=max(1,Math.ceil(dt/.0085)),h=dt/ns;for(const j of J){const T=j.o?.userData.tissus;if(!T)continue;for(const t of T){const S=t.x.skeleton,B=S.boneMatrices,L=t.x.geometry.userData.noeuds;if(!t.P||!L[0].g||!B||!B[15])continue;const D=t.U.uD.value,n=L.length,P=t.P,V=t.v,X=t.X,bm=t.x.bindMatrix.elements;let en=0;
+      const Xn=t.Xn??=new Float64Array(n*3),Nn=t.Nn??=new Float64Array(n*3),Gn=t.Gn??=new Float64Array(n*3),Dn=t.Dn??=new Float64Array(n*3),An=t.An??=new Float64Array(n*3);let saut=0;
+      for(let i=0;i<n;i++){const q=L[i],M=os4(q,B),[x,y,z]=q.x,a=i*3;for(let c=0;c<3;c++){Xn[a+c]=M[c]*x+M[4+c]*y+M[8+c]*z+M[12+c];Nn[a+c]=M[c]*q.n[0]+M[4+c]*q.n[1]+M[8+c]*q.n[2];Gn[a+c]=M[c]*q.g[0]+M[4+c]*q.g[1]+M[8+c]*q.g[2];const u=q.zo===0||t.p==='bas'?-M[4+c]:(q.zo===2?-1:1)*M[c];Dn[a+c]=u}
+        /* pesanteur : ce qui change par rapport à debout. Un tissu couché ne remonte pas tout seul vers la hanche : il ne glisse que si son ourlet est plus haut que sa couture */{let gx=-Gn[a],gy=-1-Gn[a+1],gz=-Gn[a+2];const k=gx*Dn[a]+gy*Dn[a+1]+gz*Dn[a+2],v=k<0?min(0,-Dn[a+1])-k:0;An[a]=9.8*(gx+v*Dn[a]);An[a+1]=9.8*(gy+v*Dn[a+1]);An[a+2]=9.8*(gz+v*Dn[a+2])}saut=max(saut,abs(Xn[a]-X[a])+abs(Xn[a+1]-X[a+1])+abs(Xn[a+2]-X[a+2]))}
+      if(t.neuf||saut>.9){t.neuf=false;P.set(Xn);X.set(Xn);V.fill(0)}
+      for(let s=1;s<=ns;s++){const u=s/ns;for(let i=0;i<n;i++){const q=L[i],R=t.p==='bas'?SOU.bas:q.zo?SOU.manche:SOU.haut,f=q.rg/q.nr,kk=R.k*(f<.4?2.6:f<.8?1.5:1),a=i*3,pr=a-q.co*3+((q.co+1)%q.nc)*3,pl=a-q.co*3+((q.co+q.nc-1)%q.nc)*3,up=q.rg>1?a-q.nc*3:-1;
+          for(let c=0;c<3;c++){const xa=X[a+c]+(Xn[a+c]-X[a+c])*u,vx=(Xn[a+c]-X[a+c])/dt,of=P[a+c]-xa,voi=(P[pr+c]-X[pr+c]-(Xn[pr+c]-X[pr+c])*u+P[pl+c]-X[pl+c]-(Xn[pl+c]-X[pl+c])*u+(up<0?0:P[up+c]-X[up+c]-(Xn[up+c]-X[up+c])*u))/3;
+            V[a+c]+=h*(-kk*of-R.lie*(of-voi)-R.c*(V[a+c]-vx)-R.air*V[a+c]+An[a+c])}
+          for(let c=0;c<3;c++)P[a+c]+=h*V[a+c]}}
+      /* limites : pas dans le corps, pas plus loin que la longueur du tissu, pas sous le sol */
+      for(let i=0;i<n;i++){const q=L[i],R=t.p==='bas'?SOU.bas:q.zo?SOU.manche:SOU.haut,a=i*3,f=q.rg/q.nr,mx=R.max*Math.pow(f,1.25);let ox=P[a]-Xn[a],oy=P[a+1]-Xn[a+1],oz=P[a+2]-Xn[a+2];const px_=ox,py_=oy,pz_=oz;
+        const nx=Nn[a],ny=Nn[a+1],nz=Nn[a+2],nd=ox*nx+oy*ny+oz*nz;if(nd<-q.jeu){const k=-q.jeu-nd;ox+=nx*k;oy+=ny*k;oz+=nz*k;const vn=V[a]*nx+V[a+1]*ny+V[a+2]*nz;if(vn<0){V[a]-=vn*nx;V[a+1]-=vn*ny;V[a+2]-=vn*nz}}
+        /* le tissu ne s'allonge pas */const dx=Dn[a],dy=Dn[a+1],dz=Dn[a+2],dd=ox*dx+oy*dy+oz*dz,al=.006*f;if(dd>al){const k=al-dd;ox+=dx*k;oy+=dy*k;oz+=dz*k}
+        /* il ne remonte pas au point de découvrir la taille : il s'évase */const hm=(t.p==='bas'||q.zo?.026:.018)*f;if(dd<-hm){const e=-hm-dd,k=e*.82;ox+=dx*k+nx*e*.20;oy+=dy*k+ny*e*.20;oz+=dz*k+nz*e*.20}
+        const l=hypot(ox,oy,oz);if(l>mx*.5){const k=mx*(.5+.5*Math.tanh((l-mx*.5)/(mx*.5)))/l;ox*=k;oy*=k;oz*=k}
+        if(Xn[a+1]+oy<.006)oy=.006-Xn[a+1];
+        P[a]=Xn[a]+ox;P[a+1]=Xn[a+1]+oy;P[a+2]=Xn[a+2]+oz;X[a]=Xn[a];X[a+1]=Xn[a+1];X[a+2]=Xn[a+2];en+=l/mx;
+        /* arrêté par une limite : il perd sa vitesse, il ne rebondit pas. Puis un léger lissage : jamais de tremblement */const cv=.3/dt;V[a]+=(ox-px_)*cv;V[a+1]+=(oy-py_)*cv;V[a+2]+=(oz-pz_)*cv;const li=1-Math.exp(-dt*24),w=D[i];w.x+=(ox-w.x)*li;w.y+=(oy-w.y)*li;w.z+=(oz-w.z)*li}
+      t.e+=(min(1,en/n)-t.e)*(1-Math.exp(-dt*9));
+      /* buste penché, buste tordu : d'autres plis */const[H_,Sp]=j.o.userData.osV,a=H_*16,b=Sp*16,ub=[B[b+4],B[b+5],B[b+6]],fb=[B[b+8],B[b+9],B[b+10]],dot=(p,o)=>p[0]*B[a+o]+p[1]*B[a+o+1]+p[2]*B[a+o+2];t.U.uV.value.set(max(-1,min(1,dot(ub,8)*1.25)),max(-1,min(1,dot(fb,0)*1.3)),t.e,t.U.uV.value.w)}}}
 // ================================================================ couleurs des deux équipes
 const lab=h=>{const c=new THREE.Color(h),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,X=f((.4124*c.r+.3576*c.g+.1805*c.b)/.9505),Y=f(.2126*c.r+.7152*c.g+.0722*c.b),Z=f((.0193*c.r+.1192*c.g+.9505*c.b)/1.089);return[116*Y-16,500*(X-Y),200*(Y-Z)]}, ecart=(a,b)=>{const p=lab(a),q=lab(b);return hypot((p[0]-q[0])*.8,p[1]-q[1],p[2]-q[2])};
 /* en face : la couleur habituelle si elle est bien différente du maillot choisi, sinon la plus différente des autres */
@@ -1101,7 +1182,7 @@ function photos(P){if(defaut())return null;const cle=clePh();if(PH.cle===cle)ret
 const image=(src,i,P)=>{const L=photos(P);if(!L)return el('img',{src,alt:''});const s=L[i],c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);return c};
 /* l'écriture des maillots attend la police de la page */
 const pret=(document.fonts?.load?Promise.all([document.fonts.load('40px Anton'),document.fonts.load('italic 40px Anton')]):Promise.resolve()).catch(()=>{}).then(()=>{ICO.clear();maj(true)});
-return{HAUTS,BAS,LISTE,FE,Z,choix,numero,numeroDe,feuille,repere,habille,maj,enFace,couleurs,texteSur,icone,ecart,UNI,pret,bouton,ecran,ferme,plateau,cadre,portrait,image,photos,defaut,get ouvert(){return Z.ouvert}}};
+return{vivant,souffle,SOU,HAUTS,BAS,LISTE,FE,Z,choix,numero,numeroDe,feuille,repere,habille,maj,enFace,couleurs,texteSur,icone,ecart,UNI,pret,bouton,ecran,ferme,plateau,cadre,portrait,image,photos,defaut,get ouvert(){return Z.ouvert}}};
 
 return{vestiaire}})();
 const MOD='', film=false, $=i=>document.getElementById(i), boite=$('scene'), GESTES=SPORT.gestes, COUL=SPORT.equipes.map(e=>e.c), {lire,rot,qy,qq,tour}=outils;
@@ -1136,7 +1217,7 @@ soleil.shadow.mapSize.set(1024,1024);soleil.position.set(-9,15,7);
 const REG={niveau:'apprend',perso:'lyceen',style:'anime',regle:'libre',main:'droite',decor:'salle',centre:'conseil',cmd:'boutons',vif:0,deja:0};try{Object.assign(REG,JSON.parse(localStorage.getItem('eps3d_jeu_badminton')||'{}'))}catch(e){}const garde=()=>{try{localStorage.setItem('eps3d_jeu_badminton',JSON.stringify(REG))}catch(e){}};
 let M=null,J=[],etat='menu',vit=1;
 /* VESTIAIRE (src/vestiaire.js, le même fichier pour tous les jeux) : REG.haut, REG.bas, REG.num. Orange au départ ; en face, vert, ou une autre couleur si le maillot choisi est trop proche */
-const VE=vestiaire(THREE,{REG,garde,el,perso:()=>REG.perso,qui:()=>noms()[0],haut:'orange',face:COUL[1],/* pas de jaune : le volant est jaune */autres:[COUL[0],'#1667bd','#6b3fa0','#c81f33'],vise:.98,clair:248,teinte:(r,g,b)=>g>=b?Math.min(1,Math.max(0,(.565-g/r)/.055)):0});
+const VE=vestiaire(THREE,{REG,garde,el,outils,perso:()=>REG.perso,qui:()=>noms()[0],haut:'orange',face:COUL[1],/* pas de jaune : le volant est jaune */autres:[COUL[0],'#1667bd','#6b3fa0','#c81f33'],vise:.98,clair:248,teinte:(r,g,b)=>g>=b?Math.min(1,Math.max(0,(.565-g/r)/.055)):0});
 // ================================================================ élèves
 /* nouveaux personnages (vrai corps, vêtements cousus portés par les os) : matières simples et rapides ; l'image de la peau et du visage reste celle du personnage */
 /* la peau passe toujours derrière le vêtement qui la couvre, le short derrière le t-shirt : quelques millimètres de profondeur, seulement là où il y a du tissu */
@@ -1207,7 +1288,7 @@ const tenueCou=r=>{try{couSouple(r);r.traverse(o=>{if(o.isMesh&&o.name==='tshirt
 
 function matieres(racine){if(racine.userData.pret)return;racine.userData.pret=true;racine.traverse(o=>{if(!o.isMesh)return;const m=o.material,n=o.name;let r=null;
     if(n==='tshirt'||n==='col')r=new THREE.MeshStandardMaterial({color:m.color,roughness:.88,side:THREE.DoubleSide});
-    else if(n==='short')r=new THREE.MeshStandardMaterial({color:m.color.clone().lerp(new THREE.Color('#ffffff'),.03),roughness:.9,side:THREE.DoubleSide}),derriere(r,'.022*smoothstep(.70,.80,position.y)');
+    else if(n==='short')r=new THREE.MeshStandardMaterial({color:m.color.clone().lerp(new THREE.Color('#ffffff'),.03),roughness:.9,side:THREE.DoubleSide}),derriere(r,'.034*smoothstep(.70,.80,position.y)');
     else if(n==='chaussettes')r=new THREE.MeshStandardMaterial({color:m.color,roughness:.92});
     else if(n==='cils'||n==='sourcils'){r=new THREE.MeshStandardMaterial({map:m.map,roughness:.8,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});o.renderOrder=n==='cils'?3:2;o.castShadow=false}
     else if(n==='cheveux')r=new THREE.MeshStandardMaterial({map:m.map,roughness:.55,alphaTest:.45,side:THREE.DoubleSide});
@@ -1216,7 +1297,7 @@ function matieres(racine){if(racine.userData.pret)return;racine.userData.pret=tr
 /* cordage : un quadrillage fin sur une surface, bien plus léger que des centaines de fils */
 let CORDE=null;function cordage(){if(CORDE)return CORDE;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.clearRect(0,0,64,64);g.strokeStyle='#ffffff';g.lineWidth=6;g.strokeRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;CORDE=new THREE.MeshBasicMaterial({map:t,color:'#f4f6f8',transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});return CORDE}
 /* un élève en 3D : maillage, os, tenue (celle du vestiaire pour l'élève, une couleur unie pour l'adversaire), raquette, animation */
-function creeEleve(nom,eq,i){const p=PERSOS[nom],o=SK.clone(MODELES[nom]),os={};o.traverse(x=>{os[x.name]=x;if(eq&&x.isMesh&&/^(tshirt|col)$/.test(x.name)){const m=x.material;x.material=m.clone();x.material.onBeforeCompile=m.onBeforeCompile;x.material.customProgramCacheKey=m.customProgramCacheKey;x.material.color.set(VE.enFace())}});if(!eq)VE.habille(o,i);let n=0;const F=p.formes.map(f=>{const r=[os[f.nom],n,f.n];n+=f.n;return r});scene.add(o);const j={p,o,F,B:[...p.os.map(b=>os[b.nom]),...p.queue.map(n=>os[n])],an:anime(p,i*1.7,SPORT.allures)};SPORT.equipe3D?.(THREE,j,os,{objets:OBJETS});const k=OBJETS.getObjectByName('cordage')?.clone();if(k){k.material=cordage();k.castShadow=false;k.frustumCulled=false;k.renderOrder=3;j.B[p.os.length+p.queue.indexOf('raquette')].add(k)}return j}
+function creeEleve(nom,eq,i,cle=''){const p=PERSOS[nom],o=SK.clone(MODELES[nom]),os={};o.traverse(x=>{os[x.name]=x});VE.habille(o,i,{face:!!eq,cle});let n=0;const F=p.formes.map(f=>{const r=[os[f.nom],n,f.n];n+=f.n;return r});scene.add(o);const j={p,o,F,B:[...p.os.map(b=>os[b.nom]),...p.queue.map(n=>os[n])],an:anime(p,i*1.7,SPORT.allures)};SPORT.equipe3D?.(THREE,j,os,{objets:OBJETS});const k=OBJETS.getObjectByName('cordage')?.clone();if(k){k.material=cordage();k.castShadow=false;k.frustumCulled=false;k.renderOrder=3;j.B[p.os.length+p.queue.indexOf('raquette')].add(k)}VE.vivant(j);return j}
 function vide(){for(const j of J){scene.remove(j.o);j.lab.remove()}J=[]}
 function neufs(){vide();quitteSalle();const P=noms(),CE=VE.couleurs();J=M.J.map((d,i)=>{const j=creeEleve(P[i],d.eq,i);j.d=d;j.lab=el('div',{cl:'nom',style:`background:${CE[d.eq]};color:${VE.texteSur(CE[d.eq])}`},d.id);$('noms').append(j.lab);return j});for(const m of[sous,TR,BALLE])m.visible=true}
 const noms=()=>[REG.perso,REG.perso==='lyceen'?'lyceenne':'lyceen'].map(n=>n+(REG.style==='realiste'?'_r':''));
@@ -1355,12 +1436,12 @@ const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=256;c
 function decor(){const c=REG.decor==='clair';document.body.classList.toggle('clair',c);const salle=etat==='joueur';scene.background.set(c&&!salle?'#ffffff':'#06142b');halo.visible=salle;contre.intensity=salle?2.1:c?0:.7;soleil.intensity=salle?2.5:2.1;soleil.position.set(...(salle?[-8,7,-3.5]:[-9,15,7]));scene.environmentIntensity=salle?.34:.62;AP.material.color.set(c?'#0d4d97':'#ffffff');
   /* filet : mailles claires dans la salle, sombres sur fond blanc */terrain.traverse(o=>{if(o.isMesh&&o.renderOrder===2){const m=o.material;o.userData.sombre??=m.map;if(!o.userData.clair){const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.strokeStyle='#e8f0fb';g.lineWidth=5;g.strokeRect(0,0,64,64);const t=o.userData.sombre.clone();t.image=k;t.needsUpdate=true;o.userData.clair=t}m.map=c&&!salle?o.userData.sombre:o.userData.clair;m.opacity=c&&!salle?.9:.62}})}
 function quitteSalle(){if(S3){scene.remove(S3.o);S3=null}}
-function montreEleve(geste){quitteSalle();S3=creeEleve(noms()[0],0,0);S3.menu=true;S3.d={x:-3.2,z:0,vx:0,vz:0,psi:PSI,g:null,eq:0};S3.t=0;S3.pause=geste?.05:2.2;S3.n=0}
+function montreEleve(geste){quitteSalle();S3=creeEleve(noms()[0],0,0,'salle');S3.menu=true;S3.d={x:-3.2,z:0,vx:0,vz:0,psi:PSI,g:null,eq:0};S3.t=0;S3.pause=geste?.05:2.2;S3.n=0}
 /* il attend, regarde l'élève qui choisit, et répète ses gestes de temps en temps */
 const GESTES_S=['drive','degage','kill','smash','lob','amorti'];
 function salle(dt){const j=S3;if(!j)return;const d=j.d,x0=d.x,z0=d.z;let G=null;/* au vestiaire : il se tient droit, face à l'élève, sans cacher son maillot */if(VE.ouvert){if(d.g)d.g.fin=Math.min(d.g.fin,d.g.t+.3);j.pause=Math.max(j.pause,1)}if(d.g){const g=d.g;g.t+=dt;const b=local(d.psi,g.m,g.t),w=doux((g.t-.0)/.22)*doux((g.fin-g.t)/.30);d.x=g.O[0]+b[0];d.z=g.O[1]+b[1];G={m:g.m,t:g.t,x:g.O[0],z:g.O[1],psi:d.psi,w};if(g.t>=g.fin){d.g=null;j.pause=3.5+Math.random()*3.5}}
   else{j.pause-=dt;const ex=-3.2-d.x,ez=-d.z,e=Math.hypot(ex,ez),v=e>.05?Math.min(1.1,e*2.4):0;d.vx+=((e?ex/e*v:0)-d.vx)*Math.min(1,dt*7);d.vz+=((e?ez/e*v:0)-d.vz)*Math.min(1,dt*7);d.x+=d.vx*dt;d.z+=d.vz*dt;if(j.pause<0){const m=j.p.M[GESTES_S[j.n++%GESTES_S.length]],b=local(d.psi,m,0);d.g={m,t:0,ct:m.contact[0],fin:Math.min(m.D,m.contact[0]+.95),O:[d.x-b[0],d.z-b[1]]};d.vx=d.vz=0}}
-  applique(j,j.an({x:d.x,z:d.z,vx:G?0:d.vx,vz:G?0:d.vz,psi:d.psi,g:G,calme:VE.ouvert,regard:VE.ouvert?[d.x+Math.sin(d.psi)*5,1.5,d.z+Math.cos(d.psi)*5]:[cam.position.x,cam.position.y+.25,cam.position.z]},dt));visage(j,dt);VE.plateau(j,dt,.30)}
+  applique(j,j.an({x:d.x,z:d.z,vx:G?0:d.vx,vz:G?0:d.vz,psi:d.psi,g:G,calme:VE.ouvert,regard:VE.ouvert?[d.x+Math.sin(d.psi)*5,1.5,d.z+Math.cos(d.psi)*5]:[cam.position.x,cam.position.y+.25,cam.position.z]},dt));visage(j,dt);VE.plateau(j,dt,.30);VE.souffle([j],dt)}
 function cameraSalle(){const w=boite.clientWidth,h=boite.clientHeight,deb=w<h;cam.fov=deb?Math.max(30,30*Math.min(1.25,.46/(w/h)*1)):30;const t=performance.now()/1000;cam.position.set(-8.6,1.25+.02*Math.sin(t*.5),-.35+.10*Math.sin(t*.33));cam.lookAt(-3.2,.98,0);if(deb)cam.setViewOffset(w,h,0,h*.055,w,h);else cam.setViewOffset(w,h,-w*.20,0,w,h);VE.cadre(cam,w,h,-3.2);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
 // ---------------------------------------------------------------- écrans de choix
 const IMG=n=>self.IMAGES?.[n]||MOD+'menu/'+n+'.webp', svg=(t,s,w=2.4)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`, ROUE=svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',26,2.2), OUI=svg('<path d="M4 12.5l5.5 5.5L20 6.5"/>',25,4), FLG=svg('<path d="M15 3L6 12l9 9"/>',40,4), FLD=svg('<path d="M9 3l9 9-9 9"/>',40,4);
@@ -1369,7 +1450,7 @@ const bReg=()=>el('button',{cl:'reg','aria-label':'Réglages',html:ROUE,f:reglag
 function verifie(){if(!JEUX[REG.regle])REG.regle='libre';if(!NIVEAUX[REG.niveau])REG.niveau='apprend';if(REG.style!=='realiste')REG.style='anime';if(REG.perso!=='lyceenne')REG.perso='lyceen';mainDe()}
 function accueil(retour){verifie();M=null;vide();for(const m of[ici,temps,viseur,point,AP,centre,sous,dehors,impact,ombre,carre,libre,lui,TR,BALLE])m.visible=false;dessineSol('');etat='joueur';decor();if(!S3)montreEleve(false);ecranJoueur();ouvre('joueur',retour===true)}
 /* images du menu refaites avec la tenue choisie (les images toutes prêtes servent pour la tenue de départ) */
-const PHOTOS={scene,rendu,cam,outils,poses:[{g:'debout',t:0,az:24,h:1.2},{g:'lob',t:.17,az:80,h:1.1},{g:'degage',t:-.42,az:100,h:1.1},{g:'smash',t:0,az:40,h:1.0}],cree:()=>creeEleve(noms()[0],0,0),apres(){decor();taille();dessine()}};
+const PHOTOS={scene,rendu,cam,outils,poses:[{g:'debout',t:0,az:24,h:1.2},{g:'lob',t:.17,az:80,h:1.1},{g:'degage',t:-.42,az:100,h:1.1},{g:'smash',t:0,az:40,h:1.0}],cree:()=>creeEleve(noms()[0],0,0,'photo'),apres(){decor();taille();dessine()}};
 function ecranVestiaire(){VE.ecran(()=>{ecranJoueur();ouvre('joueur',true);setTimeout(()=>{if(etat==='joueur'&&!VE.ouvert)VE.photos(PHOTOS)},900)});ouvre('vestiaire')}
 function ecranJoueur(){const k=PERS.findIndex(p=>p[0]===REG.perso&&p[1]===REG.style),va=d=>()=>choisitJoueur((k+d+4)%4),x=$('joueur');
   x.replaceChildren(el('div',{cl:'hd'},el('div',{},el('p',{},'Badminton'),el('h2',{},'Choisis',el('br'),'ton joueur')),bReg()),el('button',{cl:'fl g',style:'left:6px','aria-label':'Joueur précédent',html:FLG,f:va(-1)}),el('button',{cl:'fl',style:'right:6px','aria-label':'Joueur suivant',html:FLD,f:va(1)}),
@@ -1413,7 +1494,7 @@ function bilan(){etat='menu';const S=M.stats,n=S.length,R=M.retours,N=M.niveau,s
 let av=0,lent=0,qual=Math.min(devicePixelRatio||1,1.75);
 function taille(){const w=boite.clientWidth,h=boite.clientHeight;if(!w||!h)return;rendu.setPixelRatio(qual);rendu.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(0)}
 new ResizeObserver(taille).observe(boite);
-function pas(dt){if(trait&&etat==='jeu'){trait.lis();montreTrait()}if(M&&(etat==='jeu'||etat==='fin')){tArret=M.arret?tArret+dt:0;M.avance(dt);const dj=M.dt||0;for(const j of J)pose1(j,dj);ballon(dj);aides();evenements()}if(tDire>0&&(tDire-=dt)<=0)$('dire').classList.remove('vu');camera(dt)}
+function pas(dt){if(trait&&etat==='jeu'){trait.lis();montreTrait()}if(M&&(etat==='jeu'||etat==='fin')){tArret=M.arret?tArret+dt:0;M.avance(dt);const dj=M.dt||0;for(const j of J)pose1(j,dj);VE.souffle(J,dj);ballon(dj);aides();evenements()}if(tDire>0&&(tDire-=dt)<=0)$('dire').classList.remove('vu');camera(dt)}
 function dessine(){dessineTraits();rendu.render(scene,cam);etiquettes()}
 function image(n){const dt=Math.min(.05,(n-av)/1000||0);av=n;if(etat==='joueur'){salle(dt);camera(dt);dessine()}if(etat==='jeu'){pas(dt);dessine();/* image trop lente : on allège */if(dt>.03&&++lent>50){lent=0;if(qual>1.01){qual=Math.max(1,qual-.3);taille()}else if(soleil.castShadow)soleil.castShadow=false}else if(dt<.02)lent=Math.max(0,lent-1)}requestAnimationFrame(image)}
 /* terrain de simple, avec les zones de la règle choisie */
@@ -1422,7 +1503,7 @@ dessineSol('');decor();await VE.pret;
 try{await charge()}catch(e){$('msg').textContent='Le fichier 3D n’a pas pu être chargé. Recharge la page.';throw e}
 /* le volant est grossi : il doit se voir au fond du terrain */BALLE.scale.setScalar(2.9);BALLE.traverse(o=>{if(o.isMesh)o.material.color.set('#ffc21a')});
 taille();$('etat').hidden=true;accueil();requestAnimationFrame(n=>{av=n;image(n)});
-self.jeu={VE,ecranVestiaire,creeEleve,applique,outils,PHOTOS,noms,charge,get trait(){return trait},salle,camera,accueil,ecranNiveau,ecranMatch,get S3(){return S3},pas,dessine,commence,appuie,bilan,REG,get M(){return M},get J(){return J},get etat(){return etat},set etat(v){etat=v},cam,scene,rendu};self.pret=true;
+self.jeu={VE,ecranVestiaire,quitteSalle,creeEleve,applique,outils,PHOTOS,noms,charge,get trait(){return trait},salle,camera,accueil,ecranNiveau,ecranMatch,get S3(){return S3},pas,dessine,commence,appuie,bilan,REG,get M(){return M},get J(){return J},get etat(){return etat},set etat(v){etat=v},cam,scene,rendu};self.pret=true;
 </script>
 <style>#joueur .hd .rt{display:block;margin:0 0 10px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:rgba(255,255,255,.16);color:#fff;font:700 20px/1 var(--bc);cursor:pointer}</style>
 <script>new MutationObserver(()=>{const h=document.querySelector('#joueur .hd');if(!h||h.querySelector('.rt'))return;const b=document.createElement('button');b.type='button';b.className='rt';b.textContent='← Retour';b.onclick=()=>self.parent!==self?parent.postMessage({g3d:'ferme'},'*'):history.length>1?history.back():location.assign('../');h.firstElementChild.prepend(b)}).observe(document.getElementById('joueur'),{childList:true,subtree:true})</script></body></html>

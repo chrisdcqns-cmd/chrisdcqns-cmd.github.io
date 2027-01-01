@@ -508,33 +508,47 @@ const {anime}=(()=>{
    Tout ce qui est nouveau est facultatif : sans s.pret, s.saut, s.marche, le fonctionnement est celui d'avant. */
 
 const {lire,place,pied,chaine,neuve,rot,qq,inv,q4,tour,poids,jambe,melange,axe,ecrit,ALLURES}=outils, {max,min,abs,hypot,atan2,sin,cos,exp,sqrt,PI}=Math, D2=PI/180, IPS=30, mod=(a,n)=>((a%n)+n)%n, borne=(x,a,b)=>max(a,min(b,x)), doux=x=>{x=borne(x,0,1);return x*x*(3-2*x)};
-/* plongeon : pas de mouvement enregistré, la pose est construite. Version 10 (01/01/2027, « le plongeon est encore un peu brusque ») : il pousse sur la jambe avant, s'allonge en vol, touche le ballon, glisse sur la poitrine,
-   ramène les mains et les genoux sous lui, pose un pied devant, puis se relève. Chaque partie du corps suit une courbe lissée entre ces étapes ; le point le plus bas est toujours au sol (sauf en vol).
-   Angles en degrés, vus de profil : buste 0 debout, 90 à plat ventre ; cuisses et jambes 0 vers le bas, 90 vers l'arrière, négatif vers l'avant ; bras 0 au-dessus de la tête, 90 devant, 180 vers le bas.
-   Rend la pose dans le repère de l'élève, à l'instant t (contact du ballon à ct) */
-//            temps (avant le contact : part de ct ; après : secondes)   buste cuisseG jambeG cuisseD jambeD  bras  avBras  tête  vol   z
-const PLONGEON=[[0,1,      38, -58,  28,  -8,  52,  122, 108,  14,  0,  -.12],
-                [.45,1,    58, -18,  36,  34,  74,  104,  98,  20,  0,  -.10],
-                [.78,1,    72,  46,  58,  66,  96,   82,  78,  28, .08, -.04],
-                [1,1,      80,  72,  82,  76, 104,   66,  62,  34, .17,  0],
-                [.13,0,    89,  85,  97,  84, 112,   84,  84,  42,  0,   .01],
-                [.40,0,    88,  86, 100,  85, 110,   92,  95,  40,  0,   .0],
-                [.60,0,    78,  62,  95,  64,  97,  138, 178,  34,  0,  -.14],
-                [.80,0,    66,   6,  90,  12,  91,  166, 182,  26,  0,  -.40],
-                [.98,0,    46, -82,   8,   8,  88,  140, 128,  16,  0,  -.36],
-                [1.13,0,   30, -56,  20, -16,  46,  128, 106,  10,  0,  -.18],
-                [1.26,0,   16, -32,  22, -30,  24,  130,  98,   6,  0,  -.02]];
-/* courbe lissée passant par toutes les étapes, sans dépasser */
-function courbe(T,i,t){const n=T.length,x=T.map(k=>k.T),y=T.map(k=>k[i]);if(t<=x[0])return y[0];if(t>=x[n-1])return y[n-1];let k=0;while(t>x[k+1])k++;const d=a=>(y[a+1]-y[a])/(x[a+1]-x[a]),te=a=>{if(a<=0||a>=n-1)return 0;const p=d(a-1),q=d(a);return p*q<=0?0:3*(x[a+1]-x[a-1])/((2*(x[a+1]-x[a])+x[a]-x[a-1])/p+(x[a+1]-x[a]+2*(x[a]-x[a-1]))/q)};
-  const h=x[k+1]-x[k],u=(t-x[k])/h,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*y[k]+(u3-2*u2+u)*h*te(k)+(3*u2-2*u3)*y[k+1]+(u3-u2)*h*te(k+1)}
-function plongeon(p,t,ct,o){
-  const m=p.M.contre,k=p.k,K=PLONGEON.map(l=>Object.assign(l.slice(),{T:l[1]?l[0]*ct:ct+l[0]})),v=i=>courbe(K,i,t),[bu,cG,jG,cD,jD,br,ab,te,vol,z]=[2,3,4,5,6,7,8,9,10,11].map(v);lire(p,m,m.contact[0]*IPS,o);
-  ecrit(o,0,qq(axe([1,0,0],bu*D2),q4(o.q)));o.t=[0,1,z];const X=[1,0,0],to=(n,a)=>{if(k[n]!==undefined&&Math.abs(a)>.01)tourneMonde(p,o,k[n],X,a*D2)};
-  to('LeftUpLeg',cG-bu);to('LeftLeg',jG-cG);to('RightUpLeg',cD-bu);to('RightLeg',jD-cD);for(const c of['Left','Right']){to(c+'Arm',br-bu);to(c+'ForeArm',ab-br)}to('neck',-te*.45);to('Head',-te*.55);
-  /* pied posé à plat quand la jambe est devant ou sous lui ; allongé sinon ; mains à plat quand il pousse au sol */
-  for(const[c,j]of[['Left',jG],['Right',jD]])to(c+'Foot',-j*.92*doux((62-j)/30));const pl=doux((ab-140)/35);if(pl>0)for(const c of['Left','Right'])to(c+'Hand',-82*pl);
-  let bas=9;for(const[n,r]of[['LeftHand',.035],['RightHand',.035],['LeftForeArm',.05],['RightForeArm',.05],['Head',.1],['Spine',.13],['Hips',.13],['LeftLeg',.065],['RightLeg',.065],['LeftFoot',.06],['RightFoot',.06],['LeftToeBase',.025],['RightToeBase',.025]])if(k[n]!==undefined)bas=min(bas,chaine(p,o,k[n])[1][1]-r);
-  o.t[1]+=vol-bas;return o}
+/* ================================================================ PLONGEON (version du 01/01/2027)
+   Pas de mouvement enregistré : la pose est construite image par image, à partir de positions clés que le corps relie sans à-coup (bassin, buste, tête, mains, pieds).
+   Grand pas bas, poussée, corps à l'horizontale, contact du ballon, les mains se posent, la poitrine glisse entre les bras, les talons montent puis redescendent,
+   il pousse sur ses mains, ramène un pied sous lui et se relève.
+   Mains et pieds posés restent FIXES au sol : leurs places sont données en mètres le long de la course, pas par rapport au corps.
+   g : {t, ct contact, av début réel, x0,z0 départ, x1,z1 place au contact, x,z place actuelle, psi} */
+const CLES=[0,.13,.25,.38,.47,.57,.72,.86,.95,1.08,1.22,1.34,1.46];
+/* courbe qui passe par des valeurs clés sans les dépasser (un pied posé ne s'enfonce pas) */
+function courbe(T,V,t,k0=1){const n=T.length;if(t<=T[0])return V[0];if(t>=T[n-1])return V[n-1];let i=0;while(t>T[i+1])i++;const d=k=>(V[k+1]-V[k])/(T[k+1]-T[k]),m=k=>{if(k===0)return d(0)*k0;if(k===n-1)return 0;const a=d(k-1),b=d(k);return a*b<=0?0:2*a*b/(a+b)},h=T[i+1]-T[i],u=(t-T[i])/h,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*V[i]+(u3-2*u2+u)*h*m(i)+(3*u2-2*u3)*V[i+1]+(u3-u2)*h*m(i+1)}
+const v3={p:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],s:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],n:a=>{const l=hypot(...a)||1;return a.map(x=>x/l)},o:(a,u)=>{const k=a[0]*u[0]+a[1]*u[1]+a[2]*u[2];return[a[0]-k*u[0],a[1]-k*u[1],a[2]-k*u[2]]},plus:(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],moins:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]};
+/* rotation qui amène l'axe d0 sur d1 et le côté h0 sur h1 */
+function repereQ(d0,h0,d1,h1){const A=(d,h)=>{const x=v3.n(d),y=v3.n(v3.o(h,x));return[x,y,v3.p(x,y)]},P=A(d0,h0),Q=A(d1,h1),M=[0,1,2].map(r=>[0,1,2].map(c=>Q[0][r]*P[0][c]+Q[1][r]*P[1][c]+Q[2][r]*P[2][c])),T=M[0][0]+M[1][1]+M[2][2];let q;if(T>0){const s=sqrt(T+1)*2;q=[(M[2][1]-M[1][2])/s,(M[0][2]-M[2][0])/s,(M[1][0]-M[0][1])/s,s/4]}else if(M[0][0]>M[1][1]&&M[0][0]>M[2][2]){const s=sqrt(1+M[0][0]-M[1][1]-M[2][2])*2;q=[s/4,(M[0][1]+M[1][0])/s,(M[0][2]+M[2][0])/s,(M[2][1]-M[1][2])/s]}else if(M[1][1]>M[2][2]){const s=sqrt(1+M[1][1]-M[0][0]-M[2][2])*2;q=[(M[0][1]+M[1][0])/s,s/4,(M[1][2]+M[2][1])/s,(M[0][2]-M[2][0])/s]}else{const s=sqrt(1+M[2][2]-M[0][0]-M[1][1])*2;q=[(M[0][2]+M[2][0])/s,(M[1][2]+M[2][1])/s,s/4,(M[1][0]-M[0][1])/s]}return q}
+const part=(q,u)=>{let[x,y,z,w]=q;if(w<0){x=-x;y=-y;z=-z;w=-w}const s=hypot(x,y,z);if(s<1e-6)return[0,0,0,1];const a=atan2(s,w)*u,k=sin(a)/s;return[x*k,y*k,z*k,cos(a)]};
+/* os intermédiaires : la moitié de la rotation ; au poignet, la torsion se répartit le long de l'avant-bras */
+function suiveurs(p,o,c){const k=p.k;for(const b of[c+'Arm',c+'ForeArm',c+'UpLeg',c+'Leg',c+'Foot']){const i=k[b],n=k[b+'_demi'];if(n===undefined)continue;const r0=p.os[i].r;ecrit(o,n,qq(r0,part(qq(inv(r0),q4(o.q,i*4)),.5)))}
+  const i=k[c+'Hand'],r0=p.os[i].r,q=qq(inv(r0),q4(o.q,i*4)),l=hypot(q[1],q[3])||1,to=[0,q[1]/l,0,q[3]/l],sw=qq(q,inv(to)),w=(n,x)=>{if(k[c+n]!==undefined)ecrit(o,k[c+n],qq(r0,x))};w('Hand_t1',part(to,.5));w('Hand_t2',to);w('Hand_demi',qq(part(sw,.5),to))}
+/* deux os pliés pour amener leur bout en A ; cote : de quel côté va le coude ou le genou ; h0 : axe de la charnière au repos */
+function plie(p,o,a,b,c,A,cote,h0){const[Rp]=chaine(p,o,p.os[a].pere),[,X]=chaine(p,o,a),l1=hypot(...p.os[b].t),l2=hypot(...p.os[c].t);let v=v3.moins(A,X),d=hypot(...v);const u=v3.n(v),L=(l1+l2)*.999,dm=L*.055;/* près de la jambe ou du bras tendu, il finit de se déplier en douceur */if(d>L-dm)d=L-dm*exp(-(d-L+dm)/dm);d=max(d,abs(l1-l2)+.04);const g=v3.n(v3.o(cote,u)),x=(l1*l1-l2*l2+d*d)/(2*d),h=sqrt(max(1e-8,l1*l1-x*x)),K=v3.plus(v3.plus(X,u,x),g,h),F=v3.plus(X,u,d),d1=v3.n(v3.moins(K,X)),d2=v3.n(v3.moins(F,K)),hi=v3.p(u,g).map(z=>-z),y0=i=>rot(p.rb[i],v3.n(p.os[i===a?b:c].t));
+  const R1=qq(repereQ(y0(a),h0,d1,hi),p.rb[a]),R2=qq(repereQ(y0(b),h0,d2,hi),p.rb[b]);ecrit(o,a,qq(inv(Rp),R1));ecrit(o,b,qq(inv(R1),R2));return[R2,F]}
+function plongeon(p,t0,ct,o,A,g={}){const k=p.k,S=p.os[0].t[1]/.866,t=t0-(ct-.38),av=min(.30,max(0,(g.av||0)-(ct-.38))),E=p.pret.attente;
+  /* le long de la course : où est le bassin. Il avance encore après le contact et freine en glissant, puis revient au-dessus de ses pieds */
+  const D=g.x1===undefined?.7:hypot(g.x1-g.x0,g.z1-g.z0),fait=g.x1===undefined?null:D<.05?0:((g.x-g.x0)*(g.x1-g.x0)+(g.z-g.z0)*(g.z1-g.z0))/D,fin=D+.19,L=.19+.34*min(1,(.3+D)/1.2)*S,
+    TS=[av,.38,.60,.84,.93,1.08,1.24,1.46],VS=[0,D,D+.70*L,D+L,D+L,D+L-.26*S,fin+.05*S,fin-.03],/* il démarre doucement s'il était arrêté */ou=x=>courbe(TS,VS,x,.55),s=ou(t),ref=fait===null?s:fait,C=V=>courbe(CLES,V,t),
+    Z=V=>courbe(CLES,V.map((x,i)=>x[1]?x[0]:ou(CLES[i])+x[0]*S),t)-ref;
+  lire(p,p.M.attente,0,o);const R=i=>p.rb[i],X=[1,0,0],tou=(i,a,y=0)=>{const q=qq(qq(axe([0,1,0],y*D2),axe(X,a*D2)),R(i));return q},
+    Bp=C([24,46,66,78,86,92,93,92,90,74,46,28,18]),Bu=C([38,60,76,79,77,75,80,78,72,80,56,42,32]),Te=C([12,22,30,32,28,20,24,14,8,26,18,12,8]),la=C([8,16,8,2,0,0,0,0,0,-4,-9,-5,0]);
+  /* dos : du bassin au buste, sans cassure */const G=[];G[0]=tou(0,Bp,la*.6);ecrit(o,0,G[0]);o.t=[0,S*C([.74,.59,.55,.44,.30,.158,.142,.142,.19,.385,.50,.63,.735]),s-ref];const dos=[k.Spine02,k.Spine01,k.Spine];let Rp=G[0];dos.forEach((i,n)=>{const u=(n+1)/3,q=tou(i,Bp+(Bu-Bp)*u,la*(.6+.4*u));ecrit(o,i,qq(inv(Rp),q));Rp=q});
+  {const a=tou(k.neck,Bu+(Te-Bu)*.48,la*.5),b=tou(k.Head,Te,0);ecrit(o,k.neck,qq(inv(Rp),a));ecrit(o,k.Head,qq(inv(a),b))}
+  /* le tronc ne passe pas sous le sol ; les mains et les pieds sont placés ensuite, donc restent posés */let bas_=0;for(const[n,r]of[['Spine',.12],['Spine01',.11],['Hips',.115]])bas_=min(bas_,chaine(p,o,k[n])[1][1]-r*S);if(bas_<0)o.t[1]-=bas_;
+  /* mains : vers le ballon, puis posées à plat ; fixes au sol pendant que le corps glisse */const ma=ou(.47)+.74*S,mb=ou(.86)+.27*S,fi=fin,MZ=[[.18],[.42],[.80],[1.0],[ma,1],[ma,1],[ma,1],[mb,1],[mb,1],[mb,1],[fi+.34*S,1],[fi+.32*S,1],[fi+.30*S,1]];
+  for(const[c,q]of[['Left',1],['Right',-1]]){const M=[q*S*C([.24,.20,.11,.055,.20,.25,.25,.23,.22,.20,.20,.20,.20]),S*C([.80,.46,.46,.505,.055,.042,.042,.042,.042,.050,.36,.60,.74])+(q<0?.03*C([0,1,1,0,0,0,0,0,0,0,1,.5,0]):0)+.035*exp(-(((t-.79)/.045)**2)),Z(MZ)+(q<0?.03:0)*S];
+    /* l'épaule s'avance avec le bras */const e=k[c+'Shoulder'],b=k[c+'Arm'],[Rc]=chaine(p,o,p.os[e].pere),Re=qq(Rc,p.os[e].r),xe=chaine(p,o,b)[1],d0=rot(qq(Rc,inv(R(p.os[e].pere))),[q,0,0]),d1=v3.n(v3.moins(M,xe)),hx=v3.p(d0,d1),an=atan2(hypot(...hx),v3.s(d0,d1));if(hypot(...hx)>1e-3)ecrit(o,e,qq(inv(Rc),qq(axe(v3.n(hx),min(.50,an*.26)),Re)));
+    const po=[q*C([.5,.6,.5,.35,.9,1,1,.9,.9,.9,.9,.7,.5]),C([-.5,-.6,-.8,-1,.2,.55,.55,.7,.6,.4,.1,-.4,-.8]),C([-.8,-.6,-.3,-.1,-.4,-.5,-.6,-.7,-.8,-.8,-.7,-.5,-.3])],[Rf]=plie(p,o,b,k[c+'ForeArm'],k[c+'Hand'],M,po,[0,-q,0]);
+    /* paume : vers l'autre main pendant la frappe, vers le sol à l'appui */const pa=C([.2,.1,0,0,1,1,1,1,1,1,.3,.1,0]),dg=[-q*C([.1,.1,.06,.02,.12,.18,.2,.2,.15,.12,.1,.1,.1]),C([-.4,-.3,-.25,-.10,-.05,0,0,0,0,0,-.2,0,.1]),1],N=[-q*(1-pa),-pa-.15,0],Rm=qq(repereQ([q,0,0],[0,-1,0],dg,N),R(k[c+'Hand']));ecrit(o,k[c+'Hand'],qq(inv(Rf),Rm))}
+  /* pieds : le droit fait le grand pas et pousse, le gauche part le premier en arrière ; talons levés à la glissade */
+  /* grand pas : plus le ballon est loin, plus le pas est long ; la jambe se tend en poussant */const pr=borne(ou(.31)-.20*S,ou(.13)+.08*S,ou(.13)+.42*S),pg=ou(0)-.16*S,ps=ou(.86)-.745*S,ax=E.G.X[0]/S,az=E.G.X[2],ay=E.G.X[1]/S,fp=fi+az,cl={D:{x:[.11,.12,.12,.12,.13,.14,.14,.13,.13,.13,.17,ax,ax],y:[.26,ay,.13,.24,.40,.47,.30,.10,.11,.125,ay+.01,ay,ay],z:[[.02],[pr,1],[pr,1],[-.50],[-.61],[-.58],[-.70],[ps,1],[ps,1],[ps+.10*S,1],[fp,1],[fp,1],[fp,1]],a:[35,0,30,92,126,148,146,118,104,86,4,0,0]},
+    G:{x:[.11,.12,.12,.12,.13,.14,.14,.13,.13,.13,.13,.17,ax],y:[.13,.17,.44,.56,.60,.57,.32,.10,.115,.125,.13,.20,ay],z:[[pg,1],[pg,1],[-.66],[-.58],[-.52],[-.48],[-.68],[ps,1],[ps,1],[ps,1],[ps+.02*S,1],[(ps+fp)/2+.06*S,1],[fp,1]],a:[28,62,112,136,150,154,146,118,104,94,88,36,0]}};
+  for(const[c,q,n]of[['Left',1,'G'],['Right',-1,'D']]){const K=cl[n],F=[q*S*C(K.x),S*C(K.y),Z(K.z)],i=p.jambe[n];const py=C(n==='D'?[0,.2,-.6,-.9,-.9,-.8,-.9,-1,-1,-.5,.3,.2,.1]:[0,.2,-.6,-.9,-.9,-.8,-.9,-1,-1,-1,-.7,.1,.1]),pz=C([1,1,.6,.3,.25,.2,.25,.1,.3,.8,1,1,1]),jb=e=>plie(p,o,i.up,i.leg,i.foot,F,[q*e,py,pz],X)[0],sol=()=>chaine(p,o,i.leg)[1][1]>.055*S;
+    /* le genou s'écarte juste ce qu'il faut pour ne pas entrer dans le sol */let Rf=jb(.12);if(!sol()){let a=.12,b=4;for(let n=0;n<9;n++){const m=(a+b)/2;jb(m);if(sol())b=m;else a=m}Rf=jb(b)}/* pointe du pied */const u=E[n],Rs=qq(axe(X,C(K.a)*D2),u.R);ecrit(o,i.foot,qq(inv(Rf),Rs));
+    /* orteils pliés quand ils portent */ecrit(o,i.toe,qq(p.os[i.toe].r,axe(X,-C(n==='D'?[0,0,22,5,0,0,0,10,30,38,4,0,0]:[20,45,10,0,0,0,0,10,30,40,42,20,0])*D2)));suiveurs(p,o,c)}
+  return o}
 /* tourne un os autour d'un axe du repère de l'élève */
 const tourneMonde=(p,o,i,ax,a)=>{const Rp=chaine(p,o,p.os[i].pere)[0],Ri=qq(Rp,q4(o.q,i*4));ecrit(o,i,qq(inv(Rp),qq(axe(ax,a),Ri)))};
 const glisse=(a,b,u)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=d<0?-u:u,r=1-u;const q=[a[0]*r+b[0]*s,a[1]*r+b[1]*s,a[2]*r+b[2]*s,a[3]*r+b[3]*s],n=hypot(...q)||1;return q.map(x=>x/n)};
@@ -565,7 +579,7 @@ function anime(p,decale=0){
     // reprise d'appuis : petit saut, puis réception basse (les pieds restent sous lui)
     let vole=false;if(s.saut!==undefined&&s.saut<.62&&(!s.g||s.g.jambes===0)){const a=s.saut;if(a<.10)o.t[1]-=.035*doux(a/.10);else if(a<.30){const u=(a-.10)/.20;o.t[1]+=.045*4*u*(1-u)-.035*(1-u)-.045*u;vole=u>.06&&u<.94}else o.t[1]-=.045+.02*sin(PI*borne((a-.30)/.16,0,1))-.045*doux((a-.34)/.28)}
     place(o,s.x,s.z,s.psi);const g=s.g,gw=g?g.w:0,gj=g?gw*(g.jambes??1):0;let gc=null,enAir=false;
-    if(g&&gw>0){if(g.plonge)plongeon(p,g.t,g.ct,A);else{lire(p,g.m,min(g.t,g.m.D)*IPS,A);gc=appuisDe(g.m);/* saut plus haut que le geste d'origine : la vitesse ajoutée arrive pendant l'appel (les jambes se plient un peu plus, puis poussent) et s'amortit à la réception, sans à-coup */if(g.haut&&g.m.envol){const[a,b]=g.m.envol,u=(g.t-a)/(b-a),s=u<=0?a-g.t:g.t-b;enAir=u>0&&u<1;A.t[1]+=enAir?g.haut*4*u*(1-u):-g.haut*4/(b-a)*s*exp(-s/AMORTI)}}place(A,g.x,g.z,g.psi);
+    if(g&&gw>0){if(g.plonge)plongeon(p,g.t,g.ct,A,B,g);else{lire(p,g.m,min(g.t,g.m.D)*IPS,A);gc=appuisDe(g.m);/* saut plus haut que le geste d'origine : la vitesse ajoutée arrive pendant l'appel (les jambes se plient un peu plus, puis poussent) et s'amortit à la réception, sans à-coup */if(g.haut&&g.m.envol){const[a,b]=g.m.envol,u=(g.t-a)/(b-a),s=u<=0?a-g.t:g.t-b;enAir=u>0&&u<1;A.t[1]+=enAir?g.haut*4*u*(1-u):-g.haut*4/(b-a)*s*exp(-s/AMORTI)}}place(A,g.x,g.z,g.psi);
       if(gj>=gw-.01)melange(p,o,A,gw);else{/* les jambes courent encore, les bras préparent déjà */const h=p.haut.map(j=>glisse(q4(o.q,j*4),q4(A.q,j*4),gw));melange(p,o,A,gj);p.haut.forEach((j,n)=>ecrit(o,j,h[n]))}}
     // il penche vers là où il accélère
     if(gj<.9){const a=hypot(ax,az),k=borne(a*.011,0,.11)*(1-gj);if(k>.004){const q=axe([az,0,-ax],k),d=[o.t[0]-s.x,o.t[1],o.t[2]-s.z],r=rot(q,d);o.t=[r[0]+s.x,r[1],r[2]+s.z];const R=qq(q,q4(o.q));ecrit(o,0,R)}}
@@ -981,7 +995,7 @@ const {vestiaire}=(()=>{
    - Ajouter un maillot : une ligne dans HAUTS. Un short : une ligne dans BAS.
    Unité des dessins : la hauteur de la pièce. x : 0 au milieu, positif à droite de l'image. y : 0 en bas, 1 en haut. */
 const vestiaire=(THREE,O)=>{
-const {REG,garde,el}=O, svg=(t,s,w)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`, {PI,abs,min,max,round,hypot,sin,cos,sqrt}=Math, mix=(a,b,u)=>a+(b-a)*u, liss=(a,b,x)=>{x=max(0,min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+const {REG,garde,el,outils}=O, svg=(t,s,w)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`, {PI,abs,min,max,round,hypot,sin,cos,sqrt}=Math, mix=(a,b,u)=>a+(b-a)*u, liss=(a,b,x)=>{x=max(0,min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 // ================================================================ dessin à plat
 /* une feuille par pièce : devant à gauche, dos à droite, manches dessous */
 const FE={haut:{U:.62,V0:-.04,V1:1.04,P:826,m:900,s:200},bas:{U:.86,V0:-.06,V1:1.06,P:446,m:0,s:0}};
@@ -1086,8 +1100,19 @@ function repere(geo,piece){if(geo.userData.rep)return;geo.userData.rep=piece;con
   const R=new Float32Array(n*4),D=new Float32Array(n*4);for(let i=0;i<n;i++){const v=y[i],ax=abs(x[i]),s=z[i]-en(v,'m'),a=haut?min(en(v,'a'),xs(v)):en(v,'a'),b=max(.03,en(v,'b')),r=min(1,ax/a),p=haut?liss(.45,.85,r):liss(.72,.97,r),t=mix(Math.asin(r),Math.atan2(ax/a,abs(s)/b),p),u=arc(a,b,t)+max(0,ax-a)*.6,Q=arc(a,b,PI/2);
     R[i*4]=(x[i]<0?-u:u)/H;R[i*4+1]=(v-yB)/H;R[i*4+2]=s;R[i*4+3]=haut?(ax-xs(v))/(xP-xs(v)):-1;
     D[i*4]=col.length?loin(col,i):9;D[i*4+1]=bB.length?y[i]-bB[0](i):9;D[i*4+2]=(p>.02?Q-u:.2)+(haut?max(0,v-yA)*1.5:0);{const b=bP.find(b=>b.s===(x[i]<0?-1:1));D[i*4+3]=!b?9:haut?b.f(i)-ax:y[i]-b.f(i)}}
-  geo.setAttribute('aRep',new THREE.BufferAttribute(R,4));geo.setAttribute('aBord',new THREE.BufferAttribute(D,4));geo.userData.haut=H;geo.userData.bas=yB}
+  geo.setAttribute('aRep',new THREE.BufferAttribute(R,4));geo.setAttribute('aBord',new THREE.BufferAttribute(D,4));geo.userData.haut=H;geo.userData.bas=yB;
+  /* tissu souple : numéro de colonne autour du corps, rang vers l'ourlet, zone (0 buste ou jambe gauche, 1 manche gauche ou jambe droite, 2 manche droite), part */
+  const S4=new Float32Array(n*4),dir=new Float32Array(n*3),tau=2*PI;if(haut){const cz=bouts.map(b=>{const S=[...new Set(b.a.flat())];return{s:Math.sign(b.x),y:S.reduce((t,i)=>t+y[i],0)/S.length,z:S.reduce((t,i)=>t+z[i],0)/S.length}});
+    for(let i=0;i<n;i++){const v=R[i*4+1],m=R[i*4+3],th=Math.atan2(x[i]/max(.05,min(en(y[i],'a'),xs(y[i]))),R[i*4+2]/max(.03,en(y[i],'b'))),man=m>0&&v>.45,c=cz.find(c=>c.s===(x[i]<0?-1:1))||cz[0];S4[i*4]=man?((Math.atan2(z[i]-c.z,y[i]-c.y)/tau+1)%1)*NM:0;S4[i*4+1]=man?min(2,m*2):0;S4[i*4+2]=man?(x[i]<0?2:1):0;S4[i*4+3]=man?1-liss(0,.55,m):1;dir[i*3]=((th/tau+1)%1)*NB_;dir[i*3+1]=max(0,min(3,(RH-v)/RH*3))}}
+  else{const c=bouts.map(b=>({x:b.x,z:(()=>{const S=[...new Set(b.a.flat())];return S.reduce((t,i)=>t+z[i],0)/S.length})()}));for(let i=0;i<n;i++){const v=R[i*4+1],g=x[i]<0?1:0,q=c.find(k=>(k.x<0?1:0)===g)||c[0];S4[i*4]=((Math.atan2(x[i]-q.x,z[i]-q.z)/tau+1)%1)*NM;S4[i*4+1]=max(0,min(2,(RJ-v)/RJ*2));S4[i*4+2]=g+1;S4[i*4+3]=mix(1,liss(0,.07,abs(x[i])),liss(.26,.38,v))}}
+  geo.setAttribute('aTis',new THREE.BufferAttribute(S4,4));geo.setAttribute('aTor',new THREE.BufferAttribute(dir,3));
+  /* les points souples : chacun est tenu par le sommet du vêtement le plus proche */
+  const N_=geo.attributes.normal,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,L_=[],zones=haut?[[0,NB_,3],[1,NM,2],[2,NM,2]]:[[1,NM,2],[2,NM,2]];for(const[zo,nc,nr]of zones)for(let rg=1;rg<=nr;rg++)for(let co=0;co<nc;co++){let bi=0,bd=1e9;for(let i=0;i<n;i++){const buste=zo===0;if(buste?R[i*4+3]>0&&R[i*4+1]>.45:S4[i*4+2]!==zo)continue;const a=buste?dir[i*3]:S4[i*4],b=buste?dir[i*3+1]:S4[i*4+1];let d=abs(a-co);d=min(d,nc-d)/nc*6;const q=d*d+((b-rg)*1.3)**2;if(q<bd){bd=q;bi=i}}
+    L_.push({zo,co,rg,nc,nr,i:bi,x:[x[bi],y[bi],z[bi]],n:[N_.getX(bi),N_.getY(bi),N_.getZ(bi)],b:[0,1,2,3].map(k=>SI.getComponent(bi,k)),w:[0,1,2,3].map(k=>SW.getComponent(bi,k))})}
+  geo.userData.noeuds=L_;geo.userData.bout=haut?xP:0}
 // ================================================================ matière
+/* tissu souple : colonnes autour du buste, autour d'une manche ou d'une jambe ; hauteur (en part du vêtement) où le tissu commence à bouger */
+const NB_=12,NM=8,RH=.80,RJ=.66;
 const TEX={},NUM=[],rien=new THREE.Vector4(1,1,1,0);
 const texture=(cv,o={})=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;Object.assign(t,o);return t};
 const UNI={};for(const p of['haut','bas']){const f=FE[p];UNI[p]={uAt:{value:null},uA:{value:new THREE.Vector4(f.P/f.H,f.V1,f.h/f.H,f.s/f.H)},uB:{value:new THREE.Vector2(1/(4*f.U),f.m/f.L)},uF:{value:new THREE.Color()},uCo:{value:rien.clone()},uOu:{value:rien.clone()},uCt:{value:rien.clone()},uPo:{value:rien.clone()},uNv:{value:new THREE.Vector4()},uNd:{value:new THREE.Vector4()}}}
@@ -1098,7 +1123,31 @@ function maj(force){for(const p of['haut','bas']){const K=choix(p);if(!force&&fa
   const K=choix('haut');/* numéro : centre et demi-taille, dans le dos */UNI.haut.uNv.value.set(0,K.grand?.52:.54,.5/2*.94,.4/2*(K.grand?1.18:1)*.94);if(K.grand)UNI.haut.uNv.value.z*=1.12;/* et devant, pour le maillot « Numéro » */UNI.haut.uNd.value.set(0,.60,K.grand?.155:0,.132);
   for(let i=0;i<NUM.length;i++){const k=K.id+numeroDe(i);if(!force&&NUM[i].k===k)continue;NUM[i].k=k;chiffre(NUM[i].t.image,K,numeroDe(i));NUM[i].t.needsUpdate=true}}
 const num=i=>{while(NUM.length<=i)NUM.push({k:'',t:texture(document.createElement('canvas'),{premultiplyAlpha:true,anisotropy:4})});return NUM[i].t};
-const ENT=`varying vec4 vRep;varying vec4 vBord;`;
+const ENT=`varying vec4 vRep;varying vec4 vBord;varying vec3 vPl;`;
+/* décalage d'un point du tissu : surface lisse qui passe entre les points souples ; dc, dr : comment il change autour du corps et vers l'ourlet */
+const SOUPLE=(haut)=>`attribute vec4 aTis;attribute vec3 aTor;uniform vec3 uD[${haut?NB_*3+NM*4:NM*4}];uniform vec4 uLo;
+vec4 bS(float t){float a=1.-t;return vec4(a*a*a,3.*t*t*t-6.*t*t+4.,-3.*t*t*t+3.*t*t+3.*t+1.,t*t*t)/6.;}
+vec4 eS(float t){float a=1.-t;return vec4(-a*a,3.*t*t-4.*t,-3.*t*t+2.*t+1.,t*t)*.5;}
+vec3 filet(int base,int nc,int nr,float c,float r,out vec3 dc,out vec3 dr){float i=floor(c),j=floor(r);vec4 wc=bS(c-i),ec=eS(c-i),wr=bS(r-j),er=eS(r-j);vec3 s=vec3(0.);dc=dr=vec3(0.);for(int b=0;b<4;b++){int q=int(j)-1+b;if(q<1)continue;vec3 a=vec3(0.),e=vec3(0.);int l=base+(min(q,nr)-1)*nc,l2=base+(nr-2)*nc;for(int k=0;k<4;k++){int p=(int(i)-1+k+nc)%nc;vec3 d=uD[l+p];if(q>nr)d=2.*d-uD[l2+p];a+=d*wc[k];e+=d*ec[k];}s+=a*wr[b];dc+=e*wr[b];dr+=a*er[b];}return s;}
+vec3 souple(out vec3 dc,out vec3 dr,out vec3 dc2,out vec3 dr2){dc=dr=dc2=dr2=vec3(0.);vec3 s=vec3(0.);
+${haut?`if(aTor.y>0.&&aTis.w>0.){s=filet(0,${NB_},3,aTor.x,aTor.y,dc,dr)*aTis.w;dc*=aTis.w;dr*=aTis.w;}if(aTis.z>0.)s+=filet(${NB_*3}+int(aTis.z-.5)*${NM*2},${NM},2,aTis.x,aTis.y,dc2,dr2);`:`if(aTis.y>0.){s=filet(int(aTis.z-.5)*${NM*2},${NM},2,aTis.x,aTis.y,dc,dr)*aTis.w;dc*=aTis.w;dr*=aTis.w;}`}return s;}
+`;
+const SOMMET=`vRep=aRep;vBord=aBord;`,AVANT=haut=>`vec3 dC,dR,dC2,dR2,dS=mat3(bindMatrixInverse)*souple(dC,dR,dC2,dR2);{mat3 bi=mat3(bindMatrixInverse);dC=bi*dC;dR=bi*dR;dC2=bi*dC2;dR2=bi*dR2;vec3 N=normalize(objectNormal),D=normalize(mat3(skinMatrix)*vec3(0.,-1.,0.)+N*.001);D=normalize(D-N*dot(N,D));float en_=dot(N,dS);if(en_<-.003)dS-=N*(en_+.003);vec3 T=cross(N,D);vec3 n=N-T*dot(N,dC)/uLo.x-D*dot(N,dR)/uLo.y;vPl=vec3(-dot(T,dC)/uLo.x,-dot(D,dR)/uLo.y,length(dS));
+${haut?`if(aTis.z>0.){float g=aTis.z>1.5?1.:-1.;D=normalize(mat3(skinMatrix)*vec3(-g,0.,0.)+N*.001);D=normalize(D-N*dot(N,D));T=cross(N,D)*g;n-=T*dot(N,dC2)/uLo.z+D*dot(N,dR2)/uLo.w;vPl.xy+=vec2(-dot(T,dC2)/uLo.z,-dot(D,dR2)/uLo.w);}`:''}
+objectNormal=normalize(n);}`;
+/* plis : de grands plis doux qui naissent quand le tissu se tasse, quand le buste se penche ou se tord, et quand le vêtement bouge */
+const PLIS=haut=>`uniform vec4 uV;
+/* un pli n'est jamais tout à fait pareil au voisin : écarts, longueur et force changent d'un endroit à l'autre */
+float pli(float x){x+=.9*sin(x*.41+uV.w)+.35*sin(x*.17-uV.w*2.);return sin(x)-.30*sin(2.*x+.6);}
+float relief(){float u=vRep.x,v=vRep.y,s=uV.w,fa=clamp(vRep.z/.035,-1.,1.),q=fa*1.7+s;float w1=sin(v*6.3+q*2.1+u*3.)*1.2+sin(v*2.9-q+u*5.)*.9,w2=sin(u*5.1+q*1.3)*1.7+sin(u*9.+v*4.+q)*.8,t1=.55+.45*sin(u*8.+v*5.+q*3.)*sin(v*7.-u*4.+q),t2=.5+.5*sin(u*7.-v*9.+q*2.3)*sin(u*3.5+v*6.-q);float av=clamp(vPl.x,-.05,.35),ah=clamp(vPl.y,-.05,.35),e=uV.z,pen=max(uV.x,0.);
+${haut?`float bas=1.-smoothstep(.12,.82,v),mi=smoothstep(.0,.16,v)*(1.-smoothstep(.34,.66,v)),f=fa*.5+.5,ma=smoothstep(-.05,.12,vRep.w)*step(.45,v),cor=1.-ma;
+float h=(.42+3.*max(av,0.)+1.1*e+.9*pen)*bas*t1*pli(u*27.+w1)*cor;/* grands plis tombants, vers l'ourlet */
+h+=(.05+4.*max(ah,0.)+1.2*mix(max(-uV.x,0.),.35*pen,f)+.3*e)*mi*t2*pli(v*36.+w2)*cor;/* plis couchés, quand le tissu se tasse à la taille */
+h+=(.22+1.5*abs(uV.y)+.5*pen)*t2*smoothstep(.15,.5,v)*(1.-smoothstep(.74,.93,v))*pli((v*.9+sqrt(u*u+.002)*1.15)*25.+w1*.5)*cor;/* plis qui partent des aisselles */
+h+=(.34+2.4*max(av+ah,0.)+.7*e)*ma*t1*pli(vRep.w*11.+sin(v*15.+s)*1.5);`
+:`float bas=1.-smoothstep(.15,.95,v);float h=(.34+2.8*max(av,0.)+1.*e)*bas*t1*pli(u*19.+w1)+(.18+3.*max(ah,0.)+1.3*pen)*t2*smoothstep(.22,.5,v)*(1.-smoothstep(.74,.95,v))*pli((v+sqrt(u*u+.002)*.5)*24.+w2);`}
+return h;}
+vec3 plisse(vec3 n,vec3 p){float h=relief()*.0030,e=fwidth(vRep.x)+fwidth(vRep.y);vec2 g=vec2(dFdx(h),dFdy(h));vec3 sx=dFdx(p),sy=dFdy(p),a=cross(sy,n),b=cross(n,sx);float d=dot(sx,a);float k=clamp(.030/max(e,1e-5)-.35,0.,1.);if(k<=0.||abs(d)<1e-12)return n;return normalize(n-k*clamp((g.x*a+g.y*b)/d,-.55,.55)*(gl_FrontFacing?1.:-1.));}`;
 const FRAG=`${ENT}uniform sampler2D uAt,uNu;uniform vec4 uA,uCo,uOu,uCt,uPo,uNv,uNd;uniform vec2 uB,uNs;uniform vec3 uF;
 float bande(float d,float l,float e){return l>0.?clamp((l-d)/e+.5,0.,1.):0.;}
 float couture(float d,float l,float e){return(1.-smoothstep(.0007,.0007+max(e,.0006),abs(d-l)))*clamp(.0016/e,0.,1.);}
@@ -1121,13 +1170,59 @@ vec3 tissu(){float u=vRep.x,v=vRep.y,s=vRep.z,m=vRep.w;vec2 gu=vec2(dFdx(u),dFdy
   c=mix(c,uOu.rgb,bande(vBord.y,uOu.w,e.y));c=mix(c,uPo.rgb,bande(vBord.w,uPo.w,e.w));c=mix(c,uCo.rgb,bande(vBord.x,uCo.w,e.x));
   c*=1.-.20*max(max(couture(vBord.y,.019,e.y),couture(vBord.w,.017,e.w)),couture(vBord.x,.0145,e.x));
   return c;}`;
-/* matière d'un vêtement : m0 est celle du personnage (on garde ses réglages et ses corrections de profondeur) ; i : rang du joueur dans l'équipe, pour son numéro */
-function tissu(m0,piece,i=0,ns=null){const m=m0.clone(),av=m0.onBeforeCompile,cle=m0.customProgramCacheKey?.()||'',N=piece==='haut'?{value:num(i)}:null;m.color.set('#ffffff');m.map=null;m.onBeforeCompile=(s,r)=>{av?.call(m0,s,r);Object.assign(s.uniforms,UNI[piece],N?{uNu:N,uNs:{value:ns||new THREE.Vector2(0,1)}}:{});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aRep;attribute vec4 aBord;'+ENT).replace('#include <begin_vertex>','#include <begin_vertex>\nvRep=aRep;vBord=aBord;');/* le haut du short passe toujours derrière le t-shirt (au badminton, la page le fait déjà) */if(!N&&!/derriere/.test(cle))s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{float bi=.012*smoothstep(.50,.72,aRep.y);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+bi/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}');s.fragmentShader=(N?'#define MANCHES\n':'')+s.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG).replace('#include <map_fragment>','diffuseColor.rgb=tissu();')};m.customProgramCacheKey=()=>'vest'+piece+cle;return m}
+const UNIE=`uniform vec3 uUni;float couture(float d,float l,float e){return(1.-smoothstep(.0007,.0007+max(e,.0006),abs(d-l)))*clamp(.0016/e,0.,1.);}
+vec3 tissu(){vec4 e=max(fwidth(vBord),vec4(1e-5));return uUni*(1.-.20*max(max(couture(vBord.y,.019,e.y),couture(vBord.w,.017,e.w)),couture(vBord.x,.0145,e.x)))*(gl_FrontFacing?1.:.62);}`;
+/* matière d'un vêtement : m0 est celle du personnage (on garde ses réglages et ses corrections de profondeur) ; o.i : rang du joueur dans l'équipe, pour son numéro ; o.uni : couleur unie, pour l'équipe d'en face ; o.D : ses points souples */
+function tissu(m0,piece,o){const m=m0.clone(),av=m0.onBeforeCompile,cle=m0.customProgramCacheKey?.()||'',haut=piece==='haut',N=haut&&!o.uni?{value:num(o.i)}:null,U={uD:{value:o.D},uLo:{value:o.lo},uV:{value:o.V}},C={value:new THREE.Color(o.uni||'#ffffff')};m.color.set('#ffffff');m.map=null;m.userData.souple=U;m.userData.uni=C;
+  m.onBeforeCompile=(s,r)=>{av?.call(m0,s,r);Object.assign(s.uniforms,UNI[piece],U,o.uni?{uUni:C}:{},N?{uNu:N,uNs:{value:o.ns||new THREE.Vector2(0,1)}}:{});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aRep;attribute vec4 aBord;'+ENT+SOUPLE(haut)).replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\n'+AVANT(haut)).replace('#include <begin_vertex>','#include <begin_vertex>\n'+SOMMET).replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed+=dS;');
+    /* le haut du short passe toujours derrière le t-shirt (au badminton, la page le fait déjà) */if(!haut&&!/derriere/.test(cle))s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{float bi=.024*smoothstep(.50,.72,aRep.y);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+bi/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}');
+    s.fragmentShader=(N?'#define MANCHES\n':'')+s.fragmentShader.replace('#include <common>','#include <common>\n'+(o.uni?ENT+UNIE:FRAG)+PLIS(haut)).replace('#include <map_fragment>','diffuseColor.rgb=tissu();').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=plisse(normal,-vViewPosition);')};
+  m.customProgramCacheKey=()=>'vest2'+piece+(o.uni?'uni':'')+cle;
+  /* l'ombre suit le tissu */const om=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});om.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SOUPLE(haut)).replace('#include <skinning_vertex>','#include <skinning_vertex>\n{vec3 a,b,c,d;transformed+=mat3(bindMatrixInverse)*souple(a,b,c,d);}')};om.customProgramCacheKey=()=>'vest2o'+piece;m.userData.ombre=om;return m}
 const MAT_=new Map();
-/* habille l'élève ou un équipier : toutes ses pièces d'un coup */
 /* longue queue de cheval : le numéro descend et rétrécit un peu, il n'est jamais caché */
 const LONG=new Map();function queue(racine,geo){const k=geo.uuid;if(LONG.has(k))return LONG.get(k);let b=9;racine.traverse(o=>{if(!o.isMesh||!/^(corps|cheveux|queue|haut)/.test(o.name))return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i++)if(P.getZ(i)<-.02)b=min(b,P.getY(i))});const{bas,haut}=geo.userData,v=(b-bas)/haut,q=v>.74?new THREE.Vector2(0,1):new THREE.Vector2(max(.30,v-.205)-.54,.82);LONG.set(k,q);return q}
-function habille(racine,i=0){const L=[];racine.traverse(o=>{if(o.isMesh&&/^(tshirt|col|short)$/.test(o.name))L.push(o)});for(const o of L){const p=o.name==='short'?'bas':'haut';repere(o.geometry,p);const k=o.material.uuid+p+i;if(!MAT_.has(k))MAT_.set(k,tissu(o.material,p,i,p==='haut'?queue(racine,o.geometry):null));o.material=MAT_.get(k)}maj()}
+/* habille un joueur, toutes ses pièces d'un coup. i : son rang ; o.face : équipe d'en face (t-shirt uni) ; o.cle : joueurs montrés en même temps qu'un match (salle, photos) */
+function habille(racine,i=0,o={}){const L=[];racine.traverse(x=>{if(x.isMesh&&/^(tshirt|col|short)$/.test(x.name))L.push(x)});racine.userData.tissus=[];for(const x of L){const p=x.name==='short'?'bas':'haut',uni=o.face?(p==='haut'?enFace():'#'+x.material.color.getHexString()):null;repere(x.geometry,p);const k=x.material.uuid+p+i+(uni?'e':'')+(o.cle||'');
+    if(!MAT_.has(k)){const n=x.geometry.userData.noeuds.length,H=x.geometry.userData.haut;MAT_.set(k,tissu(x.material,p,{i,uni,ns:p==='haut'?queue(racine,x.geometry):null,D:[...Array(n)].map(()=>new THREE.Vector3()),lo:p==='haut'?new THREE.Vector4(.085,RH*H/3,.055,.085):new THREE.Vector4(.072,RJ*H/2,1,1),V:new THREE.Vector4(0,0,0,(i*2.4+(uni?1.3:0))%6.28)}))}
+    const m=MAT_.get(k);if(uni)m.userData.uni.value.set(uni);for(const d of m.userData.souple.uD.value)d.set(0,0,0);x.material=m;x.customDepthMaterial=m.userData.ombre;racine.userData.tissus.push({x,p,U:m.userData.souple,V:null})}
+  /* la peau couverte passe toujours derrière le tissu, même quand il bouge */const g=p=>L.find(x=>(x.name==='short')===(p==='bas'))?.geometry.userData,h=g('haut'),b=g('bas');if(h&&b)racine.traverse(x=>{if(x.isMesh&&x.name==='peau'&&!/^couverte/.test(x.material.customProgramCacheKey?.()||''))x.material=cachee(x.material,h,b)});maj()}
+function cachee(m0,h,b){const k=m0.uuid+'peau';if(!MAT_.has(k)){const m=m0.clone(),f=v=>v.toFixed(3);m.onBeforeCompile=(s,r)=>{m0.onBeforeCompile?.call(m0,s,r);s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>',`#include <logdepthbuf_vertex>\n{float y=position.y,x=abs(position.x),bi=.024*smoothstep(${f(b.bas-.13)},${f(b.bas-.06)},y)*(1.-smoothstep(${f(h.bas+h.haut-.13)},${f(h.bas+h.haut-.07)},y)*(1.-smoothstep(.09,.12,x)))*(1.-smoothstep(${f(h.bout+.03)},${f(h.bout+.08)},x));if(bi>0.){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+bi/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`)};const c0=m0.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'couverte'+c0+f(b.bas)+f(h.bas)+f(h.bout);MAT_.set(k,m)}return MAT_.get(k)}
+// ================================================================ tissu souple : chaque joueur a 100 points qui suivent son vêtement avec un petit retard
+/* réglages : raideur (plus petit = plus lent), amorti, prise à l'air, décalage le plus grand à l'ourlet (m) */
+const SOU={haut:{k:95,c:4.2,air:2.3,max:.125,lie:70},manche:{k:170,c:5.5,air:2.4,max:.055,lie:85},bas:{k:135,c:5,air:2.1,max:.072,lie:80}};
+const M4=new Float64Array(16);
+/* matrice d'un point : mélange de ses os, comme le fait la carte graphique */
+function os4(n,B,bind){M4.fill(0);for(let k=0;k<4;k++){const w=n.w[k];if(!w)continue;const o=n.b[k]*16;for(let i=0;i<16;i++)M4[i]+=w*B[o+i]}return M4}
+/* prépare un joueur : j.o son objet, j.p ses mesures, j.B ses os */
+function vivant(j){const o=j.o,T=o.userData.tissus;if(!T)return;const peau=[];o.traverse(x=>{if(x.isMesh&&/^(peau|short)$/.test(x.name))peau.push(x)});
+  for(const t of T){const g=t.x.geometry,L=g.userData.noeuds;
+    /* place libre entre le vêtement et le corps : il ne rentre jamais dedans */if(L[0].jeu===undefined)for(const n of L){let m=.05;for(const q of peau){if(q.geometry===g)continue;const P=q.geometry.attributes.position;for(let i=0;i<P.count;i++){const dx=n.x[0]-P.getX(i),dy=n.x[1]-P.getY(i),dz=n.x[2]-P.getZ(i);if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>.16)continue;const d=dx*n.n[0]+dy*n.n[1]+dz*n.n[2],l=dx*dx+dy*dy+dz*dz-d*d;if(l<.0011&&d>-.01&&d<m)m=d}}n.jeu=max(0,min(t.p==='bas'||n.zo?0:n.rg===3?.006:.022,min(.05,m)*.4))}
+    /* sens de la pesanteur, pour chaque point, quand il se tient debout : là, le vêtement tombe déjà comme il faut */if(!L[0].g&&j.p?.M?.debout){const q=outils.neuve(j.p);outils.lire(j.p,j.p.M.debout,0,q);const av=j.B.map(b=>b.quaternion.clone()),pt=j.B[0].position.clone();j.B.forEach((b,i)=>b.quaternion.fromArray(q.q,i*4));o.updateMatrixWorld(true);const S=t.x.skeleton,I=S.boneInverses,W=new Float32Array(S.bones.length*16),mm=new THREE.Matrix4();S.bones.forEach((b,i)=>mm.multiplyMatrices(b.matrixWorld,I[i]).toArray(W,i*16));for(const n of L){const M=os4(n,W),l=hypot(M[1],M[5],M[9])||1;n.g=[-M[1]/l,-M[5]/l,-M[9]/l]}j.B.forEach((b,i)=>b.quaternion.copy(av[i]));j.B[0].position.copy(pt);o.updateMatrixWorld(true)}
+    t.P=new Float64Array(L.length*3);t.v=new Float64Array(L.length*3);t.X=new Float64Array(L.length*3);t.neuf=true;t.e=0}
+  const nom=n=>T[0].x.skeleton.bones.findIndex(b=>b.name===n);o.userData.osV=[nom('Hips'),nom('Spine')]}
+/* avance le tissu de dt secondes (temps du jeu : il ralentit avec lui) */
+function souffle(J,dt){if(!(dt>0))return;const ns=max(1,Math.ceil(dt/.0085)),h=dt/ns;for(const j of J){const T=j.o?.userData.tissus;if(!T)continue;for(const t of T){const S=t.x.skeleton,B=S.boneMatrices,L=t.x.geometry.userData.noeuds;if(!t.P||!L[0].g||!B||!B[15])continue;const D=t.U.uD.value,n=L.length,P=t.P,V=t.v,X=t.X,bm=t.x.bindMatrix.elements;let en=0;
+      const Xn=t.Xn??=new Float64Array(n*3),Nn=t.Nn??=new Float64Array(n*3),Gn=t.Gn??=new Float64Array(n*3),Dn=t.Dn??=new Float64Array(n*3),An=t.An??=new Float64Array(n*3);let saut=0;
+      for(let i=0;i<n;i++){const q=L[i],M=os4(q,B),[x,y,z]=q.x,a=i*3;for(let c=0;c<3;c++){Xn[a+c]=M[c]*x+M[4+c]*y+M[8+c]*z+M[12+c];Nn[a+c]=M[c]*q.n[0]+M[4+c]*q.n[1]+M[8+c]*q.n[2];Gn[a+c]=M[c]*q.g[0]+M[4+c]*q.g[1]+M[8+c]*q.g[2];const u=q.zo===0||t.p==='bas'?-M[4+c]:(q.zo===2?-1:1)*M[c];Dn[a+c]=u}
+        /* pesanteur : ce qui change par rapport à debout. Un tissu couché ne remonte pas tout seul vers la hanche : il ne glisse que si son ourlet est plus haut que sa couture */{let gx=-Gn[a],gy=-1-Gn[a+1],gz=-Gn[a+2];const k=gx*Dn[a]+gy*Dn[a+1]+gz*Dn[a+2],v=k<0?min(0,-Dn[a+1])-k:0;An[a]=9.8*(gx+v*Dn[a]);An[a+1]=9.8*(gy+v*Dn[a+1]);An[a+2]=9.8*(gz+v*Dn[a+2])}saut=max(saut,abs(Xn[a]-X[a])+abs(Xn[a+1]-X[a+1])+abs(Xn[a+2]-X[a+2]))}
+      if(t.neuf||saut>.9){t.neuf=false;P.set(Xn);X.set(Xn);V.fill(0)}
+      for(let s=1;s<=ns;s++){const u=s/ns;for(let i=0;i<n;i++){const q=L[i],R=t.p==='bas'?SOU.bas:q.zo?SOU.manche:SOU.haut,f=q.rg/q.nr,kk=R.k*(f<.4?2.6:f<.8?1.5:1),a=i*3,pr=a-q.co*3+((q.co+1)%q.nc)*3,pl=a-q.co*3+((q.co+q.nc-1)%q.nc)*3,up=q.rg>1?a-q.nc*3:-1;
+          for(let c=0;c<3;c++){const xa=X[a+c]+(Xn[a+c]-X[a+c])*u,vx=(Xn[a+c]-X[a+c])/dt,of=P[a+c]-xa,voi=(P[pr+c]-X[pr+c]-(Xn[pr+c]-X[pr+c])*u+P[pl+c]-X[pl+c]-(Xn[pl+c]-X[pl+c])*u+(up<0?0:P[up+c]-X[up+c]-(Xn[up+c]-X[up+c])*u))/3;
+            V[a+c]+=h*(-kk*of-R.lie*(of-voi)-R.c*(V[a+c]-vx)-R.air*V[a+c]+An[a+c])}
+          for(let c=0;c<3;c++)P[a+c]+=h*V[a+c]}}
+      /* limites : pas dans le corps, pas plus loin que la longueur du tissu, pas sous le sol */
+      for(let i=0;i<n;i++){const q=L[i],R=t.p==='bas'?SOU.bas:q.zo?SOU.manche:SOU.haut,a=i*3,f=q.rg/q.nr,mx=R.max*Math.pow(f,1.25);let ox=P[a]-Xn[a],oy=P[a+1]-Xn[a+1],oz=P[a+2]-Xn[a+2];const px_=ox,py_=oy,pz_=oz;
+        const nx=Nn[a],ny=Nn[a+1],nz=Nn[a+2],nd=ox*nx+oy*ny+oz*nz;if(nd<-q.jeu){const k=-q.jeu-nd;ox+=nx*k;oy+=ny*k;oz+=nz*k;const vn=V[a]*nx+V[a+1]*ny+V[a+2]*nz;if(vn<0){V[a]-=vn*nx;V[a+1]-=vn*ny;V[a+2]-=vn*nz}}
+        /* le tissu ne s'allonge pas */const dx=Dn[a],dy=Dn[a+1],dz=Dn[a+2],dd=ox*dx+oy*dy+oz*dz,al=.006*f;if(dd>al){const k=al-dd;ox+=dx*k;oy+=dy*k;oz+=dz*k}
+        /* il ne remonte pas au point de découvrir la taille : il s'évase */const hm=(t.p==='bas'||q.zo?.026:.018)*f;if(dd<-hm){const e=-hm-dd,k=e*.82;ox+=dx*k+nx*e*.20;oy+=dy*k+ny*e*.20;oz+=dz*k+nz*e*.20}
+        const l=hypot(ox,oy,oz);if(l>mx*.5){const k=mx*(.5+.5*Math.tanh((l-mx*.5)/(mx*.5)))/l;ox*=k;oy*=k;oz*=k}
+        if(Xn[a+1]+oy<.006)oy=.006-Xn[a+1];
+        P[a]=Xn[a]+ox;P[a+1]=Xn[a+1]+oy;P[a+2]=Xn[a+2]+oz;X[a]=Xn[a];X[a+1]=Xn[a+1];X[a+2]=Xn[a+2];en+=l/mx;
+        /* arrêté par une limite : il perd sa vitesse, il ne rebondit pas. Puis un léger lissage : jamais de tremblement */const cv=.3/dt;V[a]+=(ox-px_)*cv;V[a+1]+=(oy-py_)*cv;V[a+2]+=(oz-pz_)*cv;const li=1-Math.exp(-dt*24),w=D[i];w.x+=(ox-w.x)*li;w.y+=(oy-w.y)*li;w.z+=(oz-w.z)*li}
+      t.e+=(min(1,en/n)-t.e)*(1-Math.exp(-dt*9));
+      /* buste penché, buste tordu : d'autres plis */const[H_,Sp]=j.o.userData.osV,a=H_*16,b=Sp*16,ub=[B[b+4],B[b+5],B[b+6]],fb=[B[b+8],B[b+9],B[b+10]],dot=(p,o)=>p[0]*B[a+o]+p[1]*B[a+o+1]+p[2]*B[a+o+2];t.U.uV.value.set(max(-1,min(1,dot(ub,8)*1.25)),max(-1,min(1,dot(fb,0)*1.3)),t.e,t.U.uV.value.w)}}}
 // ================================================================ couleurs des deux équipes
 const lab=h=>{const c=new THREE.Color(h),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,X=f((.4124*c.r+.3576*c.g+.1805*c.b)/.9505),Y=f(.2126*c.r+.7152*c.g+.0722*c.b),Z=f((.0193*c.r+.1192*c.g+.9505*c.b)/1.089);return[116*Y-16,500*(X-Y),200*(Y-Z)]}, ecart=(a,b)=>{const p=lab(a),q=lab(b);return hypot((p[0]-q[0])*.8,p[1]-q[1],p[2]-q[2])};
 /* en face : la couleur habituelle si elle est bien différente du maillot choisi, sinon la plus différente des autres */
@@ -1216,7 +1311,7 @@ function photos(P){if(defaut())return null;const cle=clePh();if(PH.cle===cle)ret
 const image=(src,i,P)=>{const L=photos(P);if(!L)return el('img',{src,alt:''});const s=L[i],c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);return c};
 /* l'écriture des maillots attend la police de la page */
 const pret=(document.fonts?.load?Promise.all([document.fonts.load('40px Anton'),document.fonts.load('italic 40px Anton')]):Promise.resolve()).catch(()=>{}).then(()=>{ICO.clear();maj(true)});
-return{HAUTS,BAS,LISTE,FE,Z,choix,numero,numeroDe,feuille,repere,habille,maj,enFace,couleurs,texteSur,icone,ecart,UNI,pret,bouton,ecran,ferme,plateau,cadre,portrait,image,photos,defaut,get ouvert(){return Z.ouvert}}};
+return{vivant,souffle,SOU,HAUTS,BAS,LISTE,FE,Z,choix,numero,numeroDe,feuille,repere,habille,maj,enFace,couleurs,texteSur,icone,ecart,UNI,pret,bouton,ecran,ferme,plateau,cadre,portrait,image,photos,defaut,get ouvert(){return Z.ouvert}}};
 
 return{vestiaire}})();
 const MOD='', film=false, $=i=>document.getElementById(i), boite=$('scene'), GESTES=SPORT.gestes, COUL=SPORT.equipes.map(e=>e.c), {lire,rot,qy,tour}=outils;
@@ -1263,7 +1358,7 @@ const joueur=()=>JOUEURS.find(j=>j.id===REG.joueur)||JOUEURS.find(j=>corpsDe(j)=
 function verifie(){if(!JEUX[REG.jeu])REG.jeu='deux';if(!NIVEAUX[REG.niveau])REG.niveau='apprend';prend(joueur());mainDe()}
 let M=null,J=[],etat='menu',vit=1,ZC=2.25,LG=4.5;
 /* VESTIAIRE (src/vestiaire.js, le même fichier pour tous les jeux) : REG.haut, REG.bas, REG.num. Violet au départ ; les équipiers portent la même tenue ; en face, orange, ou une autre couleur si le maillot choisi est trop proche */
-const VE=vestiaire(THREE,{REG,garde,el,perso:()=>corpsDe(joueur()),qui:()=>joueur().id,haut:'violet',face:COUL[1],autres:[COUL[0],'#1b8f5a','#1667bd','#c81f33','#ffc21a'],vise:.96,clair:185,teinte:(r,g,b)=>b>g&&r>g?Math.min(1,Math.max(0,((b-g)/Math.max(r,b)-.16)/.2)):0});
+const VE=vestiaire(THREE,{REG,garde,el,outils,perso:()=>corpsDe(joueur()),qui:()=>joueur().id,haut:'violet',face:COUL[1],autres:[COUL[0],'#1b8f5a','#1667bd','#c81f33','#ffc21a'],vise:.96,clair:185,teinte:(r,g,b)=>b>g&&r>g?Math.min(1,Math.max(0,((b-g)/Math.max(r,b)-.16)/.2)):0});
 // ================================================================ personnages : on ne charge que le joueur choisi, puis ceux du match. Le style réaliste, seulement si on le choisit
 /* qui joue le match : le joueur choisi, un équipier et deux adversaires du même style, toujours des élèves */
 function equipe(n){const moi=joueur(),E=JOUEURS.filter(j=>j.style===moi.style&&j.role==='eleve'),L=E.length?E:[moi],autre=L.find(j=>j!==moi)||moi;return[...Array(2*n)].map((_,i)=>i<n?(i%2?autre:moi):L[(i%2)%L.length])}
@@ -1346,7 +1441,7 @@ const tenueCou=r=>{try{couSouple(r);r.traverse(o=>{if(o.isMesh&&o.name==='tshirt
 const MAI=new Map(),peint=(m,c)=>{const k=m.uuid+c;if(!MAI.has(k)){const n=m.clone();n.onBeforeCompile=m.onBeforeCompile;n.customProgramCacheKey=m.customProgramCacheKey;if(m.name==='tshirt'){n.color.set(c);n.roughness=.8}else n.color.multiply(new THREE.Color(c));MAI.set(k,n)}return MAI.get(k)};
 const TEINTS=['#ffffff','#e9cdb6','#fff4ea','#c79a78','#ffffff','#dcb595','#fff0e2','#ecd3bd'];
 /* un élève en 3D : maillage, os, tenue (celle du vestiaire pour l'équipe de l'élève, une couleur unie en face), animation */
-function creeEleve(id,eq,i){const p=PERSOS[id],o=SK.clone(MODELES[id]),os={};o.traverse(x=>{os[x.name]=x;if(!x.isMesh)return;if(x.material.name==='tshirt'){if(eq)x.material=peint(x.material,VE.enFace())}else if(/^(peau|dessin|cou|tete)/.test(x.material.name)&&TEINTS[i]!=='#ffffff')x.material=peint(x.material,TEINTS[i])});if(!eq)VE.habille(o,i);let k=0;const F=p.formes.map(f=>{const r=[os[f.nom],k,f.n];k+=f.n;return r});scene.add(o);return{p,o,F,B:[...p.os.map(b=>os[b.nom]),...p.queue.map(n=>os[n])],an:anime(p,i*1.7),jb:1}}
+function creeEleve(id,eq,i,cle=''){const p=PERSOS[id],o=SK.clone(MODELES[id]),os={};o.traverse(x=>{os[x.name]=x;if(!x.isMesh)return;if(/^(peau|dessin|cou|tete)/.test(x.material.name)&&TEINTS[i]!=='#ffffff')x.material=peint(x.material,TEINTS[i])});VE.habille(o,i,{face:!!eq,cle});let k=0;const F=p.formes.map(f=>{const r=[os[f.nom],k,f.n];k+=f.n;return r});scene.add(o);const j={p,o,F,B:[...p.os.map(b=>os[b.nom]),...p.queue.map(n=>os[n])],an:anime(p,i*1.7),jb:1};VE.vivant(j);return j}
 function vide(){for(const j of J){scene.remove(j.o);j.lab.remove();j.bulle.remove()}J=[]}
 function neufs(){vide();quitteSalle();const P=equipe(JEUX[REG.jeu].n).map(j=>PERSOS[j.id]?j.id:joueur().id);/* un équipier pas encore arrivé : le joueur choisi le remplace */M=match({jeu:REG.jeu,niveau:REG.niveau,place:REG.place,gestes:GESTES,corps:P.map(k=>PERSOS[k])});
   const CE=VE.couleurs();sous.material.color.set(CE[0]);J=M.J.map((d,i)=>{const j=creeEleve(P[i],d.eq,i);j.d=d;j.lab=el('div',{cl:'nom',style:`background:${CE[d.eq]};color:${VE.texteSur(CE[d.eq])}`,hidden:''},'');j.bulle=el('div',{cl:'bulle',hidden:''});$('noms').append(j.bulle,j.lab);return j})}
@@ -1363,7 +1458,7 @@ const TR=22,trace=(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(TR
   return(dt)=>{const b=M?.ballon;if(!b||b.mode!=='vol'){L.length=0;m.visible=false;return}if(dt>0){L.unshift([...b.p,M.t]);if(L.length>TR)L.pop()}while(L.length&&M.t-L.at(-1)[3]>.34)L.pop();m.visible=L.length>2;const vit=Math.hypot(...(b.V||[0,0,0])),fort=Math.min(1,Math.max(.25,(vit-5)/6));for(let i=0;i<TR;i++){const q=L[Math.min(i,L.length-1)]||[0,0,0,0],r=L[Math.min(i+1,L.length-1)]||q;a.set(q[0],q[1],q[2]);v.set(q[0]-r[0],q[1]-r[1],q[2]-r[2]);cr.copy(cam.position).sub(a).cross(v).normalize().multiplyScalar(.085*(1-i/TR));if(!isFinite(cr.x)||i>=L.length)cr.set(0,0,0);const f=fort>.6,n=REG.decor!=='clair';for(let k=0;k<2;k++){const o=(i*2+k)*3,s=k?1:-1;p[o]=a.x+cr.x*s;p[o+1]=a.y+cr.y*s;p[o+2]=a.z+cr.z*s;const o4=(i*2+k)*4;c[o4]=f?.93:n?.80:.42;c[o4+1]=f?.36:n?.82:.36;c[o4+2]=f?.08:n?.95:.52;/* traînée claire dans le gymnase sombre */c[o4+3]=(1-i/Math.max(1,L.length-1))*.5*fort}}g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true}})();
 const vers3=new THREE.Vector3(), Qv=new THREE.Quaternion(), Ax=new THREE.Vector3(), lis01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 let bq=new THREE.Quaternion();
-function pose1(j,dt){const d=j.d,g=d.g;let G=null,x=d.x,z=d.z;const v=Math.hypot(d.vx,d.vz);if(g?.nom==='plongeon'){const t=g.t,dx01=a=>{a=Math.min(1,Math.max(0,a));return a*a*(3-2*a)},w=dx01((t+.03)/.19)*dx01((1.62-t)/.24);G={plonge:true,t,ct:g.ct,x:d.x,z:d.z,psi:d.psi,w}}
+function pose1(j,dt){const d=j.d,g=d.g;let G=null,x=d.x,z=d.z;const v=Math.hypot(d.vx,d.vz);if(g?.nom==='plongeon'){/* il entre dans le plongeon en partant de sa vraie pose de course (fondu qui avance avec lui) */if(j.gAv!==g&&j.s){j.fondu={q:new Float64Array(j.s.q),t:[...j.s.t],w:new Float64Array(j.s.w),r:[j.s.t[0]-d.x,j.s.t[2]-d.z]};j.kf=1;j.wAv=0;j.pp=j.psV??d.psi}/* il tourne vers le ballon sans à-coup */j.pp+=tour(d.psi-j.pp)*(1-Math.exp(-dt*15));const t=g.t,w=lis01((1.62-t)/.18);G={plonge:true,t,ct:g.ct,av:g.av,x0:g.x0,z0:g.z0,x1:g.x1,z1:g.z1,x:d.x,z:d.z,psi:j.pp,w}}
   else if(g){const m=j.p.M[g.nom],ct=m.contact[0],t=g.t,te=m.contact[1]??ct;let w=lis01((t-(g.av||0)+.03)/.2),fo=t-te-(g.nom==='attaque'?.42:g.nom==='contre'?.38:.16);if(fo>0)w=lis01(1-fo/.26);
     /* le geste est posé pour que le contact se fasse à la bonne place ; dans l'élan, ses pas avancent avec l'élève */
     const k=Math.min(m.n-1,Math.max(0,t*30)),k0=Math.floor(k),k1=Math.min(m.n-1,k0+1),u=k-k0,R=rot(qy(d.psi),[m.T[k0*3]*(1-u)+m.T[k1*3]*u,0,m.T[k0*3+2]*(1-u)+m.T[k1*3+2]*u]);let gx=d.x,gz=d.z;if(g.nom==='attaque'){gx=d.x-R[0];gz=d.z-R[2]}
@@ -1371,10 +1466,10 @@ function pose1(j,dt){const d=j.d,g=d.g;let G=null,x=d.x,z=d.z;const v=Math.hypot
   else j.jb=0;
   /* le point est fini : ceux qui gagnent lèvent les bras, les autres baissent la tête */
   let hop,bas=false;if(M.etat==='point'&&!g){const a=M.t-d.tHum;if(d.humeur>0&&a>0&&a<1.15&&(d.i*7+M.score[0]*3+M.score[1]*5)%4!==0){const[m,tm]=[[j.p.M.contre,j.p.M.contre.contact[0]],[j.p.M.passe,1.3],[j.p.M.attaque,1.72]][(d.i+M.score[0])%3];G={m,t:tm+.05*Math.sin(a*9+d.i),x,z,psi:d.psi,w:lis01(a/.22)*lis01((1.15-a)/.45)*.94,jambes:0};hop=a}bas=d.humeur<0&&a>.15&&a<1.7}
-  /* geste interrompu ou remplacé : fondu depuis la dernière pose affichée */if(j.gAv&&j.gAv!==g&&j.wAv>.3){j.fondu={q:new Float64Array(j.s.q),t:[...j.s.t],w:new Float64Array(j.s.w)};j.kf=1}j.gAv=g;j.wAv=G&&g?G.w:0;
+  /* geste interrompu ou remplacé : fondu depuis la dernière pose affichée */if(j.gAv&&j.gAv!==g&&j.wAv>.3){j.fondu={q:new Float64Array(j.s.q),t:[...j.s.t],w:new Float64Array(j.s.w)};j.kf=1}j.gAv=g;j.wAv=G&&g?G.w:0;j.psV=G?.plonge?j.pp:d.psi;
   /* plus ou moins bas selon ce qui se passe : prêt quand l'autre équipe frappe, relâché quand le point est fini */
   const jeu=M.etat==='jeu',pret=jeu?(M.camp!==d.eq?(M.touches>=2||M.ballon.over?1:.72):M.attendu===d?.9:.55):M.etat==='service'?(d.eq===M.sert?.35:.8):0;
-  const s=j.an({x,z,vx:d.vx,vz:d.vz,psi:d.psi,g:G,regard:bas?[d.x+Math.sin(d.psi)*1.1,.1,d.z+Math.cos(d.psi)*1.1]:M.etat==='point'&&M.t-M.tPoint>1?null:M.ballon.p,porte:M.ballon.mode==='main'&&M.ballon.j===d,pret,saut:hop!==undefined?hop:d.reprise!==undefined&&v<2.2?M.t-d.reprise:undefined},dt);if(j.kf>.01){j.kf*=Math.exp(-dt*12);outils.melange(j.p,s,j.fondu,j.kf)}applique(j,s);
+  const s=j.an({x,z,vx:d.vx,vz:d.vz,psi:d.psi,g:G,regard:bas?[d.x+Math.sin(d.psi)*1.1,.1,d.z+Math.cos(d.psi)*1.1]:M.etat==='point'&&M.t-M.tPoint>1?null:M.ballon.p,porte:M.ballon.mode==='main'&&M.ballon.j===d,pret,saut:hop!==undefined?hop:d.reprise!==undefined&&v<2.2?M.t-d.reprise:undefined},dt);if(j.kf>.01){j.kf*=Math.exp(-dt*12);if(j.fondu.r){j.fondu.t[0]=j.fondu.r[0]+d.x;j.fondu.t[2]=j.fondu.r[1]+d.z}outils.melange(j.p,s,j.fondu,j.kf)}applique(j,s);
   /* orientation : vers le ballon, ou dans le sens de la course quand il court ; entre les points, il marche où il va */
   if(!g){const b=M.ballon.p,c=d.eq?-1:1,net=Math.atan2(c,0),bal=Math.hypot(b[0]-d.x,b[2]-d.z)>1.2?Math.atan2(b[0]-d.x,b[2]-d.z):d.psi;const cap=v>.3?Math.atan2(d.vx,d.vz):net,arr=Math.abs(tour(cap-(jeu?bal:net)))>1.9;j.face=j.face?v>(arr?2.7:1.9):v>(arr?3.5:2.7);let c0=jeu?(j.face?cap:M.camp!==d.eq?net+tour(bal-net)*.6:bal):v>.7?cap:net;/* il tourne comme quelqu'un : il part doucement, s'arrête doucement */let e=tour(c0-d.psi);if(Math.abs(e)<.10&&v<.4&&Math.abs(j.pv||0)<.2)e=0;const om=jeu?9:6.5;j.pv=(j.pv||0)+(om*om*e-2*om*(j.pv||0))*Math.min(.03,dt);j.pv=Math.max(-8,Math.min(8,j.pv));d.psi+=j.pv*dt}else j.pv=0}
 /* ballon tenu ou lancé en l'air par le serveur */
@@ -1469,14 +1564,14 @@ function quitteSalle(){if(S3){scene.remove(S3.o);S3=null}if(BALLE)BALLE.visible=
 /* il tient le ballon, regarde l'élève qui choisit, et répète ses gestes : service, frappe haute, manchette, contre, attaque ; puis il récupère le ballon.
    b0, b1 : d'où vient le ballon et où il part (devant, côté, hauteur) quand le mouvement ne contient pas le trajet du ballon ; loin : la caméra recule */
 const SUITE=[{g:'service',fin:1.15,loin:1},{g:'passe',fin:.95,loin:.55},{g:'manchette',fin:.9,b0:[4.6,.2,3.4,.95],b1:[2.2,.1,5.2,.95],loin:.4},{g:'contre',fin:1.05,loin:1},{g:'attaque',fin:1.05,elan:true,psi:-101*Math.PI/180,b0:[.4,-2.6,1.9,1.15],b1:[7,-.6,.1,.42],loin:1},{g:'attrape',fin:.8,loin:.3}];
-function montreEleve(geste){quitteSalle();S3=creeEleve(joueur().id,0,0);S3.menu=true;S3.d={x:SX,z:0,vx:0,vz:0,psi:PSI,g:null,eq:0};S3.pause=geste?.05:1.6;S3.n=0;S3.tient=true;S3.vp=0;S3.loin=0}
+function montreEleve(geste){quitteSalle();S3=creeEleve(joueur().id,0,0,'salle');S3.menu=true;S3.d={x:SX,z:0,vx:0,vz:0,psi:PSI,g:null,eq:0};S3.pause=geste?.05:1.6;S3.n=0;S3.tient=true;S3.vp=0;S3.loin=0}
 const lin3=(A,m,t)=>{const f=Math.max(0,Math.min(m.n-1.001,t*30)),i=Math.floor(f),u=f-i;return[0,1,2].map(k=>A[i*3+k]*(1-u)+A[i*3+3+k]*u)};
 function salle(dt){const j=S3;if(!j)return;const d=j.d,V=j.p.M;let G=null,E=j.suiv??=SUITE[0];/* au vestiaire : il se tient droit, face à l'élève, sans ballon devant son maillot */const VO=VE.ouvert;if(VO){if(d.g)d.g.fin=Math.min(d.g.fin,d.g.t+.34);j.pause=Math.max(j.pause,1)}
   if(d.g){const g=d.g,m=g.m;g.t+=dt;const T=rot(qy(d.psi),[1,0,1].map((k,i)=>k*lin3(m.T,m,g.t)[i])),w=lis01(g.t/.24)*lis01((g.fin-g.t)/.34);d.x=g.O[0]+T[0];d.z=g.O[1]+T[2];G={m,t:g.t,x:g.O[0],z:g.O[1],psi:d.psi,w,jambes:1,haut:SAUT[j.p.nom]?.[E.g]||0};if(g.t>=g.fin){d.g=null;j.tient=E.g==='attrape';j.n++;j.suiv=SUITE[j.n%SUITE.length];j.pause=j.tient?3.2:1.1+Math.random()*1.3}}
   else{/* il se remet à sa place ; pour attaquer, il va d'abord chercher son élan */j.pause-=dt;const pr=E.elan&&j.pause<0,ps=pr?E.psi:PSI,el_=pr&&(()=>{const m=V[E.g],a=lin3(m.T,m,0),b=lin3(m.T,m,m.contact[0]);return rot(qy(ps),[b[0]-a[0],0,b[2]-a[2]])})(),but=pr?[SX-el_[0],-el_[2]]:[SX,0],ex=but[0]-d.x,ez=but[1]-d.z,e=Math.hypot(ex,ez),v=e>.04?Math.min(1.75,e*2.6):0;d.vx+=((e?ex/e*v:0)-d.vx)*Math.min(1,dt*6);d.vz+=((e?ez/e*v:0)-d.vz)*Math.min(1,dt*6);d.x+=d.vx*dt;d.z+=d.vz*dt;
     const a=tour(ps-d.psi);j.vp+=(30*a-10*j.vp)*Math.min(.03,dt);d.psi+=j.vp*dt;if(j.pause<0&&e<.09&&Math.abs(a)<.06){const m=V[E.g],T=rot(qy(d.psi),[m.T[0],0,m.T[2]]);d.g={nom:E.g,m,t:0,ct:m.contact[0],fin:Math.min(m.D,m.contact.at(-1)+E.fin),O:[d.x-T[0],d.z-T[2]]};d.vx=d.vz=0}}
   const g=d.g;j.loin+=((g&&g.t<g.ct+.5?E.loin:0)-j.loin)*(1-Math.exp(-dt*(g?3.2:1.8)));
-  applique(j,j.an({x:d.x,z:d.z,vx:G?0:d.vx,vz:G?0:d.vz,psi:d.psi,g:G,porte:!VO&&(j.tient&&!g||!!g&&E.g==='attrape'&&g.t>g.ct),pret:VO?0:j.tient?.12:.5,regard:VO?[d.x+Math.sin(d.psi)*5,1.5,d.z+Math.cos(d.psi)*5]:g&&BALLE.visible&&Math.abs(g.t-g.ct)<.8&&E.g!=='attrape'?BALLE.position.toArray():[cam.position.x,cam.position.y+.25,cam.position.z]},dt));ballonSalle(j,E,dt);if(VE.Z.k>.35)BALLE.visible=false;VE.plateau(j,dt,.30)}
+  applique(j,j.an({x:d.x,z:d.z,vx:G?0:d.vx,vz:G?0:d.vz,psi:d.psi,g:G,porte:!VO&&(j.tient&&!g||!!g&&E.g==='attrape'&&g.t>g.ct),pret:VO?0:j.tient?.12:.5,regard:VO?[d.x+Math.sin(d.psi)*5,1.5,d.z+Math.cos(d.psi)*5]:g&&BALLE.visible&&Math.abs(g.t-g.ct)<.8&&E.g!=='attrape'?BALLE.position.toArray():[cam.position.x,cam.position.y+.25,cam.position.z]},dt));ballonSalle(j,E,dt);if(VE.Z.k>.35)BALLE.visible=false;VE.plateau(j,dt,.30);VE.souffle([j],dt)}
 /* le ballon de la salle : dans ses mains, sur le trajet du mouvement, ou en cloche jusqu'au contact puis vers la sortie */
 function ballonSalle(j,E,dt){const d=j.d,g=d.g,r=qy(d.psi),pose=(o,x,z)=>{const q=rot(r,o);BALLE.position.set(x+q[0],o[1],z+q[2]);BALLE.visible=true};BALLE.scale.setScalar(1);if(!g){if(j.tient){const B=j.p.M.tenue.B;pose([B[0],B[1],B[2]],d.x,d.z)}else BALLE.visible=false;return}
   const m=g.m,av=(o,k=1)=>[o[1],o[2],o[0]*k];if(m.B){const f=Math.max(0,Math.min(m.n-1.001,g.t*30)),i=Math.floor(f),u=f-i,o=[0,1,2].map(k=>m.B[i*7+k]*(1-u)+m.B[i*7+7+k]*u);pose(o,g.O[0],g.O[1]);if(g.t>g.ct+.05)Qv.setFromAxisAngle(Ax.set(1,0,0),dt*7),BALLE.quaternion.premultiply(Qv);
@@ -1491,7 +1586,7 @@ const bReg=()=>el('button',{cl:'reg','aria-label':'Réglages',html:ROUE,f:reglag
 function quitte(suite){M=null;vide();for(const m of[ici,temps,viseur,visePt,sous,ombre,aqui,place,libre,...AP])m.visible=false;APv=FAIT=null;trace(0);if(BALLE)BALLE.visible=false;suite(true)}
 let coups=0;function accueil(retour){verifie();quitte(()=>{});etat='joueur';terrainDe('');decor();if(!S3)montreEleve(false);coups=0;ecranJoueur();ouvre('joueur',retour===true)}
 /* images du menu refaites avec la tenue choisie (les images toutes prêtes servent pour la tenue de départ) */
-const PHOTOS={scene,rendu,cam,outils,poses:[{g:'manchette',t:0,az:58,h:1.15},{g:'passe',t:.11,az:24,h:.9},{g:'attaque',t:-.03,az:70,h:1.2},{g:'tenue',t:0,az:28,h:1.2}],cree:()=>creeEleve(joueur().id,0,0),apres(){decor();taille();dessine()},
+const PHOTOS={scene,rendu,cam,outils,poses:[{g:'manchette',t:0,az:58,h:1.15},{g:'passe',t:.11,az:24,h:.9},{g:'attaque',t:-.03,az:70,h:1.2},{g:'tenue',t:0,az:28,h:1.2}],cree:()=>creeEleve(joueur().id,0,0,'photo'),apres(){decor();taille();dessine()},
   balle(m,t,T){if(!m){BALLE.visible=false;return}const b=m.B?(k=>[m.B[k],m.B[k+1],m.B[k+2]])(Math.round(t*30)*7):m.balle,r=m.B?[T[0],T[2]]:[0,0];BALLE.traverse(o=>{o.visible=!!b});BALLE.scale.setScalar(1);if(b)BALLE.position.set(b[0]-r[0],b[1],b[2]-r[1]);BALLE.quaternion.set(.2,.35,.1,.9).normalize()}};
 function ecranVestiaire(){VE.ecran(()=>{ecranJoueur();ouvre('joueur',true);setTimeout(()=>{if(etat==='joueur'&&!VE.ouvert)VE.photos(PHOTOS)},900)});ouvre('vestiaire')}
 function ecranJoueur(note){const k=JOUEURS.indexOf(joueur()),N=JOUEURS.length,va=d=>()=>choisitJoueur((k+d+N)%N),x=$('joueur'),R=el('div',{cl:'ros'},JOUEURS.map((p,i)=>el('button',{on:i===k,'aria-label':p.nom+', '+STYLES[p.style].toLowerCase(),f:()=>choisitJoueur(i,true)},VE.portrait(IMG('tete_'+p.id)),el('i'))));
@@ -1541,7 +1636,7 @@ let av=0,lent=0,qual=Math.min(devicePixelRatio||1,1.75);
 function taille(){const w=boite.clientWidth,h=boite.clientHeight;if(!w||!h)return;rendu.setPixelRatio(qual);rendu.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(0)}
 new ResizeObserver(taille).observe(boite);
 /* le téléphone tourne : on relâche tout, la caméra se replace */addEventListener('resize',()=>{if(M)M.pouce=[0,0];doigt=null;rond.hidden=true;cam0.z=cam0.rx=null});
-function pas(dt){if(M&&(etat==='jeu'||etat==='fin')){tArret=M.arret?tArret+dt:0;M.avance(dt);const dj=M.dt||0;for(const j of J)pose1(j,dj);ballon(dj);aides();evenements()}if(tDire>0&&(tDire-=dt)<=0)$('dire').classList.remove('vu');camera(dt)}
+function pas(dt){if(M&&(etat==='jeu'||etat==='fin')){tArret=M.arret?tArret+dt:0;M.avance(dt);const dj=M.dt||0;for(const j of J)pose1(j,dj);VE.souffle(J,dj);ballon(dj);aides();evenements()}if(tDire>0&&(tDire-=dt)<=0)$('dire').classList.remove('vu');camera(dt)}
 function dessine(){rendu.render(scene,cam);etiquettes()}
 const IM={n:0,t:0,ips:0};
 function image(n){const dt=Math.min(.05,(n-av)/1000||0);IM.n++;IM.t+=(n-av)/1000||0;if(IM.t>1){IM.ips=IM.n/IM.t;IM.n=IM.t=0}av=n;if(etat==='joueur'){salle(dt);camera(dt);dessine()}if(etat==='jeu'){pas(dt);dessine();/* image trop lente : on allège */if(dt>.03&&++lent>50){lent=0;if(qual>1.01){qual=Math.max(1,qual-.3);taille()}else if(soleil.castShadow)soleil.castShadow=false}else if(dt<.02)lent=Math.max(0,lent-1)}requestAnimationFrame(image)}
