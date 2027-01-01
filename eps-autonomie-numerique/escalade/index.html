@@ -607,7 +607,7 @@ function render(){
  else if(S.t=='set')m.innerHTML=S.T?setup():`<div class="card lock"><h2>Escalade EPS</h2><p class="mut">Aucune leçon n'est commencée aujourd'hui sur cette tablette.</p><p><button class="b big" onclick="unlock('set')">🔒 Préparer la leçon du jour</button></p><p class="mut">Réservé à l'enseignant (code demandé).</p><p><button class="b g" onclick="S.t='role';render()">← Retour</button></p></div>`;
  else if(S.t=='sec')m.innerHTML=content('sec');
  else if(S.t=='the')m.innerHTML=vBar()+(S.T?ficheForm():'')+content('the');
- else if(S.t=='prep')m.innerHTML=`<div class="sub">${[['ech','Échauffement'],['enc',"S'encorder"],['ass','Assurage']].map(([k,n])=>`<button class="b ${S.s==k?'':'g'}" onclick="S.s='${k}';render()">${n}</button>`).join('')}</div>`+vBar()+content(S.s);
+ else if(S.t=='prep')m.innerHTML=`<div class="sub">${[['ech','Échauffement'],['enc',"S'encorder"],['ass','Assurage']].map(([k,n])=>`<button class="b ${S.s==k?'':'g'}" onclick="S.s='${k}';render()">${n}</button>`).join('')}</div>`+(window.EPSG3?{enc:EPSG3.voir('noeud8','Le nœud de 8 en 3D, pas à pas')+EPSG3.voir('encordement',"S'encorder en 3D : suivre le 8"),ass:EPSG3.voir('verification','Vérifier avant de partir, en 3D')+EPSG3.voir('descente','Faire descendre son camarade, en 3D')}[S.s]||'':'')+vBar()+content(S.s);
  else if(S.t=='gr')m.innerHTML=grimpe();
  else if(S.t=='sit')m.innerHTML=sitScr();
  else if(S.t=='ctl')m.innerHTML=S._ctlH=ctl();

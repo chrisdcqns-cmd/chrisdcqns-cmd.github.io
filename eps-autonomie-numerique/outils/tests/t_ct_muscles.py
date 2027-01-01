@@ -57,7 +57,7 @@ async def main():
         await p.evaluate("M3D.ouvrir({ex:'squat',n:2})"); await (await cadre2()).wait_for_function(Q, timeout=120000); n = await p.evaluate("caches.open('ct-muscles-v2').then(c=>c.keys()).then(L=>L.length)"); ok("gestes gardés sur la tablette, à part", n >= 4, n)
         ok("rien de lourd dans eps-core", await p.evaluate("caches.keys().then(async K=>(await (await caches.open(K.find(x=>x.startsWith('eps-core')))).keys()).filter(r=>/muscles\\/.*\\.json/.test(r.url)).length)") == 0)
         fe = await cadre2(); await fe.locator("#jqui [data-q=e]").click(); await fe.wait_for_function(Q + "&&essai.jeu().el", timeout=120000); await p.wait_for_timeout(500)
-        ok("élève gardé sur la tablette, hors d'eps-core", await p.evaluate("caches.open('ct-muscles-v2').then(c=>c.keys()).then(L=>L.filter(r=>r.url.endsWith('.bin')).length)") >= 2)
+        ok("élève gardé sur la tablette, hors d'eps-core", await p.evaluate("caches.open('gestes3d-v1').then(c=>c.keys()).then(L=>L.filter(r=>r.url.includes('/muscles/eleves/')).length)") >= 2)
         srv.kill(); srv.wait(); await p.reload(); await p.wait_for_timeout(4000); await p.evaluate("try{localStorage.setItem('ct_m3_qui','m')}catch(e){}M3D.ouvrir({ex:'squat',n:3})")
         try: await (await cadre2()).wait_for_function(Q, timeout=60000); ok("sans réseau : l'exercice s'ouvre", True)
         except Exception as x: ok("sans réseau : l'exercice s'ouvre", False, str(x)[:200])

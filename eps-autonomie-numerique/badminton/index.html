@@ -2810,7 +2810,7 @@ function techHtml(teach){
     <div class="row"><button class="btn sm" onclick="techNew()">+ Fiche</button><button class="btn alt sm" onclick="techReset()">Rétablir les fiches proposées</button></div></div></div>`:''}
   <div class="subtabs">${['',...cats].map(k=>`<button class="${TECHCAT===k?'on':''}" onclick="TECHCAT='${esc(k)}';${teach?'renderSeq()':'renderTerr()'}">${k||'Toutes'}</button>`).join('')}</div>
   <div class="tgrid">${L.map(f=>`<div class="tcard" data-gac><div class="row" style="justify-content:space-between"><h3>${esc(f.nom)}</h3><span class="tag">${esc(f.cat||'')}</span></div>
-    <p style="margin:4px 0 8px"><b>${esc(f.but)}</b></p>${f.img?`<img src="${f.img}" alt="" class="timg" onclick="document.getElementById('full').innerHTML='<img src=&quot;'+this.src+'&quot;>';document.getElementById('full').classList.add('on')">`:window.EPSPARC&&EPSPARC.gesteDe('bad',f.nom)?`<div data-ga="bad:${esc(f.nom)}" style="margin:0 0 8px"></div>`:''}
+    <p style="margin:4px 0 8px"><b>${esc(f.but)}</b></p>${f.img?`<img src="${f.img}" alt="" class="timg" onclick="document.getElementById('full').innerHTML='<img src=&quot;'+this.src+'&quot;>';document.getElementById('full').classList.add('on')">`:window.EPSPARC&&EPSPARC.gesteDe('bad',f.nom)?`<div data-ga="bad:${esc(f.nom)}" style="margin:0 0 8px"></div>`:''}${window.EPSG3?EPSG3.btn(f.nom):''}
     <span class="lb">Critères de réalisation</span><ul data-gal>${f.cr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     ${f.err.length?`<span class="lb" style="color:var(--d1)">Erreurs fréquentes</span><ul>${f.err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${f.astuce?`<p class="astuce">💡 ${esc(f.astuce)}</p>`:''}
@@ -3667,7 +3667,7 @@ window.epsOutilProf=id=>{if(id==='terrain')setTimeout(()=>{try{if(window.EPSLC&&
  select:id=>{TERR.cls=id;terrStart()},
  resources:[{ico:'🔥',label:'Échauffement',sub:'déplacements',open:()=>EPSG.sheet({titre:'Échauffement',html:'<h3>Déplacements badiste · 5 min</h3><p>'+esc(ECH_TXT)+'</p><img src="echauffement-deplacements.webp" alt="Déplacements badiste : trajet rouge puis vert">'})},
   {ico:'🎯',label:'Fiches techniques',sub:'les coups à connaître',open:()=>{const L=(S.tech&&S.tech.length?S.tech:defTech()),cats=[...new Set(L.map(f=>f.cat||'Autres'))];
-    EPSG.sheet({titre:'Fiches techniques',html:cats.map(c=>'<h3>'+esc(c)+'</h3>'+L.filter(f=>(f.cat||'Autres')===c).map(f=>'<div class="epsgs-card"><b class="t">'+esc(f.nom)+'</b>'+(f.but?'<p class="m">'+esc(f.but)+'</p>':'')+((f.cr||[]).length?'<p><b>Comment faire</b></p><ul>'+f.cr.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+((f.err||[]).length?'<p><b>À éviter</b></p><ul>'+f.err.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(f.astuce?'<p class="m">💡 '+esc(f.astuce)+'</p>':'')+'</div>').join('')).join('')})}}],
+    EPSG.sheet({titre:'Fiches techniques',html:cats.map(c=>'<h3>'+esc(c)+'</h3>'+L.filter(f=>(f.cat||'Autres')===c).map(f=>'<div class="epsgs-card"><b class="t">'+esc(f.nom)+'</b>'+(f.but?'<p class="m">'+esc(f.but)+'</p>':'')+((f.cr||[]).length?'<p><b>Comment faire</b></p><ul>'+f.cr.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+((f.err||[]).length?'<p><b>À éviter</b></p><ul>'+f.err.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(f.astuce?'<p class="m">💡 '+esc(f.astuce)+'</p>':'')+(window.EPSG3?EPSG3.btn(f.nom):'')+'</div>').join('')).join('')})}}],
  teacher:()=>unlock()});
 
 /* 📥 séquences de l'appli reprises dans les fiches de leçon communes (eps-lecons.js seedApp) : une fois, sans écraser tes modifications */

@@ -1871,8 +1871,12 @@
   /* 🧩 Outils à manipuler (13/12/2026) : dans la vue élève « Outils », la liste des outils propres à l'activité (window.epsOutils = function → [{id, ico, nom, sub, go}]).
      Chaque outil s'ouvre directement, sur la classe fictive, sans choisir de groupe ni d'élève : go() fait les choix à la place de l'élève.
      On revient à la liste par « 🧩 Outils » de la barre de l'enseignant (le cadre est rechargé). Rien n'est proposé aux élèves. */
+  /* 🎬 gestes en 3D et jeux (01/01/2027, eps-gestes.js) : ajoutés à la liste des outils de chaque appli qui a des gestes */
+  if (/^(volley|badminton|handball|basket|tennistable|escalade|relais|danse|step|natation|orientation|co-eval|course-orientation)$/.test(appDir())) { var g3 = document.createElement("script"); g3.src = BASE + "eps-gestes.js"; document.head.appendChild(g3);
+    (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "🎬", label: "Gestes en 3D", sub: "Les techniques au ralenti", when: function () { return !window.EPSG3 || EPSG3.vu(); }, open: function () { if (window.EPSG3) EPSG3.ouvrir("", !EPSG3.jeuVu()); } }); }
+  function outilsListe() { var L = []; try { L = (typeof window.epsOutils === "function" ? window.epsOutils() : window.epsOutils) || []; } catch (e) { console.warn(e); } try { if (window.EPSG3) L = L.concat(EPSG3.outils()); } catch (e) {} return L; }
   function outilsOpen() {
-    var L = []; try { L = (typeof window.epsOutils === "function" ? window.epsOutils() : window.epsOutils) || []; } catch (e) { console.warn(e); }
+    var L = outilsListe();
     var w = document.getElementById("eps-outils"); if (w) w.remove(); try { gateClose(); } catch (e) {}
     if (!document.getElementById("eps-outils-css")) { var st = document.createElement("style"); st.id = "eps-outils-css";
       st.textContent = "#eps-outils{position:fixed;inset:0;z-index:2147482000;background:#F3F1EA;overflow:auto;-webkit-overflow-scrolling:touch;font:16px system-ui,-apple-system,'Segoe UI',sans-serif;color:#14171C}" +
@@ -1916,7 +1920,7 @@
      rien de la vraie classe n'est touché). À l'heure de fin, le bouton et le cadre disparaissent. */
   function outilsEleve() { try {
       var u = 0; try { u = +(window.EPSP && EPSP.get("outils_eleves", 0)) || 0; } catch (e) {}
-      var on = u > Date.now() && typeof window.epsOutils !== "undefined" && !window.EPS_VUE_ELEVE && !callT(), b = document.getElementById("eps-outile"), f = document.getElementById("eps-outilf");
+      var on = u > Date.now() && (typeof window.epsOutils !== "undefined" || window.EPSG3) && !window.EPS_VUE_ELEVE && !callT(), b = document.getElementById("eps-outile"), f = document.getElementById("eps-outilf");
       if (!on) { if (b) b.remove(); if (f) f.remove(); return; }
       if (!b) { var c = document.getElementById("eps-callb"); if (!c || !c.parentNode || !c.getClientRects().length) return;
         b = document.createElement("button"); b.type = "button"; b.id = "eps-outile"; b.className = "epsb"; b.textContent = "🧩 Outils"; b.setAttribute("data-eps-a11y-h", "0");
@@ -1938,7 +1942,7 @@
     try { return !(JSON.parse(localStorage.getItem("eps.tuto.v1") || "{}")[a]); } catch (e) { return false; } }
   function tutoFait() { try { var o = JSON.parse(localStorage.getItem("eps.tuto.v1") || "{}"); o[appDir()] = Date.now(); localStorage.setItem("eps.tuto.v1", JSON.stringify(o)); } catch (e) {} }
   function tutoOpen(force) { if (!force && !tutoOn()) return; var G = GATE || {}, nom = G.app || document.title.split("·")[0].trim(), T = null, O = [];
-    try { T = typeof window.epsTuto === "function" ? window.epsTuto() : window.epsTuto; } catch (e) {} try { O = (typeof window.epsOutils === "function" ? window.epsOutils() : []) || []; } catch (e) {}
+    try { T = typeof window.epsTuto === "function" ? window.epsTuto() : window.epsTuto; } catch (e) {} O = outilsListe();
     O = O.filter(function (o) { return !o.prof; }).slice(0, 6);
     var E = [{ t: "👋 Bienvenue dans " + nom, h: (T && T.intro) ? "<p>" + esc(T.intro) + "</p>" : "<p>" + esc(G.sub || "") + "</p><p>Cette tablette sert à ton groupe pendant la leçon : tu y trouves ce que tu dois faire, tu y notes tes résultats, tu observes tes camarades.</p>" },
       { t: "🔘 Les boutons du bandeau", h: '<ul style="margin:0;padding-left:20px;line-height:1.6"><li><b>✋ Enseignant</b> : tu appelles ton enseignant, il voit ton appel sur sa tablette.</li><li><b>✅ On a fini</b> : ton groupe a terminé ce qui était demandé.</li><li><b>⌂ Accueil</b> : tu reviens à l\'écran de départ.</li></ul>' + ((T && T.boutons) ? "<p>" + esc(T.boutons) + "</p>" : "") },

@@ -17,7 +17,7 @@ for p in js: check(p.read_text(encoding="utf-8"), rel(p))
 for p in pages:
     s = p.read_text(encoding="utf-8", errors="replace")
     for i, m in enumerate(re.finditer(r"<script\b([^>]*)>(.*?)</script>", s, re.S)):
-        if "src=" in m.group(1) or not m.group(2).strip() or re.search(r'type="(application/(ld\+)?json|text/)', m.group(1)): continue
+        if "src=" in m.group(1) or not m.group(2).strip() or re.search(r'type="(application/(ld\+)?json|text/|importmap)', m.group(1)): continue
         check(m.group(2), "%s (script %d)" % (rel(p), i + 1), 'type="module"' in m.group(1))
     # 2. liens internes des balises
     for m in re.finditer(r'(?:src|href)="([^"#?:{}$+]+)(?:[?#][^"]*)?"', s):
@@ -140,6 +140,19 @@ try:
     if 'const MUSC = "%s"' % lm["cache"] not in (B.parent / "sw.js").read_text(encoding="utf-8"): pb.append("mannequin 3D : numéro de copie différent entre sw.js (MUSC) et hors-ligne.json")
     if set(lm["files"]) != mv: pb.append("hors-ligne.json : fichiers du mannequin 3D à remettre à jour : " + ", ".join(sorted(set(lm["files"]) ^ mv)))
 except Exception as e: pb.append("hors-ligne.json illisible : %s" % e)
+# gestes en 3D (01/01/2027) : chaque geste annoncé existe, avec l'empreinte écrite dans sa liste (sinon la tablette garderait l'ancien) ; listes des sports dans sw.js ; fiches de eps-gestes.js connues
+try:
+    import hashlib; GD = B / "gestes3d" / "gestes"; SWT = (B.parent / "sw.js").read_text(encoding="utf-8"); vus = set()
+    for f in sorted(GD.glob("*.json")):
+        J = json.loads(f.read_text(encoding="utf-8"))
+        if 'gestes3d/gestes/' + f.name not in SWT: pb.append("gestes en 3D : liste absente de sw.js : " + f.name)
+        for k, v in J["v"].items():
+            q = GD / (k + ".bin"); vus.add(k)
+            if not q.exists(): pb.append("gestes en 3D : fichier introuvable : " + k)
+            elif hashlib.sha256(q.read_bytes()).hexdigest()[:8] != v: pb.append("gestes en 3D : empreinte à refaire (range.py --marques) : " + k)
+    for q in GD.rglob("*.bin"):
+        if q.relative_to(GD).as_posix()[:-4] not in vus: pb.append("gestes en 3D : fichier inutile : " + q.name)
+except Exception as e: pb.append("gestes en 3D illisibles : %s" % e)
 # 5 bis. rapidité (29/11/2026) : pas d'images en masse écrites dans une page, pas de bibliothèque de vendor/ recopiée dans une page
 VEND = {}
 for k in ("pdf-lib.min.js", "jszip.min.js"):
