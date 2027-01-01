@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     # chiffres du bilan recalculés ici, à part, d'après les courses
     L = p.evaluate("CO()"); k = L[0]["i1"]; M = [x for x in L if k in (x["i1"], x["i2"])]; ec = [x["ecart"] for x in M]; q = p.evaluate("(()=>{const e=byId(CO()[0].i1);return essSt(evCourses(e),ekey(e))})()")
     ok("bilan en chiffres : courses, rôles, cible, écart moyen, zones", q["n"] == len(M) and q["d"] == sum(x["i1"] == k for x in M) and q["at"] == sum(v >= 0 for v in ec) and q["dp"] == sum(v > 0 for v in ec) and abs(q["ec"] - sum(ec) / len(ec)) < 1e-9 and q["z100"] == sum(x["zone"] == "Zone 100" for x in M) and q["hz"] == sum(x["zone"] == "Hors zone" for x in M), q)
-    ok("bilan en chiffres : vitesses, tableaux, conseils à l'écran", all(x in h[0] for x in ("Mon relais en chiffres", "cible atteinte", "départ arrêté", "Avec chaque personne", "Donneur, receveur", "Conseils reçus")), h[0][:600]); c.close()
+    ok("bilan en chiffres : vitesses, tableaux, conseils à l'écran", all(x in h[0] for x in ("Mon relais", "cible atteinte", "Prochaine fois : recule ta marque", "Mes essais", "Tous mes chiffres", "Avec chaque personne", "Donneur, receveur", "Conseils reçus")), h[0][:600]); c.close()
     # ---- toutes les tailles : lisible, touchable, rien qui dépasse
     for w, h in ((1280, 800), (1180, 820), (1024, 768), (800, 1280), (390, 800), (844, 390)):
         c, p = page(w, h); n = f"{w} × {h}"; go(p); E = []
