@@ -291,7 +291,7 @@ h2{font-size:22px;margin:4px 0 14px}
 .gc-img{background:var(--carte);border-radius:18px;padding:6px;width:min(34vmin,300px);aspect-ratio:1}.gc-img.prochain{width:min(24vmin,200px);opacity:.92}
 .voile.gc.avec-img .gc-t{font-size:clamp(70px,20vmin,240px)}.voile.gc.avec-img .gc-lab.gc-exo{font-size:clamp(26px,7vmin,80px)}
 .etir-img svg{width:100%;height:100%;display:block}.etir-img.flip svg,.etir-img.flip img{transform:scaleX(-1)}.etir-img img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}.gc-img{position:relative}.gc-img .etir-img{position:absolute;inset:6px;overflow:hidden;border-radius:12px;background:#fff}
-.etir-carte.ph{flex-direction:column}.etir-ph{display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:10px;padding:6px}.etir-ph>div{display:flex;gap:6px;justify-content:center;align-items:flex-end}.etir-ph figure{margin:0;flex:1 1 0;min-width:0;text-align:center}.etir-ph img{width:100%;height:170px;object-fit:contain;display:block}.etir-ph figcaption{font-size:11px;color:#6B7280}
+.etir-mu .puce{white-space:normal;line-height:1.15;overflow-wrap:anywhere}.etir-carte.ph{flex-direction:column}.etir-ph{display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:10px;padding:6px}.etir-ph>div{display:flex;gap:6px;justify-content:center;align-items:flex-end}.etir-ph figure{margin:0;flex:1 1 0;min-width:0;text-align:center}.etir-ph img{width:100%;height:170px;object-fit:contain;display:block}.etir-ph figcaption{font-size:11px;color:#6B7280}
 .etir-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .etir-carte{display:flex;gap:10px;background:var(--carte);border:1px solid var(--bord,#E5E7EB);border-radius:14px;padding:10px}.etir-carte .etir-img{flex:none;width:118px;height:118px;background:var(--carte2);border-radius:10px}
 .etir-txt p{margin:6px 0}.etir-cle{color:var(--doux)}.etir-z{margin:18px 2px 8px}.etir-regles ul{margin:4px 0 0;padding-left:18px}.etir-regles li{margin:3px 0}
@@ -2959,22 +2959,23 @@ const etirPhotos = id => { const P=ETIR_PH[id]; return P?`<div class="etir-ph">$
 function vueEtir(){
   const tenue=+(S.etirTenue||LS.get("etirTenue",20)), dur=c=>mmss(gcTot(etirRoutine(c)));
   /* 🗂 Banque d'étirements rangée comme la bibliothèque d'exercices (11/12/2026, demande de l'enseignant : « une banque d'étirement par muscle ») : zone du corps, puis muscle */
+  const zn=z=>z==="Tronc"?"Dos et abdominaux":z;   /* « tronc » ne se dit pas dans l'appli (choix de l'enseignant) */
   const zones=[...new Set(ETIRS.map(e=>e.zone))], zs=zones.includes(S.etZ)?S.etZ:"", MU=[...new Set(ETIRS.filter(e=>!zs||e.zone===zs).map(e=>ETIR_MG[e.id]||e.nom))], ms=MU.includes(S.etM)?S.etM:"", vus=ETIRS.filter(e=>(!zs||e.zone===zs)&&(!ms||(ETIR_MG[e.id]||e.nom)===ms));
-  $("#vue").innerHTML = `<h2>🧘 Étirements</h2>
-    <section class="bloc"><div class="bloc-t"><span>▶</span>Routine guidée, de la tête aux pieds</div>
+  $("#vue").innerHTML = `<h2>Étirements</h2>
+    <section class="bloc"><div class="bloc-t">Routine guidée, de la tête aux pieds</div>
       <p class="petit doux">Au retour au calme : l'appli enchaîne les étirements avec l'image, le chrono et un bip. Les étirements d'un seul côté se font à droite puis à gauche.</p>
       <div class="formats">${[15,20,30].map(t=>`<button class="puce ${tenue===t?"on":""}" data-etirtenue="${t}">Tenir ${t} s</button>`).join("")}</div>
       <div class="ligne" style="margin-top:8px"><button class="btn ct" data-act="etirTout" style="flex:1">▶ Routine complète · ${ETIR_BASE.length} étirements · ${dur(false)}</button><button class="btn contour" data-act="etirCourt" style="flex:1">▶ Routine courte · ${ETIR_COURTE.length} étirements · ${dur(true)}</button></div>
     </section>
-    <section class="bloc etir-regles"><div class="bloc-t"><span>!</span>Les règles</div>
+    <section class="bloc etir-regles"><div class="bloc-t">Les règles</div>
       <ul class="petit"><li><b>Doux et sans douleur</b> : va jusqu'à sentir une tension, jamais une douleur.</li><li><b>Sans à-coups</b> : tiens la position, immobile, 15 à 30 s.</li><li><b>Respire</b> lentement : souffle en allant un peu plus loin.</li><li>Après un effort très intense, fais des étirements <b>courts et légers</b> (ou marche et respire).</li></ul>
     </section>
-    <section class="bloc"><div class="bloc-t"><span>▦</span>Banque d'étirements · ${vus.length} sur ${ETIRS.length}</div>
-      <div class="petit doux" style="margin:2px 0 4px">Zone du corps</div><div class="formats">${[""].concat(zones).map(z=>`<button class="puce ${zs===z?"on":""}" data-etz="${h(z)}">${z||"Tout"}</button>`).join("")}</div>
-      <div class="petit doux" style="margin:8px 0 4px">Muscle étiré</div><div class="formats">${MU.map(m=>`<button class="puce ${ms===m?"on":""}" data-etm="${h(m)}">${h(m)}</button>`).join("")}</div></section>
-    ${zones.filter(z=>vus.some(e=>e.zone===z)).map(z=>`<h3 class="etir-z">${z}</h3><div class="etir-grille">${vus.filter(e=>e.zone===z).map(e=>`
+    <section class="bloc"><div class="bloc-t">Banque d'étirements · ${vus.length} sur ${ETIRS.length}</div>
+      <div class="petit doux" style="margin:2px 0 4px">Zone du corps</div><div class="formats">${[""].concat(zones).map(z=>`<button class="puce ${zs===z?"on":""}" data-etz="${h(z)}">${zn(z)||"Tout"}</button>`).join("")}</div>
+      <div class="petit doux" style="margin:8px 0 4px">Muscle étiré</div><div class="formats etir-mu">${MU.map(m=>`<button class="puce ${ms===m?"on":""}" data-etm="${h(m)}">${h(m)}</button>`).join("")}</div></section>
+    ${zones.filter(z=>vus.some(e=>e.zone===z)).map(z=>`<h3 class="etir-z">${zn(z)}</h3><div class="etir-grille">${vus.filter(e=>e.zone===z).map(e=>`
       <article class="etir-carte${ETIR_PH[e.id]?" ph":""}">${ETIR_PH[e.id]?etirPhotos(e.id):etirImg(e.id)}<div class="etir-txt"><b>${h(e.nom)}</b>${e.cotes?` <span class="m">2 côtés</span>`:""}
-        ${ETIR_MG[e.id]&&!e.nom.startsWith(ETIR_MG[e.id])?`<div class="petit"><b>${h(ETIR_MG[e.id])}</b></div>`:""}<div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle">👉 ${h(e.cles)}</p>
+        ${ETIR_MG[e.id]&&!e.nom.startsWith(ETIR_MG[e.id])?`<div class="petit"><b>${h(ETIR_MG[e.id])}</b></div>`:""}<div class="petit doux">${h(e.muscles)}</div><p class="petit">${h(e.consigne)}</p><p class="petit etir-cle"><b>À retenir :</b> ${h(e.cles)}</p>
         <button class="btn clair petit" data-etirun="${e.id}" style="padding:6px 10px">▶ ${tenue} s${e.cotes?" × 2":""}</button> ${M3D.voirEt(e.id)}</div></article>`).join("")}</div>`).join("")}
     <p class="petit doux" style="margin-top:14px">Dessins : silhouette, muscle étiré en orange. Durées : 10 à 30 s par étirement (recommandations de l'ACSM). Postures tirées des routines courantes de retour au calme (NHS, Décathlon Conseil Sport, mobilesport.ch).</p>`;
 }
