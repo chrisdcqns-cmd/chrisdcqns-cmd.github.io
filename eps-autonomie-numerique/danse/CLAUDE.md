@@ -38,3 +38,9 @@ Application web pour tablette (danse, CA3, lycée), hébergée sur GitHub Pages 
 
 ## 🧩 Outils à manipuler (13/12/2026)
 - 👁 Vue élève → « 🧩 Outils à manipuler » (mécanisme commun, voir `../CLAUDE.md`) : `window.epsOutils` déclaré juste avant `EPSG_Q`. Ici : premier groupe choisi, puis fiche d'observation, carnet de chorégraphie, procédés et défis, jeux et battles. Tout nouvel outil que les élèves manipulent s'ajoute à cette liste ; test `outils/tests/t_outils.py`.
+
+## 🎭 Observer « Sur la scène » (02/01/2027, accord de l'enseignant ; principe « je touche où ça se passe, puis je dis comment »)
+- Deux façons d'observer, à un appui l'une de l'autre (`obsBasc`, choix retenu sur la tablette : `danse.obsvue` = `scene` | `fiche`). **La fiche à cocher est à garder.**
+- `rScene` : `UI.sc` = {gid, etape: qui | danse | apres, P, f}. 1) groupe et prénom en gros boutons (prénoms du groupe de la tablette d'abord, `EPSLC.who`) ; 2) la scène vue du public, chrono, un appui = un moment, puis le procédé (un appui sans procédé montre seulement où ils dansent) ; 3) phrases proposées à partir de ce qui a été vu (zones oubliées, contraste, immobilité, niveaux), à toucher ou à réécrire.
+- Même fiche à l'arrivée dans `S.obs`, avec en plus `sc` = [[x, y, procédé, seconde]…] et `dur`. `scCarte(o)` dessine la scène dans le retour au groupe et dans les retours reçus.
+- Test : `outils/tests/t_danse_scene.py`.
