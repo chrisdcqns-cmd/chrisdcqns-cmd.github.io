@@ -659,6 +659,13 @@ function migrer(F) { if (!F) return 0; let n = 0; const fix = (id, i, avant, apr
     mu("ecarteelas", "prim", ["Épaules", "Dorsaux"], ["Épaules", "Trapèzes"]);
     mu("farmer", "sec", ["Épaules", "Fessiers", "Mollets"], ["Trapèzes", "Avant-bras", "Épaules", "Fessiers", "Mollets"]);
     F.m3012 = 1; }
+  /* 01/01/2027 (relecture des contenus avec des sources) : phrases fausses ou contradictoires corrigées aussi dans les fiches déjà enregistrées, seulement si l'enseignant ne les a pas modifiées */
+  if (!F.m0101) { const V = { "Air squat complet puis saut, réception amortie pieds à plat.": "Air squat complet puis saut, réception amortie : l'avant du pied, puis le talon.", "Réception genoux fléchis, pieds à plat, genoux dans l'axe.": "Réception genoux fléchis, l'avant du pied puis le talon, genoux dans l'axe.",
+      "Sauter plus haut, pas tourner plus vite.": "Sauter un peu plus haut et accélérer la corde avec les poignets.", "Genou sous la hanche à chaque pas.": "Genou sous la poitrine à chaque pas.", "Burpee complet terminé par un saut genoux à la poitrine.": "Burpee complet terminé par un saut groupé, genoux à hauteur de hanches.",
+      "Pas de rattrapage, pieds décalés.": "Un pas pour se rattraper, pieds décalés.", "Décollage et réception pieds joints, stable.": "Décollage et réception des deux pieds en même temps, stable.", "Décollage et réception pieds joints.": "Décollage et réception des deux pieds en même temps." },
+      va = o => { for (const k in o) { if (typeof o[k] === "string") { if (V[o[k]]) { o[k] = V[o[k]]; n++; } } else if (o[k] && typeof o[k] === "object") va(o[k]); } }; va(F.exercices || []);
+    const su = (F.exercices || []).find(x => x && x.id === "superman"); if (su && JSON.stringify(su.sec) === JSON.stringify(["Dorsaux", "Épaules", "Ischio-jambiers"])) { su.sec = ["Trapèzes", "Épaules", "Ischio-jambiers"]; n++; }
+    F.m0101 = 1; }
   return n; }
 
 /* ======================= ÉVÉNEMENTS ======================= */
