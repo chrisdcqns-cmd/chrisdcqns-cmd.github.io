@@ -4001,7 +4001,9 @@
   function gvPut(o) { o.id = o.id || uid(); o.d = o.d || today(); o.at = Date.now(); put(KGV, o, true); try { EPSD.syncOne(KGV); } catch (e) {} }
 
   /* ---- coach d'un groupe : choisi par l'enseignant (v.grp.co) ou à tour de rôle (jour de l'année), parmi les présents ---- */
+  function coachDit(v, gi) { var n = ""; try { n = localStorage.getItem("eps.lccoN." + APP + "." + v.st + "." + gi) || ""; if (!n) { var b = null; all(KGV).forEach(function (o) { if (o.k === "coach" && nn(o.cls) === nn(v.cls) && o.gi === gi && o.at >= (v.st || 0) && (!b || o.at > b.at)) b = o; }); n = b ? b.n : ""; } } catch (e) {} return n; }
   function coachOfG(v, gi) { if (!v || !v.grp || !v.grp.g || !v.grp.g[gi]) return ""; var co = v.grp.co && v.grp.co[gi]; if (co) return co; var M = v.grp.g[gi].filter(function (n) { return !isAbs(v.cls, n); }); if (!M.length) return "";
+    var di = coachDit(v, gi); if (di && M.indexOf(di) >= 0) return di; /* coach choisi par le groupe sur sa tablette (01/01/2027 : avant, ce choix était noté mais jamais repris) */
     var d = new Date(), j = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return M[j % M.length]; }
 
   /* ---- cadres du panneau, par phase ---- */
@@ -4208,7 +4210,23 @@
   /* ---- tablette de groupe (élèves) ---- */
   function gtabKey(v, gi) { return "eps.lcco." + APP + "." + v.st + "." + gi; }
   function bigOn(gi) { try { var x = localStorage.getItem("eps.lcbig"); return x == null ? gi >= 0 : x === "1"; } catch (e) { return gi >= 0; } }
-  function coachScreen(v, gi) { var o = document.getElementById("lc-coach"); try { if (localStorage.getItem(gtabKey(v, gi))) { if (o) o.remove(); return; } } catch (e) {} var co = coachOfG(v, gi), key = gi + "|" + co; if (o && o.dataset.k === key) return; if (o) o.remove();
+  /* 🏟 feuille de terrain du groupe (01/01/2027, demande de l'enseignant : moins d'écrans qui se succèdent) : équipe, coach et présents sur un seul écran, puis « On commence ».
+     Un prénom touché = pas là (rejoint l'appel commun, comme sur la tablette du coach en volley) ; « Changer de coach » puis un prénom. */
+  var FG_CO = 0;
+  function feuilleGrp(v, gi, o) { var G = v.grp.g[gi] || [], co = coachOfG(v, gi), key = gi + "|" + co + "|" + FG_CO + "|" + G.map(function (n) { return n + (isAbs(v.cls, n) ? "-" : "") + (isDisp(v.cls, n) ? "d" : ""); }).join(","); if (o && o.dataset.k === key) return;
+    var neuf = !o; if (neuf) { o = document.createElement("div"); o.id = "lc-coach"; o.style.cssText = "position:fixed;inset:0;z-index:2147483400;background:var(--fond);overflow:auto;padding:max(18px,calc(50vh - 400px)) 18px 30px"; }
+    var W = G.map(String), ter = (v.grp.ter || [])[gi]; o.dataset.k = key;
+    o.innerHTML = EPSSOL.feuille({ nom: gNom(v, gi), sous: [v.titre || "Leçon du jour", ter ? "terrain " + ter : ""].filter(Boolean).join(", "), chef: { titre: "Coach", mot: "coach", nom: co ? court(co, W) : "à choisir" },
+      el: G.map(function (n, i) { return { id: i, nom: court(n, W), abs: isAbs(v.cls, n), chef: n === co, note: isDisp(v.cls, n) ? "dispensé(e)" : "" }; }), aide: FG_CO ? "Touche le prénom du nouveau coach." : "Un absent ? Touche son prénom.",
+      actions: (v.grp.co && v.grp.co[gi]) ? "" : '<button type="button" class="tr-2' + (FG_CO ? " on" : "") + '" data-chg>' + (FG_CO ? "Annuler" : "Changer de coach") + "</button>", go: { t: "On commence" } });
+    o.querySelector("[data-ok]").onclick = function () { if (!G.some(function (n) { return !isAbs(v.cls, n); })) { toast("Il faut au moins un élève présent"); return; } FG_CO = 0; try { localStorage.setItem(gtabKey(v, gi), "1"); } catch (e) {} o.remove(); tutoGrp(); };
+    var cb = o.querySelector("[data-chg]"); if (cb) cb.onclick = function () { FG_CO = FG_CO ? 0 : 1; feuilleGrp(v, gi, o); };
+    [].forEach.call(o.querySelectorAll("[data-j]"), function (b) { b.onclick = function () { var n = G[+b.dataset.j], A = APL(), L = A ? A.get(v.cls) : [], k = L.map(nn).indexOf(nn(n)), ab = isAbs(v.cls, n);
+      if (FG_CO) { FG_CO = 0; if (ab && k >= 0) { L.splice(k, 1); A.set(v.cls, L); } try { localStorage.setItem("eps.lccoN." + APP + "." + v.st + "." + gi, n); } catch (e) {} gvPut({ cls: v.cls, gi: gi, k: "coach", n: n }); }
+      else if (A) { if (ab && k >= 0) L.splice(k, 1); else if (!ab) L.push(n); else return; A.set(v.cls, L); }
+      feuilleGrp(v, gi, o); }; });
+    if (neuf) { document.body.appendChild(o); bip(2); } }
+  function coachScreen(v, gi) { var o = document.getElementById("lc-coach"); try { if (localStorage.getItem(gtabKey(v, gi))) { if (o) o.remove(); return; } } catch (e) {} if (window.EPSSOL && EPSSOL.on && EPSSOL.feuille) return feuilleGrp(v, gi, o); var co = coachOfG(v, gi), key = gi + "|" + co; if (o && o.dataset.k === key) return; if (o) o.remove();
     o = document.createElement("div"); o.id = "lc-coach"; o.dataset.k = key; o.style.cssText = "position:fixed;inset:0;z-index:2147483400;background:#F4F2EC;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-family:system-ui,sans-serif;color:#14171C";
     var M = (v.grp.g[gi] || []).filter(function (n) { return !isAbs(v.cls, n); });
     o.innerHTML = '<div style="font:900 clamp(2.6rem,9vw,5.5rem)/1.05 system-ui;color:' + COL + '">' + esc(gNom(v, gi)) + '</div><div style="font:800 clamp(1.6rem,6vw,3.4rem) system-ui;margin:14px 0">🧢 Coach : ' + esc(co || "à choisir") + '</div><p style="font-size:1.2rem;color:#6A6F78">' + esc(M.join(", ")) + "</p>" +

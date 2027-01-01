@@ -1333,6 +1333,7 @@ function renderCoach0(){
   const ch=CHAS.find(k=>k[0]===j.chas);
   const head=`<div class="chd">${ch?`<span class="dot" style="background:${ch[1]}"></span>`:''}<h1>${esc(t.nom)} · ${esc(c.nom)}${j.coach?` · 🧢 ${esc(shortName(elOf(c,j.coach)))}`:''}${j.terrain?` · Terrain ${j.terrain}`:''}</h1>
     <span class="tm" id="tmHead" onclick="CO.tab='timer';renderCoach()"></span><span class="chd-eps" data-eps-callhost><i></i></span><button class="lockbtn" onclick="if(confirm(&quot;Changer l'équipe de cette tablette ?&quot;)){CO.tid=null;coSave();renderCoach()}">Changer d'équipe</button><button class="lockbtn" onclick="epsAppHome()">⌂ Accueil</button><button class="lockbtn" onclick="unlock()">🔒</button></div>`;
+  if(need&&feuilleOn()){const x0=snOf(c,t);if(x0)snArrive(x0);box.innerHTML=head+`<div class="cbody wide">${coRg(c,t)}${coAff(c,t)}${coFeuille(c,t,j)}</div>`;mtCheck(c,t);return}
   if(need&&CO.step===0){const x0=snOf(c,t);if(x0)snArrive(x0);box.innerHTML=head+`<div class="cbody">${coRg(c,t)}${coStep(c,t,j)}</div>`;mtCheck(c,t);return}
   if(need){box.innerHTML=head+`<div class="cbody"><div class="steps">${steps.map((x,i)=>`<span class="${x[1]===CO.step?'on':x[1]<CO.step?'ok':''}">${i+1}. ${x[0]}</span>`).join('')}<span>${steps.length+1}. Leçon du jour</span></div>${coRg(c,t)}${coSnMini(c,t)}${coStep(c,t,j)}</div>`;mtCheck(c,t);return}
   coPhase(c,t);coAsk(c,t);const tabs=[['lecon','📋 Leçon'],['sit','▶ Situations'],['match','🏐 Match'],['tournoi','🏆 Tournoi'],['timer','⏱ Déroulé'],['rem','🔁 Remédiation'],['video','🎥 Vidéo'],['auto','🪞 Je me positionne'],['rang','🧹 Rangement'],['bilan','📊 Bilan']];
@@ -1351,6 +1352,28 @@ function renderCoach0(){
 function coNewTeam(){const c=coC(),nom=(document.getElementById('coNew').value||'').trim(),el=[...document.querySelectorAll('#coNewEl button.p')].map(b=>b.dataset.id);
   if(!nom||!el.length){toast("Donne un nom et coche au moins un joueur");return}
   const t={id:'t'+uid(),nom,el,jours:{},matchs:[],valid:{},rem:[]};c.equipes.push(t);CO.tid=t.id;CO.step=0;coSave();save();renderCoach()}
+/* 🏐 feuille de terrain (01/01/2027, demande de l'enseignant : « c'est un peu pénible avec des écrans qui se succèdent ») : coach, présents, chasubles, terrain et matériel
+   sur UN écran, puis « On commence ». Tout le monde est présent au départ (sauf l'appel de l'enseignant) : on ne touche que les absents. Étape par étape si feuille = 0 ou en style d'avant. */
+function feuilleOn(){return !!(window.EPSSOL&&EPSSOL.on&&EPSSOL.feuille)&&+EPSP.p({id:'feuille',sec:'Installation',label:'Tablette du coach : tout installer sur un seul écran (1 = oui, 0 = un écran par étape)',type:'number',def:1})!==0}
+var CO_CH=0;/* 1 : on est en train de changer de coach (le prochain prénom touché devient coach) */
+function coFTap(id){if(CO_CH){CO_CH=0;coSet(t=>{const J=jour(t);J.coach=id;J.pres[id]=1;J.roles=null;const c=coC();appelSync(c,elOf(c,id),false)});return}
+  const c=coC(),a=jour(coT()).pres[id]===0;coSet(t=>{const J=jour(t);J.pres[id]=a?1:0;if(!a&&J.coach===id)J.coach=null;J.roles=null;appelSync(c,elOf(c,id),!a)})}
+function coFGo(){const c=coC(),t=coT();if(!c||!t)return;const a=affOf(c,t),j=jour(t);if(!(a&&a.k)&&!j.terrain){toast('Touche le numéro de votre terrain');const z=document.getElementById('coTer');if(z)z.scrollIntoView({block:'center',behavior:'smooth'});return}
+  if(!(t.el||[]).some(id=>j.pres[id]!==0)){toast('Il faut au moins un joueur présent');return}
+  CO_CH=0;coSet(t=>{const J=jour(t);(t.el||[]).forEach(id=>{if(J.pres[id]==null)J.pres[id]=1});if(a&&a.k&&a.mode!=='arb')J.terrain=a.k;J.ok=1});CO.step=0;CO.tab='lecon';coSave();renderCoach()}
+function coFeuille(c,t,j){const pl=(t.el||[]).map(id=>elOf(c,id)).filter(Boolean),p=planOf(c)||{},aff=affOf(c,t),pose=aff&&aff.k;
+  pl.forEach(e=>{if(j.pres[e.id]==null&&window.epsAbsJour&&epsAbsJour(e,c.nom))j.pres[e.id]=0});
+  if(!j.coach||j.pres[j.coach]===0)j.coach=coachAuto(c,t);if(!j.roles)j.roles=rolesAuto(c,t,j.coach);
+  const N={};pl.forEach(e=>{const k=e.prenom||e.nom;N[k]=(N[k]||0)+1});const nm=e=>e.prenom&&N[e.prenom]<2?e.prenom:shortName(e),ce=elOf(c,j.coach),used=(c.equipes||[]).filter(x=>x.id!==t.id).map(x=>({t:x,j:(x.jours||{})[today()]})).filter(x=>x.j&&x.j.terrain);
+  const MI=aff&&aff.mode==='site'?MAT.filter(([k])=>aff.matK.includes(k)):MAT,nv=mtNew(c,t);
+  const bas=(p.chas?`<div><h3>Nos chasubles</h3><div class="tr-fl2">${CHAS.map(([n,col])=>`<button class="tr-o ${j.chas===n?'on':''}" onclick="coSet(t=>{jour(t).chas='${n}'})"><span class="dot" style="background:${col};width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid #888;vertical-align:-3px;margin-right:8px"></span>${n}</button>`).join('')}</div></div>`:'')+
+    (pose?'':`<div style="grid-column:1/-1"><h3>Matériel installé</h3><div class="tr-fl2">${MI.map(([k,n])=>`<button class="tr-o ${j.mat[k]?'on':''}" aria-pressed="${!!j.mat[k]}" onclick="coSet(t=>{const J=jour(t);J.mat['${k}']=J.mat['${k}']?0:1})">${j.mat[k]?'✓ ':''}${n}</button>`).join('')}</div></div>`)+
+    `<details${CO_R?' open':''} ontoggle="CO_R=this.open?1:0"><summary>Les rôles : ${ROLES.map(([k,n])=>{const e=elOf(c,(j.roles||{})[k]);return n.replace(/^[^A-Za-zÀ-ÿ]+/,'')+' '+(e?esc(nm(e)):'à choisir')}).join(', ')}</summary>${rolesHtml(c,t,j,1)}</details>`;
+  const ter=pose?'':`<div class="tr-ft" id="coTer"><span>Terrain</span>${[1,2,3].filter(n=>!terOffV().includes(n)).map(n=>{const o=used.filter(x=>x.j.terrain===n).map(x=>x.t.nom);return `<button type="button" class="${j.terrain===n?'on':''}" aria-label="Terrain ${n}" aria-pressed="${j.terrain===n}" onclick="coSet(t=>{jour(t).terrain=${n}})">${n}${o.length?`<small>avec ${esc(o.join(', '))}</small>`:''}</button>`}).join('')}</div>`;
+  return EPSSOL.feuille({app:'volley',nom:t.nom,sous:'Leçon '+lessonNow(),el:pl.map(e=>({id:e.id,nom:nm(e),abs:j.pres[e.id]===0,chef:e.id===j.coach,note:dispOf(e)?'dispensé(e)':nv.some(m=>m.eid===e.id)?'nouveau':'',clic:`coFTap('${e.id}')`})),chef:{titre:'Coach',mot:'coach',nom:ce?nm(ce):'à choisir'},
+    aide:CO_CH?'Touche le prénom du nouveau coach.':'Un absent ? Touche son prénom.',actions:`<button type="button" class="tr-2${CO_CH?' on':''}" onclick="CO_CH=CO_CH?0:1;renderCoach()">${CO_CH?'Annuler':'Changer de coach'}</button>`+ter,
+    go:{t:!pose&&!j.terrain?'Choisis le terrain':'On commence',off:!pose&&!j.terrain,clic:'coFGo()'},bas})}
+var CO_R=0;
 function coStep(c,t,j){
   const pl=(t.el||[]).map(id=>elOf(c,id)).filter(Boolean);
   /* 🧢 grand écran (04/12/2026, demande de l'enseignant : « les tablettes posées sur la table : nom de l'équipe, coach : nom de l'élève ;

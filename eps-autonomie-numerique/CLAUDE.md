@@ -8,6 +8,11 @@ Ces règles valent pour **toutes** les applications du dossier (CCF, Escalade, O
 - Tout en français. Élèves tutoyés. Dire « leçon » (jamais « séance ») et « séquence » (jamais « cycle »).
 - Aucun nom d'élève dans le dépôt public : les listes restent sur les tablettes (localStorage / IndexedDB) et dans les Google Sheets ; ce qui part en ligne est chiffré (AES-GCM, clé secrète du partage).
 
+
+## 🏟 Feuille de terrain commune et livraison à plusieurs (01/01/2027)
+- `EPSSOL.feuille(o)` (eps-terrain.js, classes `.tr-f*`) : toute l'installation d'un groupe sur un écran (prénoms posés sur le sol de l'activité, un appui = pas là, coach en jaune, grand bouton). Utilisée par la tablette du coach (volley) et par toute tablette attribuée à un groupe (`feuilleGrp`, eps-lecons.js, qui remplace « C'est bien moi » en style Terrain). À réutiliser avant d'écrire un nouvel écran d'installation. Le coach choisi par le groupe est maintenant repris partout (`coachDit`).
+- Mise en ligne : `python3 eps-autonomie-numerique/outils/livrer.py "phrase" [fichier d'attribution]` fait tout (reprise du travail des autres conversations, versions +1, empreintes, vérification, envoi). Ne plus changer les numéros de version à la main : deux conversations peuvent travailler en même temps.
+
 ## 🧱 Modèle commun de toute nouvelle appli (demande de l'enseignant)
 Quand l'enseignant demande une nouvelle appli, elle reprend **la même forme que les autres**, sans lui poser de questions sur la structure :
 - `eps-lists.js` (synchrone, en tête) + `eps-home.js` (différé, fin) ; dossier ajouté au test de dossier d'`eps-home.js` (leçons communes), à `APPS` d'`eps-lecons.js` / `eps-obs.js`, à `DEMO_APPS` (simulation), à `/sw.js`, tuile sur l'accueil, couleur dans la charte.

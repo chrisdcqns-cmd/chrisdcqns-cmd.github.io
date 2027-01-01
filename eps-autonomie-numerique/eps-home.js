@@ -1879,9 +1879,9 @@
      Chaque outil s'ouvre directement, sur la classe fictive, sans choisir de groupe ni d'élève : go() fait les choix à la place de l'élève.
      On revient à la liste par « 🧩 Outils » de la barre de l'enseignant (le cadre est rechargé). Rien n'est proposé aux élèves. */
   /* 🎬 gestes en 3D et jeux (01/01/2027, eps-gestes.js) : ajoutés à la liste des outils de chaque appli qui a des gestes */
-  var G3A = /^(volley|badminton|handball|basket|tennistable|escalade|relais|danse|step|natation|orientation|co-eval|course-orientation)$/.test(appDir());
+  var G3A = /^(acrosport|volley|badminton|handball|basket|tennistable|escalade|relais|danse|step|natation|orientation|co-eval|course-orientation)$/.test(appDir());
   if (G3A || /^(biathlon|crosstraining)$/.test(appDir())) { var g3 = document.createElement("script"); g3.src = BASE + "eps-gestes.js"; document.head.appendChild(g3);
-    if (G3A) (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "🎬", label: "Gestes en 3D", sub: "Les techniques au ralenti", when: function () { return !window.EPSG3 || EPSG3.vu(); }, open: function () { if (window.EPSG3) EPSG3.ouvrir("", !EPSG3.jeuVu()); } }); }
+    if (G3A) (window.EPSG_COMMON = window.EPSG_COMMON || []).push({ ico: "🎬", label: appDir() === "acrosport" ? "Pyramides en 3D" : "Gestes en 3D", sub: appDir() === "acrosport" ? "Tourner autour des duos et des trios" : "Les techniques au ralenti", when: function () { return !window.EPSG3 || EPSG3.vu(); }, open: function () { if (window.EPSG3) EPSG3.ouvrir("", !EPSG3.jeuVu()); } }); }
   function outilsListe() { var L = []; try { L = (typeof window.epsOutils === "function" ? window.epsOutils() : window.epsOutils) || []; } catch (e) { console.warn(e); } try { if (window.EPSG3) L = L.concat(EPSG3.outils()); } catch (e) {} return L; }
   function outilsOpen() {
     var L = outilsListe();

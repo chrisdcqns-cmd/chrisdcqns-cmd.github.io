@@ -72,6 +72,15 @@
       (nR ? '<div class="tr-pan" data-tr-pan="train" hidden><div class="tr-ph"><h2 class="tr-h2">M\'entraîner</h2><button class="tr-x" data-tr="">Retour</button></div><div class="epsg-g tr-rs">' + rs + "</div></div>" : "") + "</div>";
   }
   /* portes « M'entraîner » et « Changer de classe » : un volet à la place du terrain ; renvoie true si l'appui a été traité */
+  /* feuille de terrain : toute l'installation d'un groupe sur un seul écran (01/01/2027). Chaque élève est posé sur le sol de l'activité ; un appui = présent ou absent.
+     o = {nom, sous, el:[{id, nom, abs, chef, note, clic}], aide, chef:{titre, nom}, actions (html), go:{t, clic, off}, bas (html)} ; les « clic » sont écrits par l'appli ; sans « clic » : data-j="id" sur les élèves, data-ok sur le grand bouton */
+  function feuille(o) {
+    var n = o.el.length, co = n > 9 ? 4 : n > 4 ? 3 : 2;
+    return '<section class="tr-f"><div class="tr-ff">' + sol(o.app || APP, "none") + '<div class="tr-fe" style="--co:' + co + '">' + o.el.map(function (e) {
+      return '<button type="button" class="tr-j' + (e.abs ? " abs" : "") + (e.chef ? " chef" : "") + '" aria-pressed="' + !e.abs + '"' + (e.clic ? ' onclick="' + esc(e.clic) + '"' : ' data-j="' + esc(e.id) + '"') + "><b>" + esc(e.nom) + "</b><small>" + esc(e.abs ? "pas là" : e.chef ? (o.chef && o.chef.mot || "coach") : "là") + (e.note ? "<br>" + esc(e.note) : "") + "</small></button>"; }).join("") +
+      '</div><div class="tr-fd"><p class="tr-s">' + esc(o.sous || "") + '</p><h2 class="tr-h">' + esc(o.nom) + "</h2>" + (o.chef ? '<p class="tr-fc">' + esc(o.chef.titre) + " : <b>" + esc(o.chef.nom) + "</b></p>" : "") + (o.aide ? '<p class="tr-t">' + esc(o.aide) + "</p>" : "") + (o.actions || "") +
+      '<button type="button" class="tr-go' + (o.go.off ? " off" : "") + '"' + (o.go.clic ? ' onclick="' + esc(o.go.clic) + '"' : " data-ok") + ">" + esc(o.go.t) + "</button></div></div>" + (o.bas ? '<div class="tr-fb">' + o.bas + "</div>" : "") + "</section>";
+  }
   function appui(d, b) { if (b.dataset.tr == null) return false; var v = b.dataset.tr, i = d.querySelector(".tr-in"); if (!i) return false; i.querySelector(".tr-ct").hidden = !!v; i.querySelectorAll("[data-tr-pan]").forEach(function (x) { x.hidden = x.getAttribute("data-tr-pan") !== v; }); d.scrollTop = 0; return true; }
   /* ---- accueil de l'enseignant : la prochaine leçon sur son sol, puis la semaine en couloirs (un couloir = un jour).
      o = { c (cours à venir), lec (titre de la fiche), jour (Date), isT, go (adresse), lancer (bool), bord (classe), wk (jours de h2Days), now, tit (« Cette semaine »), dir(code) → dossier, prep(c, jour) → adresse } */
@@ -87,7 +96,7 @@
         return '<div class="tr-cj' + (t ? " t" : "") + '"><b>' + JL[(x.d.getDay() + 6) % 7] + "<br>" + x.d.getDate() + "</b><span>" + x.L.map(function (k) { var dd = k.ccf ? "ccf" : o.dir(k.code), pp = pal(dd), u = k.ccf ? B + "ccf/" : dd && x.d >= new Date(o.now.getFullYear(), o.now.getMonth(), o.now.getDate()) ? o.prep(k, x.d) : ""; return "<a" + (u ? ' href="' + esc(u) + '"' : "") + ' style="left:' + pc(k.s) + ";width:" + ((k.e - k.s) / n * 100).toFixed(3) + "%;background:" + pp.sol + '" title="' + esc(k.cls + " " + (k.act || "") + ", " + hm(k.s) + " à " + hm(k.e)) + '"><b>' + esc(k.cls) + "</b><small>" + esc(k.ccf ? "CCF" : k.act || "EPS") + (k.n ? " " + k.n + (k.of ? "/" + k.of : "") : "") + (k.cf ? " · CCF " + esc(k.cf) : "") + "</small></a>"; }).join("") + (x.X && x.X.length && o.pq ? '<small class="tr-an">' + esc(o.pq(x.X)) + "</small>" : "") + (t && nh > a && nh < z ? '<em style="left:' + pc(nh) + '"></em>' : "") + "</span></div>"; }).join("") + "</section>"; }
     return h ? '<div class="tr-jour">' + h + "</div>" : "";
   }
-  window.EPSSOL = { jour: jour, on: ON, app: APP, base: B, pal: pal, sol: sol, perso: perso, gate: gate, appui: appui, mettre: function (v) { try { localStorage.setItem("eps.style", v ? "terrain" : "avant"); } catch (e) {} location.reload(); } };
+  window.EPSSOL = { jour: jour, on: ON, app: APP, base: B, pal: pal, sol: sol, perso: perso, gate: gate, feuille: feuille, appui: appui, mettre: function (v) { try { localStorage.setItem("eps.style", v ? "terrain" : "avant"); } catch (e) {} location.reload(); } };
   if (!ON) return;
   H.classList.add("eps-tr"); H.setAttribute("data-tr", APP);
   H.style.setProperty("--sol", p0.sol); H.style.setProperty("--zone", p0.zone); H.style.setProperty("--fond", p0.fond); H.style.setProperty("--encre", p0.encre); H.style.setProperty("--jaune", J);

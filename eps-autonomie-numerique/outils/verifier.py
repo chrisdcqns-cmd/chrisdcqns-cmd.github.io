@@ -146,6 +146,11 @@ try:
     for f in sorted(GD.glob("*.json")):
         J = json.loads(f.read_text(encoding="utf-8"))
         if 'gestes3d/gestes/' + f.name not in SWT: pb.append("gestes en 3D : liste absente de sw.js : " + f.name)
+        if f.stem == "acrosport":   # acrosport : les figures annoncées par eps-gestes.js (bouton « Voir la pyramide en 3D ») sont celles de la liste, et des figures de l'appli
+            fg = set(re.search(r'/\*@fig3d\*/"(.*?)"', (B / "eps-gestes.js").read_text(encoding="utf-8")).group(1).split()); sc = {s["id"] for s in J["a"]["scenes"] if not s["id"].startswith("montage")}; ap = (B / "acrosport" / "index.html").read_text(encoding="utf-8")
+            if fg != sc: pb.append("acrosport en 3D : liste de eps-gestes.js différente de acrosport.json : %s" % sorted(fg ^ sc)[:5])
+            for i in sc:
+                if '"id":"%s"' % i not in ap: pb.append("acrosport en 3D : figure inconnue de l'appli : " + i)
         for k, v in J["v"].items():
             q = GD / (k + ".bin"); vus.add(k)
             if not q.exists(): pb.append("gestes en 3D : fichier introuvable : " + k)

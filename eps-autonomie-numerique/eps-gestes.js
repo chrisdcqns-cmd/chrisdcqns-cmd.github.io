@@ -5,7 +5,7 @@
 (function () {
   if (window.EPSG3) return;
   var BASE = ((document.currentScript && document.currentScript.src) || "/eps-autonomie-numerique/").replace(/eps-gestes\.js.*$/, ""), m = /\/eps-autonomie-numerique\/([^\/]+)\//.exec(location.pathname), APP = m ? m[1] : "";
-  var SP = { volley: "volley", badminton: "badminton", handball: "handball", basket: "basket", tennistable: "tennistable", escalade: "escalade", relais: "relais", danse: "danse", step: "step", natation: "natation", orientation: "orientation", "co-eval": "orientation", "course-orientation": "orientation" }[APP];
+  var SP = { volley: "volley", badminton: "badminton", handball: "handball", basket: "basket", tennistable: "tennistable", escalade: "escalade", relais: "relais", danse: "danse", step: "step", natation: "natation", acrosport: "acrosport", orientation: "orientation", "co-eval": "orientation", "course-orientation": "orientation" }[APP];
   /* autres outils en plein écran : la cible laser en 3D (Biathlon), le compteur de répétitions à la caméra (Cross-training) */
   var PLUS = { biathlon: [{ id: "cible3d", ico: "🎯", nom: "La cible en 3D", sub: "Tourner autour de la cible du lycée, allumer les 5 pastilles", src: "biathlon/cible3d/index.html" }],
     crosstraining: [{ id: "reps", ico: "📷", nom: "Compte mes répétitions", sub: "À l'essai : la caméra compte tes squats et tes pompes, REP ou NO REP. Aucune image gardée", src: "crosstraining/reps/index.html" }] }[APP] || [];
@@ -21,6 +21,8 @@
     orientation: { "orienter sa carte": "orienter", "le pouce sur la carte": "pouce" },
     step: { "posture et securite": "posture", basic: "basic", "v step": "v_step", "a step": "a_step", genou: "genou", "coup de pied": "coup_de_pied", "talon-fesse": "talon_fesse", "degage haut": "degage_haut", "tape haut": "tape_haut", "tape bas": "tape_bas", "degage bas": "degage_bas", mambo: "mambo" } }[SP] || {};
   var JEU = { volley: "volley/jeu/index.html", badminton: "badminton/jeu/index.html" }[SP] || "", F = null;
+  /* acrosport : la fiche d'une figure porte le même nom que sa pyramide en 3D (liste vérifiée par outils/verifier.py) */
+  var FIG = SP === "acrosport" ? /*@fig3d*/"duo-atr-A1 duo-atr-A2 duo-atr-A3 duo-atr-B1 duo-atr-B2 duo-atr-B3 duo-atr-C1 duo-atr-C2 duo-atr-C3 duo-atr-D1 duo-atr-D2 duo-atr-D3 duo-equerre-A1 duo-equerre-A2 duo-equerre-B1 duo-equerre-B2 duo-equerre-C1 duo-equerre-C2 duo-equerre-D1 duo-equerre-D2 duo-horiz-A1 duo-horiz-A2 duo-horiz-A3 duo-horiz-B1 duo-horiz-B2 duo-horiz-B3 duo-horiz-C1 duo-horiz-C2 duo-horiz-C3 duo-horiz-D1 duo-horiz-D2 duo-horiz-D3 duo-redresse-A1 duo-redresse-A2 duo-redresse-A3 duo-redresse-B1 duo-redresse-B2 duo-redresse-B3 duo-redresse-C1 duo-redresse-C2 duo-redresse-C3 duo-redresse-D1 duo-redresse-D2 duo-redresse-D3 trio-atr-A1 trio-atr-A2 trio-atr-A3 trio-atr-A4 trio-atr-B1 trio-atr-B2 trio-atr-B3 trio-atr-C1 trio-atr-C2 trio-atr-C3 trio-atr-D1 trio-atr-D2 trio-atr-D3 trio-equerre-A1 trio-equerre-A2 trio-equerre-A3 trio-equerre-B1 trio-equerre-B2 trio-equerre-B3 trio-equerre-C1 trio-equerre-C2 trio-equerre-C3 trio-equerre-D1 trio-equerre-D2 trio-equerre-D3" /*fin*/.split(" ") : [], NOM = SP === "acrosport" ? "Pyramides en 3D" : "Gestes en 3D";
   function nn(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
   function h(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function prm(id, label, def) { try { return +EPSP.p({ id: id, sec: "Tablettes", label: label, type: "number", def: def }) || 0; } catch (e) { return def; } }
@@ -32,15 +34,16 @@
     fermer(); F = document.createElement("div"); F.id = "eps-g3d"; F.setAttribute("style", "display:block!important;visibility:visible!important;opacity:1!important;position:fixed;inset:0;z-index:2147483200;background:#fff");
     F.innerHTML = '<button type="button" data-x hidden>Fermer</button><iframe title="' + h(titre) + '" allow="fullscreen; camera" style="display:block;width:100%;height:100%;border:0" src="' + h(src) + '"></iframe>';
     F.firstChild.onclick = function () { fermer(); if (retour) retour(); }; document.body.appendChild(F); try { F.lastChild.focus(); } catch (e) {} }
-  function ouvrir(id, sansjeu) { cadre("Gestes en 3D", BASE + "gestes3d/?s=" + SP + (sansjeu ? "&sansjeu=1" : "") + (id ? "#" + id : "")); }
+  function ouvrir(id, sansjeu) { cadre(NOM, BASE + "gestes3d/?s=" + SP + (sansjeu ? "&sansjeu=1" : "") + (id ? "#" + id : "")); }
   function jeu(retour) { if (JEU) cadre("À toi de jouer", BASE + JEU, retour); }
   addEventListener("message", function (e) { var d = e.data; if (!F || !d || !d.g3d || e.source !== F.lastChild.contentWindow) return; if (d.g3d === "ferme") F.firstChild.click(); else if (d.g3d === "jeu") jeu(function () { ouvrir(); }); });
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-g3d]"); if (!b) return; e.preventDefault(); e.stopPropagation(); ouvrir(b.getAttribute("data-g3d"), !jeuEleves()); }, true);
   window.EPSG3 = { ouvrir: ouvrir, jeu: jeu, fermer: fermer, vu: function () { return !!auxEleves(); }, jeuVu: function () { return !!jeuEleves(); }, geste: function (t) { return FI[nn(t)] || ""; },
+    figure: function (id) { return FIG.indexOf(id) >= 0; },
     /* bouton « Voir en 3D » d'une fiche technique (rien si la fiche n'a pas de geste) */
     btn: function (t) { var i = FI[nn(t)]; return i ? window.EPSG3.voir(i, "Voir en 3D") : ""; },
     voir: function (i, texte) { return '<button type="button" class="epsg3-b" data-g3d="' + i + '" style="display:block;width:100%;min-height:46px;margin:8px 0 0;padding:8px 14px;border:2px solid #14171C;border-radius:4px;background:#fff;color:#14171C;font:700 16px system-ui,sans-serif;cursor:pointer">' + h(texte || "Voir en 3D") + "</button>"; },
-    outils: function () { var L = !SP ? [] : [{ id: "g3d", ico: "🎬", nom: "Gestes en 3D", sub: "Chaque technique au ralenti, sous tous les angles", go: function () { ouvrir("", true); } }];
+    outils: function () { var L = !SP ? [] : [{ id: "g3d", ico: "🎬", nom: NOM, sub: SP === "acrosport" ? "Tourner autour de chaque duo et trio, voir les appuis et le montage" : "Chaque technique au ralenti, sous tous les angles", go: function () { ouvrir("", true); } }];
       if (JEU) L.push({ id: "jeu3d", ico: "🎮", nom: "À toi de jouer", sub: "Le jeu en 3D : se placer, choisir le bon geste, frapper au bon moment", go: function () { jeu(); } });
       return L.concat(PLUS.map(function (o) { return { id: o.id, ico: o.ico, nom: o.nom, sub: o.sub, go: function () { cadre(o.nom, BASE + o.src); } }; })); } };
   /* ressource « Gestes en 3D » de « Choisis ta classe » : déclarée par eps-home.js (présente dès le premier affichage) ; le jeu seulement si l'enseignant l'a choisi */

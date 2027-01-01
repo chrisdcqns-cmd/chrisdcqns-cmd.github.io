@@ -148,3 +148,26 @@ html.eps-tr .lc-st .lc-moi:not(.hd .lc-moi){background:#fff!important}html.eps-t
 html.eps-tr[data-tr=escalade] .tiles .tile.sm{font-size:16.5px;line-height:1.15;height:auto!important;min-height:140px;overflow:visible}html.eps-tr[data-tr=escalade] .tiles .tile{border-left-width:0!important;border-top:8px solid var(--sol)}
 html.eps-tr .lc-st button[data-rv]{min-height:100px;padding-bottom:10px}
 @media(max-width:999px){html.eps-tr:not(.tr-rl):not([data-tr=ccf]) .eps-1b .eps-1t{font-size:14px!important;font-stretch:88%;max-width:118px;overflow:hidden;text-overflow:ellipsis;flex:none}}
+/* ---- feuille de terrain : installation d'un groupe sur un seul écran (sol à 120 % : le milieu du terrain, filet ou ligne médiane, tombe sur le bord du panneau) */
+.tr-f{max-width:1240px;margin:0 auto;color:var(--encre)}
+.tr-ff{position:relative;isolation:isolate;overflow:hidden;background:var(--sol);color:#fff;display:grid;grid-template-columns:3fr 2fr;min-height:min(520px,calc(100vh - 250px))}
+.tr-ff>.tr-sol{z-index:-1;width:120%;right:auto}
+.tr-fe{display:grid;grid-template-columns:repeat(var(--co),minmax(0,1fr));gap:16px;padding:34px 30px;align-content:space-evenly;justify-items:center}
+html.eps-tr .tr-j{width:100%;max-width:190px;min-height:92px;padding:10px 8px;border:4px solid #fff;border-radius:0!important;background:#fff;color:var(--encre);cursor:pointer;text-align:center;font-size:16px;line-height:1.25}
+html.eps-tr .tr-j b{display:block;font-size:24px;font-weight:800;font-stretch:112%;overflow-wrap:anywhere}html.eps-tr .tr-j small{font-size:16px;font-weight:600;color:inherit}
+html.eps-tr .tr-j.chef{background:var(--jaune);border-color:var(--jaune)}
+html.eps-tr .tr-j.abs{background:var(--sol);color:#fff;border-style:dashed}html.eps-tr .tr-j.abs b{text-decoration:line-through;text-decoration-thickness:3px}
+.tr-fd{background:var(--encre);padding:28px 26px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.tr-fc{margin:0;font-size:24px;line-height:1.25}.tr-fc b{font-size:32px;font-weight:800;display:block}
+html.eps-tr .tr-fd .tr-2{background:transparent}html.eps-tr .tr-fd .tr-2.on{background:#fff;color:var(--encre)}
+html.eps-tr .tr-fd .tr-go{margin-top:auto;width:100%;min-height:96px;font-size:30px;text-align:center}html.eps-tr .tr-fd .tr-go.off{background:transparent;color:#fff;border:3px dashed #fff;font-size:22px}
+.tr-ft{display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:100%}.tr-ft>span{font-size:20px;font-weight:700;margin-right:6px}html.eps-tr .tr-ft button{min-width:66px;min-height:66px;padding:4px 10px;border:3px solid #fff;border-radius:0!important;background:transparent;color:#fff;font-size:28px;font-weight:800;line-height:1;cursor:pointer}html.eps-tr .tr-ft button small{display:block;font-size:14px;font-weight:600;margin-top:4px;color:inherit}html.eps-tr .tr-ft button.on{background:#fff;color:var(--encre)}
+.tr-fb{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 28px;padding:20px 4px}
+.tr-fb h3{margin:0 0 8px!important;font-size:20px!important;font-weight:800;color:var(--encre)}
+.tr-fl2{display:flex;flex-wrap:wrap;gap:10px}
+html.eps-tr .tr-o{min-height:56px;min-width:64px;padding:6px 18px;border:3px solid var(--encre);border-radius:0!important;background:#fff;color:var(--encre);font-size:19px;font-weight:700;cursor:pointer;text-align:left}html.eps-tr .tr-o small{display:block;font-size:14px;font-weight:600;color:inherit}
+html.eps-tr .tr-o.on{background:var(--encre);color:#fff}
+.tr-f details{grid-column:1/-1}.tr-f summary{font-size:18px;font-weight:700;cursor:pointer;padding:12px 0;min-height:48px}
+#lc-coach .tr-ff{min-height:calc(100vh - 48px)}#lc-coach{padding:18px!important}
+@media(max-width:820px){.tr-ff{grid-template-columns:1fr;min-height:0}.tr-ff>.tr-sol{width:100%}.tr-fe{padding:22px 16px;gap:12px}.tr-fd{padding:20px 18px}html.eps-tr .tr-fd .tr-go{margin-top:6px}#lc-coach .tr-ff{grid-template-rows:1fr auto}}
+@media(max-width:480px){.tr-fe{--co:2!important}html.eps-tr .tr-j{min-height:76px}}
