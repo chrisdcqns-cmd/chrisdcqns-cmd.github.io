@@ -438,6 +438,49 @@ html.eps-1bar #m:has(.ccols) .ctlh>div:first-child{display:none}html.eps-1bar #m
 .cgw{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}.cgc{display:flex;gap:6px}.cgc>div{flex:1 1 0;min-width:0;text-align:center}.cgc .ax{flex:0 0 34px;height:234px;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:#5B6862;text-align:left}.cgc i{display:block;height:26px;border-top:1px solid #DDE3E0;background:#F1F4F2}.cgc i.f{border-color:#ffffff80}.cgc b{display:block;font-size:18px;margin-top:6px}.cgc small{display:block;font-size:12.5px;line-height:1.2;color:#4A5650}
 .cgo{border:1px solid #CFD6D2;border-radius:4px;overflow:hidden}.cgo>div{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;padding:14px 16px;background:#fff;color:#1B2420}.cgo>div+div{border-top:1px solid #CFD6D2}.cgo>div.on{background:#E4F0E7}.cgo strong{font-size:32px}.cgo span{font-size:15px}.cgo em{font-style:normal;white-space:nowrap;margin-right:8px}.cgo b{font-size:17px;display:block}
 @media(max-width:820px){.cgw{grid-template-columns:1fr}.cgc{gap:3px}.cgc b{font-size:15px}.cgc small{font-size:11px}}
+/* ---- 🧗 « Le mur » (01/01/2027) : voir la partie du même nom dans le script ; marche aussi avec le style d'avant (couleurs de repli) */
+main:has(.mur){max-width:1272px}.mur,.mu-bas{--s:var(--sol,#286C44);--z:var(--zone,#367E54);--e:var(--encre,#0F2F1D);--j:var(--jaune,#FFD84A);color:var(--e);-webkit-user-select:none;user-select:none}
+.mur button,.mu-bas button{font:inherit;cursor:pointer;border-radius:0!important;-webkit-tap-highlight-color:transparent}.mur button:focus-visible,.mu-bas button:focus-visible{outline:4px solid var(--j);outline-offset:-4px}
+.mu-bas{display:grid;grid-template-columns:1fr 1fr;border:3px solid var(--e);background:#fff}main>.mu-bas{max-width:380px;margin:0 0 12px}.mu-bas button{min-height:48px;border:0;background:#fff;color:var(--e);font-size:18px;font-weight:700}.mu-bas button.on{background:var(--e);color:#fff}
+.mur{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.mu-w{min-width:0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+/* le mur entier : une corde par colonne ; la ligne rouge traverse à 3 m */
+.mu-m{--pied:60px;display:flex;flex-wrap:wrap;gap:6px 1px;position:relative}
+.mur .mu-c{flex:1 1 calc(100%/var(--co) - 1px);position:relative;min-width:0;height:clamp(230px,54vh,620px);padding:0;border:0;overflow:hidden;background:var(--s);color:#fff;display:flex;align-items:flex-end;justify-content:center}.mur .mu-c:nth-child(even){background:var(--z)}
+.mu-d{position:absolute;left:0;right:0;top:0;bottom:var(--pied);width:100%;height:calc(100% - var(--pied))}
+.mu-c::after{content:"";position:absolute;left:0;right:0;height:5px;background:#E5342B;bottom:calc(var(--pied) + 48px)}
+.mu-c>b{position:relative;width:100%;height:var(--pied);display:grid;place-items:center;background:var(--e);font-size:25px;font-weight:800;font-stretch:112%}
+.mur .mu-c:active>b{background:var(--j);color:var(--e)}
+.mu-m.ac{flex-wrap:nowrap;gap:1px}.mu-m.ac:has(.mu-z){--pied:112px}.mur .mu-m.ac .mu-c{flex:1 1 48px;min-width:48px;height:auto;align-self:stretch}.mu-m.ac .mu-c::after{bottom:calc(var(--pied) + (100% - var(--pied))/10 - 5px)}.mu-m.ac .mu-z{flex:6 1 auto}
+@media(max-width:600px){.mu-m:not(.re){--pied:52px}.mur .mu-m:not(.re) .mu-c{height:250px}.mu-s small{font-stretch:78%}.mu-pl3:has(>:nth-child(4)){grid-template-columns:1fr 1fr}main:has(.mur){padding-bottom:74px}}
+/* corde ouverte, écran étroit : le mur se réduit à ses numéros */
+.mu-m.re{gap:1px}.mur .re .mu-c{height:56px;flex-direction:column;align-items:stretch;justify-content:flex-end;background:var(--e)}.re .mu-c::after{content:none}.re .mu-c>b{height:44px;background:none;font-size:22px}.mu-pt{display:flex;height:9px;margin-top:auto}.mu-pt u{flex:1}.mur .re .mu-c.on{background:var(--j);color:var(--e)}
+/* la corde de près : voies en colonnes, dégaines en lignes */
+.mu-z{position:relative;display:grid;grid-template-columns:54px repeat(var(--v),minmax(56px,1fr));grid-template-rows:repeat(10,minmax(48px,1fr)) 58px 54px;background:var(--z);color:#fff;min-width:0;box-shadow:0 0 0 3px var(--j);z-index:1}
+.mu-n{grid-column:1;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--e);font-size:19px;border-top:1px solid #ffffff2e}.mu-n svg{width:12px;height:30px;opacity:.75;flex:none}.mu-n b{font-weight:800}
+.mur .mu-x{min-width:0;padding:0;border:0;border-top:1px solid #ffffff2e;border-left:1px solid #ffffff2e;background:none;display:grid;place-items:center;overflow:hidden}.mu-x svg{width:min(100%,58px);height:46px;overflow:visible}
+.mur .mu-x.f{background:#FFD84A52}.mur .mu-x.vi,.mur .mu-x:active{background:var(--j)}
+.mu-lr{grid-row:10;grid-column:1/-1;height:6px;margin-top:-3px;background:#E5342B;z-index:2;pointer-events:none}.mu-sl{grid-row:10;grid-column:2/-1;place-self:center;font-size:16px;font-weight:700;pointer-events:none;text-align:center;line-height:1.1}
+.mu-pl{grid-row:11/13;grid-column:1;display:grid;place-items:center;background:var(--j);color:var(--e);font-size:34px;font-weight:800;font-stretch:112%;letter-spacing:-.03em}
+.mur .mu-v{grid-row:11;min-width:0;padding:0 2px;border:0;background:var(--c);color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.mu-v b{font-size:23px;font-weight:800}.mu-v small{font-size:14px;font-weight:600;color:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis}.mur .mu-v.on{box-shadow:inset 0 0 0 5px var(--j),inset 0 0 0 7px var(--e)}.mu-v0{grid-row:11;grid-column:2/-1;align-self:center;padding:0 10px}
+.mu-sol{grid-row:12;grid-column:2/-1;margin:0!important;background:var(--e);display:flex;align-items:center;padding:2px 10px;font-size:14.5px;line-height:1.15;font-weight:600;white-space:normal!important}.mu-sol.p{justify-content:center;padding:4px 10px;font-size:19px}#mu-tag~.mu-sol:not(.p){padding-left:116px}
+.mur #mu-tag{grid-row:12;grid-column:2/-1;place-self:center start;margin-left:6px;width:102px;height:44px;padding:0 4px;border:0;background:var(--j);color:var(--e);font-size:19px;font-weight:800;font-stretch:88%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:4;touch-action:none;cursor:grab}
+.mur #mu-tag.p{place-self:center;margin:0;width:calc(100% - 4px);max-width:150px;height:40px;font-size:17px;font-stretch:75%}.mur #mu-tag.g{z-index:9;cursor:grabbing;transform-origin:center;box-shadow:0 0 0 3px var(--e)}
+.mu-c1,.mu-c2{pointer-events:none;z-index:3;width:4px;background:#fff;justify-self:center}.mu-c1{margin-top:12px}.mu-c2{grid-row:1/12;margin-top:12px;justify-self:end;margin-right:-2px}
+/* cordée */
+.mu-pl3{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}.mur .mu-s{min-width:0;min-height:64px;padding:6px 10px;border:0;background:#fff;color:var(--e);text-align:left;display:block}.mu-s small{display:block;font-size:14px;font-weight:600;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mu-s b{display:block;font-size:22px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mur .mu-s.on{background:var(--j)}.mu-s input{min-height:48px}
+.mur .miss{box-shadow:inset 0 0 0 4px #C62828}.mu-m.mq,.mqz .mu-z{outline:5px solid #C62828}
+.mu-ch h3{margin:12px 0 8px;font-size:22px;color:var(--e)}.mur .mu-ch .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px}.mur .mu-ch .names.peu{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.mur .mu-ch .chip{font-weight:700;min-width:0;min-height:60px;border:0;background:#fff;color:var(--e);font-size:18px;box-shadow:none}.mur .mu-ch .chip.on{background:var(--e);color:#fff}.mur .mu-ch .chip i{background:var(--s);border-radius:0!important;width:40px;height:44px}
+.mu-av{margin:8px 0 0;font-size:15px;font-weight:600}.mur .mu-t{width:100%;min-height:52px;margin-top:6px;border:3px solid var(--e);background:none;color:var(--e);font-size:18px;font-weight:700}
+.mu-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mur .mu-l button{min-height:48px;flex:1 1 auto;padding:4px 14px;border:2px solid var(--e);background:none;color:var(--e);font-size:16px;font-weight:700}
+/* autres éléments et grand bouton */
+.mu-fin{display:grid;gap:8px;align-content:end;scroll-margin-bottom:10px}.mur .mu-i{min-height:48px;padding:6px 12px;border:0;border-left:6px solid var(--s);background:none;color:var(--e);text-align:left;font-size:17px;font-weight:700}
+.mu-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:4px}.mur .mu-k button{min-width:0;min-height:54px;padding:4px 8px;border:0;background:#ffffffb8;color:var(--e);text-align:left}.mu-k small{display:block;font-size:13.5px;font-stretch:90%;font-weight:600;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mu-k b{font-size:19px;font-weight:800}.mur .mu-k button.on{background:var(--e);color:#fff}.mur .mu-k .ob1{box-shadow:inset 0 0 0 3px var(--j);background:#fff}
+.mu-e .crit,.mu-fin>.crit{background:#fff;padding:10px 12px;border:0;margin:0}.mu-fin .redl{margin:0;padding:10px 12px;font-size:17px}.mu-fin .whys{display:grid;grid-template-columns:1fr 1fr;gap:5px}.mur .mu-fin .whys .b{padding:6px 10px;font-size:15.5px;line-height:1.2;font-weight:700}.mu-fin textarea{min-height:56px}.mu-fin .rpm{margin:6px 0 0}.mu-e .ch{flex-wrap:wrap}.mu-e .g11,.mu-e .g10{grid-template-columns:repeat(6,1fr)}
+.mur .mu-go{width:100%;min-height:84px;padding:8px 14px;border:0;background:var(--j);color:var(--e);display:block;text-align:center}.mu-go b{display:block;font-size:28px;font-weight:800;font-stretch:125%;line-height:1.1;letter-spacing:-.01em}.mu-go small{display:block;margin-top:4px;font-size:16px;font-weight:600;color:inherit}.mur .mu-go.off{background:none;box-shadow:inset 0 0 0 3px var(--e)}
+/* grimpe enregistrée */
+.mu-re{display:grid;gap:8px;align-content:start}.mu-re h3{margin:0;font-size:30px;font-weight:800;font-stretch:125%;color:var(--e);line-height:1.1}.mu-dit{margin:0;font-size:19px;font-weight:700}.mu-re .goal{margin:0;padding:10px 14px;font-size:20px;text-align:left}.mu-re .goal .n{display:inline;font-size:34px;margin:0 8px;vertical-align:-3px}.mu-re :is(.rpm,.optm,.remb){margin:0!important}.fini .mu-w{opacity:.9}
+@media(min-width:1000px){.mur{grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto auto 1fr;gap:10px 16px;min-height:calc(100dvh - var(--hh,122px) - 30px)}.mur>.mu-w{grid-column:1;grid-row:1/4;display:flex;flex-direction:column}.mur>:not(.mu-w){grid-column:2}.mur .mu-fin{align-self:stretch}.mu-m.ac{flex:1}.mu-w>.mu-z{flex:1}.mu-m:not(.ac):not(.re){flex:1}.mu-m:not(.ac):not(.re) .mu-c{height:auto;min-height:300px}.mur .mu-pl3{grid-template-columns:1fr}.mur .mu-s{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px}.mur .mu-s b{font-size:21px}.mur .mu-go{min-height:80px}.mur .mu-ch .names.peu{grid-template-columns:1fr}main:has(.mur){padding-top:12px;padding-bottom:16px}}
 </style></head><body>
 <header><b id="logo"><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l6-12 4 6 3-4 5 10z"/><path d="M14 4v6"/><circle cx="14" cy="3" r="1"/></svg>Escalade EPS</b><span id="tm"></span><span data-eps-bar></span></header>
 <nav id="nav"></nav>
@@ -1330,7 +1373,11 @@ const FIL={m:()=>F.mains>0,p:()=>F.pieds>0,cp:()=>F.cp!=='',h:()=>F.h!=='',a:()=
 const crit=(k,label,inner)=>req(k)?`<div class="crit ${(F.miss||[]).includes(k)?'miss':''}" id="cr_${k}"><div class="ch"><b>${label}</b><span class="ob">★ Obligatoire</span></div><div class="cv">${inner}</div></div>`:`<div class="crit ${F.nr[k]?'off':''}"><div class="ch"><b>${label}</b><label class="nr"><input type="checkbox" ${F.nr[k]?'checked':''} onchange="F.nr['${k}']=this.checked;this.closest('.crit').classList.toggle('off',this.checked);upR()">Non renseigné</label></div><div class="cv">${inner}</div></div>`;
 const ouiNon=(k,kv)=>`<div class="row"><button class="b ${F[k]?'g':'on'}" onclick="F.${k}=false;render()">Non</button><button class="b ${F[k]?'on':'g'}" onclick="F.${k}=true;render()">Oui</button>${F[k]?`<input type="number" inputmode="numeric" min="1" placeholder="Combien de fois ?" aria-label="Combien de fois ?" value="${esc(F[kv])}" oninput="F.${kv}=this.value">`:''}</div>`;
 function go(s){F.step=s;render();scrollTo(0,0)}
-function grimpe(){
+/* deux façons de renseigner une grimpe : « La liste » (grListe, ci-dessous) et « Le mur » (mur, plus bas) */
+function grimpe(){return murOn()?mur():(F.step==6?'':murBas())+grListe()}
+/* ce que l'élève lit après chaque grimpe, commun aux deux façons : objectif, indicateur, ratio, conseil */
+const grBilan=()=>`${goal()}${indBox(R.find(x=>x.id==F.last))}${(()=>{const r=R.find(x=>x.id==F.last),x=r&&rpR(r);if(x==null||!r||lecInd()?.k=='rp')return '';const [c,t]=rpLvl(x);return `<div class="rpm ${c}" style="text-align:left;margin-bottom:14px"><b>Ratio pieds / mains : ${fnum(x)}</b><span>${r.p} pieds pour ${r.m} mains · ${t}</span></div>`})()}${remBox()||optMsg()}`;
+function grListe(){
  const top=`<div class="prog" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<F.step?'d':i==F.step?'c':''}"></i>`).join('')}</div><p class="mut stp">Étape ${F.step} sur 5</p>`,back=s=>`<p><button class="b g" onclick="go(${s})">← Retour</button></p>`,w=W[F.vo-1]||[];
  const k=cls();
  if(F.step==1&&k&&k.el.length){const g=grp().filter(n=>!isAbs(n)),all=presEl(k).sort((a,b)=>a.localeCompare(b,'fr')),list=g.length&&!S.free?g:all.filter(n=>!g.includes(n)||!g.length);
@@ -1341,13 +1388,13 @@ function grimpe(){
  if(F.step==2)return `<div class="card">${top}<h3>Numéro de la corde</h3><div class="grid vg">${W.map((_,i)=>`<button class="b ${F.vo==i+1?'on':'g'}" onclick="F.vo=${i+1};go(3)">${i+1}</button>`).join('')}</div>${back(1)}</div>`;
  if(F.step==3)return `<div class="card">${top}<h3>Corde ${F.vo} : couleur de la voie</h3><div class="cols">${w.map(([c],j)=>`<button class="b g colb" onclick="F.c=W[${F.vo-1}][${j}][0];F.d=W[${F.vo-1}][${j}][1];go(4)">${cs(c)}${esc(c)}</button>`).join('')||'<p class="mut">Aucune couleur pour cette corde.</p>'}</div>${back(2)}</div>`;
  if(F.step==4)return `<div class="card">${top}<h3>Vérifie ta voie</h3><div class="conf" style="border-color:${COL[F.c]||'#ccc'}">${cs(F.c)}<div><b>Corde ${F.vo}</b> · voie ${esc(F.c)}<br><span class="mut" style="font-size:18px">Difficulté</span> <span class="cot">${esc(F.d)}</span></div></div><p>Est-ce bien la voie que tu as grimpée ?</p><div class="row"><button class="b g" onclick="go(3)">Non, revenir</button><button class="b" onclick="go(5)">Oui, c'est ça</button></div></div>`;
- if(F.step==6)return `<div class="card ok">${goal()}${indBox(R.find(x=>x.id==F.last))}${(()=>{const r=R.find(x=>x.id==F.last),x=r&&rpR(r);if(x==null||!r||lecInd()?.k=='rp')return '';const [c,t]=rpLvl(x);return `<div class="rpm ${c}" style="text-align:left;margin-bottom:14px"><b>Ratio pieds / mains : ${fnum(x)}</b><span>${r.p} pieds pour ${r.m} mains · ${t}</span></div>`})()}${remBox()||optMsg()}<span class="lab">✓ Grimpe enregistrée${F.eleve?' pour <b>'+esc(F.eleve)+'</b>':''}</span><p><button class="b d" onclick="undo()">↶ Annuler cet enregistrement</button></p><div class="row"><button class="b" onclick="again(true)">Autre voie (${esc(F.eleve)||'même élève'})</button><button class="b g" onclick="again(false)">Élève suivant (même groupe)</button></div><p style="margin-top:10px"><button class="b" style="width:100%;background:#16252d" onclick="doneG()">✓ Terminé : retour au choix du groupe</button></p><div></div></div>`;
+ if(F.step==6)return `<div class="card ok">${grBilan()}<span class="lab">✓ Grimpe enregistrée${F.eleve?' pour <b>'+esc(F.eleve)+'</b>':''}</span><p><button class="b d" onclick="undo()">↶ Annuler cet enregistrement</button></p><div class="row"><button class="b" onclick="again(true)">Autre voie (${esc(F.eleve)||'même élève'})</button><button class="b g" onclick="again(false)">Élève suivant (même groupe)</button></div><p style="margin-top:10px"><button class="b" style="width:100%;background:#16252d" onclick="doneG()">✓ Terminé : retour au choix du groupe</button></p><div></div></div>`;
  return `<div class="card">${top}<div class="sum">${esc(F.eleve)} · Corde ${F.vo} · ${cs(F.c)}${esc(F.c)} ${esc(F.d)}<button class="b g" onclick="go(2)">Changer</button></div>
  ${sitBox(LEC().find(l=>l.id==CF.sea?.id)||CF.sea)}
  ${roles()}
  ${critForm()}
  <p><button class="b" style="width:100%" onclick="rec()">Enregistrer la grimpe</button></p></div>`}
-function critForm(){const n10=[1,2,3,4,5,6,7,8,9,10];
+function critForm(seul){const n10=[1,2,3,4,5,6,7,8,9,10];
  const I={m:()=>stepper('mains'),p:()=>stepper('pieds'),
   cp:()=>`<div class="g11">${[0,...n10].map(n=>`<button class="b ${F.cp===n?'on':'g'}" onclick="F.cp=${n};render()">${n}</button>`).join('')}</div>`,
   h:()=>`<div class="g9">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<button class="b ${F.h===n?'on':'g'} ${n==9?'tp':''}" onclick="F.h=${n};const y=scrollY;render();scrollTo(0,y)">${hl(n)}</button>`).join('')}</div>`,
@@ -1355,6 +1402,7 @@ function critForm(){const n10=[1,2,3,4,5,6,7,8,9,10];
   pof:()=>`<div class="row"><button class="b ${F.pofU===false?'on':'g'}" onclick="F.pofU=false;F.pof='';render()">Non</button><button class="b ${F.pofU?'on':'g'}" onclick="F.pofU=true;render()">Oui</button></div>${F.pofU?`<p class="mut" style="margin:12px 0 6px">Combien de fois ?</p><div class="g10">${n10.map(n=>`<button class="b ${F.pof===n?'on':'g'}" onclick="F.pof=${n};render()">${n}</button>`).join('')}</div>`:''}`,
   k:()=>`<textarea oninput="F.com=this.value">${esc(F.com)}</textarea>`};
  const ord=[...CRIT.filter(([k])=>k=='h'),...CRIT.filter(([k])=>k!='h')].filter(([k])=>on(k));
+ if(seul)return crit(seul,CRIT.find(([k])=>k==seul)[1],I[seul]())+(seul=='p'&&on('m')?`<div id="rpm">${ratioBox()}</div>`:'');
  if(low())return indInput()+crit('h',ord[0][1]+(CF.sea?.href=='bas'?' par ton bassin':' par ta ligne d\'épaules'),I.h())+whyBox();
  return indInput()+ord.map(([k,n])=>crit(k,k=='h'?n+(CF.sea?.href=='bas'?' par ton bassin':' par ta ligne d\'épaules'):n,I[k]())+(k=='p'&&on('m')?`<div id="rpm">${ratioBox()}</div>`:'')).join('')}
 /* hauteur 0 : ligne rouge (3 m) non dépassée → les autres critères se ferment, l'élève dit pourquoi */
@@ -1392,11 +1440,105 @@ function rec(){ROLES.forEach(([k])=>F[k]=String(F[k]||'').trim());
  for(const k of ['asr','cas'])if(F[k]&&belLvl(belOf(F[k]))=='red'){F.miss=[k];render();return say(F[k]+" a son permis d'assurer retiré : choisis un autre élève pour assurer.")}
  if(F.asr&&F.cas&&nrm(F.asr)==nrm(F.cas)){F.miss=['cas'];render();return say("L'assureur et le contre-assureur doivent être deux élèves différents.")}
  const lw=low(),wt=String(F.whyT||'').trim(),miss=[...rm,...(lw?(!F.why||(F.why=='Autre raison'&&!wt)?[['why','Pourquoi tu n\'as pas dépassé la ligne rouge']]:[]):CRIT.filter(([k])=>req(k)&&!FIL[k]()))];
- if(miss.length){F.miss=miss.map(m=>m[0]);render();document.getElementById('cr_'+F.miss[0]).scrollIntoView({behavior:'smooth',block:'center'});
+ if(miss.length){F.miss=miss.map(m=>m[0]);render();document.getElementById('cr_'+F.miss[0])?.scrollIntoView({behavior:'smooth',block:'center'});
   return say('Il manque '+(miss.length>1?'des éléments obligatoires':'un élément obligatoire')+' :\n• '+miss.map(m=>m[1].replace(/ \?.*$| :.*$/,'')).join('\n• '))}
  F.miss=[];const n=F.nr,x=(k,v)=>(lw&&k!='h')||(n[k]&&!req(k))||!on(k)?'':v;
  F.last=Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);R.push({id:F.last,lid:CF.sea?.id||'',ts:new Date().toLocaleString('sv').slice(0,16),tab:CF.tab,cl:cls()?.nom||'',el:F.eleve,vo:F.vo,c:F.c,d:F.d,m:x('m',F.mains),p:x('p',F.pieds),cp:x('cp',F.cp),h:x('h',F.h),a:x('a',F.as?Number(F.asV)||1:0),pm:x('pm',F.pme?Number(F.pmeV)||1:0),pof:x('pof',F.pofU===false?0:F.pofU?(F.pof===''?1:Number(F.pof)):''),k:x('k',F.com),why:lw?F.why+(wt?' – '+wt:''):'',asr:F.asr,cas:F.cas,obs:F.obs,...(isNum(F.ann)?{ann:F.ann}:{}),...(F.ch&&F.ch.end?{tt:Math.round(F.ch.tt),ta:Math.round(F.ch.ta)}:{})});
  save();shAdd(F.last);go(6)}
+/* ================= 🧗 « Le mur » : deuxième façon de renseigner une grimpe (01/01/2027, demande de l'enseignant) =================
+   Un seul écran : on touche la corde (elle s'ouvre), puis sa voie à la dernière dégaine passée (ou on glisse le prénom), « Enregistrer ».
+   Même F, même rec() que « La liste » : la grimpe enregistrée est identique (champs, contrôles, bilans, synchronisation).
+   Choix : paramètre « saisie » (choix | liste | mur) ; au choix de l'élève, retenu sur la tablette (escalade.saisie, jamais synchronisé).
+   Plus tard, photo du vrai mur : voir CLAUDE.md, « Le mur » (murCol et murZ sont les deux seuls dessins à remplacer). */
+const MURP={id:'saisie',sec:'Grimpe : ce que l\'élève renseigne',label:'Façon de renseigner une grimpe',type:'text',opts:['choix','liste','mur'],optl:['Au choix de l\'élève','La liste','Le mur'],def:'choix',aide:'Au choix : l\'élève passe de « La liste » à « Le mur » d\'un bouton ; la tablette retient son choix.'};EPSP.p(MURP);
+const murP=()=>{const v=String(EPSP.p(MURP));return MURP.opts.includes(v)?v:'choix'};
+const murOn=()=>{if(!W.length)return false;if(S.mo)return true;const p=murP();return p=='choix'?LS('saisie','liste')=='mur':p=='mur'};
+function murGo(m){SV('saisie',m?'mur':'liste');S.mo='';F.q=undefined;F.step=m?(F.vo?5:F.eleve?2:1):!F.eleve?1:!F.vo?2:!F.c?3:5;render();scrollTo(0,0)}
+const murBas=()=>murP()!='choix'||S.mo||!W.length?'':`<div class="mu-bas" role="group" aria-label="Façon de renseigner ta grimpe">${[[1,'Le mur'],[0,'La liste']].map(([v,t])=>`<button type="button" class="${murOn()==!!v?'on':''}" aria-pressed="${murOn()==!!v}" onclick="murGo(${v})">${t}</button>`).join('')}</div>`;
+const murMaj=()=>{const y=scrollY;render();scrollTo(0,y)};
+/* prénom seul, avec une initiale si deux élèves de la classe ont le même */
+const murN=n=>{const p=dn(n).split(' '),k=cls();return p[0]+(p[1]&&(k?.el||[]).some(x=>x!=n&&dn(x).split(' ')[0]==p[0])?' '+p[1][0]+'.':'')};
+const murRed=n=>!!n&&belLvl(belOf(n))=='red',MUR4=['eleve','asr','cas','obs'];
+/* place : largeur du mur, corde ouverte dans le mur (large) ou mur réduit à ses numéros et corde en grand dessous (étroit) */
+function murPl(){const d=document.documentElement,w=Math.min(1240,d.clientWidth-(d.clientWidth<=600?24:32)),large=d.clientWidth>=1000,m=large?w-346:w,n=W.length;
+ return {large,ac:(n-1)*49+54+Math.max(...W.map(x=>x.length))*56<=m,co:Math.ceil(n/Math.ceil(n*49/m))}}
+/* ---- dessin : prises (forme tirée du numéro de la corde et de la voie, toujours la même), dégaines, cordes */
+const MUF=['M-17-4C-16-14 14-16 17-5 19 6 8 11-2 10-12 10-18 6-17-4Z','M-18 3C-16-8 10-11 18-3L15 6C5 10-10 10-18 3Z','M-14 8C-17-8-6-15 4-14 15-13 18 0 13 9 6 15-10 14-14 8Z','M-7-17C2-19 9-12 8-2 8 8 6 17-2 17-10 16-9 6-10-2-11-9-12-15-7-17Z','M-16 10L-4-13C0-17 4-16 7-11L17 7C17 12 12 13 8 13L-12 14C-16 14-17 12-16 10Z'];
+const murH=(a,b,c)=>((a*73856093)^(b*19349663)^(c*83492791))>>>0,murC1=c=>COL[c]||'#ccc';
+const murClair=h=>{h=h.replace('#','');if(h.length==3)h=[...h].map(x=>x+x).join('');const n=parseInt(h,16);return ((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)>150};
+const murPr=(c,i,j,l,x,y,s)=>{const h=murH(i+1,j+3,l+7),k=murC1(c);return `<g transform="translate(${x} ${y}) rotate(${h%50-25}) scale(${s})"><path d="${MUF[(h>>3)%5]}" fill="${k}" stroke="${murClair(k)?'#0F2F1D':'#fff'}" stroke-width="${1.6/Math.min(1,s+.3)}"/><circle r="2.6" fill="#0009"/></g>`};
+const murCol=i=>{const w=W[i],n=w.length;return `<svg class="mu-d" viewBox="0 0 60 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M30 0V560" stroke="#fff" stroke-width="2" opacity=".55"/>${w.map(([c],j)=>Array.from({length:n>2?10:12},(_,l)=>murPr(c,i,j,l,Math.round(60*(j+.5)/n+(murH(i,j,l)%9-4)*(n>2?.6:1.6)),540-l*(n>2?56:47)-j*13,n>2?.4:.52)).join('')).join('')}</svg>`};
+const MUDG='<svg viewBox="0 0 14 34" aria-hidden="true"><path d="M7 2a4.5 4.5 0 0 1 4.5 4.5V9A4.5 4.5 0 0 1 2.5 9V6.5A4.5 4.5 0 0 1 7 2ZM7 21a4.5 4.5 0 0 1 4.5 4.5V28a4.5 4.5 0 0 1-9 0v-2.5A4.5 4.5 0 0 1 7 21Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 9V22" stroke="currentColor" stroke-width="4"/></svg>';
+const murJ=()=>F.vo&&F.c?(W[F.vo-1]||[]).findIndex(([c,d])=>c==F.c&&d==F.d):-1;
+/* corde ouverte : une colonne par voie, une ligne par dégaine (Top en haut, 0 = sous la ligne rouge) ; F.h === '' : le prénom attend au pied */
+function murZ(){const i=F.vo-1,w=W[i]||[],sj=murJ(),hh=on('h'),h=F.h===''||F.h==null?null:Number(F.h),pos=sj>=0&&h!=null&&hh,nm=F.eleve?esc(murN(F.eleve)):'';
+ const L=[9,8,7,6,5,4,3,2,1,0],rep=CF.sea?.href=='bas'?'ton bassin':'tes épaules';
+ return `<div class="mu-z" style="--v:${Math.max(1,w.length)}">
+ ${L.map(l=>`<span class="mu-n" style="grid-row:${10-l}">${l&&l<9?MUDG:''}<b>${hl(l)}</b></span>${w.map(([c,d],j)=>`<button type="button" class="mu-x${j==sj?' v':''}${pos&&j==sj&&l<=h?' f':''}${l==9?' t':''}" data-j="${j}" data-h="${l}" style="grid-row:${10-l};grid-column:${j+2}" aria-label="${esc(c)} ${esc(d)}, ${l==9?'Top':l?'dégaine '+l:'sous la ligne rouge'}" onclick="murX(${j},${l})">${l?`<svg viewBox="-24 -22 48 44" aria-hidden="true">${l==9?'<path d="M0-22V-9" stroke="#fff" stroke-width="3"/><circle cy="-15" r="5" fill="none" stroke="#fff" stroke-width="3"/>':''}${murPr(c,i,j,l,(murH(i,j,l+20)%13)-6,l==9?6:0,.92)}</svg>`:''}</button>`).join('')}`).join('')}
+ <i class="mu-lr"></i><span class="mu-sl">sous la ligne rouge</span>
+ <b class="mu-pl">${F.vo}</b>
+ ${w.map(([c,d],j)=>{const k=murC1(c);return `<button type="button" class="mu-v${j==sj?' on':''}" style="grid-column:${j+2};--c:${k};--t:${murClair(k)?'#0F2F1D':'#fff'}" aria-pressed="${j==sj}" onclick="murX(${j})"><b>${esc(d)}</b><small>${esc(c)}</small></button>`}).join('')||'<span class="mu-v0">Aucune voie sur cette corde.</span>'}
+ ${pos?`<i class="mu-c1" style="grid-column:${sj+2};grid-row:1/${10-h+(h==9?1:0)}"></i><i class="mu-c2" style="grid-column:${sj+2}"></i>`:''}
+ ${nm&&hh&&w.length?`<button type="button" id="mu-tag" class="${pos?'p':''}" style="${pos?`grid-row:${10-h};grid-column:${sj+2}`:''}" onpointerdown="murGl(event)" aria-label="${nm} : glisser jusqu'à la dernière dégaine passée">${nm}</button>`:''}
+ <p class="mu-sol${pos?' p':''}">${pos?(F.asr?`<b>${esc(murN(F.asr))} assure</b>`:''):!hh?'Touche ta voie.':murPl().ac?`${nm?'Glisse-le.':''} Repère : ${rep}.`:`${nm?'Glisse-le':'Touche ta voie'} à la dernière dégaine passée par ${rep}.`}</p></div>`}
+function murVue(){const P=murPl(),z=F.vo&&W[F.vo-1],col=i=>`<button type="button" class="mu-c${F.vo==i+1?' on':''}" aria-label="Corde ${i+1} : ${esc(W[i].map(x=>x.join(' ')).join(', '))}" onclick="murC(${i+1})">${z&&!P.ac?`<i class="mu-pt">${W[i].map(([c])=>`<u style="background:${murC1(c)}"></u>`).join('')}</i>`:murCol(i)}<b>${i+1}</b></button>`;
+ return P.ac?`<div class="mu-m ac${F.mm=='vo'?' mq':''}">${W.map((_,i)=>z&&F.vo==i+1?murZ():col(i)).join('')}</div>`
+ :`<div class="mu-m${z?' re':''}${F.mm=='vo'?' mq':''}" style="--co:${P.co}">${W.map((_,i)=>col(i)).join('')}</div>${z?murZ():''}`}
+/* ---- gestes */
+function murC(n){if(F.vo!=n){const w=W[n-1]||[];Object.assign(F,{vo:n,c:'',d:'',h:'',why:'',whyT:''});if(w.length==1)[F.c,F.d]=w[0]}F.mm='';F.step=5;murMaj();murVoir('.mu-z')}
+function murX(j,h){const v=(W[F.vo-1]||[])[j];if(!v)return;[F.c,F.d]=v;if(h!=null&&on('h')){F.h=h;F.nr.h=false;if(h>0){F.why='';F.whyT=''}}F.mm='';F.step=5;murMaj();if(F.h!=='')murVoir('.mu-fin')}
+/* amène une partie à l'écran seulement si elle n'y est pas (téléphone) */
+function murVoir(q){const e=document.querySelector(q);if(!e)return;const r=e.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:r.height>innerHeight*.9?'start':'end'})}
+/* glisser le prénom du grimpeur ; simple appui au pied du mur = changer de grimpeur */
+function murGl(e){const t=e.currentTarget,x0=e.clientX,y0=e.clientY;let c=null,m=false;e.preventDefault();S.gl=1;
+ const mv=v=>{const dx=v.clientX-x0,dy=v.clientY-y0;if(!m&&Math.hypot(dx,dy)<7)return;m=true;t.classList.add('g');t.style.transform=`translate(${dx}px,${dy}px)`;
+   const n=document.elementsFromPoint(v.clientX,v.clientY).find(k=>k.matches&&k.matches('.mu-x'))||null;if(n!=c){c&&c.classList.remove('vi');n&&n.classList.add('vi');c=n}},
+  fin=v=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin);S.gl=0;
+   if(v.type=='pointerup'&&c)return murX(+c.dataset.j,+c.dataset.h);if(v.type=='pointerup'&&!m&&!t.classList.contains('p'))return murQ('eleve');t.classList.remove('g');t.style.transform='';c&&c.classList.remove('vi')};
+ addEventListener('pointermove',mv);addEventListener('pointerup',fin);addEventListener('pointercancel',fin)}
+/* ---- cordée : trois places (observateur à partir de quatre), prénoms du groupe, rôles qui tournent */
+const murGr=()=>grp().filter(n=>!isAbs(n)),murListe=()=>!!cls()?.el?.length;
+const murQk=()=>F.q!=null?F.q:!murListe()?'':!F.eleve?'eleve':!F.asr?'asr':!F.cas?'cas':'';
+function murQ(k){F.q=murQk()==k?'':k;F.mm='';murMaj();if(F.q)murVoir('.mu-co')}
+function murP1(n){const k=murQk()||'eleve',v=F[k];if((k=='asr'||k=='cas')&&murRed(n))return say(n+' a son permis d\'assurer retiré : il ne peut être ni assureur ni contre-assureur. Choisis un autre élève.');
+ if(v!=n){const o=MUR4.find(r=>F[r]==n);if(o)F[o]=v&&!((o=='asr'||o=='cas')&&murRed(v))?v:'';F[k]=n;if(k=='eleve')autoRoles()}
+ F.miss=(F.miss||[]).filter(x=>!F[x]);F.q=undefined;F.mm='';S.free=false;if(F.step<2)F.step=2;murMaj();if(k=='eleve'&&v!=n)showMsgs(n)}
+/* dans l'ordre du groupe : le suivant grimpe, les deux d'après assurent ; un permis retiré grimpe à son tour mais n'assure jamais */
+function murTour(){const g=murGr(),r=MUR4.map(k=>F[k]).filter(Boolean),A=[...g,...r.filter(n=>!g.includes(n))],p=A.indexOf(F.eleve),R1=[...A.slice(p+1),...A.slice(0,p+1)],o={eleve:R1.shift()||'',asr:'',cas:'',obs:''};
+ for(const k of ['asr','cas']){const i=R1.findIndex(n=>!murRed(n));if(i>=0)o[k]=R1.splice(i,1)[0]}if(F.obs)o.obs=R1[0]||'';return o}
+function murRot(){Object.assign(F,murTour(),{auto:1,q:undefined,miss:[],mm:''});murMaj();showMsgs(F.eleve)}
+function murCo(){const k=cls(),q=murQk(),g=murGr(),N=[['eleve','Grimpeur'],...ROLES.slice(0,2),...(g.length>3||!g.length||F.obs||q=='obs'?[ROLES[2]]:[])],ms=x=>(F.miss||[]).includes(x)||(x=='eleve'&&F.mm=='el');
+ if(!murListe())return `<section class="mu-co"><div class="mu-pl3">${N.map(([r,t])=>`<label class="mu-s${ms(r)?' miss':''}" id="cr_${r}"><small>${esc(t)}</small><input value="${esc(F[r])}" placeholder="Prénom" autocomplete="off" oninput="F.${r}=this.value"></label>`).join('')}</div></section>`;
+ const all=presEl(k).sort((a,b)=>a.localeCompare(b,'fr')),lst=!g.length||S.free?all.filter(n=>!g.includes(n)||!g.length):g,DG=dayG(k.id),cg=CF.grp?.gid;
+ return `<section class="mu-co"><div class="mu-pl3">${N.map(([r,t])=>`<button type="button" class="mu-s${q==r?' on':''}${ms(r)?' miss':''}" id="cr_${r}" aria-pressed="${q==r}" onclick="murQ('${r}')"><small>${esc(t)}</small><b>${F[r]?esc(murN(F[r])):'?'}</b></button>`).join('')}</div>
+ ${q?`<div class="mu-ch"><h3>${q=='eleve'?'Qui grimpe ?':q=='asr'?'Qui assure ?':q=='cas'?'Qui contre-assure ?':'Qui observe ?'}</h3><div class="names${lst.length<6?' peu':''}">${lst.map(n=>{const l=belLvl(belOf(n));return chip(n,{on:F[q]==n,dis:(q=='asr'||q=='cas')&&l=='red',act:'murP1(this.dataset.n)',cl:'bl-'+l})}).join('')}</div>
+  <div class="mu-l">${q=='obs'&&F.obs?`<button type="button" onclick="F.obs='';F.q=undefined;murMaj()">Personne</button>`:''}${g.length?`<button type="button" onclick="S.free=${!S.free};murMaj()">${S.free?'Mon groupe':'Un autre élève'}</button>`:''}${q=='eleve'&&(DG.length>1||(DG.length&&!cg))?DG.filter(G=>G.id!=cg).map(G=>`<button type="button" onclick="useG('${G.id}')">Groupe ${esc(gName(G))}</button>`).join(''):''}</div></div>`
+  :`${F.asr?'<button type="button" class="mu-t" onclick="murRot()">Faire tourner les rôles</button>':''}<p class="mu-av">Avant de partir : nœud, baudrier, frein vérifiés.</p>`}</section>`}
+/* ---- autres éléments de la leçon : la valeur se lit sur la case, un appui l'ouvre (mêmes commandes que « La liste ») */
+const MUK={m:[/mains/i,'Mains'],p:[/^prises de pieds/i,'Pieds'],cp:[/changement/i,'Chang. pieds'],a:[/assis/i,'Assis'],pm:[/pme/i,'PME'],pof:[/pof/i,'Sac à POF'],k:[/comment/i,'Commentaire']};
+const murVal=k=>F.nr[k]&&!req(k)?'–':k=='m'?F.mains:k=='p'?F.pieds:k=='cp'?(F.cp===''?'–':F.cp):k=='a'?(F.as?(F.asV||'Oui'):'Non'):k=='pm'?(F.pme?(F.pmeV||'Oui'):'Non'):k=='pof'?(F.pofU==null?'–':F.pofU?(F.pof||'Oui'):'Non'):F.com.trim()?'✓':'–';
+function murCr(){const X=CRIT.filter(([k])=>k!='h'&&on(k));if(!X.length)return indInput();
+ return indInput()+`<div class="mu-k">${X.map(([k,n])=>`<button type="button" class="${F.mk==k?'on':''}${req(k)&&!FIL[k]()?' ob1':''}${(F.miss||[]).includes(k)?' miss':''}" ${F.mk==k?'':`id="cr_${k}"`} aria-expanded="${F.mk==k}" onclick="F.mk=F.mk=='${k}'?'':'${k}';murMaj()"><small>${esc(MUK[k][0].test(n)?MUK[k][1]:n)}</small><b>${esc(String(murVal(k)))}</b></button>`).join('')}</div>${F.mk&&on(F.mk)?`<div class="mu-e">${critForm(F.mk)}</div>`:''}`}
+/* consigne de la situation du jour : son titre, le texte à la demande */
+const murSit=()=>{const L=LEC().find(l=>l.id==CF.sea?.id)||CF.sea;return (L?.sit||[]).map(sitOf).filter(Boolean).map(x=>`<button type="button" class="mu-i" onclick="murSiD('${x.id}')">Consigne : ${esc(x.ti)}</button>`).join('')};
+function murSiD(id){const x=sitOf(id);if(x)dlg({msg:x.ti+'\n\n'+x.cons+(x.crit?'\n\nRéussi si : '+x.crit:''),ok:'Compris'})}
+/* ce qui manque encore (écrit sur le grand bouton), ou la grimpe en une ligne */
+const murMq=()=>!String(F.eleve||'').trim()?['el','Qui grimpe ?']:!F.vo?['vo','Touche la corde']:!F.c?['c',on('h')?'Touche ta dernière dégaine sur ta voie':'Touche ta voie']:on('h')&&F.h===''?['h','Touche ta dernière dégaine']:null;
+/* la suite (cordée, « Pourquoi ? », éléments obligatoires) est contrôlée par rec() ; ici, seulement le mot du bouton */
+const murMot=()=>{const m=murMq();if(m)return m[1];if(!F.asr||!F.cas)return !F.asr?'Qui assure ?':'Qui contre-assure ?';if(low())return F.why&&(F.why!='Autre raison'||String(F.whyT||'').trim())?'':'Dis pourquoi';const x=CRIT.find(([k])=>req(k)&&k!='h'&&!FIL[k]());return x?'À remplir : '+(MUK[x[0]][0].test(x[1])?MUK[x[0]][1]:x[1]):''};
+const murTxt=r=>[murN(r.el),'corde '+r.vo,String(r.c).toLowerCase()+' '+r.d,...(isNum(r.h)?[Number(r.h)==0?'sous la ligne rouge':Number(r.h)==TOP?'Top':'dégaine '+r.h]:[])].join(' · ');
+function murOk(){const m=murMq();if(m){F.mm=m[0];if(m[0]=='el'){F.q=murListe()?'eleve':undefined;S.free=false}murMaj();return murVoir(m[0]=='el'?'.mu-co':m[0]=='vo'?'.mu-m':'.mu-z')}
+ F.eleve=String(F.eleve).trim();F.q='';const n=R.length;rec();if(R.length!=n)return;const x=(F.miss||[])[0];if(x=='asr'||x=='cas')F.q=murListe()?x:undefined;else if(CRIT.some(([k])=>k==x))F.mk=x;murMaj()}
+/* grimpe suivante : la cordée reste à sa corde, les rôles tournent (ou le même élève regrimpe) */
+function murSuiv(t){const o=t?murTour():{eleve:F.eleve,asr:F.asr,cas:F.cas,obs:F.obs},vo=F.vo,w=W[vo-1]||[];fresh();Object.assign(F,o,{auto:1,vo});if(w.length==1)[F.c,F.d]=w[0];go(5);if(t)showMsgs(F.eleve)}
+function murFin(){const r=R.find(x=>x.id==F.last);if(!r)return '';const T=F.asr&&murListe()?murTour():null,q=T&&[T.asr&&murN(T.asr)+' assure',T.cas&&murN(T.cas)+' contre-assure'].filter(Boolean).join(', ');
+ return `<section class="mu-re"><h3>C'est noté</h3><p class="mu-dit">${esc(murTxt(r))}</p>${grBilan()}
+ ${T?`<button type="button" class="mu-go" onclick="murSuiv(1)"><b>${esc(murN(T.eleve))} grimpe</b>${q?`<small>${esc(q)}</small>`:''}</button>`:`<button type="button" class="mu-go" onclick="again(false)"><b>Élève suivant</b></button>`}
+ <div class="mu-l"><button type="button" onclick="murSuiv(0)">${esc(murN(r.el))} regrimpe</button><button type="button" onclick="doneG()">Terminé</button><button type="button" onclick="undo()">Annuler cette grimpe</button></div></section>`}
+function mur(){const f=F.step==6&&R.some(r=>r.id==F.last),m=f?'':murMot(),q=murQk(),lw=low()&&F.c;
+ return `<div class="mur${f?' fini':''}${F.vo?' ouv':''}">${f?'':murBas()}${f?murFin():murCo()}<section class="mu-w${F.mm=='c'||F.mm=='h'?' mqz':''}" ${f?'inert':''}>${murVue()}</section>
+ ${f?'':`<section class="mu-fin">${lw?whyBox():q?'':murSit()+murCr()}<button type="button" class="mu-go${m?' off':''}" onclick="murOk()"><b>Enregistrer</b><small>${esc(m||murTxt({el:F.eleve,vo:F.vo,c:F.c,d:F.d,h:on('h')?F.h:''}))}</small></button></section>`}</div>`}
+(()=>{let w=0;addEventListener('resize',()=>{const n=document.documentElement.clientWidth;if(n==w)return;w=n;const a=document.activeElement;if(S.t=='gr'&&!S.gl&&document.querySelector('.mur')&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)))murMaj()})})();
 /* ---------- mes résultats ---------- */
 const fnum=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:1});
 const fday=(x,long)=>new Date(x+'T12:00').toLocaleDateString('fr-FR',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'});
@@ -2055,6 +2197,7 @@ window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',i
   vue=t=>()=>{S.t=t;try{F.step=0}catch(e){}render();scrollTo(0,0);return true},qui=()=>O().un(".chip[data-n][onclick^='S.cg='],.chip[data-n][onclick^='S.mr=']")||true; /* « Qui es-tu ? » : le premier élève du groupe */
  window.epsOutils=()=>[
   {id:"grimpe",ico:"🧗",nom:"Renseigner une grimpe",sub:"Rôles, voie, hauteur atteinte, aides : la saisie d'une grimpe",seq:[grp,vue("gr")]},
+  {id:"mur",ico:"🧗",nom:"Le mur",sub:"La même saisie en un écran : la corde, la voie, la dernière dégaine",seq:[grp,()=>{S.mo='mur';return vue("gr")()}]},
   {id:"situation",ico:"🎯",nom:"Ma réussite sur la situation",sub:"Se positionner sur les critères de la situation du jour",seq:[grp,()=>{try{sitGo()}catch(e){}return true}]},
   {id:"carte",ico:"📇",nom:"Ma carte de grimpeur",sub:"Les voies réussies et le niveau de chacun",seq:[grp,vue("cg"),qui]},
   {id:"cotation",ico:"📏",nom:"La cotation",sub:"Lire la difficulté d'une voie",seq:[grp,vue("cot")]},
