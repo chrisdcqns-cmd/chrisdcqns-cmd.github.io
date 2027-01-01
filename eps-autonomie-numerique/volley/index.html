@@ -4361,6 +4361,38 @@ html.eps-tr .smhalf text{font-stretch:80%!important}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.tready.ok{border-left:6px solid var(--d4)}
 .tmode{margin:6px 0}.tmode .vtrow small{margin-left:8px}.vmb2{background:#faf8f4}
 </style>
+<style>
+/* 🏐 début du match (.vd) : le terrain, nous d'un côté du filet, l'adversaire à toucher de l'autre (01/01/2027) */
+.vd{--vs:#57308C;--vz:#6A41A3;--ve:#26123F;--vj:#FFD84A;position:relative;isolation:isolate;overflow:hidden;background:var(--vs);color:#fff;display:grid;grid-template-columns:1fr 1fr;min-height:min(520px,calc(100vh - 215px));margin-bottom:12px}
+.cbody:has(>.vd){max-width:none;padding:10px 12px 0;display:flex;flex-direction:column}.cbody:has(>.vd)>.ctrc{order:2}.cbody:has(>.vd.pv)>:is(.aff,.affmini){display:none}/* terrain et arbitre sont écrits sous l'adversaire */
+.vd>i{position:absolute;z-index:-1;background:var(--vz);top:0;bottom:0;left:33.3%;right:33.3%;border-left:5px solid #fff;border-right:5px solid #fff}.vd::after{content:"";position:absolute;inset:0;border:5px solid #fff;pointer-events:none}
+.vd::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:9px;margin-left:-4px;background:var(--ve)}
+.vd>div{padding:30px 34px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0}.vd>div:first-of-type{padding-right:calc(17% + 8px)}
+.vd h2{margin:0!important;color:#fff!important;font-size:clamp(26px,3.4vw,44px)!important;font-weight:800;font-stretch:115%;line-height:1.08}.vd p{margin:0;font-size:19px;font-weight:600;line-height:1.3}
+#coach .vd .tile{border:0!important;border-radius:0!important;background:#fff;color:var(--ve);padding:12px 22px;min-height:84px;font-size:28px;font-weight:800;text-align:left;width:100%;margin:0!important;line-height:1.2;display:block}
+#coach .vd .tile small{display:block;font-size:17px;font-weight:600;color:var(--ve)}#coach .vd .tile.j{background:var(--vj)}#coach .vd .tile.c{background:var(--vs);color:#fff;box-shadow:inset 0 0 0 3px #fff;font-size:18px;min-height:56px}
+@media(max-width:700px){.vd{grid-template-columns:1fr;min-height:0}.vd>i,.vd::before{display:none}.vd>div,.vd>div:first-of-type{padding:20px 18px}.vd>div+div{border-top:9px solid var(--ve);background:var(--vz)}#coach .vd .tile.c{background:var(--vz)}}
+@media(max-height:520px){#coach:has(.vd) .tk-mem{display:none}.vd{min-height:calc(100vh - 150px)}.vd>div{padding:14px 20px;gap:8px}.vd>div:first-of-type{padding-right:calc(17% + 8px)}.vd p{font-size:16px}#coach .vd .tile{min-height:60px;font-size:22px;padding:6px 16px}#coach .vd .tile.c{min-height:48px;font-size:16px}}
+/* la liste « 🧩 Outils à manipuler » passait sous la tablette du coach */
+html:has(#eps-outils) #coach{z-index:2147481990}
+</style>
+<script>
+/* 🏐 01/01/2027, compléments du match au toucher */
+/* début du match : match prévu ou tournoi en jaune, les autres équipes, puis « Une autre équipe » et la tablette d'observation (en façon « Terrain » seulement) */
+function vdDebut(c,t){const E=(c.equipes||[]).filter(x=>x.id!==t.id),tr=tourn(c),nx=tr&&tr.rc.find(r=>(r.a===t.id||r.b===t.id)&&!rcScore(c,r)),af=affOf(c,t),pd=af&&af.mode==='demi'?af.L.filter(x=>x.k&&!x.arb&&x.adv):[],F=teamMatches(t,today()),sm=smNow(c),P=[];
+  const b=(nom,sub,f,cl)=>`<button type="button" class="tile ${cl||''}" onclick="${f}">${esc(nom)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+  if(nx){const a=tnom(c,nx.a===t.id?nx.b:nx.a);P.push([a,'tournoi, tour '+nx.tour+', terrain '+nx.terrain,`coNewMatch('${jsq(a)}','${nx.id}')`])}
+  pd.forEach(x=>{const a=hNom(c,x.adv);P.push([a,t.nom+' '+x.h.toUpperCase()+', terrain '+x.k,`coNewMatch('${jsq(a)}','','${x.h}')`])});
+  if(!nx&&af&&af.mode==='jeu'&&af.adv){const a=hNom(c,af.adv);P.push([a,'match prévu, terrain '+af.k+(af.ar?', arbitre : '+hNom(c,af.ar):', auto-arbitrage'),`coNewMatch('${jsq(a)}')`])}
+  const noms=new Set(P.map(x=>x[0])),adv=P.length?P[0][0]:'';
+  return `<section class="vd${!nx&&af&&af.mode==='jeu'&&af.adv?' pv':''}"><i></i><div><h2>${esc(t.nom)}</h2><p>${P.length?'Le match est prêt. Touche l\'adversaire.':'Contre qui ? Touche l\'adversaire.'}</p>${sm?`<p>${esc(smTitre(sm).replace(/ · /g,', '))}</p>`:''}${F.map(x=>`<p>${x.nous} à ${x.eux} contre ${esc(x.adv)}</p>`).join('')}</div>
+   <div>${P.map(x=>b(x[0],x[1],x[2],'j')).join('')}${E.filter(x=>!noms.has(x.nom)).map(x=>b(x.nom,'',`coNewMatch('${jsq(x.nom)}')`)).join('')}${b('Une autre équipe','',"coNewMatch('Adversaire')",'c')}${b("Prêter la tablette à l'équipe qui observe",'',`OBS={adv:'${jsq(adv)}',h:'${pd.length?pd[0].h:''}',rid:'${nx?nx.id:''}',cible:15,pause:8};renderCoach()`,'c')}</div></section>${F.length?`<button class="btn or" onclick="CO.tab='rem';renderCoach()">Temps de remédiation</button>`:''}`}
+{const _cm=coMatch;coMatch=function(c,t){if(vtMode()==='t'&&!curMatch(t)&&!OBS&&!omMineArb(c,t)&&!omArbOf(c,t)&&!(t.matchs||[]).some(x=>x&&x.virt&&!x.fini&&x.date===today()))try{return vdDebut(c,t)}catch(e){console.warn(e)}return _cm.apply(this,arguments)}}
+/* commencer le match prévu sur un terrain, c'est y être : l'enseignant le voit, sans « Nous sommes au terrain n » à toucher en plus */
+{const _nm=coNewMatch;coNewMatch=function(){const r=_nm.apply(this,arguments);try{const c=coC(),t=coT(),a=c&&t&&affOf(c,t);if(vtMode()==='t'&&a&&a.mode==='jeu'&&a.k&&!affOk(c,t))coIci()}catch(e){console.warn(e)}return r}}
+/* bilan : où l'adversaire marque chez nous (p.zn, noté en touchant le terrain ; rien d'affiché sans lui) */
+{const _sh=statsHtml_;statsHtml_=function(M){const h=_sh.apply(this,arguments);try{const z={};(M||[]).forEach(m=>(m.pts||[]).forEach(p=>{if(!p.w&&p.zn&&(p.k==='ad'||p.k==='rc'))z[p.zn]=(z[p.zn]||0)+1}));return Object.keys(z).length?h+`<h3>Où ils marquent chez nous</h3>${zoneMap(z)}`:h}catch(e){return h}}}
+</script>
 
 </body>
 </html>
