@@ -21,8 +21,9 @@ COUPE = """()=>[...document.querySelectorAll('.mu-nm,.mu-s b,.mu-s small,.mu-go 
 try:
   with sync_playwright() as pw:
     b = pw.chromium.launch(args=["--no-sandbox"])
-    def page(w, h, tr=1, tac=True):
+    def page(w, h, tr=1, tac=True, prof=0):
         c = b.new_context(service_workers="block", viewport=dict(width=w, height=h), has_touch=tac); c.add_init_script(INIT % ("window.EPS_TR=1;" if tr else "", json.dumps(NOMS)))
+        if prof: c.add_init_script("localStorage.setItem('eps.teach.until',String(Date.now()+36e5))")
         p = c.new_page(); p.on("pageerror", lambda e: errs.append(f"{w} " + str(e)[:200])); p.goto(U); p.wait_for_timeout(5000); return p
     def seed(p, **o): el = p.evaluate(SEED, o); p.wait_for_timeout(150); return el
     n = [0]
@@ -52,6 +53,13 @@ try:
         ok(o + " : grimpe notée, et les cordées attendent déjà le suivant", "5 dégaines" in p.inner_text(".mu-ok h2") and "Encore 3 voies" in p.inner_text(".mu-ok") and p.locator(".mu-cd").count() == 3 and not p.evaluate(COUPE) and not p.evaluate(HORS), [p.inner_text(".mur")[:200], p.evaluate(COUPE)])
         n[0] = 0; tap(nom(p, "Jade")); ok(o + " : l'élève d'une autre cordée, sans rien choisir d'autre", p.evaluate("[F.eleve,[F.asr,F.cas].sort().join(),F.vo,F.h].join('|')") == "Jade MOREAU|Emma BLANC,Hugo LEROY|0|", p.evaluate("[F.eleve,F.asr,F.cas,F.vo,F.h]")); deg(p, 4, 9); tap(p.locator(".mu-v").nth(3)); tap(p.locator(".mu-go")); m2 = n[0]; r = der(p); ok(o + " : deuxième grimpe", r["el"] == "Jade MOREAU" and r["h"] == 9 and r["d"] == "6a" and p.evaluate("R.length") == 2, r)
         ok(o + f" : moins d'appuis par élève (liste {l1}, mur {m1})", m1 == m2 and m1 <= (4 if W_ > 400 and W_ != 1024 else 5) and m1 < l1, [l1, m1, m2])
+        # « Ensuite, qui grimpe ? » : le suivant est déjà choisi, un appui sur la voie ; partagé avec le groupe
+        ok(o + " : « Ensuite, qui grimpe ? », le suivant proposé", p.locator(".su-n button.on").inner_text() == "Hugo" and p.locator(".su-v:not(.su-a)").count() == 4, p.inner_text(".mu-su")); photo(p, f"{W_}-suite")
+        if W_ == 1280: ok(o + " : la fin de grimpe tient sur un écran", p.evaluate("document.documentElement.scrollHeight<=innerHeight+1"), p.evaluate("document.documentElement.scrollHeight"))
+        p.locator(".su-v").nth(2).click(); p.wait_for_timeout(120); G = p.evaluate("(()=>{const g=CF.gps.find(x=>x.el.includes('Hugo LEROY'));return [g.nx.el,g.nx.vo,g.nx.d,JSON.parse(syRecords()['gp|'+g.id]).nx.el]})()"); ok(o + " : annonce gardée et partagée", G == ["Hugo LEROY", 4, "6b", "Hugo LEROY"] and "Hugo grimpe la corde 4, 6b rouge" in p.inner_text(".mu-su"), G)
+        nom(p, "Hugo").click(); p.wait_for_timeout(150); ok(o + " : sa corde et sa difficulté sont prêtes", p.evaluate("[F.eleve,F.vo,F.d,F.h].join()") == "Hugo LEROY,4,6b,", p.evaluate("[F.eleve,F.vo,F.d,F.h]")); ok(o + " : annonce, tout tient", not p.evaluate(PETIT) and not p.evaluate(HORS)); p.locator(".mu-x[data-i='4'][data-h='6']").click(); p.locator(".mu-go").click(); p.wait_for_timeout(200); ok(o + " : grimpe faite, l'annonce disparaît", p.evaluate("!CF.gps.some(g=>g.nx)") and der(p)["el"] == "Hugo LEROY")
+        p.get_by_text("Autre corde").click(); p.locator(".su-c button").nth(4).click(); p.locator(".su-n button").nth(2).click(); p.locator(".su-v").nth(1).click(); p.wait_for_timeout(100); ok(o + " : autre corde, autre grimpeur", p.evaluate("(()=>{const x=CF.gps.find(g=>g.nx).nx;return [x.vo,x.d,x.c].join()})()") == "5,6a+,Rose" and p.evaluate("CF.gps.find(g=>g.nx).nx.el") == "Jade MOREAU", p.evaluate("CF.gps.find(g=>g.nx).nx"))
+        p.get_by_text("Hugo regrimpe").click(); p.get_by_text("Effacer").click(); nom(p, "Jade").click(); p.get_by_text("Effacer").click(); nom(p, "Jade").click(); p.locator(".mu-c[data-i='12']").click(); p.locator(".mu-x[data-i='12'][data-h='2']").click(); p.locator(".mu-go").click(); p.wait_for_timeout(150)
         p.get_by_text("Jade regrimpe").click(); p.wait_for_timeout(150); ok(o + " : « regrimpe » garde la cordée", p.evaluate("F.eleve=='Jade MOREAU'&&!!F.asr&&!!F.cas&&F.vo===0")); p.get_by_text("Effacer").click(); p.wait_for_timeout(150); ok(o + " : « Effacer » rend la tablette au suivant", p.locator(".mu-cd").count() == 3)
         if W_ in (1280, 390):
             # glisser : la corde se remplit sous le doigt
@@ -96,6 +104,12 @@ try:
     p.evaluate("EPSP.set('saisie','mur')"); seed(p); ok("réglage « Le mur » : mur seulement, sans bascule", p.locator(".mur").count() == 1 and p.locator(".mu-bas").count() == 0)
     p.evaluate("()=>{SV('saisie','mur');EPSP.set('saisie','liste')}"); seed(p); ok("réglage « La liste » : ancienne façon seulement", p.locator(".mur").count() == 0 and p.locator(".mu-bas").count() == 0 and p.locator(".card .stp").count() == 1)
     p.evaluate("EPSP.set('saisie',null)"); seed(p); ok("au choix : la bascule revient", p.locator(".mu-bas").count() == 1)
+    # « Ensuite » par la liste aussi ; réglage ; 👁 vue « Vignettes » du suivi
+    p.evaluate("()=>{SV('saisie','liste')}"); seed(p); p.evaluate("()=>{useG('g0');pickEl('Lina MARTIN');F.vo=1;F.c='Jaune';F.d='5b';F.h=4;go(5);rec()}"); p.wait_for_timeout(200); ok("la liste demande aussi qui grimpe ensuite", p.locator(".card .mu-su .su-n button.on").inner_text() == "Noah"); p.locator(".su-v").nth(1).click(); p.wait_for_timeout(100); ok("annonce par la liste", p.evaluate("CF.gps[0].nx.d") == "5b"); photo(p, "liste-suite")
+    p.evaluate("EPSP.set('suite',0)"); p.evaluate("()=>{F.suOk=0;render()}"); ok("réglage : question coupée", p.locator(".mu-su").count() == 0); p.evaluate("EPSP.set('suite',null)")
+    q = p; p = page(1280, 900, prof=1); seed(p); p.evaluate("()=>{const g=CF.gps[0];g.nx={el:g.el[1],vo:1,c:'Jaune',d:'5b',ts:Date.now()};CF.grp=null;fresh();S.T=true;save()}"); p.evaluate("EPSLC.ctl.start('2GT6')"); p.wait_for_timeout(1500); p.evaluate("()=>{try{EPSLC.phases.open('2GT6','direct')}catch(e){}S.T=true;S.t='ctl';render()}"); p.wait_for_timeout(900); ok("suivi : le Tableau reste la vue de départ", p.locator(".ctt").count() == 1 and p.locator(".vg").count() == 0); p.locator("button:text-is('Vignettes')").click(); p.wait_for_timeout(200)
+    ok("vignettes : une par cordée, plus les élèves sans cordée", p.locator(".vg").count() == 4, p.locator(".vg").count()); ok("vignettes : qui va grimper quoi", "va grimper, corde 1" in p.locator(".vg").first.inner_text() and p.locator(".vg").first.locator(".vg-h b").inner_text() == "Noah", p.locator(".vg").first.inner_text())
+    p.locator(".vg").first.click(); p.wait_for_timeout(150); ok("vignettes : un appui déplie toutes les infos", p.locator(".vg-o tr").count() == 4 and "Lina MARTIN" in p.inner_text(".vg-o")); ok("vignettes : rien ne déborde", p.evaluate("[...document.querySelectorAll('.vg')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)")); p.locator(".vg").first.click(); p.wait_for_timeout(100); ok("vignettes : un deuxième appui replie", p.locator(".vg-o").count() == 0 and p.evaluate("LS('ctlvue')") == "v"); p.context.close(); p = q
     # autres salles : 1, 5, 20 cordes ; deux prénoms pareils ; nouvelle couleur
     for nb, (w, h) in ((1, (390, 800)), (5, (800, 1280)), (20, (1280, 800)), (20, (390, 800))):
         p.set_viewport_size(dict(width=w, height=h)); p.evaluate("SV('saisie','mur')"); seed(p); p.evaluate("nb=>{W=Array.from({length:nb},(_,i)=>[['Rouge','5a'],['Blanc','6a']].slice(0,1+i%2).concat(i%3?[]:[['Gris','4c']]));S.t='gr';render()}", nb); p.wait_for_timeout(150)
