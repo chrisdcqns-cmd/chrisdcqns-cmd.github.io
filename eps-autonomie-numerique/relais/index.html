@@ -822,12 +822,18 @@ body.chr-off #v-course.ps [data-chrono]{display:none}
 .ps-q button{min-height:54px;min-width:86px;padding:4px 14px;background:var(--fond,#F8E8E0);color:var(--en);font-weight:800;font-size:18px;line-height:1.15}.ps-q button.on{background:var(--ja)}
 .ps-q.w button{flex:1 1 180px;font-size:16px}
 .ps-q.dp{margin:10px 0 0}.ps-q.dp>span{flex:0 1 auto;font-size:17px;padding-right:4px}.ps-q.dp button{flex:1 1 0;min-width:72px;max-width:150px;padding:4px 6px;font-size:17px;min-height:50px}
-.ps-g{display:flex;flex-direction:column;gap:10px}
-.ps-go{min-height:84px;padding:6px 18px;background:var(--ja);color:var(--en);font-size:31px;font-weight:800;font-stretch:118%;line-height:1.1;width:100%}
+.ps-g{display:flex;flex-direction:column;gap:8px}
+.ps-go{min-height:76px;padding:6px 18px;background:var(--ja);color:var(--en);font-size:31px;font-weight:800;font-stretch:118%;line-height:1.1;width:100%}
 .ps-go.st{background:var(--en);color:#fff}
 .ps-go.at{background:none;color:var(--en);outline:4px dashed var(--en);outline-offset:-4px;font-size:22px;font-stretch:105%;display:flex;align-items:center;justify-content:center;text-align:center}
-.ps-2{display:flex;gap:10px}.ps-2 button,.ps-nx{flex:1;min-height:56px;padding:4px 5px;background:#fff;color:var(--en);outline:3px solid var(--en);outline-offset:-3px;font-weight:700;font-size:16.5px;line-height:1.15}
+.ps-2{display:flex;gap:10px}.ps-2 button,.ps-nx{flex:1;min-height:50px;padding:4px 5px;background:#fff;color:var(--en);outline:3px solid var(--en);outline-offset:-3px;font-weight:700;font-size:16.5px;line-height:1.15}
 .ps-nx b{font-weight:800}
+/* prénoms du groupe : blanc cerclé = a donné, jaune = a reçu (comme sur la piste) */
+.ps-co p{margin:0 0 4px;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}.ps-co p .ask{background:var(--ja);padding:6px 12px}.ps-co p button{flex:none;min-height:48px;background:none;outline:3px solid var(--en);outline-offset:-3px;font-size:16px;padding:0 12px}
+.ps-co>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.ps-co button{min-height:50px;padding:3px 5px;background:var(--fond,#F8E8E0);color:var(--en);font-size:18px;font-weight:800;line-height:1.1;min-width:0;overflow:hidden}.ps-co button small{display:block;font-size:13.5px;font-weight:600;margin-top:2px}
+.ps-co button.un{background:#fff;outline:4px solid var(--en);outline-offset:-4px}.ps-co button.de{background:var(--ja)}.ps-co button[disabled]{opacity:.45}
+.ps-d.q.l1{grid-template-columns:minmax(0,1fr) minmax(250px,330px);gap:14px 34px}.ps-d.q.l2{grid-template-columns:minmax(0,1fr)}.ps-d.q.l2.cp{grid-template-columns:minmax(0,1fr) 250px}.ps-d.q .ps-co p .ask{background:none;padding:0}.ps-d.q .ps-m{grid-column:auto;grid-row:auto}.ps-d.q .ps-m p{margin:6px 0 8px;font-size:17px}.ps-d.q .ps-rc{margin:0 0 4px}.ps-d.q .ps-co button{min-height:78px;font-size:23px}.ps-d.q .ps-co p{margin-bottom:12px;font-size:28px;font-stretch:115%}
 /* choix du duo, choix du groupe (un couloir par groupe) */
 .ps-ch{background:#fff;margin:14px 24px 0;padding:16px 26px 20px}
 .ps-ch h3{margin:0 0 12px;font-size:27px;font-weight:800;font-stretch:115%;line-height:1.15}.ps-ch h3 small{font-size:17px;font-weight:600;font-stretch:100%}
@@ -854,6 +860,7 @@ body.chr-off #v-course.ps [data-chrono]{display:none}
 .ps-d.l3 .ps-n b{font-size:62px;display:inline-block;vertical-align:baseline}.ps-d.l3 .ps-n span{display:inline-block;margin:0 0 0 8px;font-size:17px;max-width:calc(100% - 200px);vertical-align:bottom}
 .ps-d.l3 .ps-g{position:sticky;bottom:0;background:#fff;padding:8px 0 10px;z-index:9;order:3}.ps-d.l3 .ps-go{min-height:64px;font-size:25px}.ps-d.l3 .ps-go.at{font-size:19px}
 .ps-d.l3 .ps-q>span{flex:1 1 100%!important}.ps-d.l3 .ps-q button{flex:1 1 0;min-width:0;padding:4px 6px}.ps-d.l3 .ps-q.w button{flex:1 1 100%}.ps-tr.l3 .ps-h button{height:48px;line-height:1.05}
+.ps-d.q.l3{grid-template-columns:minmax(0,1fr)}.ps-d.q.l3 .ps-g{position:static;order:1}.ps-d.q.l3 .ps-co>div{grid-template-columns:1fr 1fr}.ps-d.l3 .ps-g.nf{position:static}#r-piste.hd{display:flex;flex-direction:column}#r-piste.hd>#ps-b{order:-1}#r-piste.hd>*{flex:none;width:100%}.ps-d.l3 .ps-g.bas{position:static;order:4;padding-bottom:14px}
 .ps-d.l3 .ps-m{order:2;font-size:18px}.ps-d.l3 .ps-m .pj{font-size:20px}
 .ps-ch.l3{margin:0;padding:14px 16px 18px}.ps-tl.l3{grid-template-columns:1fr 1fr}
 @media (max-width:640px){#v-course.ps{padding:0 14px 16px}#r-piste{--sd:14px}#v-course.ps>.gcard .gpick{max-width:calc(100% - 138px);flex-wrap:nowrap;overflow-x:auto}
@@ -3962,7 +3969,7 @@ $("#r-save").addEventListener("click",()=>{
   else $("#r-r1").value=$("#r-r2").value=""; /* tablette partagée : le binôme suivant est proposé (ordre de passage) */
   persist();renderRes();resetST();onCourse();
   shQueue(last.cid,"up");shFlush();
-  if(PI){toast("Course n°"+last.n+" enregistrée ✓");guide()} /* conseil affiché sous la piste, sans fenêtre */
+  if(PI){toast("Course n°"+last.n+" enregistrée ✓");psGuide(1)} /* conseil affiché sous la piste, sans fenêtre */
   else if(surPiste)guide();
   else if(last.conseil){$("#a-body").innerHTML=conseilHTML({conseil:last.conseil,tone:last.tone,recul:last.recul},typeof pmPrev==="number"?pmPrev:null,cfg);$("#a-who").textContent=last.p1+" & "+last.p2+" · course n°"+last.n;$("#amodal").classList.add("on")}
   else{toast("Course n°"+last.n+" enregistrée ✓");guide()}
@@ -5097,9 +5104,12 @@ document.addEventListener("click",()=>setTimeout(()=>{try{renderNow()}catch(e){}
    AUCUNE donnée nouvelle : tout passe par ST, les listes cachées #r-r1 / #r-r2 et le bouton #r-save de l'écran d'avant, qui reste dans la page
    (réglage « ecran_course » = 0, ou bouton « Écran d'avant » de l'enseignant). Style d'avant → écran d'avant. ===== */
 EPSP.p({id:"ecran_course",sec:"Course",label:"Écran « Enregistrer une course »",type:"number",def:1,opts:["1","2","0"],optl:["La piste, vue d'ensemble","La piste, grands plots","L'écran d'avant"],aide:"Les courses enregistrées sont les mêmes avec les trois écrans."});
+EPSP.p({id:"piste_pendant",sec:"Course",label:"La tablette sert…",type:"number",def:0,opts:["0","1"],optl:["Après la course (on note le résultat)","Pendant la course (décompte « Partez »)"],aide:"Après : l'écran demande tout de suite le plot atteint. Pendant : il faut une tablette au bord de la piste à chaque course."});
 EPSP.p({id:"pied_cm",sec:"Course",label:"Marque en pieds : longueur d'un pied (en cm)",type:"number",def:30,aide:"Sert seulement à afficher la marque en pieds ; la course garde le numéro du plot et sa distance en mètres."});
-var PSS={run:0,fin:0,t0:0,raf:0,last:-1,pick:0,both:0,oth:0,keep:null,h:{},L:"",g:null};
+var PSS={sv:null,run:0,fin:0,t0:0,raf:0,last:-1,pick:0,both:0,oth:0,keep:null,h:{},L:"",g:null};
 function PST(){try{return !["0","2"].includes(String(EPSP.get("ecran_course",1)))&&!!(window.EPSSOL&&EPSSOL.on)}catch(e){return false}}
+/* la tablette sert d'habitude APRÈS la course (précision de l'enseignant, 01/01/2027) : pas de décompte, sauf réglage « piste_pendant » */
+const psPend=()=>{try{return String(EPSP.get("piste_pendant",0))==="1"&&chMode()>0}catch(e){return false}};
 const psPied=m=>{let p=parseFloat(String(EPSP.get("pied_cm",30)).replace(",","."));if(!(p>=15&&p<=45))p=30;return Math.round(m*100/p)};
 const psE=n=>{const v=$("#r-r"+n).value;return v===""?null:byId(+v)};
 const psR=()=>{const a=psE(1),b=psE(2);return a&&b?{e1:a,e2:b,cible:(a.ma+b.ml)/2}:null};
@@ -5112,7 +5122,7 @@ function psNext(){
   const cfg=CFG();if(needG())return "g";if(!psR())return "duo";if(PSS.run)return "run";
   const vide=ST.ecart===null&&!ST.zone;
   if(cfg.pm&&ST.pm===null&&vide&&!PSS.fin)return "pm";
-  if(vide&&!PSS.fin&&chMode()>0&&(cfg.ecart||cfg.zone))return "go";
+  if(vide&&!PSS.fin&&psPend()&&(cfg.ecart||cfg.zone))return "go";
   if(cfg.ecart&&ST.ecart===null)return "ecart";
   if(cfg.zone&&!ST.zone)return "zone";
   const d=cfg.zone?diagResult():{active:false};
@@ -5129,9 +5139,12 @@ function psReprend(){
   if(cfg.pm){if(np!=null&&np<=cfg.nPM)ST.pm=np;else if(np==null&&PSS.keep!=null&&PSS.keep<=cfg.nPM)ST.pm=PSS.keep;if(ST.pm!==null)ch=true}
   if(cfg.dep){const C=ALLCO();for(let i=C.length-1;i>=0;i--)if(C[i].i2===r.e2.id&&cfg.deps.includes(C[i].dep)){ST.dep=C[i].dep;ch=true;break}}
   PSS.keep=null;return ch}
-function psSet(a,b,keep){const s1=$("#r-r1"),s2=$("#r-r2"),has=(s,v)=>v===""||[...s.options].some(o=>o.value===String(v));
-  if(!has(s1,a)||!has(s2,b)){toast("Ce duo n'est pas possible : vitesse ou rôle manquant");return false}
-  PSS.keep=keep==null?null:keep;PSS.run=0;PSS.fin=0;resetST();s1.value=a;s2.value=b;
+function psSet(a,b,keep){const s1=$("#r-r1"),s2=$("#r-r2"),has=(s,v)=>v===""||[...s.options].some(o=>o.value===String(v)),r0=psR();
+  if(!has(s1,a)||!has(s2,b)){toast("Impossible : il manque la vitesse ou le rôle d'un des deux");return false}
+  /* prénom corrigé en cours de saisie : le plot atteint, la zone et les réponses restent, l'écart suit la nouvelle cible */
+  if(r0&&(ST.ecart!==null||ST.zone))PSS.sv={g:CURG(),st:clone(ST),v:typeof ST.ecart==="number"?r0.cible+ST.ecart:null};
+  PSS.keep=keep==null?null:keep;PSS.run=0;PSS.fin=0;resetST();s1.value=a;s2.value=b;const r=psR(),sv=PSS.sv;
+  if(r&&sv){if(sv.g===CURG()){ST=sv.st;if(sv.v!=null)ST.ecart=ps2(sv.v-r.cible)}PSS.sv=null}
   PSS.pick=a===""?1:b===""?2:0;if(!PSS.pick)PSS.both=PSS.oth=0;onCourse();psGuide();return true}
 /* ---- dessin ---- */
 const PS_K='<path d="M2 43h30l-4-7H6z"/><path d="M8 34 14 4h6l6 30z"/>';
@@ -5154,12 +5167,12 @@ function psTrack(r,nx){
   return `<div class="ps-s m${PSS.dm?" dd":""}" data-s="m">${cap("pm",nm?"Plots de la marque":"Départ","Touche le plot de la marque")}${dual(pm,PSS.dm)}${lanes(nb)}${bas(pm,PSS.dm)}</div>
   <div class="ps-s z" data-s="z"><div class="ps-c">${ks("ps-k")}</div>
     <div class="ps-zs">${Z.map(([v,t])=>`<button type="button" class="ps-z${t.length>3?" nm":""}${ST.zone===v?" on":""}" data-ps-z="${esc(v)}" aria-label="${esc(v)}" ${r&&cfg.zone?"":"disabled"}><i>${esc(t)}</i></button>`).join("")}<button type="button" class="ps-z hz${ST.zone===HZ?" on":""}" data-ps-z="${HZ}" ${r&&cfg.zone?"":"disabled"}><i>Hors<br>zone</i></button></div><div class="ps-u">${nx==="zone"?`<b class="ask">Où passe le témoin ?</b>`:`Zone de transmission<small>${f1(dz.ze-dz.zs)} m</small>`}</div></div>
-  <div class="ps-s a${PSS.da?" dd":""}" data-s="a">${nx==="pt"?`<div class="ps-c"><b class="ask">Hors zone : touche le plot du passage</b></div>`:cap("ecart","Plots d'arrivée"+(chMode()?" à "+f1(dz.T)+" s":""),"Touche le plot atteint")}${dual(pa,PSS.da)}${lanes(hz)}${bas(pa,PSS.da)}</div>
+  <div class="ps-s a${PSS.da?" dd":""}" data-s="a">${nx==="pt"?`<div class="ps-c"><b class="ask">Hors zone : touche le plot du passage</b></div>`:cap("ecart","Plots d'arrivée à "+f1(dz.T)+" s","Touche le plot atteint")}${dual(pa,PSS.da)}${lanes(hz)}${bas(pa,PSS.da)}</div>
   ${r?psRunner("a",r.e1,r.e1.ma,"#FFFFFF","#8D5A3B","#2A1A10")+psRunner("b",r.e2,r.e2.ml,"#FFD84A","#F1C9A2","#7A4A1E"):""}`}
 /* ce que le duo sait déjà : projet, dernier essai, conseil */
 function psInfo(r,nx){
   const cfg=CFG(),c=lastPairCourse(r.e1.id,r.e2.id);let h="";
-  if(nx!=="go"&&nx!=="pm"&&nx!=="run"){ /* course en cours de saisie : questions puis conseil */
+  if(nx!=="go"&&nx!=="pm"&&nx!=="run"&&(ST.ecart!==null||ST.zone||PSS.fin||!cfg.ecart&&!cfg.zone)){ /* course en cours de saisie : questions puis conseil */
     const d=DIAG[zK(ST.zone)],q=cfg.zone?diagResult():{active:false},yn2=(k,t,s)=>`<div class="ps-q"><span>${t.replace(/ \?/g,"&nbsp;?")}${s?`<small>${s}</small>`:""}</span>${["Oui","Non"].map(v=>`<button type="button" data-ps-d="${k}" data-v="${v}" class="${ST[k]===v?"on":""}">${v}</button>`).join("")}</div>`;
     if(d&&cfg.zone){
       if(d.seq){for(const [k,t] of d.seq){h+=yn2(k,esc(t));if(ST[k]!=="Non")break}}
@@ -5184,24 +5197,32 @@ function psObj(r,cfg){if(!cfg.goalOn)return "";const f=(e,k)=>{const s=goalStatu
   return `<p>Objectif : ${f(r.e1,"D")} ; ${f(r.e2,"R")}</p>`}
 function psNum(r,nx){
   if(ST.ecart!==null&&typeof ST.ecart==="number")return `<b>${psKm(r.cible+ST.ecart)}</b><span><span class="${ST.ecart<0?"ng":"ps"}" style="display:inline;font-size:inherit;margin:0;font-weight:800">${sgn(ST.ecart)} km/h</span> pour ${psKm(r.cible)} visés</span><div class="de"><button type="button" data-ps="m" aria-label="Un demi en moins">− ½</button><button type="button" data-ps="p" aria-label="Un demi en plus">+ ½</button></div>`;
-  if(!chMode()||nx==="save"&&!CFG().ecart)return `<b>${psKm(r.cible)}</b><span>km/h à atteindre</span>`;
+  if(!psPend()||nx==="save"&&!CFG().ecart)return `<b>${psKm(r.cible)}</b><span>km/h à atteindre</span>`;
   const T=DSP().T;return `<b id="ps-clk">${PSS.fin?"0,0":T.toFixed(1).replace(".",",")}</b><span>secondes, plot ${psKm(r.cible)} à atteindre</span>`}
 function psTour(r){const L=turnCands().filter(x=>!(r&&x.a===r.e1.id&&x.b===r.e2.id));if(!L.length)return null;return L[(TURN_SKIP[CURG()]||0)%L.length]}
+/* groupe de 4, deux coureurs qui changent à chaque course (précision de l'enseignant, 01/01/2027) : les prénoms du groupe restent à l'écran (8 au plus) */
+function psNoms(){const M=new Map();[1,2].forEach(k=>[...$("#r-r"+k).children].forEach(o=>{if(o.tagName!=="OPTION"||o.value==="")return;const i=o.textContent.lastIndexOf(" · "),x=M.get(o.value)||{n:i>0?o.textContent.slice(0,i):o.textContent};x[k]=1;M.set(o.value,x)}));return M}
+const psPetit=()=>!PSS.oth&&psNoms().size<=8&&psNoms().size>1;
+function psCoureurs(r){const k=r?PSS.pick:(psE(1)?2:1),a=$("#r-r1").value,b=$("#r-r2").value,L=CO(),pen=psPend(),e=k?psE(k):null;
+  const t=r?(k?`Qui remplace ${esc(pnm(e))} ?`:pen?"Qui court ?":"Qui a couru ?"):k===1?(pen?"Qui part avec le témoin\u00a0?":"Qui a donné le témoin\u00a0?"):esc(pnm(psE(1)))+(pen?" donne à…":" a donné à…");
+  return `<div class="ps-co"><p><span class="${r&&!k?"":"ask"}">${t}</span>${r?`<button type="button" data-ps="${k?"garde":"swap"}">${k?"Ne rien changer":"Échanger les rôles"}</button>`:""}</p><div>${[...psNoms()].map(([v,x])=>{const c=roleCounts(byId(+v),L),n=c.D+c.R;return `<button type="button" data-ps-n="${v}" class="${v===a?"un":v===b?"de":""}"${!r&&!x[k]&&v!==a?" disabled":""}>${esc(x.n)}<small>${v===a?(pen?"donne":"a donné"):v===b?(pen?"reçoit":"a reçu"):n+" course"+(n>1?"s":"")}</small></button>`}).join("")}</div></div>`}
 function psBas(r,nx){
   const cfg=CFG(),L=PSS.lay;
   if(nx==="g")return "";
-  if(!r||PSS.pick){ /* choix du duo : le départ, puis le receveur */
+  if(!r&&psPetit()){const k=psE(1)?2:1,t=k===1?psTour(null):null,n2=id=>esc(pnm(byId(id)));
+    return `<div class="ps-d ${L}${PSS.cp&&PSS.W>=940?" cp":""} q"><div class="ps-g">${psCoureurs(null)}</div><div class="ps-m">${t?`<p>${psPend()?"Conseil : ceux qui ont le moins couru":"Peut-être"}</p><div class="ps-rc"><button type="button" data-ps-duo="${t.a}|${t.b}"><b>${n2(t.a)}</b> ${psPend()?"donne":"a donné"} à <b>${n2(t.b)}</b></button></div>`:""}<button type="button" class="ps-lk" data-ps="autres">Élève d'un autre groupe</button></div></div>`}
+  if(!r||PSS.pick&&!psPetit()){ /* choix du duo : le départ, puis le receveur */
     const k=PSS.pick||(psE(1)?2:1),sel=$("#r-r"+k),o=psE(k===1?2:1),list=CO();
     const tile=x=>{const t=x.textContent,i=t.lastIndexOf(" · "),e=byId(+x.value),c=e?roleCounts(e,list):{D:0,R:0},nb=k===1?c.D:c.R;return `<button type="button" data-ps-e="${x.value}" class="${x.value===sel.value?"on":""}">${esc(i>0?t.slice(0,i):t)}<small>${esc(i>0?t.slice(i+3):"")}${nb?`, ${nb} course${nb>1?"s":""}`:""}</small></button>`};
     const main=[...sel.children].filter(x=>x.tagName==="OPTION"&&x.value!==""&&!(k===2&&o&&+x.value===o.id)),og=sel.querySelector("optgroup"),oth=og?[...og.children].filter(x=>!(o&&+x.value===o.id)):[];
     const g=GR().find(x=>x.id===CURG()),der=!psE(1)&&g?[...CO()].reverse().find(c=>c.gid===g.id&&byId(c.i1)&&byId(c.i2)):null,t=!psE(1)||PSS.both?psTour(r):null,n2=id=>esc(pnm(byId(id)));
-    return `<div class="ps-ch ${L}"><h3>${k===1?"Qui part ?":(o?esc(pnm(o))+" donne à…":"Qui reçoit ?")} <small>${k===1?"départ arrêté, avec le témoin":"départ lancé, dans la zone"}</small></h3>
-      ${k===1&&(t||der||r)?`<div class="ps-rc">${t?`<button type="button" class="y" data-ps-duo="${t.a}|${t.b}">Au tour de ${n2(t.a)}, qui donne à ${n2(t.b)}</button><button type="button" data-ps="saute">Un autre duo</button>`:""}${der?`<button type="button" data-ps-duo="${der.i1}|${der.i2}">Encore ${n2(der.i1)} et ${n2(der.i2)}</button><button type="button" data-ps-duo="${der.i2}|${der.i1}">Rôles échangés</button>`:""}${r?`<button type="button" data-ps="garde">Garder ${esc(pnm(r.e1))} et ${esc(pnm(r.e2))}</button>`:""}</div>`:""}
+    return `<div class="ps-ch ${L}"><h3>${k===1?(psPend()?"Qui part ?":"Qui a donné le témoin ?"):(o?esc(pnm(o))+(psPend()?" donne à…":" a donné à…"):"Qui reçoit ?")} <small>${k===1?"départ arrêté, avec le témoin":"départ lancé, dans la zone"}</small></h3>
+      ${k===1&&(t||der||r)?`<div class="ps-rc">${t?`<button type="button" class="y" data-ps-duo="${t.a}|${t.b}">Au tour de ${n2(t.a)}, qui donne à ${n2(t.b)}</button><button type="button" data-ps="saute">Une autre idée</button>`:""}${der?`<button type="button" data-ps-duo="${der.i1}|${der.i2}">Encore ${n2(der.i1)} et ${n2(der.i2)}</button><button type="button" data-ps-duo="${der.i2}|${der.i1}">Rôles échangés</button>`:""}${r?`<button type="button" data-ps="garde">Garder ${esc(pnm(r.e1))} et ${esc(pnm(r.e2))}</button>`:""}</div>`:""}
       <div class="ps-tl ${L}">${main.map(tile).join("")||"<p>Aucun élève disponible dans ce groupe.</p>"}${oth.length&&PSS.oth?oth.map(tile).join(""):""}</div>
       ${oth.length&&!PSS.oth?`<button type="button" class="ps-lk" data-ps="autres">Élève d'un autre groupe (${oth.length})</button>`:""}${k===2&&o&&!r?`<button type="button" class="ps-lk" data-ps="retour1">Changer ${esc(pnm(o))}</button>`:""}</div>`}
   const plein=!$("#r-save").disabled,t=(nx==="go"||nx==="pm"||nx==="ecart"&&ST.ecart===null&&!PSS.fin)&&CO().length?psTour(r):null,
-    go=nx==="run"?`<button type="button" class="ps-go st" data-ps="stop">Arrêter</button>`:(nx==="go"||nx==="pm")&&chMode()>0?`<button type="button" class="ps-go" data-ps="go">Partez</button>`:plein?`<button type="button" class="ps-go" data-ps="save">Enregistrer</button>`:nx==="save"?`<div class="ps-go at">${esc($("#r-missing").textContent)}</div>`:`<div class="ps-go at">${PS_ASK[nx]||""}</div>`;
-  return `<div class="ps-d ${L}${PSS.cp&&PSS.W>=940?" cp":""}"><div class="ps-n">${psNum(r,nx)}</div><div class="ps-m">${psInfo(r,nx)}${psObj(r,cfg)}</div><div class="ps-g">${go}${nx==="run"?"":`<div class="ps-2"><button type="button" data-ps="swap">Échanger les rôles</button><button type="button" data-ps="duo">Changer de duo</button></div>${t?`<button type="button" class="ps-nx" data-ps-duo="${t.a}|${t.b}">Au tour de <b>${esc(pnm(byId(t.a)))}</b>, qui donne à <b>${esc(pnm(byId(t.b)))}</b></button>`:""}`}</div></div>`}
+    go=nx==="run"?`<button type="button" class="ps-go st" data-ps="stop">Arrêter</button>`:(nx==="go"||nx==="pm")&&psPend()?`<button type="button" class="ps-go" data-ps="go">Partez</button>`:plein?`<button type="button" class="ps-go" data-ps="save">Enregistrer</button>`:nx==="save"?`<div class="ps-go at">${esc($("#r-missing").textContent)}</div>`:`<div class="ps-go at">${PS_ASK[nx]||""}</div>`;
+  return `<div class="ps-d ${L}${PSS.cp&&PSS.W>=940?" cp":""}"><div class="ps-n">${psNum(r,nx)}</div><div class="ps-m">${psInfo(r,nx)}${psObj(r,cfg)}</div><div class="ps-g${/ps-go at/.test(go)?" nf":""}">${go}${nx==="run"?"":`${L==="l3"?`</div><div class="ps-g bas">`:""}${psPetit()?psCoureurs(r):`<div class="ps-2"><button type="button" data-ps="swap">Échanger les rôles</button><button type="button" data-ps="duo">Changer de coureurs</button></div>`}${t?`<button type="button" class="ps-nx" data-ps-duo="${t.a}|${t.b}">Conseil, les suivants : <b>${esc(pnm(byId(t.a)))}</b>, puis <b>${esc(pnm(byId(t.b)))}</b></button>`:""}`}</div></div>`}
 function psGroupes(){const G=GR();return `<div class="ps-cg" style="--g:${G.length}"><h3>Quel groupe va courir ?</h3>${G.map((g,i)=>`<button type="button" data-psg="${g.id}"><i>${i+1}</i><b>${esc(g.name)}</b><span>${groupMembers(g).map(e=>esc(pnm(e))).join(", ")}</span></button>`).join("")}</div>`}
 /* largeur → un étage, deux (tablette debout) ou trois (téléphone) ; un plot ne fait jamais moins de 48 px */
 function psMesure(r){const W=$("#r-piste").clientWidth||innerWidth,cfg=CFG(),nm=Math.max(cfg.pm?cfg.nPM:0,5),na=psArr(r).length||1,nz=psZones(cfg).length+1,zm=psZones(cfg).some(z=>z[1].length>3)?74:52;
@@ -5221,7 +5242,8 @@ function psDraw(){
   const r=psR(),nx=psNext(),put=(id,h)=>{if(PSS.h[id]!==h){PSS.h[id]=h;$("#"+id).innerHTML=h;return true}return false};
   if(!r)PSS.pick=psE(1)?2:1;else if(!PSS.pick)PSS.both=0;
   const g=nx==="g",tr=$("#ps-tr");tr.hidden=g;$("#ps-g").hidden=!g;if(g){put("ps-g",psGroupes());put("ps-b","");return}
-  psMesure(r);tr.className="ps-tr "+PSS.lay+(PSS.cp?" cp":"")+(ST.zone===HZ?" hz":"");tr.style.gridTemplateColumns=PSS.gc;tr.style.setProperty("--n",PSS.n);tr.style.setProperty("--zf",PSS.zf+"px");tr.style.setProperty("--u",PSS.lay==="l3"?"0px":"52px");
+  psMesure(r);box.classList.toggle("hd",PSS.lay==="l3"&&(!r||!!PSS.pick)); /* téléphone : les prénoms d'abord, la piste dessous */
+  tr.className="ps-tr "+PSS.lay+(PSS.cp?" cp":"")+(ST.zone===HZ?" hz":"");tr.style.gridTemplateColumns=PSS.gc;tr.style.setProperty("--n",PSS.n);tr.style.setProperty("--zf",PSS.zf+"px");tr.style.setProperty("--u",PSS.lay==="l3"?"0px":"52px");
   const fig=PSS.n>=4?[38,112]:PSS.n===3?[34,96]:PSS.cp?[26,50]:[30,64];tr.style.setProperty("--T",fig[0]+"px");tr.style.setProperty("--H",fig[1]+"px");
   put("ps-tr",psTrack(r,nx));put("ps-b",psBas(r,nx));
   if(PSS.run){PSS.g=null;psPlace(chOn("aff_anim")?Math.min(1,(performance.now()-PSS.t0)/1000/DSP().T):0)}else psPlace()}
@@ -5261,8 +5283,8 @@ function psTick(){cancelAnimationFrame(PSS.raf);if(!PSS.run)return;const T=DSP()
   const c=$("#ps-clk");if(c)c.textContent=(Math.ceil(left*10)/10).toFixed(1).replace(".",",");const s=Math.ceil(left);if(s<=3&&s>0&&s!==PSS.last){PSS.last=s;chBip(660,90)}
   if(chOn("aff_anim"))psPlace(el/T);PSS.raf=requestAnimationFrame(psTick)}
 /* téléphone : amène à l'écran ce qu'il reste à toucher (sur tablette, tout est déjà visible) */
-function psGuide(){setTimeout(()=>{if(!PST()||!$("#v-course").classList.contains("on"))return;const nx=psNext(),s=nx==="pm"||nx==="pm2"||nx==="go"&&PSS.lay==="l3"?'[data-s="m"]':nx==="zone"?'[data-s="z"]':nx==="ecart"||nx==="pt"?'[data-s="a"]':nx==="q"||nx==="dep"?".ps-m":nx==="duo"?".ps-ch":"",e=s&&$("#r-piste").querySelector(s);if(!e)return;
-  const r=e.getBoundingClientRect(),g=document.querySelector(".ps-d.l3 .ps-g"),bas=innerHeight-(g?g.offsetHeight:0);if(r.top<0)window.scrollBy({top:r.top-8,behavior:"smooth"});else if(r.bottom>bas)window.scrollBy({top:Math.min(r.bottom-bas+8,r.top-8),behavior:"smooth"})},60)}
+function psGuide(fin){setTimeout(()=>{if(!PST()||!$("#v-course").classList.contains("on"))return;const nx=psNext(),s=fin===1?".ps-d":nx==="pm"||nx==="pm2"||nx==="go"&&PSS.lay==="l3"?'[data-s="m"]':nx==="zone"?'[data-s="z"]':nx==="ecart"||nx==="pt"?'[data-s="a"]':nx==="q"||nx==="dep"?".ps-m":nx==="duo"?".ps-ch,.ps-co":"",e=s&&$("#r-piste").querySelector(s);if(!e)return;
+  const r=e.getBoundingClientRect(),g=document.querySelector(".ps-d.l3:not(.q) .ps-g:not(.nf)"),bas=innerHeight-(g?g.offsetHeight:0);if(r.top<0)window.scrollBy({top:r.top-8,behavior:"smooth"});else if(r.bottom>bas)window.scrollBy({top:Math.min(r.bottom-bas+8,r.top-8),behavior:"smooth"})},60)}
 /* ---- appuis ---- */
 function psNote(){PSS.run=0;cancelAnimationFrame(PSS.raf)}
 $("#r-piste").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset,r=psR();
@@ -5274,11 +5296,14 @@ $("#r-piste").addEventListener("click",e=>{const b=e.target.closest("button");if
   if(d.psDep){ST.dep=d.psDep;onCourse();psGuide();return}
   if(d.psD){diagAns(d.psD,d.v);return}
   if(d.psDuo){const [x,y]=d.psDuo.split("|");TURN_SKIP[CURG()]=0;psSet(x,y,r&&+x===r.e2.id&&+y===r.e1.id?ST.pm:null);return}
+  if(d.psN){const v=d.psN,s1=$("#r-r1").value,s2=$("#r-r2").value;
+    if(r&&PSS.pick===1)v===s2?psSet(s2,s1,ST.pm):psSet(v,s2);else if(r&&PSS.pick===2)v===s1?psSet(s2,s1,ST.pm):psSet(s1,v);
+    else if(r||s1==="")psSet(v,"");else v===s1?psSet("",""):psSet(s1,v);return}
   if(d.psE){const k=PSS.pick||(psE(1)?2:1),v=d.psE,s1=$("#r-r1").value,s2=$("#r-r2").value;
     if(k===1)PSS.both?psSet(v,""):v===s2?psSet(s2,s1,ST.pm):psSet(v,s2);else v===s1?psSet(s2,s1,ST.pm):psSet(s1,v);return}
   switch(d.ps){
     case "pick1":case "pick2":if(PSS.run)return;PSS.pick=d.ps==="pick1"?1:2;PSS.both=0;psDraw();psGuide();return;
-    case "duo":PSS.pick=1;PSS.both=1;psDraw();psGuide();return;
+    case "duo":PSS.pick=1;PSS.both=1;PSS.sv=null;psDraw();psGuide();return;
     case "garde":PSS.pick=0;PSS.both=0;psDraw();return;
     case "retour1":psSet("","");return;
     case "autres":PSS.oth=1;psDraw();return;

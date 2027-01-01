@@ -22,16 +22,16 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(args=["--no-sandbox"])
     def page(w, h, teach=0, piste=1, tr=1, cfg=""):
         c = b.new_context(viewport=dict(width=w, height=h), service_workers="block", has_touch=True); c.add_init_script(f"window.epsLcNoAuto=true;{'window.EPS_TR=1;' if tr else ''}" + ("try{localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3))}catch(e){}" if teach else ""))
-        p = c.new_page(); p._e = []; p.on("pageerror", lambda x: p._e.append(str(x)[:200])); p._n = 0
+        p = c.new_page(); p._e = []; p.on("pageerror", lambda x: p._e.append(str(x)[:200])); p.on("console", lambda m: p._e.append(m.text[:200]) if "TypeError" in m.text or "ReferenceError" in m.text else None); p._n = 0
         p.goto(B); p.wait_for_timeout(2500); p.evaluate("EPSD.demo.create()"); p.wait_for_timeout(1200); p.goto(B + "relais/?vue=eleve" if not teach else B + "relais/"); p.wait_for_timeout(3000)
         p.evaluate(SEED); p.evaluate(f"EPSP.set('ecran_course',{piste});EPSP.set('tab_relance',0)"); p.evaluate(cfg or "0"); return c, p
     def tap(p, s, i=0): p.locator(s).locator("visible=true").nth(i).click(timeout=6000); p._n += 1
     def go(p): p.evaluate("WAIT_CL=DATA.cur;WAIT_PICK=false;showWait()"); p.wait_for_timeout(200); tap(p, "[data-wlec]"); p.wait_for_timeout(300)
     # ---- mêmes données que l'écran d'avant, sur six courses ; appuis comptés sur les trois premières
-    def avant(p, CAS=CAS):
+    def avant(p, CAS=CAS, DUOS=None):
         go(p); tap(p, "#c-g [data-g]"); tap(p, "#c-go"); p.wait_for_timeout(200)
         for i, (ec, z, dep, pm, Q, pt) in enumerate(CAS):
-            tap(p, "#r-r1 + .rpick [data-rp]"); tap(p, "#r-r2 + .rpick [data-rp]:not(.dis)")
+            u, w = (DUOS or [(0, 1)] * 9)[i]; tap(p, "#r-r1 + .rpick [data-rp]", u); tap(p, "#r-r2 + .rpick [data-rp]", w)
             if ec == int(ec): tap(p, f"#r-ecart [data-v='{ec}']")
             else: tap(p, "#r-ecart [data-v='0']"); tap(p, "#r-minus")
             tap(p, f"#r-zhot [data-v='{z}']"); tap(p, f"#r-dep [data-v='{dep}']"); tap(p, f"#r-pm [data-v='{pm}']")
@@ -39,13 +39,14 @@ with sync_playwright() as pw:
             if pt: tap(p, f"#r-pt [data-v='{pt}']")
             tap(p, "#r-save"); p.wait_for_timeout(150)
             if p.locator("#a-ok").is_visible(): tap(p, "#a-ok")
-    def piste(p, CAS=CAS):
-        go(p); tap(p, "[data-psg]"); p.wait_for_timeout(150); tap(p, "[data-ps-e]"); tap(p, "[data-ps-e]")
+    def piste(p, CAS=CAS, DUOS=None):
+        go(p); tap(p, "[data-psg]"); p.wait_for_timeout(150)
         for i, (ec, z, dep, pm, Q, pt) in enumerate(CAS):
+            if DUOS or not i: u, w = (DUOS or [(0, 1)])[i]; tap(p, "[data-ps-n]", u); tap(p, "[data-ps-n]", w)
             cib = p.evaluate("psR().cible")
             if p.evaluate("ST.pm") != pm: tap(p, f"[data-ps-pm='{pm}']")
             if p.evaluate("ST.dep") != dep: tap(p, f"[data-ps-dep='{dep}']")
-            if ec == int(ec): tap(p, f"[data-ps-v='{int(cib + ec)}']")
+            if cib + ec == int(cib + ec): tap(p, f"[data-ps-v='{int(cib + ec)}']")
             else: tap(p, f"[data-ps-v='{int(cib)}']"); tap(p, "[data-ps=m]")
             tap(p, f"[data-ps-z='{z}']")
             for k, v in Q: tap(p, f"[data-ps-d={k}][data-v='{v}']")
@@ -60,13 +61,16 @@ with sync_playwright() as pw:
     tap(p, "[data-ps=undo]"); p.wait_for_timeout(100); ok("annuler la course : retirée et saisie remise", p.evaluate("CO().length===5&&ST.ecart===-0.5&&ST.zone==='Zone 10'")); tap(p, "[data-ps=save]"); p.wait_for_timeout(100)
     d0 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); tap(p, "[data-ps=swap]"); d1 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); ok("échanger les rôles : un appui, marque gardée", d1 == [d0[1], d0[0], d0[2]], (d0, d1))
     tap(p, "#r-piste .ps-nx"); d2 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); ok("au tour d'un autre duo : un appui, marque à choisir", d2[0] and d2[1] and d2[:2] != d1[:2] and d2[2] is None, d2)
-    tap(p, ".ps-r.b button"); p.wait_for_timeout(100); ok("toucher un coureur le change", p.locator("[data-ps-e]:visible").count() >= 3); tap(p, "[data-ps-e]:not(.on)"); ok("… et garde l'autre", p.evaluate("$('#r-r1').value") == d2[0])
+    tap(p, ".ps-r.b button"); p.wait_for_timeout(100); ok("toucher un coureur le change", "Qui remplace" in p.inner_text("#ps-b .ps-co")); tap(p, "[data-ps-n]:not(.un):not(.de)"); ok("… et garde l'autre", p.evaluate("$('#r-r1').value") == d2[0])
     # ---- décompte
-    p.evaluate("DSP().T=1"); tap(p, "[data-ps=go]"); p.wait_for_timeout(300); ok("Partez : le décompte tourne", p.evaluate("PSS.run") == 1 and p.is_visible("[data-ps=stop]")); p.wait_for_timeout(1100); ok("fin du décompte : plot à toucher", p.evaluate("psNext()") in ("ecart",) and "Touche le plot atteint" in p.inner_text("#r-piste")); p.evaluate("DSP().T=12")
+    p.evaluate("EPSP.set('piste_pendant',1);DSP().T=1;onCourse()"); tap(p, "[data-ps=go]"); p.wait_for_timeout(300); ok("Partez : le décompte tourne", p.evaluate("PSS.run") == 1 and p.is_visible("[data-ps=stop]")); p.wait_for_timeout(1100); ok("fin du décompte : plot à toucher", p.evaluate("psNext()") in ("ecart",) and "Touche le plot atteint" in p.inner_text("#r-piste")); p.evaluate("DSP().T=12;EPSP.set('piste_pendant',0)")
     c.close()
     # ---- appuis pour trois courses de suite du même duo (même départ, marque conseillée suivie), depuis « Leçon en cours »
     S3 = [(-1, "Zone 10", "Debout", 5 + i, [("dv", "Oui"), ("de", "Non")], None) for i in range(3)]
     c, p = page(1280, 800, piste=0); avant(p, S3); na = p._n; A = p.evaluate(NET); c.close(); c, p = page(1280, 800); piste(p, S3); nn = p._n; ok(f"trois courses de suite : {na} appuis avant, {nn} sur la piste, mêmes données", nn <= na - 10 and p.evaluate(NET) == A, (na, nn)); c.close()
+    # ---- groupe de 4 : deux coureurs différents à chaque course (prénoms toujours à l'écran)
+    DU = [(0, 1), (2, 0), (3, 2)]; c, p = page(1280, 800, piste=0); avant(p, S3, DU); na = p._n; A = p.evaluate(NET); c.close(); c, p = page(1280, 800); piste(p, S3, DU); nn = p._n; ok(f"groupe de 4, coureurs différents à chaque course : {na} appuis avant, {nn} sur la piste, mêmes données", nn <= na - 4 and p.evaluate(NET) == A, (na, nn, [(i, k, x[k], y.get(k)) for i, (x, y) in enumerate(zip(A, p.evaluate(NET))) for k in x if x[k] != y.get(k)]))
+    v = p.evaluate("psR().cible"); tap(p, "[data-ps-pm='4']"); tap(p, f"[data-ps-v='{int(v)}']"); tap(p, "[data-ps-z='Zone 10']"); x = p.evaluate("ps2(psR().cible+ST.ecart)"); tap(p, "[data-ps-n]", 3); tap(p, "[data-ps-n]", 0); y = p.evaluate("[ps2(psR().cible+ST.ecart),ST.zone,ST.pm,psR().e1.prenom,psR().e2.prenom]"); ok("prénom corrigé après coup : plot atteint, zone et marque gardés", y[0] == x and y[1] == "Zone 10" and y[2] == 4, (x, y)); c.close()
     # ---- toutes les tailles : lisible, touchable, rien qui dépasse
     for w, h in ((1280, 800), (1180, 820), (1024, 768), (800, 1280), (390, 800), (844, 390)):
         c, p = page(w, h); n = f"{w} × {h}"; go(p); E = []
@@ -82,7 +86,7 @@ with sync_playwright() as pw:
         c, p = page(1280, 800, cfg=cfg); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]")
         if p.locator("[data-ps-pm]:visible").count(): tap(p, "[data-ps-pm='4']"); tap(p, "[data-ps-dep]")
         tap(p, "[data-ps-v]", 4); tap(p, ".ps-z", 1); ok(f"{nom} : bonne zone", p.evaluate(att), p.evaluate("ST")); tap(p, "[data-ps-d=dv][data-v=Oui]"); tap(p, "[data-ps-d=de][data-v=Non]"); tap(p, "[data-ps=save]"); ok(f"{nom} : enregistrée", p.evaluate("CO().length") == 1 and not p._e, p._e); c.close()
-    c, p = page(1280, 800, cfg="EPSP.set('chr_on',0)"); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]"); tap(p, "[data-ps-pm='4']"); ok("chrono désactivé : pas de « Partez », plot à toucher tout de suite", not p.is_visible("[data-ps=go]") and p.evaluate("psNext()") == "ecart"); c.close()
+    c, p = page(1280, 800, cfg="0"); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]"); tap(p, "[data-ps-pm='4']"); ok("après la course (habituel) : pas de « Partez », plot à toucher tout de suite", not p.is_visible("[data-ps=go]") and p.evaluate("psNext()") == "ecart"); c.close()
     # ---- retour à l'écran d'avant
     c, p = page(1280, 800, teach=1); p.evaluate("DATA.lecon='lj';go('course')"); p.wait_for_timeout(300); ok("enseignant : la piste et le bouton « Écran d'avant »", p.is_visible("#ps-bascule") and p.is_visible("#r-piste")); tap(p, "#ps-bascule"); p.wait_for_timeout(200)
     ok("un appui : l'écran d'avant revient", not p.is_visible("#r-piste") and p.is_visible("#card-ecart") and p.evaluate("EPSP.get('ecran_course',1)") == 0); tap(p, "#ps-bascule"); p.wait_for_timeout(200); ok("un appui : la piste revient", p.is_visible("#r-piste") and not p.is_visible("#card-ecart") and not p._e, p._e); c.close()
