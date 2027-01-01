@@ -41,5 +41,19 @@ with sync_playwright() as pw:
                 ok(o + " : rien ne déborde", g.evaluate("()=>{const d=document.getElementById('lc-coach');return d.scrollWidth<=d.clientWidth+1&&[...d.querySelectorAll('.tr-j b')].every(e=>e.scrollWidth<=e.clientWidth+1)}"))
                 g.wait_for_timeout(2500); ok(o + " : l'écran ne bouge pas tout seul", D.count() == 1 and "Noah" in D.locator(".tr-fc").inner_text()); D.locator("[data-ok]").click(); g.wait_for_timeout(2500); ok(o + " : « On commence » ferme la feuille pour toute la leçon", D.count() == 0)
             c.close()
+        if a == "volley": continue
+        # une tablette pour tout le monde : les groupes du jour, un appui = tout le groupe, « ✓ Fini » rend la tablette au suivant ; une tablette par groupe non attribuée : le groupe reste
+        for mode in ("partagees", "groupe"):
+            o = f"{a} ({'tablette pour tous' if mode == 'partagees' else 'une par groupe'})"; c = b.new_context(service_workers="block", viewport=dict(width=1180, height=740))
+            PRM = "localStorage.setItem('eps.param.v1',JSON.stringify({items:{'%s|tablettes_mode':{id:'%s|tablettes_mode',v:'%s',u:5}},pend:{},since:0}));" % (a, a, mode)
+            c.add_init_script("window.EPS_TR=1;try{" + LST + PRM + "localStorage.setItem('eps.teach.until','0');localStorage.setItem('eps.dev.v1',JSON.stringify({id:'tabB',nom:'B'}));if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('%s',%s);" % (K, json.dumps(live)) + LEC + "}}catch(e){}")
+            g = c.new_page(); g.on("pageerror", lambda e: errs.append(o + " " + str(e)[:200])); g.goto(B + a + "/"); g.wait_for_timeout(4500); g.evaluate("(()=>{const b=document.querySelector('.epsg [data-c]');if(b)b.click()})()"); g.wait_for_timeout(2500)
+            if not g.evaluate("!!document.querySelector('#lc-st [data-whog]')"): g.evaluate("(()=>{const v=EPSLC.liveFor('2GT6');if(v)v.open()})()"); g.wait_for_timeout(1500)
+            if not g.evaluate("!!document.querySelector('#lc-st [data-whog]')"): print("   ", o, ": arrivée propre à l'appli"); c.close(); continue
+            ok(o + " : les groupes du jour à toucher", g.locator("#lc-st [data-whog]").count() == 2)
+            g.evaluate("document.querySelector('#lc-st [data-whog=\"1\"]').click()"); g.wait_for_timeout(500); m = g.evaluate("(document.querySelector('#lc-st .lc-moi')||{}).innerText||''"); ok(o + " : un appui = tout le groupe", "Hugo" in m and "Jade" in m, m)
+            fi = g.evaluate("!!document.querySelector('#lc-st [data-fin]')"); own = g.evaluate("typeof window.epsSitDone==='function'"); ok(o + " : « Fini » seulement sur la tablette pour tous", fi == (mode == "partagees") or own, m)
+            if fi and not own: g.evaluate("document.querySelector('#lc-st [data-fin]').click()"); g.wait_for_timeout(500); ok(o + " : la tablette revient aux groupes", g.evaluate("(()=>{const e=document.querySelector('#lc-st [data-whog]');return !!e&&e.getBoundingClientRect().height>0})()"))
+            c.close()
     b.close()
 srv.terminate(); ok("aucune erreur dans les pages", not errs, errs[:3]); print(f"{sum(res)} ✓ {len(res)-sum(res)} ✗"); sys.exit(0 if all(res) else 1)

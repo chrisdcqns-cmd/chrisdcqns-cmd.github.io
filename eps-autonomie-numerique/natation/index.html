@@ -316,8 +316,8 @@ function vHome(){ const cls=nomClasse(), j=jour(cls), o=oGet(S.oid), enc=o&&o.st
    <div class="tuiles">
     ${lv?`<button class="tuile" data-act="lecon"><i>📅</i><span><b>Leçon du jour</b><small>${h(lv.titre)}</small></span></button>`:""}
     ${enc?`<button class="tuile fort" data-act="aller" data-v="run"><i>⏱</i><span><b>Reprendre l'observation</b><small>${h(prenom(o.who))}</small></span></button>`:`<button class="tuile fort" data-act="observer"><i>👁</i><span><b>Observer un nageur</b><small>${ao} à observer aujourd'hui</small></span></button>`}
+    <button class="tuile fort" data-act="aller" data-v="asns"><i>🛟</i><span><b>Savoir-nager</b><small>Le parcours et ses exercices</small></span></button>
     <button class="tuile" data-act="aller" data-v="res"><i>📊</i><span><b>Observations du jour</b><small>${n} nageur${n>1?"s":""} observé${n>1?"s":""}</small></span></button>
-    <button class="tuile" data-act="aller" data-v="asns"><i>🛟</i><span><b>Savoir-nager</b><small>Le parcours et ses exercices</small></span></button>
    </div>
    <div class="rang2"><button data-act="aller" data-v="regles">📏 Règles et sécurité</button><button data-act="aller" data-v="echauf">🔥 Échauffement</button>${SITS.some(x=>sitsVus().includes(x.id))?`<button data-act="aller" data-v="sits">🎯 Situations</button>`:""}</div>`; }
 /* qui observe ? les dispensés du jour d'abord (une tablette par dispensé), puis les autres élèves */

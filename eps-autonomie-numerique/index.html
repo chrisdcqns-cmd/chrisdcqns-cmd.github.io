@@ -83,6 +83,7 @@ html.eps-favedit .favst{display:block}html.eps-favedit a.app{outline:2px dashed 
 a:active>.tch .fc{transform:translateY(calc(var(--t)*.03))}
 .grid>a.app>.tch{margin-left:14px}.outils>a.app>.tch{margin:0}#favgrid.favbar a.app>.tch{--t:32px;margin:0}html.eps-h2 .wrap>.grid:not(.h2act)>a.app>.tch{margin:0;--t:46px}html.eps-h2 .wrap .cards .tch,#eps-h2 .acts .tch{--t:46px}
 @media (max-width:620px){#eps-h2 .acts .tch,html.eps-h2 .wrap>.grid:not(.h2act)>a.app>.tch{--t:42px}}
+/* 01/01/2027 : console = outil d'ordinateur ; sur une tablette, l'accueil fait déjà la même chose */@media(pointer:coarse),(max-width:999px){#t-console{display:none!important}}
 </style>
 </head>
 <body>
@@ -143,11 +144,7 @@ a:active>.tch .fc{transform:translateY(calc(var(--t)*.03))}
     </a>
     <a class="app nat" href="natation/">
       <div class="ico tch"><span class="fc"><img src="icones/natation.webp" alt="" width="40" height="40"></span></div>
-      <div class="tx"><h2>Natation</h2><p>Observer un nageur : temps, cycles de bras, indice de nage.</p><i>En construction</i></div>
-    </a>
-    <a class="app nat" href="natation/?asns=1">
-      <div class="ico tch"><span class="fc"><img src="icones/natation.webp" alt="" width="40" height="40"></span></div>
-      <div class="tx"><h2>Savoir-nager</h2><p>Le parcours officiel, ses exercices, la validation.</p><i>En construction</i></div>
+      <div class="tx"><h2>Natation</h2><p>Savoir-nager, et observer un nageur : temps, cycles de bras.</p><i>En construction</i></div>
     </a>
     <a class="app tt" href="tennistable/">
       <div class="ico tch"><span class="fc"><img src="icones/tennis_de_table.webp" alt="" width="40" height="40"></span></div>
@@ -195,7 +192,7 @@ a:active>.tch .fc{transform:translateY(calc(var(--t)*.03))}
       <div class="ico tch"><span class="fc"><img src="icones/emploi_du_temps.webp" alt="" width="40" height="40"></span></div>
       <div class="tx"><h2>Emploi du temps</h2><p>Ma semaine, mes classes, mes séquences.</p></div>
     </a>
-    <a class="app cons" href="console/" data-eps-teach style="display:none">
+    <a class="app cons" href="console/" id="t-console" data-eps-teach style="display:none">
       <div class="ico tch"><span class="fc"><img src="icones/console_ordinateur.webp" alt="" width="40" height="40"></span></div>
       <div class="tx"><h2>Console ordinateur</h2><p>Tout gérer depuis l'ordinateur.</p></div>
     </a>
@@ -213,11 +210,7 @@ a:active>.tch .fc{transform:translateY(calc(var(--t)*.03))}
     </a>
     <a class="app esp" href="espace/" data-eps-teach style="display:none">
       <div class="ico tch"><span class="fc"><img src="icones/espace_eleve.webp" alt="" width="40" height="40"></span></div>
-      <div class="tx"><h2>Espace élève</h2><p>À faire, quiz, bilans sur téléphone.</p></div>
-    </a>
-    <a class="app esp" href="eleves/" data-eps-teach style="display:none" onclick="if(window.EPSD&&EPSD.telEleves){EPSD.telEleves();return false}">
-      <div class="ico tch"><span class="fc"><img src="icones/telephones_eleves.webp" alt="" width="40" height="40"></span></div>
-      <div class="tx"><h2>Téléphones des élèves</h2><p>QR code et lien à partager.</p></div>
+      <div class="tx"><h2>Espace élève</h2><p>QR code, à faire, bilans, carnets.</p></div>
     </a>
     <a class="app evars" href="evars/" data-eps-teach style="display:none">
       <div class="ico tch" style="background:#721D54"><span class="fc"><img src="icones/evars.webp" alt="" width="40" height="40"></span></div>
@@ -225,11 +218,7 @@ a:active>.tch .fc{transform:translateY(calc(var(--t)*.03))}
     </a>
     <a class="app ref" href="referentiel/" data-eps-teach style="display:none">
       <div class="ico tch"><span class="fc"><img src="icones/suivi_et_competences.webp" alt="" width="40" height="40"></span></div>
-      <div class="tx"><h2>Suivi et compétences</h2><p>Carnet de notes, compétences, AFL.</p></div>
-    </a>
-    <a class="app txo" href="referentiel/#txt" data-eps-teach style="display:none">
-      <div class="ico tch"><span class="fc"><img src="icones/textes_officiels.webp" alt="" width="40" height="40"></span></div>
-      <div class="tx"><h2>Textes officiels</h2><p>Programmes, BO, notes de service.</p></div>
+      <div class="tx"><h2>Suivi et compétences</h2><p>Carnet de notes, compétences, textes officiels.</p></div>
     </a>
     <a class="app gui" href="guide/" data-eps-teach style="display:none">
       <div class="ico tch"><span class="fc"><img src="icones/guide.webp" alt="" width="40" height="40"></span></div>
@@ -261,7 +250,9 @@ addEventListener("online",upd);addEventListener("offline",upd);upd();
    paramètre commun « accueil_raccourcis » (eps.param.v1, synchronisé entre tablettes). Mode enseignant seulement. */
 (function(){
   var D={id:"accueil_raccourcis",sec:"Accueil",label:"Mes raccourcis (adresses des tuiles, dans l'ordre)",type:"list",def:[],aide:"Se règle aussi sur l'accueil : ☆ Organiser."};
-  function L(){try{var v=EPSP.p(D);return Array.isArray(v)?v.filter(Boolean):[]}catch(e){return[]}}
+  /* tuiles réunies le 01/01/2027 (doublons) : un ancien raccourci mène à la tuile qui les a reprises */
+  var REUNI={"natation/?asns=1":"natation/","eleves/":"espace/","carnet/":"espace/","referentiel/#txt":"referentiel/"};
+  function L(){try{var v=EPSP.p(D);return Array.isArray(v)?v.filter(Boolean).map(function(h){return REUNI[h]||h}).filter(function(h,i,A){return A.indexOf(h)===i}):[]}catch(e){return[]}}
   function S(v){try{EPSP.set(D.id,v.length?v:null)}catch(e){}}
   var tiles=function(){return Array.prototype.slice.call(document.querySelectorAll(".wrap > .grid:not(#favgrid) > a.app"))};
   var edit=false;
@@ -293,7 +284,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 </script>
 <script>
 /* Carnet de l'élève : tuile visible des élèves seulement quand l'enseignant l'a ouvert (carnet → « Ouvert aux élèves ») */
-(function () { function f() { var t = document.getElementById("t-carnet"); if (!t) return; var on = false, tc = false; try { var c = (JSON.parse(localStorage.getItem("eps.carnet.v1") || "{}").items || {}).cfg; on = !!(c && c.on); tc = Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) {} t.style.display = on || tc ? "" : "none"; } f(); setInterval(f, 2000); })();
+(function () { function f() { var t = document.getElementById("t-carnet"); if (!t) return; var on = false, tc = false; try { var c = (JSON.parse(localStorage.getItem("eps.carnet.v1") || "{}").items || {}).cfg; on = !!(c && c.on); tc = Date.now() < +(localStorage.getItem("eps.teach.until") || 0); } catch (e) {} t.style.display = on && !tc ? "" : "none"; /* 01/01/2027 : côté enseignant, le carnet est dans « Espace élève » */ } f(); setInterval(f, 2000); })();
 </script>
 <script>
 /* ▶ Leçon en cours : si une leçon a été lancée il y a moins de 4 h dans une activité (données déjà sur cette tablette), un bouton en haut de l'accueil y mène directement */
