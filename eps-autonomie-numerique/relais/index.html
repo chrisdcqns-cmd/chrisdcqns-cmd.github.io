@@ -714,6 +714,159 @@ body.eteach .ebar .es{display:block}
 .sqsit{font-size:14px;color:var(--ink);grid-column:2/4;margin:-4px 0 6px}
 @media print{body.qrprint>*:not(#qmodal){display:none!important}body.qrprint #qmodal{position:static;background:none}body.qrprint #qmodal .box{box-shadow:none;max-width:none}body.qrprint #qmodal .row{display:none}}
 
+/* ===== 🏟 La piste (01/01/2027) : la course se lit et se note sur une seule piste ; mêmes données que l'écran d'avant (ST, #r-save) ===== */
+#r-piste{--sd:24px;--so:#B0380F;--zo:#C44C20;--en:#421504;--ja:#FFD84A;--L:48px;--B:50px;color:var(--en);overflow-x:clip}
+#r-piste[hidden],#r-piste [hidden]{display:none!important}
+#r-piste button{border-radius:0!important;touch-action:manipulation}
+body.ps-on .wrap{max-width:none;padding:0 0 30px}
+#v-course.ps{padding:0 24px 20px}
+#v-course.ps.on{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+#v-course.ps>*{flex:0 0 100%;max-width:100%}
+#v-course.ps>.top:first-child{display:contents}
+#v-course.ps>.top:first-child>*{order:2;margin:10px 0!important}
+.ps-ct,#v-course.ps .ps-lg{display:none}#v-course.ps .ps-ct{display:inline}
+#v-course.ps>.top:first-child>h2,#v-course.ps #r-lecon{display:none}
+#v-course.ps>.top:first-child>.back{order:0;height:48px;background:var(--encre,#421504);font-size:17px;padding:0 16px}
+#v-course.ps .top:first-child .btn{height:48px;min-height:48px;background:#fff;color:#421504;border:0;box-shadow:none;font-size:16px;padding:0 14px}
+#v-course.ps.needg .top:first-child .back{margin-right:auto!important}
+#v-course.ps>.gcard{display:contents}#v-course.ps>.gcard>.coachw{order:3;flex:0 0 100%;max-width:100%;margin:0 0 10px}
+#v-course.ps>.gcard .label{display:none}
+#v-course.ps>.gcard .gpick{order:1;flex:0 1 auto;max-width:72%;gap:4px;margin:10px auto 10px 0}
+#v-course.ps>.gcard .gpick button{white-space:nowrap;flex:none;min-height:48px;height:48px;padding:0 11px;font-size:16.5px;background:#fff;color:#421504;min-width:0}#v-course.ps>.gcard .gpick button small{display:none}
+#v-course.ps>.gcard .gpick button.on{background:#421504!important;color:#fff}
+#v-course.ps>.gcard .displine{flex-basis:100%;margin:0;padding:4px 8px;background:none;font-size:15px}
+#v-course.ps>.gcard .coachw:empty{display:none}
+#v-course.ps>#r-piste{order:3;margin:0 calc(-1*var(--sd));flex-basis:calc(100% + 2*var(--sd));max-width:none}
+#v-course.ps>*:not(.top:first-child):not(.gcard):not(#r-piste){order:4}
+#v-course.ps>.needgmsg,#v-course.ps>#r-turn,#v-course.ps>.grid2,#v-course.ps>#r-target,#v-course.ps>#r-mark,#v-course.ps>#card-ecart,#v-course.ps>#row-plots,#v-course.ps>.advice,#v-course.ps>#card-pt,#v-course.ps>#r-save-row,#v-course.ps>#r-missing{display:none!important}
+#v-course.ps>#r-goalrem,#v-course.ps>#r-evalert{margin:10px 0}
+#v-course.ps>.top.mt{margin-top:26px}
+#v-course.ps.needg>#r-piste{display:block!important}
+#v-course.ps.needg>.gcard{display:none!important}
+#v-course.ps.needg>.top.mt,#v-course.ps.needg>.card.scroll{display:none!important}
+body.chr-off #v-course.ps [data-chrono]{display:none}
+/* piste : trois morceaux (marque, zone, arrivée), à la suite ou l'un sous l'autre selon la largeur */
+.ps-tr{position:relative;display:grid}
+.ps-s{position:relative;min-width:0}
+.ps-c{position:relative;height:36px;display:flex;align-items:flex-end;padding:0 10px 5px;font-size:17px;font-weight:700;line-height:1.1;white-space:nowrap}
+.ps-c b{font-weight:800}
+.ps-c b.ask{background:var(--ja);padding:5px 12px;margin:0 0 -5px -2px}
+.ps-s.z .ps-c{justify-content:center}.ps-s.a .ps-c{padding-left:16px}.ps-s.m .ps-c{padding-left:24px}
+.ps-l{position:relative;height:calc(var(--L)*var(--n,4));background:repeating-linear-gradient(180deg,#fff 0 4px,transparent 4px var(--L)) var(--so);background-color:var(--so)}
+.ps-l .nb{position:absolute;left:3px;width:24px;height:24px;margin-top:calc((var(--L) - 26px)/2);display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;transform:rotate(-90deg)}
+.ps-b{position:relative;height:var(--B);background:linear-gradient(180deg,#fff 0 4px,var(--so) 4px calc(100% - 5px),#fff calc(100% - 5px))}
+.ps-pl{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));position:relative}
+.ps-p{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;background:linear-gradient(180deg,#fff 0 4px,var(--so) 4px calc(var(--B) - 5px),#fff calc(var(--B) - 5px) var(--B),transparent var(--B));height:calc(var(--B) + 52px);color:var(--en);text-align:center}
+.ps-p svg{width:34px;height:43px;margin-top:4px;flex:none;fill:#fff}
+.ps-p b{font-size:23px;font-weight:800;font-stretch:112%;line-height:27px;margin-top:4px}
+.ps-p small{font-size:14px;font-weight:700;line-height:17px;white-space:nowrap}
+.ps-p small.ng{color:#A3200B}.ps-p small.ps{color:#17603A}
+.ps-p.on{background:var(--ja)}.ps-p.on svg{fill:var(--en)}.ps-p.on small{color:var(--en)}
+.ps-p.mi b{background:var(--ja);padding:0 5px}
+.ps-p.sug:not(.on) b{box-shadow:inset 0 -5px 0 var(--ja)}
+.ps-p:active{background:var(--ja)}
+.ps-p[disabled]{cursor:default}.ps-p[disabled]>*{opacity:.5}
+/* plots des deux côtés de la piste (téléphone) : impairs au bord du bas, pairs au bord du haut, chacun à sa place */
+.ps-s.dd .ps-pl{--B:30px;grid-template-columns:repeat(calc(var(--k) + 1),minmax(0,1fr))}
+.ps-s.dd .ps-p{grid-row:1;grid-column:var(--i)/span 2;height:52px;justify-content:flex-start;background:none}
+.ps-s.dd .ps-p svg{width:22px;height:28px;margin-top:0}
+.ps-s.dd .ps-p b{font-size:19px;line-height:20px;margin:1px 0 0}.ps-s.dd .ps-p small{display:none}
+.ps-s.dd .ps-pl.hb .ps-p{justify-content:flex-start;flex-direction:row;align-items:center;justify-content:center;gap:5px}
+.ps-s.dd .ps-pl{background:linear-gradient(180deg,#fff 0 4px,var(--so) 4px 26px,#fff 26px 30px,transparent 30px)}
+.ps-s.dd .ps-pl.hb{background:none;--B:0px}
+.ps-s.dd .ps-pl.hb .ps-p svg{fill:var(--en)}
+.ps-s.dd .ps-p.on{background:var(--ja)}
+/* zones : toute la largeur du couloir se touche */
+.ps-zs{display:flex;height:calc(var(--L)*var(--n,4) + var(--B));background:linear-gradient(180deg,transparent calc(100% - 5px),#fff calc(100% - 5px)),repeating-linear-gradient(180deg,#fff 0 4px,transparent 4px var(--L)) 0 0/100% calc(var(--L)*var(--n,4) + 4px) no-repeat var(--so)}
+.ps-z{flex:1 1 0;min-width:0;position:relative;padding:0 0 5px;display:flex;align-items:flex-end;justify-content:center;color:#fff;border-right:4px solid #fff;background:rgba(255,190,150,.26);font-weight:800;font-size:var(--zf,36px);line-height:1;letter-spacing:-.03em}
+.ps-z:first-child{border-left:4px solid #fff}
+.ps-z i{font-style:normal;height:41px;display:flex;align-items:center;text-align:center}
+.ps-z.hz{background:none;border-right:0;font-size:15px;line-height:1.05;letter-spacing:0}
+.ps-z.nm{font-size:19px;letter-spacing:0}
+.ps-z.on{background:var(--ja);color:var(--en)}
+.ps-z:active{background:var(--ja)}
+.ps-z[disabled]{cursor:default}
+.ps-k{position:absolute;bottom:-4px;width:30px;height:38px;transform:translateX(-50%);z-index:3;pointer-events:none}
+.ps-u{height:52px;text-align:center;font-size:17px;font-weight:700;padding-top:7px;line-height:1.15}.ps-u small{display:block;font-size:14px}.ps-u b.ask{display:inline-block;background:var(--ja);padding:7px 10px;margin-top:-4px}
+/* hors zone : un plot tous les mètres après la zone, posés dans les couloirs */
+.ps-h{position:absolute;left:0;right:0;top:4px;z-index:6;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr))}
+.ps-h button{height:62px;background:#fff;box-shadow:inset -3px 0 0 var(--so),inset 0 -3px 0 var(--so);color:var(--en);font-size:22px;font-weight:800;min-width:0;padding:0}.ps-h button small{display:block;font-size:13px;font-weight:700}
+.ps-h button.on{background:var(--ja)}
+/* repères posés sur la piste */
+.ps-f{position:absolute;z-index:2;pointer-events:none;width:5px;margin-left:-2.5px;background:var(--ja)}
+.ps-f b{position:absolute;bottom:6px;left:5px;background:var(--ja);color:var(--en);padding:4px 9px;font-size:16px;font-weight:800;white-space:nowrap}
+.ps-f.g b{left:auto;right:5px}
+.ps-f.ci{background:repeating-linear-gradient(180deg,#fff 0 8px,var(--en) 8px 16px)}.ps-f.ci b{background:#fff}
+.ps-f.de{background:none}.ps-f.de b{background:var(--so);color:#fff;outline:2px solid #fff;outline-offset:-2px;left:0;right:auto;transform:translateX(-50%)}.ps-f.de.ht b{bottom:calc(var(--L) + 6px)}.ps-tr.hz .ps-r.b button{visibility:hidden}
+/* coureurs */
+.ps-r{position:absolute;left:0;top:0;z-index:4;width:0;height:0;will-change:transform}
+.ps-r svg{position:absolute;left:-34px;top:calc(var(--T,34px) + 1px);width:68px;height:var(--H,94px);overflow:visible;pointer-events:none}
+.ps-r button{position:absolute;top:0;height:max(48px,var(--T,34px));min-width:64px;max-width:min(240px,calc(50vw - 30px));padding:0;background:none;display:flex;align-items:flex-start}
+.ps-r button span{height:var(--T,34px);display:flex;align-items:center;gap:7px;padding:0 11px;background:#fff;color:var(--en);font-weight:800;font-size:19px;white-space:nowrap;overflow:hidden}
+.ps-r button small{font-size:14px;font-weight:700}
+.ps-r.b button span{background:var(--ja)}
+.ps-r .fB,.ps-r .bat{display:none}.ps-tr[data-bat=a] .ps-r.a .bat,.ps-tr[data-bat=b] .ps-r.b .bat{display:inline}
+.ps-r.mv .fA{animation:chrA .3s steps(1) infinite}.ps-r.mv .fB{display:inline;animation:chrB .3s steps(1) infinite}
+.ps-r.pa svg{opacity:.5}
+/* dessous de piste : temps, projet, questions, actions */
+.ps-d{background:#fff;margin:14px 24px 0;display:grid;grid-template-columns:minmax(200px,245px) minmax(0,1fr) minmax(290px,345px);gap:14px 26px;padding:18px 26px 20px;align-items:start}
+.ps-n{line-height:1}.ps-n b{display:block;font-size:104px;font-weight:800;font-stretch:112%;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums}.ps-n span{display:block;font-size:19px;font-weight:700;margin-top:8px;line-height:1.25}
+.ps-n .ng{color:#A3200B}.ps-n .ps{color:#17603A}
+.ps-n .de{display:flex;gap:6px;margin-top:10px}.ps-n .de button{height:48px;flex:1;max-width:120px;background:var(--fond,#F8E8E0);font-weight:800;font-size:18px;color:var(--en)}
+.ps-m{font-size:19px;line-height:1.4;min-width:0}.ps-m p{margin:0 0 7px}.ps-m strong{font-weight:800}
+.ps-m .pj{font-size:23px;font-weight:800;line-height:1.25}
+.ps-m .co{border-left:8px solid var(--ja);padding:2px 0 2px 12px;font-weight:700}.ps-m .co.ok{border-color:#2E7D4F}.ps-m .co.red{border-color:#A3200B}
+.ps-m .co small{display:block;font-size:16px;font-weight:600}
+.ps-ls{display:flex;flex-wrap:wrap;gap:0 22px}.ps-lk{min-height:48px;padding:0 14px 0 0;background:none;color:var(--en);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-align:left}
+.ps-q{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}.ps-q>span{flex:1 1 220px;font-weight:700;font-size:19px;line-height:1.2;padding-right:8px}.ps-q>span small{display:block;font-size:15px;font-weight:600}
+.ps-q button{min-height:54px;min-width:86px;padding:4px 14px;background:var(--fond,#F8E8E0);color:var(--en);font-weight:800;font-size:18px;line-height:1.15}.ps-q button.on{background:var(--ja)}
+.ps-q.w button{flex:1 1 180px;font-size:16px}
+.ps-q.dp{margin:10px 0 0}.ps-q.dp>span{flex:0 1 auto;font-size:17px;padding-right:4px}.ps-q.dp button{flex:1 1 0;min-width:72px;max-width:150px;padding:4px 6px;font-size:17px;min-height:50px}
+.ps-g{display:flex;flex-direction:column;gap:10px}
+.ps-go{min-height:84px;padding:6px 18px;background:var(--ja);color:var(--en);font-size:31px;font-weight:800;font-stretch:118%;line-height:1.1;width:100%}
+.ps-go.st{background:var(--en);color:#fff}
+.ps-go.at{background:none;color:var(--en);outline:4px dashed var(--en);outline-offset:-4px;font-size:22px;font-stretch:105%;display:flex;align-items:center;justify-content:center;text-align:center}
+.ps-2{display:flex;gap:10px}.ps-2 button,.ps-nx{flex:1;min-height:56px;padding:4px 5px;background:#fff;color:var(--en);outline:3px solid var(--en);outline-offset:-3px;font-weight:700;font-size:16.5px;line-height:1.15}
+.ps-nx b{font-weight:800}
+/* choix du duo, choix du groupe (un couloir par groupe) */
+.ps-ch{background:#fff;margin:14px 24px 0;padding:16px 26px 20px}
+.ps-ch h3{margin:0 0 12px;font-size:27px;font-weight:800;font-stretch:115%;line-height:1.15}.ps-ch h3 small{font-size:17px;font-weight:600;font-stretch:100%}
+.ps-tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ps-tl button{min-height:66px;background:var(--fond,#F8E8E0);color:var(--en);font-size:21px;font-weight:800;padding:6px 8px;line-height:1.15;min-width:0;overflow:hidden}.ps-tl button small{display:block;font-size:14px;font-weight:600;margin-top:2px}
+.ps-tl button.on{background:#fff;outline:4px solid var(--en);outline-offset:-4px}
+.ps-rc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.ps-rc button{min-height:60px;padding:6px 18px;background:#fff;color:var(--en);outline:3px solid var(--en);outline-offset:-3px;font-weight:700;font-size:18px;line-height:1.2}.ps-rc button.y{background:var(--ja);outline:0;font-size:21px;font-weight:800}
+.ps-cg{background:var(--so);color:#fff;border-bottom:5px solid #fff}
+.ps-cg h3{margin:0;padding:18px 24px 16px;font-size:clamp(28px,4.4vw,44px);font-weight:800;font-stretch:120%;line-height:1.05;background:var(--fond,#F8E8E0);color:var(--en)}
+.ps-cg button{display:flex;align-items:center;gap:22px;width:100%;min-height:clamp(84px,calc((100dvh - 250px)/var(--g,6)),132px);padding:8px 24px;border-top:5px solid #fff;color:#fff;text-align:left;background:var(--so)}
+.ps-cg button:active{background:var(--ja);color:var(--en)}
+.ps-cg button i{font-style:normal;font-size:38px;font-weight:800;font-stretch:120%;transform:rotate(-90deg);min-width:46px;text-align:center}
+.ps-cg button b{font-size:27px;font-weight:800;font-stretch:115%;white-space:nowrap}.ps-cg button span{font-size:18px;font-weight:600;line-height:1.3}
+/* deux étages (tablette debout), trois étages (téléphone) */
+.ps-tr.l2 .ps-s.a{grid-column:1/-1}
+.ps-tr.l3 .ps-u{height:30px;padding-top:4px;font-size:16px}.ps-tr.l3 .ps-u small{display:none}.ps-tr.l3 .ps-s:not(.z) .ps-u{display:none}.ps-tr.l3 .ps-u b.ask{margin-top:-2px;padding:4px 10px}.ps-tr.l3 .ps-c{height:32px;font-size:16px}.ps-tr.l3 .ps-s .ps-c{padding-left:14px}
+.ps-tr.l3 .ps-s.z{margin-bottom:4px}
+.ps-d.l2{grid-template-columns:minmax(200px,1fr) minmax(300px,1.2fr)}.ps-d.l2 .ps-m{grid-column:1/-1;grid-row:2}
+/* tablette couchée étroite (1024 × 768) : deux étages bas, dessous de piste sur trois colonnes */
+.ps-tr.cp{--L:40px}.ps-tr.cp .ps-c{height:30px;font-size:16px}.ps-tr.cp .ps-k{height:33px;width:26px}
+.ps-d.cp{grid-template-columns:180px minmax(0,1fr) minmax(280px,310px);margin-top:4px;padding:12px 20px 14px;gap:10px 20px}.ps-d.cp .ps-m{grid-column:auto;grid-row:auto}
+.ps-d.cp .ps-n b{font-size:70px}.ps-d.cp .ps-n span{font-size:17px}.ps-d.cp .ps-go{min-height:68px}.ps-d.cp .ps-2 button,.ps-d.cp .ps-nx{min-height:50px}.ps-d.cp .ps-g{gap:8px}
+.ps-d.l3{grid-template-columns:minmax(0,1fr);margin:0;padding:14px 16px 0;gap:10px}
+.ps-d.l3 .ps-n b{font-size:62px;display:inline-block;vertical-align:baseline}.ps-d.l3 .ps-n span{display:inline-block;margin:0 0 0 8px;font-size:17px;max-width:calc(100% - 200px);vertical-align:bottom}
+.ps-d.l3 .ps-g{position:sticky;bottom:0;background:#fff;padding:8px 0 10px;z-index:9;order:3}.ps-d.l3 .ps-go{min-height:64px;font-size:25px}.ps-d.l3 .ps-go.at{font-size:19px}
+.ps-d.l3 .ps-q>span{flex:1 1 100%!important}.ps-d.l3 .ps-q button{flex:1 1 0;min-width:0;padding:4px 6px}.ps-d.l3 .ps-q.w button{flex:1 1 100%}.ps-tr.l3 .ps-h button{height:48px;line-height:1.05}
+.ps-d.l3 .ps-m{order:2;font-size:18px}.ps-d.l3 .ps-m .pj{font-size:20px}
+.ps-ch.l3{margin:0;padding:14px 16px 18px}.ps-tl.l3{grid-template-columns:1fr 1fr}
+@media (max-width:640px){#v-course.ps{padding:0 14px 16px}#r-piste{--sd:14px}#v-course.ps>.gcard .gpick{max-width:calc(100% - 138px);flex-wrap:nowrap;overflow-x:auto}
+ #v-course.ps>.top:first-child>.btn{order:4;margin:16px 0 0!important;flex:1 1 30%;justify-content:center}
+ .ps-cg button{gap:10px;padding:8px 12px}.ps-cg button span{font-size:16px}.ps-cg button b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.ps-r.mv .fA,.ps-r.mv .fB{animation:none}.ps-r.mv .fB{display:none}}
+/* écran d'avant, téléphone : le bouton « Situation conseillée » passait sur le texte du conseil */
+.sitlink{height:auto!important;min-height:48px;white-space:normal!important;text-align:left;line-height:1.2;padding-top:6px!important;padding-bottom:6px!important}
+/* « Leçon du jour » reste dans le bandeau : jamais posé sur les boutons de la piste */
+body.ps-on>.lc-chip{display:none!important}
+body.ps-on .toast{bottom:auto;top:78px}body.ps-on .toast:not(.show){transform:translateX(-50%) translateY(-240px)}
+@media (max-width:640px){.ebar{padding-left:12px;padding-right:12px}.ebar [data-eps-bar]{margin-left:0}}
+
 /* tablette partagée : identification du groupe avant la saisie */
 .needgmsg{display:none}
 #v-course.needg .needgmsg{display:block;margin:10px 0 4px;padding:18px 22px;border-radius:18px;background:#FFF4EE;border:2px solid #F6C9B4;font-size:22px;text-align:center}
@@ -1248,10 +1401,11 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
     <button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
     <h2>Enregistrer une course · <span class="cname"></span></h2>
     <span class="chip" id="r-lecon"></span>
-    <button class="btn primary sm" data-chrono style="margin-left:auto">⏱ J'utilise le chrono</button><button class="btn ghost sm" data-vid>🎥 Filmer la transmission</button>
+    <button class="btn ghost sm" id="ps-sits" style="display:none">Situations de la leçon</button><button class="btn ghost sm" id="ps-auto" data-go="auto" style="display:none">Auto-évaluation</button><button class="btn primary sm" data-chrono style="margin-left:auto">⏱ <span class="ps-lg">J'utilise le chrono</span><span class="ps-ct">Chrono</span></button><button class="btn ghost sm" data-vid>🎥 Filmer<span class="ps-lg"> la transmission</span></button><button class="btn ghost sm teach" id="ps-bascule"></button>
   </div>
   <div class="needgmsg">👋 Qui va courir ? <b>Touchez le nom de votre groupe</b> pour commencer.</div>
   <div class="card gcard"><div class="label">Ton groupe</div><div class="gpick" id="r-g"></div><div class="coachw" id="r-coach"></div></div>
+  <div id="r-piste" data-eps-compact hidden></div>
   <div id="r-turn"></div>
   <div class="goalrem" id="r-goalrem"></div>
   <div class="evalert" id="r-evalert"></div>
@@ -1324,7 +1478,7 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 
   <div class="advice" id="r-conseil"></div>
 
-  <div class="row mt">
+  <div class="row mt" id="r-save-row">
     <button class="btn primary" id="r-save" disabled style="flex:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Enregistrer</button>
   </div>
   <p class="note" id="r-missing"></p>
@@ -1774,7 +1928,7 @@ function go(v){
   if(["groupes","home","course"].includes(v)&&CLE()&&!CLE().groupes){ensureLeconGroups(CLE());persist()}
   if(v==="bilan"&&!BILAN)v="lecons";
   document.body.classList.toggle("eteach",teachOn());
-  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));window.scrollTo(0,0);
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));window.scrollTo(0,0);if(v==="course")PSS.pick=PSS.fin=0;try{psCorps()}catch(e){}
   try{history.replaceState(null,"",v==="classes"?location.pathname:"#"+v)}catch(e){}
   if(v==="classes"){renderClasses();updLock()}
   if(v==="seq")seqOpen();
@@ -3449,9 +3603,8 @@ function renderDiag(){
   box.innerHTML=html+`</div>`;box.classList.add("on");
   if(!d.msg&&r.done){cb.innerHTML=conseilHTML(r,ST.pm,cfg);cb.classList.add("on")}
 }
-$("#r-advice").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;const k=b.dataset.d,v=b.dataset.v;
-  ST[k]=v;if(k==="dv"){ST.dw=null;ST.de=null}if(k==="zr")ST.za=null;onCourse();
-  guide();});
+$("#r-advice").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;diagAns(b.dataset.d,b.dataset.v)});
+function diagAns(k,v){ST[k]=v;if(k==="dv"){ST.dw=null;ST.de=null}if(k==="zr")ST.za=null;onCourse();guide()}
 const ECARTS=EPSP.p({id:"ecarts",sec:"Course",label:"Écarts proposés pour corriger la marque (en pieds)",type:"list",aide:"Un nombre par ligne, négatif = rapprocher la marque.",def:["-4","-3","-2","-1","0","1","2","3","4","5"]}).map(Number).filter(v=>!isNaN(v));
 const ptDist=n=>n*1, pmDist=n=>3+(n-1);
 /* Zones de l'image (en % de la largeur), de gauche à droite */
@@ -3483,6 +3636,7 @@ function nextStep(){
   return [$("#r-save").parentElement,"end"];
 }
 function guide(){
+  if(PST()){psGuide();return} /* 🏟 la piste : tout est déjà à l'écran */
   if(!$("#v-course").classList.contains("on"))return;
   setTimeout(()=>{const [el,pos]=nextStep();if(!el)return;
     if(pos==="end"){const c=$("#r-conseil.on");(c||el).scrollIntoView({behavior:"smooth",block:c?"center":"end"});if(c)setTimeout(()=>{const r=el.getBoundingClientRect();if(r.bottom>innerHeight)window.scrollBy({top:r.bottom-innerHeight+16,behavior:"smooth"})},350);return}
@@ -3555,6 +3709,7 @@ function onCourse(){
   $("#r-save").disabled=miss.length>0;
   $("#r-missing").textContent=miss.length?"À compléter : "+miss.join(", ")+".":"";
   try{renderTurn();renderNow()}catch(e){console.warn(e)}
+  try{psDraw()}catch(e){console.warn(e)}
   return r;
 }
 $("#r-save").addEventListener("click",()=>{
@@ -3577,10 +3732,12 @@ $("#r-save").addEventListener("click",()=>{
   });
   const last=CO()[CO().length-1],pmPrev=ST.pm,res=diagResult();
   UNDO={cid:last.cid,st:clone(ST),r1:$("#r-r1").value,r2:$("#r-r2").value,until:Date.now()+60000,n:last.n,who:last.p1+" → "+last.p2};
-  $("#r-r1").value="";$("#r-r2").value=""; /* tablette partagée : le binôme suivant est proposé (ordre de passage) */
+  const PI=PST();if(PI){PSS.run=PSS.fin=0} /* 🏟 la piste : le duo reste en place, la marque conseillée est reprise, « Au tour de … » propose le suivant */
+  else $("#r-r1").value=$("#r-r2").value=""; /* tablette partagée : le binôme suivant est proposé (ordre de passage) */
   persist();renderRes();resetST();onCourse();
   shQueue(last.cid,"up");shFlush();
-  if(last.conseil){$("#a-body").innerHTML=conseilHTML({conseil:last.conseil,tone:last.tone,recul:last.recul},typeof pmPrev==="number"?pmPrev:null,cfg);$("#a-who").textContent=last.p1+" & "+last.p2+" · course n°"+last.n;$("#amodal").classList.add("on")}
+  if(PI){toast("Course n°"+last.n+" enregistrée ✓");guide()} /* conseil affiché sous la piste, sans fenêtre */
+  else if(last.conseil){$("#a-body").innerHTML=conseilHTML({conseil:last.conseil,tone:last.tone,recul:last.recul},typeof pmPrev==="number"?pmPrev:null,cfg);$("#a-who").textContent=last.p1+" & "+last.p2+" · course n°"+last.n;$("#amodal").classList.add("on")}
   else{toast("Course n°"+last.n+" enregistrée ✓");guide()}
   if(cfg.goalOn){const done=[byId(last.i1),byId(last.i2)].filter(e=>e&&goalStatus(e,cfg,CO()).done).map(e=>e.prenom);if(done.length)setTimeout(()=>toast("🎯 Objectif atteint : "+done.join(" et ")),last.conseil?50:1400)}
 });
@@ -4277,7 +4434,7 @@ let WAIT_CL=null,WAIT_PICK=false;
 var QR_HASH=location.hash;
 function startStudent(){if(qrGroupOpen())return;showWait()}
 function showWait(){
-  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-wait"));window.scrollTo(0,0);
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-wait"));window.scrollTo(0,0);try{psCorps()}catch(e){}
   try{history.replaceState(null,"",location.pathname)}catch(e){}
   renderWait();
 }
@@ -4311,7 +4468,7 @@ $("#v-wait").addEventListener("click",e=>{
   if(t.closest("#w-pick")){WAIT_PICK=true;renderWait();return}
   const c=t.closest("[data-wcl]");if(c){WAIT_CL=c.dataset.wcl;WAIT_PICK=false;renderWait();return}
   if(t.closest("[data-wback]")){WAIT_CL=null;WAIT_PICK=!!t.closest("#w-opts")&&DATA.classes.length>1;renderWait();return}
-  const l=t.closest("[data-wlec]");if(l){DATA.cur=WAIT_CL;DATA.lecon=l.dataset.wlec;persist();go("home");return}
+  const l=t.closest("[data-wlec]");if(l){DATA.cur=WAIT_CL;DATA.lecon=l.dataset.wlec;persist();go(PST()&&!teachOn()?"course":"home");return} /* 🏟 la piste tout de suite ; « Retour » mène aux vitesses, à l'auto-évaluation… */
   if(t.closest("[data-wperf]")){DATA.cur=WAIT_CL;go("perf");return}
 });
 $("#w-teach").addEventListener("click",async()=>{if(await requireCode())go("classes")});
@@ -4687,7 +4844,7 @@ function nowStep(){
   return ["💾","Enregistrez la course",who+" · c'est complet, touchez ici","ok"];
 }
 function renderNow(){
-  const box=$("#r-now");if(!box)return;const on=$("#v-course").classList.contains("on")&&!!CLE();
+  const box=$("#r-now");if(!box)return;if(PST()){box.classList.remove("on");if(UNDO&&Date.now()>UNDO.until){UNDO=null;psDraw()}return}const on=$("#v-course").classList.contains("on")&&!!CLE();
   if(UNDO&&(Date.now()>UNDO.until||$("#r-r1").value!==""||$("#r-r2").value!==""))UNDO=null; /* le binôme suivant a commencé : on ne touche plus à la course d'avant */
   if(!on){box.classList.remove("on");return}
   const [ic,t,sub,cl]=nowStep();
@@ -4697,14 +4854,219 @@ function renderNow(){
 }
 $("#r-now").addEventListener("click",e=>{const b=e.target.closest("[data-now]");if(!b)return;
   if(b.dataset.now==="go"){if(nowStep()[3]==="ok"&&!$("#r-save").disabled){$("#r-save").click();return}guide();return}
-  if(!UNDO||Date.now()>UNDO.until){UNDO=null;renderNow();return}
-  const u=UNDO;UNDO=null;const c=ALLCO().find(x=>x.cid===u.cid);
+  courseUndo()});
+function courseUndo(){
+  if(!UNDO||Date.now()>UNDO.until){UNDO=null;renderNow();if(PST())psDraw();return}
+  PSS.pick=PSS.run=PSS.fin=0;const u=UNDO;UNDO=null;const c=ALLCO().find(x=>x.cid===u.cid);
   if(c){CL().courses=ALLCO().filter(x=>x.cid!==u.cid);persist();shQueue(u.cid,"del");shFlush()}
   if(!c){toast("Course déjà supprimée");return}
   $("#amodal").classList.remove("on");$("#r-r1").value=u.r1;$("#r-r2").value=u.r2;ST=u.st;renderRes();onCourse();
-  toast("Course n°"+u.n+" annulée : corrige puis enregistre à nouveau");guide()});
+  toast("Course n°"+u.n+" annulée : corrige puis enregistre à nouveau");guide()}
 setInterval(()=>{try{if(UNDO&&$("#v-course").classList.contains("on"))renderNow();else if(UNDO&&Date.now()>UNDO.until){UNDO=null;renderNow()}}catch(e){}},1000);
 document.addEventListener("click",()=>setTimeout(()=>{try{renderNow()}catch(e){}},0));
+
+/* ===== 🏟 La piste (demande de l'enseignant, 01/01/2027 : « le principe de cliquer sur les plots d'arrivée, cliquer sur la zone de transmission, on va le garder »)
+   Un seul écran pour enchaîner les courses : la piste dessinée (marque → zone → arrivée), les plots posés au bord et les zones se touchent.
+   AUCUNE donnée nouvelle : tout passe par ST, les listes cachées #r-r1 / #r-r2 et le bouton #r-save de l'écran d'avant, qui reste dans la page
+   (réglage « ecran_course » = 0, ou bouton « Écran d'avant » de l'enseignant). Style d'avant → écran d'avant. ===== */
+EPSP.p({id:"ecran_course",sec:"Course",label:"Écran « Enregistrer une course »",type:"number",def:1,opts:["1","0"],optl:["La piste (plots posés sur la piste)","L'écran d'avant (une case par question)"],aide:"Les courses enregistrées sont les mêmes avec les deux écrans."});
+EPSP.p({id:"pied_cm",sec:"Course",label:"Marque en pieds : longueur d'un pied (en cm)",type:"number",def:30,aide:"Sert seulement à afficher la marque en pieds ; la course garde le numéro du plot et sa distance en mètres."});
+var PSS={run:0,fin:0,t0:0,raf:0,last:-1,pick:0,both:0,oth:0,keep:null,h:{},L:"",g:null};
+function PST(){try{return String(EPSP.get("ecran_course",1))!=="0"&&!!(window.EPSSOL&&EPSSOL.on)}catch(e){return false}}
+const psPied=m=>{let p=parseFloat(String(EPSP.get("pied_cm",30)).replace(",","."));if(!(p>=15&&p<=45))p=30;return Math.round(m*100/p)};
+const psE=n=>{const v=$("#r-r"+n).value;return v===""?null:byId(+v)};
+const psR=()=>{const a=psE(1),b=psE(2);return a&&b?{e1:a,e2:b,cible:(a.ma+b.ml)/2}:null};
+const ps2=v=>Math.round(v*100)/100;
+/* plots d'arrivée = plots de vitesse du dispositif, de la cible − 4 à la cible + 5 (mêmes écarts que l'écran d'avant) */
+function psArr(r){const lo=ECARTS.length?Math.min(...ECARTS):-4,hi=ECARTS.length?Math.max(...ECARTS):5,c=r?r.cible:22,L=[];for(let v=Math.ceil(c+lo-1e-9);v<=Math.floor(c+hi+1e-9);v++)L.push(v);return L}
+/* zones : celles de l'image (1, 10, 100) ou la liste de la leçon, avec les mêmes valeurs enregistrées */
+function psZones(cfg){return cfg.zoneImg!==false?[["Zone 1","1"],["Zone 10","10"],["Zone 100","100"]]:cfg.zones.map(z=>[z,z])}
+function psNext(){
+  const cfg=CFG();if(needG())return "g";if(!psR())return "duo";if(PSS.run)return "run";
+  const vide=ST.ecart===null&&!ST.zone;
+  if(cfg.pm&&ST.pm===null&&vide&&!PSS.fin)return "pm";
+  if(vide&&!PSS.fin&&chMode()>0&&(cfg.ecart||cfg.zone))return "go";
+  if(cfg.ecart&&ST.ecart===null)return "ecart";
+  if(cfg.zone&&!ST.zone)return "zone";
+  const d=cfg.zone?diagResult():{active:false};
+  if(d.active&&!d.done&&!d.needPt)return "q";
+  if(cfg.pt&&ptNeeded()&&ST.pt===null)return "pt";
+  if(cfg.pm&&ST.pm===null)return "pm2";
+  if(cfg.dep&&!ST.dep)return "dep";
+  return "save"}
+const PS_ASK={pm:"Touche le plot de la marque",pm2:"Touche le plot de la marque",ecart:"Touche le plot atteint",zone:"Touche l'endroit du passage",q:"Réponds à la question",pt:"Touche le plot du passage",dep:"Choisis le départ du receveur",go:"Partez"};
+/* reprise de ce qui n'a pas changé : marque conseillée après la dernière course du duo (sinon celle déjà en place), départ du receveur */
+function psReprend(){
+  const r=psR(),cfg=CFG();if(!r||["ecart","zone","dep","pt","pm"].some(k=>ST[k]!==null))return false;let ch=false;
+  const m=markFor(r.e1.id,r.e2.id),np=m?m.np:null;
+  if(cfg.pm){if(np!=null&&np<=cfg.nPM)ST.pm=np;else if(np==null&&PSS.keep!=null&&PSS.keep<=cfg.nPM)ST.pm=PSS.keep;if(ST.pm!==null)ch=true}
+  if(cfg.dep){const C=ALLCO();for(let i=C.length-1;i>=0;i--)if(C[i].i2===r.e2.id&&cfg.deps.includes(C[i].dep)){ST.dep=C[i].dep;ch=true;break}}
+  PSS.keep=null;return ch}
+function psSet(a,b,keep){const s1=$("#r-r1"),s2=$("#r-r2"),has=(s,v)=>v===""||[...s.options].some(o=>o.value===String(v));
+  if(!has(s1,a)||!has(s2,b)){toast("Ce duo n'est pas possible : vitesse ou rôle manquant");return false}
+  PSS.keep=keep==null?null:keep;PSS.run=0;PSS.fin=0;resetST();s1.value=a;s2.value=b;
+  PSS.pick=a===""?1:b===""?2:0;if(!PSS.pick)PSS.both=PSS.oth=0;onCourse();psGuide();return true}
+/* ---- dessin ---- */
+const PS_K='<path d="M2 43h30l-4-7H6z"/><path d="M8 34 14 4h6l6 30z"/>';
+const psCone=(c,cl)=>`<svg viewBox="0 0 34 43" aria-hidden="true"${cl?` class="${cl}"`:""}${c?` style="fill:${c}"`:""}>${PS_K}</svg>`;
+const psKm=v=>fmt(ps2(v));
+function psRunner(k,e,sp,shirt,skin,hair){return `<div class="ps-r ${k}" data-k="${k}"><svg viewBox="-34 -74 68 76" aria-hidden="true">${chRunner("ps-f"+k,shirt,skin,hair,1)}</svg><button type="button" data-ps="pick${k==="a"?1:2}" aria-label="Changer ${esc(pnm(e))}"><span>${esc(pnm(e))} <small>${fmt(sp)}${PSS.n>2?" km/h":""}</small></span></button></div>`}
+function psTrack(r,nx){
+  const cfg=CFG(),n=PSS.n,arr=psArr(r),Z=psZones(cfg),nm=cfg.pm?cfg.nPM:0,act=r&&ST.ecart!==null?ps2(r.cible+ST.ecart):null,m=r?markFor(r.e1.id,r.e2.id):null,L=PSS.lay;
+  const cap=(k,t,a)=>`<div class="ps-c">${nx===k||(k==="pm"&&nx==="pm2")?`<b class="ask">${a}</b>`:`<b>${t}</b>`}</div>`,
+    lanes=o=>`<div class="ps-l">${o||""}</div>`,nb=Array.from({length:n},(_,i)=>`<span class="nb" style="top:calc(${i}*var(--L) + 2px)">${i+1}</span>`).join("");
+  const pt=(k,v,t,s,c,i,o)=>`<button type="button" class="ps-p ${c}" ${k}="${v}" style="--i:${i+1}" ${o||""}>${psCone()}<b>${t}</b><small class="${s[1]||""}">${s[0]}</small></button>`;
+  const dual=(L2,A)=>A?`<div class="ps-pl hb" style="--k:${L2.length}">${L2.filter((_,i)=>i%2).join("")}</div>`:"";
+  /* marque : le plot 1 est le plus près de la zone */
+  const pm=Array.from({length:nm},(_,i)=>nm-i).map((v,i)=>pt("data-ps-pm",v,v,[mFmt(pmDist(v))],(ST.pm===v?"on":"")+(m&&m.np===v&&ST.pm!==v?" sug":""),i,r?"":"disabled"));
+  const pa=arr.map((v,i)=>{const d=r?ps2(v-r.cible):null;return pt("data-ps-v",v,v,[r?sgn(d):"",d==null?"":d<0?"ng":"ps"],(act===v?"on":act!=null&&Math.abs(act-v)<1?"mi":""),i,r&&cfg.ecart?"":"disabled")});
+  const bas=(P,A)=>P.length?`<div class="ps-pl" style="--k:${P.length}">${(A?P.filter((_,i)=>!(i%2)):P).join("")}</div>`:`<div class="ps-b"></div><div class="ps-u"></div>`;
+  const hz=r&&cfg.pt&&ptNeeded()&&(!cfg.zone||ST.zone)&&!PSS.run&&(ST.zone===HZ||PSS.fin||ST.ecart!==null)?`<div class="ps-h" style="--k:${L==="l3"?Math.min(5,cfg.nPT):cfg.nPT}">${Array.from({length:cfg.nPT},(_,i)=>i+1).map(v=>`<button type="button" data-ps-pt="${v}" class="${ST.pt===v?"on":""}">${v}<small>${mFmt(ptDist(v))}</small></button>`).join("")}</div>`:"";
+  const w=100/(Z.length+1),kc=Z.length===3?["#2F6FD0","#2E8B3D","#D9477A","#2F6FD0"]:null,ks=(cl,tp)=>Array.from({length:Z.length+1},(_,i)=>psCone(kc?kc[i]:i===0||i===Z.length?"#2F6FD0":"#E8A21A",cl).replace("style=\"","style=\"left:"+(i*w)+"%;")).join("");
+  const dz=DSP();
+  return `<div class="ps-s m${PSS.dm?" dd":""}" data-s="m">${cap("pm",nm?"Plots de la marque":"Départ","Touche le plot de la marque")}${dual(pm,PSS.dm)}${lanes(nb)}${bas(pm,PSS.dm)}</div>
+  <div class="ps-s z" data-s="z"><div class="ps-c">${ks("ps-k")}</div>
+    <div class="ps-zs">${Z.map(([v,t])=>`<button type="button" class="ps-z${t.length>3?" nm":""}${ST.zone===v?" on":""}" data-ps-z="${esc(v)}" aria-label="${esc(v)}" ${r&&cfg.zone?"":"disabled"}><i>${esc(t)}</i></button>`).join("")}<button type="button" class="ps-z hz${ST.zone===HZ?" on":""}" data-ps-z="${HZ}" ${r&&cfg.zone?"":"disabled"}><i>Hors<br>zone</i></button></div><div class="ps-u">${nx==="zone"?`<b class="ask">Où passe le témoin ?</b>`:`Zone de transmission<small>${f1(dz.ze-dz.zs)} m</small>`}</div></div>
+  <div class="ps-s a${PSS.da?" dd":""}" data-s="a">${nx==="pt"?`<div class="ps-c"><b class="ask">Hors zone : touche le plot du passage</b></div>`:cap("ecart","Plots d'arrivée"+(chMode()?" à "+f1(dz.T)+" s":""),"Touche le plot atteint")}${dual(pa,PSS.da)}${lanes(hz)}${bas(pa,PSS.da)}</div>
+  ${r?psRunner("a",r.e1,r.e1.ma,"#FFFFFF","#8D5A3B","#2A1A10")+psRunner("b",r.e2,r.e2.ml,"#FFD84A","#F1C9A2","#7A4A1E"):""}`}
+/* ce que le duo sait déjà : projet, dernier essai, conseil */
+function psInfo(r,nx){
+  const cfg=CFG(),c=lastPairCourse(r.e1.id,r.e2.id);let h="";
+  if(nx!=="go"&&nx!=="pm"&&nx!=="run"){ /* course en cours de saisie : questions puis conseil */
+    const d=DIAG[zK(ST.zone)],q=cfg.zone?diagResult():{active:false},yn2=(k,t,s)=>`<div class="ps-q"><span>${t.replace(/ \?/g,"&nbsp;?")}${s?`<small>${s}</small>`:""}</span>${["Oui","Non"].map(v=>`<button type="button" data-ps-d="${k}" data-v="${v}" class="${ST[k]===v?"on":""}">${v}</button>`).join("")}</div>`;
+    if(d&&cfg.zone){
+      if(d.seq){for(const [k,t] of d.seq){h+=yn2(k,esc(t));if(ST[k]!=="Non")break}}
+      else if(d.msg)h+=`<p class="pj">${esc(d.msg)}</p><p>Il faut ${esc(d.list.map(x=>x.charAt(0).toLowerCase()+x.slice(1)).join(", "))}. ${esc(d.asks.join(" "))}</p>`;
+      else{h+=yn2("dv",esc(d.q1));
+        if(ST.dv==="Non")h+=`<div class="ps-q w">${d.whys.map(w=>`<button type="button" data-ps-d="dw" data-v="${esc(w[0])}" class="${ST.dw===w[0]?"on":""}">${esc(w[0])}</button>`).join("")}</div>`;
+        if(ST.dv==="Oui")h+=yn2("de",Q_ERR,Q_ERR_SUB)}
+      if(!d.msg&&q.done&&q.conseil)h+=psCons(q,ST.pm,cfg)}
+    else if(nx==="ecart"||nx==="zone")h+=psProj(r,cfg,c);
+    return h+psDep(cfg)}
+  h+=psProj(r,cfg,c);
+  if(c)h+=`<p>Dernier essai : ${[c.realise!=null?`plot ${psKm(c.realise)} <strong>(${sgn(c.ecart)})</strong>`:"",c.zone&&c.zone!==NR?esc(c.zone):"",typeof c.pm==="number"?"marque au plot "+c.pm:""].filter(Boolean).join(", ")}.</p>`+(c.conseil?psCons(c,c.pm,cfg,1):"");
+  else h+=`<p>Premier essai ensemble. L'appli dira ensuite s'il faut reculer ou avancer la marque.</p>`;
+  const un=UNDO&&nx!=="run"&&CO().some(x=>x.cid===UNDO.cid)?`<button type="button" class="ps-lk" data-ps="undo">Erreur ? Annuler la course n°${UNDO.n}</button>`:"",si=c&&c.conseil?psSitu(c.conseil):"";
+  return h+(un||si?`<div class="ps-ls">${un}${si}</div>`:"")+psDep(cfg)}
+function psProj(r){const pm=ST.pm;return `<p class="pj">Projet : plot ${psKm(r.cible)}${typeof pm==="number"?`, marque au plot ${pm} (${psPied(pmDist(pm))} pieds)`:""}</p>`}
+function psSitu(k){try{const id=sitFor(k),s=id&&SITS.find(x=>x.id===id);return s?`<button type="button" class="ps-lk" data-sitgo="${s.id}" data-sitadv="1">Situation conseillée : ${esc(s.t)}</button>`:""}catch(e){return ""}}
+function psCons(q,pm,cfg,seul){const np=q.recul&&typeof pm==="number"?pm+Math.round(q.recul):null;
+  return `<div class="co ${q.tone||""}">${esc(q.conseil)}${np?`<small>Nouvelle marque : plot ${np} (${mFmt(pmDist(np))})${np>cfg.nPM?", ajoute des plots":""}</small>`:""}</div>${seul?"":psSitu(q.conseil)}`}
+function psDep(cfg){return cfg.dep?`<div class="ps-q dp"><span>Départ du receveur</span>${cfg.deps.map(d=>`<button type="button" data-ps-dep="${esc(d)}" class="${ST.dep===d?"on":""}">${esc(d)}</button>`).join("")}</div>`:""}
+function psObj(r,cfg){if(!cfg.goalOn)return "";const f=(e,k)=>{const s=goalStatus(e,cfg,CO());let w="";if(cfg.goalMode==="best"){const b=bestRole(e);if(b&&b.r!==k)w=" (cette course ne compte pas : son meilleur rôle est "+roleName(b.r)+")"}return esc(pnm(e))+" "+s.lines.map(([l,v,n])=>l.toLowerCase()+" "+Math.min(v,n)+"/"+n).join(", ")+w};
+  return `<p>Objectif : ${f(r.e1,"D")} ; ${f(r.e2,"R")}</p>`}
+function psNum(r,nx){
+  if(ST.ecart!==null&&typeof ST.ecart==="number")return `<b>${psKm(r.cible+ST.ecart)}</b><span><span class="${ST.ecart<0?"ng":"ps"}" style="display:inline;font-size:inherit;margin:0;font-weight:800">${sgn(ST.ecart)} km/h</span> pour ${psKm(r.cible)} visés</span><div class="de"><button type="button" data-ps="m" aria-label="Un demi en moins">− ½</button><button type="button" data-ps="p" aria-label="Un demi en plus">+ ½</button></div>`;
+  if(!chMode()||nx==="save"&&!CFG().ecart)return `<b>${psKm(r.cible)}</b><span>km/h à atteindre</span>`;
+  const T=DSP().T;return `<b id="ps-clk">${PSS.fin?"0,0":T.toFixed(1).replace(".",",")}</b><span>secondes, plot ${psKm(r.cible)} à atteindre</span>`}
+function psTour(r){const L=turnCands().filter(x=>!(r&&x.a===r.e1.id&&x.b===r.e2.id));if(!L.length)return null;return L[(TURN_SKIP[CURG()]||0)%L.length]}
+function psBas(r,nx){
+  const cfg=CFG(),L=PSS.lay;
+  if(nx==="g")return "";
+  if(!r||PSS.pick){ /* choix du duo : le départ, puis le receveur */
+    const k=PSS.pick||(psE(1)?2:1),sel=$("#r-r"+k),o=psE(k===1?2:1),list=CO();
+    const tile=x=>{const t=x.textContent,i=t.lastIndexOf(" · "),e=byId(+x.value),c=e?roleCounts(e,list):{D:0,R:0},nb=k===1?c.D:c.R;return `<button type="button" data-ps-e="${x.value}" class="${x.value===sel.value?"on":""}">${esc(i>0?t.slice(0,i):t)}<small>${esc(i>0?t.slice(i+3):"")}${nb?`, ${nb} course${nb>1?"s":""}`:""}</small></button>`};
+    const main=[...sel.children].filter(x=>x.tagName==="OPTION"&&x.value!==""&&!(k===2&&o&&+x.value===o.id)),og=sel.querySelector("optgroup"),oth=og?[...og.children].filter(x=>!(o&&+x.value===o.id)):[];
+    const g=GR().find(x=>x.id===CURG()),der=!psE(1)&&g?[...CO()].reverse().find(c=>c.gid===g.id&&byId(c.i1)&&byId(c.i2)):null,t=!psE(1)||PSS.both?psTour(r):null,n2=id=>esc(pnm(byId(id)));
+    return `<div class="ps-ch ${L}"><h3>${k===1?"Qui part ?":(o?esc(pnm(o))+" donne à…":"Qui reçoit ?")} <small>${k===1?"départ arrêté, avec le témoin":"départ lancé, dans la zone"}</small></h3>
+      ${k===1&&(t||der||r)?`<div class="ps-rc">${t?`<button type="button" class="y" data-ps-duo="${t.a}|${t.b}">Au tour de ${n2(t.a)}, qui donne à ${n2(t.b)}</button><button type="button" data-ps="saute">Un autre duo</button>`:""}${der?`<button type="button" data-ps-duo="${der.i1}|${der.i2}">Encore ${n2(der.i1)} et ${n2(der.i2)}</button><button type="button" data-ps-duo="${der.i2}|${der.i1}">Rôles échangés</button>`:""}${r?`<button type="button" data-ps="garde">Garder ${esc(pnm(r.e1))} et ${esc(pnm(r.e2))}</button>`:""}</div>`:""}
+      <div class="ps-tl ${L}">${main.map(tile).join("")||"<p>Aucun élève disponible dans ce groupe.</p>"}${oth.length&&PSS.oth?oth.map(tile).join(""):""}</div>
+      ${oth.length&&!PSS.oth?`<button type="button" class="ps-lk" data-ps="autres">Élève d'un autre groupe (${oth.length})</button>`:""}${k===2&&o&&!r?`<button type="button" class="ps-lk" data-ps="retour1">Changer ${esc(pnm(o))}</button>`:""}</div>`}
+  const plein=!$("#r-save").disabled,t=(nx==="go"||nx==="pm"||nx==="ecart"&&ST.ecart===null&&!PSS.fin)&&CO().length?psTour(r):null,
+    go=nx==="run"?`<button type="button" class="ps-go st" data-ps="stop">Arrêter</button>`:(nx==="go"||nx==="pm")&&chMode()>0?`<button type="button" class="ps-go" data-ps="go">Partez</button>`:plein?`<button type="button" class="ps-go" data-ps="save">Enregistrer</button>`:nx==="save"?`<div class="ps-go at">${esc($("#r-missing").textContent)}</div>`:`<div class="ps-go at">${PS_ASK[nx]||""}</div>`;
+  return `<div class="ps-d ${L}${PSS.cp&&PSS.W>=940?" cp":""}"><div class="ps-n">${psNum(r,nx)}</div><div class="ps-m">${psInfo(r,nx)}${psObj(r,cfg)}</div><div class="ps-g">${go}${nx==="run"?"":`<div class="ps-2"><button type="button" data-ps="swap">Échanger les rôles</button><button type="button" data-ps="duo">Changer de duo</button></div>${t?`<button type="button" class="ps-nx" data-ps-duo="${t.a}|${t.b}">Au tour de <b>${esc(pnm(byId(t.a)))}</b>, qui donne à <b>${esc(pnm(byId(t.b)))}</b></button>`:""}`}</div></div>`}
+function psGroupes(){const G=GR();return `<div class="ps-cg" style="--g:${G.length}"><h3>Quel groupe va courir ?</h3>${G.map((g,i)=>`<button type="button" data-psg="${g.id}"><i>${i+1}</i><b>${esc(g.name)}</b><span>${groupMembers(g).map(e=>esc(pnm(e))).join(", ")}</span></button>`).join("")}</div>`}
+/* largeur → un étage, deux (tablette debout) ou trois (téléphone) ; un plot ne fait jamais moins de 48 px */
+function psMesure(r){const W=$("#r-piste").clientWidth||innerWidth,cfg=CFG(),nm=Math.max(cfg.pm?cfg.nPM:0,5),na=psArr(r).length||1,nz=psZones(cfg).length+1,zm=psZones(cfg).some(z=>z[1].length>3)?74:52;
+  const L=W>=(nm+na)*48+nz*zm?"l1":W>=nm*48+nz*zm&&W>=na*48?"l2":"l3";PSS.lay=L;PSS.W=W;
+  const wz=L==="l1"?Math.max(nz*zm,Math.min(nz*96,W-(nm+na)*(W<1270?48:50))):L==="l2"?Math.max(nz*zm,Math.min(nz*100,W-nm*54)):1,re=W-wz;
+  PSS.wz=wz;PSS.wm=L==="l1"?re*nm/(nm+na):L==="l2"?re:1;PSS.wa=L==="l1"?re*na/(nm+na):1;
+  PSS.gc=L==="l1"?`${PSS.wm}fr ${PSS.wz}fr ${PSS.wa}fr`:L==="l2"?`${PSS.wm}fr ${PSS.wz}fr`:"minmax(0,1fr)";PSS.dm=L==="l3"&&W/nm<48;PSS.da=L==="l3"&&W/na<48;
+  PSS.cp=L==="l2"&&innerHeight<900;PSS.zf=Math.max(24,Math.min(36,Math.floor((L==="l3"?W:wz)/nz*.5)));PSS.n=L==="l1"?(innerHeight>=740?4:3):L==="l2"?(innerHeight>=1000?3:2):2;return W}
+function psCorps(){const on=PST()&&$("#v-course").classList.contains("on")&&!!CLE();document.body.classList.toggle("ps-on",on)}
+function psDraw(){
+  const box=$("#r-piste");if(!box)return;const on=PST(),v=$("#v-course");v.classList.toggle("ps",on);box.hidden=!on;psCorps();
+  {const b=$("#ps-bascule");if(b)b.textContent=on?"Écran d'avant":"Écran de la piste";if(b)b.style.display=window.EPSSOL&&EPSSOL.on?"":"none";
+   const s=$("#ps-sits");if(s)s.style.display=on&&CLE()&&(CLE().sits||[]).length?"":"none";const a=$("#ps-auto");if(a)a.style.display=on&&CFG().autoOn?"":"none"}
+  if(!on||!CLE()||!v.classList.contains("on"))return;
+  if(!box.firstChild)box.innerHTML='<div id="ps-g"></div><div class="ps-tr" id="ps-tr"></div><div id="ps-b"></div>';
+  if(psReprend()){onCourse();return}
+  const r=psR(),nx=psNext(),put=(id,h)=>{if(PSS.h[id]!==h){PSS.h[id]=h;$("#"+id).innerHTML=h;return true}return false};
+  if(!r)PSS.pick=psE(1)?2:1;else if(!PSS.pick)PSS.both=0;
+  const g=nx==="g",tr=$("#ps-tr");tr.hidden=g;$("#ps-g").hidden=!g;if(g){put("ps-g",psGroupes());put("ps-b","");return}
+  psMesure(r);tr.className="ps-tr "+PSS.lay+(PSS.cp?" cp":"")+(ST.zone===HZ?" hz":"");tr.style.gridTemplateColumns=PSS.gc;tr.style.setProperty("--n",PSS.n);tr.style.setProperty("--zf",PSS.zf+"px");tr.style.setProperty("--u",PSS.lay==="l3"?"0px":"52px");
+  const fig=PSS.n>=4?[38,112]:PSS.n===3?[34,96]:PSS.cp?[26,50]:[30,64];tr.style.setProperty("--T",fig[0]+"px");tr.style.setProperty("--H",fig[1]+"px");
+  put("ps-tr",psTrack(r,nx));put("ps-b",psBas(r,nx));
+  if(PSS.run){PSS.g=null;psPlace(chOn("aff_anim")?Math.min(1,(performance.now()-PSS.t0)/1000/DSP().T):0)}else psPlace()}
+/* ---- places sur la piste : mètres → pixels, d'après les plots et les zones dessinés ---- */
+function psGeo(){const tr=$("#ps-tr"),T=tr.getBoundingClientRect(),D=DSP(),A=[],S={};if(!T.width)return null;
+  const R=e=>{const x=e.getBoundingClientRect();return {l:x.left-T.left,r:x.right-T.left,t:x.top-T.top,b:x.bottom-T.top,c:(x.left+x.right)/2-T.left}};
+  tr.querySelectorAll(".ps-s").forEach(s=>{const k=s.dataset.s,l=R(s.querySelector(".ps-l,.ps-zs")),b=R(s);S[k]={l:l.l,r:l.r,t:l.t,b:b.b}});
+  const ad=(m,x,s)=>A.push({m,x,s});ad(0,S.m.l+66,"m");
+  [...tr.querySelectorAll("[data-ps-pm]")].map(b=>[D.zs-pmDist(+b.dataset.psPm),R(b).c]).sort((a,b)=>a[0]-b[0]).forEach(([m,x])=>{if(m>0)ad(m,x,"m")});ad(D.zs,S.m.r,"m");
+  const z=[...tr.querySelectorAll(".ps-z")],B=z.length===4?[D.zs,D.z10,D.z100,D.ze,D.ze+10]:z.map((_,i)=>D.zs+(D.ze-D.zs)*i/(z.length-1)).concat(D.ze+10);z.forEach((b,i)=>{const q=R(b);if(!i)ad(B[0],q.l,"z");ad(B[i+1],q.r,"z")});
+  const P=[...tr.querySelectorAll("[data-ps-v]")].map(b=>[+b.dataset.psV*D.T/3.6,R(b).c]).sort((a,b)=>a[0]-b[0]);if(P.length){const p=P[0],q=P[P.length-1];ad(Math.min(D.ze+10,p[0]-.5),S.a.l,"a");P.forEach(([m,x])=>ad(m,x,"a"));ad(q[0]+4,S.a.r,"a")}
+  return {A,S,W:T.width,D}}
+function psAt(G,m,seg){const A=seg?G.A.filter(a=>a.s===seg):G.A;let p=A[0];for(let i=1;i<A.length;i++){const a=A[i-1],b=A[i];if(a.s===b.s&&m>=a.m&&m<=b.m)return {x:a.x+(b.x-a.x)*(b.m>a.m?(m-a.m)/(b.m-a.m):0),s:b.s};if(a.m<=m)p=a;if(b.m<=m)p=b}return {x:p.x,s:p.s}}
+function psPose(el,q,G,mv,pale){if(!el)return;const S=G.S[q.s],x=Math.max(S.l+30,Math.min(S.r-22,q.x));el.style.transform=`translate(${x}px,${S.t+6}px)`;el.classList.toggle("mv",!!mv);el.classList.toggle("pa",!!pale);
+  const b=el.querySelector("button");if(!el._w)el._w=b.offsetWidth;const w=el._w;let d=PSS.run?(el.dataset.k==="a"?-w-2:-2):el.dataset.k==="a"?(ST.zone===HZ?-w+28:-26):q.s==="m"?-w+24:-w/2;d=Math.max((G.S.m.t===S.t?30:6)-x,Math.min(G.W-6-w-x,d));b.style.left=d+"px"}
+function psRep(G){ /* marque du duo, cible, dernier essai */
+  const tr=$("#ps-tr");tr.querySelectorAll(".ps-f").forEach(e=>e.remove());const r=psR();if(!r||PSS.pick)return;const cfg=CFG();let h="";
+  const f=(q,cl,t,d)=>{const S=G.S[q.s],hL=PSS.n*(PSS.cp?40:48);const top=d?S.t+parseFloat(getComputedStyle(tr).getPropertyValue("--T"))+12:S.t+4,g=q.x>S.r-150;return `<div class="ps-f ${cl}${g?" g":""}" style="left:${q.x}px;top:${top}px;height:${S.t+hL-top}px">${t?`<b>${t}</b>`:""}</div>`};
+  if(typeof ST.pm==="number"&&cfg.pm){const q=psAt(G,G.D.zs-pmDist(ST.pm),"m");h+=f(q,"",PSS.n>2||PSS.lay==="l2"?`${psPied(pmDist(ST.pm))} pieds`:"",1)}
+  if(!tr.querySelector(".ps-h")){const ar=psArr(r),c=lastPairCourse(r.e1.id,r.e2.id);h+=f(psAt(G,r.cible*G.D.T/3.6,"a"),"ci","cible");
+    if(c&&c.realise!=null&&ar.length&&c.realise>=ar[0]-1&&c.realise<=ar[ar.length-1]+1&&ST.ecart===null&&PSS.n>2)h+=f(psAt(G,c.realise*G.D.T/3.6,"a"),c.realise<r.cible?"de":"de ht","dernier")}
+  tr.insertAdjacentHTML("afterbegin",h)}
+function psPlace(f){const tr=$("#ps-tr"),r=psR();if(!r){tr.querySelectorAll(".ps-f").forEach(e=>e.remove());return}
+  if(f==null||!PSS.g){PSS.g=psGeo();if(!PSS.g)return;psRep(PSS.g)}const G=PSS.g,D=G.D,a=tr.querySelector(".ps-r.a"),b=tr.querySelector(".ps-r.b"),out=r.cible*D.T/3.6;if(!a||!b)return;
+  if(f!=null){ /* course : le donneur accélère, le témoin passe vers la fin de la zone, le receveur finit à hauteur de la cible (repère visuel) */
+    const t=f*D.T,v=out/(D.T-1),p=t<2?v*t*t/4:v*(t-1),mi=(D.z10+D.z100)/2,mk=D.zs-(typeof ST.pm==="number"?pmDist(ST.pm):5),q=p<mi;
+    const pb=p<mk?D.zs:q?D.zs+(mi-D.zs)*Math.pow((p-mk)/(mi-mk),1.6):p;tr.dataset.bat=q?"a":"b";
+    psPose(a,psAt(G,q?p:Math.min(p,mi+2)),G,q);psPose(b,psAt(G,Math.max(pb,D.zs)),G,p>=mk,0);if(p<mk)psPose(b,{x:G.S.m.r,s:"m"},G,0);return}
+  const fini=PSS.fin||ST.ecart!==null||ST.zone;tr.dataset.bat=fini?"b":"a";
+  if(!fini){psPose(a,psAt(G,0),G);psPose(b,{x:G.S.m.r,s:"m"},G);return}
+  const z=ST.zone&&[...tr.querySelectorAll(".ps-z")].find(x=>x.dataset.psZ===ST.zone);
+  if(z){const q=z.getBoundingClientRect(),T=tr.getBoundingClientRect();psPose(a,{x:(q.left+q.right)/2-T.left,s:"z"},G)}else psPose(a,psAt(G,(D.zs+D.z10)/2),G,0,1);
+  psPose(b,psAt(G,typeof ST.ecart==="number"?(r.cible+ST.ecart)*D.T/3.6:out,"a"),G,0,ST.ecart===null)}
+/* ---- décompte ---- */
+function psTick(){cancelAnimationFrame(PSS.raf);if(!PSS.run)return;const T=DSP().T,el=(performance.now()-PSS.t0)/1000,left=Math.max(0,T-el);
+  if(el>=T||!$("#v-course").classList.contains("on")){PSS.run=0;PSS.fin=el>=T?1:0;if(PSS.fin){chBip(440,600);GID_AT=Date.now()}onCourse();psGuide();return}
+  const c=$("#ps-clk");if(c)c.textContent=(Math.ceil(left*10)/10).toFixed(1).replace(".",",");const s=Math.ceil(left);if(s<=3&&s>0&&s!==PSS.last){PSS.last=s;chBip(660,90)}
+  if(chOn("aff_anim"))psPlace(el/T);PSS.raf=requestAnimationFrame(psTick)}
+/* téléphone : amène à l'écran ce qu'il reste à toucher (sur tablette, tout est déjà visible) */
+function psGuide(){setTimeout(()=>{if(!PST()||!$("#v-course").classList.contains("on"))return;const nx=psNext(),s=nx==="pm"||nx==="pm2"||nx==="go"&&PSS.lay==="l3"?'[data-s="m"]':nx==="zone"?'[data-s="z"]':nx==="ecart"||nx==="pt"?'[data-s="a"]':nx==="q"||nx==="dep"?".ps-m":nx==="duo"?".ps-ch":"",e=s&&$("#r-piste").querySelector(s);if(!e)return;
+  const r=e.getBoundingClientRect(),g=document.querySelector(".ps-d.l3 .ps-g"),bas=innerHeight-(g?g.offsetHeight:0);if(r.top<0)window.scrollBy({top:r.top-8,behavior:"smooth"});else if(r.bottom>bas)window.scrollBy({top:Math.min(r.bottom-bas+8,r.top-8),behavior:"smooth"})},60)}
+/* ---- appuis ---- */
+function psNote(){PSS.run=0;cancelAnimationFrame(PSS.raf)}
+$("#r-piste").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset,r=psR();
+  if(d.psg){const x=[...document.querySelectorAll("#r-g [data-g]")].find(q=>q.dataset.g===d.psg);PSS.pick=0;if(x)x.click();window.scrollTo(0,0);return}
+  if(d.psPm){ST.pm=+d.psPm;onCourse();psGuide();return}
+  if(d.psV){psNote();ST.ecart=ps2(+d.psV-r.cible);onCourse();psGuide();return}
+  if(d.psZ){psNote();setZone(d.psZ);return}
+  if(d.psPt){ST.pt=+d.psPt;onCourse();psGuide();return}
+  if(d.psDep){ST.dep=d.psDep;onCourse();psGuide();return}
+  if(d.psD){diagAns(d.psD,d.v);return}
+  if(d.psDuo){const [x,y]=d.psDuo.split("|");TURN_SKIP[CURG()]=0;psSet(x,y,r&&+x===r.e2.id&&+y===r.e1.id?ST.pm:null);return}
+  if(d.psE){const k=PSS.pick||(psE(1)?2:1),v=d.psE,s1=$("#r-r1").value,s2=$("#r-r2").value;
+    if(k===1)PSS.both?psSet(v,""):v===s2?psSet(s2,s1,ST.pm):psSet(v,s2);else v===s1?psSet(s2,s1,ST.pm):psSet(s1,v);return}
+  switch(d.ps){
+    case "pick1":case "pick2":if(PSS.run)return;PSS.pick=d.ps==="pick1"?1:2;PSS.both=0;psDraw();psGuide();return;
+    case "duo":PSS.pick=1;PSS.both=1;psDraw();psGuide();return;
+    case "garde":PSS.pick=0;PSS.both=0;psDraw();return;
+    case "retour1":psSet("","");return;
+    case "autres":PSS.oth=1;psDraw();return;
+    case "saute":TURN_SKIP[CURG()]=(TURN_SKIP[CURG()]||0)+1;psDraw();return;
+    case "swap":if(r)psSet(String(r.e2.id),String(r.e1.id),ST.pm);return;
+    case "go":UNDO=null;PSS.fin=0;PSS.run=1;PSS.last=-1;PSS.t0=performance.now();chBip(880,220);onCourse();psTick();return;
+    case "stop":psNote();PSS.fin=0;onCourse();return;
+    case "m":$("#r-minus").click();return;case "p":$("#r-plus").click();return;
+    case "save":$("#r-save").click();return;
+    case "undo":courseUndo();return}});
+$("#ps-bascule").addEventListener("click",()=>{if(!teachOn())return;EPSP.set("ecran_course",PST()?0:1);psNote();PSS.pick=0;onCourse();try{renderNow()}catch(e){}window.scrollTo(0,0);toast(PST()?"Écran de la piste, sur toutes les tablettes":"Écran d'avant, sur toutes les tablettes")});
+$("#ps-sits").addEventListener("click",()=>{SITS_BACK="course";SIT_OPEN=null;SIT_CAT="day";go("sits")});
+{let t=0;const f=()=>{clearTimeout(t);t=setTimeout(()=>{if(document.body.classList.contains("ps-on")&&!PSS.run){PSS.h["ps-tr"]="";psDraw()}},120)};window.addEventListener("resize",f);try{document.fonts.ready.then(f)}catch(e){}
+ /* le réglage peut changer depuis une autre tablette */
+ let der=null;setInterval(()=>{try{const p=PST();if(der!==null&&p!==der&&$("#v-course").classList.contains("on")&&!PSS.run)onCourse();der=p}catch(e){}},5000)}
 
 /* ===== QR codes des groupes : ouvrent directement la leçon du jour du groupe ===== */
 function qrLoad(){return window.QRLib?Promise.resolve(window.QRLib):new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="../eps-qr.js";sc.onload=()=>res(window.QRLib);sc.onerror=rej;document.head.appendChild(sc)})}
@@ -5288,11 +5650,13 @@ chApplyMode();
 /* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : chaque outil s'ouvre par la suite d'appuis qu'un élève ferait
    (leçon fictive, groupe, donneur, receveur), faite à sa place sur la classe fictive. */
 (function(){const O=()=>window.EPSO, lec=()=>O().un("[data-wlec]")||(O().un("#c-go")?true:null), grp=()=>O().un("[data-g].on")?true:O().un("[data-g]"),
-  r1=()=>{const L=O().vis("[data-rp]");return L.length>=4?L[0]:null}, r2=()=>{const L=O().vis("[data-rp]");return L.length>=4?L[L.length/2+1]:null};
+  r1=()=>{const L=O().vis("[data-rp]");return L.length>=4?L[0]:null}, r2=()=>{const L=O().vis("[data-rp]");return L.length>=4?L[L.length/2+1]:null},
+  /* 🏟 la piste : groupe (un couloir), duo proposé ; sinon les étapes de l'écran d'avant */
+  P=f=>()=>PST()?true:f(), duo=()=>!PST()||psR()?true:O().un("[data-ps-duo]")||O().un("[data-ps-e]"), g2=()=>O().un("[data-psg]")||grp(), acc=()=>PST()&&viewNow()==="course"?O().un("#v-course .back"):true;
  window.epsOutils=()=>[
-  {id:"course",ico:"🏃",nom:"Enregistrer une course",sub:"Donneur, receveur, marque, zone de transmission, écart : la saisie d'une course",seq:[lec,grp,r1,r2,()=>O().un("#c-go")]},
-  {id:"chrono",ico:"⏱",nom:"Le chrono",sub:"Décompte, départ et arrivée, temps cible du binôme",seq:[lec,grp,r1,r2,()=>O().txt("Chrono")]},
-  {id:"vitesses",ico:"📊",nom:"Consulter les vitesses",sub:"Le tableau des vitesses et des courses de chacun",seq:[lec,()=>O().un("[data-go=liste]")]},
+  {id:"course",ico:"🏃",nom:"Enregistrer une course",sub:"Donneur, receveur, marque, zone de transmission, écart : la saisie d'une course",seq:[lec,g2,duo,P(r1),P(r2),P(()=>O().un("#c-go"))]},
+  {id:"chrono",ico:"⏱",nom:"Le chrono",sub:"Décompte, départ et arrivée, temps cible du binôme",seq:[lec,g2,duo,P(r1),P(r2),()=>O().un("[data-chrono]")||O().txt("Chrono")]},
+  {id:"vitesses",ico:"📊",nom:"Consulter les vitesses",sub:"Le tableau des vitesses et des courses de chacun",seq:[lec,acc,()=>O().un("[data-go=liste]")]},
   {id:"dispositif",ico:"📐",nom:"Le dispositif du relais",sub:"Le schéma de la piste, des marques et de la zone",seq:[()=>O().txt("Dispositif")]}];})();
 (window.EPSG_Q=window.EPSG_Q||[]).push({app:"Relais Vitesse",sub:"CA1 · Vitesse et transmission",color:"#D9481F",
  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
