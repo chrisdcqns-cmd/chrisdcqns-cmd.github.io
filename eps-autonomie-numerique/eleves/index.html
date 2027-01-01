@@ -14,64 +14,70 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EPS élève">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="../eps-terrain.css">
+<script src="../eps-terrain.js"></script>
 <style>
 /* 📲 Page élève (29/11/2026, demande de l'enseignant) : un seul lien / QR code à donner aux élèves pour leur téléphone (Android, iPhone),
-   avec ou sans l'APK. Aucune donnée, aucun secret : la clé du partage entre tablettes n'est jamais sur un téléphone d'élève. */
-:root{--bg:#F5F3EE;--ink:#14171C;--muted:#5C616A;--line:#E6E1D6;--app:#0E7490}
+   avec ou sans l'APK. Aucune donnée, aucun secret : la clé du partage entre tablettes n'est jamais sur un téléphone d'élève.
+   01/01/2027 : même identité que les applis (eps-terrain.js) ; l'activité de la leçon d'abord, l'installation repliée en bas. */
+:root{--sol:#2B3340;--zone:#3B4555;--fond:#EEF0F3;--encre:#14171C;--jaune:#FFD84A;--line:#CDD2D9}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.45}
-.hd{background:var(--ink);color:#fff;box-shadow:inset 0 -4px 0 var(--app);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
-.hd img{width:40px;height:40px;border-radius:6px}.hd h1{margin:0;font-size:20px;font-weight:800}.hd small{display:block;font-weight:600;color:#cfd6da;font-size:13px}
-.wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
-h2{font-size:19px;margin:22px 0 8px}
-.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:10px 0}
-.m{color:var(--muted);font-size:15px;margin:4px 0}
-.b{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;width:100%;border:0;border-radius:6px;background:var(--app);color:#fff;font:800 18px system-ui,sans-serif;text-decoration:none;margin:8px 0;padding:0 14px;cursor:pointer}
-.b.g{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+html,body{margin:0;background:var(--fond);color:var(--encre);font-family:"Archivo T",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.45}
+.hd{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto;padding:14px 16px 10px;padding-top:max(14px,env(safe-area-inset-top))}
+.hd img{width:38px;height:38px}.hd h1{margin:0;font-size:22px;font-weight:800;font-stretch:120%}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 60px}
+.une{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 42%;min-height:290px;background:var(--sol);color:#fff}
+.une>.tr-sol{z-index:-1}.une .t{background:var(--encre);padding:22px 14px 22px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.une h2{margin:0;font-size:clamp(24px,7.4vw,34px);line-height:1.05;font-weight:800;font-stretch:118%;overflow-wrap:anywhere}.une p{margin:0;font-size:17px;font-weight:600}
+.une .p{position:relative;overflow:hidden}.une .p .tr-sol{width:240%;right:auto;left:-70%}.une .p img{position:absolute!important;inset:auto 0 -4px 0!important;margin:0 auto!important;width:auto!important;height:94%!important;max-width:none!important;max-height:none!important;transform:none!important;left:0!important;right:0!important;object-fit:contain;max-width:100%!important}
+.une a{margin-top:auto;display:inline-flex;align-items:center;min-height:62px;padding:0 24px;background:var(--jaune);color:var(--encre);font-size:22px;font-weight:800;font-stretch:115%;text-decoration:none}
+.porte{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px;margin:6px 0 0;padding:14px 20px;background:var(--encre);color:#fff;text-decoration:none}.porte b{display:block;font-size:22px;font-weight:800;font-stretch:115%}.porte span{font-size:16px}
+h2.s{font-size:20px;font-weight:800;margin:26px 0 10px}
+.card{background:#fff;padding:14px 16px;margin:10px 0}
+.m{font-size:16px;margin:6px 0}
+.b{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;width:100%;border:0;background:var(--jaune);color:var(--encre);font:800 18px "Archivo T",system-ui,sans-serif;text-decoration:none;margin:8px 0;padding:0 14px;cursor:pointer}
+.b.g{background:#fff;border:3px solid var(--encre)}
 .steps{margin:6px 0 0;padding-left:0;list-style:none;counter-reset:s}
-.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.steps li:first-child{border-top:0}
-.steps li::before{content:counter(s);flex:0 0 32px;height:32px;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:800;border-radius:4px}
-.ico{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border:1.5px solid var(--line);border-radius:4px;background:#fff;font-weight:800;vertical-align:middle}
-.warn{background:#FFF6E0;border-left:6px solid #E8A33D}
-.ok{background:#E3F4E8;border-left:6px solid #1E8449}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
-.grid a{display:flex;flex-direction:column;justify-content:center;min-height:72px;padding:10px 12px;background:#fff;border:1.5px solid var(--line);margin:0 -1.5px -1.5px 0;text-decoration:none;color:var(--ink);font-weight:800;font-size:17px;border-left:6px solid var(--c)}
-.grid a small{font-weight:600;color:var(--muted);font-size:13px}.grid a.on{background:#EEF4FF}
-.hide{display:none}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);flex:0 0 32px;height:32px;display:grid;place-items:center;background:var(--encre);color:#fff;font-weight:800}
+.ico{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border:2px solid var(--encre);background:#fff;font-weight:800;vertical-align:middle}
+.warn{background:#FFF0C2}.ok{background:#DDF0E2}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid a{display:flex;align-items:center;min-height:72px;padding:10px 14px;background:var(--c);color:#fff;text-decoration:none;font-weight:800;font-size:18px;line-height:1.15;font-stretch:108%}
+details>summary{min-height:56px;display:flex;align-items:center;font-size:18px;font-weight:700;cursor:pointer}details{margin-top:18px;border-top:3px solid var(--encre)}
+.hide{display:none!important}
+@media(max-width:360px){.une h2{font-size:26px}}
 </style>
 <style>/* 11/12/2026 (audit g22) : texte non sélectionnable, comme partout */ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}</style>
 </head>
 <body>
-<div class="hd"><img src="/icon-192.png" alt=""><h1>EPS – Élève<small>Sur ton téléphone</small></h1></div>
+<div class="hd"><img src="/icon-192.png" alt=""><h1>EPS</h1></div>
 <div class="wrap">
-  <div id="inapp" class="card warn hide"><b>⚠ Ouvre ce lien dans ton navigateur</b><p class="m" id="inappTxt"></p><button class="b g" id="cp1">📋 Copier le lien</button></div>
-  <div id="done" class="card ok hide"><b>✓ C'est installé.</b><p class="m">Choisis ce que tu veux ouvrir.</p></div>
-
-  <section id="inst">
-    <h2>1 · Mettre l'appli sur ton téléphone <small class="m">(une seule fois)</small></h2>
-    <div id="ios" class="card hide"><b>📱 iPhone</b>
+  <div id="inapp" class="card warn hide"><b>Ouvre ce lien dans ton navigateur</b><p class="m" id="inappTxt"></p><button class="b g" id="cp1">Copier le lien</button></div>
+  <section id="une" class="une hide"></section>
+  <a class="porte" href="../mon-bilan/"><span><b>Mon espace</b>Ce que j'ai à faire, mes progrès, avec mon code</span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a>
+  <h2 class="s" id="tacts">Les activités</h2>
+  <div class="grid" id="acts"></div>
+  <p class="m">Situations, vidéos, conseils, sécurité. Les listes de la classe et les résultats de la leçon restent sur les tablettes du gymnase.</p>
+  <div id="done" class="card ok hide"><b>L'appli est sur ton téléphone.</b></div>
+  <details id="inst"><summary>Mettre l'appli sur mon téléphone</summary>
+    <div id="ios" class="card hide"><b>iPhone</b>
       <ol class="steps">
         <li><span>Ouvre ce lien dans <b>Safari</b> (pas dans Pronote, l'ENT, Instagram…).</span></li>
         <li><span>Touche le bouton <b>Partager</b> <span class="ico" aria-label="Partager">⬆</span> en bas de l'écran (ou en haut sur iPad).</span></li>
         <li><span>Fais défiler et touche <b>« Sur l'écran d'accueil »</b> <span class="ico">＋</span>, puis <b>« Ajouter »</b>.</span></li>
         <li><span>L'icône <b>EPS élève</b> est sur ton écran d'accueil : ouvre-la depuis là.</span></li>
       </ol></div>
-    <div id="and" class="card hide"><b>🤖 Android</b>
-      <button class="b hide" id="pwa">📲 Installer l'appli</button>
+    <div id="and" class="card hide"><b>Android</b>
+      <button class="b hide" id="pwa">Installer l'appli</button>
       <ol class="steps" id="andSteps">
         <li><span>Ouvre ce lien dans <b>Chrome</b>.</span></li>
         <li><span>Touche le menu <span class="ico">⋮</span> en haut à droite.</span></li>
         <li><span>Touche <b>« Ajouter à l'écran d'accueil »</b> (ou « Installer l'application »).</span></li>
       </ol>
       <p class="m">Tu as l'appli EPS de l'établissement (APK) ? Tu peux aussi l'utiliser : <a href="../installer/">installer l'APK</a>.</p></div>
-    <div id="pc" class="card hide"><b>💻 Ordinateur</b><p class="m">Rien à installer : garde cette page dans tes favoris.</p></div>
-  </section>
-
-  <h2>2 · Ouvrir</h2>
-  <a class="b" style="flex-direction:column;gap:0;min-height:64px" href="../mon-bilan/">🎒 Mon espace EPS<small style="font-weight:600;font-size:14px;opacity:.85">ce que j'ai à faire, mes bilans</small></a>
-  <p class="m">Ton professeur te donne ton code personnel. Il n'est jamais gardé sur le téléphone.</p>
-  <div class="grid" id="acts"></div>
-  <p class="m">Les activités s'ouvrent en mode élève : situations, vidéos, conseils, sécurité. Les listes de la classe et les résultats de la leçon restent sur les tablettes du gymnase.</p>
+    <div id="pc" class="card hide"><b>Ordinateur</b><p class="m">Rien à installer : garde cette page dans tes favoris.</p></div>
+  </details>
 </div>
 <script>/* 🔒 épreuve de CCF en cours sur cette tablette (eps.ccf.verrou, voir eps-home.js) : retour au CCF */(function(){try{var v=JSON.parse(localStorage.getItem("eps.ccf.verrou")||"null");if(!v||!v.t||Date.now()-v.t>4*3600e3||Date.now()<+(localStorage.getItem("eps.teach.until")||0)||/[?&](apercu|console|demo)=1/.test(location.search))return;location.replace("../ccf/")}catch(e){}})();</script>
 <script>
@@ -80,7 +86,11 @@ h2{font-size:19px;margin:22px 0 8px}
   var q = new URLSearchParams(location.search), sel = q.get("a") || "";
   try { if (sel) localStorage.setItem("eps.eleves.a", sel); else sel = localStorage.getItem("eps.eleves.a") || ""; } catch (e) {}
   if (sel) A.sort(function (x, y) { return (y[0] === sel) - (x[0] === sel); });
-  document.getElementById("acts").innerHTML = A.map(function (a) { return '<a href="../' + a[0] + '/?eleve=1" style="--c:' + a[2] + '"' + (a[0] === sel ? ' class="on"' : "") + ">" + a[1] + (a[0] === sel ? "<small>activité en cours</small>" : "") + "</a>"; }).join("");
+  /* l'activité de la leçon (?a=, celle du QR code) en grand, sur son terrain ; les autres dessous */
+  var S = window.EPSSOL, C = function (a) { return S ? S.pal(a[0]).sol : a[2]; }, une = A.filter(function (a) { return a[0] === sel; })[0];
+  if (une) { var P = S ? S.pal(une[0]) : null, u = document.getElementById("une"); if (P) { u.style.setProperty("--sol", P.sol); u.style.setProperty("--zone", P.zone); u.style.setProperty("--encre", P.encre); }
+    u.innerHTML = '<div class="t"><p>La leçon</p><h2' + (/\S{11,}/.test(une[1]) ? ' style="font-stretch:78%"' : "") + '>' + une[1].replace("-", "-<wbr>") + '</h2><a href="../' + une[0] + '/?eleve=1">Ouvrir</a></div><div class="p">' + (S ? S.sol(une[0], "xMidYMid slice") + (S.perso(une[0]) || "") : "") + "</div>"; u.classList.remove("hide"); document.getElementById("tacts").textContent = "Les autres activités"; }
+  document.getElementById("acts").innerHTML = A.filter(function (a) { return a !== une; }).map(function (a) { return '<a href="../' + a[0] + '/?eleve=1" style="--c:' + C(a) + '">' + a[1] + "</a>"; }).join("");
   var ua = navigator.userAgent || "", ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/i.test(ua);
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true || q.get("app") === "1";
   /* navigateurs intégrés (Pronote, ENT, réseaux sociaux…) : impossible d'ajouter à l'écran d'accueil depuis là */
