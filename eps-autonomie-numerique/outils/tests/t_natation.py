@@ -29,7 +29,7 @@ async def main():
         await p.screenshot(path=SHOT+"p1-suivi.png",full_page=True); out.append(("pas de débordement (suivi)",not await over(p),None))
         await p.evaluate("aller('sits')"); await p.wait_for_timeout(300); ns=await p.evaluate("document.querySelectorAll('[data-act=sitOuvrir]').length")
         nth=await p.evaluate("document.querySelectorAll('[data-act=th]').length")
-        out.append(("situations : 20, classées par problème (8 thèmes + Toutes)",ns==20 and nth==9,[ns,nth]))
+        out.append(("situations : 29, classées par problème (8 thèmes + Toutes)",ns==29 and nth==9,[ns,nth]))
         await p.click("[data-act=sitOuvrir] >> nth=0"); await p.wait_for_timeout(300); await p.click("[data-act=sitVoir]"); await p.wait_for_timeout(200)
         out.append(("situation montrée aux élèves",await p.evaluate(IT+"['c|sits'].on.length")==1,None))
         # savoir-nager : validation d'un élève

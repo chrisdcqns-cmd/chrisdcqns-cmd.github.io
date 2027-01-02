@@ -8,7 +8,7 @@ Créée le 13/12/2026 (demande de l'enseignant). Dossier `natation/`, code `nat`
 - **Indices** (`indices(o)`, éduscol natation de vitesse) : vitesse V = d / t ; **indice de coup de bras** = amplitude A = (d − partie non nagée `pnn`) / cycles ; fréquence = cycles / min ; **indice de nage IN = V × A** ; cycles par respiration. Couleurs 🟢 🟠 🔴 : `seuil_in`, `seuil_a`, `seuil_v`, `seuil_r`.
 - « ↩ Annuler » (`HIST`), `data-eps-ownundo`.
 
-## Situations (20, `SITS`, thèmes `TH` = problèmes)
+## Situations (29, `SITS`, thèmes `TH` = problèmes)
 S'immerger, Respirer, Flotter et s'équilibrer, Se propulser avec les jambes, Se tracter avec les bras, Nager le crawl, Nager vite, Savoir-nager. Sources : éduscol (séquence natation cycles 2-4 ; natation de vitesse 2016), académie de Strasbourg, arrêté du savoir-nager, ou « Claude, à relire ». Montrées aux élèves seulement après « 👁 Montrer aux élèves » (`c|sits`). **Situation conseillée pour l'enseignant seulement** (`conseilSit` : observations « pas vu » d'abord — tête, respiration, corps à plat, battements — puis amplitude, respiration, IN).
 
 ## 🛟 Savoir-nager (ASNS, arrêté du 28 février 2022)
@@ -29,3 +29,4 @@ Observer un nageur, les indices d'une longueur, le prochain à observer, le parc
 Test : `outils/tests/t_natation.py`.
 
 - 🧩 Savoir-nager, problèmes rencontrés (13/12/2026) : chaque étape `ASNS[i].pb` = [problème, situation, critère de réussite], affichés sous les exercices de l'étape (`.na-pb`). Propositions de Claude, à relire.
+- 9 situations tirées des fiches d'oral 1 de l'enseignant (02/01/2027, à sa demande) : `imm4`, `flot4`, `resp4`, `dix`, `consigne1`, `indtenu`, `cinqvir`, `cartes`, `retro` ; textes reformulés, source sur chacune, masquées tant que l'enseignant ne les montre pas. Écartés : apnée imposée et plongeon de départ.
