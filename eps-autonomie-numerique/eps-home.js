@@ -3636,7 +3636,7 @@
   /* ================= ☀ Contraste fort (soleil), pour tous : gardé sur la tablette (eps.fort) =================
      Filtre posé sur <html> (la racine : les fenêtres en position fixe ne bougent pas), bouton ☀ dans la barre commune et sur « Choisis ta classe ». */
   function fortOn() { try { return localStorage.getItem("eps.fort") === "1"; } catch (e) { return false; } }
-  function fortApply() { var on = fortOn(); document.documentElement.classList.toggle("eps-fort", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-fortb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? "#FFD54A" : ""; b.style.color = on ? "#14171C" : ""; }); }
+  function fortApply() { var on = fortOn(); document.documentElement.classList.toggle("eps-fort", on); Array.prototype.forEach.call(document.querySelectorAll(".eps-fortb"), function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? "#FFD54A" : "none"; b.style.color = on ? "#14171C" : (b.closest(".epsg-hd") ? "#D5D8DE" : ""); }); }
   /* 🌙 thème sombre (28/11/2026 : la console le soir) : inversion douce des couleurs posée sur <html>, photos, vidéos et dessins remis à l'endroit ; gardé sur l'appareil (eps.nuit) */
   /* 05/12/2026 (proposition acceptée) : eps.nuit = "1" sombre · "0" clair · "auto" selon l'heure (eps.nuit.h, « 19-7 » par défaut) · "sys" comme l'appareil.
      Revu chaque minute ; un appui sur 🌙 / 🌞 repasse en choix fixe. */
