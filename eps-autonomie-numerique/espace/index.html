@@ -105,6 +105,19 @@ th{background:#FAF8F3;font-size:13px}
             ex: (o.wod.items || []).slice(0, 12).map(function (it) { return [String(CF[it.exId] || it.exId).slice(0, 40), +it.niv || 1, String(it.exId || "").slice(0, 20)]; }) }); });
         get(DIRS.crosstraining).ct = { l: Object.keys(LD).sort().slice(-12).map(function (d) { var L = LD[d], c = CR[d]; if (c) { L.ret = (c.ret || []).slice(0, 6).map(function (s) { return String(s).slice(0, 40); }); if (c.reg) L.pj = String((c.sens ? c.sens + " de " : "") + c.reg + (c.pq ? ", parce que " + c.pq : "")).toLowerCase().slice(0, 120); } return L; }) }; }
     } catch (e) {}
+    /* Relais (02/01/2027, demande de l'enseignant : « ça pourrait être partagé dans son espace ») : ses courses, lues dans l'appli Relais (evCourses, même règle) ;
+       mon-bilan en fait le bilan « Mon relais ». Partenaires : prénom seulement (« les élèves avec qui il a mieux réussi »). c = [jour, 1 si donneur, n° partenaire, marque, zone 0-3, plot, écart] */
+    try { var RD = jget("relais-vitesse-data-v3", {}) || {}, RC = [], RS = {}, RN = [], RK = [], RE = null, RQ = "", RP = .6, num = function (v) { return typeof v === "number" && isFinite(v) ? v : null; };
+      var pk = function (p, n) { return nk((p || "") + " " + (n || "")); }, rz = function (z) { z = flat(z).trim(); if (/^HORS/.test(z)) return 3; var m = z.match(/^(?:Z|ZONE)\s*(\d+)/) || z.match(/^(\d+)\b/), n = m ? +m[1] : 0; return n === 3 || n === 100 ? 2 : n === 2 || n === 10 ? 1 : n === 1 ? 0 : -1; };
+      (RD.classes || []).forEach(function (C) { if (!C || ck(C.name) !== ck(cls)) return; var X = (C.eleves || []).filter(function (e) { return pk(e.prenom, e.nom) === k; })[0], ids = {}, LJ = {}; if (X && !RE) RE = X;
+        (C.eleves || []).forEach(function (e) { ids[e.id] = 1; }); (C.lecons || []).forEach(function (l) { LJ[l.id] = l.date; });
+        var moi = function (i, p, n) { return X && i === X.id ? true : (i == null || !ids[i]) && (p || n) && pk(p, n) === k; };
+        (C.courses || []).forEach(function (o) { var d1 = moi(o.i1, o.p1, o.n1); if (!d1 && !moi(o.i2, o.p2, o.n2)) return; if (o.cid) { if (RS[o.cid]) return; RS[o.cid] = 1; }
+          var fr = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(o.date || ""), d = LJ[o.lid] || (fr ? fr[3] + "-" + fr[2] + "-" + fr[1] : ""); if (d) RC.push({ d: d, n: +o.n || 0, g: d1 ? 1 : 0, o: o }); }); });
+      if (RC.length) { RC.sort(function (a, b) { return a.d.localeCompare(b.d) || a.n - b.n; });
+        try { var PI = (jget("eps.param.v1", {}) || {}).items || {}, pv = PI["relais|ev_perf_part"]; if (pv && !pv.del && +pv.v > 0) RP = Math.min(100, Math.max(1, +pv.v)) / 100; } catch (e) {}
+        var RL = RC.map(function (x) { var o = x.o, pn = x.g ? o.p2 : o.p1, kk = x.g ? pk(o.p2, o.n2) : pk(o.p1, o.n1), i = RK.indexOf(kk); if (i < 0) { i = RK.length; RK.push(kk); RN.push(String(pn || "?").slice(0, 30)); } if (o.conseil && o.conseil !== "Non renseigné") RQ = String(o.conseil).slice(0, 160); return [x.d, x.g, i, num(o.pm), rz(o.zone), num(o.realise), num(o.ecart)]; });
+        get(DIRS.relais).rel = { a: RE ? num(RE.ma) : null, l: RE ? num(RE.ml) : null, s: RP, p: RN, q: RQ, c: RL.slice(-120) }; } } catch (e) {}
     /* Step : la chorégraphie du groupe de l'élève (blocs + pas utilisés) part dans son espace : il la revoit animée et l'exporte en PDF ou en vidéo (step/export.js) */
     try { var SP = (jget("step.v1", {}) || {}).items || {}, BL = [], PS = {}, NG = [];
       Object.keys(SP).forEach(function (id) { var b = SP[id]; if (id.indexOf("b|") !== 0 || !b || b.del || ck(b.c) !== ck(cls) || !Array.isArray(b.noms) || !Array.isArray(b.items) || !b.items.length || !b.noms.some(function (n) { return nk(n) === k; })) return; BL.push(b); });
@@ -132,7 +145,7 @@ th{background:#FAF8F3;font-size:13px}
   function notesDe(cls, full) { var V = null; try { V = JSON.parse(localStorage.getItem("eps.ref.v1") || "null"); } catch (e) {} var I = (V && V.items) || {}, best = null;
     Object.keys(I).forEach(function (id) { var o = I[id]; if (!o || o.del || o.k !== "en" || ck(o.cls) !== ck(cls) || !o.el) return; if (!best || String(o.an) > String(best.an) || (o.an === best.an && (o.u || 0) > (best.u || 0))) best = o; });
     if (!best) return null; var x = best.el[nk(full)]; if (!x) return null; return { maj: best.d || "", cfg: best.cfg || {}, pers: x.pers || [] }; }
-  window.EPSESP = { notesDe: notesDe }; /* lecture seule (contrôles) */
+  window.EPSESP = { notesDe: notesDe, activites: activites }; /* lecture seule (contrôles) */
   function mget(cls, full) { var id = "m|" + cls + "|" + nk(full), m = EPSD.espace.get(id); return (m && Array.isArray(m.m)) ? m : { id: id, k: "mis", cls: cls, nom: full, m: [] }; }
   function lignes(v) { return String(v || "").split("\n").map(function (x) { return x.trim().slice(0, 80); }).filter(Boolean).slice(0, 8); }
   var UI = { cls: (new URLSearchParams(location.search).get("cls")) || null, el: null }, TY = { quiz: "❓ Quiz", lien: "🔗 Vidéo ou lien", txt: "✏ Autre" };
