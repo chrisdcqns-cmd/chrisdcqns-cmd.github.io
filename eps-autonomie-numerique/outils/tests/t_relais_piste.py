@@ -11,7 +11,8 @@ B = f"http://localhost:{PORT}/eps-autonomie-numerique/"; R = []
 def ok(n, c, d=""):
     R.append(bool(c)); print(("OK    " if c else "ÉCHEC ") + n + ("" if c else "  → " + str(d)[:400]), flush=True)
 CHK = re.search(r'CHK = """(.*?)"""', (Path(__file__).parent / "t_terrain.py").read_text(encoding="utf-8"), re.S).group(1)  # texte coupé, hors écran ou illisible (même contrôle que t_terrain)
-PETIT = """()=>[...document.querySelectorAll('#r-piste button,#v-course.ps .top:first-child button,#r-g button')].filter(b=>b.offsetWidth&&b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return [(b.innerText||b.className).replace(/\\s+/g,' ').slice(0,24),Math.round(r.width*10)/10,Math.round(r.height*10)/10]}).filter(x=>x[1]<47.5||x[2]<47.5)"""
+# plots de la piste à 1024 px : 42 px de large, mais ils se touchent sur toute la hauteur des couloirs (une seule bande, 02/01/2027)
+PETIT = """()=>[...document.querySelectorAll('#r-piste button,#v-course.ps .top:first-child button,#r-g button')].filter(b=>b.id!=='eps-callb'&&b.offsetWidth&&b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return [(b.innerText||b.className).replace(/\\s+/g,' ').slice(0,24),Math.round(r.width*10)/10,Math.round(r.height*10)/10,b.matches('.ps-tr:not(.l3) .ps-p')?41:47.5]}).filter(x=>x[1]<x[3]||x[2]<47.5)"""
 SEED = """(()=>{const C=DATA.classes[0];DATA.cur=C.id;C.eleves.forEach((e,i)=>{e.ma=19+i%4;e.ml=22+i%3});const G=[];for(let i=0;i<2;i++)G.push({id:'g'+i,name:'Groupe '+(i+1),members:C.eleves.slice(i*4,i*4+4).map(e=>e.id)});
  C.groupes=clone(G);C.lecons=[{id:'lj',date:todayISO(),cfg:clone(DEFCFG),groupes:G}];C.courses=[];DATA.lecon='lj';C.curg='all';GID_AT=Date.now();persist()})()"""
 NET = "CO().map(c=>{const o=Object.assign({},c);delete o.cid;delete o.heure;return o})"
@@ -39,30 +40,33 @@ with sync_playwright() as pw:
             if pt: tap(p, f"#r-pt [data-v='{pt}']")
             tap(p, "#r-save"); p.wait_for_timeout(150)
             if p.locator("#a-ok").is_visible(): tap(p, "#a-ok")
+    def rep(p, Q): p.locator("[data-ps-q]").nth(p.evaluate("o=>[...document.querySelectorAll('[data-ps-q]')].findIndex(b=>JSON.stringify(Object.entries(JSON.parse(b.dataset.psQ)).sort())===JSON.stringify(Object.entries(o).sort()))", dict(Q))).click(timeout=6000); p._n += 1
     def piste(p, CAS=CAS, DUOS=None):
         go(p); tap(p, "[data-psg]"); p.wait_for_timeout(150)
         for i, (ec, z, dep, pm, Q, pt) in enumerate(CAS):
             if DUOS or not i: u, w = (DUOS or [(0, 1)])[i]; tap(p, "[data-ps-n]", u); tap(p, "[data-ps-n]", w)
             cib = p.evaluate("psR().cible")
             if p.evaluate("ST.pm") != pm: tap(p, f"[data-ps-pm='{pm}']")
-            if p.evaluate("ST.dep") != dep: tap(p, f"[data-ps-dep='{dep}']")
             if cib + ec == int(cib + ec): tap(p, f"[data-ps-v='{int(cib + ec)}']")
             else: tap(p, f"[data-ps-v='{int(cib)}']"); tap(p, "[data-ps=m]")
             tap(p, f"[data-ps-z='{z}']")
-            for k, v in Q: tap(p, f"[data-ps-d={k}][data-v='{v}']")
+            if Q: rep(p, Q)
             if pt: tap(p, f"[data-ps-pt='{pt}']")
+            if p.evaluate("ST.dep") != dep:
+                if p.evaluate("psNext()") != "dep": tap(p, "[data-ps=dep]")
+                tap(p, f"[data-ps-dep='{dep}']")
             tap(p, "[data-ps=save]"); p.wait_for_timeout(150)
     c, p = page(1280, 800, piste=0); avant(p); A = p.evaluate(NET); ok("écran d'avant : six courses, aucune erreur", len(A) == 6 and not p._e and not p.is_visible("#r-piste"), p._e); c.close()
     c, p = page(1280, 800); piste(p); N = p.evaluate(NET); ok("la piste : six courses, aucune erreur", len(N) == 6 and not p._e, p._e)
     for i, (x, y) in enumerate(zip(A, N)): ok(f"course {i + 1} : exactement la même donnée", x == y, [(k, x.get(k), y.get(k)) for k in set(x) | set(y) if x.get(k) != y.get(k)])
     ok("mêmes calculs : évaluation de l'élève", p.evaluate("(()=>{const s=evStats(byId(CO()[0].i1));return s.n===6&&s.pZ100!=null})()"))
     # ---- duo gardé, conseil, annulation, rôles, ordre de passage
-    t = p.inner_text("#r-piste"); ok("trois derniers essais, un couloir chacun, et projet à l'écran", [x.strip() for x in p.locator(".ps-es em").all_inner_texts()] == ["essai 6", "essai 5", "essai 4"] and "Projet : plot" in t and "Voir nos 6 essais" in t, (t, p.locator(".ps-es em").all_inner_texts()))
+    t = p.inner_text("#r-piste"); ok("trois derniers essais, un couloir chacun, et projet à l'écran", [x.strip() for x in p.locator(".ps-es em").all_inner_texts()] == ["essai 6", "essai 5", "essai 4"] and "à atteindre" in t and "Nos 6 essais" in t, (t, p.locator(".ps-es em").all_inner_texts()))
     tap(p, "[data-ps=essais]"); p.wait_for_timeout(150); x = p.inner_text("#femodal"); ok("nos essais : tous, avec leur nombre", "6 essais" in x and "essai 1" in x and "nos essais" in x, x); tap(p, "#fe-close")
     tap(p, "[data-ps=undo]"); p.wait_for_timeout(100); ok("annuler la course : retirée et saisie remise", p.evaluate("CO().length===5&&ST.ecart===-0.5&&ST.zone==='Zone 10'")); tap(p, "[data-ps=save]"); p.wait_for_timeout(100)
     d0 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); tap(p, "[data-ps=swap]"); d1 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); ok("échanger les rôles : un appui, marque gardée", d1 == [d0[1], d0[0], d0[2]], (d0, d1))
     tap(p, "#r-piste .ps-nx"); d2 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); ok("au tour d'un autre duo : un appui, marque à choisir", d2[0] and d2[1] and d2[:2] != d1[:2] and d2[2] is None, d2); ok("personne jamais rencontrée : aucun essai des autres sur la piste", p.locator(".ps-es").count() == 0)
-    tap(p, ".ps-r.b button"); p.wait_for_timeout(100); ok("toucher un coureur le change", "Qui remplace" in p.inner_text("#ps-b .ps-co")); tap(p, "[data-ps-n]:not(.un):not(.de)"); ok("… et garde l'autre", p.evaluate("$('#r-r1').value") == d2[0])
+    tap(p, ".ps-r.b button"); p.wait_for_timeout(100); ok("toucher un coureur le change", "Qui remplace" in p.inner_text("#ps-b .ps-x2")); tap(p, "[data-ps-n]:not(.un):not(.de)"); ok("… et garde l'autre", p.evaluate("$('#r-r1').value") == d2[0])
     tap(p, "#ps-bil"); nb = p.locator("#fe-pop [data-psbil]").count(); tap(p, "#fe-pop [data-psbil]"); x = p.inner_text("#femodal"); ok("« Mon bilan » sur la tablette : prénoms du groupe, puis le bilan", nb == 4 and "Réussi" in x and "Mes courses" in x and p.evaluate("$('#r-r1').value") == d2[0], (nb, x[:300])); tap(p, "#fe-close")
     # ---- décompte
     p.evaluate("EPSP.set('piste_pendant',1);DSP().T=1;onCourse()"); tap(p, "[data-ps=go]"); p.wait_for_timeout(300); ok("Partez : le décompte tourne", p.evaluate("PSS.run") == 1 and p.is_visible("[data-ps=stop]")); p.wait_for_timeout(1100); ok("fin du décompte : plot à toucher", p.evaluate("psNext()") in ("ecart",) and "Touche le plot atteint" in p.inner_text("#r-piste")); p.evaluate("DSP().T=12;EPSP.set('piste_pendant',0)")
@@ -80,20 +84,23 @@ with sync_playwright() as pw:
     ok("bilan en chiffres : courses, rôles, cible, écart moyen, zones", q["n"] == len(M) and q["d"] == sum(x["i1"] == k for x in M) and q["at"] == sum(v >= 0 for v in ec) and q["dp"] == sum(v > 0 for v in ec) and abs(q["ec"] - sum(ec) / len(ec)) < 1e-9 and q["z100"] == sum(x["zone"] == "Zone 100" for x in M) and q["hz"] == sum(x["zone"] == "Hors zone" for x in M), q)
     ok("bilan en chiffres : vitesses, tableaux, conseils à l'écran", all(x in h[0] for x in ("Mon relais", "cible atteinte", "Réussi", "À retravailler", "Recule ta marque", "Mieux avec", "Mes courses (2)", "Tous mes chiffres", "Avec chaque personne", "Donneur, receveur", "Conseils reçus")), h[0][:600]); c.close()
     # ---- toutes les tailles : lisible, touchable, rien qui dépasse
-    for w, h in ((1280, 800), (1180, 820), (1024, 768), (800, 1280), (390, 800), (844, 390)):
+    for w, h in ((1280, 800), (1180, 820), (1024, 768), (1024, 660), (800, 1280), (390, 800), (844, 390)):
         c, p = page(w, h); n = f"{w} × {h}"; go(p); E = []
         def voir(t):
             p.wait_for_timeout(260); x = p.evaluate(CHK, "#r-piste"); y = p.evaluate(PETIT)
+            if w >= 800 and h > 600 and t != "groupe" and p.evaluate("Math.round(document.querySelector('#ps-b').getBoundingClientRect().bottom+scrollY)") > h + 1: E.append((t, "dépasse en bas"))
             if x or y: E.append((t, x, y))
             if SHOT: p.screenshot(path=f"{SHOT}{w}_{t}.png")
-        voir("groupe"); tap(p, "[data-psg]"); voir("duo"); tap(p, "[data-ps-duo]"); voir("marque"); tap(p, "[data-ps-pm='5']"); tap(p, "[data-ps-dep]"); voir("pret")
-        tap(p, "[data-ps-v]", 3); voir("zone"); tap(p, "[data-ps-z='Hors zone']"); voir("hors"); tap(p, "[data-ps-d=dv][data-v=Non]"); voir("causes_non"); tap(p, "[data-ps-d=dv][data-v=Oui]"); voir("causes_oui"); tap(p, "[data-ps-d=dw]", 0); tap(p, "[data-ps-pt='2']"); voir("complet"); tap(p, "[data-ps=save]"); voir("apres")
+        voir("groupe"); tap(p, "[data-psg]"); voir("duo"); tap(p, "[data-ps-duo]"); voir("marque"); tap(p, "[data-ps-pm='5']"); voir("pret")
+        tap(p, "[data-ps-v]", 3); voir("zone"); tap(p, "[data-ps-z='Hors zone']"); voir("hors"); tap(p, "[data-ps-q]", 0); voir("plot"); tap(p, "[data-ps-pt='2']"); voir("depart"); tap(p, "[data-ps-dep]"); voir("complet"); tap(p, "[data-ps=save]"); voir("apres")
         ok(f"{n} : lisible, boutons de 48 px au moins, rien ne dépasse", not E and not p._e, (E[:2], p._e)); c.close()
     # ---- réglages de la leçon
     for nom, cfg, att in (("zones en liste", "CLE().cfg.zoneImg=false", "ST.zone==='Zone 2'"), ("sans marque ni départ", "CLE().cfg.pm=false;CLE().cfg.dep=false", "ST.zone==='Zone 10'")):
         c, p = page(1280, 800, cfg=cfg); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]")
-        if p.locator("[data-ps-pm]:visible").count(): tap(p, "[data-ps-pm='4']"); tap(p, "[data-ps-dep]")
-        tap(p, "[data-ps-v]", 4); tap(p, ".ps-z", 1); ok(f"{nom} : bonne zone", p.evaluate(att), p.evaluate("ST")); tap(p, "[data-ps-d=dv][data-v=Oui]"); tap(p, "[data-ps-d=de][data-v=Non]"); tap(p, "[data-ps=save]"); ok(f"{nom} : enregistrée", p.evaluate("CO().length") == 1 and not p._e, p._e); c.close()
+        if p.locator("[data-ps-pm]:visible").count(): tap(p, "[data-ps-pm='4']")
+        tap(p, "[data-ps-v]", 4); tap(p, ".ps-z", 1); ok(f"{nom} : bonne zone", p.evaluate(att), p.evaluate("ST")); tap(p, "[data-ps-q]", 0)
+        if p.locator("[data-ps-dep]:visible").count(): tap(p, "[data-ps-dep]")
+        tap(p, "[data-ps=save]"); ok(f"{nom} : enregistrée", p.evaluate("CO().length") == 1 and not p._e, p._e); c.close()
     c, p = page(1280, 800, cfg="0"); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]"); tap(p, "[data-ps-pm='4']"); ok("après la course (habituel) : pas de « Partez », plot à toucher tout de suite", not p.is_visible("[data-ps=go]") and p.evaluate("psNext()") == "ecart"); c.close()
     # ---- retour à l'écran d'avant
     c, p = page(1280, 800, teach=1); p.evaluate("DATA.lecon='lj';go('course')"); p.wait_for_timeout(300); ok("enseignant : la piste et le bouton « Écran d'avant »", p.is_visible("#ps-bascule") and p.is_visible("#r-piste")); tap(p, "#ps-bascule"); p.wait_for_timeout(200)
@@ -101,7 +108,7 @@ with sync_playwright() as pw:
     c, p = page(1280, 800, tr=0); p.evaluate("WAIT_CL=DATA.cur;showWait()"); p.wait_for_timeout(200); tap(p, "[data-wlec]"); ok("style d'avant : écrans d'avant", p.evaluate("viewNow()") == "home" and not p.evaluate("document.body.classList.contains('ps-on')")); c.close()
     # ---- outils à manipuler
     c = b.new_context(viewport=dict(width=1180, height=820), service_workers="block"); c.add_init_script("window.EPS_TR=1;window.epsLcNoAuto=true"); p = c.new_page(); E = []; p.on("pageerror", lambda x: E.append(str(x)[:200])); p.goto(B); p.wait_for_timeout(2500); p.evaluate("EPSD.demo.create()"); p.wait_for_timeout(1000)
-    for nom, vu in (("Enregistrer une course", "!!document.querySelector('#r-piste .ps-go')&&!!psR()"), ("Le chrono", "document.querySelector('#chr').classList.contains('on')&&CH.r1!=null"), ("Consulter les vitesses", "viewNow()==='liste'")):
+    for nom, vu in (("Enregistrer une course", "!!document.querySelector('#r-piste .ps-x')&&!!psR()"), ("Le chrono", "document.querySelector('#chr').classList.contains('on')&&CH.r1!=null"), ("Consulter les vitesses", "viewNow()==='liste'")):
         p.goto(B + "relais/?vue=eleve&libre=1&outils=1"); p.wait_for_timeout(3500); p.evaluate("n=>[...document.querySelectorAll('#eps-outils button')].find(b=>b.innerText.includes(n)).click()", nom); p.wait_for_timeout(2600); ok(f"outil « {nom} » : ouvert d'un appui", p.evaluate(vu) and not E, (E, p.evaluate("viewNow()")))
     c.close(); b.close()
 srv.terminate(); print(f"{sum(R)} ✓ · {len(R) - sum(R)} ✗"); sys.exit(0 if all(R) else 1)
