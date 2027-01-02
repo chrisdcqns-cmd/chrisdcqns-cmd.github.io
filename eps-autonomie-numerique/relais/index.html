@@ -565,8 +565,7 @@ body.stu-home #v-home.on{min-height:calc(100vh + 110px)}
 .byn button,.bwhy button{min-height:64px;border-radius:14px;background:var(--soft);font-weight:800;font-size:22px;border:3px solid transparent;padding:8px 14px}
 .byn button.on,.bwhy button.on{background:var(--ink);color:#fff}
 .bwhy{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
-.bwhy button{font-size:18px;line-height:1.25}
-.bneed{color:var(--warn);font-weight:700;font-size:18px;margin:4px 0 0}
+.bwhy button{font-size:18px;line-height:1.25}.bwhy button small{display:block;font-size:15px;font-weight:600;margin-top:2px}
 .blist{margin-top:14px;font-size:20px}
 .blist ul{margin:6px 0 12px;padding-left:26px}.blist li{margin:4px 0;font-weight:600}
 .bask{margin:6px 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:26px;font-weight:800}
@@ -825,7 +824,7 @@ body.chr-off #v-course.ps [data-chrono]{display:none}
 .ps-ls{display:flex;flex-wrap:wrap;gap:0 22px}.ps-lk{min-height:48px;padding:0 14px 0 0;background:none;color:var(--en);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-align:left}
 .ps-q{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}.ps-q>span{flex:1 1 220px;font-weight:700;font-size:19px;line-height:1.2;padding-right:8px}.ps-q>span small{display:block;font-size:15px;font-weight:600}
 .ps-q button{min-height:54px;min-width:86px;padding:4px 14px;background:var(--fond,#F8E8E0);color:var(--en);font-weight:800;font-size:18px;line-height:1.15}.ps-q button.on{background:var(--ja)}
-.ps-q.w button{flex:1 1 180px;font-size:16px}
+.ps-q.w button{flex:1 1 180px;font-size:16px}.ps-q.w button small{display:block;font-size:14px;font-weight:600}
 .ps-q.dp{margin:10px 0 0}.ps-q.dp>span{flex:0 1 auto;font-size:17px;padding-right:4px}.ps-q.dp button{flex:1 1 0;min-width:72px;max-width:150px;padding:4px 6px;font-size:17px;min-height:50px}
 .ps-g{display:flex;flex-direction:column;gap:8px}
 .ps-go{min-height:76px;padding:6px 18px;background:var(--ja);color:var(--en);font-size:31px;font-weight:800;font-stretch:118%;line-height:1.1;width:100%}
@@ -1165,7 +1164,7 @@ body.pi-on .rnow{display:none!important}
 .pi-q{display:grid;grid-template-columns:2fr 3fr;gap:8px 18px;flex:1}
 .pi-q>b{grid-column:1/-1;font-stretch:108%;font-weight:800;font-size:24px;line-height:1.15}
 .pi-q>div{display:flex;gap:8px}
-.pi-q.un{grid-template-columns:1fr}
+.pi-q.un{grid-template-columns:1fr}.pi-q.dx{grid-template-columns:1fr 1fr}
 .pi-q em{font-style:normal;font-weight:900;font-size:20px;display:grid;place-items:center;width:52px;flex:none;background:#5A2410}
 #piste .pi-q button{flex:1 1 0;min-height:76px;background:#fff;color:#2A0D03;font-weight:700;font-size:17px;line-height:1.18;padding:6px 10px}
 .pi-q button small{display:block;font-size:13.5px;font-weight:600}
@@ -3768,10 +3767,16 @@ const REPOS="Recommence la course après t'être reposé(e)";
 const Q_ERR="Y a-t-il eu une erreur de transmission du témoin ?";
 const Q_ERR_SUB="Difficulté à le prendre, partage du couloir";
 const DIAG={
-  [HZ]:{q1:"La transmission s'est-elle faite à pleine vitesse ?",whys:[
-      ["Le donneur a ralenti",REPOS+" et vas-y à fond !"],
-      ["Le receveur était trop loin devant","Avance ta prise de marque"],
-      ["Le receveur n'est pas parti au bon moment",REPOS+" et regarde bien ta marque"]],final:"recul"},
+  /* hors zone = après la zone. La distance seule ne dit pas dans quel sens bouger la marque : c'est la cause qui le dit (demande de l'enseignant, 02/01/2027).
+     Une cause = [réponse, conseil, recul (1 = un plot), précision]. Le donneur attend → reculer ; le receveur est trop loin → avancer ; erreur de course ou de geste → même marque. */
+  [HZ]:{q1:"La transmission s'est-elle faite à pleine vitesse ?",pq:"Pourquoi après la zone ?",whys:[
+      ["Le donneur a ralenti",REPOS+", avec la même marque, et vas-y à fond !"],
+      ["Le receveur était trop loin devant et a dû ralentir","Avance ta prise de marque d'un plot"],
+      ["Le receveur n'est pas parti au bon moment",REPOS+" et regarde bien ta marque",0,"Avant ou après le passage du donneur"]],
+    oui:[
+      ["Le donneur était derrière et a attendu","Recule ta prise de marque d'un plot",1,"Le receveur n'était pas encore lancé"],
+      ["Le donneur a mis du temps à rattraper le receveur","Avance ta prise de marque d'un plot",0,"Le receveur était trop loin devant"],
+      ["Erreur de transmission",REPOS+", avec la même marque, et annonce « Hop » plus tôt",0,"« Hop » trop tard, témoin mal pris"]]},
   "Zone 10":{intro:"Bravo !",q1:"La transmission s'est-elle faite à pleine vitesse ?",whys:[
       ["Le donneur a donné trop tôt",REPOS+" et retarde la transmission !"],
       ["Le receveur était trop loin devant et a dû ralentir","Avance ta prise de marque"],
@@ -3790,21 +3795,22 @@ function diagResult(){
   if(d.seq){for(const [k,,bad] of d.seq){if(ST[k]==null)return {active:true,done:false};if(ST[k]==="Oui")return {active:true,done:true,conseil:bad,tone:"warn"}}
     return {active:true,done:true,conseil:d.ok,tone:"ok"}}
   if(ST.dv===null)return {active:true,done:false};
-  if(ST.dv==="Non"){if(ST.dw===null)return {active:true,done:false};const w=d.whys.find(x=>x[0]===ST.dw);return {active:true,done:true,conseil:w?w[1]:"",tone:"warn"}}
+  const wl=ST.dv==="Non"?d.whys:d.oui;
+  if(wl){const w=wl.find(x=>x[0]===ST.dw);if(!w)return {active:true,done:false};return {active:true,done:true,conseil:w[1],tone:/^Recule/.test(w[1])?"red":"warn",recul:w[2]||undefined}}
   if(ST.de===null)return {active:true,done:false};
   if(ST.de==="Oui")return {active:true,done:true,conseil:REPOS,tone:"warn"};
-  if(d.final==="recul"){
-    if(typeof ST.pt==="number"){const m=ptDist(ST.pt);return {active:true,done:true,conseil:"Recule ta prise de marque de "+fmt(m)+" mètre"+(m>1?"s":""),tone:"red",recul:m}}
-    if(ST.pt===NR)return {active:true,done:true,conseil:"Recule ta prise de marque",tone:"red"};
-    return {active:true,done:false,needPt:true};
-  }
   return {active:true,done:true,conseil:d.final,tone:"red"};
 }
+/* plot de marque suivant d'après un conseil : un plot à la fois (anciennes courses : recul enregistré en mètres) */
+function pmNext(t,recul,pm){if(typeof pm!=="number")return null;t=String(t||"");return /Recule/.test(t)?pm+Math.max(1,Math.round(recul||1)):/Avance/.test(t)?Math.max(1,pm-1):null}
+function pmDit(t,recul,pm,nPM){const np=pmNext(t,recul,pm);return np==null?"":np===pm?"Déjà au plot 1 : essayez dans l'autre ordre":`Nouvelle prise de marque : plot ${np} (${mFmt(pmDist(np))})${nPM&&np>nPM?" — ajoute des plots":""}`}
 function yn(key,val){return ["Oui","Non"].map(v=>`<button data-d="${key}" data-v="${v}" class="${val===v?"on":""}">${v}</button>`).join("")}
 /* situation de la bibliothèque qui correspond au conseil donné */
 function sitFor(t){t=String(t||"");
   if(/Bravo/.test(t))return "gaintemoin";
-  if(/vas-y à fond/.test(t))return "relache";
+  if(/vas-y à fond/.test(t))return "finzone";
+  if(/« Hop »/.test(t))return "signal2m";
+  if(/regarde bien ta marque/.test(t))return "departreceveur";
   if(/Recommence la course/.test(t))return "transarret";
   if(/retarde la transmission|trop tôt/i.test(t))return "trans100";
   if(/Recule/.test(t))return "departreceveur";
@@ -3813,8 +3819,7 @@ function sitFor(t){t=String(t||"");
   return null}
 function conseilHTML(r,pm,cfg){
   if(!r||!r.conseil)return "";
-  let sub="";
-  if(r.recul){const np=typeof pm==="number"?pm+Math.round(r.recul):null;sub=`Transmission ${mFmt(r.recul)} après la zone${np?` · nouvelle prise de marque : plot ${np} (${mFmt(pmDist(np))})${cfg&&np>cfg.nPM?" — ajoute des plots":""}`:""}`}
+  const sub=cfg?pmDit(r.conseil,r.recul,pm,cfg.nPM):"";
   const ico=r.tone==="ok"?"★":r.tone==="red"?"↩":"!";
   let sl="";try{const sid=sitFor(r.conseil),s=sid&&SITS.find(x=>x.id===sid);if(s)sl=`<button class="btn ghost sm sitlink" data-sitgo="${s.id}" data-sitadv="1">📚 Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
   return `<div class="cons ${r.tone||""}"><div class="adv-ico">${ico}</div><div><div class="adv-big">${esc(r.conseil)}</div>${sub?`<div class="adv-sub">${sub}</div>`:""}${sl}</div></div>`;
@@ -3831,9 +3836,9 @@ function renderDiag(){
     if(d.list)html+=`<div class="blist"><b>Il faut :</b><ul>${d.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${d.asks.map(a=>`<p class="bask">${esc(a)}</p>`).join("")}</div>`;
   }else{
     html+=`<div class="bq">${d.intro?`<span class="bravo">${esc(d.intro)}</span> `:""}${esc(d.q1)}</div><div class="byn">${yn("dv",ST.dv)}</div>`;
-    if(ST.dv==="Non")html+=`<div class="bq">Pourquoi ?</div><div class="bwhy">${d.whys.map(w=>`<button data-d="dw" data-v="${esc(w[0])}" class="${ST.dw===w[0]?"on":""}">${esc(w[0])}</button>`).join("")}</div>`;
-    if(ST.dv==="Oui")html+=`<div class="bq">${Q_ERR}<small>${Q_ERR_SUB}</small></div><div class="byn">${yn("de",ST.de)}</div>`;
-    if(r.needPt)html+=`<p class="bneed">↓ Indique ci-dessous le plot de transmission hors zone pour connaître le recul.</p>`;
+    const wl=ST.dv==="Non"?d.whys:ST.dv==="Oui"?d.oui:null;
+    if(wl)html+=`<div class="bq">${esc(d.pq||"Pourquoi ?")}</div><div class="bwhy">${wl.map(w=>`<button data-d="dw" data-v="${esc(w[0])}" class="${ST.dw===w[0]?"on":""}">${esc(w[0])}${w[3]?`<small>${esc(w[3])}</small>`:""}</button>`).join("")}</div>`;
+    if(ST.dv==="Oui"&&!d.oui)html+=`<div class="bq">${Q_ERR}<small>${Q_ERR_SUB}</small></div><div class="byn">${yn("de",ST.de)}</div>`;
   }
   box.innerHTML=html+`</div>`;box.classList.add("on");
   if(!d.msg&&r.done){cb.innerHTML=conseilHTML(r,ST.pm,cfg);cb.classList.add("on")}
@@ -3866,7 +3871,7 @@ function nextStep(){
   if(cfg.dep&&!ST.dep)return [$("#card-dep"),"center"];
   if(cfg.pm&&ST.pm===null)return [$("#card-pm"),"center"];
   const d=diagResult();
-  if(d.active&&!d.done&&!d.needPt){const last=$("#r-advice .bubble > .byn:last-of-type, #r-advice .bubble > .bwhy");return [$("#r-advice .bubble")||last,"center"]}
+  if(d.active&&!d.done){const last=$("#r-advice .bubble > .byn:last-of-type, #r-advice .bubble > .bwhy");return [$("#r-advice .bubble")||last,"center"]}
   if(ptNeeded()&&ST.pt===null)return [$("#card-pt"),"center"];
   return [$("#r-save").parentElement,"end"];
 }
@@ -3898,13 +3903,6 @@ function renderFields(){
 }
 /* Plot de transmission : demandé seulement si la transmission est hors zone (ou si la zone n'est pas saisie) */
 function ptNeeded(){const cfg=CFG();if(!cfg.pt)return false;if(!cfg.zone)return true;return ST.zone===HZ}
-/* Recul conseillé de la prise de marque = distance de transmission après la zone */
-function reculOf(zone,pt,cfg){return (zone===HZ||(cfg&&!cfg.zone))&&typeof pt==="number"?ptDist(pt):0}
-function adviceHTML(m,pm,cfg){
-  const np=typeof pm==="number"?pm+Math.round(m):null;
-  return `<div class="adv-ico">↩</div><div><div class="adv-big">Recule ta prise de marque de ${mFmt(m).replace(" m","")} mètre${m>1?"s":""}</div>
-  <div class="adv-sub">Transmission ${mFmt(m)} après la zone${np?` · nouvelle prise de marque : plot ${np} (${mFmt(pmDist(np))})${cfg&&np>cfg.nPM?" — ajoute des plots":""}`:""}</div></div>`;
-}
 function onCourse(){
   try{piPre()}catch(e){console.warn(e)} /* 🏃 la piste : même marque et même départ repris */
   const r=pair("r"),cfg=CFG();
@@ -3929,7 +3927,7 @@ function onCourse(){
   const need=ptNeeded();
   if(!need&&typeof ST.pt==="number")ST.pt=null;
   $("#card-pt").style.display=need?"":"none";
-  $("#r-pthint").textContent="1 plot tous les mètres après la zone · le recul de ta prise de marque s'affiche juste en dessous";
+  $("#r-pthint").textContent="1 plot tous les mètres après la zone · il sert à voir si tu te rapproches de la zone";
   document.querySelectorAll("#r-pt button").forEach(b=>b.classList.toggle("on",+b.dataset.v===ST.pt));
   renderDiag();
   $("#r-ptd").innerHTML=typeof ST.pt==="number"?`<small>Plot ${ST.pt} · </small>${mFmt(ptDist(ST.pt))} <small>après la zone</small>`:"—";
@@ -3939,7 +3937,7 @@ function onCourse(){
   if(cfg.zone&&!ST.zone)miss.push("la zone de transmission");
   if(cfg.dep&&!ST.dep)miss.push("le type de départ");
   if(cfg.pt&&ptNeeded()&&ST.pt===null)miss.push("le plot de transmission (hors zone)");
-  if(cfg.zone&&!diagResult().done&&!diagResult().needPt)miss.push("les questions sur la transmission");
+  if(cfg.zone&&!diagResult().done)miss.push("les questions sur la transmission");
   if(cfg.pm&&ST.pm===null)miss.push("le plot de prise de marque");
   {const g=GR().find(x=>x.id===CURG());if(needBest(cfg)&&g&&bestMissing(g).length)miss.push("le meilleur rôle de chaque élève du groupe (en haut de la page)");}
   {const g=GR().find(x=>x.id===CURG());if(cfg.coachOn&&g&&coachOf(g.id)==null)miss.push("l'entraîneur du groupe (en haut de la page)")}
@@ -3965,7 +3963,7 @@ $("#r-save").addEventListener("click",()=>{
     cible:r.cible,ecart:on("ecart",num?ST.ecart:NR),realise:cfg.ecart&&num?r.cible+ST.ecart:null,
     zone:on("zone",ST.zone),dep:on("dep",ST.dep),
     pt:cfg.pt?(ptNeeded()?ST.pt:null):NR,ptd:cfg.pt&&ptNeeded()&&typeof ST.pt==="number"?ptDist(ST.pt):null,
-    ...(()=>{const r=diagResult();return {recul:r.recul||null,dv:r.active&&!DIAG[zK(ST.zone)].msg&&!DIAG[zK(ST.zone)].seq?ST.dv:null,zr:r.active&&DIAG[zK(ST.zone)].seq?ST.zr:null,za:r.active&&DIAG[zK(ST.zone)].seq&&ST.zr==="Non"?ST.za:null,dw:ST.dv==="Non"?ST.dw:null,de:ST.dv==="Oui"?ST.de:null,conseil:r.conseil||null,tone:r.tone||null}})(),
+    ...(()=>{const r=diagResult();return {recul:r.recul||null,dv:r.active&&!DIAG[zK(ST.zone)].msg&&!DIAG[zK(ST.zone)].seq?ST.dv:null,zr:r.active&&DIAG[zK(ST.zone)].seq?ST.zr:null,za:r.active&&DIAG[zK(ST.zone)].seq&&ST.zr==="Non"?ST.za:null,dw:ST.dv?ST.dw:null,de:ST.dv==="Oui"?ST.de:null,conseil:r.conseil||null,tone:r.tone||null}})(),
     pm:on("pm",ST.pm),pmd:cfg.pm&&typeof ST.pm==="number"?pmDist(ST.pm):null
   });
   const last=CO()[CO().length-1],pmPrev=ST.pm,res=diagResult();
@@ -4747,7 +4745,7 @@ function lastPairCourse(i1,i2){const C=CL();if(!C)return null;const ld=id=>{cons
   return ALLCO().filter(c=>c.i1===i1&&c.i2===i2).sort((a,b)=>ld(a.lid).localeCompare(ld(b.lid))||(a.n||0)-(b.n||0)).pop()||null}
 function markFor(i1,i2){const c=lastPairCourse(i1,i2);if(!c)return null;const t=String(c.conseil||""),pm=typeof c.pm==="number"?c.pm:null;
   let np=pm,act="garde";
-  if(pm!=null){if(/Recule/.test(t)){np=pm+Math.max(1,Math.round(c.recul||1));act="recule"}else if(/Avance/.test(t)){np=Math.max(1,pm-1);act="avance"}}
+  {const x=pmNext(t,c.recul,pm);if(x!=null&&x!==pm){np=x;act=x>pm?"recule":"avance"}}
   return {c,pm,np,act,t}}
 function markHTML(p){
   const a=$(`#${p}-r1`).value,b=$(`#${p}-r2`).value;if(a===""||b===""||!CL())return "";
@@ -4838,7 +4836,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ===== Tableau de bord en direct (enseignant) ===== */
 const zCls=z=>(z=zK(z))==="Zone 100"?"z100":z==="Zone 10"?"z10":z==="Zone 1"?"z1":z===HZ?"hz":"";
 function hmAgo(h){if(!CLE()||CLE().date!==todayISO()||!/^\d\d:\d\d$/.test(h||""))return null;const n=new Date(),[H,M]=h.split(":").map(Number);return Math.max(0,n.getHours()*60+n.getMinutes()-H*60-M)}
-const consShort=t=>{t=String(t||"");return /Bravo/.test(t)?"réussie":/Avance/.test(t)?"marque à avancer":/Recule/.test(t)?"marque à reculer":/retarde|trop tôt/i.test(t)?"transmission trop tôt":/vas-y à fond/.test(t)?"donneur qui ralentit":/regarde bien ta marque|bon moment/.test(t)?"départ du receveur mal réglé":/Recommence/.test(t)?"fatigue":t?t.slice(0,40):""};
+const consShort=t=>{t=String(t||"");return /Bravo/.test(t)?"réussie":/Avance/.test(t)?"marque à avancer":/Recule/.test(t)?"marque à reculer":/retarde|trop tôt/i.test(t)?"transmission trop tôt":/vas-y à fond/.test(t)?"donneur qui ralentit":/« Hop »/.test(t)?"transmission ratée":/regarde bien ta marque|bon moment/.test(t)?"départ du receveur mal réglé":/Recommence/.test(t)?"fatigue":t?t.slice(0,40):""};
 function liveData(){
   const cfg=CFG(),CS=CO(),N=cfg.goalN||4,dispo=e=>e.ma==="DISP"||!!dispOf(e);
   const st=EL().map(e=>{const mine=CS.filter(c=>c.i1===e.id||c.i2===e.id);return {e,mine,cnt:roleCounts(e,CS),g:cfg.goalOn?goalStatus(e,cfg,CS):null,disp:dispo(e)}});
@@ -5079,7 +5077,7 @@ function nowStep(){
   if(cfg.zone&&!ST.zone)return ["📍","Où le témoin a-t-il été transmis ?",who];
   if(cfg.dep&&!ST.dep)return ["🚦","Comment le receveur est-il parti ?",who];
   if(cfg.pm&&ST.pm===null)return ["🎯","Sur quel plot était la marque ?",who];
-  if(d.active&&!d.done&&!d.needPt)return ["❓","Répondez aux questions sur la transmission",who];
+  if(d.active&&!d.done)return ["❓","Répondez aux questions sur la transmission",who];
   if(ptNeeded()&&ST.pt===null)return ["📏","Sur quel plot le témoin a-t-il été transmis ?",who];
   return ["💾","Enregistrez la course",who+" · c'est complet, touchez ici","ok"];
 }
@@ -5132,7 +5130,7 @@ function psNext(){
   if(cfg.ecart&&ST.ecart===null)return "ecart";
   if(cfg.zone&&!ST.zone)return "zone";
   const d=cfg.zone?diagResult():{active:false};
-  if(d.active&&!d.done&&!d.needPt)return "q";
+  if(d.active&&!d.done)return "q";
   if(cfg.pt&&ptNeeded()&&ST.pt===null)return "pt";
   if(cfg.pm&&ST.pm===null)return "pm2";
   if(cfg.dep&&!ST.dep)return "dep";
@@ -5178,7 +5176,7 @@ function essSt(L,k){const V=L.filter(x=>typeof x.c.ecart==="number"),Z=L.filter(
   return {n:L.length,d:n(L,x=>ekey({prenom:x.c.p1,nom:x.c.n1})===k),nv:V.length,at:n(V,x=>x.c.ecart>=0),dp:n(V,x=>x.c.ecart>0),ec:V.length?V.reduce((s,x)=>s+x.c.ecart,0)/V.length:null,mx:V.length?Math.max(...V.map(x=>x.c.ecart)):null,nz:Z.length,z100:n(Z,x=>essZ(x.c.zone)===2),hz:n(Z,x=>essZ(x.c.zone)===3),b}}
 const ESS_B="display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;outline:3px solid #421504;outline-offset:-3px;font-size:19px;font-weight:800;cursor:pointer;list-style:none";
 /* le dernier conseil en quelques mots (demande de l'enseignant : « l'élève ne veut pas lire énormément de texte, il veut un retour rapide ») */
-function essCourt(k){k=String(k||"");return /Recule/.test(k)?"Prochaine fois : recule ta marque":/Avance/.test(k)?"Prochaine fois : avance ta marque":/trop tôt|retarde/i.test(k)?"Prochaine fois : donne le témoin plus tard":/Bravo/.test(k)?"Bravo, garde cette marque":/ta marque/.test(k)?"Prochaine fois : pars au bon moment":/à fond/.test(k)?"Prochaine fois : cours à fond":/repos/.test(k)?"Repose-toi, puis recommence":""}
+function essCourt(k){k=String(k||"");return /« Hop »/.test(k)?"Prochaine fois : annonce « Hop » plus tôt":/Recule/.test(k)?"Prochaine fois : recule ta marque":/Avance/.test(k)?"Prochaine fois : avance ta marque":/trop tôt|retarde/i.test(k)?"Prochaine fois : donne le témoin plus tard":/Bravo/.test(k)?"Bravo, garde cette marque":/ta marque/.test(k)?"Prochaine fois : pars au bon moment":/à fond/.test(k)?"Prochaine fois : cours à fond":/repos/.test(k)?"Repose-toi, puis recommence":""}
 /* retour rapide (demande de l'enseignant : « ce qui a été positif, ce qui est à retravailler, les élèves avec qui il a mieux réussi et son historique de course ») :
    deux lignes courtes au plus par rubrique, seuils de l'évaluation (cible PERF_PART, zone 70 %) */
 const essMoi=(x,k)=>ekey({prenom:x.c.p1,nom:x.c.n1})===k;
@@ -5254,8 +5252,9 @@ function psInfo(r,nx){
       if(d.seq){for(const [k,t] of d.seq){h+=yn2(k,esc(t));if(ST[k]!=="Non")break}}
       else if(d.msg)h+=`<p class="pj">${esc(d.msg)}</p><p>Il faut ${esc(d.list.map(x=>x.charAt(0).toLowerCase()+x.slice(1)).join(", "))}. ${esc(d.asks.join(" "))}</p>`;
       else{h+=yn2("dv",esc(d.q1));
-        if(ST.dv==="Non")h+=`<div class="ps-q w">${d.whys.map(w=>`<button type="button" data-ps-d="dw" data-v="${esc(w[0])}" class="${ST.dw===w[0]?"on":""}">${esc(w[0])}</button>`).join("")}</div>`;
-        if(ST.dv==="Oui")h+=yn2("de",Q_ERR,Q_ERR_SUB)}
+        const wl=ST.dv==="Non"?d.whys:ST.dv==="Oui"?d.oui:null;
+        if(wl)h+=`<div class="ps-q w">${wl.map(w=>`<button type="button" data-ps-d="dw" data-v="${esc(w[0])}" class="${ST.dw===w[0]?"on":""}">${esc(w[0])}${w[3]?`<small>${esc(w[3])}</small>`:""}</button>`).join("")}</div>`;
+        if(ST.dv==="Oui"&&!d.oui)h+=yn2("de",Q_ERR,Q_ERR_SUB)}
       if(!d.msg&&q.done&&q.conseil)h+=psCons(q,ST.pm,cfg)}
     else if(nx==="ecart"||nx==="zone")h+=psProj(r,cfg,c);
     return h+psDep(cfg)}
@@ -5266,8 +5265,8 @@ function psInfo(r,nx){
   return h+(un||si||tt?`<div class="ps-ls">${tt}${un}${si}</div>`:"")+psDep(cfg)}
 function psProj(r){const pm=ST.pm;return `<p class="pj">Projet : plot ${psKm(r.cible)}${typeof pm==="number"?`, marque au plot ${pm} (${psPied(pmDist(pm))} pieds)`:""}</p>`}
 function psSitu(k){try{const id=sitFor(k),s=id&&SITS.find(x=>x.id===id);return s?`<button type="button" class="ps-lk" data-sitgo="${s.id}" data-sitadv="1" aria-label="Situation conseillée : ${esc(s.t)}">Situation pour progresser</button>`:""}catch(e){return ""}}
-function psCons(q,pm,cfg,seul){const np=q.recul&&typeof pm==="number"?pm+Math.round(q.recul):null;
-  return `<div class="co ${q.tone||""}">${esc(q.conseil)}${np?`<small>Nouvelle marque : plot ${np} (${mFmt(pmDist(np))})${np>cfg.nPM?", ajoute des plots":""}</small>`:""}</div>${seul?"":psSitu(q.conseil)}`}
+function psCons(q,pm,cfg,seul){const s=pmDit(q.conseil,q.recul,pm,cfg.nPM);
+  return `<div class="co ${q.tone||""}">${esc(q.conseil)}${s?`<small>${s}</small>`:""}</div>${seul?"":psSitu(q.conseil)}`}
 function psDep(cfg){return cfg.dep?`<div class="ps-q dp"><span>Départ du receveur</span>${cfg.deps.map(d=>`<button type="button" data-ps-dep="${esc(d)}" class="${ST.dep===d?"on":""}">${esc(d)}</button>`).join("")}</div>`:""}
 function psObj(r,cfg){if(!cfg.goalOn)return "";const f=(e,k)=>{const s=goalStatus(e,cfg,CO());let w="";if(cfg.goalMode==="best"){const b=bestRole(e);if(b&&b.r!==k)w=" (cette course ne compte pas : son meilleur rôle est "+roleName(b.r)+")"}return esc(pnm(e))+" "+s.lines.map(([l,v,n])=>l.toLowerCase()+" "+Math.min(v,n)+"/"+n).join(", ")+w};
   return `<p>Objectif : ${f(r.e1,"D")} ; ${f(r.e2,"R")}</p>`}
@@ -5537,8 +5536,8 @@ function remList(){
   const pairs={};CS.forEach(c=>{(pairs[c.i1+">"+c.i2]=pairs[c.i1+">"+c.i2]||[]).push(c)});
   Object.entries(pairs).forEach(([k,L])=>{const last=L.slice(-6),w=`${nm(L[0].i1)} → ${nm(L[0].i2)}`,n=f=>last.filter(f).length;
     const tt=n(c=>zK(c.zone)==="Zone 1"||c.dw==="Le donneur a donné trop tôt");if(tt>=2)add("tropTot",k,w,`${tt} fois sur les ${last.length} dernières courses du binôme.`);
-    const rl=n(c=>c.zr==="Oui"||/trop loin devant/.test(c.dw||""));if(rl>=2)add("recevLoin",k,w,`${rl} fois sur les ${last.length} dernières courses : receveur trop loin devant ou qui ralentit.`);
-    const ra=n(c=>c.za==="Oui");if(ra>=2)add("recevAccel",k,w,`${ra} fois sur les ${last.length} dernières courses : le receveur accélère encore avec le témoin.`);
+    const rl=n(c=>c.zr==="Oui"||/trop loin devant|mis du temps à rattraper/.test(c.dw||""));if(rl>=2)add("recevLoin",k,w,`${rl} fois sur les ${last.length} dernières courses : receveur trop loin devant ou qui ralentit.`);
+    const ra=n(c=>c.za==="Oui"||/derrière et a attendu/.test(c.dw||""));if(ra>=2)add("recevAccel",k,w,`${ra} fois sur les ${last.length} dernières courses : le receveur n'est pas encore à pleine vitesse quand il reçoit le témoin.`);
     const hz=n(c=>c.zone===HZ);if(hz>=2)add("horsZone",k,w,`${hz} transmissions hors zone sur les ${last.length} dernières courses.`);
     if(cfg.pm&&L.length>=3&&!L.some(c=>typeof c.pm==="number"))add("sansMarque",k,w,`${L.length} courses sans plot de marque noté.`)});
   E.forEach(e=>{const asD=CS.filter(c=>c.i1===e.id).slice(-6),asR=CS.filter(c=>c.i2===e.id).slice(-6),mine=CS.filter(c=>c.i1===e.id||c.i2===e.id);
@@ -5705,11 +5704,12 @@ function chDiagHTML(){const d=DIAG[zK(CH.lieu)],r=chDiag();if(!d||!r)return"";co
   if(d.seq){let i=0;for(const [k,q] of d.seq){h+=`<p class="dq">${i===0&&d.intro?`<b>${esc(d.intro)}</b> `:""}${esc(q)}</p>${yn2(k)}`;i++;if(g[k]!=="Non")break}}
   else if(d.msg){h+=`<p class="dq"><b>${esc(d.msg)}</b></p>`+(d.list?`<p>Il faut : ${d.list.map(esc).join(" · ")}</p>${(d.asks||[]).map(a=>`<p>${esc(a)}</p>`).join("")}`:"")}
   else{h+=`<p class="dq">${d.intro?`<b>${esc(d.intro)}</b> `:""}${esc(d.q1)}</p>${yn2("dv")}`;
-    if(g.dv==="Non")h+=`<p class="dq">Pourquoi ?</p><div class="ch-tg" style="flex-wrap:wrap">${d.whys.map((w,i)=>`<button data-chdw="${i}" class="${g.dw===w[0]?"on":""}">${esc(w[0])}</button>`).join("")}</div>`;
-    if(g.dv==="Oui")h+=`<p class="dq">${esc(Q_ERR)} <small>${esc(Q_ERR_SUB)}</small></p>${yn2("de")}`;
-    if(r.needPt||(d.final==="recul"&&g.dv==="Oui"&&g.de==="Non")){const n=CFG().nPT||DEFCFG.nPT;
+    const wl=g.dv==="Non"?d.whys:g.dv==="Oui"?d.oui:null;
+    if(wl)h+=`<p class="dq">${esc(d.pq||"Pourquoi ?")}</p><div class="ch-tg" style="flex-wrap:wrap">${wl.map((w,i)=>`<button data-chdw="${i}" class="${g.dw===w[0]?"on":""}">${esc(w[0])}</button>`).join("")}</div>`;
+    if(g.dv==="Oui"&&!d.oui)h+=`<p class="dq">${esc(Q_ERR)} <small>${esc(Q_ERR_SUB)}</small></p>${yn2("de")}`;
+    if(zK(CH.lieu)===HZ&&r.done){const n=CFG().nPT||DEFCFG.nPT;
       h+=`<p class="dq">Plot de transmission hors zone <small>(1 plot tous les mètres après la zone)</small></p><div class="ch-plots">${Array.from({length:n},(_,i)=>i+1).map(x=>`<button data-chpt="${x}" style="${g.pt===x?"background:#14171C;color:#fff":""}">${x}<small>${esc(chM(ptDist(x)))} après</small></button>`).join("")}<button data-chpt="nr" style="${g.pt===NR?"background:#14171C;color:#fff":""}">?<small>non mesuré</small></button></div>`}}
-  if(r.done&&r.conseil){let sub="";if(r.recul){const np=CH.pm!=null?CH.pm+Math.round(r.recul/Math.max(.5,DSP().pmStep)):null;sub=`Transmission ${esc(chM(r.recul))} après la zone`+(np?` · nouvelle prise de marque : plot ${np} (${esc(chM(chPmD(np)))} avant la zone)${np>DSP().pmN?" — ajoute des plots":""}`:"")}
+  if(r.done&&r.conseil){const np=pmNext(r.conseil,r.recul,CH.pm),sub=np==null?"":np===CH.pm?"Déjà au plot 1 : essayez dans l'autre ordre":`Nouvelle prise de marque : plot ${np} (${esc(chM(chPmD(np)))} avant la zone)${np>DSP().pmN?" — ajoute des plots":""}`;
     h+=`<div class="ch-cons ${r.tone||""}"><span>${r.tone==="ok"?"★":r.tone==="red"?"↩":"!"}</span><div><b>${esc(r.conseil)}</b>${sub?`<small>${sub}</small>`:""}</div></div>`}
   return h+`</div>`}
 /* ---- son ---- */
@@ -5839,7 +5839,7 @@ function chDone(){const R=chRes(),e1=chEl(CH.r1),e2=chEl(CH.r2),d=new Date();
 /* ---- enregistrement comme course ---- */
 /* champs de la course tirés du lieu et des réponses (mêmes noms que la saisie des courses) */
 function chDgFields(){const o={pt:NR,ptd:null,recul:null,dv:null,zr:null,za:null,dw:null,de:null,conseil:null,tone:null};const r=chDiag(),g=CH.dg||{},d=DIAG[zK(CH.lieu)];
-  if(!r||!d)return o;o.dv=!d.msg&&!d.seq?g.dv||null:null;o.dw=g.dv==="Non"?g.dw||null:null;o.de=g.dv==="Oui"?g.de||null:null;o.zr=d.seq?g.zr||null:null;o.za=d.seq&&g.zr==="Non"?g.za||null:null;
+  if(!r||!d)return o;o.dv=!d.msg&&!d.seq?g.dv||null:null;o.dw=g.dw||null;o.de=g.dv==="Oui"?g.de||null:null;o.zr=d.seq?g.zr||null:null;o.za=d.seq&&g.zr==="Non"?g.za||null:null;
   if(zK(CH.lieu)===HZ){o.pt=typeof g.pt==="number"?g.pt:NR;o.ptd=typeof g.pt==="number"?ptDist(g.pt):null}
   if(r.done){o.conseil=r.conseil||null;o.tone=r.tone||null;o.recul=r.recul||null}return o}
 /* la course déjà enregistrée suit les corrections (lieu, réponses, prise de marque) */
@@ -5924,7 +5924,7 @@ async function chClick(e){const t=e.target;
   const l=t.closest("[data-chl]")||t.closest("[data-chz]");if(l&&CH.st==="done"&&chOn("lieu")){const nl=l.dataset.chl||["Zone 1","Zone 2","Zone 3"][+l.dataset.chz-1];if(nl!==CH.lieu)CH.dg={};CH.lieu=nl;chSync();
     if(CH.cur)CH.cur.z=CH.lieu;chDraw();return}
   const dg=t.closest("[data-chdg]");if(dg){const g=CH.dg=CH.dg||{},k=dg.dataset.chdg;g[k]=dg.dataset.v;if(k==="dv"){g.dw=g.de=null;g.pt=null}if(k==="zr")g.za=null;if(k==="de")g.pt=null;chSync();chDraw();return}
-  const dw=t.closest("[data-chdw]");if(dw){const d=DIAG[zK(CH.lieu)];if(d&&d.whys){CH.dg.dw=d.whys[+dw.dataset.chdw][0];chSync();chDraw()}return}
+  const dw=t.closest("[data-chdw]");if(dw){const d=DIAG[zK(CH.lieu)],wl=d&&(CH.dg.dv==="Oui"?d.oui:d.whys);if(wl){CH.dg.dw=wl[+dw.dataset.chdw][0];chSync();chDraw()}return}
   const ptb=t.closest("[data-chpt]");if(ptb){CH.dg.pt=ptb.dataset.chpt==="nr"?NR:+ptb.dataset.chpt;chSync();chDraw();return}
   const pq=t.closest("[data-chpm]");if(pq&&CH.st==="done"){const n=+pq.dataset.chpm;CH.pm=CH.pm===n?null:n;
     if(CH.saved){const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(co){co.pm=CH.pm!=null?CH.pm:NR;co.pmd=CH.pm!=null?chPmD(CH.pm):null;persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}}
@@ -6039,7 +6039,7 @@ function piPas(V){
   if(c.ecart&&ST.ecart===null)return {k:"ecart",t:"Touchez le plot d'arrivée atteint",s:""};
   if(c.zone&&!ST.zone)return {k:"zone",t:"Où le témoin est-il passé ?",s:"Touchez la zone."};
   if(ptNeeded()&&ST.pt===null)return pt;
-  if(c.zone&&d.active&&!d.done&&!d.needPt)return {k:"q"};
+  if(c.zone&&d.active&&!d.done)return {k:"q"};
   if(c.pm&&ST.pm===null)return pm();
   if(c.dep&&!ST.dep)return dep();
   return {k:"ok"};
@@ -6087,12 +6087,12 @@ function piTab(V){
   return `<div class="pi-tab${(V.ecart!=null||V.zone?" ap":"")+(PI.run&&PI.run.st==="run"?" ru":"")}">${h}</div>`;
 }
 function piConseil(c,tone,recul,pm){const r=[];
-  if(recul){const np=typeof pm==="number"?pm+Math.round(recul):null;r.push(`Témoin passé ${mFmt(recul)} après la zone.`+(np?` Nouvelle marque : plot ${np} (${mFmt(pmDist(np))}).`:""))}
+  const s=pmDit(c,recul,pm,CFG().nPM);if(s)r.push(s+".");
   const d=DIAG["Zone 1"];if(c===d.msg)r.push("Il faut "+d.list.map(x=>x.charAt(0).toLowerCase()+x.slice(1)).join(", ")+". "+d.asks.join(" "));
   return `<div class="pi-dit ${tone==="ok"?"ok":tone?"ko":""}"><b>${esc(c)}</b>${r.length?`<span>${esc(r.join(" "))}</span>`:""}`}
 function piQuest(){const d=DIAG[zK(ST.zone)],b=(o,t,s)=>`<button data-pi="q:${esc(JSON.stringify(o))}">${esc(t)}${s?`<small>${esc(s)}</small>`:""}</button>`;
   if(d.seq)return `<div class="pi-q un"><b>${esc(d.intro)} Et le receveur ?</b><div>${b({zr:"Oui"},"Il a ralenti pour récupérer le témoin")}${b({zr:"Non",za:"Oui"},"Il a accéléré avec le témoin dans la main")}${b({zr:"Non",za:"Non"},"Ni l'un ni l'autre : il était à pleine vitesse")}</div></div>`;
-  return `<div class="pi-q"><b>${d.intro?esc(d.intro)+" ":""}${esc(d.q1)}</b><div><em>Oui</em>${b({dv:"Oui",de:"Non"},"Témoin bien transmis")}${b({dv:"Oui",de:"Oui"},"Erreur de transmission",Q_ERR_SUB)}</div><div><em>Non</em>${d.whys.map(w=>b({dv:"Non",dw:w[0]},w[0])).join("")}</div></div>`}
+  return `<div class="pi-q${d.oui?" dx":""}"><b>${d.intro?esc(d.intro)+" ":""}${esc(d.q1)}</b><div><em>Oui</em>${d.oui?d.oui.map(w=>b({dv:"Oui",dw:w[0]},w[0],w[3])).join(""):b({dv:"Oui",de:"Non"},"Témoin bien transmis")+b({dv:"Oui",de:"Oui"},"Erreur de transmission",Q_ERR_SUB)}</div><div><em>Non</em>${d.whys.map(w=>b({dv:"Non",dw:w[0]},w[0],w[3])).join("")}</div></div>`}
 function piBas(V,P){
   let h=piTab(V);const T=chMode()?DSP().T:0,part=T?PI.run&&PI.run.st==="run"?`<button class="pi-go" data-pi="stop">${PI_I.st}Arrêter</button>`:`<button class="pi-go" data-pi="partez">${PI_I.go}<span>Partez<small>${fmt(T)} secondes</small></span></button>`:"";
   const dit=(t,s)=>`<div class="pi-dit"><b>${t}</b>${s?`<span>${s}</span>`:""}</div>`;

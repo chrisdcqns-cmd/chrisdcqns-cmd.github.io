@@ -17,7 +17,7 @@ SEED = """(()=>{const C=DATA.classes[0];DATA.cur=C.id;C.eleves.forEach((e,i)=>{e
 NET = "CO().map(c=>{const o=Object.assign({},c);delete o.cid;delete o.heure;return o})"
 # (plot atteint = cible + écart, zone, départ, plot de marque, réponses, plot hors zone)
 CAS = [(1, "Zone 10", "Debout", 6, [("dv", "Oui"), ("de", "Non")], None), (-2, "Zone 100", "Trépied", 7, [("zr", "Non"), ("za", "Non")], None), (0, "Zone 1", "Debout", 4, [], None),
-       (-1, "Hors zone", "Balancé", 3, [("dv", "Oui"), ("de", "Non")], 2), (3, "Hors zone", "Debout", 5, [("dv", "Non"), ("dw", "Le donneur a ralenti")], 4), (-0.5, "Zone 10", "Debout", 5, [("dv", "Oui"), ("de", "Oui")], None)]
+       (-1, "Hors zone", "Balancé", 3, [("dv", "Oui"), ("dw", "Le donneur était derrière et a attendu")], 2), (3, "Hors zone", "Debout", 5, [("dv", "Non"), ("dw", "Le donneur a ralenti")], 4), (-0.5, "Zone 10", "Debout", 5, [("dv", "Oui"), ("de", "Oui")], None)]
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=["--no-sandbox"])
     def page(w, h, teach=0, piste=1, tr=1, cfg=""):
@@ -87,7 +87,7 @@ with sync_playwright() as pw:
             if x or y: E.append((t, x, y))
             if SHOT: p.screenshot(path=f"{SHOT}{w}_{t}.png")
         voir("groupe"); tap(p, "[data-psg]"); voir("duo"); tap(p, "[data-ps-duo]"); voir("marque"); tap(p, "[data-ps-pm='5']"); tap(p, "[data-ps-dep]"); voir("pret")
-        tap(p, "[data-ps-v]", 3); voir("zone"); tap(p, "[data-ps-z='Hors zone']"); voir("hors"); tap(p, "[data-ps-d=dv][data-v=Oui]"); tap(p, "[data-ps-d=de][data-v=Non]"); tap(p, "[data-ps-pt='2']"); voir("complet"); tap(p, "[data-ps=save]"); voir("apres")
+        tap(p, "[data-ps-v]", 3); voir("zone"); tap(p, "[data-ps-z='Hors zone']"); voir("hors"); tap(p, "[data-ps-d=dv][data-v=Non]"); voir("causes_non"); tap(p, "[data-ps-d=dv][data-v=Oui]"); voir("causes_oui"); tap(p, "[data-ps-d=dw]", 0); tap(p, "[data-ps-pt='2']"); voir("complet"); tap(p, "[data-ps=save]"); voir("apres")
         ok(f"{n} : lisible, boutons de 48 px au moins, rien ne dépasse", not E and not p._e, (E[:2], p._e)); c.close()
     # ---- réglages de la leçon
     for nom, cfg, att in (("zones en liste", "CLE().cfg.zoneImg=false", "ST.zone==='Zone 2'"), ("sans marque ni départ", "CLE().cfg.pm=false;CLE().cfg.dep=false", "ST.zone==='Zone 10'")):
