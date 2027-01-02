@@ -290,6 +290,7 @@ window.EPS_GUIDES = {
     ["📜 Fil de la leçon", "En fin de leçon, la tablette du coach résume ce que l'équipe a fait (coach et rôles, appel, matchs, situations validées, remédiations, bilan, rangement). Le coach de la leçon suivante le retrouve dans l'onglet Leçon, et toi dans le tableau de bord."]
   ] },
   bad: { nom: "Badminton", items: [
+    ["👆 Le point en deux appuis", "Arbitre-marqueur : touche où le volant est tombé, puis le coup ; le point est noté. Une faute se note en un seul appui. Si besoin, la nature du dernier point (faute provoquée, coup de chance…) se corrige juste après. Réglages : ⚙ Réglages → « Coups et terrain » (confirmer le gagnant comme avant, nombre de points dessinés)."],
     ["📅 Séquence", "Séquence (lycée général ou lycée pro), raccourcis 📊 Matchs & stats et 🏸 Terrain & scoring (tablette de terrain)."],
     ["📋 Évaluation", "Évaluer (critères CA4, curseur), raccourci 🧮 Éléments à évaluer et repères."],
     ["👥 Classe", "Élèves, groupes par tablette."],
@@ -347,12 +348,14 @@ window.EPS_GUIDES = {
     ["🎛 Paramètres", "Réglages → Paramètres : durées, score qui arrête le match, boutons de points, règles affichées, points bonus, intitulés des compteurs, seuils, chasubles, questions du bilan, échauffement."]
   ] },
   tt: { nom: "Tennis de table", items: [
+    ["👆 Le point en deux appuis", "Dans un match, « Score · Table » : sur la table, touche où la balle est tombée, puis la frappe si besoin. Cela marche aussi sans règle du match, et remplit la fiche du joueur. Le score simple reste proposé d'abord. Réglages : ⚙ Réglages → « Match »."],
     ["🏓 Une tablette par table", "L'arbitre touche « Ma table » et le numéro de sa table une fois. Il voit les deux joueurs du tour, « Qui sert en premier ? », puis un appui sur la moitié d'un joueur = un point. Le serveur change tous les 2 points (à chaque point à 10 partout), 11 points avec 2 d'écart (réglable : 7, 11, 21)."],
     ["🔼 Montée-descente", "Suivi : « 🎲 Lancer au hasard » ou « 📊 Lancer d'après les résultats », tables dessinées avec le score en direct, « ▶ Tour suivant » : le gagnant monte d'une table, le perdant descend ; à la dernière table, le perdant laisse sa place au premier qui attend."],
     ["⚔️ Match libre", "Sur la tablette : deux joueurs choisis, même compteur."],
     ["🎯 Situations", "Bibliothèque → Situations de tennis de table : 15 situations par problème (renvoyer, servir, placer, effets, accélérer, se déplacer, double, arbitrer), sources indiquées, à relire. Situation conseillée : pour toi seulement."],
     ["📊 Bilans et évaluation", "Matchs, victoires, points sur la séquence ; export tableur. Évaluation CA4 proposée (gain des matchs, construire le point, s'entraîner, arbitrer) ; proposition « gain » d'après les matchs."]]},
   nat: { nom: "Natation", items: [
+    ["👆 Le bassin au doigt", "Pose un plot tous les 5 m, d'un seul côté du bassin (4 plots pour 25 m). Pendant la longueur, l'observateur touche sur la tablette l'endroit où ça coince, puis dit quoi : s'arrête pour souffler, s'accroche, change de nage, relève la tête. Les bras se comptent en même temps. Dans 📡 Suivi, « Où ça coince dans la classe » montre les endroits et les raisons. « Côté » si l'observateur est sur l'autre bord. Réglages : ⚙ Réglages → « Observer sur le bassin »."],
     ["👁 La tablette de l'observateur", "Une tablette par observateur, souvent un élève dispensé (dispenses du jour, « 🩹 Élèves inaptes »). « Observer un nageur » : il touche son prénom, puis l'appli propose « le prochain à observer » (ceux qui n'ont pas encore été observés passent en premier, un nageur observé sur une autre tablette est grisé)."],
     ["✋ Compter et chronométrer", "« ▶ Départ », un gros bouton « ✋ Cycle de bras » à chaque entrée de la main droite, « 💨 Respiration », « 🏁 Arrivée ». L'observateur coche ensuite ce qu'il a vu (tête dans l'eau, respiration sur le côté…)."],
     ["🧮 Les indices", "Vitesse (m/s), indice de coup de bras = mètres par cycle (amplitude), fréquence (cycles par minute), indice de nage = vitesse × amplitude, cycles par respiration. Couleurs réglables dans les Paramètres."],

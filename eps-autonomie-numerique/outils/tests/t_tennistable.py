@@ -75,9 +75,9 @@ async def main():
         zx=list(g["z"].keys())[0]
         await p.evaluate("(()=>{S.rid=rNew('2GT1 TEST','Lina MARTIN','Noah PETIT',0,0);const r=rGet(S.rid);r.s0=0;rPut(r,1);aller('run')})()"); await p.wait_for_timeout(300)
         TAP="(([x,y])=>{const el=document.querySelector('[data-act=zone]'),svg=el.querySelector('svg'),M=svg.getScreenCTM(),pt=svg.createSVGPoint();pt.x=x*100;pt.y=y*100;const q=pt.matrixTransform(M);A.zone(el,{clientX:q.x,clientY:q.y});})"
-        await p.click("[data-act=coup][data-c=Smash]"); await p.evaluate(TAP+"([2.5,0.8])"); await p.wait_for_timeout(150)
+        await p.evaluate(TAP+"([2.5,0.8])"); await p.wait_for_timeout(150); await p.click("[data-act=coup][data-c=Smash]"); await p.wait_for_timeout(150)
         await p.evaluate(TAP+"([1.47,0.3])"); await p.wait_for_timeout(150)
-        await p.click("[data-act=coup][data-c='Coup droit']"); await p.evaluate(TAP+"([0.2,0.8])"); await p.wait_for_timeout(150)
+        await p.evaluate(TAP+"([0.2,0.8])"); await p.wait_for_timeout(150); await p.click("[data-act=coup][data-c='Coup droit']"); await p.wait_for_timeout(150)
         await p.click("[data-act=faute][data-k='0'][data-t=filet]"); await p.wait_for_timeout(150)
         await p.evaluate(TAP+"([3.3,0.8])"); await p.wait_for_timeout(150)
         sc=await p.evaluate("score(cur())")

@@ -86,3 +86,4 @@ Application web pour tablette (badminton, CA4, lycée), hébergée sur GitHub Pa
 
 ## 🎯 Terrain à zones commun (13/12/2026)
 - Géométrie, règles de zones et dessin du terrain (`toHalf`, `fromHalf`, `inCourt`, `bounds`, `zoneOf`, `zoneRule`, `zoneIds`, `zoneName`, `applies`, `nextVal`, `courtSvg`, `svgPt`) viennent de `../eps-zones.js` (`BZ()`), avec les tracés du badminton (lignes de service, couloirs) et les étiquettes Badcode. Même rendu qu'avant. Le tennis de table s'en sert aussi.
+- 👆 **Où, puis comment** (02/01/2027, accord de l'enseignant) : sur l'écran d'arbitre-marqueur, toucher le coup (après l'endroit) ou la faute enregistre le point tout de suite (`arbCoup`, `pointFault`) ; la nature du dernier point se corrige après (`arbNat`). Réglages `arbitre_direct` (0 = confirmer le gagnant, comme avant) et `arbitre_trace` (points dessinés). Test : `outils/tests/t_coup_direct.py`.

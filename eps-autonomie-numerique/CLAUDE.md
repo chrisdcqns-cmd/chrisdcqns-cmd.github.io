@@ -43,10 +43,10 @@ Né en volley (« le match au toucher », `volley/CLAUDE.md`). Validé par l'ens
 - **Pistes par activité** (où → comment ; vérifier d'abord ce que l'appli enregistre déjà) :
   - Basket-ball, Ultimate : faits le 02/01/2027 (`basket/CLAUDE.md`, `ultimate/CLAUDE.md`).
   - Handball : fait le 01/01/2027 (`handball/CLAUDE.md`). Piste restante, en option : où dans le but.
-  - Badminton, Tennis de table : l'endroit est déjà touché ; ajouter le coup gagnant ou la faute en un appui, et la trace des derniers points.
+  - Badminton, Tennis de table : faits le 02/01/2027 (coup ou faute en un appui après l'endroit, points dessinés réglables).
   - Danse, Step : la scène vue de dessus ; où sont les danseurs → niveau, formation, regard. La trace montre les coins jamais occupés.
   - Acrosport, Cross-training : la silhouette ; quelle partie du corps → bras fléchis, dos creusé, appui mal posé. Jamais de jugement sur le corps : on note un placement.
-  - Natation : le bassin en longueur ; où l'élève s'arrête, respire ou change de nage → pourquoi.
+  - Natation : fait le 02/01/2027 (`natation/CLAUDE.md`, plots réels tous les 5 m d'un seul côté).
   - Orientation : non (enseignant, 02/01/2027 : trop d'élèves et trop à faire pendant la leçon). Danse : déjà fait (« Sur la scène »).
 - **Ce qu'on fait ensuite de ces données (choix de l'enseignant, 01/01/2027 ; fait en volley, `rv…`, `vc…`, `pg…`)** :
   - Revoir les points un par un : oui, « si ça ne surcharge pas les choses ». Prendre la place d'un bouton qui existe, jamais un bouton de plus.

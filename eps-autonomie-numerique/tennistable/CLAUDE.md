@@ -53,3 +53,4 @@ Test : `outils/tests/t_tennistable.py`.
 - 5 situations « Coopérer à deux » (métronome, huit, duo qui accélère, défi du duo, double coopératif) : 24 situations.
 
 - 🔁 « Poules : une par table » (13/12/2026) : tournoi commun `fmt:"poule"`, `o.pt` = 1, autant de poules que de tables, chaque poule reste sur sa table.
+- 👆 **Où, puis comment** (02/01/2027, accord de l'enseignant) : sur la table, l'endroit note le point, puis la frappe se donne à ce point (`ttDer`, modifiable jusqu'à l'appui suivant, balle de match comprise) ; réglage `tt_ordre` pour l'ordre d'avant. Match **sans règle** : bascule « Score · Table » (`tt_saisie`, `eps.tt.saisie`, `REGT` = quatre zones par côté sans bonus), score d'abord par défaut. `tt_trace` = points dessinés. Test : `outils/tests/t_coup_direct.py`.

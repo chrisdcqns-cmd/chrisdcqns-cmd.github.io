@@ -127,6 +127,12 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 </style>
 <style>
 .na-bras{display:block;width:100%;min-height:200px;font-size:40px;font-weight:800;border:0;background:var(--app);color:#fff;border-radius:6px;margin:10px 0;touch-action:manipulation}.na-bras small{display:block;font-size:17px;font-weight:600;opacity:.85;margin-top:6px}
+/* 👆 le bassin au doigt (02/01/2027) */
+.nb{background:#062C38;padding:10px;margin:0 0 10px}.nb svg{display:block;width:100%;height:auto;max-height:26vh;touch-action:manipulation;cursor:pointer}.nb.lu svg{cursor:default;max-height:260px}
+.nb-q{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;margin:8px 0 0;color:#fff;font-size:17px;font-weight:700}.nb-q>span{flex:1 1 100%}.nb-q button{flex:1 1 150px;min-height:52px;padding:6px 10px;border:0;background:#fff;color:#062C38;font:inherit;line-height:1.15;cursor:pointer}.nb-q button.an{flex:0 1 120px;background:#15738F;color:#fff}
+.nb-l{margin:10px 0 0;padding:0;list-style:none}.nb-l li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--ligne)}.nb-l b{min-width:62px}
+@media(max-width:560px){.nb-q{font-size:15px;min-height:112px}.nb-q button{flex-basis:40%}.nb-q button.an{flex:1 1 40%}}
+.nb-w .na-bras{min-height:136px}@media(max-height:480px){.nb-w{display:grid;grid-template-columns:1.1fr 1fr;gap:10px}.nb-w .nb{margin:0}.nb-w .nb svg{max-height:38vh}.nb-w .nb-q{font-size:15px}.nb-w .nb-q button{flex-basis:40%;min-height:48px}.nb-w .nb-q button.an{flex-basis:20%}.nb-w .na-bras{min-height:84px;font-size:26px;margin:6px 0}.nb-w .na-bras small{font-size:14px;margin:0}.nb-w .bi-gros{min-height:64px;margin-top:0}}
 .na-obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0}.na-obs button{display:flex;gap:10px;align-items:center;text-align:left;min-height:60px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:8px 12px;font-size:15px}.na-obs button b{font-size:22px;min-width:26px;text-align:center}.na-obs button.v{background:var(--ok-c);border-color:var(--ok)}.na-obs button.r{background:var(--ko-c);border-color:var(--ko)}
 .na-et{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0}.na-et button{display:flex;gap:8px;align-items:center;text-align:left;min-height:58px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;padding:6px 10px;font-size:14px;font-weight:600}.na-et button b{font-size:20px;color:var(--app);min-width:22px}.na-et button.on{background:var(--clair);border-color:var(--app)}
 .na-pb>div{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border:1px solid var(--ligne);margin-bottom:-1px;background:#fff}.na-pb b{color:var(--ko)}.na-pb small{color:var(--ok);font-weight:700}
@@ -195,6 +201,11 @@ const DEFS=[
  {id:"dist_def",sec:"Observation",label:"Distance observée par défaut (mètres)",type:"number",def:25},
  {id:"pnn",sec:"Observation",label:"Partie non nagée retirée du calcul de l'amplitude (mètres : poussée et coulée ; 0 = aucune)",type:"number",def:0},
  {id:"obs",sec:"Observation",label:"Ce que l'observateur regarde (une observation par ligne)",type:"list",def:["Tête dans l'eau, regard vers le fond","Respiration sur le côté, sans lever la tête","Corps à plat, jambes près de la surface","Bras tendu devant à l'entrée dans l'eau","Poussée de la main jusqu'à la cuisse","Battements de jambes continus"]},
+ /* 👆 le bassin au doigt (02/01/2027) : tout est réglable */
+ {id:"na_pool",sec:"Observer sur le bassin",label:"Montrer le bassin pendant la longueur : l'observateur touche où ça coince",type:"number",def:1,opts:["1","0"],optl:["Oui","Non"]},
+ {id:"na_long",sec:"Observer sur le bassin",label:"Longueur du bassin (mètres)",type:"number",def:25,opts:["25","50","20","15","12.5"]},
+ {id:"na_plots",sec:"Observer sur le bassin",label:"Plots posés au bord : un tous les… (mètres ; les mêmes sur la tablette)",type:"number",def:5,opts:["5","10","2.5"]},
+ {id:"na_raisons",sec:"Observer sur le bassin",label:"Ce qui se passe à cet endroit (5 réponses au plus)",type:"list",def:["S'arrête pour souffler","S'accroche ou pose les pieds","Change de nage","Relève la tête"]},
  {id:"seuil_in",sec:"Indicateurs",label:"Indice de nage IN = vitesse × amplitude (seuil orange ; seuil vert)",type:"text",def:"0,9 ; 1,5"},
  {id:"seuil_a",sec:"Indicateurs",label:"Amplitude : mètres parcourus par cycle de bras (seuil orange ; seuil vert)",type:"text",def:"1,2 ; 1,6"},
  {id:"seuil_v",sec:"Indicateurs",label:"Vitesse en m/s (seuil orange ; seuil vert)",type:"text",def:"0,8 ; 1,1"},
@@ -274,7 +285,7 @@ const SITS=[
 const sitsVus=()=>{ const o=stGet("c|sits"); return o&&Array.isArray(o.on)?o.on:[]; };
 /* situation conseillée d'après une observation : POUR L'ENSEIGNANT SEULEMENT (comme dans les autres applis) */
 function conseilSit(o){ if(!o||o.st!==1||!estProf()) return null; const I={}; indic(o).forEach(i=>I[i.k]=i); const bad=k=>I[k]&&(I[k].c==="k"||I[k].c==="o"), O=obsL(), nonVu=t=>Object.keys(o.ob||{}).some(i=>o.ob[i]===-1&&new RegExp(t,"i").test(O[i]||""));
-  const id=nonVu("tête|regard")?"imm3":nonVu("respir")?"resp1":nonVu("à plat|jambes près")?"flot2":nonVu("battement")?"jam1":bad("A")?"bras1":bad("R")?"resp2":bad("IN")?"vit1":""; return SITS.find(x=>x.id===id)||null; }
+  const id=nonVu("tête|regard")?"imm3":nonVu("respir")?"resp1":nonVu("à plat|jambes près")?"flot2":nonVu("battement")?"jam1":(o.pb||[]).some(p=>/souffl|respir/i.test(p.t))?"resp2":(o.pb||[]).some(p=>/pied|accroch/i.test(p.t))?"flot2":bad("A")?"bras1":bad("R")?"resp2":bad("IN")?"vit1":""; return SITS.find(x=>x.id===id)||null; }
 /* ======================= SAVOIR-NAGER EN SÉCURITÉ (ASNS, arrêté du 28 février 2022) =======================
    Parcours de 50 m réalisé en continuité, sans reprise d'appui au bord ni au fond, sans lunettes. Étapes reprises de la fiche test (académie de Lyon, Loire). */
 const ASNS=[
@@ -330,6 +341,28 @@ function vQui(){ const cls=nomClasse(), L=nageurs(cls), Ao=aObserver(cls), enc=n
    ${Ao.length?`<button class="bi-gros app" data-act="prochain">🎯 Le prochain à observer : ${h(prenom(Ao[0]))}</button>`:`<div class="bi-pen ok">Tout le monde a été observé aujourd'hui : tu peux observer quelqu'un une deuxième fois.</div>`}
    <p class="doux" style="margin:12px 0 6px">Ou touche le nageur. En premier, ceux qui n'ont pas encore été observés.</p>
    <div class="bi-noms">${tri.map(n=>{ const k=nbObs(cls,n), e=enc.has(kz(n)); return `<button class="bi-nom ${Ao.includes(n)?"fort":""}" data-act="quiOk" data-n="${h(n)}" ${e?"disabled":""}><b>${h(prenom(n))}</b><small>${e?"observé en ce moment":k?k+" observation"+(k>1?"s":""):"à observer"}</small></button>`; }).join("")||`<p class="doux">Aucun nageur présent.</p>`}</div>`; }
+/* ================== 👆 LE BASSIN AU DOIGT (02/01/2027, accord de l'enseignant : « OK, en natation », des plots au bord pour se repérer) ==================
+   Pendant la longueur, l'observateur touche l'endroit où ça coince, puis dit quoi (na_raisons). Une ligne par longueur (50 m dans 25 m = aller puis retour) ; les plots du bord, tous les na_plots mètres, sont les mêmes que les vrais.
+   En plus seulement : o.pb = [{m: mètres nagés, r: rang, t: texte}]. Cycles, respirations, temps et indices inchangés. NB = appui en attente {id, m}. */
+let NB=null; const NBC="eps.nat.cote";
+const nbOn=()=>+P("na_pool")===1, nbL=()=>Math.max(5,num(P("na_long"),25)), nbPas=()=>Math.max(1,num(P("na_plots"),5)), nbRs=()=>P("na_raisons").map(x=>String(x).trim()).filter(Boolean).slice(0,5), nbCote=()=>{ try{ return localStorage.getItem(NBC)==="1"; }catch(e){ return false; } };
+const nbM=m=>String(m).replace(".",",")+" m";
+/* dessin : 1 m = 10 unités ; ligne i de gauche à droite puis de droite à gauche ; « côté » inverse tout (observateur sur l'autre bord) */
+const nbN=d=>Math.max(1,Math.min(8,Math.ceil(d/nbL()-1e-6))), NBH=54, NBT=34;
+function nbX(m,d){ const B=nbL(), i=Math.min(nbN(d)-1,Math.floor(m/B)), r=m-i*B, g=(i%2===0)!==nbCote(); return [(g?r:B-r)*10,NBT+i*NBH+NBH/2]; }
+function nbSvg(d,L,att){ const B=nbL()*10, n=nbN(d), pas=nbPas(), H=NBT+n*NBH, c=nbCote(); let s=`<rect x="0" y="${NBT}" width="${B}" height="${n*NBH}" fill="#0B5F79"/>`;
+  for(let i=0;i<n;i++){ const y=NBT+i*NBH, g=(i%2===0)!==c, r=Math.min(nbL(),d-i*nbL())*10; if(i) s+=`<path d="M0 ${y}H${B}" stroke="#fff" stroke-width="1.5" stroke-dasharray="7 5" opacity=".6"/>`; if(r<B) s+=`<rect x="${g?r:0}" y="${y}" width="${B-r}" height="${NBH}" fill="#062C38" opacity=".55"/>`;
+    const a=g?8:B-8, v=g?1:-1; s+=`<path d="M${a} ${y+NBH/2}h${22*v}m${-8*v} -7l${8*v} 7l${-8*v} 7" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/>`; }
+  for(let m=pas;m<nbL()-.01;m+=pas){ const x=(c?nbL()-m:m)*10; s+=`<path d="M${x} ${NBT}V${H}" stroke="#fff" stroke-width="1" opacity=".3"/><path d="M${x-6} ${NBT-3}L${x} ${NBT-14}L${x+6} ${NBT-3}Z" fill="#FFD84A"/><text x="${x}" y="${NBT-18}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${String(Math.round(m*10)/10).replace(".",",")}</text>`; }
+  (L||[]).forEach((p,k)=>{ const [x,y]=nbX(p.m,d); s+=`<g><circle cx="${x}" cy="${y}" r="13" fill="#FFD84A" stroke="#062C38" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#062C38">${p.k||k+1}</text></g>`; });
+  if(att!=null){ const [x,y]=nbX(att,d); s+=`<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="#FFD84A" stroke-width="4"/>`; }
+  return `<svg viewBox="-4 0 ${B+8} ${H+4}" role="img" aria-label="Bassin, plots tous les ${nbPas()} mètres"><rect x="-4" y="${NBT-4}" width="${B+8}" height="${n*NBH+8}" fill="#E0EEF3"/>${s}</svg>`; }
+function nbHtml(o){ if(!nbOn()||!nbRs().length) return ""; if(NB&&NB.id!==o.id) NB=null; const n=(o.pb||[]).length;
+  return `<div class="nb" data-eps-compact><div data-act="nbTap">${nbSvg(o.d,o.pb,NB?NB.m:null)}</div><div class="nb-q">${NB?nbRs().map((r,i)=>`<button type="button" data-act="nbRep" data-i="${i}">${h(r)}</button>`).join("")+`<button type="button" class="an" data-act="nbNon">Annuler</button>`:`<span style="flex:1 1 200px">${n?`${n} endroit${n>1?"s":""} noté${n>1?"s":""}. Dernier : ${nbM(o.pb[n-1].m)}, ${h(o.pb[n-1].t.toLowerCase())}.`:"Ça coince quelque part ? Touche l'endroit ; aide-toi des plots du bord."}</span><button type="button" class="an" data-act="nbCot">Côté</button>`}</div></div>`; }
+function nbListe(o){ const L=(o.pb||[]).slice().sort((a,b)=>a.m-b.m); return L.length?`<div class="carte"><h3>Où ça coince</h3><div class="nb lu" style="margin:0">${nbSvg(o.d,L)}</div><ul class="nb-l">${L.map((p,i)=>`<li><b>${i+1} · ${nbM(p.m)}</b><span>${h(p.t)}</span></li>`).join("")}</ul></div>`:""; }
+/* toute la classe (Suivi) : combien de nageurs s'arrêtent, à quel endroit, et pourquoi */
+function nbClasse(L){ const A1=L.filter(o=>o.st===1).flatMap(o=>(o.pb||[]).map(p=>Object.assign({o:o},p))); if(!A1.length) return ""; const pas=nbPas(), D=Math.max(...A1.map(p=>p.o.d)), C={}, Q={}; A1.forEach(p=>{ const k=Math.min(D-pas/2,(Math.floor(p.m/pas)+.5)*pas); C[k]=(C[k]||0)+1; Q[p.t]=(Q[p.t]||0)+1; });
+  return `<div class="carte"><h3>Où ça coince dans la classe</h3><div class="nb lu" style="margin:0">${nbSvg(D,Object.keys(C).map(k=>({m:+k,k:C[k]})))}</div><ul class="nb-l">${Object.entries(Q).sort((a,b)=>b[1]-a[1]).map(([q,n])=>`<li><b>${n} fois</b><span>${h(q)} <span class="doux">· ${[...new Set(A1.filter(p=>p.t===q).map(p=>h(prenom(p.o.who))))].join(", ")}</span></span></li>`).join("")}</ul></div>`; }
 function vRun(){ const o=oGet(S.oid); if(!o) return retour("home")+`<div class="carte doux">Observation introuvable.</div>`;
   if(o.st===1) return vFin(o);
   const N=nagesL(), tete=`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">${h(prenom(o.who))}</h2><span class="doux petit">${h(o.nage)} · ${o.d} m${o.demo?" · démonstration":""}</span><span id="chrono" class="bi-chr" style="margin-left:auto">${fmtT(chrono(o))}</span><span data-eps-ownundo class="on" hidden></span></div>`;
@@ -337,16 +370,16 @@ function vRun(){ const o=oGet(S.oid); if(!o) return retour("home")+`<div class="
   if(!o.t0) return retour("qui","Qui nage ?")+tete+`<div class="carte"><div class="bi-regl"><span>Nage</span>${seg("oNage",N.map(x=>[x.n,x.n]),o.nage)}</div><div class="bi-regl"><span>Distance</span>${seg("oDist",distsL().map(x=>[x,x+" m"]),o.d)}</div>
      <p class="doux" style="margin:8px 0 0">Pendant la longueur, touche « ✋ » à chaque fois que la <b>main droite</b> entre dans l'eau${o.alt?" (1 cycle = 2 bras)":""}, et « 💨 » à chaque respiration.</p></div>
     <button class="bi-gros app" data-act="depart">▶ Départ</button>`;
-  if(!o.fin) return tete+`<div class="ligne bi-cpt"><span>Cycles de bras <b>${o.cy}</b></span><span>Respirations <b>${o.rs}</b></span></div>
+  if(!o.fin) return tete+(nbHtml(o)?`<div class="nb-w">${nbHtml(o)}<div>`:"<div><div>")+`<div class="ligne bi-cpt"><span>Cycles de bras <b>${o.cy}</b></span><span>Respirations <b>${o.rs}</b></span></div>
     <button class="na-bras" data-act="cycle">✋ Cycle de bras<small>main droite dans l'eau</small></button>
-    <div class="bi-duo"><button class="bi-gros" data-act="respi">💨 Respiration</button><button class="bi-gros app" data-act="arrivee">🏁 Arrivée</button></div>`+bas;
+    <div class="bi-duo"><button class="bi-gros" data-act="respi">💨 Respiration</button><button class="bi-gros app" data-act="arrivee">🏁 Arrivée</button></div></div></div>`+bas;
   const O=obsL();
-  return tete+`<div class="bi-ph"><b>🏁 ${fmtT(o.t)}</b><span>${o.cy} cycles · ${o.rs} respirations</span></div>${indHtml(o)}
+  return tete+`<div class="bi-ph"><b>🏁 ${fmtT(o.t)}</b><span>${o.cy} cycles · ${o.rs} respirations</span></div>${indHtml(o)}${nbListe(o)}
    ${O.length?`<div class="carte"><h3>👁 Ce que j'ai vu</h3><p class="doux petit" style="margin:0 0 8px">Un appui : ✓ vu ; deux appuis : ✗ pas vu ; trois : on efface.</p><div class="na-obs">${O.map((t,i)=>{ const v=(o.ob||{})[i]||0; return `<button data-act="obVu" data-i="${i}" class="${v>0?"v":v<0?"r":""}"><b>${v>0?"✓":v<0?"✗":"·"}</b><span>${h(t)}</span></button>`; }).join("")}</div></div>`:""}
    <button class="bi-gros app" data-act="valider">✓ Enregistrer l'observation</button>`+bas; }
 function vFin(o){ const cs=conseilSit(o), O=obsL(), vu=Object.keys(o.ob||{}).filter(i=>o.ob[i]);
   return (estProf()?retour("prof","Suivi"):retour("home"))+`<div class="ligne" style="margin-bottom:6px"><h2 style="margin:0">🏊 ${h(estProf()?o.who:prenom(o.who))}</h2><span class="doux petit">${dateFR(o.day)} · ${h(o.nage)} · ${o.d} m${o.by?" · observé par "+h(prenom(o.by)):""}</span></div>
-   ${indHtml(o)}
+   ${indHtml(o)}${nbListe(o)}
    ${vu.length?`<div class="carte"><h3>👁 Observé</h3><ul class="bi-lst">${vu.map(i=>`<li>${o.ob[i]>0?"✓":"✗"} ${h(O[i]||"")}</li>`).join("")}</ul></div>`:""}
    ${cs?`<div class="carte" style="border-color:var(--app)"><h3>🎯 Situation conseillée (toi seulement)</h3><button class="btn contour" data-act="sitOuvrir" data-id="${cs.id}">${h(cs.nom)}</button></div>`:""}
    ${o.demo?`<p class="doux">Observation de démonstration : rien n'est enregistré.</p>`:""}
@@ -408,7 +441,7 @@ function vProf(){ const cls=clsProf(); if(!cls) return `<div class="carte"><h3>A
    <div class="carte"><div class="ligne" style="margin-bottom:8px"><h3 style="margin:0">👁 Observés aujourd'hui : ${N.length-Ao.length-enc.length} / ${N.length}</h3></div>
     ${enc.length?`<p style="margin:0 0 6px">⏱ En cours : ${enc.map(o=>`<b>${h(o.who)}</b>${o.by?" ("+h(prenom(o.by))+")":""}`).join(", ")}</p>`:""}
     ${Ao.length?`<p style="margin:0" class="doux">À observer : ${Ao.map(n=>h(n)).join(", ")}</p>`:`<p style="margin:0" class="doux">Tous les nageurs présents ont été observés.</p>`}</div>
-   <div class="carte"><h3>📊 Observations du jour</h3>${tableObs(L,true)}</div>
+   ${nbClasse(L)}<div class="carte"><h3>📊 Observations du jour</h3>${tableObs(L,true)}</div>
    <div class="rang2"><button data-act="aller" data-v="asns">🛟 Savoir-nager</button><button data-act="aller" data-v="sits">🎯 Situations</button></div>`; }
 function panneauClasses(el){ const cls=clsProf(); el.innerHTML=`<h2>👥 Classe</h2>${cls?`<div class="ligne" style="margin-bottom:12px">${selCls()}<span class="mut">${presents(cls).length} présents sur ${personnes(cls).length}</span></div><div class="carte"><div class="ligne">${personnes(cls).map(n=>`<span class="puce">${absent(n,cls)?"<s>":""}${h(n)}${absent(n,cls)?"</s>":""}${dispense(n,cls)?" 🩹":""}</span>`).join("")}</div></div>`:`<p class="mut">Aucune classe.</p>`}
    <div class="epst-grid"><button type="button" class="epst-card" data-x="edit"><i>✏️</i><span><b>Listes d'élèves</b><small>Renommer, corriger, choisir les activités</small></span></button><button type="button" class="epst-card" data-x="imp"><i>📥</i><span><b>Importer une liste</b><small>Excel ou CSV</small></span></button></div>`;
@@ -436,11 +469,14 @@ const A={
  oDist:b=>{ const o=cur(); if(!o||o.t0) return; o.d=+b.dataset.v; oPut(o,1); rendre(); },
  depart:()=>{ const o=cur(); if(o&&!o.t0){ o.t0=Date.now(); oPut(o); bip(1); rendre(); } },
  cycle:()=>{ const o=cur(); if(o&&o.t0&&!o.fin){ o.cy++; oPut(o); rendre(); } },
+ nbTap:(b,ev)=>{ const o=cur(), s=b.querySelector("svg"); if(!o||!o.t0||o.fin||!s) return; const q=s.createSVGPoint(); q.x=ev.clientX; q.y=ev.clientY; const p=q.matrixTransform(s.getScreenCTM().inverse()), B=nbL(), i=Math.max(0,Math.min(nbN(o.d)-1,Math.floor((p.y-NBT)/NBH))), x=Math.max(0,Math.min(B,p.x/10)), g=(i%2===0)!==nbCote(); NB={id:o.id,m:Math.min(o.d,Math.round((i*B+(g?x:B-x))*2)/2)}; rendre(); },
+ nbRep:b=>{ const o=cur(), r=+b.dataset.i; if(!o||!NB||o.fin) return; o.pb=(o.pb||[]).concat([{m:NB.m,r:r,t:nbRs()[r]||""}]); NB=null; oPut(o); rendre(); },
+ nbNon:()=>{ NB=null; rendre(); }, nbCot:()=>{ try{ localStorage.setItem(NBC,nbCote()?"0":"1"); }catch(e){} rendre(); },
  respi:()=>{ const o=cur(); if(o&&o.t0&&!o.fin){ o.rs++; oPut(o); rendre(); } },
  arrivee:()=>{ const o=cur(); if(o&&o.t0&&!o.fin){ o.fin=Date.now(); o.t=o.fin-o.t0; oPut(o); bip(2); rendre(); } },
  obVu:b=>{ const o=cur(); if(!o) return; const i=b.dataset.i, v=(o.ob||{})[i]||0; o.ob=o.ob||{}; o.ob[i]=v===0?1:v===1?-1:0; if(!o.ob[i]) delete o.ob[i]; oPut(o,1); rendre(); },
  valider:()=>{ const o=cur(); if(!o||!o.fin) return; o.st=1; oPut(o); toast(o.demo?"Démonstration : rien n'est enregistré":"Observation enregistrée"); rendre(); },
- annuler:()=>{ const x=HIST.pop(); if(!x) return; try{ const o=JSON.parse(x); if(o.demo) DEMO[o.id]=o; else stPut(o.id,o); }catch(e){} rendre(); },
+ annuler:()=>{ if(NB){ NB=null; rendre(); return; } const x=HIST.pop(); if(!x) return; try{ const o=JSON.parse(x); if(o.demo) DEMO[o.id]=o; else stPut(o.id,o); }catch(e){} rendre(); },
  runStop:()=>feuille(`<h3>Abandonner cette observation ?</h3><p>Elle ne sera pas enregistrée.</p><div class="ligne"><button class="btn clair" data-act="fermer">Continuer</button><button class="btn danger" data-act="runSuppr">Abandonner</button></div>`),
  runSuppr:()=>{ if(S.oid&&DEMO[S.oid]) delete DEMO[S.oid]; else if(S.oid) stPut(S.oid,{del:1,cls:nomClasse()}); S.oid=""; SS.del("oid"); aller("home"); },
  fermer:()=>fermer(),

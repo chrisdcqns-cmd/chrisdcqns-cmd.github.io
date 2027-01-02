@@ -138,7 +138,8 @@ table.t td{padding:8px 6px;border-top:1px solid var(--ligne)}table.t .c{text-ali
 .tt-table{display:block;width:100%;max-width:760px;margin:6px auto;touch-action:manipulation}
 .tt-regb{padding:8px 12px;background:var(--clair);border-left:4px solid var(--app);margin:4px 0 8px;font-weight:700}
 .tt-sl{display:grid;grid-template-columns:1fr 1fr;gap:0}.tt-sl>div{border:1px solid var(--ligne);margin:0 -1px 0 0;background:#fff;padding:8px 12px;display:flex;flex-direction:column;align-items:center}.tt-sl>div.srv{background:var(--clair);border-color:var(--app)}.tt-sl b{font-size:20px}.tt-sl i{font-style:normal;color:var(--app);font-weight:700;font-size:14px}.tt-sl span{font-size:56px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.tt-sl small{color:var(--doux);font-weight:700}
-.tt-coups{display:flex;flex-wrap:wrap;margin:8px 0}.tt-coups button{min-height:48px;padding:0 14px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700}.tt-coups button.on{background:var(--encre);color:#fff;border-color:var(--encre)}.tt-coups button.b{box-shadow:inset 0 -4px 0 #2EA05A}.tt-coups button.x{box-shadow:inset 0 -4px 0 #C43424}
+@media(max-width:600px){.bi-duo:has(.tt-fz){grid-template-columns:minmax(0,1fr)}}
+.tt-coups button:disabled{opacity:.5}.tt-coups{display:flex;flex-wrap:wrap;margin:8px 0}.tt-coups button{min-height:48px;padding:0 14px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff;font-weight:700}.tt-coups button.on{background:var(--encre);color:#fff;border-color:var(--encre)}.tt-coups button.b{box-shadow:inset 0 -4px 0 #2EA05A}.tt-coups button.x{box-shadow:inset 0 -4px 0 #C43424}
 .tt-man>div{padding:8px 12px;border:1px solid var(--ligne);margin-bottom:-1px;background:#fff}.tt-man .ok{background:var(--ok-c)}.tt-man .ko{background:var(--or-c)}
 .tt-regl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0}.tt-regl>div{border:1px solid var(--ligne);margin:0 -1px -1px 0;padding:12px;background:#fff}.tt-regl>div.on{background:var(--clair);border-color:var(--app)}
 .tt-tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0}.tt-tabs button{min-height:100px;border:1px solid var(--ligne);margin:0 -1px -1px 0;background:#fff}.tt-tabs b{font-size:44px}
@@ -209,6 +210,9 @@ const DEFS=[
  {id:"pts",sec:"Match",label:"Points pour gagner un match (par défaut : 11)",type:"number",def:11},
  {id:"ecart",sec:"Match",label:"Écart minimal pour gagner (2 dans le règlement)",type:"number",def:2},
  {id:"srv",sec:"Match",label:"Services de suite pour chaque joueur (2 dans le règlement)",type:"number",def:2},
+ {id:"tt_saisie",sec:"Match",label:"Match sans règle : comment l'arbitre compte",type:"number",def:0,opts:["0","1","2"],optl:["Au choix de l'arbitre (score d'abord)","Seulement le score","Seulement sur la table"]},
+ {id:"tt_ordre",sec:"Match",label:"Sur la table : ordre des appuis",type:"number",def:1,opts:["1","0"],optl:["L'endroit, puis la frappe","La frappe, puis l'endroit"]},
+ {id:"tt_trace",sec:"Match",label:"Sur la table : derniers points dessinés",type:"number",def:6,opts:["6","12","99"],optl:["6","12","Tous"]},
  {id:"coups",sec:"Règles du match",label:"Frappes que l'arbitre peut indiquer (une par ligne)",type:"list",def:["Service","Coup droit","Revers","Poussette","Coupé","Lift","Smash","Bloc"]},
  {id:"pts_man",sec:"Règles du match",label:"Avec la manière, points de match : victoire avec ; victoire sans ; défaite avec ; défaite sans",type:"text",def:"4 ; 3 ; 2 ; 1"},
  {id:"salle_l",sec:"Salle",label:"Longueur de la salle (mètres)",type:"number",def:30},
@@ -310,7 +314,12 @@ function mdClassement(cls){ const E=TN(), T=tnCur(cls); if(!E||!T) return []; re
 /* bilan d'un joueur : matchs, victoires, points marqués / encaissés */
 function bilanJ(cls,n,d){ const R=resDe(cls,d).filter(r=>r.st===1&&(r.a===n||r.b===n)); let v=0,pm=0,pe=0; R.forEach(r=>{ const s=score(r), me=r.a===n?0:1; if(r.w===me) v++; pm+=s[me]; pe+=s[1-me]; }); return {m:R.length,v:v,pm:pm,pe:pe}; }
 /* 🎯 zones et coups favoris (comme en badminton et en volley) : d'après les points notés sur la table à zones */
-function profilJ(cls,n,d){ const Z={}, C={}, F={}; resDe(cls,d).filter(r=>r.st===1&&(r.a===n||r.b===n)&&r.cfg.reg).forEach(r=>{ const me=r.a===n?0:1; (r.x||[]).forEach((x,i)=>{ if(!x||x.f!=null||!x.z) return; const nm=zNom(r.cfg.reg,x.z);
+/* 👆 où, puis comment (02/01/2027, accord de l'enseignant) : la table se touche aussi sans règle du match (REGT = quatre zones par côté, sans bonus) ; bascule « Score · Table » retenue sur la tablette */
+const REGT={np:2,nl:2,z:{},c:{}}, KTS="eps.tt.saisie";
+function ttTable(r){ if(!regVide(r.cfg.reg)) return r.cfg.reg; const p=+P("tt_saisie"); let v="s"; try{ v=localStorage.getItem(KTS)||"s"; }catch(e){} return p===2||(p!==1&&v==="t")?REGT:null; }
+function ttSeg(r){ if(!regVide(r.cfg.reg)||+P("tt_saisie")) return ""; const t=!!ttTable(r); return `<div class="ligne" style="gap:0;margin:0 0 8px" role="group" aria-label="Façon de compter" data-eps-compact>${[["s","Score"],["t","Table"]].map(([k,l])=>`<button type="button" class="btn ${(k==="t")===t?"":"clair"}" style="border-radius:0;min-height:48px" aria-pressed="${(k==="t")===t}" data-act="ttSet" data-m="${k}">${l}</button>`).join("")}</div>`; }
+const ttDer=r=>{ const i=r.p.length-1, x=(r.x||[])[i]; return x&&x.f==null&&x.z?x:null; };
+function profilJ(cls,n,d){ const Z={}, C={}, F={}; resDe(cls,d).filter(r=>r.st===1&&(r.a===n||r.b===n)&&(r.cfg.reg||(r.x||[]).some(x=>x&&x.z))).forEach(r=>{ const me=r.a===n?0:1; (r.x||[]).forEach((x,i)=>{ if(!x||x.f!=null||!x.z) return; const nm=zNom(r.cfg.reg||REGT,x.z);
    if(x.k===me&&r.p[i]===me){ Z[nm]=(Z[nm]||0)+1; if(x.c) C[x.c]=(C[x.c]||0)+1; } else if(x.k!==me&&r.p[i]!==me) F[nm]=(F[nm]||0)+1; }); });
   const top=o=>{ const e=Object.entries(o).sort((a,b)=>b[1]-a[1])[0]; return e?e[0]+" ("+e[1]+")":"—"; }; return {z:top(Z),c:top(C),f:top(F),n:Object.values(Z).reduce((a,b)=>a+b,0)}; }
 /* 📋 FICHE DU JOUEUR (comme le badminton) : frappes gagnantes, zones où il marque, fautes (filet, service, dehors) et où, zone fragile, impacts sur la table.
@@ -320,8 +329,8 @@ function ficheJ(cls,n){ const F={m:0,v:0,pm:0,pe:0,co:{},zo:{},fa:{},zf:{},pts:[
     (r.x||[]).forEach((x,i)=>{ if(!x) return; const mx=v=>me?2.74-v:v, my=v=>me?1.525-v:v;
       if(x.f===me){ F.fa[x.t||"autre"]=(F.fa[x.t||"autre"]||0)+1; if(x.x!=null) F.pts.push({x:mx(x.x),y:my(x.y),w:0,f:1}); return; }
       if(x.f!=null) return;
-      if(x.k===me&&r.p[i]===me){ if(x.c) F.co[x.c]=(F.co[x.c]||0)+1; if(x.z&&r.cfg.reg){ const nm=zNom(r.cfg.reg,x.z); F.zo[nm]=(F.zo[nm]||0)+1; } if(x.x!=null) F.pts.push({x:mx(x.x),y:my(x.y),w:0}); }
-      else if(x.k!==me&&r.p[i]!==me){ if(x.z&&r.cfg.reg){ const nm=zNom(r.cfg.reg,x.z); F.zf[nm]=(F.zf[nm]||0)+1; } if(x.x!=null) F.pts.push({x:mx(x.x),y:my(x.y),w:1}); } }); });
+      if(x.k===me&&r.p[i]===me){ if(x.c) F.co[x.c]=(F.co[x.c]||0)+1; if(x.z){ const nm=zNom(r.cfg.reg||REGT,x.z); F.zo[nm]=(F.zo[nm]||0)+1; } if(x.x!=null) F.pts.push({x:mx(x.x),y:my(x.y),w:0}); }
+      else if(x.k!==me&&r.p[i]!==me){ if(x.z){ const nm=zNom(r.cfg.reg||REGT,x.z); F.zf[nm]=(F.zf[nm]||0)+1; } if(x.x!=null) F.pts.push({x:mx(x.x),y:my(x.y),w:1}); } }); });
   return F; }
 const FTN={filet:"Filet",service:"Service",dehors:"Dehors",autre:"Autre"};
 function vFiche(){ const cls=estProf()?clsProf():nomClasse(), n=S.fj, F=ficheJ(cls,n), top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]), Z=TZ();
@@ -329,7 +338,7 @@ function vFiche(){ const cls=estProf()?clsProf():nomClasse(), n=S.fj, F=ficheJ(c
   return retour(estProf()?"prof":"table",estProf()?"Suivi":"Ma table")+`<div class="ligne" style="margin-bottom:8px"><h2 style="margin:0">📋 ${h(estProf()?n:prenom(n))}</h2><span class="pastille">${F.v} / ${F.m} victoire${F.v>1?"s":""} · points ${F.pm} – ${F.pe}</span></div>
    ${Z&&F.pts.length?`<div class="carte"><h3>🎯 Sur la table</h3><p class="doux petit" style="margin:0 0 6px">${h(estProf()?n:prenom(n))} est à gauche : ● jaune = ses points gagnants, ● rose = points gagnés contre lui, ✕ = ses fautes dehors.</p><div class="tt-tw">${Z.svg({pre:{jeu:"simple",np:1,nl:1,zones:{}},mode:"view",id:"ttf",pts:F.pts,labels:false})}</div></div>`:""}
    <div class="tt-fj"><div class="carte"><h3>🏓 Frappes gagnantes</h3>${lst(F.co)}</div><div class="carte"><h3>⭐ Zones où il marque</h3>${lst(F.zo)}</div><div class="carte"><h3>✗ Fautes</h3>${lst(F.fa,FTN)}</div><div class="carte"><h3>⚠️ Zones où il perd des points</h3>${lst(F.zf)}</div></div>
-   <p class="doux petit">Frappes et zones : d'après les matchs arbitrés avec une règle du match (table à zones).</p>`; }
+   <p class="doux petit">Frappes et zones : d'après les matchs arbitrés sur la table.</p>`; }
 /* 🗺 PLAN DE LA SALLE (13/12/2026, demande de l'enseignant : « placer les tables dans la salle pour savoir où sont les élèves ») :
    c|salle = {t:[{x, y, r}]} en mètres (centre de la table, r = 0 ou 90°), dimensions de la salle : paramètres salle_l / salle_p.
    Écran « salle » : glisser chaque table, ↻ pour la tourner ; le Suivi montre la salle avec les joueurs et le score de chaque table. */
@@ -444,19 +453,18 @@ function vRun(){ const r=rGet(S.rid); if(!r) return retour("home")+`<div class="
   if(r.st===1||g>=0){ const w=r.st===1?r.w:g;
     const mf=[0,1].map(k=>{ const o=manOk(r,k); if(!o) return ""; const rr=Object.assign({},r,{w:w}); return `<div class="${o.ok?"ok":"ko"}"><b>${h(prenom(k?r.b:r.a))}</b> : ${o.ok?"✓ avec la manière":"✗ sans la manière"} (${o.m} / ${o.n}, ${o.pc} %) · <b>${ptsMatch(rr,k)} points de match</b></div>`; }).join("");
     return tete+`<div class="tt-fin"><b>🏁 ${h(prenom(w===0?r.a:r.b))} gagne</b><span>${sc[w]} – ${sc[1-w]}</span></div>${mf?`<div class="tt-man">${mf}</div>`:""}
-     ${r.st===1?`${r.demo?`<p class="doux">Match de démonstration : rien n'est enregistré.</p>`:""}<div class="bi-duo"><button class="bi-gros app" data-act="aller" data-v="${r.tab?"table":"home"}">${r.tab?"🏓 Ma table":"✓ Terminé"}</button><button class="bi-gros" data-act="aller" data-v="res">📊 Résultats du jour</button></div>`:`<button class="bi-gros app" data-act="valider">✓ Valider le résultat</button><div class="ligne" style="margin-top:12px"><button class="btn clair" data-act="annuler">↩ Annuler le dernier point</button></div>`}`; }
-  const rg=r.cfg.reg;
-  if(!regVide(rg)){ const C=COUPS(), mA=manOk(r,0), mB=manOk(r,1), cm=c=>regApplique(rg,0)||regApplique(rg,1)?(rg.c||{})[c]:"";
-    return tete+`<div class="tt-regb">📋 ${h(rg.nom)} <span class="doux">· ${h(regTxt(rg))}</span></div>
+     ${r.st===1?`${r.demo?`<p class="doux">Match de démonstration : rien n'est enregistré.</p>`:""}<div class="bi-duo"><button class="bi-gros app" data-act="aller" data-v="${r.tab?"table":"home"}">${r.tab?"🏓 Ma table":"✓ Terminé"}</button><button class="bi-gros" data-act="aller" data-v="res">📊 Résultats du jour</button></div>`:`${+P("tt_ordre")&&ttDer(r)?`<div class="carte"><b>Dernier point : avec quelle frappe ? (si besoin)</b><div class="tt-coups">${COUPS().map(c=>`<button data-act="coup" data-c="${h(c)}" class="${ttDer(r).c===c?"on":""}">${h(c)}</button>`).join("")}</div></div>`:""}<button class="bi-gros app" data-act="valider">✓ Valider le résultat</button><div class="ligne" style="margin-top:12px"><button class="btn clair" data-act="annuler">↩ Annuler le dernier point</button></div>`}`; }
+  const rg=ttTable(r), lib=rg===REGT, ap=+P("tt_ordre"), dr=ttDer(r);
+  if(rg){ const C=COUPS(), mA=manOk(r,0), mB=manOk(r,1), cm=c=>regApplique(rg,0)||regApplique(rg,1)?(rg.c||{})[c]:"";
+    const cps=`<div class="tt-coups">${C.map(c=>`<button data-act="coup" data-c="${h(c)}" ${ap&&!dr?"disabled":""} class="${(ap?dr&&dr.c===c:S.coup===c)?"on":""} ${cm(c)==="b"?"b":cm(c)==="x"?"x":""}">${h(c)}${cm(c)==="b"?" +"+(rg.bc||1):cm(c)==="x"?" ✕":""}${(rg.man&&rg.man.on&&(rg.man.c||[]).includes(c))?" ★":""}</button>`).join("")}</div>`, tsv=tableSvg(rg,"zone",{na:prenom(r.a),nb:prenom(r.b),pts:(r.x||[]).map((x,i)=>x&&x.x!=null?{x:x.x,y:x.y,w:r.p[i],f:x.f!=null?1:0}:null).filter(Boolean).slice(-(+P("tt_trace")||6))});
+    return tete+ttSeg(r)+(lib?"":`<div class="tt-regb">📋 ${h(rg.nom)} <span class="doux">· ${h(regTxt(rg))}</span></div>`)+`
      <div class="tt-sl"><div class="${sv===0?"srv":""}"><b>${h(prenom(r.a))}</b>${sv===0?"<i>🏓 sert</i>":""}<span>${sc[0]}</span>${mA?`<small>★ ${mA.m} / ${mA.n} avec la manière</small>`:""}</div><div class="${sv===1?"srv":""}"><b>${h(prenom(r.b))}</b>${sv===1?"<i>🏓 sert</i>":""}<span>${sc[1]}</span>${mB?`<small>★ ${mB.m} / ${mB.n} avec la manière</small>`:""}</div></div>
-     <div class="tt-coups">${C.map(c=>`<button data-act="coup" data-c="${h(c)}" class="${S.coup===c?"on":""} ${cm(c)==="b"?"b":cm(c)==="x"?"x":""}">${h(c)}${cm(c)==="b"?" +"+(rg.bc||1):cm(c)==="x"?" ✕":""}${(rg.man&&rg.man.on&&(rg.man.c||[]).includes(c))?" ★":""}</button>`).join("")}</div>
-     <p class="doux petit" style="margin:4px 0">Touche la frappe gagnante (si besoin), puis l'endroit où la balle est tombée ; hors de la table = dehors.</p>
-     ${tableSvg(rg,"zone",{na:prenom(r.a),nb:prenom(r.b),pts:(r.x||[]).map((x,i)=>x&&x.x!=null?{x:x.x,y:x.y,w:r.p[i],f:x.f!=null?1:0}:null).filter(Boolean).slice(-6)})}
+     ${ap?`<p style="margin:4px 0;font-weight:700">Touche l'endroit où la balle est tombée ; hors de la table = dehors.</p>${tsv}<p style="margin:8px 0 0;font-weight:700">${dr?`Point pour ${h(prenom(r.p[r.p.length-1]?r.b:r.a))}. Avec quelle frappe ? (si besoin)`:"Puis la frappe gagnante, si besoin."}</p>${cps}`:`${cps}<p class="doux petit" style="margin:4px 0">Touche la frappe gagnante (si besoin), puis l'endroit où la balle est tombée ; hors de la table = dehors.</p>${tsv}`}
      <div class="bi-duo" style="margin-top:8px"><div class="tt-fz"><b>✗ ${h(prenom(r.a))}</b><button data-act="faute" data-k="0" data-t="filet">Filet</button><button data-act="faute" data-k="0" data-t="service">Service</button></div><div class="tt-fz"><b>✗ ${h(prenom(r.b))}</b><button data-act="faute" data-k="1" data-t="filet">Filet</button><button data-act="faute" data-k="1" data-t="service">Service</button></div></div>
      <p class="doux petit" style="text-align:center;margin:8px 0">J'annonce : « ${sc[sv]} – ${sc[1-sv]} » (le serveur d'abord)</p>
      <div class="ligne"><button class="btn clair" data-act="annuler" ${r.p.length?"":"disabled"}>↩ Annuler le dernier point</button><button class="btn clair" data-act="runStop" style="margin-left:auto">Abandonner</button></div>`; }
   const cote=k=>`<button class="tt-cote ${sv===k?"srv":""}" data-act="point" data-v="${k}"><span class="nom">${h(prenom(k?r.b:r.a))}${sv===k?" <i>🏓 sert</i>":""}</span><span class="sc">${sc[k]}</span><small>+1 point</small></button>`;
-  return tete+`<div class="tt-score">${cote(0)}${cote(1)}</div>
+  return tete+ttSeg(r)+`<div class="tt-score">${cote(0)}${cote(1)}</div>
    <p class="doux petit" style="text-align:center;margin:8px 0">J'annonce : « ${sc[sv]} – ${sc[1-sv]} » (le serveur d'abord)</p>
    <div class="ligne"><button class="btn clair" data-act="annuler" ${r.p.length?"":"disabled"}>↩ Annuler le dernier point</button><button class="btn clair" data-act="runStop" style="margin-left:auto">Abandonner</button></div>`; }
 function tableRes(cls,prof){ const R=resDe(cls,auj()).filter(r=>r.st===1).sort((a,b)=>(a.tour-b.tour)||(a.tab-b.tab)); if(!R.length) return `<p class="doux">Aucun match terminé.</p>`;
@@ -539,8 +547,9 @@ const A={
  libJ:b=>{ const n=b.dataset.n; S.lib=S.lib.includes(n)?S.lib.filter(x=>x!==n):S.lib.concat(n).slice(-2); rendre(); },
  libGo:()=>{ if(S.lib.length!==2) return; S.rid=rNew(nomClasse(),S.lib[0],S.lib[1],0,0); SS.set("rid",S.rid); aller("run"); },
  s0:b=>{ const r=cur(); if(r&&r.s0<0){ r.s0=+b.dataset.v; rPut(r); rendre(); } },
- coup:b=>{ S.coup=S.coup===b.dataset.c?"":b.dataset.c; rendre(); },
- zone:(b,ev)=>{ const r=cur(); if(!r||r.st===1||r.s0<0||gagnant(r)>=0) return; const t=tableHit(b,ev,r.cfg.reg); if(!t) return; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null);
+ ttSet:b=>{ try{ localStorage.setItem(KTS,b.dataset.m); }catch(e){} S.coup=""; rendre(); },
+ coup:b=>{ if(+P("tt_ordre")){ const r=cur(), x=r&&r.st!==1&&ttDer(r); if(!x) return; const c=x.c===b.dataset.c?"":b.dataset.c; r.p.pop(); r.x.pop(); const o=ptVal(r,x.k,x.z,c); r.p.push(o.w); r.x.push(Object.assign({},x,{c:c,v:o.v,m:o.m?1:0})); S.coup=""; rPut(r); if(o.why==="frappe interdite") toast("✕ "+o.why+" : le point va à "+prenom(o.w?r.b:r.a)); else if(o.v>1) toast("+"+o.v+" points pour "+prenom(o.w?r.b:r.a)); if(gagnant(r)>=0) bip(2); rendre(); return; } S.coup=S.coup===b.dataset.c?"":b.dataset.c; rendre(); },
+ zone:(b,ev)=>{ const r=cur(); if(!r||r.st===1||r.s0<0||gagnant(r)>=0) return; const t=tableHit(b,ev,ttTable(r)||REGT); if(!t) return; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null);
    if(!t.in){ r.p.push(1-t.k); r.x.push({f:t.k,t:"dehors",x:t.x,y:t.y,v:1}); S.coup=""; rPut(r); toast("Dehors : point pour "+prenom(t.k?r.a:r.b)); if(gagnant(r)>=0) bip(2); rendre(); return; }
    const k=t.k, z=t.z, o=ptVal(r,k,z,S.coup||""); r.p.push(o.w); r.x.push({k:k,z:z,c:S.coup||"",v:o.v,m:o.m?1:0,x:t.x,y:t.y}); S.coup=""; rPut(r); if(o.why==="zone interdite"||o.why==="frappe interdite") toast("✕ "+o.why+" : le point va à "+prenom(o.w?r.b:r.a)); else if(o.v>1) toast("+"+o.v+" points pour "+prenom(o.w?r.b:r.a)); if(gagnant(r)>=0) bip(2); rendre(); },
  faute:b=>{ const r=cur(); if(!r||r.st===1||r.s0<0||gagnant(r)>=0) return; const k=+b.dataset.k; r.x=r.x||[]; while(r.x.length<r.p.length) r.x.push(null); r.p.push(1-k); r.x.push({f:k,t:b.dataset.t||"filet",v:1}); rPut(r); if(gagnant(r)>=0) bip(2); rendre(); },
