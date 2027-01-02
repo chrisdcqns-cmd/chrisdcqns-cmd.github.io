@@ -351,7 +351,7 @@
   function autoStores(all) { var out = [], seen = {}; STORES.forEach(function (s) { seen[s.key] = 1; });
     var keys = []; for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
     if (all) { ["escalade", "relais", "volley", "badminton", "danse", "acrosport", "orientation", "ccf", "crosstraining", "basket", "biathlon", "natation", "tennistable", "handball", "ultimate", "step"].forEach(function (d) { ["lecons", "lcimg", "lcdocs", "live", "leceval", "lecres", "lecroles"].forEach(function (t) { keys.push("eps." + t + "." + d + ".v1"); }); });
-      ["esc", "acro", "ori", "ct", "bk", "hb", "bia", "nat", "tt", "ult", "step"].forEach(function (a) { keys.push("eps.eval." + a + ".v1"); }); keys.push("eps.obs.v1", "eps.rang.v1", "ct.v1", "bk.v1", "hb.v1", "ult.v1", "bia.v1", "nat.v1", "tt.v1", "step.v1"); }
+      ["esc", "acro", "ori", "ct", "bk", "hb", "bia", "nat", "tt", "ult", "step"].forEach(function (a) { keys.push("eps.eval." + a + ".v1"); }); keys.push("eps.lcdocs.commun.v1", "eps.obs.v1", "eps.rang.v1", "ct.v1", "bk.v1", "hb.v1", "ult.v1", "bia.v1", "nat.v1", "tt.v1", "step.v1"); }
     keys.forEach(function (k) { if (!k || seen[k]) return; for (var j = 0; j < AUTOPAT.length; j++) if (AUTOPAT[j][0].test(k)) { seen[k] = 1; out.push({ key: k, pre: k.replace(AUTOPAT[j][0], AUTOPAT[j][1]) }); break; } });
     return out; }
   /* 📥 restauration d'une tablette neuve : relevé complet de tous les magasins communs, puis chaque appli ouverte en arrière-plan

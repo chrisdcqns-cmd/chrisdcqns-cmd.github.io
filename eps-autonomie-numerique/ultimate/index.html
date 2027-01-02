@@ -861,6 +861,8 @@ function conseilSit(o){ if(!o||o.st!==1||!estProf()) return null; const I={}; in
   else { const T=Array.isArray(o.pos)?o.pos:[], K=T.filter(x=>!x[2]), z=[0,1,2].map(n=>K.filter(x=>zonePos(x[0])===n).length), mx=Math.max(z[0],z[1],z[2]); id=T.length<4||!K.length?"":z[0]===mx?"troisun":z[1]===mx?"points100":"capitaines"; }
   return SITS.find(y=>y.id===id)||null; }
 /* la même proposition dans le Suivi de l'enseignant, par équipe : d'après toutes les fiches terminées de l'équipe du jour */
+/* situation conseillée par équipe, pour le 📊 bilan de la leçon et « Avant la leçon » (eps-lecons.js) : enseignant seulement */
+window.epsConseil=(cls,jr)=>{ try{ const O=obsDe(cls,jr||auj()).filter(o=>o.st===1&&o.ty==="coll"); return [...new Set(O.map(o=>o.eq))].map(e=>{ const L=O.filter(o=>o.eq===e), s=Object.assign(obsSomme(L,"coll"),{st:1,mode:L[0].mode}), x=conseilSit(s), I=indic(s).filter(i=>i.c==="k"||i.c==="o")[0]; return x?{qui:eqNom(cls,e),pb:I?I.l+" : "+String(I.v).replace(".",",")+(I.u?" "+I.u:""):"",sit:x.nom}:null; }).filter(Boolean); }catch(e){ return []; } };
 function conseilEq(L,ty,mode){ const F=L.filter(o=>o.st===1); if(!F.length) return ""; const x=conseilSit(Object.assign(obsSomme(F,ty),{st:1,simple:false,mode:mode})); return x?`<button class="btn contour" style="min-height:40px;padding:6px 12px" data-act="sitOuvrir" data-id="${h(x.id)}">🎯 ${h(x.nom)}</button>`:`<span class="doux petit">—</span>`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const f=A[b.dataset.act]; if(f){ try{ f(b,ev); }catch(e){ console.warn(e); } } });
 document.addEventListener("change",ev=>{ const t=ev.target, k=t.dataset&&t.dataset.ch; if(!k) return;
