@@ -3320,32 +3320,7 @@ const SITS=[
  disp:"Un juge par couloir, au bord de la zone, avec la fiche Zone 1 / Zone 10 / Zone 100 / hors zone.",
  c:["Se placer au milieu de la zone, sur le côté, sans gêner.","Regarder la main du receveur au moment où il tient le témoin.","Annoncer la zone au binôme, puis la saisir dans l'appli."],
  r:["Le juge annonce la zone juste après la course.","Ses relevés correspondent à ceux de l'enseignant (sur 3 courses observées ensemble).","Il signale une transmission hors zone sans hésiter."],
- s:"Deux juges : un pour le début, un pour la fin de zone.",x:"Le juge dit aussi si le receveur a ralenti ou accéléré avec le témoin."},
-{id:"poursuite",nv:1,cat:"marque",t:"La course poursuite",o:"Oser partir à fond, sans attendre le témoin.",d:"15 min",
- disp:"Un poursuivant se place 1 m derrière chaque receveur. Équipes de vitesse proche.",
- c:["Le receveur part au passage du donneur sur la marque.", "Le poursuivant part quand le receveur démarre.", "Transmettre le témoin avant que le poursuivant ne double le receveur."],
- r:["Le témoin est transmis avant d'être rattrapé, 3 fois sur 4.", "Le receveur ne se retourne pas.", "La transmission se fait à pleine vitesse."],
- s:"Le poursuivant recule de 50 cm ou part debout, bras le long du corps.",x:"Le poursuivant avance de 50 cm.",src:"Llobet, Dossier EP.S 89 (fiches d'oral 1 de l'enseignant, reformulé)"},
-{id:"foulard",nv:1,cat:"marque",t:"Attraper le foulard",o:"Accorder les deux vitesses avant d'ajouter le témoin.",d:"15 min",
- disp:"Par 4 : donneur, receveur, observateur, chronométreur. Un foulard ou une chasuble dans le short du receveur. Zone en trois parties : 1, 10, 100.",
- c:["Le receveur part quand le donneur passe sa marque.", "Le donneur attrape le foulard dans la zone, sans ralentir.", "L'observateur annonce la partie de zone."],
- r:["Le foulard est pris en zone 100, 2 fois sur 3.", "Le receveur court aussi vite que tout seul.", "Le donneur n'a pas eu à attendre."],
- s:"Marque plus proche ; zone 10 acceptée.",x:"Remplacer le foulard par le témoin.",src:"Mayeko, Enseigner l'EPS 280, 2020 ; Bonnet, Enseigner l'EPS 300, 2026 (fiches d'oral 1 de l'enseignant, reformulé)"},
-{id:"zoneinterdite",nv:1,cat:"trans",t:"La zone interdite",o:"Partir sur la marque et courir vers l'avant, main tendue au signal.",d:"15 min",
- disp:"Les 5 premiers mètres de la zone sont interdits : plots rouges. Équipes de 4 à 6.",
- c:["Le receveur attend à l'entrée de la zone, regard sur la marque.", "Il part au passage du donneur et regarde devant.", "Témoin transmis dans la zone interdite : course non comptée."],
- r:["3 transmissions sur 4 après la zone interdite.", "Le receveur ne regarde plus derrière lui après son départ."],
- s:"Zone interdite de 3 m.",x:"Zone interdite de 10 m.",src:"Grasset, Dossier EP.S 78 (fiches d'oral 1 de l'enseignant, reformulé)"},
-{id:"plotchantier",nv:1,cat:"marque",t:"La main sur le plot",o:"Se placer dans le sens de la course avant de partir.",d:"10 min",
- disp:"Un grand plot devant le receveur, la marque au sol derrière lui.",
- c:["Le receveur pose une main sur le plot : ses pieds et ses épaules sont tournés vers l'avant.", "Il regarde la marque par-dessus l'épaule.", "Il part au passage du donneur."],
- r:["Pieds et épaules vers l'avant au départ, 4 fois sur 4.", "Le receveur part sans se retourner ni ralentir."],
- s:"Donneur à 80 % de sa vitesse.",x:"Enlever le plot.",src:"Rapport du jury de l'agrégation interne 2026 (fiches d'oral 1 de l'enseignant, reformulé)"},
-{id:"troisappuis",nv:1,cat:"trans",t:"Trois appuis pour donner",o:"Transmettre vite après le signal.",d:"10 min",
- disp:"Binômes, un observateur accroupi au bord de la zone.",
- c:["Bras tendu au « Hop », sans ralentir.", "L'observateur compte les appuis du receveur entre le « Hop » et la prise du témoin."],
- r:["3 appuis au plus, 3 fois sur 4.", "Aucun des deux ne ralentit."],
- s:"4 appuis, à 80 % de la vitesse.",x:"2 appuis, en fin de zone.",src:"Rapport du jury de l'agrégation interne 2026 ; Llobet, Dossier EP.S 89 (fiches d'oral 1 de l'enseignant, reformulé)"}
+ s:"Deux juges : un pour le début, un pour la fin de zone.",x:"Le juge dit aussi si le receveur a ralenti ou accéléré avec le témoin."}
 ];
 
 let SIT_CAT="all",SITS_BACK="classes",SIT_OPEN=null,SIT_ADV=null;
@@ -3356,7 +3331,7 @@ function sitHTML(s,open){
   <div class="sitb"><h4>Dispositif</h4><p style="margin:0">${esc(s.disp)}</p>
   <h4>Consignes</h4><ul>${s.c.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   <h4>Critères de réussite</h4><ul>${s.r.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-  <div class="var"><div><b>➖ Pour simplifier</b><br>${esc(s.s)}</div><div><b>➕ Pour complexifier</b><br>${esc(s.x)}</div></div>${s.src&&teachOn()?`<p style="margin:10px 0 0;font-size:15px;color:var(--muted)">Source : ${esc(s.src)}</p>`:""}
+  <div class="var"><div><b>➖ Pour simplifier</b><br>${esc(s.s)}</div><div><b>➕ Pour complexifier</b><br>${esc(s.x)}</div></div>
   ${l&&teachOn()?`<p style="margin:12px 0 0"><button class="btn ${inDay?"ghost":"primary"} sm" data-sitday="${s.id}">${inDay?"Retirer de la leçon du "+fmtShort(l.date):"➕ Ajouter à la leçon du "+fmtShort(l.date)}</button></p>`:""}</div></details>`;
 }
 function renderSits(){
@@ -3833,8 +3808,8 @@ function yn(key,val){return ["Oui","Non"].map(v=>`<button data-d="${key}" data-v
 /* situation de la bibliothèque qui correspond au conseil donné */
 function sitFor(t){t=String(t||"");
   if(/Bravo/.test(t))return "gaintemoin";
-  if(/vas-y à fond/.test(t))return "finzone";
-  if(/« Hop »/.test(t))return "signal2m";
+  if(/vas-y à fond/.test(t))return "relache";
+  if(/« Hop »/.test(t))return "transarret";
   if(/regarde bien ta marque/.test(t))return "departreceveur";
   if(/Recommence la course/.test(t))return "transarret";
   if(/retarde la transmission|trop tôt/i.test(t))return "trans100";

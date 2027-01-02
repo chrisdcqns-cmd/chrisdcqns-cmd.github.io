@@ -26,4 +26,3 @@
 ## Schémas classés et exercices de défense (13/12/2026)
 - Chaque schéma (`SYS`) porte `cat` (Attaque / Défense) et `th` (thème de travail) ; filtre « Tout / Attaque / Défense » en haut de l'écran Systèmes (`A.sysCat`, `S.sysCat`).
 - Nouveaux schémas très simples et nouvelles situations d'attaque et de défense (thème « Défendre »), rédigés par Claude : à relire.
-- 5 situations tirées des fiches d'oral 1 de l'enseignant (02/01/2027, à sa demande) : `coins`, `etages`, `semer`, `libre`, `cerceaux` ; masquées tant que l'enseignant ne les montre pas.

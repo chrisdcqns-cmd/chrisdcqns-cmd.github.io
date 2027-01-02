@@ -7,8 +7,8 @@ srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", RA
 R = []
 def ok(n, v, d=""): R.append(bool(v)); print("✓" if v else "✗", n, "" if v else d)
 # réponse → (pleine vitesse ?, sens attendu, situation)
-ATT = {"Le donneur a ralenti": ("Non", "garde", "finzone"), "Le receveur était trop loin devant et a dû ralentir": ("Non", "avance", "chatsouris"), "Le receveur n'est pas parti au bon moment": ("Non", "garde", "departreceveur"),
-       "Le donneur était derrière et a attendu": ("Oui", "recule", "departreceveur"), "Le donneur a mis du temps à rattraper le receveur": ("Oui", "avance", "chatsouris"), "Erreur de transmission": ("Oui", "garde", "signal2m")}
+ATT = {"Le donneur a ralenti": ("Non", "garde", "relache"), "Le receveur était trop loin devant et a dû ralentir": ("Non", "avance", "chatsouris"), "Le receveur n'est pas parti au bon moment": ("Non", "garde", "departreceveur"),
+       "Le donneur était derrière et a attendu": ("Oui", "recule", "departreceveur"), "Le donneur a mis du temps à rattraper le receveur": ("Oui", "avance", "chatsouris"), "Erreur de transmission": ("Oui", "garde", "transarret")}
 with sync_playwright() as pw:
     b = pw.chromium.launch(); p = b.new_page(); E = []; p.on("pageerror", lambda x: E.append(str(x)[:200])); p.goto(f"http://localhost:{PORT}/eps-autonomie-numerique/relais/"); p.wait_for_timeout(2500)
     X = p.evaluate("""()=>{const sv=lastPairCourse,o=[];for(const [dv,L] of [["Non",DIAG[HZ].whys],["Oui",DIAG[HZ].oui]])for(const w of L){resetST();ST.zone=HZ;ST.dv=dv;const a=diagResult().done;ST.dw=w[0];const r=diagResult();
