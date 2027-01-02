@@ -1,4 +1,4 @@
-/* Situations PROPOSÉES à l'enseignant (02/01/2027), à travailler dans 🛠 Configurer. Ce fichier n'est chargé que par eps-configurer.js, en mode enseignant,
+/* Situations PROPOSÉES à l'enseignant (02/01/2027), à travailler dans 🛠 Créer et gérer. Ce fichier n'est chargé que par eps-configurer.js, en mode enseignant,
    quand l'onglet est ouvert ; rien n'entre dans la banque ni chez les élèves sans « Je garde ». Textes reformulés d'après ses fiches d'oral 1, auteur dans `src`.
    {dossier : [{id (fixe, ne jamais réutiliser), t, ap, cons, crQ, crQl, crR, simp, comp, src}]} */
 window.EPS_PROPOSITIONS = {

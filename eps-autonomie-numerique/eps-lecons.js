@@ -391,9 +391,9 @@
     }, function (e) { throw new Error("Pas de connexion au script (" + (e && e.message || e) + ")"); });
   }
   function docsFor(onlyId) {
-    var D = {}; all(KD).forEach(function (p) { if (onlyId ? p.doc !== onlyId : p.use === false) return; (D[p.doc] = D[p.doc] || { nom: p.nom, parts: [] }).parts[p.part || 0] = p.txt || ""; });
+    var D = {}; all(KD).forEach(function (p) { if (onlyId ? p.doc !== onlyId : p.use === false) return; (D[p.doc] = D[p.doc] || { nom: p.nom, ref: [p.aut, p.url].filter(Boolean).join(" · "), parts: [] }).parts[p.part || 0] = p.txt || ""; });
     var out = [], tot = 0;
-    Object.keys(D).forEach(function (k) { var t = D[k].parts.join("\n"); if (tot + t.length > 150000) t = t.slice(0, Math.max(0, 150000 - tot)); tot += t.length; if (t) out.push({ nom: D[k].nom, txt: t }); });
+    Object.keys(D).forEach(function (k) { var t = D[k].parts.join("\n"); if (D[k].ref && t) t = "Référence : " + D[k].ref + "\n" + t; if (tot + t.length > 150000) t = t.slice(0, Math.max(0, 150000 - tot)); tot += t.length; if (t) out.push({ nom: D[k].nom, txt: t }); });
     /* 📎 compléments des situations (03/12/2026) : ce qui ne rentrait dans aucune case des fiches scannées sert à Claude (conseils, propositions) */
     if (!onlyId) { try { var X = []; lecons().forEach(function (l) { (l.sits || []).forEach(function (x) { if (x.info) X.push("• " + (x.t || l.titre || "Situation") + " : " + x.info); }); });
       bqMine("bqs").forEach(function (o) { if (o.s && o.s.info) X.push("• " + (o.s.t || "Situation") + " : " + o.s.info); });
@@ -454,9 +454,10 @@
     return Promise.reject(new Error("format non lu (docx, pptx, odt, pdf, txt ou photo)"));
   }
   function imgData(blob) { return new Promise(function (res, rej) { (function go(max, q) { shrink(blob, max, q).then(function (d) { if (d.length > 30000 && max > 240) return go(Math.round(max * 0.8), Math.max(0.35, q - 0.08)); res(d); }, rej); })(900, 0.8); }); }
-  function saveDoc(nom, txt, type) {
-    var id = uid(), CH = 26000, n = Math.max(1, Math.ceil(txt.length / CH));
-    for (var i = 0; i < n; i++) put(KD, { id: id + "." + i, doc: id, nom: nom, type: type || "", part: i, of: n, txt: txt.slice(i * CH, (i + 1) * CH), use: true, cr: Date.now() });
+  function saveDoc(nom, txt, type, meta, id0) { /* meta : {aut, url} (📎 Mes sources, onglet Créer et gérer) ; id0 : source existante réécrite */
+    var id = id0 || uid(), av = id0 ? docList().filter(function (d) { return d.id === id0; })[0] : null, CH = 26000, n = Math.max(1, Math.ceil(txt.length / CH));
+    for (var i = 0; i < n; i++) put(KD, { id: id + "." + i, doc: id, nom: nom, type: type || "", part: i, of: n, txt: txt.slice(i * CH, (i + 1) * CH), use: av ? av.use : true, aut: (meta && meta.aut) || "", url: (meta && meta.url) || "", cr: av && av.cr || Date.now() });
+    if (av) av.parts.forEach(function (p) { if ((p.part || 0) >= n) del(KD, p.id); });
     return id;
   }
   function docList() { var D = {}; all(KD).forEach(function (p) { var d = D[p.doc] = D[p.doc] || { id: p.doc, nom: p.nom, type: p.type, n: 0, use: p.use !== false, cr: p.cr || 0, parts: [] }; d.n += (p.txt || "").length; d.parts.push(p); }); return Object.keys(D).map(function (k) { return D[k]; }).sort(function (a, b) { return b.cr - a.cr; }); }
@@ -1947,10 +1948,16 @@
   /* fiche « Remédiation · <apprentissage> » (séquence « Remédiations ») : une situation par apprentissage, en brouillon */
   function remLesson(ap, s0, ai) { var l = blank("Remédiations"); l.titre = "Remédiation · " + ap; l.num = String(lecons().filter(function (x) { return x.seq === "Remédiations"; }).length + 1); l.cr = Date.now(); l.statut = "brouillon"; l.ai = {};
     var x = {}; SF.forEach(function (f) { if (s0[f[0]]) { x[f[0]] = String(s0[f[0]]); if (ai) l.ai["s0." + f[0]] = 1; } }); x.ap = s0.ap || ap; if (s0.src) l.sources = s0.src; l.sits = [x]; l.banque = true; put(KL, l); return l; }
-  /* 🛠 Configurer (02/01/2027) : une situation proposée que l'enseignant garde devient une fiche validée de « Mes situations », sous un identifiant fixe
+  /* 🛠 Créer et gérer (02/01/2027) : une situation proposée que l'enseignant garde devient une fiche validée de « Mes situations », sous un identifiant fixe
      (jamais en double d'une tablette à l'autre) ; retirée si l'enseignant change d'avis. */
   function sitGarde(id, s0) { var k = "prop-" + APP + "-" + id, l = get(KL, k), x = {}; if (!l || l.del) { l = blank("Mes situations"); l.id = k; l.num = String(lecons().filter(function (y) { return y.seq === "Mes situations"; }).length + 1); l.cr = Date.now(); }
     SF.forEach(function (f) { if (s0[f[0]]) x[f[0]] = String(s0[f[0]]); }); x.ap = s0.ap || ""; l.titre = s0.t || "Situation"; l.statut = "ok"; l.ai = {}; l.sources = s0.src || ""; l.sits = [Object.assign({}, (l.sits || [])[0] || {}, x)]; l.banque = true; put(KL, l); return l; }
+  /* 🛠 Créer et gérer : sources de l'enseignant pour cette activité (mêmes documents que 📂 Mes documents) */
+  var SRC = { liste: function () { return docList().map(function (d) { var P = d.parts.slice().sort(function (a, b) { return (a.part || 0) - (b.part || 0); }); return { id: d.id, nom: d.nom, aut: P[0].aut || "", url: P[0].url || "", use: d.use, n: d.n, txt: P.map(function (p) { return p.txt || ""; }).join("") }; }); },
+    ecrire: function (o) { return saveDoc(o.nom || "Source", String(o.txt || ""), o.type || "text/plain", o, o.id); }, lire: function (f, msg) { return extract(f, msg || function () {}); },
+    use: function (id, v) { all(KD).forEach(function (p) { if (p.doc === id) { p.use = !!v; put(KD, p); } }); },
+    retirer: function (id) { var P = all(KD).filter(function (p) { return p.doc === id; }); try { if (window.EPSD && EPSD.trash && P.length) EPSD.trash.keep({ type: "Source", label: P[0].nom, sub: NOM, items: P.map(function (p) { return { key: KD, id: p.id }; }) }); } catch (e) {} P.forEach(function (p) { del(KD, p.id); }); } };
+  function sitClaude(sujet, prec) { return ask({ op: "lecon", mode: "situation", act: NOM, docs: docsFor(), lecons: [], consigne: "Situation pour la leçon, avec l'enseignant présent (pas forcément en autonomie). Ce que les élèves doivent apprendre : " + sujet + (prec ? "\nPrécisions : " + prec : "") + "\nSi tu t'appuies sur un document, indique lequel dans « sources »." }).then(function (r) { var L = r.lecon || {}, s0 = (L.sits || [])[0]; if (!s0 || !s0.cons) throw new Error("Claude n'a pas renvoyé de situation : réessaie"); var x = {}; SF.forEach(function (f) { if (s0[f[0]]) x[f[0]] = String(s0[f[0]]); }); x.ap = s0.ap || sujet; x.src = String(L.sources || ""); return x; }); }
   function sitRetire(id) { var k = "prop-" + APP + "-" + id, l = get(KL, k); if (l && !l.del) del(KL, k); }
   /* 📚 propositions vérifiées (eps-remed-ref.js, recherche sur des sources institutionnelles) : à ajouter en brouillon */
   function refOpen(q) {
@@ -5436,7 +5443,9 @@
     /* « Plus » de l'écran de suivi d'une appli : ce que 📡 Leçon en cours a en plus (appel, matériel, groupes du jour, rôles, rangement), sans les commandes en double */
     plus: function (cls) { open("live", cls); LIVEMIN = true; drawLive(); },
     classe: function (o) { clOpen(o || {}); }, classData: function (c, P) { return classData(c, P); },
-    banque: function (m) { bankOpen(m); }, autonomie: function () { autoOpen(); }, remCard: remCard, grids: grids, recAdd: recAdd, carte: carteHtml, sitNew: sitNew, sitManual: sitManual, sitGarde: sitGarde, sitRetire: sitRetire, refOpen: refOpen, print: function (id) { var l = get(KL, id); if (l) printOpen([l], titreL(l)); },
+    banque: function (m) { bankOpen(m); }, autonomie: function () { autoOpen(); }, remCard: remCard, grids: grids, recAdd: recAdd, carte: carteHtml, sitNew: sitNew, sitManual: sitManual, sitGarde: sitGarde, sitRetire: sitRetire, sitClaude: sitClaude, sources: SRC,
+    sitsTout: function () { return allSits(false, true).map(function (o) { return { id: o.l.id, t: o.s.t || "", cons: o.s.cons || "", ou: o.l.titre || "" }; }); },
+    lecNew: function () { open("lec"); var b = OV.querySelector("[data-new]"); if (b) b.click(); }, lecClaude: function () { open("lec"); aiDialog(); }, lecListe: function () { open("lec"); }, refOpen: refOpen, print: function (id) { var l = get(KL, id); if (l) printOpen([l], titreL(l)); },
     biblio: function () { return [].concat( /* 📘 Fiches techniques : segment « 📘 Technique » de 📅 Séquence (03/12/2026), plus en double ici */[{ ico: "📊", label: "Observations des élèves (compteurs)", sub: "Fiches d'observation sur tablette : ce que les élèves ont compté, par élève observé", go: function () { onView(); } }, { ico: "🖨", label: "Fiches d'observation papier", sub: "Pour les jours sans tablette : fiches individuelles de l'activité, fiche de classe", go: function () { obsSheets(); } }, { ico: "🎭", label: "Fiches rôles", sub: "Mission, ce que je regarde, ce que je dis ; QR code vers une vidéo", go: function () { rolesSheets(); } }]).concat([{ ico: "🏦", label: "Banque & apprentissages", sub: "Leçons gardées, situations par apprentissage (smash, service…), propositions aux élèves", go: function () { bankOpen(); } }, { ico: "📂", label: "Mes documents", sub: "Ta séquence, tes fiches : Claude s'en sert en priorité pour tes leçons", go: function () { open("docs"); } }, { ico: "📝", label: "Mes fiches de leçon", sub: "Fiches de leçon, brouillons de Claude à valider, programmation", go: function () { open("lec"); } }]); },
     techSvg: techSvg, techOpen: techOpen, obsSheets: obsSheets, techAll: techAll, techFor: techFor, observer: function (o) { onOpen(o || {}); }, observations: function (c) { onView(c); }, fichesObs: function () { onEdit(); }, _obs: function () { return onFiches(); }, dossier: function (id) { var l = get(KL, id); if (l) packOpen(l); },
     _test: { showStudent: showStudent, whoSet: whoSet, oFiches: function () { return onFiches(); }, oBest: oBest, oLink: oLink, oCount: oCount, KON: KON, KS: KS, bilanData: bilanData, lecons: lecons, put: put, all: all, KL: KL, KV: KV, KD: KD, KR: KR, fromAI: fromAI, startLive: startLive, sendMsg: sendMsg, extract: extract, docsFor: docsFor }

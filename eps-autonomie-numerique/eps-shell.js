@@ -1,5 +1,5 @@
 /* EPS – Autonomie et numérique : espace enseignant commun (mêmes onglets, même ordre, dans toutes les applis).
-   Onglets : 📅 Séquence · 📡 Suivi · 👁 Vue élève · 📚 Bibliothèque · 🛠 Configurer · 📋 Évaluer · 📜 CCF · 👥 Classe · 📄 Bilans · ⚙ Réglages.
+   Onglets : 📅 Séquence · 📡 Suivi · 👁 Vue élève · 📚 Bibliothèque · 🛠 Créer et gérer · 📋 Évaluer · 📜 CCF · 👥 Classe · 📄 Bilans · ⚙ Réglages.
    📋 Évaluer (27/11/2026) : trois entrées, toujours les mêmes et dans le même ordre, dans toutes les applis d'activité :
      📅 Leçons du jour (EPSLC.evalJour) · 🏁 Évaluation finale (tabs.eval.go | panel) · 📤 Bilan et export (tabs.eval.bilan {go|panel, on, actions},
      sinon l'évaluation commune EPSE.store montée sur « bilan », sinon tabs.bil).
@@ -16,7 +16,7 @@
    sans quitter le mode enseignant. */
 (function () {
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/eps-shell\.js.*$/, "");
-  var ORDER = [["seq", "🧭", "Préparation"], ["suivi", "📡", "Suivi"], ["pres", "✍", "Présence"] /* CCF seulement (C.tabs.pres), 14/12/2026 */, ["vue", "👁", "Vue élève"], ["bib", "📚", "Bibliothèque"], ["conf", "🛠", "Configurer"] /* 02/01/2027, demande de l'enseignant : situations proposées à travailler, questions et conseils ; enseignant seulement */, ["eval", "📋", "Évaluer"], ["ccf", "📜", "CCF"], ["cls", "👥", "Classe"], ["bil", "📄", "Bilans"], ["reg", "⚙", "Réglages"]];
+  var ORDER = [["seq", "🧭", "Préparation"], ["suivi", "📡", "Suivi"], ["pres", "✍", "Présence"] /* CCF seulement (C.tabs.pres), 14/12/2026 */, ["vue", "👁", "Vue élève"], ["bib", "📚", "Bibliothèque"], ["conf", "🛠", "Créer et gérer"] /* 02/01/2027, demande de l'enseignant : situations proposées à travailler, questions et conseils ; enseignant seulement */, ["eval", "📋", "Évaluer"], ["ccf", "📜", "CCF"], ["cls", "👥", "Classe"], ["bil", "📄", "Bilans"], ["reg", "⚙", "Réglages"]];
   var VUE = /[?&]vue=eleve\b/.test(location.search);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function css() {
@@ -124,7 +124,7 @@
     /* 🧱 Refonte du 07/12/2026 (maquettes validées par l'enseignant) : six onglets « Leçon · Équipes · Situations · Évaluer · Suivi · Bilan » ;
        Vue élève, CCF et Réglages passent dans le menu ⋯ de la barre unique (rien n'est supprimé). Paramètre « onglets_refonte » (0 = onglets d'avant). */
     var RF = false; try { RF = !VUE && !!window.EPSP && EPSP.p && +EPSP.p({ id: "onglets_refonte", sec: "Affichage", label: "Onglets de la refonte : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan (1) ou onglets d'avant (0)", type: "number", def: 1 }) !== 0; } catch (e) {}
-    var RFL = { seq: "Leçon", cls: "Équipes", bib: "Situations", conf: "Configurer", eval: "Évaluer", suivi: "Suivi" }, RFO = ["seq", "cls", "bib", "conf", "eval", "suivi"];
+    var RFL = { seq: "Leçon", cls: "Équipes", bib: "Situations", conf: "Créer et gérer", eval: "Évaluer", suivi: "Suivi" }, RFO = ["seq", "cls", "bib", "conf", "eval", "suivi"];
     /* 📅 CCF (13/12/2026, remarque de l'enseignant : « pour le CCF, il ne s'agit pas d'une leçon ») : C.lecons === false = aucune leçon commune
        (pas d'actions d'eps-lecons.js, pas de « Leçon du jour », pas de situations) ; C.labels = {onglet: [icône, intitulé]} remplace les intitulés ; Bilan = onglet de l'appli. */
     var NOLEC = C.lecons === false, LBL = C.labels || {};
@@ -386,7 +386,7 @@
     function bindCards(root, L, keepTab) { root.querySelectorAll(".epst-card[data-i]").forEach(function (b) { b.onclick = function () { var x = L[+b.dataset.i]; closePanel(); mark(keepTab); run(x); }; }); }
     /* 🎛 page commune des paramètres déclarés par l'appli (EPSP.p, eps-lists.js) */
     var REGC = null; /* écran ⚙ Réglages affiché (EPSR.view) : 🎛 Paramètres s'y ouvre à droite */
-    function params(q0, host, flt, tete) { /* flt : une partie des réglages seulement (🛠 Configurer) ; tete : titre de cette partie */
+    function params(q0, host, flt, tete) { /* flt : une partie des réglages seulement (🛠 Créer et gérer) ; tete : titre de cette partie */
       var D = flt ? EPSP.defs.filter(flt) : EPSP.defs, secs = [], K = "eps.param.v1"; q0 = typeof q0 === "string" ? q0 : "";
       D.forEach(function (d) { var x = d.sec || "Général"; if (secs.indexOf(x) < 0) secs.push(x); });
       var cur = function (d) { return EPSP.get(d.id, d.def); }, txt = function (v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); };

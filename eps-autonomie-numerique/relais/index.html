@@ -3631,7 +3631,7 @@ $("#a-ok").addEventListener("click",()=>{$("#amodal").classList.remove("on");gui
 let ST;function resetST(){ST={ecart:null,zone:null,dep:null,pt:null,pm:null,dv:null,dw:null,de:null,zr:null,za:null}}resetST();
 /* ===== Bulle de diagnostic selon la zone de transmission ===== */
 const REPOS="Recommence la course après t'être reposé(e)";
-/* Questions et conseils après la course : textes d'origine. L'enseignant les change dans 🛠 Configurer (EPSP « diag_txt », partagé entre ses tablettes) :
+/* Questions et conseils après la course : textes d'origine. L'enseignant les change dans 🛠 Créer et gérer (EPSP « diag_txt », partagé entre ses tablettes) :
    {t:{<texte>:"…"}, r:{<réponse>:{r,p,c,act,off}}, add:{<liste>:[{id,r,p,c,act}]}}. Une réponse = {id, r réponse, p précision, c conseil, act effet sur la marque}.
    act : "recule" | "avance" (un plot) | "garde" ; c'est lui qui décide de la marque suivante, pas les mots du conseil.
    Hors zone = après la zone. La distance seule ne dit pas dans quel sens bouger la marque : c'est la cause qui le dit (demande de l'enseignant, 02/01/2027).
@@ -3675,7 +3675,7 @@ function diagBuild(){const P=diagPerso(),B={},tx={};DIAG_DEF.forEach(b=>{for(con
     "Zone 100":{intro:tx.z100_i,seq:[["zr",tx.z100_r,w(all.zr)],["za",tx.z100_a,w(all.za)]],ok:w(all.zo)},
     "Zone 1":{msg:tx.z1_m,tone:"warn",list:li(tx.z1_l),asks:li(tx.z1_a)}}}
 diagBuild();
-/* 🛠 Configurer (eps-configurer.js, enseignant seulement) */
+/* 🛠 Créer et gérer (eps-configurer.js, enseignant seulement) */
 window.EPSCONF={nom:"Après la course",aide:"Ce que l'appli demande aux élèves selon la zone, et le conseil qu'elle donne.",acts:DIAG_ACT,actLab:"Effet sur la marque",
   blocs:()=>{const P=diagPerso();return DIAG_DEF.map(b=>({id:b.id,t:b.t,txt:Object.entries(b.txt).map(([k,[l,d]])=>({id:k,l,d,v:typeof (P.t||{})[k]==="string"?P.t[k]:d,multi:/\n/.test(d)})),g:b.g.map(g=>({id:g.id,t:g.t,add:!!g.add,r:diagRows(g,1).map(x=>Object.assign({d:g.r.find(y=>y.id===x.id)||null},x))}))}))},
   lire:()=>clone(diagPerso()),ecrire:o=>{EPSP.set("diag_txt",o&&(Object.keys(o.t||{}).length||Object.keys(o.r||{}).length||Object.values(o.add||{}).some(x=>x.length))?o:null);diagBuild();try{onCourse()}catch(e){}}};
