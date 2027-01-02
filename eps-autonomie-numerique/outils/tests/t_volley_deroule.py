@@ -78,8 +78,9 @@ async def main():
         await p.evaluate("syCycle()"); await p.wait_for_timeout(1500)
         await wait(t1, "(function(){try{syCycle()}catch(e){}return !!(EPSLC.liveLec('1GT')&&EPSLC.liveLec('1GT').sits.length)})()", 14, 1500)
         await tap(t1, ".epsg-c", "1GT", touch=True); await t1.wait_for_timeout(1500)   # l'élève choisit sa classe : l'accueil se ferme
-        chip = await wait(t1, "(function(){var c=document.querySelector('.lc-chip');return c&&getComputedStyle(c).display!=='none'?c.innerText:''})()", 14, 1500)
-        ok("tablette élève : la pastille « Leçon en cours » est affichée", "Leçon en cours" in (chip or ""), chip)
+        # depuis le 27/12/2026 (bf8c4173, eps-lecons.js chipPlace) : la pastille est cachée tant que la fiche de la leçon est ouverte en plein écran ; elle ne sert qu'à la rouvrir
+        chip = await wait(t1, "(function(){var c=document.querySelector('.lc-chip'),o=document.getElementById('lc-st');return o&&o.style.display!=='none'?'fiche ouverte':c&&getComputedStyle(c).display!=='none'?c.innerText:''})()", 14, 1500)
+        ok("tablette élève : la leçon en cours arrive (fiche ouverte, ou pastille « Leçon en cours » pour la rouvrir)", chip == "fiche ouverte" or "Leçon en cours" in (chip or ""), chip)
         # NB : sur une tablette en mode coach, #coach (z-index 2147482040) recouvre la fiche commune (#lc-st, 2147481250) : la fiche est celle des téléphones / appareils hors mode coach
         async def fiche():
             return json.loads(await t1.evaluate("""(function(){var o=document.getElementById('lc-st');if(!o)return JSON.stringify({open:false});var e=document.elementFromPoint(512,300);
