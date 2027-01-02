@@ -36,14 +36,13 @@ Né en volley (« le match au toucher », `volley/CLAUDE.md`). Validé par l'ens
 - **Tout est réglable** (rappel de l'enseignant, 01/01/2027 : « n'oublie pas le fait que, pour moi, ça doit être paramétrable partout ») : chaque choix de l'écran (intitulés, ce qui est montré ou non, seuils, vitesses, nombre de points, emplacement d'un bloc, situation conseillée) est un paramètre déclaré dès l'ouverture par `EPSP.p`, avec des cases à choisir (`opts`, `optl`) plutôt qu'un nombre à deviner ; un lien « Régler » sur l'écran concerné. Modèle : `VPD` / `vP(id)` en volley. À faire AVANT de livrer, pas après coup.
 - **Toujours à côté de l'ancienne façon** : bascule sur l'écran, retenue sur la tablette, et réglage de l'enseignant (au choix, seulement l'une, seulement l'autre). Modèles déjà faits : volley (`vt…`), handball (`ht…` : carte des tirs et compteurs réunis, fiche liée), Escalade « Le mur » (`mur…`), Relais « La piste » (les plots restent ce qu'on touche). Dessins à reprendre : `EPSSOL.sol`, terrains d'`eps-tactique.js`, `eps-zones.js`, fiche « Carte des zones de marque » (`ZNDEF`, eps-lecons.js).
 - **Pistes par activité** (où → comment ; vérifier d'abord ce que l'appli enregistre déjà) :
-  - Basket-ball : d'où part le tir → marqué, raté, contré ; ballon perdu → mauvaise passe, sortie, interception.
+  - Basket-ball, Ultimate : faits le 02/01/2027 (`basket/CLAUDE.md`, `ultimate/CLAUDE.md`).
   - Handball : fait le 01/01/2027 (`handball/CLAUDE.md`). Piste restante, en option : où dans le but.
-  - Ultimate : la carte des possessions et les compteurs deviennent un seul écran ; où le disque est perdu ou gagné → passe ratée, échappée, interception, point.
   - Badminton, Tennis de table : l'endroit est déjà touché ; ajouter le coup gagnant ou la faute en un appui, et la trace des derniers points.
   - Danse, Step : la scène vue de dessus ; où sont les danseurs → niveau, formation, regard. La trace montre les coins jamais occupés.
   - Acrosport, Cross-training : la silhouette ; quelle partie du corps → bras fléchis, dos creusé, appui mal posé. Jamais de jugement sur le corps : on note un placement.
   - Natation : le bassin en longueur ; où l'élève s'arrête, respire ou change de nage → pourquoi.
-  - Orientation : la carte ; où le groupe a hésité ou s'est trompé → lecture, relief, vitesse.
+  - Orientation : non (enseignant, 02/01/2027 : trop d'élèves et trop à faire pendant la leçon). Danse : déjà fait (« Sur la scène »).
 - **Ce qu'on fait ensuite de ces données (choix de l'enseignant, 01/01/2027 ; fait en volley, `rv…`, `vc…`, `pg…`)** :
   - Revoir les points un par un : oui, « si ça ne surcharge pas les choses ». Prendre la place d'un bouton qui existe, jamais un bouton de plus.
   - Proposer une situation d'après l'endroit faible : « en général, je préfère le faire moi-même, mais tu peux me le suggérer dans mon suivi ». Donc seulement dans le Suivi de l'enseignant (`window.epsConseil`), jamais sur une tablette d'élève, et rien ne part sans son appui.

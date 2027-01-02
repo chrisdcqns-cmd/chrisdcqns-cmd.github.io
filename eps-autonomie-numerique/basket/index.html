@@ -180,6 +180,14 @@ const DEFS=[
  {id:"seuil_tir",sec:"Fiches d'observation",label:"Possessions qui arrivent au tir, en % (seuil orange ; seuil vert)",type:"text",def:"50 ; 70"},
  {id:"seuil_reu",sec:"Fiches d'observation",label:"Réussite au tir, en % (seuil orange ; seuil vert)",type:"text",def:"30 ; 50"},
  {id:"seuil_eff",sec:"Fiches d'observation",label:"Efficacité du joueur, en % (seuil orange ; seuil vert)",type:"text",def:"50 ; 70"},
+ /* 👆 « Notre attaque » en touchant le terrain (02/01/2027) : tout est réglable */
+ {id:"bask_saisie",sec:"Observer sur le terrain",label:"« Notre attaque » : comment les élèves notent",type:"number",def:0,opts:["0","2","1"],optl:["Au choix des élèves","Seulement sur le terrain","Seulement avec les compteurs"]},
+ {id:"bask_fav",sec:"Observer sur le terrain",label:"Demander si le tireur est gêné (tir en position favorable)",type:"number",def:1,opts:["1","2","0"],optl:["Seulement dans la raquette","À chaque tir","Jamais"]},
+ {id:"bask_gene",sec:"Observer sur le terrain",label:"Les deux réponses : tir en position favorable, puis tir gêné",type:"list",fixed:2,def:["sans défenseur devant","avec un défenseur devant"]},
+ {id:"bask_ail",sec:"Observer sur le terrain",label:"Bouton pour une balle perdue dans l'autre moitié du terrain (4 contre 4)",type:"number",def:1,opts:["1","0"],optl:["Oui","Non"]},
+ {id:"bask_gain",sec:"Observer sur le terrain",label:"Boutons « contre-attaque » et « ballon gagné en défense »",type:"number",def:1,opts:["1","0"],optl:["Oui","Non"]},
+ {id:"bask_ind",sec:"Observer sur le terrain",label:"Montrer les pourcentages pendant l'observation",type:"number",def:1,opts:["1","0"],optl:["Oui","À la fin seulement"]},
+ {id:"bask_trace",sec:"Observer sur le terrain",label:"Actions dessinées sur le terrain",type:"number",def:0,opts:["0","5","10"],optl:["Toutes","Les 5 dernières","Les 10 dernières"]},
  /* 👀 qui observe un terrain (02/01/2027, « je veux plusieurs possibilités », comme au volley) */
  {id:"obs_def",sec:"Qui observe",label:"Proposé d'abord sur chaque terrain",type:"number",def:0,opts:["0","1","2"],optl:["Un groupe pour le terrain","Un groupe par demi-terrain","Les deux"]},
  {id:"obs_choix",sec:"Qui observe",label:"Choix possible terrain par terrain",type:"number",def:1,opts:["1","0"],optl:["Oui","Non"]},
@@ -444,8 +452,8 @@ function tic(){ clearInterval(TIC); TIC=setInterval(()=>{ if(S.vue!=="match"){ c
   const p=$("#mPoss"); if(p&&S.poss){ const r=Math.max(0,Math.ceil((S.poss-Date.now())/1000)); p.textContent=r; p.classList.toggle("fin",r<=3); if(r===0){ bip(2); S.poss=null; } } },250); }
 
 /* ======================= OBSERVATION ======================= */
-function vObs(){ const cls=nomClasse(), L=obsDe(cls,auj()).filter(o=>o.par===S.eq||estProf());
-  return retourEleve()+`<h2>👁 Fiches d'observation</h2><div class="tuiles">${Object.keys(OBS).map(k=>`<button class="tuile" data-act="obsNew" data-ty="${k}"><i>${OBS[k].ico}</i><span><b>${OBS[k].nom}</b><small>${OBS[k].sub}</small></span></button>`).join("")}</div>
+function vObs(){ const cls=nomClasse(), L=obsDe(cls,auj()).filter(o=>(o.par===S.eq||estProf())&&!o.lie);
+  return retourEleve()+`<h2>👁 Fiches d'observation</h2><div class="tuiles">${htTypes().map(k=>`<button class="tuile" data-act="obsNew" data-ty="${k}"><i>${OBS[k].ico}</i><span><b>${OBS[k].nom}</b><small>${k==="coll"?htSub():OBS[k].sub}</small></span></button>`).join("")}</div>
    <p style="margin:12px 0"><button class="btn contour" data-act="imprObs">🖨 Imprimer les fiches (sans tablette)</button></p>
    ${L.length?`<div class="carte"><h3>Observations d'aujourd'hui</h3>${L.sort((a,b)=>b.u-a.u).map(o=>`<div class="ligne" style="padding:8px 0;border-top:1px solid var(--ligne)"><span>${OBS[o.ty].ico} <b>${h(o.who||eqNom(cls,o.eq))}</b> <span class="doux petit">${OBS[o.ty].nom}${o.who?" · "+h(eqNom(cls,o.eq)):""}</span></span><button class="btn contour" style="margin-left:auto;min-height:40px;padding:6px 12px" data-act="obsOuvrir" data-id="${h(o.id)}">${o.st===1?"Voir":"Reprendre"}</button></div>`).join("")}</div>`:""}`; }
 function vObsRun(){ const o=stGet(S.oid); if(!o) return retour("obs")+`<div class="carte doux">Fiche introuvable.</div>`;
@@ -504,7 +512,7 @@ function vSit(){ const x=SITS.find(y=>y.id===S.sit); if(!x||(!estProf()&&!sitsVu
 function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol style="margin:0;padding-left:22px">${P("echauf").map(r=>`<li style="margin:8px 0">${h(r)}</li>`).join("")}</ol></div>`; }
 function statsEq(cls,eq,d){ const M=matchsDe(cls,d).filter(m=>m.st===1&&(m.a===eq||m.b===eq)); let v=0,n=0,de=0,p=0,c=0; M.forEach(m=>{ const s=score(m), mo=m.a===eq?s.a:s.b, ad=m.a===eq?s.b:s.a; p+=mo; c+=ad; if(mo>ad) v++; else if(mo<ad) de++; else n++; }); return {M:M,v:v,n:n,d:de,p:p,c:c}; }
 function vBilan(){ const cls=nomClasse(), eq=S.eq, d=S.bilT?"":auj(), st=statsEq(cls,eq,d), O=obsDe(cls,d).filter(o=>o.eq===eq), Q=P("bilan_q"), b=stGet("b|"+nk(cls)+"|"+auj()+"|"+eq)||{r:[]}, mq=marqueurs(cls,d,eq);
-  const bloc=ty=>{ const L=O.filter(o=>o.ty===ty); if(!L.length) return ""; const s=obsSomme(L,ty); return `<div class="carte"><h3>${OBS[ty].ico} ${OBS[ty].nom} <span class="doux petit">${L.length} fiche${L.length>1?"s":""}</span></h3>${ty==="tir"?`<div class="terrain" style="max-width:420px">${terrainTirs(s.tirs)}</div>`:""}${indHtml(s)}</div>`; };
+  const bloc=ty=>{ const L=O.filter(o=>o.ty===ty), pe=ty==="tir"?htPertes(O):""; if(!L.length&&!pe) return ""; const s=obsSomme(L,ty); return `<div class="carte"><h3>${OBS[ty].ico} ${OBS[ty].nom} ${L.length?`<span class="doux petit">${L.length} fiche${L.length>1?"s":""}</span>`:""}</h3>${ty==="tir"?htCarte(s.tirs,O):""}${L.length?indHtml(s):""}</div>`; };
   const ind=(()=>{ const L=O.filter(o=>o.ty==="ind"), N={}; L.forEach(o=>(N[o.who]=N[o.who]||[]).push(o)); const K=Object.keys(N); if(!K.length) return ""; return `<div class="carte"><h3>👤 Joueurs observés</h3><table class="t"><tr><th>Joueur</th>${indic(obsSomme(L,"ind")).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}</tr>${K.map(k=>{ const i=indic(Object.assign(obsSomme(N[k],"ind"),{simple:obsSomme(L,"ind").simple})); return `<tr><td>${h(prenom(k))}</td>${i.map(x=>`<td class="c">${x.v==null?"—":x.v+(x.u?" "+x.u:"")}</td>`).join("")}</tr>`; }).join("")}</table></div>`; })();
   const CT=[["tir","Possessions qui arrivent au tir"],["reu","Réussite au tir"],["perte","Balles perdues"],["fav","Tirs en position favorable"]], ct=b.ct&&CT.some(x=>x[0]===b.ct.k)?b.ct:null, fait=ct?(indic(Object.assign(obsSomme(obsDe(cls,auj()).filter(o=>o.eq===eq),"coll"),{simple:false})).find(i=>i.k===ct.k)||{}).v:null, tenu=ct&&fait!=null?(ct.k==="perte"?fait<=ct.v:fait>=ct.v):null;
   return retourEleve()+`<h2>📊 Bilan de l'équipe · ${h(eqNom(cls,eq))}</h2><div class="ligne" style="margin-bottom:12px"><button class="puce ${S.bilT?"":"on"}" data-act="bilT" data-t="">Aujourd'hui</button><button class="puce ${S.bilT?"on":""}" data-act="bilT" data-t="1">Toute la séquence</button></div>
@@ -669,12 +677,12 @@ const A={
  finOk:()=>{ mMaj(m=>{ m.st=1; m.t.left=mLeft(m)||0; m.t.at=0; }); S.poss=null; fermer(); rendre(); toast("Match enregistré"); },
  rouvrir:()=>{ mMaj(m=>{ m.st=0; m.by=devId(); }); rendre(); },
  tenir:()=>{ mMaj(m=>{ m.by=devId(); }); rendre(); },
- obsMatch:()=>{ const m=matchCur(); if(!m) return; S.obsM=m.id; feuille(`<h3>👁 Observer ce match</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${Object.keys(OBS).map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsNew" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom} <span class="doux petit">· ${OBS[k].sub}</span></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ obsMatch:()=>{ const m=matchCur(); if(!m) return; S.obsM=m.id; feuille(`<h3>👁 Observer ce match</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${htTypes().map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsNew" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom} <span class="doux petit">· ${k==="coll"?htSub():OBS[k].sub}</span></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
  /* observation */
  /* 👀 groupe d'un demi-terrain : sa fiche s'ouvre directement sur l'équipe à observer ; la fiche commencée se reprend */
- obsCote:()=>{ const cls=nomClasse(), n=prochain(cls,S.eq); if(!n||!n.cote) return; const mi=matchId(cls,auj(),n.ri,n.mi), T=["coll","tir","ind"][+P("obs_fiche")], L=obsDe(cls,auj()).filter(o=>o.par===S.eq&&o.mi===mi&&o.eq===n.vu&&!o.lie&&(!T||o.ty===T)), q=L.find(o=>o.st!==1); if(q){ S.oid=q.id; S.tirTmp=null; return aller("obsRun"); } if(L.length) return aller("obs");
+ obsCote:()=>{ const cls=nomClasse(), n=prochain(cls,S.eq); if(!n||!n.cote) return; const mi=matchId(cls,auj(),n.ri,n.mi), T0=["coll","tir","ind"][+P("obs_fiche")], T=T0==="tir"&&htMode()==="t"?"coll":T0 /* sur le terrain, la carte des tirs est dans « Notre attaque » */, L=obsDe(cls,auj()).filter(o=>o.par===S.eq&&o.mi===mi&&o.eq===n.vu&&!o.lie&&(!T||o.ty===T)), q=L.find(o=>o.st!==1); if(q){ S.oid=q.id; S.tirTmp=null; return aller("obsRun"); } if(L.length) return aller("obs");
    S.obsM=mi; S.obsEq=n.vu; S.obsWho=""; S.obsTy=T||""; if(T==="ind") return obsChoix(); if(T) return A.obsGo();
-   feuille(`<h3>👁 Observer ${h(eqNom(cls,n.vu))}</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${Object.keys(OBS).map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsTy" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom}</button>`).join("")}</div>`); },
+   feuille(`<h3>👁 Observer ${h(eqNom(cls,n.vu))}</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${htTypes().map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsTy" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom}</button>`).join("")}</div>`); },
  obsTy:b=>{ S.obsTy=b.dataset.ty; if(S.obsTy==="ind") obsChoix(); else { fermer(); A.obsGo(); } },
  obsNew:b=>{ const cls=nomClasse(), ty=b.dataset.ty, m=S.obsM?stGet(S.obsM):null, E=eqs(cls).filter(e=>!m||e.id===m.a||e.id===m.b); if(!E.length) return toast("Il faut des équipes"); S.obsTy=ty; { const n=prochain(cls,S.eq); S.obsEq=(E.find(e=>n&&n.vu===e.id)||E.find(e=>e.id!==S.eq)||E[0]).id; } S.obsWho=""; obsChoix(); },
  obsEq:b=>{ S.obsEq=b.dataset.id; S.obsWho=""; obsChoix(); }, obsWho:b=>{ S.obsWho=b.dataset.n; obsChoix(); },
@@ -683,11 +691,11 @@ const A={
  cpt:b=>{ const o=stGet(S.oid); if(!o||o.st===1) return; const i=+b.dataset.i; o.c=o.c||[]; o.c[i]=(+o.c[i]||0)+1; (o.h=o.h||[]).push(i); if(o.h.length>80) o.h.shift(); stPut(S.oid,o); rendre(); },
  tirPos:(b,ev)=>{ const s=b.querySelector("svg"); if(!s) return; const q=s.createSVGPoint(); q.x=ev.clientX; q.y=ev.clientY; const p=q.matrixTransform(s.getScreenCTM().inverse()); S.tirTmp=[Math.round(Math.max(0,Math.min(140,p.x))*10)/10, Math.round(Math.max(0,Math.min(150,p.y))*10)/10]; rendre(); },
  tirOk:b=>{ const o=stGet(S.oid); if(!o||!S.tirTmp) return; (o.tirs=Array.isArray(o.tirs)?o.tirs:[]).push([S.tirTmp[0],S.tirTmp[1],+b.dataset.ok]); S.tirTmp=null; stPut(S.oid,o); rendre(); },
- obsAnnuler:()=>{ const o=stGet(S.oid); if(!o) return; if(o.ty==="tir"){ if(S.tirTmp) S.tirTmp=null; else (o.tirs||[]).pop(); } else { const i=(o.h||[]).pop(); if(i==null) return; o.c[i]=Math.max(0,(+o.c[i]||0)-1); } stPut(S.oid,o); rendre(); },
- obsFin:()=>{ const o=stGet(S.oid); if(!o) return; o.st=1; delete o.h; stPut(S.oid,o); toast("Fiche enregistrée"); rendre();
+ obsAnnuler:()=>{ const o=stGet(S.oid); if(!o) return; if(o.ty==="tir"){ if(S.tirTmp) S.tirTmp=null; else (o.tirs||[]).pop(); } else if(typeof (o.h||[]).slice(-1)[0]==="object"&&(o.h||[]).length) return htAnnuler(o); else { const i=(o.h||[]).pop(); if(i==null) return; o.c[i]=Math.max(0,(+o.c[i]||0)-1); } stPut(S.oid,o); rendre(); },
+ obsFin:()=>{ const o=stGet(S.oid); if(!o) return; o.st=1; delete o.h; stPut(S.oid,o); htLie(o,x=>{ x.st=1; delete x.h; }); toast("Fiche enregistrée"); rendre();
    if(o.ty==="ind") feuille(`<h3>💬 Fais le bilan avec ${h(prenom(o.who))}</h3><label class="doux petit" style="display:block;font-weight:700;margin:8px 0 4px">Son point fort</label><input type="text" id="obsPf" maxlength="140"><label class="doux petit" style="display:block;font-weight:700;margin:10px 0 4px">Ton conseil</label><input type="text" id="obsCs" maxlength="140"><div class="ligne" style="margin-top:14px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Passer</button><button class="btn app" data-act="obsCons">Enregistrer</button></div>`); },
  obsCons:()=>{ const o=stGet(S.oid); if(!o) return; o.pf=$("#obsPf").value.trim().slice(0,140); o.cs=$("#obsCs").value.trim().slice(0,140); stPut(S.oid,o); fermer(); rendre(); },
- obsSuppr:()=>{ stDel(S.oid); aller("obs"); },
+ obsSuppr:()=>{ if(stGet(S.oid+"t")) stDel(S.oid+"t"); stDel(S.oid); aller("obs"); },
  imprObs:()=>imprimer(),
  /* planche */
  sysOuvrir:b=>{ const s=SYS.find(x=>x.id===b.dataset.id); if(s) planOuvrir({nom:s.nom,txt:s.txt,d:s.d},"sys"); },
@@ -910,6 +918,97 @@ window.epsLiveScores=function(cls){try{const E=eqs(cls),nm=id=>(E.find(e=>e.id==
 /* ✋ glisser un élève d'un morceau d'équipe à l'autre (même geste que partout, 04/12/2026) */
 (function(){let t=0;const go=()=>{t=0;try{if(window.EPSDND)EPSDND.bind(document,{item:"[data-kdme]",zone:"[data-kdmz]",drop:(it,z)=>{const [id,n]=it.dataset.kdme.split("|"),[id2,to]=z.dataset.kdmz.split("|");if(id===id2)A.kSwap({dataset:{id:id,n:n,to:to}})}})}catch(e){}};
  try{new MutationObserver(()=>{if(!t)t=setTimeout(go,150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+</script>
+<style>
+/* 👆 « Notre attaque » en touchant le terrain (02/01/2027) : .ht, couleurs du basket (eps-terrain.js, PAL) */
+main:has(.ht){max-width:none;padding:0}html:has(.ht) #eps-gbar,html:has(.ht) #eps-undo{display:none!important}
+.ht{--hs:#8E1519;--hz:#A62A2A;--hf:#F6E7E4;--he:#3A0A0C;--hj:#FFD84A;display:flex;flex-direction:column;background:#E3C3BC;color:var(--he);min-height:420px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ht *{box-sizing:border-box}.ht button{font-family:inherit;border-radius:0!important;cursor:pointer}
+.ht-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--he);color:#fff;flex:none}.ht-h h2{margin:0;flex:1;min-width:0;font-size:20px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht-h i{width:18px;height:18px;flex:none;border:2px solid #fff}
+.ht-h>button{min-height:48px;padding:4px 16px;border:0;background:#6B1216;color:#fff;font-size:17px;font-weight:700}.ht-h>button.fin{background:#fff;color:var(--he)}
+.ht-sg{display:flex;border:2px solid #C98A84}.ht-sg button{min-height:44px;padding:0 14px;border:0;background:transparent;color:#fff;font-size:16px;font-weight:700}.ht-sg button.on{background:#C98A84;color:#240506}
+.ht-m{flex:1;min-height:0;display:flex;gap:14px;padding:12px}.ht.por .ht-m{flex-direction:column;align-items:center}.ht-x{flex:none;display:flex;gap:inherit;justify-content:center}.ht-c{width:104px;flex:none;display:flex;flex-direction:column;gap:8px}.ht-c .ht-sg{flex-direction:column;border-color:#3A0A0C}.ht-c .ht-sg button{color:#3A0A0C;min-height:52px;padding:0}.ht-c .ht-sg button.on{background:#3A0A0C;color:#fff}.ht-c>button{min-height:52px;border:0;background:#6B1216;color:#fff;font-size:16px;font-weight:700}.ht-r.mes{position:absolute;visibility:hidden;flex:none!important;display:block!important}.ht-r.mes>*{margin:0 0 var(--g,10px)!important;width:100%}.ht-r.mes .ht-g{grid-auto-rows:auto}
+.ht-t{position:relative;flex:none;cursor:crosshair}.ht-t svg.sol{display:block;width:100%;height:100%}
+.ht-k{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none}.ht-k.d{width:38px;height:38px;margin:-19px 0 0 -19px}
+.ht-q{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;animation:htq .22s ease-out}@keyframes htq{from{transform:scale(1.7);opacity:.2}}@media(prefers-reduced-motion:reduce){.ht-q{animation:none}}
+.ht-r{flex:1;min-width:0;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px}.ht-r h3{margin:0;font-size:clamp(20px,2.4vw,28px);font-weight:800;line-height:1.15;color:var(--he)}
+.ht-n{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:3px solid var(--he);background:#fff}.ht-n div{padding:10px 8px;text-align:center;border-left:2px solid #ECD5D0}.ht-n div:first-child{border-left:0}.ht-n b{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(34px,5vw,64px);font-weight:800;line-height:1}.ht-n i,.ht-f i{display:inline-flex;background:#8E1519;padding:5px}.ht-n b svg,.ht-f i svg{width:28px!important;height:28px!important;flex:none}.ht-f{max-width:460px}.ht-f .ht-t{width:100%;aspect-ratio:1;cursor:default;background:#E3C3BC}.ht-f p{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:16px;font-weight:600}.ht-f span{display:inline-flex;align-items:center;gap:8px}.ht-f i svg{width:20px!important;height:20px!important}.ht-n span{display:block;font-size:15px;font-weight:600;margin-top:4px;line-height:1.15}
+.ht-g{display:grid;gap:10px;flex:1;min-height:0;grid-auto-rows:1fr}.ht-g.g2{grid-template-columns:1fr 1fr}
+.ht-g button{min-height:60px;padding:8px 12px;border:3px solid var(--he);background:#fff;color:var(--he);font-size:clamp(17px,1.9vw,24px);font-weight:800;line-height:1.15;min-width:0;overflow-wrap:break-word}.ht-g button small{display:block;font-size:16px;font-weight:600;margin-top:4px}.ht-g button.or{background:var(--hj)}.ht-g button.pl{grid-column:1/-1}.ht-g button em{font-style:normal;font-size:1.25em;margin-left:8px}
+.ht-a{flex:none;min-height:60px;padding:6px 16px;border:0;background:var(--he);color:#fff;text-align:left;font-size:18px;font-weight:800}.ht-a small{display:block;font-size:15px;font-weight:600}.ht-a:disabled{opacity:.45}
+.ht-i{flex:none;display:flex;background:#fff;border-top:3px solid var(--he)}.ht-i div{flex:1;min-width:0;padding:8px 10px;border-left:1px solid #ECD5D0;text-align:center}.ht-i b{display:block;font-size:22px;font-weight:800;line-height:1.1}.ht-i span{font-size:14px;line-height:1.15;display:block}.ht-i .g b{color:#1E7A43}.ht-i .o b{color:#A65300}.ht-i .k b{color:#B3261E}
+.ht-sw{display:flex;gap:10px;align-items:center;margin:0 0 10px}.ht-sw .ht-sg{border-color:#3A0A0C}.ht-sw .ht-sg button{color:#3A0A0C}.ht-sw .ht-sg button.on{background:#3A0A0C;color:#fff}
+@media(max-width:620px){.ht-h{padding:6px 8px;gap:6px}.ht-h h2{font-size:18px}.ht-r h3{font-size:18px}.ht-r.mes{--g:6px}.ht-h>button,.ht-sg button{font-size:15px;padding:0 10px}.ht-m{padding:8px;gap:8px}.ht-r{gap:6px}.ht-g{gap:6px}.ht-g button{min-height:52px;font-size:16px;padding:4px 6px;border-width:2px}.ht-g button small{font-size:13.5px;margin-top:1px}.ht-n div{padding:5px 4px}.ht-n b{font-size:28px}.ht-n span{font-size:13px}.ht-n i{padding:3px}.ht-n b svg{width:20px!important;height:20px!important}.ht-a{min-height:50px;font-size:16px}.ht-a small{font-size:13.5px}.ht-i b{font-size:17px}.ht-i span{font-size:12.5px}.ht-i div{padding:5px 3px}.ht-i div:nth-child(n+5){display:none}}
+@media(max-height:480px){.ht{min-height:280px}.ht-h{padding:4px 10px}.ht-h>button{min-height:44px}.ht-m{padding:6px 10px;gap:10px}.ht-r{gap:5px}.ht-g{gap:5px}.ht-g button{min-height:44px;font-size:16px;padding:2px 8px;border-width:2px}.ht-g button small{font-size:13px;margin:0}.ht-n div{padding:3px}.ht-n b{font-size:24px}.ht-n span{font-size:13px;margin:0}.ht-a{min-height:44px;font-size:15px;padding:2px 12px}.ht-a small{display:none}.ht-r h3{font-size:17px}.ht-i{display:none}}
+</style>
+<script>
+/* ================== 👆 « NOTRE ATTAQUE » EN TOUCHANT LE TERRAIN (02/01/2027, accord de l'enseignant ; repris du handball, même code) ==================
+   Premier appui : où l'attaque se termine. Deuxième appui : comment. Mêmes données qu'avant : la fiche « Notre attaque » (o.c, 6 compteurs) ET une fiche « Carte des tirs » liée (id + « t », lie = la fiche,
+   tirs [[x, y, marqué]]), donc bilans, suivi, conseils et impression inchangés. En plus seulement : o.act = [{k: but (panier) | tir | perte | gain | ca, x, y, fav}] (ordre des actions, endroit des balles perdues).
+   Repère du demi-terrain « basket3 » : panier à gauche, x de 0 à 140, y de 0 à 150 ; à l'écran, un carré de 150 (la bande de 10 au-delà est le début de l'autre moitié). Réglages : section « Observer sur le terrain ». */
+const HTK="eps.basket.saisie", HTC="eps.basket.cote", HT={q:null,o:""};
+function htReg(){ return +P("bask_saisie")||0; }
+function htMode(){ const r=htReg(); if(r===1) return "c"; if(r===2) return "t"; let v=""; try{ v=localStorage.getItem(HTK)||""; }catch(e){} return v==="c"||v==="t"?v:(window.EPSSOL&&EPSSOL.on?"t":"c"); }
+function htSeg(){ if(htReg()) return ""; const m=htMode(); return `<div class="ht-sg" role="group" aria-label="Façon de noter" data-eps-compact><button type="button" class="${m==="t"?"on":""}" aria-pressed="${m==="t"}" data-act="htSet" data-m="t">Terrain</button><button type="button" class="${m==="c"?"on":""}" aria-pressed="${m==="c"}" data-act="htSet" data-m="c">Compteurs</button></div>`; }
+function htTypes(){ return Object.keys(OBS).filter(k=>k!=="tir"||htMode()!=="t"); }
+function htSub(){ return htMode()==="t"?"Sur le terrain : tirs, buts, balles perdues":OBS.coll.sub; }
+function htLie(o,f){ const id=o.id+"t", x=stGet(id); if(!x) return; f(x); stPut(id,x); }
+const htCote=()=>{ try{ return localStorage.getItem(HTC)==="1"; }catch(e){ return false; } }, htPor=()=>innerWidth<innerHeight;
+/* demi-terrain (x de 0 à 140, y de 0 à 150) ↔ écran (%) : couché, le panier à gauche ; debout, le panier en haut ; « côté » = demi-tour */
+function htXY(x,y){ x/=1.5; y/=1.5; let u=x,v=y; if(htPor()){ u=100-y; v=x; } return htCote()?[100-u,100-v]:[u,v]; }
+function htUV(u,v){ if(htCote()){ u=100-u; v=100-v; } return (htPor()?[v,100-u]:[u,v]).map(n=>n*1.5); }
+/* marge autour du terrain, autour des lignes */
+const HTM=5, htPc=n=>((n+HTM)/(100+2*HTM)*100).toFixed(2)+"%";
+const HTS={ but:'<circle cx="17" cy="17" r="13.5" fill="#FFD84A" stroke="#3A0A0C" stroke-width="2.5"/><path d="M17 3.500V30.500M3.500 17H30.500M7.500 7.500C12.500 12 12.500 22 7.500 26.500M26.500 7.500C21.500 12 21.500 22 26.500 26.500" fill="none" stroke="#3A0A0C" stroke-width="1.800"/>', tir:'<path d="M7 7l20 20M27 7L7 27" stroke="#3A0A0C" stroke-width="9"/><path d="M7 7l20 20M27 7L7 27" stroke="#fff" stroke-width="5"/>', perte:'<rect x="6" y="6" width="22" height="22" fill="#3A0A0C" stroke="#fff" stroke-width="3"/>' };
+const htIco=k=>`<svg viewBox="0 0 34 34" aria-hidden="true">${HTS[k]||""}</svg>`;
+function htSol(){ const r=htPor()?(htCote()?-90:90):(htCote()?180:0);
+  return `<svg class="sol" viewBox="${-HTM} ${-HTM} ${100+2*HTM} ${100+2*HTM}" aria-hidden="true"><defs><clipPath id="htc"><rect width="150" height="150"/></clipPath></defs><g transform="rotate(${r} 50 50) scale(.66667)"><rect width="150" height="150" fill="#8E1519"/><rect y="50.500" width="58" height="49" fill="#A62A2A"/><g clip-path="url(#htc)" fill="none" stroke="#fff" stroke-width="1.300"><path d="M0 50.500H58V99.500H0"/><path d="M58 57A18 18 0 0 1 58 93"/><path d="M0 9H29.900A67.500 67.500 0 0 1 29.900 141H0"/><path d="M140 0V150"/><path d="M140 57A18 18 0 0 0 140 93"/></g><path d="M150 0H0V150H150" fill="none" stroke="#fff" stroke-width="1.800"/><path d="M12 66V84" stroke="#fff" stroke-width="2"/><circle cx="16" cy="75" r="3.200" fill="none" stroke="#FFD84A" stroke-width="1.800"/></g></svg>`; }
+function htMarks(o,tous){ const A0=(o.act||[]).filter(a=>a.x!=null), n=+P("bask_trace")||0, L=tous||!n?A0:A0.slice(-n); return L.map((a,i)=>{ const [u,v]=htXY(a.x,a.y); return `<svg class="ht-k${i===L.length-1&&!tous?" d":""}" viewBox="0 0 34 34" aria-hidden="true" style="left:${htPc(u)};top:${htPc(v)}">${HTS[a.k]}</svg>`; }).join(""); }
+/* le tireur est-il gêné ? demandé dans la raquette, à chaque tir ou jamais (bask_fav) ; jamais en fiche simplifiée (3 compteurs) */
+function htFav(o,x,y){ if(o.simple) return false; const f=+P("bask_fav"); return f===2||f===1&&zoneTir(x,y)===0; }
+function htDit(o,a){ const L=P("obs_coll"), z=a.x!=null&&(a.k==="but"||a.k==="tir")?", "+ZONES[zoneTir(a.x,a.y)].toLowerCase():""; return L[{but:0,tir:1,perte:2,ca:4,gain:5}[a.k]]+z+(a.fav?", "+String(P("bask_gene")[0]).toLowerCase():""); }
+function htPan(o,q){ const L=P("obs_coll"), c=o.c||[], n=i=>+c[i]||0, d=(o.act||[]).slice(-1)[0], dh=(o.h||[]).slice(-1)[0];
+  const b=(k,t,s,cl)=>`<button type="button" class="${cl||""}" data-act="htRep" data-k="${k}">${h(t)}${s?`<small>${h(s)}</small>`:""}</button>`; let r;
+  if(q){ const f=htFav(o,q[0],q[1]), G=P("bask_gene");
+    r=`<h3>${h(ZONES[zoneTir(q[0],q[1])])} : comment ça finit ?</h3>${f?`<div class="ht-g g2">${b("but1",L[0],G[0],"or")}${b("but",L[0],G[1],"or")}${b("tir1",L[1],G[0])}${b("tir",L[1],G[1])}${b("perte",L[2],"","pl")}</div>`:`<div class="ht-g">${b("but",L[0],"","or")}${b("tir",L[1])}${b("perte",L[2])}</div>`}
+     <button type="button" class="ht-a" data-act="htNon">Annuler ce ballon<small>rien n'est encore noté</small></button>`; }
+  else { const pl=(k,i)=>`<button type="button" class="${k==="perte"?"pl":""}" data-act="htPlus" data-k="${k}">${h(k==="perte"?L[2]+", dans l'autre moitié":L[i])}${k==="perte"?"":`<em>${n(i)}</em>`}</button>`, B=[];
+    if(+P("bask_ail")&&o.mode!=="3") B.push(pl("perte",2)); if(!o.simple&&+P("bask_gain")) B.push(pl("ca",4),pl("gain",5));
+    r=`<h3>Touche l'endroit où l'attaque se termine.</h3><div class="ht-n">${[["but",0],["tir",1],["perte",2]].map(([k,i])=>`<div><b><i>${htIco(k)}</i>${n(i)}</b><span>${h(L[i])}</span></div>`).join("")}</div>${B.length?`<div class="ht-g g2">${B.join("")}</div>`:'<div class="ht-g"></div>'}
+     <button type="button" class="ht-a" data-act="obsAnnuler" ${(o.h||[]).length?"":"disabled"}>Annuler la dernière action<small>${typeof dh==="object"&&d?h(htDit(o,d)):typeof dh==="number"?h(L[dh]||""):"rien de noté"}</small></button>`; }
+  return r; }
+const htTel=()=>htPor()&&innerWidth<=620;
+function htVue(o){ const cls=o.cls, q=HT.q, tel=htTel(), cote='<button type="button" data-act="htTour">Côté</button>';
+  const ring=q?(()=>{ const [u,v]=htXY(q[0],q[1]); return `<svg class="ht-q" viewBox="0 0 84 84" aria-hidden="true" style="left:${htPc(u)};top:${htPc(v)}"><circle cx="42" cy="42" r="36" fill="none" stroke="#FFD84A" stroke-width="6"/><circle cx="42" cy="42" r="8" fill="#FFD84A" stroke="#3A0A0C" stroke-width="2.500"/></svg>`; })():"";
+  return `<section class="ht ${htPor()?"por":"pay"}" data-eps-compact><div class="ht-h"><button type="button" data-act="aller" data-v="obs">Fiches</button><i style="background:${h(eqCol(cls,o.eq))}"></i><h2>${h(eqNom(cls,o.eq))}</h2>${tel?"":cote+htSeg()}<button type="button" class="fin" data-act="obsFin">Terminer</button></div>
+   <div class="ht-m"><div class="ht-x"><div class="ht-t" data-act="htTap" role="button" aria-label="Demi-terrain : touche l'endroit où l'attaque se termine">${htSol()}${htMarks(o)}${ring}</div>${tel?`<div class="ht-c">${htSeg()}${cote}</div>`:""}</div><div class="ht-r">${htPan(o,q)}</div></div>
+   ${+P("bask_ind")?`<div class="ht-i">${indic(o).map(i=>`<div class="${i.c||""}"><b>${i.v==null?"—":i.v+(i.u?" "+i.u:"")}</b><span>${h(i.l)}</span></div>`).join("")}</div>`:""}</section>`; }
+/* le terrain prend la place libre, toujours carré, et garde la même taille entre l'attente et la question : on mesure les deux panneaux */
+function htFit(){ const e=document.querySelector(".ht"), o=e&&stGet(S.oid); if(!o) return; const por=e.classList.contains("por"), m=e.querySelector(".ht-m"), t=e.querySelector(".ht-t"), k=e.querySelector(".ht-c"); e.style.height=Math.max(0,innerHeight-(e.getBoundingClientRect().top+scrollY))+"px";
+  const cs=getComputedStyle(m), g=parseFloat(cs.columnGap)||0, W=m.clientWidth-parseFloat(cs.paddingLeft)*2, H=m.clientHeight-parseFloat(cs.paddingTop)*2; let c;
+  if(por){ const d=document.createElement("div"); d.className="ht-r mes"; d.style.width=W+"px"; m.appendChild(d); let n=0; [null,[30,75]].forEach(q=>{ d.innerHTML=htPan(o,q); n=Math.max(n,d.offsetHeight); }); d.remove(); c=Math.min(W-(k?k.offsetWidth+g:0),H-n-g,H*.62); } else c=Math.min(H,W*.6);
+  t.style.width=t.style.height=Math.max(160,Math.floor(c))+"px"; }
+/* enregistre une action : compteurs (i), fiche des tirs liée, ordre (act) ; « h » garde de quoi annuler en un appui */
+function htNote(a,I,tir){ const o=stGet(S.oid); if(!o||o.st===1) return; o.c=o.c||[]; I.forEach(i=>o.c[i]=(+o.c[i]||0)+1); (o.act=o.act||[]).push(a); (o.h=o.h||[]).push({t:I,a:1,tir:tir?1:0}); if(o.h.length>80) o.h.shift(); stPut(S.oid,o);
+  if(tir){ const id=S.oid+"t", x=stGet(id)||{cls:o.cls,day:o.day,mode:o.mode,simple:o.simple,ty:"tir",eq:o.eq,who:"",par:o.par||"",mi:o.mi||"",c:[],tirs:[],h:[],st:0,lie:S.oid}; x.tirs=(x.tirs||[]).concat([tir]); stPut(id,x); } HT.q=null; rendre(); }
+function htAnnuler(o){ const e=o.h.pop(); e.t.forEach(i=>o.c[i]=Math.max(0,(+o.c[i]||0)-1)); if(e.a) (o.act||[]).pop(); stPut(S.oid,o); if(e.tir){ const id=S.oid+"t", x=stGet(id); if(x){ x.tirs=(x.tirs||[]).slice(0,-1); if(x.tirs.length) stPut(id,x); else stDel(id); } } HT.q=null; rendre(); }
+function htCarte(tirs,O){ const P0=(O||[]).flatMap(o=>o.act||[]).filter(a=>a.k==="perte"&&a.x!=null); if(!(window.EPSSOL&&EPSSOL.on)) return `<div class="terrain" style="max-width:420px">${terrainTirs(tirs,htPertes(O))}</div>${P0.length?htLeg():""}`;
+  const L=P("obs_coll"), A1=(tirs||[]).map(t=>({k:t[2]?"but":"tir",x:t[0],y:t[1]})).concat(P0); return `<div class="ht-f"><div class="ht-t">${htSol()}${htMarks({act:A1},1)}</div><p>${["but","tir","perte"].map((k,i)=>k==="perte"&&!P0.length?"":`<span><i>${htIco(k)}</i>${h(L[i])}</span>`).join("")}</p></div>`; }
+function htLeg(){ const L=P("obs_coll"); return `<p class="doux petit">Rond vert : ${h(String(L[0]).toLowerCase())}. Croix rouge : ${h(String(L[1]).toLowerCase())}. Carré noir : ${h(String(L[2]).toLowerCase())}.</p>`; }
+/* balles perdues localisées, en plus sur la carte des tirs du bilan */
+function htPertes(O){ return (O||[]).flatMap(o=>o.act||[]).filter(a=>a.k==="perte"&&a.x!=null).map(a=>`<rect x="${a.x-3}" y="${a.y-3}" width="6" height="6" fill="#3A0A0C" stroke="#fff" stroke-width=".8"/>`).join(""); }
+Object.assign(A,{
+ htSet:b=>{ try{ localStorage.setItem(HTK,b.dataset.m); }catch(e){} HT.q=null; rendre(); },
+ htTour:()=>{ try{ localStorage.setItem(HTC,htCote()?"0":"1"); }catch(e){} rendre(); },
+ htTap:(b,ev)=>{ const r=b.getBoundingClientRect(); if(!r.width||!ev.clientX&&!ev.clientY) return; const f=(v,a,w)=>(v-a)/w*(100+2*HTM)-HTM, [x,y]=htUV(f(ev.clientX,r.left,r.width),f(ev.clientY,r.top,r.height)), k=(v,m)=>Math.round(Math.max(0,Math.min(m,v))*10)/10; HT.q=[k(x,140),k(y,150)]; rendre(); },
+ htNon:()=>{ HT.q=null; rendre(); },
+ htRep:b=>{ const q=HT.q, k=b.dataset.k; if(!q) return; const fav=/1$/.test(k), t=k.replace("1",""), a={k:t,x:q[0],y:q[1]}; if(fav) a.fav=1; htNote(a,[{but:0,tir:1,perte:2}[t]].concat(fav?[3]:[]),t==="perte"?null:[q[0],q[1],t==="but"?1:0]); },
+ htPlus:b=>{ const k=b.dataset.k; htNote({k:k},[{perte:2,ca:4,gain:5}[k]],null); }
+});
+/* branchements : l'écran d'avant reste entier, avec la bascule en haut */
+{ const _v=vObsRun; vObsRun=function(){ const o=stGet(S.oid); if(!o||o.ty!=="coll") return _v(); if(HT.o!==S.oid){ HT.o=S.oid; HT.q=null; } if(o.st!==1&&htMode()==="t") return htVue(o);
+   const s=o.st===1?"":htSeg(), t=(stGet(S.oid+"t")||{}).tirs||[], A1=o.st===1&&(t.length||htPertes([o])); return (s?`<div class="ht-sw"><b>Noter</b>${s}</div>`:"")+_v()+(A1?`<div class="carte"><h3>Où finissent les attaques</h3>${htCarte(t,[o])}</div>`:""); };
+  const _r=rendre; rendre=function(){ const x=_r.apply(this,arguments); try{ htFit(); }catch(e){} return x; }; const T=()=>htPor()+"|"+htTel(); let por=T(); addEventListener("resize",()=>{ if(!document.querySelector(".ht,.ht-f")) return; if(T()!==por){ por=T(); rendre(); } else htFit(); }); }
 </script>
 </body>
 </html>

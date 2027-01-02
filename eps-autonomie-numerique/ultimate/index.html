@@ -223,6 +223,15 @@ const DEFS=[
  {id:"esprit_niv",sec:"Esprit du jeu",label:"Les 5 notes (de 0 à 4 ; 2 = normal)",type:"list",fixed:5,def:["Mauvais","Pas très bon","Bon (normal)","Très bon","Excellent"]},
  {id:"cercle",sec:"Esprit du jeu",label:"Le cercle de fin de match (une étape par ligne)",type:"list",def:["Les deux équipes en cercle, joueurs mélangés.","Le capitaine de l'équipe qui a perdu parle en premier, puis l'autre capitaine.","On parle de l'esprit du jeu, puis du jeu de chaque équipe.","On se remercie, puis chaque équipe note l'autre."]},
  {id:"seuil_esprit",sec:"Esprit du jeu",label:"Total d'esprit du jeu sur 20 (seuil orange ; seuil vert)",type:"text",def:"8 ; 10"},
+ /* 👆 « Notre attaque » en touchant le terrain (02/01/2027) : tout est réglable */
+ {id:"ult_saisie",sec:"Observer sur le terrain",label:"« Notre attaque » : comment les élèves notent",type:"number",def:0,opts:["0","2","1"],optl:["Au choix des élèves","Seulement sur le terrain","Seulement avec les compteurs"]},
+ {id:"ult_cause",sec:"Observer sur le terrain",label:"Demander comment le disque est perdu",type:"number",def:1,opts:["1","0"],optl:["Oui","Non, « disque perdu » suffit"]},
+ {id:"ult_pertes",sec:"Observer sur le terrain",label:"Les quatre façons de perdre le disque",type:"list",fixed:4,def:["Passe trop longue ou à côté","Disque coupé par la défense","Disque échappé à la réception","Trop de temps pour lancer"]},
+ {id:"ult_pas",sec:"Observer sur le terrain",label:"Boutons pour compter les passes réussies",type:"number",def:1,opts:["1","2","0"],optl:["Trois boutons : longue, vers l'avant, à côté","Un seul bouton","Aucun"]},
+ {id:"ult_passes",sec:"Observer sur le terrain",label:"Intitulés des trois boutons de passe",type:"list",fixed:3,def:["Passe à côté ou en arrière","Passe vers l'avant","Passe longue vers l'avant"]},
+ {id:"ult_gain",sec:"Observer sur le terrain",label:"Bouton « disque gagné en défense »",type:"number",def:1,opts:["1","0"],optl:["Oui","Non"]},
+ {id:"ult_ind",sec:"Observer sur le terrain",label:"Montrer les pourcentages pendant l'observation",type:"number",def:1,opts:["1","0"],optl:["Oui","À la fin seulement"]},
+ {id:"ult_trace",sec:"Observer sur le terrain",label:"Possessions dessinées sur le terrain",type:"number",def:0,opts:["0","5","10"],optl:["Toutes","Les 5 dernières","Les 10 dernières"]},
  {id:"obs_coll",sec:"Fiches d'observation",label:"Fiche collective : intitulés des 6 compteurs (la fiche simplifiée garde les 3 premiers)",type:"list",fixed:6,def:["Point marqué","Disque perdu","Passe réussie","Passe vers l'avant","Passe longue réussie","Disque gagné en défense"]},
  {id:"obs_ind",sec:"Fiches d'observation",label:"Fiche joueur : intitulés des 8 compteurs (la fiche simplifiée garde les 4 premiers)",type:"list",fixed:8,def:["Passe réussie","Passe ratée","Disque attrapé","Disque échappé","Point marqué","Passe décisive","Disque gagné en défense","Appel pour se démarquer"]},
  {id:"seuil_marque",sec:"Fiches d'observation",label:"Possessions qui finissent par un point, en % (seuil orange ; seuil vert)",type:"text",def:"20 ; 40"},
@@ -533,8 +542,8 @@ function espritDessin(){ if(!ESP) return; const m=stGet(ESP.mid); if(!m){ ESP=nu
    <div class="ligne" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--ligne)"><b style="font-size:22px">${tot} / ${N.length*4}</b><span style="margin-left:auto" class="ligne"><button class="btn clair" data-act="fermer">Annuler</button><button class="btn app" data-act="espritOk">✓ Enregistrer</button></span></div>`); }
 
 /* ======================= OBSERVATION ======================= */
-function vObs(){ const cls=nomClasse(), L=obsDe(cls,auj()).filter(o=>o.par===S.eq||estProf());
-  return retourEleve()+`<h2>👁 Fiches d'observation</h2><div class="tuiles">${Object.keys(OBS).map(k=>`<button class="tuile" data-act="obsNew" data-ty="${k}"><i>${OBS[k].ico}</i><span><b>${OBS[k].nom}</b><small>${OBS[k].sub}</small></span></button>`).join("")}</div>
+function vObs(){ const cls=nomClasse(), L=obsDe(cls,auj()).filter(o=>(o.par===S.eq||estProf())&&!o.lie);
+  return retourEleve()+`<h2>👁 Fiches d'observation</h2><div class="tuiles">${htTypes().map(k=>`<button class="tuile" data-act="obsNew" data-ty="${k}"><i>${OBS[k].ico}</i><span><b>${OBS[k].nom}</b><small>${k==="coll"?htSub():OBS[k].sub}</small></span></button>`).join("")}</div>
    <p style="margin:12px 0"><button class="btn contour" data-act="imprObs">🖨 Imprimer les fiches (sans tablette)</button></p>
    ${L.length?`<div class="carte"><h3>Observations d'aujourd'hui</h3>${L.sort((a,b)=>b.u-a.u).map(o=>`<div class="ligne" style="padding:8px 0;border-top:1px solid var(--ligne)"><span>${OBS[o.ty].ico} <b>${h(o.who||eqNom(cls,o.eq))}</b> <span class="doux petit">${OBS[o.ty].nom}${o.who?" · "+h(eqNom(cls,o.eq)):""}</span></span><button class="btn contour" style="margin-left:auto;min-height:40px;padding:6px 12px" data-act="obsOuvrir" data-id="${h(o.id)}">${o.st===1?"Voir":"Reprendre"}</button></div>`).join("")}</div>`:""}`; }
 function vObsRun(){ const o=stGet(S.oid); if(!o) return retour("obs")+`<div class="carte doux">Fiche introuvable.</div>`;
@@ -600,7 +609,7 @@ function vSit(){ const x=SITS.find(y=>y.id===S.sit); if(!x||(!estProf()&&!sitsVu
 function vEchauf(){ return retourEleve()+`<h2>🔥 Échauffement</h2><div class="carte"><ol style="margin:0;padding-left:22px">${P("echauf").map(r=>`<li style="margin:8px 0">${h(r)}</li>`).join("")}</ol></div>`; }
 function statsEq(cls,eq,d){ const M=matchsDe(cls,d).filter(m=>m.st===1&&(m.a===eq||m.b===eq)); let v=0,n=0,de=0,p=0,c=0; M.forEach(m=>{ const s=score(m), mo=m.a===eq?s.a:s.b, ad=m.a===eq?s.b:s.a; p+=mo; c+=ad; if(mo>ad) v++; else if(mo<ad) de++; else n++; }); return {M:M,v:v,n:n,d:de,p:p,c:c}; }
 function vBilan(){ const cls=nomClasse(), eq=S.eq, d=S.bilT?"":auj(), st=statsEq(cls,eq,d), O=obsDe(cls,d).filter(o=>o.eq===eq), Q=P("bilan_q"), b=stGet("b|"+nk(cls)+"|"+auj()+"|"+eq)||{r:[]}, mq=marqueurs(cls,d,eq);
-  const bloc=ty=>{ const L=O.filter(o=>o.ty===ty); if(!L.length) return ""; const s=obsSomme(L,ty); return `<div class="carte"><h3>${OBS[ty].ico} ${OBS[ty].nom} <span class="doux petit">${L.length} fiche${L.length>1?"s":""}</span></h3>${ty==="carte"?`<div class="terrain" style="max-width:640px">${terrainPos(s.pos)}</div>`:""}${indHtml(s)}</div>`; };
+  const bloc=ty=>{ const L=O.filter(o=>o.ty===ty); if(!L.length) return ""; const s=obsSomme(L,ty); return `<div class="carte"><h3>${OBS[ty].ico} ${OBS[ty].nom} <span class="doux petit">${L.length} fiche${L.length>1?"s":""}</span></h3>${ty==="carte"?htCarte(s.pos,O):""}${indHtml(s)}</div>`; };
   const ind=(()=>{ const L=O.filter(o=>o.ty==="ind"), N={}; L.forEach(o=>(N[o.who]=N[o.who]||[]).push(o)); const K=Object.keys(N); if(!K.length) return ""; return `<div class="carte"><h3>👤 Joueurs observés</h3><table class="t"><tr><th>Joueur</th>${indic(obsSomme(L,"ind")).map(x=>`<th class="c">${h(x.l)}</th>`).join("")}</tr>${K.map(k=>{ const i=indic(Object.assign(obsSomme(N[k],"ind"),{simple:obsSomme(L,"ind").simple})); return `<tr><td>${h(prenom(k))}</td>${i.map(x=>`<td class="c">${x.v==null?"—":x.v+(x.u?" "+x.u:"")}</td>`).join("")}</tr>`; }).join("")}</table></div>`; })();
   const CT=[["marque","Possessions qui marquent (%)"],["cons","Passes pour un disque perdu"],["avant","Passes vers l'avant (%)"]], ct=b.ct&&CT.some(x=>x[0]===b.ct.k)?b.ct:null, fait=ct?(indic(Object.assign(obsSomme(obsDe(cls,auj()).filter(o=>o.eq===eq),"coll"),{simple:false})).find(i=>i.k===ct.k)||{}).v:null, tenu=ct&&fait!=null?fait>=ct.v:null;
   const pm=st.M.reduce((t,m)=>{ const x=possMatch(m,m.a===eq?0:1); t.p+=x.pts; t.n+=x.poss; return t; },{p:0,n:0}), pmc=pct(pm.p,pm.n), E=espritEq(cls,d)[eq], NC=P("esprit_crit");
@@ -767,7 +776,7 @@ const A={
  finOk:()=>{ const m=mMaj(m=>{ m.st=1; m.t.left=mLeft(m)||0; m.t.at=0; }); fermer(); rendre(); toast("Match enregistré : place au cercle"); if(m&&S.eq&&(S.eq===m.a||S.eq===m.b)) espritOuvrir(m,S.eq===m.a?m.b:m.a); },
  rouvrir:()=>{ mMaj(m=>{ m.st=0; m.by=devId(); }); rendre(); },
  tenir:()=>{ mMaj(m=>{ m.by=devId(); }); rendre(); },
- obsMatch:()=>{ const m=matchCur(); if(!m) return; S.obsM=m.id; feuille(`<h3>👁 Observer ce match</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${Object.keys(OBS).map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsNew" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom} <span class="doux petit">· ${OBS[k].sub}</span></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
+ obsMatch:()=>{ const m=matchCur(); if(!m) return; S.obsM=m.id; feuille(`<h3>👁 Observer ce match</h3><p class="doux petit">Quelle fiche ?</p><div style="display:grid;gap:8px">${htTypes().map(k=>`<button class="btn clair plein" style="text-align:left" data-act="obsNew" data-ty="${k}">${OBS[k].ico} ${OBS[k].nom} <span class="doux petit">· ${k==="coll"?htSub():OBS[k].sub}</span></button>`).join("")}</div><p style="text-align:right;margin:12px 0 0"><button class="btn clair" data-act="fermer">Annuler</button></p>`); },
  /* observation */
  obsNew:b=>{ const cls=nomClasse(), ty=b.dataset.ty, m=S.obsM?stGet(S.obsM):null, E=eqs(cls).filter(e=>!m||e.id===m.a||e.id===m.b); if(!E.length) return toast("Il faut des équipes"); S.obsTy=ty; S.obsEq=(E.find(e=>e.id!==S.eq)||E[0]).id; S.obsWho=""; obsChoix(); },
  obsEq:b=>{ S.obsEq=b.dataset.id; S.obsWho=""; obsChoix(); }, obsWho:b=>{ S.obsWho=b.dataset.n; obsChoix(); },
@@ -776,11 +785,11 @@ const A={
  cpt:b=>{ const o=stGet(S.oid); if(!o||o.st===1) return; const i=+b.dataset.i; o.c=o.c||[]; o.c[i]=(+o.c[i]||0)+1; (o.h=o.h||[]).push(i); if(o.h.length>80) o.h.shift(); stPut(S.oid,o); rendre(); },
  posOu:(b,ev)=>{ const s=b.querySelector("svg"); if(!s) return; const q=s.createSVGPoint(); q.x=ev.clientX; q.y=ev.clientY; const p=q.matrixTransform(s.getScreenCTM().inverse()); S.posTmp=[Math.round(Math.max(0,Math.min(200,p.x))*10)/10, Math.round(Math.max(0,Math.min(74,p.y))*10)/10]; rendre(); },
  posOk:b=>{ const o=stGet(S.oid); if(!o||!S.posTmp) return; (o.pos=Array.isArray(o.pos)?o.pos:[]).push([S.posTmp[0],S.posTmp[1],+b.dataset.ok]); S.posTmp=null; stPut(S.oid,o); rendre(); },
- obsAnnuler:()=>{ const o=stGet(S.oid); if(!o) return; if(o.ty==="carte"){ if(S.posTmp) S.posTmp=null; else (o.pos||[]).pop(); } else { const i=(o.h||[]).pop(); if(i==null) return; o.c[i]=Math.max(0,(+o.c[i]||0)-1); } stPut(S.oid,o); rendre(); },
- obsFin:()=>{ const o=stGet(S.oid); if(!o) return; o.st=1; delete o.h; stPut(S.oid,o); toast("Fiche enregistrée"); rendre();
+ obsAnnuler:()=>{ const o=stGet(S.oid); if(!o) return; if(o.ty==="carte"){ if(S.posTmp) S.posTmp=null; else (o.pos||[]).pop(); } else if(typeof (o.h||[]).slice(-1)[0]==="object"&&(o.h||[]).length) return htAnnuler(o); else { const i=(o.h||[]).pop(); if(i==null) return; o.c[i]=Math.max(0,(+o.c[i]||0)-1); } stPut(S.oid,o); rendre(); },
+ obsFin:()=>{ const o=stGet(S.oid); if(!o) return; o.st=1; delete o.h; stPut(S.oid,o); htLie(o,x=>{ x.st=1; delete x.h; }); toast("Fiche enregistrée"); rendre();
    if(o.ty==="ind") feuille(`<h3>💬 Fais le bilan avec ${h(prenom(o.who))}</h3><label class="doux petit" style="display:block;font-weight:700;margin:8px 0 4px">Son point fort</label><input type="text" id="obsPf" maxlength="140"><label class="doux petit" style="display:block;font-weight:700;margin:10px 0 4px">Ton conseil</label><input type="text" id="obsCs" maxlength="140"><div class="ligne" style="margin-top:14px;justify-content:flex-end"><button class="btn clair" data-act="fermer">Passer</button><button class="btn app" data-act="obsCons">Enregistrer</button></div>`); },
  obsCons:()=>{ const o=stGet(S.oid); if(!o) return; o.pf=$("#obsPf").value.trim().slice(0,140); o.cs=$("#obsCs").value.trim().slice(0,140); stPut(S.oid,o); fermer(); rendre(); },
- obsSuppr:()=>{ stDel(S.oid); aller("obs"); },
+ obsSuppr:()=>{ if(stGet(S.oid+"t")) stDel(S.oid+"t"); stDel(S.oid); aller("obs"); },
  imprObs:()=>imprimer(),
  /* planche */
  sysOuvrir:b=>{ const s=SYS.find(x=>x.id===b.dataset.id); if(s) planOuvrir({nom:s.nom,txt:s.txt,d:s.d},"sys"); },
@@ -1006,6 +1015,108 @@ window.epsLiveScores=function(cls){try{const E=eqs(cls),nm=id=>(E.find(e=>e.id==
 /* ✋ glisser un élève d'un morceau d'équipe à l'autre (même geste que partout, 04/12/2026) */
 (function(){let t=0;const go=()=>{t=0;try{if(window.EPSDND)EPSDND.bind(document,{item:"[data-kdme]",zone:"[data-kdmz]",drop:(it,z)=>{const [id,n]=it.dataset.kdme.split("|"),[id2,to]=z.dataset.kdmz.split("|");if(id===id2)A.kSwap({dataset:{id:id,n:n,to:to}})}})}catch(e){}};
  try{new MutationObserver(()=>{if(!t)t=setTimeout(go,150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+</script>
+<style>
+/* 👆 « Notre attaque » en touchant le terrain (02/01/2027) : .ht, couleurs de l'ultimate (eps-terrain.js, PAL) */
+main:has(.ht){max-width:none;padding:0}html:has(.ht) #eps-gbar,html:has(.ht) #eps-undo{display:none!important}
+.ht{--hs:#07649C;--hz:#1478B4;--hf:#E2EEF6;--he:#062E47;--hj:#FFD84A;display:flex;flex-direction:column;background:#B9D6E6;color:var(--he);min-height:420px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ht *{box-sizing:border-box}.ht button{font-family:inherit;border-radius:0!important;cursor:pointer}
+.ht-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--he);color:#fff;flex:none}.ht-h h2{margin:0;flex:1;min-width:0;font-size:20px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht-h i{width:18px;height:18px;flex:none;border:2px solid #fff}
+.ht-h>button{min-height:48px;padding:4px 16px;border:0;background:#0A4A72;color:#fff;font-size:17px;font-weight:700}.ht-h>button.fin{background:#fff;color:var(--he)}
+.ht-sg{display:flex;border:2px solid #7FB2D0}.ht-sg button{min-height:44px;padding:0 14px;border:0;background:transparent;color:#fff;font-size:16px;font-weight:700}.ht-sg button.on{background:#7FB2D0;color:#03202F}
+.ht-m{flex:1;min-height:0;display:flex;gap:14px;padding:12px}.ht.por .ht-m{flex-direction:column;align-items:center}.ht-x{flex:none;display:flex;gap:inherit;justify-content:center}.ht-c{width:104px;flex:none;display:flex;flex-direction:column;gap:8px}.ht-c .ht-sg{flex-direction:column;border-color:#062E47}.ht-c .ht-sg button{color:#062E47;min-height:52px;padding:0}.ht-c .ht-sg button.on{background:#062E47;color:#fff}.ht-c>button{min-height:52px;border:0;background:#0A4A72;color:#fff;font-size:16px;font-weight:700}.ht-r.mes{position:absolute;visibility:hidden;flex:none!important;display:block!important}.ht-r.mes>*{margin:0 0 var(--g,10px)!important;width:100%}.ht-r.mes .ht-g{grid-auto-rows:auto}
+.ht-t{position:relative;flex:none;cursor:crosshair}.ht-t svg.sol{display:block;width:100%;height:100%}
+.ht-k{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none}.ht-k.d{width:38px;height:38px;margin:-19px 0 0 -19px}
+.ht-q{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;animation:htq .22s ease-out}@keyframes htq{from{transform:scale(1.7);opacity:.2}}@media(prefers-reduced-motion:reduce){.ht-q{animation:none}}
+.ht-r{flex:1;min-width:0;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px}.ht-r h3{margin:0;font-size:clamp(20px,2.4vw,28px);font-weight:800;line-height:1.15;color:var(--he)}
+.ht-n{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:3px solid var(--he);background:#fff}.ht-n div{padding:10px 8px;text-align:center;border-left:2px solid #D3E3ED}.ht-n div:first-child{border-left:0}.ht-n b{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(34px,5vw,64px);font-weight:800;line-height:1}.ht-n i,.ht-f i{display:inline-flex;background:#07649C;padding:5px}.ht-n b svg,.ht-f i svg{width:28px!important;height:28px!important;flex:none}.ht-f{max-width:460px}.ht-f .ht-t{width:100%;aspect-ratio:208/82;cursor:default;background:#B9D6E6}.ht-f p{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:16px;font-weight:600}.ht-f span{display:inline-flex;align-items:center;gap:8px}.ht-f i svg{width:20px!important;height:20px!important}.ht-n span{display:block;font-size:15px;font-weight:600;margin-top:4px;line-height:1.15}
+.ht-g{display:grid;gap:10px;flex:1;min-height:0;grid-auto-rows:1fr}.ht-g.g2{grid-template-columns:1fr 1fr}
+.ht-g button{min-height:60px;padding:8px 12px;border:3px solid var(--he);background:#fff;color:var(--he);font-size:clamp(17px,1.9vw,24px);font-weight:800;line-height:1.15;min-width:0;overflow-wrap:break-word}.ht-g button small{display:block;font-size:16px;font-weight:600;margin-top:4px}.ht-g button.or{background:var(--hj)}.ht-g button.pl{grid-column:1/-1}.ht-g button em{font-style:normal;font-size:1.25em;margin-left:8px}
+.ht-a{flex:none;min-height:60px;padding:6px 16px;border:0;background:var(--he);color:#fff;text-align:left;font-size:18px;font-weight:800}.ht-a small{display:block;font-size:15px;font-weight:600}.ht-a:disabled{opacity:.45}
+.ht-i{flex:none;display:flex;background:#fff;border-top:3px solid var(--he)}.ht-i div{flex:1;min-width:0;padding:8px 10px;border-left:1px solid #D3E3ED;text-align:center}.ht-i b{display:block;font-size:22px;font-weight:800;line-height:1.1}.ht-i span{font-size:14px;line-height:1.15;display:block}.ht-i .g b{color:#1E7A43}.ht-i .o b{color:#A65300}.ht-i .k b{color:#B3261E}
+.ht-sw{display:flex;gap:10px;align-items:center;margin:0 0 10px}.ht-sw .ht-sg{border-color:#062E47}.ht-sw .ht-sg button{color:#062E47}.ht-sw .ht-sg button.on{background:#062E47;color:#fff}
+@media(max-width:620px){.ht-h{padding:6px 8px;gap:6px}.ht-h h2{font-size:18px}.ht-r h3{font-size:18px}.ht-r.mes{--g:6px}.ht-h>button,.ht-sg button{font-size:15px;padding:0 10px}.ht-m{padding:8px;gap:8px}.ht-r{gap:6px}.ht-g{gap:6px}.ht-g button{min-height:52px;font-size:16px;padding:4px 6px;border-width:2px}.ht-g button small{font-size:13.5px;margin-top:1px}.ht-n div{padding:5px 4px}.ht-n b{font-size:28px}.ht-n span{font-size:13px}.ht-n i{padding:3px}.ht-n b svg{width:20px!important;height:20px!important}.ht-a{min-height:50px;font-size:16px}.ht-a small{font-size:13.5px}.ht-i b{font-size:17px}.ht-i span{font-size:12.5px}.ht-i div{padding:5px 3px}.ht-i div:nth-child(n+5){display:none}}
+@media(max-height:480px){.ht{min-height:280px}.ht-h{padding:4px 10px}.ht-h>button{min-height:44px}.ht-m{padding:6px 10px;gap:10px}.ht-r{gap:5px}.ht-g{gap:5px}.ht-g button{min-height:44px;font-size:16px;padding:2px 8px;border-width:2px}.ht-g button small{font-size:13px;margin:0}.ht-n div{padding:3px}.ht-n b{font-size:24px}.ht-n span{font-size:13px;margin:0}.ht-a{min-height:44px;font-size:15px;padding:2px 12px}.ht-a small{display:none}.ht-r h3{font-size:17px}.ht-i{display:none}}
+/* terrain entier, long et étroit : debout il tient à gauche des réponses ; couché, il prend toute la largeur (.sta) ou la gauche si l'écran est bas (.cot) */
+.ht.por .ht-m{flex-direction:row;align-items:stretch}.ht-x{flex-direction:column;justify-content:flex-start}.ht.cot .ht-x{justify-content:center}.ht-b{flex:none;display:flex;gap:8px;padding:0 8px 8px}.ht-b>button{flex:1;min-height:48px;border:0;background:#0A4A72;color:#fff;font-size:16px;font-weight:700}.ht-b .ht-sg{flex:2;border-color:#062E47}.ht-b .ht-sg button{flex:1;color:#062E47}.ht-b .ht-sg button.on{background:#062E47;color:#fff}
+.ht.sta .ht-m{flex-direction:column}.ht.sta .ht-x{align-items:center}.ht.sta .ht-r,.ht.sta .ht-r.mes{display:grid!important;grid-template-columns:minmax(300px,1fr) 2fr;grid-template-rows:auto 1fr auto;column-gap:14px}.ht.sta .ht-r>*{grid-column:1;min-width:0}.ht.sta .ht-r>.ht-g{grid-column:2;grid-row:1/4}.ht.sta .ht-r>.ht-a{grid-row:3}.ht.sta .ht-r.mes>*{margin:0!important}.ht.sta .ht-r.mes{row-gap:10px}
+.ht-r h3 small{display:block;font-size:16px;font-weight:600;margin-top:4px}
+.ht.tel .ht-n{grid-template-columns:1fr}.ht.tel .ht-n div{display:flex;align-items:center;gap:8px;border-left:0;border-top:1px solid #D3E3ED;padding:4px 6px;text-align:left}.ht.tel .ht-n div:first-child{border-top:0}.ht.tel .ht-n b{font-size:22px;gap:6px}.ht.tel .ht-n span{margin:0}.ht.tel .ht-g{grid-template-columns:1fr}.ht.tel .ht-r h3{font-size:17px}.ht.tel .ht-r h3 small{display:none}.ht.tel .ht-a small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht.tel .ht-a span{display:none}.ht.tel .ht-n div{padding:2px 6px}.ht.tel .ht-a{padding:4px 10px;font-size:15px}
+.ht-f{max-width:760px}.ht-w{display:grid;gap:6px;margin:12px 0 0;max-width:760px}.ht-w div{display:flex;align-items:center;gap:10px;font-weight:600}.ht-w b{min-width:30px;font-size:22px;font-weight:800;text-align:right}.ht-w span{flex:1;min-width:0}.ht-w i{flex:0 0 34%;height:14px;background:#D3E3ED}.ht-w i::before{content:"";display:block;height:100%;width:var(--w);background:#07649C}
+@media(max-height:480px){.ht.cot .ht-g button{min-height:46px}.ht-r h3 small{display:none}}
+</style>
+<script>
+/* ================== 👆 « NOTRE ATTAQUE » EN TOUCHANT LE TERRAIN (02/01/2027, accord de l'enseignant ; même principe que handball et basket) ==================
+   Premier appui : où la possession se termine. Deuxième appui : comment (dans l'en-but visé : point ; ailleurs : pourquoi le disque est perdu). Mêmes données qu'avant : la fiche « Notre attaque » (o.c, 6 compteurs)
+   ET une fiche « Carte des possessions » liée (id + « t », lie = la fiche, pos [[x, y, marqué]]), donc bilans, suivi, conseils et impression inchangés. En plus seulement : o.act = [{k: pt | perdu | pas | gain, x, y, r (cause, rang dans ult_pertes), n (type de passe)}].
+   Une passe = un seul appui : en arrière ou à côté (compteur 2), vers l'avant (2 et 3), longue vers l'avant (2, 3 et 4).
+   Repère « ultimate » d'eps-tactique.js : 200 × 74, l'équipe observée attaque vers la droite, en-but visé à partir de x = 164. Réglages : section « Observer sur le terrain ». */
+const HTK="eps.ultimate.saisie", HTC="eps.ultimate.cote", HT={q:null,o:""};
+function htReg(){ return +P("ult_saisie")||0; }
+function htMode(){ const r=htReg(); if(r===1) return "c"; if(r===2) return "t"; let v=""; try{ v=localStorage.getItem(HTK)||""; }catch(e){} return v==="c"||v==="t"?v:(window.EPSSOL&&EPSSOL.on?"t":"c"); }
+function htSeg(){ if(htReg()) return ""; const m=htMode(); return `<div class="ht-sg" role="group" aria-label="Façon de noter" data-eps-compact><button type="button" class="${m==="t"?"on":""}" aria-pressed="${m==="t"}" data-act="htSet" data-m="t">Terrain</button><button type="button" class="${m==="c"?"on":""}" aria-pressed="${m==="c"}" data-act="htSet" data-m="c">Compteurs</button></div>`; }
+function htTypes(){ return Object.keys(OBS).filter(k=>k!=="carte"||htMode()!=="t"); }
+function htSub(){ return htMode()==="t"?"Sur le terrain : points, disques perdus, passes":OBS.coll.sub; }
+function htLie(o,f){ const id=o.id+"t", x=stGet(id); if(!x) return; f(x); stPut(id,x); }
+const htCote=()=>{ try{ return localStorage.getItem(HTC)==="1"; }catch(e){ return false; } }, htPor=()=>innerWidth<innerHeight;
+/* terrain (200 × 74) ↔ écran (200 × 74 couché, 74 × 200 debout) : couché, on attaque vers la droite ; debout, vers le haut ; « côté » = demi-tour. pl = toujours couché (bilan, fiche finie) */
+const HTM=4, htDim=pl=>htPor()&&!pl?[74,200]:[200,74];
+function htXY(x,y,pl){ const por=htPor()&&!pl, [W,H]=htDim(pl), u=por?y:x, v=por?200-x:y; return htCote()&&!pl?[W-u,H-v]:[u,v]; }
+function htUV(u,v){ const [W,H]=htDim(); if(htCote()){ u=W-u; v=H-v; } return htPor()?[200-v,u]:[u,v]; }
+const htPos=(x,y,pl)=>{ const [u,v]=htXY(x,y,pl), [W,H]=htDim(pl), p=(n,d)=>((n+HTM)/(d+2*HTM)*100).toFixed(2)+"%"; return "left:"+p(u,W)+";top:"+p(v,H); };
+const HTS={ pt:'<ellipse cx="17" cy="17" rx="14" ry="14" fill="#FFD84A" stroke="#062E47" stroke-width="2.5"/><circle cx="17" cy="17" r="7" fill="none" stroke="#062E47" stroke-width="2"/>', perdu:'<path d="M7 7l20 20M27 7L7 27" stroke="#062E47" stroke-width="9"/><path d="M7 7l20 20M27 7L7 27" stroke="#fff" stroke-width="5"/>', pas:'<path d="M4 17H26M18 8l9 9-9 9" fill="none" stroke="#fff" stroke-width="4.500"/>' };
+const htIco=k=>`<svg viewBox="0 0 34 34" aria-hidden="true">${HTS[k]||""}</svg>`;
+function htSol(pl){ const por=htPor()&&!pl, [W,H]=htDim(pl), r=por?"translate(0 200) rotate(-90)":"", c=htCote()&&!pl?`rotate(180 ${W/2} ${H/2})`:"";
+  return `<svg class="sol" viewBox="${-HTM} ${-HTM} ${W+2*HTM} ${H+2*HTM}" aria-hidden="true"><g transform="${c} ${r}"><rect width="200" height="74" fill="#07649C"/><rect width="36" height="74" fill="#1478B4"/><rect x="164" width="36" height="74" fill="#3A93C9"/><path d="M36 0V74M164 0V74M0 0H200V74H0Z" fill="none" stroke="#fff" stroke-width="1.100"/><path d="M78.700 0V74M121.300 0V74" stroke="#fff" stroke-width=".700" stroke-dasharray="2.500 3" opacity=".6"/><path d="M84 37H112M104 29l9 8-9 8" fill="none" stroke="#fff" stroke-width="2.600" opacity=".55"/></g></svg>`; }
+function htMarks(o,pl){ const A0=(o.act||[]).filter(a=>a.x!=null), n=+P("ult_trace")||0, L=pl||!n?A0:A0.slice(-n); return L.map((a,i)=>`<svg class="ht-k${i===L.length-1&&!pl?" d":""}" viewBox="0 0 34 34" aria-hidden="true" style="${htPos(a.x,a.y,pl)}">${HTS[a.k]}</svg>`).join(""); }
+/* dans l'en-but visé (petite marge pour le doigt) : un point est possible */
+const htBut=x=>x>=160, htPasse=()=>+P("ult_pas"), htNP=o=>{ const A0=o.act||[]; let n=0; for(let i=A0.length-1;i>=0&&A0[i].k==="pas";i--) n++; return n; };
+function htDit(o,a){ const L=P("obs_coll"), C=P("ult_pertes"); return a.k==="pt"?L[0]:a.k==="gain"?L[5]:a.k==="pas"?(a.n==null?L[2]:P("ult_passes")[a.n]):L[1]+(a.r!=null&&C[a.r]?", "+String(C[a.r]).toLowerCase():", "+ZONES[zonePos(a.x)].toLowerCase()); }
+function htPan(o,q){ const L=P("obs_coll"), C=P("ult_pertes"), T=P("ult_passes"), c=o.c||[], n=i=>+c[i]||0, d=(o.act||[]).slice(-1)[0], dh=(o.h||[]).slice(-1)[0], np=htNP(o);
+  const b=(k,t,cl)=>`<button type="button" class="${cl||""}" data-act="htRep" data-k="${k}">${h(t)}</button>`; let r;
+  if(q){ const but=htBut(q[0]), B=(but?[b("pt",L[0],"or pl")]:[]).concat(+P("ult_cause")&&!o.simple?C.map((x,i)=>b("p"+i,x)):[b("p",L[1],"pl")]);
+    r=`<h3>${but?"Dans l'en-but visé":h(ZONES[zonePos(q[0])])} : ${but?"point, ou disque perdu ?":"comment le disque est perdu ?"}</h3><div class="ht-g g2">${B.join("")}</div>
+     <button type="button" class="ht-a" data-act="htNon">Annuler cet appui<small>rien n'est encore noté</small></button>`; }
+  else { const pl=(k,t,cl)=>`<button type="button" class="${cl||""}" data-act="htPlus" data-k="${k}">${h(t)}</button>`, B=[];
+    if(htPasse()===1&&!o.simple) B.push(pl("s2",T[2]),pl("s1",T[1]),pl("s0",T[0])); else if(htPasse()) B.push(pl("s",L[2],+P("ult_gain")&&!o.simple?"":"pl")); if(!o.simple&&+P("ult_gain")) B.push(pl("gain",L[5]));
+    r=`<h3>Touche l'endroit où la possession se termine.<small>${np?`Possession en cours : ${np} passe${np>1?"s":""} réussie${np>1?"s":""}.`:"L'équipe attaque dans le sens de la flèche."}</small></h3><div class="ht-n">${[["pt",0],["perdu",1],["pas",2]].map(([k,i])=>`<div><b><i>${htIco(k)}</i>${n(i)}</b><span>${h(L[i])}</span></div>`).join("")}</div>${B.length?`<div class="ht-g g2">${B.join("")}</div>`:'<div class="ht-g"></div>'}
+     <button type="button" class="ht-a" data-act="obsAnnuler" ${(o.h||[]).length?"":"disabled"}>Annuler<span> la dernière action</span><small>${typeof dh==="object"&&d?h(htDit(o,d)):typeof dh==="number"?h(L[dh]||""):"rien de noté"}</small></button>`; }
+  return r; }
+/* trois mises en page : debout (por, + tel au téléphone), couché (sta : terrain sur toute la largeur), couché et bas (cot : terrain à gauche) */
+const htTel=()=>htPor()&&innerWidth<=620, htForme=()=>htPor()?(htTel()?"por tel":"por"):innerHeight>=560?"sta":"cot";
+function htVue(o){ const cls=o.cls, q=HT.q, tel=htTel(), cote='<button type="button" data-act="htTour">Côté</button>';
+  const ring=q?`<svg class="ht-q" viewBox="0 0 84 84" aria-hidden="true" style="${htPos(q[0],q[1])}"><circle cx="42" cy="42" r="36" fill="none" stroke="#FFD84A" stroke-width="6"/><circle cx="42" cy="42" r="8" fill="#FFD84A" stroke="#062E47" stroke-width="2.500"/></svg>`:"";
+  return `<section class="ht ${htForme()}" data-eps-compact><div class="ht-h"><button type="button" data-act="aller" data-v="obs">Fiches</button><i style="background:${h(eqCol(cls,o.eq))}"></i><h2>${h(eqNom(cls,o.eq))}</h2>${tel?"":cote+htSeg()}<button type="button" class="fin" data-act="obsFin">Terminer</button></div>
+   <div class="ht-m"><div class="ht-x"><div class="ht-t" data-act="htTap" role="button" aria-label="Terrain : touche l'endroit où la possession se termine">${htSol()}${htMarks(o)}${ring}</div></div><div class="ht-r">${htPan(o,q)}</div></div>${tel?`<div class="ht-b">${htSeg()}${cote}</div>`:""}
+   ${+P("ult_ind")?`<div class="ht-i">${indic(o).map(i=>`<div class="${i.c||""}"><b>${i.v==null?"—":String(i.v).replace(".",",")+(i.u?" "+i.u:"")}</b><span>${h(i.l)}</span></div>`).join("")}</div>`:""}</section>`; }
+/* le terrain prend la place libre sans se déformer et garde la même taille entre l'attente et la question : on mesure les deux panneaux */
+function htFit(){ const e=document.querySelector(".ht"), o=e&&stGet(S.oid); if(!o) return; const por=e.classList.contains("por"), sta=e.classList.contains("sta"), m=e.querySelector(".ht-m"), t=e.querySelector(".ht-t"); e.style.height=Math.max(0,innerHeight-(e.getBoundingClientRect().top+scrollY))+"px";
+  const cs=getComputedStyle(m), g=parseFloat(cs.columnGap)||0, W=m.clientWidth-parseFloat(cs.paddingLeft)*2, H=m.clientHeight-parseFloat(cs.paddingTop)*2, f=(200+2*HTM)/(74+2*HTM); let w;
+  if(por) w=Math.min(W*.47,H/f);
+  else if(sta){ const d=document.createElement("div"); d.className="ht-r mes"; d.style.width=W+"px"; m.appendChild(d); let n=0; [null,[180,37]].forEach(q=>{ d.innerHTML=htPan(o,q); n=Math.max(n,d.offsetHeight); }); d.remove(); w=Math.min(W,(H-n-g)*f); }
+  else w=Math.min(W*.56,H*f);
+  w=Math.max(140,Math.floor(w)); t.style.width=w+"px"; t.style.height=Math.round(por?w*f:w/f)+"px"; }
+/* enregistre une action : compteurs (i), fiche « carte » liée, ordre (act) ; « h » garde de quoi annuler en un appui */
+function htNote(a,I,pos){ const o=stGet(S.oid); if(!o||o.st===1) return; o.c=o.c||[]; I.forEach(i=>o.c[i]=(+o.c[i]||0)+1); (o.act=o.act||[]).push(a); (o.h=o.h||[]).push({t:I,a:1,pos:pos?1:0}); if(o.h.length>80) o.h.shift(); stPut(S.oid,o);
+  if(pos){ const id=S.oid+"t", x=stGet(id)||{cls:o.cls,day:o.day,mode:o.mode,simple:o.simple,ty:"carte",eq:o.eq,who:"",par:o.par||"",mi:o.mi||"",c:[],pos:[],h:[],st:0,lie:S.oid}; x.pos=(x.pos||[]).concat([pos]); stPut(id,x); } HT.q=null; rendre(); }
+function htAnnuler(o){ const e=o.h.pop(); e.t.forEach(i=>o.c[i]=Math.max(0,(+o.c[i]||0)-1)); if(e.a) (o.act||[]).pop(); stPut(S.oid,o); if(e.pos){ const id=S.oid+"t", x=stGet(id); if(x){ x.pos=(x.pos||[]).slice(0,-1); if(x.pos.length) stPut(id,x); else stDel(id); } } HT.q=null; rendre(); }
+/* fiche finie et bilan : la carte, puis les causes des disques perdus */
+function htCarte(pos,O){ const L=P("obs_coll"), C=P("ult_pertes"), A1=(O||[]).flatMap(o=>o.act||[]).filter(a=>a.k==="perdu"&&a.r!=null), N=C.map((c,i)=>[c,A1.filter(a=>a.r===i).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]), mx=N.length?N[0][1]:1;
+  const W=N.length?`<h3 style="margin:14px 0 0">Comment le disque est perdu</h3><div class="ht-w">${N.map(x=>`<div><b>${x[1]}</b><span>${h(x[0])}</span><i style="--w:${Math.round(x[1]/mx*100)}%"></i></div>`).join("")}</div>`:"";
+  if(!(window.EPSSOL&&EPSSOL.on)) return `<div class="terrain" style="max-width:640px">${terrainPos(pos)}</div>${W}`;
+  return `<div class="ht-f"><div class="ht-t">${htSol(1)}${htMarks({act:(pos||[]).map(t=>({k:t[2]?"pt":"perdu",x:t[0],y:t[1]}))},1)}</div><p>${["pt","perdu"].map((k,i)=>`<span><i>${htIco(k)}</i>${h(L[i])}</span>`).join("")}</p></div>${W}`; }
+Object.assign(A,{
+ htSet:b=>{ try{ localStorage.setItem(HTK,b.dataset.m); }catch(e){} HT.q=null; rendre(); },
+ htTour:()=>{ try{ localStorage.setItem(HTC,htCote()?"0":"1"); }catch(e){} rendre(); },
+ htTap:(b,ev)=>{ const r=b.getBoundingClientRect(), [W,H]=htDim(); if(!r.width||!ev.clientX&&!ev.clientY) return; const f=(v,a,w,D)=>(v-a)/w*(D+2*HTM)-HTM, [x,y]=htUV(f(ev.clientX,r.left,r.width,W),f(ev.clientY,r.top,r.height,H)), k=(v,m)=>Math.round(Math.max(0,Math.min(m,v))*10)/10; HT.q=[k(x,200),k(y,74)]; rendre(); },
+ htNon:()=>{ HT.q=null; rendre(); },
+ htRep:b=>{ const q=HT.q, k=b.dataset.k; if(!q) return; if(k==="pt") return htNote({k:"pt",x:q[0],y:q[1]},[0],[q[0],q[1],1]); const a={k:"perdu",x:q[0],y:q[1]}; if(k.length>1) a.r=+k.slice(1); htNote(a,[1],[q[0],q[1],0]); },
+ htPlus:b=>{ const k=b.dataset.k; if(k==="gain") return htNote({k:"gain"},[5],null); if(k==="s") return htNote({k:"pas"},[2],null); const n=+k.slice(1); htNote({k:"pas",n:n},[[2],[2,3],[2,3,4]][n],null); }
+});
+/* branchements : l'écran d'avant reste entier, avec la bascule en haut */
+{ const _v=vObsRun; vObsRun=function(){ const o=stGet(S.oid); if(!o||o.ty!=="coll") return _v(); if(HT.o!==S.oid){ HT.o=S.oid; HT.q=null; } if(o.st!==1&&htMode()==="t") return htVue(o);
+   const s=o.st===1?"":htSeg(), t=(stGet(S.oid+"t")||{}).pos||[], A1=o.st===1&&t.length; return (s?`<div class="ht-sw"><b>Noter</b>${s}</div>`:"")+_v()+(A1?`<div class="carte"><h3>Où finissent les possessions</h3>${htCarte(t,[o])}</div>`:""); };
+  const _r=rendre; rendre=function(){ const x=_r.apply(this,arguments); try{ htFit(); }catch(e){} return x; }; const T=htForme; let por=T(); addEventListener("resize",()=>{ if(!document.querySelector(".ht,.ht-f")) return; if(T()!==por){ por=T(); rendre(); } else htFit(); }); }
 </script>
 </body>
 </html>
