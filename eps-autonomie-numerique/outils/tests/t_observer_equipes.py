@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         EQ(E[4]); t = e.inner_text("#vue"); ok(f"{app} : le groupe du terrain arbitre, comme avant", "Tu arbitres et observes · terrain 1" in t, t[:300])
         for v, n in ((1, "tir"), (2, "ind"), (3, "")):
             e.evaluate("v=>{EPSP.set('obs_fiche',v);obsDe(nomClasse(),auj()).filter(o=>o.par!=='x').forEach(o=>stDel(o.id))}", v); EQ(E[3]); e.evaluate("document.querySelector('[data-act=obsCote]').click()"); e.wait_for_timeout(300)
-            if v == 1: ok(f"{app} : réglage, carte des tirs d'office", e.evaluate("stGet(S.oid).ty+stGet(S.oid).eq") == "tir" + E[1])
+            if v == 1: ok(f"{app} : réglage, carte des tirs d'office" + (" (dans « Notre attaque » sur le terrain)" if app == "handball" else ""), e.evaluate("stGet(S.oid).ty+stGet(S.oid).eq") == ("coll" if app == "handball" else "tir") + E[1] and (app != "handball" or e.locator(".ht .ht-t").count() == 1))
             else: t = e.inner_text("#calque"); ok(f"{app} : réglage, " + ("un joueur" if v == 2 else "au choix des élèves"), ("Quel joueur" in t) if v == 2 else ("Quelle fiche" in t and "Notre attaque" in t), t[:300]); e.evaluate("fermer()")
         e.evaluate("EPSP.set('obs_fiche',0)"); e.close()
         # changer d'avis, reprise, réglages

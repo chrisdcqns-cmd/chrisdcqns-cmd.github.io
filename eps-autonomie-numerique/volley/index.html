@@ -1484,7 +1484,7 @@ function rolesMini(c,t,j){return `<div class="rl"><span>🧢 <b>Coach</b><small>
   return `<div class="rl"><span><b>${n}</b><small>${id?esc(shortName(elOf(c,id))):'—'}</small></span><button class="btn alt sm" onclick="roleVoir(${ri})">👀</button></div>`}).join('')}
 /* rôles tenus par un élève sur la séquence (pour l'AFL3) */
 function rolesOf(c,eid){const n={coach:0};ROLES.forEach(([k])=>n[k]=0);(c.equipes||[]).forEach(t=>{Object.values(t.jours||{}).forEach(j=>{if(j.coach===eid)n.coach++;Object.entries(j.roles||{}).forEach(([k,v])=>{if(v===eid)n[k]=(n[k]||0)+1})});
-  (t.matchs||[]).forEach(m=>{if(!m.obs||m.virt)return;if(m.obs.arbitre===eid)n.arbitre++;if(m.obs.marqueur===eid)n.marqueur++})});
+  (t.matchs||[]).forEach(m=>{if(!m.obs||m.virt)return;if(m.obs.dm){if(m.obs.o1===eid||m.obs.o2===eid)n.observateur++;return}if(m.obs.arbitre===eid)n.arbitre++;if(m.obs.marqueur===eid)n.marqueur++})});
   Object.values(omOf(c)).forEach(o=>{const b=o&&!o.del&&o.ph&&o.a&&o.b&&o.obs;if(!b)return;if(b.arbitre===eid)n.arbitre++;if(b.marqueur===eid)n.marqueur++;if(b.o1===eid||b.o2===eid)n.observateur++});return n}
 function rolesTxt(c,e){const n=rolesOf(c,e.id),L={coach:'coach',marqueur:'marqueur',arbitre:'arbitre',observateur:'observateur'};return Object.entries(n).filter(([k,v])=>v).map(([k,v])=>L[k]+(v>1?' ×'+v:'')).join(' · ')}
 function coPres(id){coSet(t=>{const J=jour(t);J.pres[id]=J.pres[id]===1?0:1;const c=coC()||C();appelSync(c,elOf(c,id),J.pres[id]===0)})}
@@ -1637,10 +1637,10 @@ function coMatch(c,t){
 let OBS=null,OBV='graph';
 function obsSetup(c,t){const others=(c.equipes||[]).filter(x=>x.id!==t.id),o=OBS,ob=others.find(x=>x.id===o.eq),pl=ob?(ob.el||[]).map(id=>elOf(c,id)).filter(Boolean):[];
   return `<div class="obsban">👀 Tablette d'observation · on observe : ${esc(t.nom)}</div>
-  <div class="card"><h2>1. Quelle équipe observe ?</h2><div class="tiles">${others.map(x=>`<button class="tile ${o.eq===x.id?'on':''}" onclick="OBS.eq='${x.id}';OBS.arbitre='';OBS.marqueur='';renderCoach()">${esc(x.nom)}</button>`).join('')}</div></div>
+  <div class="card"><h2>1. Quelle équipe observe ?</h2><div class="tiles">${others.map(x=>`<button class="tile ${o.eq===x.id?'on':''}" onclick="OBS.eq='${x.id}';OBS.arbitre='';OBS.marqueur='';OBS.dm=0;renderCoach()">${esc(x.nom)}</button>`).join('')}</div></div>
   ${ob?`<div class="card"><h2>2. Qui, dans ${esc(ob?ob.nom:'')}, s'occupe de ${esc(t.nom)} ?</h2>
-    <label class="l">🟨 Arbitre</label><div class="pres">${pl.map(e=>`<button class="${o.arbitre===e.id?'p':''}" onclick="OBS.arbitre='${e.id}';renderCoach()">${esc(fullName(e))}</button>`).join('')}</div>
-    <label class="l" style="margin-top:10px">📋 Table de marque</label><div class="pres">${pl.map(e=>`<button class="${o.marqueur===e.id?'p':''}" onclick="OBS.marqueur='${e.id}';renderCoach()">${esc(fullName(e))}</button>`).join('')}</div></div>
+    <label class="l">${o.dm?'1. '+esc(vP('obs_dm')[0]):'🟨 Arbitre'}</label><div class="pres">${pl.map(e=>`<button class="${o.arbitre===e.id?'p':''}" onclick="OBS.arbitre='${e.id}';renderCoach()">${esc(fullName(e))}</button>`).join('')}</div>
+    <label class="l" style="margin-top:10px">${o.dm?'2. '+esc(vP('obs_dm')[1]):'📋 Table de marque'}</label><div class="pres">${pl.map(e=>`<button class="${o.marqueur===e.id?'p':''}" onclick="OBS.marqueur='${e.id}';renderCoach()">${esc(fullName(e))}</button>`).join('')}</div></div>
   <div class="card"><h2>3. Le match</h2>
     <label class="l">Contre</label><input type="text" id="obAdv" value="${esc(o.adv||'')}" placeholder="Équipe adverse" oninput="OBS.adv=this.value">
     <div class="tiles" style="margin-top:6px">${others.filter(x=>x.id!==o.eq).map(x=>`<button class="tile ${o.adv===x.nom?'on':''}" style="padding:10px" onclick="OBS.adv='${jsq(x.nom)}';renderCoach()">${esc(x.nom)}</button>`).join('')}</div>
@@ -1648,13 +1648,13 @@ function obsSetup(c,t){const others=(c.equipes||[]).filter(x=>x.id!==t.id),o=OBS
     <label class="l">Pause d'analyse quand une équipe atteint <b id="obP">${o.pause}</b> points</label><input class="big" id="obPr" type="range" min="2" max="24" value="${o.pause}" oninput="OBS.pause=+this.value;document.getElementById('obP').textContent=this.value">
     <div class="row" style="margin-top:12px"><button class="btn alt" onclick="OBS=null;renderCoach()">Annuler</button>
     <button class="pbtn" style="background:#0f3d7a;flex:1" onclick="obsGo()">▶ Commencer l'observation</button></div></div>`:''}`}
-function obsGo(){const o=OBS;if(!o.eq||!o.arbitre||!o.marqueur){toast("Choisis l'équipe qui observe, l'arbitre et la table de marque");return}
+function obsGo(){const o=OBS;if(!o.eq||!o.arbitre||!o.marqueur){toast(o.dm?"Choisis l'équipe qui observe et qui fait quoi":"Choisis l'équipe qui observe, l'arbitre et la table de marque");return}
   const adv=(o.adv||'').trim()||'Adversaire';OBS=null;OBV='graph';
-  coSet(t=>{t.matchs=t.matchs||[];t.matchs.push({id:'m'+uid(),date:today(),st:Date.now(),lecon:lessonNow(),adv,rid:o.rid||'',pts:[],fini:0,mode:'obs',...(o.h?{h:o.h}:{}),ph:1,cible:o.cible,pause:o.pause,adj:{n:0,e:0},cont:[],obs:{eq:o.eq,arbitre:o.arbitre,marqueur:o.marqueur}})})}
+  coSet(t=>{t.matchs=t.matchs||[];t.matchs.push({id:'m'+uid(),date:today(),st:Date.now(),lecon:lessonNow(),adv,rid:o.rid||'',pts:[],fini:0,mode:'obs',...(o.h?{h:o.h}:{}),ph:1,cible:o.cible,pause:o.pause,adj:{n:0,e:0},cont:[],obs:Object.assign({eq:o.eq,arbitre:o.arbitre,marqueur:o.marqueur},o.dm?{dm:1,h:o.oh||'',o1:o.arbitre,o2:o.marqueur}:{})})})} /* dm : groupe d'un demi-terrain avec la tablette prêtée : deux observateurs, pas un arbitre (arbitre / marqueur gardés pour les écrans d'avant) */
 let OBA=null; // saisie en cours : {s:'n'|'e', step}
 function obsMatch(c,t,m){const [n,e]=scOf(m),ob=(c.equipes||[]).find(x=>x.id===m.obs.eq),j=jour(t),ch=CHAS.find(k=>k[0]===j.chas);
   if(m.ph==='P'||m.ph==='F')return obsPause(c,t,m);
-  const head=`<div class="obsban">👀 Observé par ${esc(ob?ob.nom:'?')} · 🟨 ${esc(shortName(elOf(c,m.obs.arbitre)))} · 📋 ${esc(shortName(elOf(c,m.obs.marqueur)))} · set en ${m.cible} · pause à ${m.pause}</div>`;
+  const head=`<div class="obsban">👀 Observé par ${esc(ob?ob.nom+(m.obs.h?' '+m.obs.h.toUpperCase():''):'?')}${m.obs.dm?' : '+esc([...new Set([m.obs.o1,m.obs.o2])].map(id=>shortName(elOf(c,id))).join(', ')):` · 🟨 ${esc(shortName(elOf(c,m.obs.arbitre)))} · 📋 ${esc(shortName(elOf(c,m.obs.marqueur)))}`} · set en ${m.cible} · pause à ${m.pause}</div>`;
   let ask='';
   if(OBA&&OBA.s==='n'&&!OBA.k)ask=`<h2>Comment ${esc(t.nom)} a marqué ?</h2><div class="tiles">${[['a3','Attaque en 3 touches'],['a12','Attaque en 1 ou 2 touches'],['sv','Service gagnant'],['x','Je ne sais pas']].map(([k,l])=>`<button class="tile" onclick="OBA.k='${k}';renderCoach()">${l}</button>`).join('')}</div>`;
   else if(OBA&&OBA.s==='n'&&OBA.k)ask=`<h2>Où est tombé le ballon ? <small class="muted">(chez ${esc(m.adv)})</small></h2><div class="court">${ZONES.map(([z,l])=>`<button onclick="obsPt({w:1,k:'${OBA.k==='x'?'a12':OBA.k}',z:'${z}'})">${l}</button>`).join('')}</div><button class="btn alt" style="margin-top:26px" onclick="obsPt({w:1,k:'${OBA.k==='x'?'a12':OBA.k}'})">Passer</button>`;
@@ -1663,7 +1663,7 @@ function obsMatch(c,t,m){const [n,e]=scOf(m),ob=(c.equipes||[]).find(x=>x.id===m
   else if(OBA&&OBA.s==='F')ask=`<h2>⚠️ Faute de ${esc(OBA.q==='n'?t.nom:m.adv)} : laquelle ?</h2><div class="tiles">${FAUTES.map(([k,l,i])=>`<button class="tile" onclick="obsFaute('${k}')">${i} ${l}</button>`).join('')}</div><p class="muted">Le point est donné à l'autre équipe.</p>`;
   else if(OBA&&OBA.s==='C'&&!OBA.q)ask=`<h2>❓ Contestation du dernier point : quelle équipe conteste ?</h2>${m.pts.length?'':'<p class="muted">Aucun point à contester.</p>'}<div class="tiles"><button class="tile" onclick="OBA.q='n';renderCoach()">${esc(t.nom)}</button><button class="tile" onclick="OBA.q='e';renderCoach()">${esc(m.adv)}</button></div>`;
   else if(OBA&&OBA.s==='C'&&!OBA.mo)ask=`<h2>❓ Quel est le doute ?</h2><div class="tiles">${MOTIFS.map(x=>`<button class="tile" onclick="OBA.mo='${x.replace(/'/g,"\\'")}';renderCoach()">${x}</button>`).join('')}</div>`;
-  else if(OBA&&OBA.s==='C')ask=`<h2>❓ Décision de l'arbitre (${esc(shortName(elOf(c,m.obs.arbitre)))})</h2><p class="muted">Après discussion calme entre les capitaines et l'arbitre.</p><div class="tiles">${Object.entries(ISSUES).map(([k,[l,col]])=>`<button class="tile" style="border-color:${col}" onclick="obsCont('${k}')">${l}</button>`).join('')}</div>`;
+  else if(OBA&&OBA.s==='C')ask=`<h2>❓ ${m.obs.dm?'Décision':'Décision de l\'arbitre ('+esc(shortName(elOf(c,m.obs.arbitre)))+')'}</h2><p class="muted">Après discussion calme entre les capitaines et l'arbitre.</p><div class="tiles">${Object.entries(ISSUES).map(([k,[l,col]])=>`<button class="tile" style="border-color:${col}" onclick="obsCont('${k}')">${l}</button>`).join('')}</div>`;
   else if(OBA&&OBA.s==='S')ask=`<h2>🎚 Corriger le score</h2><p class="muted">Déplace les curseurs pour mettre le bon score (en cas d'oubli ou d'erreur).</p>
     <label class="l">${esc(t.nom)} : <b id="sN">${n}</b></label><input class="big" type="range" min="0" max="${m.cible+10}" value="${n}" oninput="document.getElementById('sN').textContent=this.value;OBA.n=+this.value">
     <label class="l">${esc(m.adv)} : <b id="sE">${e}</b></label><input class="big" type="range" min="0" max="${m.cible+10}" value="${e}" oninput="document.getElementById('sE').textContent=this.value;OBA.e=+this.value">
@@ -3714,11 +3714,11 @@ function omWatch(c,t,m){const s=scOf(m),o=omOf(c)[m.om]||{},by=o.by||{};return `
    <p class="muted">Rien à saisir ici : à la fin, votre bilan apparaît dans 📊 Bilan.</p></div>`}
 
 /* la tablette d'une équipe qui joue : observation pré-remplie (équipe qui arbitre, arbitre, table de marque) */
-function omPrefill(c,t){if(!OBS||OBS.eq!==undefined)return;const a=affOf(c,t),p=planOf(c)||{};let ar='';
-  if(a&&a.mode==='jeu')ar=a.ob||a.ar;else if(a&&a.mode==='demi'){const x=a.L.find(y=>y.k&&!y.arb&&(y.ob||y.ar)&&(!OBS.h||y.h===OBS.h));if(x)ar=x.ob||x.ar}
+function omPrefill(c,t){if(!OBS||OBS.eq!==undefined)return;const a=affOf(c,t),p=planOf(c)||{};let ar='',dm=0;
+  if(a&&a.mode==='jeu'){ar=a.ob||a.ar;dm=a.ob?1:0}else if(a&&a.mode==='demi'){const x=a.L.find(y=>y.k&&!y.arb&&(y.ob||y.ar)&&(!OBS.h||y.h===OBS.h));if(x){ar=x.ob||x.ar;dm=x.ob?1:0}}
   if(!ar){OBS.eq='';return}const eid=omTid(ar),h=omH(ar),eq=(c.equipes||[]).find(x=>x.id===eid);if(!eq){OBS.eq='';return}
   const L=(h&&p.demi&&p.demi[eid]&&Array.isArray(p.demi[eid][h])?p.demi[eid][h]:(eq.el||[])).map(id=>elOf(c,id)).filter(e=>e&&!eAbs(c,e));
-  OBS.eq=eid;OBS.arbitre=(L[0]||{}).id||'';OBS.marqueur=(L[1]||L[0]||{}).id||''}
+  OBS.eq=eid;OBS.dm=dm;OBS.oh=h;OBS.arbitre=(L[0]||{}).id||'';OBS.marqueur=(L[1]||L[0]||{}).id||''}
 
 /* ---------- 2) une tablette par terrain ---------- */
 function terMine(){try{if(isUnlocked()||apOn()||!(window.EPSD&&EPSD.devId))return null;const me=EPSD.devId();for(const c of S.classes){const p=planOf(c);if(p&&p.tmode==='ter'&&p.ttab&&+p.ttab[me])return{c,k:+p.ttab[me]}}}catch(e){}return null}
