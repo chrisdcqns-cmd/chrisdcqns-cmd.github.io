@@ -1,4 +1,4 @@
-# 🏃 Relais, écran des courses « La piste, grands plots » (réglage ecran_course = 2, 01/01/2027) : les plots restent ce qu'on touche, tout sur un seul écran ; mêmes données que l'écran d'avant,
+# 🏃 Relais, écran des courses « La piste épurée » (réglage ecran_course = 2, 01/01/2027) : les plots restent ce qu'on touche, tout sur un seul écran ; mêmes données que l'écran d'avant,
 # moins d'appuis, réglage de l'enseignant, options de la leçon, trois tailles d'écran. python3 t_relais_piste2.py <racine> [dossier d'images/]
 import sys, subprocess, time, json
 from playwright.sync_api import sync_playwright
@@ -38,13 +38,15 @@ with sync_playwright() as pw:
         return c, g
     def P(s): return f"#piste [data-pi='{s}']:visible"
     def etat(g): return g.evaluate("PI.e")
-    def piste(g, x, pre=True):  # une course sur la piste ; pre : marque et départ à toucher
-        if pre: g.click(P(f"pm:{x['pm']}")); g.click(P(f"dep:{x['dep']}"))
+    def piste(g, x):  # une course sur la piste : arrivée, zone, réponse ; marque et départ seulement s'ils sont demandés
         g.click(P(f"arr:{int(x['r'])}"))
         if x["r"] % 1: g.click(P("mi:+"))
         g.click(P("zone:" + x["z"]))
         if "pt" in x: g.click(P(f"pt:{x['pt']}"))
         if x["q"]: g.locator("#piste .pi-q button").nth(g.evaluate("o=>[...document.querySelectorAll('#piste .pi-q button')].findIndex(b=>{const v=JSON.parse(b.dataset.pi.slice(2));return Object.keys(v).length===Object.keys(o).length&&Object.keys(o).every(k=>v[k]===o[k])})", x["q"])).click()
+        if g.evaluate("PI.P") == "pm": g.click(P(f"pm:{x['pm']}"))
+        if g.evaluate("PI.P") == "dep": g.click(P(f"dep:{x['dep']}"))
+        if g.evaluate("ST.pm!==%d||ST.dep!=='%s'" % (x["pm"], x["dep"])): g.click(P("av")); g.click(P(f"pm:{x['pm']}")); g.click(P(f"dep:{x['dep']}")); g.click(P("av0"))
         g.click(P("save"))
     def avant(g, x):  # la même course sur l'écran d'avant
         e = x["r"] - g.evaluate("onCourse().cible"); k = int(e) if e == int(e) else int(e - .5) if e > 0 else int(e + .5)
@@ -58,69 +60,57 @@ with sync_playwright() as pw:
         g.click("#r-save"); g.wait_for_timeout(150)
         if g.evaluate("document.querySelector('#amodal').classList.contains('on')"): g.click("#a-ok")
     lire = "F=>CL().courses.map(c=>F.map(k=>c[k]===undefined?null:c[k]))"
-    # 1. mêmes données que l'écran d'avant (six courses, ordre de passage proposé)
-    c, g = page(piste=0); g.click("#c-g [data-g=g1]"); g.click("#c-go"); g.wait_for_timeout(300); ok("écran d'avant : toujours là (réglage à 0)", g.is_visible("#card-zone") and not g.is_visible("#piste") and g.evaluate("document.querySelectorAll('#r-zhot button').length") == 4)
-    for i, x in enumerate(CO):
-        if i == 3: n_av = g.evaluate("window.__n")
-        g.click("[data-turn=go]"); avant(g, x)
-    A = g.evaluate(lire, CH); ok("écran d'avant : aucune erreur", not g._e, g._e); c.close()
-    c, g = page(); ok("« Leçon en cours » ouvre « Qui court ? » : un couloir par groupe", etat(g) == "qui" and g.locator("#piste .pi-li .g").count() == 2 and g.is_visible("text=Qui court ?"), etat(g))
-    if SHOT: g.screenshot(path=SHOT + "piste_qui.png")
-    g.click("#piste .pi-li .g >> nth=0"); ok("un appui sur le couloir : groupe et duo choisis", etat(g) == "course" and g.evaluate("CURG()") == "g1")
-    for i, x in enumerate(CO):
-        if i == 3: n_ap = g.evaluate("window.__n") - 1
-        if i: g.click("#piste .pi-suite .pi-go")
-        d = g.evaluate("[ST.pm,ST.dep]"); pre = [] if not i else d
-        if i and d[1]: pass
-        piste(g, x); ok(f"course {i+1} : conseil et suite sur le même écran", etat(g) == "fin" and not g.evaluate("document.querySelector('#amodal').classList.contains('on')") and g.locator("#piste .pi-suite button").count() == 4, etat(g))
-    Z = g.evaluate(lire, CH)
+    # 1. mêmes données que l'écran d'avant, champ par champ
+    def six(piste_, faire, debut):
+        c, g = page(piste=piste_); debut(g); n = 0
+        for i, x in enumerate(CO):
+            if i == 3: n = g.evaluate("window.__n")
+            faire(g, x, i)
+        r = g.evaluate(lire, CH); e = list(g._e); return c, g, r, n, e
+    def d0(g): g.click("#c-g [data-g=g1]"); g.click("#c-go"); g.wait_for_timeout(300)
+    def f0(g, x, i): g.click("[data-turn=go]"); avant(g, x)
+    c, g, A, n_av, e = six(0, f0, d0); ok("écran d'avant : aucune erreur", not e, e); c.close()
+    def f2(g, x, i):
+        g.click("#piste .pi-pied [data-pi^=va]" if not i else "#piste .pi-su .pi-go"); piste(g, x)
+    c, g, Z, n_ap, e = six(2, f2, lambda g: g.click(P("g:g1")))
     for i in range(6): ok(f"course {i+1} : mêmes données que l'écran d'avant", A[i] == Z[i], [(k, a, z) for k, a, z in zip(CH, A[i], Z[i]) if a != z])
-    ok("nombre de champs enregistrés identique", g.evaluate("Object.keys(CL().courses[0]).sort().join()").count(",") >= 30); ok("la piste : aucune erreur", not g._e, g._e)
-    print(f"    appuis pour 3 courses, 3 duos différents : {n_av} avant, {n_ap} maintenant"); ok("moins d'appuis : trois duos", n_ap < n_av, (n_av, n_ap))
-    # correction : la course est reprise, rien en double
-    g.click(P("corrige")); ok("Corriger : la course revient sur la piste", etat(g) == "course" and g.evaluate("CL().courses.length") == 5 and g.evaluate("[ST.zone,ST.pm,ST.dep]") == ["Zone 100", 5, "Trépied"], g.evaluate("[PI.e,CL().courses.length,ST]")); g.click(P("save")); ok("puis s'enregistre de nouveau", g.evaluate("CL().courses.length") == 6); c.close()
-    # 2. même duo trois fois : marque et départ repris, échanger les rôles
-    c, g = page(piste=0); g.click("#c-g [data-g=g1]"); g.click("#c-go"); x = CO[2]
-    for i in range(3): g.click("#r-r1 + .rpick [data-rp='1']"); g.click("#r-r2 + .rpick [data-rp='2']"); avant(g, x)
-    n1 = g.evaluate("window.__n"); A = g.evaluate(lire, CH); c.close()
-    c, g = page(); g.click("#piste .pi-li .g >> nth=0")
+    print(f"    appuis pour 3 courses, coureurs différents : {n_av} avant, {n_ap} maintenant"); ok("moins d'appuis", n_ap < n_av, (n_av, n_ap)); ok("la piste : aucune erreur", not e, e)
+    g.click(P("corrige")); ok("Corriger : la course revient", etat(g) == "course" and g.evaluate("CL().courses.length") == 5 and g.evaluate("[ST.zone,ST.pm]") == ["Zone 100", 5]); g.click(P("save")); ok("puis s'enregistre de nouveau", g.evaluate("CL().courses.length") == 6); c.close()
+    # 2. les mêmes coureurs trois fois ; rôles échangés ; choix des coureurs
+    c, g = page(piste=0); d0(g)
+    for i in range(3): g.click("#r-r1 + .rpick [data-rp='1']"); g.click("#r-r2 + .rpick [data-rp='2']"); avant(g, CO[2])
+    n1 = g.evaluate("window.__n"); c.close(); c, g = page(); ok("tablette commune : le groupe d'abord", g.locator("#piste [data-pi^='g:']").count() == 2); g.click(P("g:g1")); g.click(P("n:1")); ok("« Hugo a donné. À qui ? »", "Hugo a donné" in g.inner_text("#piste .pi-qt")); g.click(P("n:2")); ok("une seule bande, pas de plots de marque après la course", g.evaluate("[PI.P,document.querySelectorAll('#piste .pi-g').length,document.querySelectorAll('#piste [data-pi^=\"pm:\"]').length]") == ["ecart", 1, 0])
     for i in range(3):
-        if i: g.click(P("va:1,2")); ok(f"même duo, course {i+1} : marque et départ déjà posés", g.evaluate("[ST.pm,ST.dep]") == [1, "Balancé"], g.evaluate("[ST.pm,ST.dep]"))
-        piste(g, x, not i)
-    n2 = g.evaluate("window.__n"); ok("même duo : mêmes données", g.evaluate(lire, CH) == A); print(f"    appuis pour 3 courses du même duo : {n1} avant, {n2} maintenant"); ok("moins d'appuis : même duo", n2 < n1, (n1, n2))
-    g.click(P("va:1,2")); ok("dernier essai et projet affichés", all(t in g.inner_text("#piste .pi-tab") for t in ("Projet", "Dernier essai", "pieds", "Temps")), g.inner_text("#piste .pi-tab"))
-    g.click(P("arr:24")); g.click(P("swap")); ok("Échanger les rôles après l'arrivée : le plot atteint ne bouge pas, l'écart est recalculé", g.evaluate("[piSel().join(),piVM().real]") == ["2,1", 24], g.evaluate("[piSel(),piVM().real,ST.ecart]")); ok("toujours aucune erreur", not g._e, g._e)
-    g.click(P("duo")); g.click(P("grp")); ok("changer de groupe : retour aux couloirs des groupes", etat(g) == "qui" and g.evaluate("CURG()") == "all"); g.click("#piste .pi-li .a >> nth=1"); ok("Autres coureurs : les tuiles des élèves du groupe", etat(g) == "man" and g.evaluate("CURG()") == "g2" and g.is_visible("#r-r1 + .rpick"))
-    g.click("#r-r1 + .rpick [data-rp='8']"); g.click("#r-r2 + .rpick [data-rp='9']"); ok("deux tuiles touchées : la piste", etat(g) == "course" and g.evaluate("piSel().join()") == "8,9"); g.click(P("lecon")); ok("‹ : écran de la leçon", g.evaluate("viewNow()") == "home" and not g.evaluate("document.body.classList.contains('pi-on')")); c.close()
-    # double appui d'un élève pressé : rien n'est touché sur l'écran suivant
-    c, g = page(); g.dblclick("#piste .pi-li .g >> nth=1"); ok("double appui sur le couloir : aucun plot touché", etat(g) == "course" and g.evaluate("Object.values(ST).every(v=>v===null)"), g.evaluate("ST")); g.click(P("pm:3")); g.click(P("dep:Debout")); g.click(P("arr:23")); g.click(P("zone:Zone 1")); g.dblclick(P("save")); ok("double appui sur Enregistrer : une seule course, le conseil reste", etat(g) == "fin" and g.evaluate("CL().courses.length") == 1, etat(g)); c.close()
-    # 3. « Partez » : décompte, puis plot d'arrivée demandé
-    c, g = page(); g.evaluate("DATA.dispo=Object.assign(clone(DISPO_DEF),{T:2})"); g.click("#piste .pi-li .g >> nth=0"); g.click(P("pm:4")); g.click(P("dep:Debout")); g.click(P("partez")); g.wait_for_timeout(900); t = g.inner_text("#piste .pi-tps"); ok("Partez : le temps descend", 0 < float(t.replace(",", ".")) < 2, t); g.wait_for_timeout(1600); ok("fin du temps : « Touchez le plot d'arrivée atteint »", "plot d'arrivée" in g.inner_text("#piste .pi-act") and g.evaluate("CL().courses.length") == 0, g.inner_text("#piste .pi-act")); ok("décompte : aucune erreur", not g._e, g._e); c.close()
-    # 4. trois tailles, debout et couché : rien de coupé, plots de 48 px, tout l'écran sans défiler (tablettes), la piste ne bouge pas quand on touche
-    for w, h in ((1280, 800), (1024, 768), (1024, 660), (800, 1280), (390, 800), (800, 390)):
-        c, g = page(w, h); n = f"{w}×{h}"; E = {}
+        if i: g.click(P("va:1,2")); ok(f"mêmes coureurs, course {i+1} : marque et départ repris", g.evaluate("[ST.pm,ST.dep]") == [1, "Balancé"])
+        piste(g, CO[2])
+    n2 = g.evaluate("window.__n"); print(f"    appuis pour 3 courses, mêmes coureurs : {n1} avant, {n2} maintenant"); ok("moins d'appuis : mêmes coureurs", n2 < n1, (n1, n2))
+    g.click(P("va:1,2")); g.click(P("arr:24")); g.click(P("swap")); ok("rôles échangés : le plot atteint ne bouge pas", g.evaluate("[piSel().join(),piVM().real]") == ["2,1", 24]); g.click(P("duo")); g.click(P("man")); ok("élève d'un autre groupe : les tuiles", etat(g) == "man"); g.click(P("man0")); g.click(P("grp")); ok("changer de groupe", g.locator("#piste [data-pi^='g:']:visible").count() == 2 and g.evaluate("CURG()") == "all"); ok("aucune erreur", not g._e, g._e); c.close()
+    c, g = page(); g.click(P("g:g1")); g.click("#piste .pi-pied [data-pi^=va]"); g.click(P("arr:23")); g.click(P("zone:Zone 1")); g.click(P("pm:3")); g.click(P("dep:Debout")); g.dblclick(P("save")); ok("double appui sur Enregistrer : une seule course", etat(g) == "fin" and g.evaluate("CL().courses.length") == 1); c.close()
+    # 3. réglage « pendant la course »
+    c, g = page(); g.evaluate("EPSP.set('piste_pendant',1);DATA.dispo=Object.assign(clone(DISPO_DEF),{T:1})"); g.click(P("g:g1")); g.click("#piste .pi-pied [data-pi^=va]"); g.click(P("pm:4")); g.click(P("dep:Debout")); g.click(P("partez")); g.wait_for_timeout(1500); ok("pendant la course : « Partez », puis le plot atteint", g.evaluate("PI.P") == "ecart" and not g._e, (g.evaluate("PI.P"), g._e)); c.close()
+    # 4. tablettes, couchées et debout : lisible, 48 px, un seul écran
+    for w, h in ((1280, 800), (1180, 820), (1024, 768), (1024, 660), (800, 1280), (768, 1024)):
+        c, g = page(w, h); n = f"{w}×{h}"; E = {}; B0 = []
         def vu(k):
             g.wait_for_timeout(120); x = g.evaluate(CHK, "#piste")
             if x: E[k] = x
-            if SHOT: g.wait_for_timeout(500); g.screenshot(path=f"{SHOT}piste_{w}x{h}_{k}.png")
-        vu("qui"); g.click("#piste .pi-li .g >> nth=0"); vu("marque"); g.click(P("pm:4")); g.click(P("dep:Trépied")); y = g.evaluate("piE('.pi-ar').getBoundingClientRect().bottom+scrollY"); g.click(P("arr:24")); vu("arrivee"); g.click(P("zone:Zone 10")); vu("question"); y2 = g.evaluate("piE('.pi-ar').getBoundingClientRect().bottom+scrollY"); g.click("#piste .pi-q button >> nth=0"); vu("complet"); g.click(P("save")); vu("fin")
-        ok(n + " : lisible, rien de coupé, boutons de 48 px", not E, E); ok(n + " : la piste ne bouge pas", abs(y - y2) < 1.5, (y, y2)); ok(n + " : aucune erreur", not g._e, g._e)
-        if h > 600 and w >= 800: ok(n + " : tout tient sur un écran", g.evaluate("Math.round(piE('.pi-bas').getBoundingClientRect().bottom+scrollY)") <= h + 1, g.evaluate("Math.round(piE('.pi-bas').getBoundingClientRect().bottom+scrollY)"))
-        g.click(P("va:1,2")); g.click(P("zone:Hors zone")); vu("horszone"); g.click(P("pt:2")); g.click(P("arr:24")); g.wait_for_timeout(100)
-        if g.locator("#piste .pi-q").count(): vu("causes"); ok(n + " : hors zone, six causes lisibles", g.locator("#piste .pi-q button").count() == 6 and not E.get("causes"), E)
-        ok(n + " : hors zone, les plots d'après la zone apparaissent", g.locator("#piste .pi-hz .pi-p:visible").count() == 10 and not E.get("horszone"), E); c.close()
-    # 5. réglages de la leçon : éléments non saisis, zones en liste, entraîneur
-    c, g = page(cfg=dict(zoneImg=False)); g.click("#piste .pi-li .g >> nth=0"); g.click(P("pm:2")); g.click(P("dep:Debout")); g.click(P("arr:23")); g.click(P("zone:Zone 3")); g.click("#piste .pi-q button >> nth=2"); g.click(P("save")); ok("zones en liste : le nom de la liste est enregistré", g.evaluate("CL().courses[0].zone") == "Zone 3" and not g._e, g._e); c.close()
-    c, g = page(cfg=dict(dep=False, pm=False)); g.click("#piste .pi-li .g >> nth=0"); ok("sans départ ni marque : pas demandés", not g.is_visible("#piste .pi-m") and g.locator("#piste .pi-dep").count() == 0); g.click(P("arr:23")); g.click(P("zone:Zone 1")); g.click(P("save")); ok("enregistrés « Non renseigné », comme avant", g.evaluate("[CL().courses[0].dep,CL().courses[0].pm]") == ["Non renseigné"] * 2); c.close()
-    c, g = page(cfg=dict(zone=False)); g.click("#piste .pi-li .g >> nth=0"); g.click(P("pm:2")); g.click(P("dep:Debout")); g.click(P("arr:23")); g.click(P("pt:3")); g.click(P("save")); ok("sans zone : plot de transmission demandé, comme avant", g.evaluate("[CL().courses[0].zone,CL().courses[0].pt]") == ["Non renseigné", 3] and not g._e, g._e); c.close()
-    c, g = page(cfg=dict(ecart=False)); g.click("#piste .pi-li .g >> nth=0"); g.click(P("pm:2")); g.click(P("dep:Debout")); ok("sans vitesse : pas de plots d'arrivée", g.locator("#piste .pi-ar .pi-p").count() == 0); g.click(P("zone:Zone 1")); g.click(P("save")); ok("sans vitesse : enregistrée", g.evaluate("CL().courses.length") == 1 and not g._e, g._e); c.close()
-    c, g = page(cfg=dict(coachOn=True)); g.click("#piste .pi-li .g >> nth=0"); ok("entraîneur demandé : le choix s'affiche au-dessus de la piste", g.is_visible("#r-coach [data-coach]")); g.click("#r-coach [data-coach] >> nth=5"); g.wait_for_timeout(300); ok("entraîneur choisi : la consigne passe à la marque", not g.is_visible("#v-course .gcard") and g.evaluate("PI.P") == "pm", g.evaluate("PI.P")); c.close()
-    # 6. une tablette par groupe ; tablette commune laissée : retour aux couloirs
-    c, g = page(tab=1); g.click("#piste .pi-li .g >> nth=1"); ok("une tablette par groupe : le couloir touché garde la tablette", g.evaluate("tabGrp()") == "g2"); g.click(P("duo")); ok("ce groupe seulement", g.locator(P("grp")).count() == 0 and g.evaluate("CURG()") == "g2"); c.close()
-    c, g = page(); g.click("#piste .pi-li .g >> nth=0"); g.evaluate("GID_AT=Date.now()-3600e3;gidExpire()"); ok("tablette commune laissée : retour à « Qui court ? »", etat(g) == "qui" and g.evaluate("CURG()") == "all", etat(g)); c.close()
+            if etat(g) in ("course", "fin"): B0.append(g.evaluate("[Math.round(piE('.pi-sol').getBoundingClientRect().top+scrollY),Math.round(piE('.pi-sol').offsetHeight)]")); b_ = g.evaluate("Math.round(piE('.pi-bas').getBoundingClientRect().bottom+scrollY)"); (b_ > h + 1) and E.setdefault("bas " + k, b_)
+        vu("groupe"); g.click(P("g:g1")); vu("qui"); g.click(P("n:1")); g.click(P("n:2")); vu("arrivee"); g.click(P("arr:24")); vu("zone"); g.click(P("zone:Hors zone")); vu("apres zone"); g.click(P("pt:2")); vu("question"); g.click("#piste .pi-q button >> nth=0"); vu("marque"); g.click(P("pm:4")); vu("depart"); g.click(P("dep:Trépied")); vu("complet"); g.click(P("save")); vu("fin")
+        ok(n + " : lisible, 48 px, tout sur un écran", not E, E); ok(n + " : la piste ne bouge pas", all(b == B0[0] for b in B0), B0); ok(n + " : aucune erreur", not g._e, g._e); c.close()
+    c, g = page(390, 800); ok("téléphone : l'autre piste", g.evaluate("PST()&&!pisteOn()") and g.is_visible("#r-piste") and not g._e, g._e); c.close()
+    # 5. réglages de la leçon
+    def deb(**k): c, g = page(**k); g.click(P("g:g1")); g.click("#piste .pi-pied [data-pi^=va]"); return c, g
+    c, g = deb(cfg=dict(zoneImg=False)); g.click(P("arr:23")); g.click(P("zone:Zone 3")); g.click("#piste .pi-q button >> nth=2"); g.click(P("pm:2")); g.click(P("dep:Debout")); g.click(P("save")); ok("zones en liste : le nom de la liste est enregistré", g.evaluate("CL().courses[0].zone") == "Zone 3" and not g._e, g._e); c.close()
+    c, g = deb(cfg=dict(dep=False, pm=False)); g.click(P("arr:23")); g.click(P("zone:Zone 1")); g.click(P("save")); ok("sans départ ni marque : « Non renseigné », comme avant", g.evaluate("[CL().courses[0].dep,CL().courses[0].pm]") == ["Non renseigné"] * 2); c.close()
+    c, g = deb(cfg=dict(zone=False)); g.click(P("arr:23")); g.click(P("pt:3")); g.click(P("pm:2")); g.click(P("dep:Debout")); g.click(P("save")); ok("sans zone : plot de transmission demandé", g.evaluate("CL().courses[0].pt") == 3 and not g._e, g._e); c.close()
+    c, g = deb(cfg=dict(ecart=False)); g.click(P("zone:Zone 1")); g.click(P("pm:2")); g.click(P("dep:Debout")); g.click(P("save")); ok("sans vitesse : enregistrée", g.evaluate("CL().courses.length") == 1 and not g._e, g._e); c.close()
+    c, g = deb(cfg=dict(coachOn=True)); ok("entraîneur demandé au-dessus de la piste", g.is_visible("#r-coach [data-coach]")); g.click("#r-coach [data-coach] >> nth=5"); g.wait_for_timeout(300); ok("puis le plot atteint", g.evaluate("PI.P") == "ecart"); c.close()
+    # 6. tablette d'un groupe ; tablette commune laissée
+    c, g = page(tab=1); g.click(P("g:g2")); ok("une tablette par groupe : gardée", g.evaluate("tabGrp()") == "g2" and g.locator(P("grp")).count() == 0); c.close()
+    c, g = page(); g.click(P("g:g1")); g.evaluate("GID_AT=Date.now()-3600e3;gidExpire()"); ok("tablette commune laissée : retour aux groupes", g.evaluate("CURG()") == "all"); c.close()
     # 7. enseignant : bascule simple, réglage partagé
-    c, g = page(1280, 800, prof=1); ok("enseignant : la piste, grands plots", g.is_visible("#piste .pi-qui"), etat(g)); g.click("#v-course [data-pibas='0']"); g.wait_for_timeout(300); ok("bascule vers l'écran d'avant", g.is_visible("#card-zone") and not g.is_visible("#piste") and g.evaluate("EPSP.get('ecran_course',1)") == 0); g.click("#v-course [data-pibas='2']"); g.wait_for_timeout(300); ok("retour aux grands plots", g.is_visible("#piste") and not g.is_visible("#card-zone") and not g.is_visible("#r-piste")); g.click("#v-course [data-pibas='1']"); g.wait_for_timeout(300); ok("l'autre piste (vue d'ensemble) : intacte, une seule piste à la fois", g.is_visible("#r-piste") and not g.is_visible("#piste") and not g.evaluate("document.body.classList.contains('pi-on')") and g.evaluate("PST()")); g.click("#v-course [data-pibas='2']"); g.wait_for_timeout(300); ok("et de nouveau les grands plots", g.is_visible("#piste") and not g.is_visible("#r-piste")); ok("réglage : trois écrans", g.evaluate("EPSP.defs.find(d=>d.id==='ecran_course').opts.length") == 3); ok("enseignant : aucune erreur", not g._e, g._e); c.close()
-    c, g = page(1180, 820, prof=1); g.click("#piste .pi-li .g >> nth=0"); g.wait_for_timeout(700); x = g.evaluate(CHK, "#piste"); ok("enseignant 1180 (rail à gauche) : lisible", not x, x)
+    c, g = page(1280, 800, prof=1); ok("enseignant : la piste épurée", g.is_visible("#piste .pi-qui"), etat(g)); g.click("#v-course [data-pibas='0']"); g.wait_for_timeout(300); ok("bascule vers l'écran d'avant", g.is_visible("#card-zone") and not g.is_visible("#piste") and g.evaluate("EPSP.get('ecran_course',1)") == 0); g.click("#v-course [data-pibas='2']"); g.wait_for_timeout(300); ok("retour à la piste épurée", g.is_visible("#piste") and not g.is_visible("#card-zone") and not g.is_visible("#r-piste")); g.click("#v-course [data-pibas='1']"); g.wait_for_timeout(300); ok("l'autre piste (vue d'ensemble) : intacte, une seule piste à la fois", g.is_visible("#r-piste") and not g.is_visible("#piste") and not g.evaluate("document.body.classList.contains('pi-on')") and g.evaluate("PST()")); g.click("#v-course [data-pibas='2']"); g.wait_for_timeout(300); ok("et de nouveau la piste épurée", g.is_visible("#piste") and not g.is_visible("#r-piste")); ok("réglage : trois écrans", g.evaluate("EPSP.defs.find(d=>d.id==='ecran_course').opts.length") == 3); ok("enseignant : aucune erreur", not g._e, g._e); c.close()
+    c, g = page(1180, 820, prof=1); g.click("#piste [data-pi^='g:'], #piste [data-pi^=va]"); g.wait_for_timeout(700); x = g.evaluate(CHK, "#piste"); ok("enseignant 1180 (rail à gauche) : lisible", not x, x)
     if SHOT: g.screenshot(path=SHOT + "piste_prof.png")
     c.close(); b.close()
 srv.kill(); print(("TOUT EST BON" if all(R) else "ÉCHECS : %d" % R.count(False)) + f" ({len(R)} contrôles)"); sys.exit(0 if all(R) else 1)

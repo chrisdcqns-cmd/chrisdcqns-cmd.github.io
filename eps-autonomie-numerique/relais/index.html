@@ -1040,223 +1040,90 @@ body.chr-on{overflow:hidden}body.chr-on .toast{z-index:2147483200}
 </style>
 <style>.lvfs{display:flex;flex-wrap:wrap;flex:1 1 100%}.lvfs button{min-height:44px;padding:0 14px;border:1px solid #C9CDD3!important;margin:0 0 -1px -1px;background:#fff!important;color:#14171C!important;font:700 15px system-ui;border-radius:0!important;box-shadow:none!important}.lvfs button.on{background:#232830!important;color:#fff!important;border-color:#232830!important}</style>
 <style id="pi-css">
-/* 🏃 La piste (01/01/2027) : écran des courses sur une vraie piste ; les plots restent ce qu'on touche. Réglage « ecran_course ». */
+/* 🏃 La piste épurée (02/01/2027) : une seule bande, trois couleurs ; réglage « ecran_course » = 2, tablettes seulement */
 #piste{display:none}
 body.pi-on .wrap{max-width:none;padding:0}
 body.pi-on .rnow{display:none!important}
 #v-course.pi.on{display:flex;flex-direction:column;padding-bottom:0}
 #v-course.pi>*{order:3}
 #v-course.pi>.pi-x{display:none!important}
-#v-course.pi>#r-evalert,#v-course.pi>.gcard{order:0;margin:10px 16px}
+#v-course.pi>#r-evalert,#v-course.pi>.gcard{order:0;margin:10px 32px}
 #v-course.pi>.gcard.pi-need{display:block!important}
-#v-course.pi>.goalrem,#v-course.pi>.top,#v-course.pi>.card,#v-course.pi>.row{margin-left:16px;margin-right:16px}
-#v-course.pi>#piste{order:1}
-#v-course.pi.pi-man>.pi-duo2{display:grid!important;order:2;margin:0;padding:14px 16px 28px;background:#2F6E3B}
-#piste{--gz:#2F6E3B;--tr:#B0380F;--tz:#C9511F;--ec:#351003;--ja:#FFD84A;color:var(--ec);min-height:var(--h,100vh);user-select:none;-webkit-user-select:none}
-#v-course.pi>#piste{display:flex;flex-direction:column}
+#v-course.pi>.goalrem,#v-course.pi>.top,#v-course.pi>.card,#v-course.pi>.row{margin-left:32px;margin-right:32px}
+#v-course.pi>#piste{order:1;display:flex;flex-direction:column}
+#v-course.pi.pi-man>.pi-duo2{display:grid!important;order:2;margin:0 32px 28px}
+#v-course.pi.pi-man>.pi-duo2 .card{background:transparent;box-shadow:none!important;border:0;padding:0}
+#v-course.pi.pi-man .rpick>button{min-height:68px;font-size:22px;background:#fff;border-color:#fff}
+#v-course.pi.pi-man .rpick>button.on{background:#FFD84A;border-color:#FFD84A;color:#421504}
+#v-course.pi.pi-man .rpick>button.on small{color:#421504}
+#v-course.pi.pi-man .rpick>button.rpmore{min-height:52px;font-size:17px;background:transparent}
+#v-course.pi .eps-hs{display:none!important}
+html:not(.eps-tr) [data-pibas],#v-course.pi [data-pibas="2"],#v-course:not(.pi) [data-pibas="0"],#v-course:not(.pi) [data-pibas="1"]{display:none!important}
+html.eps-tr #v-course{--muted:#5B4840}
+#piste{--so:#B0380F;--zo:#C44C20;--en:#421504;--ja:#FFD84A;color:var(--en);min-height:var(--h,90vh);user-select:none;-webkit-user-select:none}
+#piste[data-e=man]{min-height:0}
 #piste button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;border-radius:0!important;-webkit-tap-highlight-color:transparent}
 #piste button:focus-visible{outline:4px solid #1B66D6;outline-offset:-4px}
-#piste svg{display:block}
-/* ligne des coureurs */
-.pi-duo{display:flex;align-items:stretch;gap:8px;padding:8px 12px;min-height:72px}
-#piste .pi-duo button{background:#fff;min-height:56px;font-weight:700;font-size:16px;line-height:1.15;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left}
-#piste .pi-duo .pi-ic{padding:0;width:52px;flex:none}
-.pi-duo svg{width:26px;height:26px;flex:none}
-.pi-dos{flex:1 1 180px;min-width:0;display:flex;align-items:stretch;background:#fff}
-.pi-dos>i{font-style:normal;font-stretch:125%;font-weight:900;font-size:30px;width:46px;display:grid;place-items:center;background:var(--ec);color:#fff;flex:none}
-.pi-dos.d2>i{background:#1F4E9E}
-.pi-dos>span{display:flex;flex-direction:column;justify-content:center;padding:4px 12px;min-width:0}
-.pi-dos u{text-decoration:none}#piste[data-w=l][data-n="1"] .pi-dos u{display:none}#piste[data-w=l][data-n="1"] .pi-suite{flex-grow:2}
-.pi-dos b{font-size:24px;font-weight:800;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pi-dos small{font-size:14px;font-weight:600;white-space:nowrap}
-.pi-dep{display:flex;flex:0 1 auto;background:#fff}
-#piste .pi-dep button{padding:0 12px;font-size:16px;border-left:2px solid #F0D5C8}
-#piste .pi-dep button.on{background:var(--ja)}
-.pi-dep.need{box-shadow:0 0 0 5px var(--ja);z-index:1}
+/* les deux coureurs */
+.pi-duo,.pi-qt{display:flex;align-items:center;gap:16px;padding:14px 32px;min-height:88px;flex-wrap:wrap}
+.pi-nm{font-weight:800;font-size:32px;line-height:1.1;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi-nm small{font-size:17px;font-weight:600;margin-left:8px}
+#piste .pi-ic{width:56px;height:56px;display:grid;place-items:center;background:#fff;flex:none}.pi-ic svg{width:27px;height:27px}
+#piste .pi-lien{min-height:48px;padding:0 4px;font-size:18px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-align:left}
+.pi-dr{margin-left:auto;display:flex;gap:22px}
 /* la piste */
-.pi-sol{position:relative;flex:1 1 auto;display:grid;grid-template-rows:1fr 1.14fr;min-height:400px;overflow:hidden}
-.pi-a{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
-.pi-t{position:relative;--ht:28px;--hc:86px;--tt:28px;background:#2F6E3B repeating-linear-gradient(90deg,#2F6E3B 0 64px,#2A6435 64px 128px)}
-.pi-l{position:absolute;left:0;right:0;top:var(--ht);bottom:var(--hc);background:linear-gradient(#fff,#fff) 0 33.3%/100% 3px no-repeat,linear-gradient(#fff,#fff) 0 66.6%/100% 3px no-repeat,var(--tr);border-top:5px solid #fff;border-bottom:5px solid #fff}
-.pi-tt{position:absolute;left:14px;top:0;height:var(--tt);display:flex;align-items:center;color:#fff;font-size:16px;font-weight:700;pointer-events:none;white-space:nowrap;z-index:2}
-.pi-g{position:absolute;inset:0;display:grid;grid-auto-flow:row}
-#piste .pi-p{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;color:#fff;min-width:0;min-height:60px}
-.pi-p svg{width:min(100%,86px);height:auto;max-height:calc(var(--hc) - 20px);overflow:visible;flex:none}
-.pi-p small{font-size:15px;font-weight:700;line-height:20px;height:20px;white-space:nowrap}
-.pi-p text{font-weight:900;font-size:24px;fill:#2A0D03;text-anchor:middle}
-.pi-p .co{fill:#FF7A1A}.pi-p .so{fill:#C4520A}
-#piste .pi-p.on{background:linear-gradient(rgba(255,216,74,0) 0,rgba(255,216,74,.55) 30%,rgba(255,216,74,.55))}
-.pi-p.on .co{fill:var(--ja)}.pi-p.on .so{fill:#8A6A00}.pi-p.on svg{transform:scale(1.14);transform-origin:50% 100%}
-.pi-p.on small{background:var(--ja);color:#2A0D03;padding:0 8px}
-.pi-p.mi::after{content:"";position:absolute;right:-5px;bottom:20px;width:10px;height:70px;background:var(--ja)}
-.pi-m .pi-p.on::before{content:"";position:absolute;top:var(--ht);bottom:var(--hc);left:50%;width:8px;margin-left:-4px;background:var(--ja)}
-.pi-p .dr{position:absolute;bottom:calc(var(--hc) + 14px);height:7px;width:calc(var(--k)*100% - 8px);background:#fff;pointer-events:none}
-.pi-p .dr.g{left:calc(50% + 8px)}.pi-p .dr.a{right:calc(50% + 8px)}
-.pi-p .dr::before{content:"";position:absolute;top:-10.5px;border:14px solid transparent}.pi-p .dr.g::before{left:-20px;border-right-color:#fff;border-left-width:0}.pi-p .dr.a::before{right:-20px;border-left-color:#fff;border-right-width:0}
-.pi-p.sug{z-index:2}.pi-p.sug .co{fill:#fff}.pi-p.sug small{background:#fff;color:#2A0D03;padding:0 7px}
-.pi-t.pi-need:not(.pi-b) .pi-p svg,.pi-need .pi-hz .pi-p svg,.pi-ar.pi-need .pi-p svg{animation:piB 1.4s ease-in-out infinite}
-.pi-need .pi-p:nth-child(2n) svg{animation-delay:.2s}
-@keyframes piB{0%,60%,100%{transform:none}30%{transform:translateY(-7px)}}
-.pi-need>.pi-tt{color:#2A0D03;background:var(--ja);left:0;padding:0 14px}
-/* zone de transmission */
-.pi-z .pi-g{grid-template-columns:var(--gz3,1.5fr 1fr 1fr 1.15fr)}
-#piste .pi-zo{position:relative;color:#fff;min-width:0}
-.pi-zo .sz{position:absolute;left:0;right:0;top:calc(var(--ht) + 5px);bottom:calc(var(--hc) + 5px);background:var(--tz);border-left:5px dashed #fff;display:flex;align-items:center;justify-content:center;font-stretch:112%;font-weight:900;font-size:min(66px,calc(var(--pw,1280px)*.045));letter-spacing:-.02em;line-height:1}
-.pi-zo.e .sz{border-left-style:solid}
-.pi-zo.hz .sz{background:#96300D;border-left-style:solid;font-size:clamp(20px,2.3vw,32px);font-stretch:100%;text-align:center;line-height:1.05}
-.pi-zo.tx .sz{font-size:clamp(18px,2vw,28px);text-align:center;padding:0 6px}
-.pi-zo>small{position:absolute;left:0;right:0;bottom:0;height:calc(var(--hc) - 6px);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:700;line-height:1.2}
-#piste .pi-zo.on .sz{background:var(--ja);color:#2A0D03}
-#piste .pi-zo.on:not(.hz):not(.tx) .sz{align-items:flex-start;font-size:34px;padding-top:2px}#piste[data-w=s] .pi-zo.on:not(.hz):not(.tx) .sz{font-size:22px}#piste[data-w=m] .pi-zo.on:not(.hz):not(.tx) .sz{font-size:46px}
-#piste .pi-zo.on>small{background:var(--ja);color:#2A0D03}
-.pi-zo>svg{position:absolute;left:-19px;width:40px;height:40px;z-index:2;pointer-events:none}
-.pi-zo>.c1{top:calc(var(--ht) - 30px)}.pi-zo>.c2{top:calc(100% - var(--hc) - 26px)}
-.pi-need .pi-zo .sz{animation:piF 1.4s ease-in-out infinite}
-@keyframes piF{0%,60%,100%{box-shadow:inset 0 0 0 0 var(--ja)}30%{box-shadow:inset 0 0 0 8px var(--ja)}}
-/* arrivée */
-.pi-b{--ht:34px;--hc:94px}
-.pi-b.hz{--ht:102px}
-.pi-b.hz .pi-ar{top:102px}
-.pi-b .pi-hz{top:26px;bottom:auto;height:76px}
-.pi-hz .pi-p svg{max-height:54px}
-.pi-hz .pi-p.on svg{transform:none}
-.pi-ar .pi-p.ok::before{content:"";position:absolute;left:0;right:0;top:calc(var(--ht) + 5px);bottom:calc(var(--hc) + 5px);background:rgba(255,255,255,.2)}
-.pi-b.hz .pi-ar .pi-p.ok::before{top:0}
-.pi-ar .pi-p.ok.mo::before{left:50%}
-.pi-p .dp{position:absolute;top:0;bottom:calc(var(--hc) - 10px);left:50%;width:5px;background:#fff;pointer-events:none;z-index:1}
-.pi-p .dp.d{left:100%;margin-left:-2px}
-.pi-p .dp b{position:absolute;left:5px;top:0;background:#fff;color:#2A0D03;font-size:16px;font-weight:800;line-height:30px;padding:0 20px 0 9px;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%)}
-.pi-p.fin3 .dp b{left:auto;right:0;padding:0 9px 0 20px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,13px 50%)}
-.pi-p .av{position:absolute;bottom:calc(var(--hc) + 10px);left:50%;transform:translateX(-50%);font-style:normal;font-size:14px;font-weight:700;line-height:22px;padding:0 8px;color:#fff;background:#351003}
-/* coureurs dessinés */
-.pi-f{position:absolute;left:0;top:0;width:96px;margin:-84px 0 0 -48px;pointer-events:none;z-index:3;display:flex;flex-direction:column;align-items:center;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
-.pi-f svg{width:66px;height:66px;overflow:visible}
-.pi-f b{order:-1;background:#fff;color:#2A0D03;font-size:15px;font-weight:800;line-height:20px;padding:0 7px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:-4px}
-.pi-f .tm{display:none}.pi-f.a .tm{display:block}
-.pi-f.pe{width:80px;margin:-60px 0 0 -40px}.pi-f.pe svg{width:46px;height:46px}.pi-f.pe b{font-size:14px;line-height:17px;margin-bottom:-3px}
-.pi-f.co svg{animation:piC .34s steps(2,jump-none) infinite alternate}
-@keyframes piC{from{transform:rotate(-3deg)}to{transform:rotate(4deg) translateY(-3px)}}
-/* tableau d'affichage */
-.pi-bas{background:var(--ec);color:#fff;position:sticky;bottom:0;z-index:6;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-.pi-tab{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;min-height:48px}
-.pi-c{display:flex;align-items:baseline;gap:7px;flex:0 1 auto;white-space:nowrap}
-.pi-c small{font-size:15px;font-weight:600;color:#FFE3D6}
-.pi-c b{font-stretch:118%;font-weight:800;font-size:32px;line-height:1;font-variant-numeric:tabular-nums;color:var(--ja)}
-.pi-c i{font-style:normal;font-size:16px;font-weight:700}
-.pi-c.t b{font-size:40px}
-.pi-c.v b{color:#fff}
-.pi-c.fx{margin-left:auto;align-items:center}.pi-c.fx+.pi-h{margin-left:-12px}
-.pi-tab.ap .t{display:none}
-.pi-h{display:flex;gap:4px;margin-left:-16px;align-self:center}
-#piste .pi-h button{border:1px solid var(--ec);width:56px;height:48px;background:#fff;color:#2A0D03;font-weight:800;font-size:17px;display:grid;place-items:center}
-.pi-act{display:flex;align-items:stretch;gap:12px;min-height:122px}
-.pi-dit{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
-.pi-dit b{font-stretch:108%;font-weight:800;font-size:27px;line-height:1.12;text-wrap:balance}
-.pi-dit span{font-size:17px;font-weight:600;line-height:1.3;color:#FFE3D6}
-.pi-dit.ok b{color:#9BE7A8}.pi-dit.ko b{color:#FFB59B}
-#piste .pi-go{background:var(--ja);color:#2A0D03;font-stretch:118%;font-weight:900;font-size:30px;min-width:min(300px,42%);padding:0 24px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;line-height:1.1}
-.pi-go svg{width:32px;height:32px;flex:none}
-#piste .pi-sec{background:#fff;color:#2A0D03;font-weight:800;font-size:18px;min-width:120px;min-height:56px;padding:6px 16px;line-height:1.15;text-align:center}
-#piste .pi-sec small,#piste .pi-go small{display:block;font-size:14px;font-weight:600;font-stretch:100%}
-#piste .pi-lien{align-self:flex-start;min-height:48px;padding:0 14px 0 0;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px;color:#fff}
-.pi-suite{display:flex;gap:10px;flex:1.5 1 0}
-#piste .pi-suite>button{flex:1 1 0;min-width:0;font-size:20px;font-stretch:100%;padding:6px 10px}
-.pi-q{display:grid;grid-template-columns:2fr 3fr;gap:8px 18px;flex:1}
-.pi-q>b{grid-column:1/-1;font-stretch:108%;font-weight:800;font-size:24px;line-height:1.15}
-.pi-q>div{display:flex;gap:8px}
-.pi-q.un{grid-template-columns:1fr}.pi-q.dx{grid-template-columns:1fr 1fr}
-.pi-q em{font-style:normal;font-weight:900;font-size:20px;display:grid;place-items:center;width:52px;flex:none;background:#5A2410}
-#piste .pi-q button{flex:1 1 0;min-height:76px;background:#fff;color:#2A0D03;font-weight:700;font-size:17px;line-height:1.18;padding:6px 10px}
-.pi-q button small{display:block;font-size:13.5px;font-weight:600}
-#piste .pi-suite>button.lg{font-size:15px;line-height:1.15;overflow-wrap:anywhere}
-/* qui court ? */
-.pi-qui{flex:1;display:flex;flex-direction:column;background:var(--tr)}
-.pi-qt{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#2F6E3B;color:#fff;flex-wrap:wrap}
-.pi-qt h3{margin:0;font-stretch:118%;font-weight:800;font-size:28px;color:#fff;letter-spacing:0}
-.pi-qt span{font-size:18px;font-weight:600;flex:1}
-#piste .pi-qt button{background:#fff;color:#2A0D03;font-weight:700;font-size:17px;min-height:48px;padding:0 16px;display:flex;align-items:center;gap:8px}
-#piste .pi-qt .pi-ic{width:52px;padding:0;justify-content:center}.pi-qt svg{width:24px;height:24px}
-.pi-li{display:flex;align-items:stretch;border-top:5px solid #fff;flex:1 0 auto;max-height:190px;min-height:84px;color:#fff}
-.pi-li:last-of-type{border-bottom:5px solid #fff}
-#piste .pi-li>.g{flex:1;min-width:0;display:flex;align-items:center;gap:16px;text-align:left;padding:8px 16px 8px 0;color:#fff}
-.pi-li .n{font-stretch:125%;font-weight:900;font-size:58px;line-height:1;width:104px;text-align:center;border-right:5px solid #fff;align-self:stretch;display:grid;place-items:center;flex:none}
-.pi-li .q{font-size:20px;font-weight:700;min-width:112px}
-.pi-li .q small{display:block;font-size:15px;font-weight:600}
-.pi-li .w{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:19px;font-weight:600;min-width:0}
-.pi-li .w b{background:#fff;color:#2A0D03;font-size:25px;font-weight:800;line-height:1.1;padding:9px 16px}
-.pi-li.tour .w b{background:var(--ja)}
-#piste .pi-li>.a{background:rgba(53,16,3,.55);color:#fff;font-weight:700;font-size:17px;width:132px;padding:0 12px;line-height:1.2;flex:none}
-/* choix à la main : tuiles existantes, sur l'herbe */
-#v-course.pi.pi-man>.pi-duo2 .card{background:transparent;box-shadow:none!important;border:0;padding:0;color:#fff}
-#v-course.pi.pi-man>.pi-duo2 .label{color:#fff}
-#v-course.pi.pi-man>.pi-duo2 .info,#v-course.pi.pi-man>.pi-duo2 .info .num{color:#fff}
-#v-course.pi.pi-man .rpick>button{min-height:68px;font-size:22px;background:#fff;border-color:#fff}
-#v-course.pi.pi-man .rpick>button.on{background:var(--ja,#FFD84A);border-color:#FFD84A;background-color:#FFD84A;color:#2A0D03}
-#v-course.pi.pi-man .rpick>button.on small{color:#2A0D03}
-#v-course.pi.pi-man .rpick>button.rpmore{background:transparent;color:#fff;border-color:#fff;min-height:52px;font-size:17px}
-#v-course.pi.pi-man .rpo{color:#fff}
-#piste[data-e=man]{min-height:0}
-/* écran bas (barre du navigateur, vue élève de l'enseignant) : tout tient encore */
-#piste[data-w=l][data-h=c] .pi-sol{min-height:300px}#piste[data-w=l][data-h=c] .pi-t{--hc:72px;--ht:26px;--tt:26px}#piste[data-w=l][data-h=c] .pi-b.hz{--ht:86px}#piste[data-w=l][data-h=c] .pi-b.hz .pi-ar{top:86px}#piste[data-w=l][data-h=c] .pi-b .pi-hz{top:22px;height:64px}#piste[data-w=l][data-h=c] .pi-hz .pi-p svg{max-height:42px}
-#piste[data-w=l][data-h=c] .pi-act{min-height:104px}#piste[data-w=l][data-h=c] .pi-bas{padding:6px 12px 8px;gap:6px}#piste[data-w=l][data-h=c] .pi-duo{min-height:0;padding:6px 12px}#piste[data-w=l][data-h=c] .pi-p .dp b{line-height:24px}
-#piste[data-w=l][data-h=c] .pi-q{gap:6px 12px}#piste[data-w=l][data-h=c] .pi-q>b{font-size:20px}#piste[data-w=l][data-h=c] .pi-q button{min-height:70px;font-size:15.5px;padding:4px 8px}#piste[data-w=l][data-h=c] .pi-q button small{font-size:12.5px;line-height:1.1}
-#piste[data-w=l][data-h=c] .pi-zo.on:not(.hz):not(.tx) .sz{align-items:center;justify-content:flex-end;padding:0 10px 0 0;font-size:29px}
+.pi-sol{position:relative;height:clamp(230px,40vh,350px);background:var(--so);display:flex;flex:none;overflow:hidden}
+.pi-sol::before,.pi-sol::after{content:"";position:absolute;left:0;right:0;height:5px;background:#fff;pointer-events:none}
+.pi-sol::before{top:16px}.pi-sol::after{bottom:16px}
+.pi-g{flex:65 1 0;min-width:0;display:flex;position:relative}
+.pi-z{flex:35 1 0;min-width:0;display:flex;margin:21px 0}
+.pi-cap{position:absolute;left:24px;top:36px;color:#fff;font-size:21px;font-weight:700;pointer-events:none;white-space:nowrap}
+#piste .pi-p{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:36px}
+.pi-p svg{display:block;width:min(78px,94%);overflow:visible;transform-origin:50% 100%}
+.pi-p path{fill:#fff}.pi-p text{font-weight:800;font-size:25px;text-anchor:middle;fill:#421504}
+.pi-p.on path{fill:var(--ja)}.pi-p.on svg{transform:scale(1.14)}
+.pi-p.sug path{stroke:var(--ja);stroke-width:5;paint-order:stroke}
+.pi-p.mi{position:relative}.pi-p.mi::after{content:"";position:absolute;right:-5px;bottom:30px;width:10px;height:90px;background:var(--ja)}
+#piste .pi-zo{flex:1 1 0;min-width:0;display:grid;place-items:center;text-align:center;color:#fff;background:var(--zo);border-left:4px solid #fff;font-weight:800;font-stretch:108%;font-size:min(42px,calc(var(--pw,1280px)*.032));line-height:1.1}
+#piste .pi-zo:first-child{flex-grow:1.5}#piste .pi-zo.hz,#piste .pi-zo.tx{font-size:clamp(17px,calc(var(--pw,1280px)*.019),24px);font-stretch:100%;overflow-wrap:anywhere}
+#piste .pi-zo.hz{background:var(--so)}.pi-zo.hz:last-child{border-right:4px solid #fff}
+#piste .pi-zo.on{background:var(--ja);color:#421504}
+.pi-fl{position:absolute;top:21px;bottom:21px;width:4px;margin-left:-2px;background:#fff;pointer-events:none}
+.pi-fl b{position:absolute;left:4px;top:12px;background:#fff;color:#421504;font-size:18px;font-weight:700;line-height:32px;padding:0 12px;white-space:nowrap}
+/* dessous : une consigne, un geste */
+.pi-bas{flex:1;display:flex;align-items:center;gap:36px;padding:20px 32px 26px;min-height:190px}
+.pi-dit{flex:1 1 0;min-width:0}
+.pi-dit h3{margin:0;font-weight:800;font-stretch:110%;font-size:38px;line-height:1.12;letter-spacing:0;color:#421504}
+.pi-dit p{margin:8px 0 0;font-size:20px;font-weight:600;line-height:1.35}
+.pi-sg{display:flex;gap:8px;margin-top:16px}
+#piste .pi-sg button,#piste .pi-sec{background:#fff;min-height:60px;padding:8px 22px;font-size:20px;font-weight:700;line-height:1.15;text-align:center}
+#piste .pi-sg button.on{background:var(--ja)}
+#piste .pi-go{background:var(--ja);font-weight:900;font-stretch:112%;font-size:32px;min-height:108px;padding:10px 46px;flex:none;line-height:1.1}
+#piste .pi-go small,#piste .pi-sec small{display:block;font-size:15px;font-weight:600;font-stretch:100%}
+.pi-q{display:flex;gap:10px 26px;margin-top:16px}.pi-q>div{display:flex;gap:10px;flex:var(--n) 1 0;align-items:stretch}
+.pi-q em{font-style:normal;font-weight:800;font-size:22px;align-self:center}
+#piste .pi-q button{flex:1 1 0;min-width:0;background:#fff;min-height:84px;padding:8px 10px;font-size:17px;font-weight:700;line-height:1.18}
+.pi-q button small{display:block;font-size:14px;font-weight:600;margin-top:3px}
+.pi-su{display:flex;gap:10px;flex:1.3 1 0}#piste .pi-su>button{flex:1 1 0;min-width:0;min-height:96px;font-size:20px;font-stretch:100%;padding:8px 10px;overflow-wrap:anywhere}
+/* qui a couru ? */
+.pi-qui{flex:1;padding-bottom:20px}
+.pi-qt h3,.pi-qt b{margin:0;font-weight:800;font-stretch:110%;font-size:36px;letter-spacing:0;color:#421504}
+.pi-li{display:block}
+#piste .pi-li button{display:flex;align-items:center;gap:26px;width:100%;min-height:96px;padding:12px 32px;background:var(--so);color:#fff;text-align:left;border-top:4px solid #fff}
+#piste .pi-li button:last-child{border-bottom:4px solid #fff}
+.pi-li b{font-size:32px;font-weight:800;flex:none}.pi-li span{font-size:20px;font-weight:600;line-height:1.3}
+.pi-nms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:8px 32px 24px}
+#piste .pi-nms button{background:#fff;min-height:104px;font-size:28px;font-weight:800;padding:8px 12px;overflow-wrap:anywhere;line-height:1.1}
+#piste .pi-nms button.on{background:var(--ja)}
+.pi-pied{display:flex;flex-wrap:wrap;gap:8px 28px;padding:0 32px;align-items:center}
 /* tablette debout */
-#piste[data-w=m] .pi-duo,#piste[data-w=s] .pi-duo{flex-wrap:wrap}
-#piste[data-w=m] .pi-sol{grid-template-rows:2fr 1.14fr}#piste[data-w=m] .pi-z{--hc:58px;--ht:36px;--tt:30px}#piste[data-w=m] .pi-z .pi-tt{left:34px}#piste[data-w=m] .pi-z.pi-need .pi-tt{left:0;padding-left:34px}#piste[data-w=m] .pi-act{min-height:206px}
-#piste[data-w=m] .pi-a,#piste[data-w=s] .pi-a{grid-template-columns:none;grid-template-rows:1fr 1fr}
-#piste[data-w=m] .pi-dos{flex-basis:210px}
-#piste[data-w=m] .pi-dep{flex:1 1 300px}#piste[data-w=m] .pi-dep button{flex:1}
-#piste[data-w=m] .pi-q{grid-template-columns:1fr;align-content:center}#piste[data-w=m] .pi-go{min-height:120px;align-self:center;font-size:36px}#piste[data-w=m] .pi-dit b{font-size:34px}#piste[data-w=m] .pi-dit span{font-size:20px}#piste[data-w=m] .pi-q>b{font-size:26px}#piste[data-w=m] .pi-q button{font-size:19px}
-#piste[data-w=m] .pi-tab{min-height:100px;align-content:center}#piste[data-w=m] .pi-act.fi{flex-direction:column}
-#piste[data-w=m] .pi-suite{flex:none}#piste[data-w=m] .pi-suite>button:not(.lg){font-size:21px}#piste[data-w=m] .pi-suite>button{min-height:84px;align-self:stretch}
-#piste[data-w=m] .pi-zo .sz{font-size:68px}#piste[data-w=m] .pi-zo.hz .sz{font-size:30px}#piste[data-w=m] .pi-zo.tx .sz{font-size:24px}
-/* téléphone */
-#piste[data-w=s] .pi-duo{padding:6px 8px;gap:6px}
-#piste[data-w=s] .pi-duo button{font-size:14px;padding:0 8px;min-height:50px}
-#piste[data-w=s] .pi-dos{flex:1 1 0;min-width:104px}
-#piste[data-w=s] .pi-dos>i{width:26px;font-size:20px}#piste[data-w=s] .pi-dos>span{padding:3px 7px}
-#piste[data-w=s] .pi-dos b{font-size:19px}#piste[data-w=s] .pi-dos small{font-size:13px}#piste[data-w=s] .pi-dos u{display:none}
-#piste[data-w=s] .pi-duo .pi-ic{width:48px}#piste[data-w=s] .pi-sw span,#piste[data-w=s] .pi-duo .pi-ou{display:none}#piste[data-w=s] .pi-duo .pi-sw{width:48px;padding:0}
-#piste[data-w=s] .pi-dep{flex:1 1 200px}#piste[data-w=s] .pi-dep button{flex:1;padding:0 4px;font-size:15px}
-#piste[data-w=s] .pi-sol{display:block;min-height:0;flex:none}
-#piste[data-w=s] .pi-a{display:block}
-#piste[data-w=s] .pi-t,#piste[data-w=s] .pi-m,#piste[data-w=s] .pi-z{--ht:24px;--tt:24px}#piste[data-w=s] .pi-z .pi-tt{left:24px}
-#piste[data-w=s] .pi-m,#piste[data-w=s] .pi-b{--hc:calc(var(--rg,2)*66px);height:calc(24px + 74px + var(--rg,2)*66px)}
-#piste[data-w=s] .pi-z{--hc:34px;height:150px}
-#piste[data-w=s] .pi-m .pi-g,#piste[data-w=s] .pi-b .pi-g{top:auto;height:calc(var(--rg,2)*66px)}
-#piste[data-w=s] .pi-b.hz{--ht:156px;height:calc(156px + 54px + var(--rg,2)*66px)}
-#piste[data-w=s] .pi-b.hz .pi-ar{top:auto}#piste[data-w=s] .pi-b .pi-hz{height:132px}#piste[data-w=s] .pi-b .pi-hz{top:24px;bottom:auto}
-#piste[data-w=s] .pi-p{min-height:0}#piste[data-w=s] .pi-p svg{max-height:46px;width:auto;height:46px}
-#piste[data-w=s] .pi-m .pi-p.on::before{display:none}
-#piste[data-w=s] .pi-ar .pi-p.ok::before{top:0;bottom:0;background:rgba(255,255,255,.14)}
-#piste[data-w=s] .pi-p .dp{bottom:0;top:-2px}#piste[data-w=s] .pi-p .dp b{font-size:13px;line-height:20px;top:-16px;padding:0 14px 0 6px}#piste[data-w=s] .pi-p.fin3 .dp b{padding:0 6px 0 14px}
-#piste[data-w=s] .pi-p .av{display:none}
-#piste[data-w=s] .pi-zo>small{font-size:14px;white-space:nowrap}#piste[data-w=s] .pi-zo>small span+span{display:none}
-#piste[data-w=s] .pi-zo .sz{font-size:38px}#piste[data-w=s] .pi-zo.hz .sz{font-size:20px}#piste[data-w=s] .pi-zo.tx .sz{font-size:17px}
-#piste[data-w=s] .pi-f{width:80px;margin:-58px 0 0 -40px}#piste[data-w=s] .pi-f svg{width:46px;height:46px}#piste[data-w=s] .pi-f b{max-width:68px;font-size:12.5px;line-height:16px;margin-bottom:-3px}
-#piste[data-w=s] .pi-bas{padding:6px 10px calc(8px + env(safe-area-inset-bottom));gap:6px}
-#piste[data-w=s] .pi-tab{gap:0 14px}#piste[data-w=s] .pi-tab{min-height:34px}#piste[data-w=s] .pi-c{gap:5px}#piste[data-w=s] .pi-c small,#piste[data-w=s] .pi-c i{font-size:13.5px}#piste[data-w=s] .pi-c b{font-size:22px}#piste[data-w=s] .pi-c.t b{font-size:24px}#piste[data-w=s] .pi-c .un{display:none}#piste[data-w=s] .pi-tab.ap .mq,#piste[data-w=s] .pi-tab.ap .de,#piste[data-w=s] .pi-tab.ru .mq,#piste[data-w=s] .pi-tab.ru .de:not(.t),#piste[data-w=s] .pi-tab:not(.ru) .t{display:none}#piste[data-w=s] .pi-h{margin-left:-6px}#piste[data-w=s] .pi-h button{width:50px}#piste[data-w=s] .pi-c.fx+.pi-h{margin-left:0}
-#piste[data-w=s] .pi-act{min-height:64px;gap:8px}#piste[data-w=s] .pi-dit b{font-size:19px;font-stretch:100%}#piste[data-w=s] .pi-dit span{font-size:14.5px}
-#piste[data-w=s] .pi-go{font-size:20px;min-width:128px;padding:0 12px;gap:8px}#piste[data-w=s] .pi-go svg{width:24px;height:24px}
-#piste[data-w=s] .pi-act.fi,#piste[data-w=s] .pi-act.co{flex-direction:column}#piste[data-w=s] .pi-act.co .pi-go{min-height:56px}
-#piste[data-w=s] .pi-suite{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}#piste[data-w=s] .pi-suite>button{min-height:54px;font-size:16px;padding:4px 8px}
-#piste[data-w=s] .pi-q{grid-template-columns:1fr;gap:6px}#piste[data-w=s] .pi-q>b{font-size:18px}#piste[data-w=s] .pi-q>div{flex-wrap:nowrap;gap:5px}#piste[data-w=s] .pi-q em{width:38px;font-size:16px}#piste[data-w=s] .pi-q button{font-size:14px;min-height:66px;padding:4px 6px}#piste[data-w=s] .pi-q button small{font-size:12px}
-#piste[data-w=s] .pi-li .n{width:54px;font-size:36px}#piste[data-w=s] .pi-li>.g{flex-wrap:wrap;gap:4px 10px;align-content:center;padding:8px 8px 8px 64px;position:relative}#piste[data-w=s] .pi-li .n{position:absolute;left:0;top:0;bottom:0}
-#piste[data-w=s] .pi-li .q{font-size:16px;flex-basis:100%}#piste[data-w=s] .pi-li .q small{display:inline;margin-left:6px;font-size:14px}#piste[data-w=s] .pi-li .w{gap:6px;font-size:15px}#piste[data-w=s] .pi-li .w b{font-size:19px;padding:6px 9px}
-#piste[data-w=s] .pi-li>.a{width:78px;font-size:14.5px;padding:0 6px}#piste[data-w=s] .pi-li{min-height:96px;max-height:none;flex:0 0 auto}
-#piste[data-w=s] .pi-qt h3{font-size:22px}#piste[data-w=s] .pi-qt span{font-size:15px}#piste[data-w=s] .pi-qt button{font-size:15px;padding:0 10px}
-/* écran couché et bas (téléphone couché) : le tableau défile avec la page */
-@media (max-height:560px){.pi-bas{position:static}#piste[data-w=m] .pi-act{min-height:110px}#piste[data-w=m] .pi-tab{min-height:48px}#piste[data-w=m] .pi-dit b{font-size:26px}#piste[data-w=m] .pi-go{min-height:96px;font-size:28px}#piste .pi-zo.on:not(.hz):not(.tx) .sz{justify-content:flex-end!important;padding-right:14px;align-items:center!important}.pi-sol{min-height:0}#piste[data-w=m] .pi-a{grid-template-rows:170px 170px}#piste[data-w=m] .pi-sol{grid-template-rows:340px 180px}#piste[data-w=l] .pi-sol{grid-template-rows:200px 180px}}
-@media (prefers-reduced-motion:reduce){#piste *,.pi-f{animation:none!important;transition:none!important}}
+#piste[data-w=m] .pi-bas{align-items:flex-start;padding-top:36px}
+#piste[data-w=m] .pi-bas.co,#piste[data-w=m] .pi-bas.fi{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:26px}#piste[data-w=m] .pi-bas.co .pi-dit,#piste[data-w=m] .pi-bas.fi .pi-dit,#piste[data-w=m] .pi-su{flex:none}
+#piste[data-w=m] .pi-su{display:grid;grid-template-columns:1fr 1fr}
+#piste[data-w=m] .pi-q{flex-direction:column}#piste[data-w=m] .pi-q em{width:52px}#piste[data-w=m] .pi-q>div{flex:none}
+/* écran bas */
+@media (max-height:700px){.pi-duo,.pi-qt{min-height:72px;padding:8px 32px}.pi-dit h3{font-size:31px}.pi-bas{padding:14px 32px;min-height:0}#piste .pi-q button{min-height:76px;font-size:16px}#piste .pi-go{min-height:88px}}
 @media print{#piste{display:none!important}}
-html.eps-tr #v-course{--muted:#5B4840}
-/* thème sombre : la piste est déjà foncée, elle garde ses couleurs */
-html.eps-nuit #piste{filter:invert(1) hue-rotate(180deg)}
-/* barre de défilement des tableaux (commune) : collée en bas de l’écran, elle recouvrait les boutons */
-#v-course.pi .eps-hs{display:none!important}
-/* bascule de l'enseignant */
-html:not(.eps-tr) [data-pibas],#v-course.pi [data-pibas="2"],#v-course:not(.pi) [data-pibas="0"],#v-course:not(.pi) [data-pibas="1"]{display:none!important}
 </style>
 </head>
 <body>
@@ -1639,7 +1506,7 @@ html:not(.eps-tr) [data-pibas],#v-course.pi [data-pibas="2"],#v-course:not(.pi) 
   <div id="r-turn" class="pi-x"></div>
   <div class="goalrem" id="r-goalrem"></div>
   <div class="evalert" id="r-evalert"></div>
-  <div id="piste" data-w="l" data-e="qui"><div class="pi-duo"></div><div class="pi-sol"><div class="pi-a"><div class="pi-t pi-m"></div><div class="pi-t pi-z"></div></div><div class="pi-t pi-b"></div><div class="pi-f f1"></div><div class="pi-f f2"></div></div><div class="pi-qui"></div><div class="pi-bas"></div></div>
+  <div id="piste" data-w="l" data-e="qui"><div class="pi-duo"></div><div class="pi-sol"></div><div class="pi-qui"></div><div class="pi-bas"></div></div>
   <div class="grid2 pi-x pi-duo2">
     <div class="card">
       <div class="label"><span class="badge b1">1</span>Coureur 1 · départ arrêté</div>
@@ -1719,7 +1586,7 @@ html:not(.eps-tr) [data-pibas],#v-course.pi [data-pibas="2"],#v-course:not(.pi) 
     <span class="shstat teach" id="r-shstat" style="display:none"></span>
     <span class="legend"><i class="l2"></i>dépassé <i class="l1"></i>atteint <i class="l3"></i>0,5 à 1,5 km/h sous la cible <i class="l4"></i>2 km/h ou plus sous la cible</span>
     <button class="btn ghost sm teachbtn" data-teach data-eps-ownquit></button>
-    <button class="btn ghost sm teach" data-pibas="2">La piste, grands plots</button><button class="btn ghost sm teach" data-pibas="1">La piste, vue d'ensemble</button><button class="btn ghost sm teach" data-pibas="0">Écran d'avant</button>
+    <button class="btn ghost sm teach" data-pibas="2">La piste épurée</button><button class="btn ghost sm teach" data-pibas="1">La piste, vue d'ensemble</button><button class="btn ghost sm teach" data-pibas="0">Écran d'avant</button>
     <button class="btn green sm teach" id="btnExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Excel</button>
   </div>
   <div class="card scroll"><table class="tbl" id="tblRes"></table></div>
@@ -4734,7 +4601,7 @@ $("#v-wait").addEventListener("click",e=>{
   if(t.closest("#w-pick")){WAIT_PICK=true;renderWait();return}
   const c=t.closest("[data-wcl]");if(c){WAIT_CL=c.dataset.wcl;WAIT_PICK=false;renderWait();return}
   if(t.closest("[data-wback]")){WAIT_CL=null;WAIT_PICK=!!t.closest("#w-opts")&&DATA.classes.length>1;renderWait();return}
-  const l=t.closest("[data-wlec]");if(l){DATA.cur=WAIT_CL;DATA.lecon=l.dataset.wlec;persist();const pi=pisteOn()&&!teachOn()&&chMode()!==2;if(pi){resetST();PI.fin=null;PI.man=0;$("#r-r1").value="";$("#r-r2").value=""}go((PST()||pi)&&!teachOn()?"course":"home");return} /* 🏟 la piste tout de suite ; « Retour » mène aux vitesses, à l'auto-évaluation… */
+  const l=t.closest("[data-wlec]");if(l){DATA.cur=WAIT_CL;DATA.lecon=l.dataset.wlec;persist();const pi=pisteOn()&&!teachOn()&&chMode()!==2;if(pi){resetST();PI.fin=null;PI.man=0;PI.a="";$("#r-r1").value="";$("#r-r2").value=""}go((PST()||pi)&&!teachOn()?"course":"home");return} /* 🏟 la piste tout de suite ; « Retour » mène aux vitesses, à l'auto-évaluation… */
   if(t.closest("[data-wperf]")){DATA.cur=WAIT_CL;go("perf");return}
 });
 $("#w-teach").addEventListener("click",async()=>{if(await requireCode())go("classes")});
@@ -5136,11 +5003,12 @@ document.addEventListener("click",()=>setTimeout(()=>{try{renderNow()}catch(e){}
    Un seul écran pour enchaîner les courses : la piste dessinée (marque → zone → arrivée), les plots posés au bord et les zones se touchent.
    AUCUNE donnée nouvelle : tout passe par ST, les listes cachées #r-r1 / #r-r2 et le bouton #r-save de l'écran d'avant, qui reste dans la page
    (réglage « ecran_course » = 0, ou bouton « Écran d'avant » de l'enseignant). Style d'avant → écran d'avant. ===== */
-EPSP.p({id:"ecran_course",sec:"Course",label:"Écran « Enregistrer une course »",type:"number",def:1,opts:["1","2","0"],optl:["La piste, vue d'ensemble","La piste, grands plots","L'écran d'avant"],aide:"Les courses enregistrées sont les mêmes avec les trois écrans."});
+EPSP.p({id:"ecran_course",sec:"Course",label:"Écran « Enregistrer une course »",type:"number",def:1,opts:["1","2","0"],optl:["La piste, vue d'ensemble","La piste épurée","L'écran d'avant"],aide:"Les courses enregistrées sont les mêmes avec les trois écrans."});
 EPSP.p({id:"piste_pendant",sec:"Course",label:"La tablette sert…",type:"number",def:0,opts:["0","1"],optl:["Après la course (on note le résultat)","Pendant la course (décompte « Partez »)"],aide:"Après : l'écran demande tout de suite le plot atteint. Pendant : il faut une tablette au bord de la piste à chaque course."});
 EPSP.p({id:"pied_cm",sec:"Course",label:"Marque en pieds : longueur d'un pied (en cm)",type:"number",def:30,aide:"Sert seulement à afficher la marque en pieds ; la course garde le numéro du plot et sa distance en mètres."});
 var PSS={sv:null,run:0,fin:0,t0:0,raf:0,last:-1,pick:0,both:0,oth:0,keep:null,h:{},L:"",g:null};
-function PST(){try{return !["0","2"].includes(String(EPSP.get("ecran_course",1)))&&!!(window.EPSSOL&&EPSSOL.on)}catch(e){return false}}
+function piTel(){return Math.min(screen.width,screen.height)<600} /* la piste épurée est faite pour la tablette : au téléphone, la piste vue d'ensemble */
+function PST(){try{const v=String(EPSP.get("ecran_course",1));return v!=="0"&&(v!=="2"||piTel())&&!!(window.EPSSOL&&EPSSOL.on)}catch(e){return false}}
 /* la tablette sert d'habitude APRÈS la course (précision de l'enseignant, 01/01/2027) : pas de décompte, sauf réglage « piste_pendant » */
 const psPend=()=>{try{return String(EPSP.get("piste_pendant",0))==="1"&&chMode()>0}catch(e){return false}};
 const psPied=m=>{let p=parseFloat(String(EPSP.get("pied_cm",30)).replace(",","."));if(!(p>=15&&p<=45))p=30;return Math.round(m*100/p)};
@@ -6022,33 +5890,20 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-chrono]"))chOpe
 document.addEventListener("keydown",e=>{const el=$("#chr");if(!el||!el.classList.contains("on"))return;if(e.key==="Escape"){if(CH.pan)chPanel("");else chClose()}else if(e.key===" "&&!CH.pan){e.preventDefault();chBig()}});
 chApplyMode();
 
-/* ===== 🏃 La piste, grands plots (01/01/2027, deuxième dessin de la piste : deux conversations l'ont fait en même temps, l'enseignant choisit ; demande de l'enseignant : « le principe de cliquer sur les plots d'arrivée, cliquer sur la zone de transmission, on va le garder »,
-   « rendre la saisie plus simple […] des écrans qui se succèdent ») : l'écran des courses dessiné sur une piste, tout sur un seul écran.
-   - Rien de nouveau n'est enregistré : un appui change ST et appelle onCourse() ; l'enregistrement est celui du bouton #r-save de l'écran d'avant.
-   - États (#piste[data-e]) : qui = qui court ? (un couloir par groupe ou par binôme conseillé) · man = choix à la main (tuiles de l'écran d'avant) ·
-     course = la piste · fin = course enregistrée (conseil et suite, sans fenêtre).
-   - Réglage « ecran_course » = 2 (1 = la piste, vue d'ensemble, #r-piste ; 0 = l'écran d'avant), « pied_cm ». Style d'avant → écran d'avant. ===== */
-const PI={e:"",te:0,fin:null,man:0,keep:null,pk:"",run:null,iv:0,sig:{},t:0};
-const pisteOn=()=>!!(window.EPSSOL&&EPSSOL.on)&&Number(EPSP.get("ecran_course",1))===2;
+/* ===== 🏃 La piste épurée (02/01/2027 ; l'enseignant sur les « grands plots » verts à deux rangées : « trop moche […] c'est trop chargé », puis « on sera sur tablette »)
+   - UNE seule bande : zone et plots d'arrivée (après la course) ; elle montre les plots de la marque seulement quand on les demande. Trois couleurs : piste, blanc, jaune (= choisi ou à faire).
+   - Une consigne et un geste à la fois sous la piste. La tablette sert APRÈS la course (« piste_pendant » = 1 : « Partez » d'abord).
+   - Rien de nouveau n'est enregistré : un appui change ST et appelle onCourse() ; l'enregistrement est celui de #r-save.
+   - États (#piste[data-e]) : qui · man (tuiles de l'écran d'avant) · course · fin. Réglage « ecran_course » = 2. Téléphone : l'autre piste (#r-piste). ===== */
+const PI={e:"",a:"",v:"",te:0,fin:null,man:0,keep:null,pk:"",run:null,iv:0,sig:{},t:0};
+const pisteOn=()=>!!(window.EPSSOL&&EPSSOL.on)&&!piTel()&&Number(EPSP.get("ecran_course",1))===2;
 const piE=s=>document.querySelector("#piste "+s);
 const piSel=()=>[$("#r-r1").value,$("#r-r2").value];
 const piPied=m=>{const c=Number(EPSP.get("pied_cm",30));return c>0?Math.round(m*100/c):0};
 const piEc=()=>{const a=ECARTS.length?ECARTS:[-4,5];return [Math.max(-4,Math.min(...a)),Math.min(5,Math.max(...a))]};
 const PI_I={r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg>',
-  s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>',
-  v:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"><path d="M3 7h12v10H3zM15 11l6-4v10l-6-4z"/></svg>',
-  c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5V6"/></svg>',
-  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="square"><path d="M5 12.5l5 5L19.5 7"/></svg>',
-  go:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>',
-  st:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg>'};
-/* plot numéroté (bande blanche, chiffre foncé) et plot de couleur des zones : mêmes couleurs que sur le terrain (bleu, vert, rouge, bleu) */
-const piCone=n=>`<svg viewBox="0 0 64 58" aria-hidden="true"><path class="so" d="M1 57l6-9h50l6 9z"/><path class="co" d="M26 2h12l19 47H7z"/><path fill="#fff" d="M19.5 18h25L54 42H10z"/><text x="32" y="39">${n}</text></svg>`;
-const piBorne=(c,k)=>`<svg class="${k}" viewBox="0 0 40 40" aria-hidden="true"><path fill="${c[1]}" d="M1 39l5-8h28l5 8z"/><path fill="${c[0]}" d="M17 2h6l10 30H7z"/><path fill="#fff" d="M13.6 12h12.8l2.3 7H11.3z"/></svg>`;
-const PI_BL=["#2E6BFF","#1740A8"],PI_VE=["#8CE01E","#4E8A06"],PI_RO=["#FF2B36","#A30D16"];
-/* coureurs : silhouettes d'athlétisme ; le donneur tient le témoin jusqu'à la transmission, le receveur tend la main derrière lui */
-const piRun=(n,c)=>{const C=(k,e)=>`<g fill="none" stroke="${k}" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="${15+e}" d="M56 31L46 56"/><path stroke-width="${8.5+e}" d="${n===1?"M57 30L70 43L86 36M55 31L38 39L30 54":"M58 30L72 40L82 28M55 31L36 42L16 41"}"/><path stroke-width="${10.5+e}" d="M47 57L68 64L63 86L70 89M45 57L35 77L11 80L8 87"/></g><circle cx="65" cy="14" r="${10+e/2}" fill="${k}"/>`;return `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="46" cy="97" rx="34" ry="4" fill="rgba(0,0,0,.3)"/>${C("#351003",7)}${C(c,0)}<path class="tm" stroke="#FFD84A" stroke-width="6.5" stroke-linecap="round" d="${n===1?"M84 42L92 26":"M79 33L88 17"}"/></svg>`};
-
-/* ---- ce que montre la piste : la course en cours de saisie, ou la course qui vient d'être enregistrée ---- */
+  s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>'};
+const piCone=n=>`<svg viewBox="0 0 64 60" aria-hidden="true"><path d="M25 2h14l19 46h5v10H1V48h5z"/><text x="32" y="46">${n}</text></svg>`;
 function piVM(){
   const cfg=CFG();
   if(PI.e==="fin"){const c=PI.fin.c,n=v=>typeof v==="number"?v:null;return {cfg,fin:1,e1:byId(c.i1),e2:byId(c.i2),cible:c.cible,ecart:n(c.ecart),real:n(c.realise),zone:c.zone===NR?null:c.zone,pt:n(c.pt),pm:n(c.pm),dep:c.dep===NR?null:c.dep}}
@@ -6058,99 +5913,79 @@ function piVM(){
 const piNeedGroup=()=>{const cfg=CFG(),g=GR().find(x=>x.id===CURG());return !!g&&((needBest(cfg)&&bestMissing(g).length>0)||(cfg.coachOn&&coachOf(g.id)==null))};
 /* ce qu'il reste à toucher : une seule consigne à la fois */
 function piPas(V){
-  const c=V.cfg,d=diagResult(),m=markFor(V.e1.id,V.e2.id),ap=PI.run&&PI.run.st==="stop"||ST.ecart!==null||!!ST.zone;
-  const pm=()=>({k:"pm",...(m&&m.pm!=null&&m.act!=="garde"?{t:`${m.act==="recule"?"Reculez":"Avancez"} votre marque : plot ${m.pm} → ${m.np}`,s:m.np>c.nPM?`Ajoutez des plots, puis touchez le plot ${c.nPM}.`:`Placez-la, puis touchez le plot ${m.np}.`}:{t:"Touchez le plot de votre marque",s:m?"":"Premier essai ensemble : choisissez, on ajustera après."})});
-  const dep=()=>({k:"dep",t:`Comment part ${esc(pnm(V.e2))} ?`,s:"Touchez son départ, en haut."});
-  if(piNeedGroup())return {k:"grp",t:"D'abord, complétez le groupe, en haut.",s:""};
-  if(!ap&&(c.ecart||c.zone)){if(c.pm&&ST.pm===null)return pm();if(c.dep&&!ST.dep)return dep();
-    return {k:"go",t:(V.pm!=null?`Marque au plot ${V.pm}. `:"")+"Courez !",s:c.ecart?"Puis touchez le plot d'arrivée atteint.":"Puis touchez la zone de transmission."}}
-  const pt={k:"pt",t:"À quel plot le témoin est-il passé ?",s:"1 plot tous les mètres après la zone."};
-  if(ST.zone&&ptNeeded()&&ST.pt===null)return pt;
-  if(c.ecart&&ST.ecart===null)return {k:"ecart",t:"Touchez le plot d'arrivée atteint",s:""};
-  if(c.zone&&!ST.zone)return {k:"zone",t:"Où le témoin est-il passé ?",s:"Touchez la zone."};
-  if(ptNeeded()&&ST.pt===null)return pt;
-  if(c.zone&&d.active&&!d.done)return {k:"q"};
-  if(c.pm&&ST.pm===null)return pm();
-  if(c.dep&&!ST.dep)return dep();
-  return {k:"ok"};
+  const c=V.cfg,d=diagResult(),ap=!psPend()||PI.run&&PI.run.st==="stop"||ST.ecart!==null||!!ST.zone;
+  if(piNeedGroup())return "grp";
+  if(PI.run&&PI.run.st==="run")return "run";
+  if(!ap&&(c.ecart||c.zone))return c.pm&&ST.pm===null?"pm":c.dep&&!ST.dep?"dep":"go";
+  if(ST.zone&&ptNeeded()&&ST.pt===null)return "pt";
+  if(c.ecart&&ST.ecart===null)return "ecart";
+  if(c.zone&&!ST.zone)return "zone";
+  if(ptNeeded()&&ST.pt===null)return "pt";
+  if(c.zone&&d.active&&!d.done)return "q";
+  if(c.pm&&ST.pm===null)return "pm";
+  if(c.dep&&!ST.dep)return "dep";
+  return "ok";
 }
 
 /* ---- dessin ---- */
 function piPut(k,html){const el=piE(k);if(!el||PI.sig[k]===html)return;PI.sig[k]=html;el.innerHTML=html}
+const piNom=(e,t)=>`<span class="pi-nm">${esc(pnm(e))}<small>${t}</small></span>`;
 function piDuoHTML(V){
-  const dos=(n,e,t)=>`<div class="pi-dos d${n}"><i>${n}</i><span><b>${esc(pnm(e))}</b><small>${t}</small></span></div>`,f=V.fin;
-  return `<button class="pi-ic" data-pi="lecon" aria-label="Ma leçon">${PI_I.r}</button>`+dos(1,V.e1,`<u>donne, </u>arrêté ${fmt(V.e1.ma)}<u> km/h</u>`)
-    +(f?"":`<button class="pi-sw" data-pi="swap" aria-label="Échanger les rôles">${PI_I.s}<span>Échanger<br>les rôles</span></button>`)+dos(2,V.e2,`<u>reçoit, </u>lancé ${fmt(V.e2.ml)}<u> km/h</u>`)
-    +(V.cfg.dep?`<div class="pi-dep" role="group" aria-label="Type de départ">${V.cfg.deps.map(x=>`<button data-pi="dep:${esc(x)}" class="${V.dep===x?"on":""}"${f?" disabled":""}>${esc(x)}</button>`).join("")}</div>`:"")
-    +(f?"":`<button data-pi="duo">Changer<br>de duo</button>`)
-    +`<button class="pi-ic pi-ou" data-vid aria-label="Filmer la transmission">${PI_I.v}</button><button class="pi-ic pi-ou" data-chrono aria-label="Chrono par zones">${PI_I.c}</button>`;
+  return `<button class="pi-ic" data-pi="lecon" aria-label="Ma leçon">${PI_I.r}</button>${piNom(V.e1,"donne")}${V.fin?"":`<button class="pi-ic" data-pi="swap" aria-label="Échanger les rôles">${PI_I.s}</button>`}${piNom(V.e2,"reçoit")}`
+    +(V.fin?"":`<span class="pi-dr"><button class="pi-lien" data-pi="duo">Autres coureurs</button></span>`)}
+function piSol(V,P){
+  const c=V.cfg,m=markFor(V.e1.id,V.e2.id),av=P==="pm"||P==="dep"||P==="go"||PI.v==="av";let h="";
+  const p=(k,v,cl,t)=>`<button class="pi-p${cl}" data-pi="${k}:${v}" aria-label="${t}">${piCone(v)}</button>`;
+  const img=c.zoneImg!==false,L=img?[["Zone 1","1"],["Zone 10","10"],["Zone 100","100"]]:c.zones.map(z=>[z,z]);
+  const Z=c.zone?`<div class="pi-z">${L.map(z=>`<button class="pi-zo${img?"":" tx"}${V.zone===z[0]?" on":""}" data-pi="zone:${esc(z[0])}" aria-label="${esc(z[0])}">${esc(z[1])}</button>`).join("")}<button class="pi-zo hz${V.zone===HZ?" on":""}" data-pi="zone:${HZ}">Hors<br>zone</button></div>`:"";
+  if(av&&c.pm){for(let i=c.nPM;i>=1;i--)h+=p("pm",i,(V.pm===i?" on":"")+(V.pm==null&&m&&m.np===i?" sug":""),`Marque, plot ${i}, ${mFmt(pmDist(i))} avant la zone`);
+    return `<div class="pi-g"><span class="pi-cap">La marque</span>${h}</div>${Z}`}
+  if(P==="pt"){for(let i=1;i<=c.nPT;i++)h+=p("pt",i,V.pt===i?" on":"",`Témoin passé ${mFmt(ptDist(i))} après la zone`);return `${Z}<div class="pi-g"><span class="pi-cap">Après la zone</span>${h}</div>`}
+  if(!c.ecart)return Z;
+  const [a,b]=piEc(),v0=Math.ceil(V.cible+a-.001),v1=Math.floor(V.cible+b+.001),n=v1-v0+1,r=V.real;
+  for(let v=v0;v<=v1;v++)h+=p("arr",v,(r!=null&&Math.abs(r-v)<.01?" on":"")+(r!=null&&r>v+.01&&r<v+.99?" mi":""),`Plot d'arrivée ${v}, écart ${sgn(ps2(v-V.cible))||"0"}`);
+  return `${Z}<div class="pi-g"><span class="pi-cap">L'arrivée</span><span class="pi-fl" style="left:${((V.cible-v0+.5)/n*100).toFixed(2)}%"><b>Projet ${fmt(V.cible)}</b></span>${h}</div>`;
 }
-function piMarks(V,m){
-  const n=V.cfg.nPM,fl=i=>m.pm!=null&&m.pm<=n&&i!==m.pm&&(PI.w!=="s"||Math.floor((n-i)/5)===Math.floor((n-m.pm)/5)),np=m&&m.np!=null&&(V.fin||V.pm==null)&&m.act!=="garde"?m.np:null;let h="";
-  for(let i=n;i>=1;i--){const s=np===i&&V.pm!==i;h+=`<button class="pi-p${V.pm===i?" on":""}${s?" sug":""}" data-pi="pm:${i}" aria-label="Marque, plot ${i}, ${mFmt(pmDist(i))} avant la zone">${s&&fl(i)?`<i class="dr ${i>m.pm?"g":"a"}" style="--k:${Math.abs(i-m.pm)}"></i>`:""}${piCone(i)}<small>${mFmt(pmDist(i))}</small></button>`}
-  return `<div class="pi-l"></div><span class="pi-tt">Votre marque</span><div class="pi-g" style="grid-template-columns:repeat(var(--cm),minmax(0,1fr))">${h}</div>`;
-}
-function piZones(V){
-  const img=V.cfg.zoneImg!==false,B=[PI_BL,PI_VE,PI_RO],d=DSP();
-  const L=img?[["Zone 1","1",d.z10-d.zs],["Zone 10","10",d.z100-d.z10],["Zone 100","100",d.ze-d.z100]]:V.cfg.zones.map(z=>[z,z,0]);
-  const h=L.map((z,i)=>{const c=B[i]||PI_BL;return `<button class="pi-zo${i?"":" e"}${img?"":" tx"}${V.zone===z[0]?" on":""}" data-pi="zone:${esc(z[0])}" aria-label="${esc(z[0])}"><span class="sz">${esc(z[1])}</span>${piBorne(c,"c1")+piBorne(c,"c2")}<small>${img?`<span>${z[0]}</span><span>${mFmt(z[2])}</span>`:""}</small></button>`}).join("")
-    +`<button class="pi-zo hz${V.zone===HZ?" on":""}" data-pi="zone:${HZ}" aria-label="Hors zone"><span class="sz">Hors<br>zone</span>${piBorne(PI_BL,"c1")+piBorne(PI_BL,"c2")}<small><span>trop tard</span></small></button>`;
-  return `<div class="pi-l"></div><span class="pi-tt">Zone de transmission</span><div class="pi-g" style="${img?"":`--gz3:repeat(${L.length+1},minmax(0,1fr))`}">${h}</div>`;
-}
-const piCols=n=>PI.w==="s"?(n<=6?n:Math.ceil(n/Math.ceil(n/5))):n;
-function piArr(V,hz){
-  const [a,b]=piEc(),v0=Math.ceil(V.cible+a-.001),v1=Math.floor(V.cible+b+.001),nc=piCols(v1-v0+1),L=lastPairCourse(V.e1.id,V.e2.id),av=!V.fin&&L&&typeof L.realise==="number"?L.realise:null;let h="",q="";
-  if(V.cfg.ecart)for(let v=v0;v<=v1;v++){const r=V.real,on=r!=null&&Math.abs(r-v)<.01,mi=r!=null&&!on&&r>v&&r<v+1,fl=Math.abs(V.cible-v)<.01?"":V.cible>v&&V.cible<v+1?" d":null;
-    h+=`<button class="pi-p${on?" on":""}${mi?" mi":""}${v>=V.cible-.001?" ok":""}${fl===""?" mo":""}${(v-v0)%nc>=nc-(PI.w==="l"?1:2)?" fin3":""}" data-pi="arr:${v}" aria-label="Plot d'arrivée ${v} km/h, écart ${sgn(v-V.cible)}">${fl!=null?`<span class="dp${fl}"><b>Projet ${fmt(V.cible)}</b></span>`:""}${av!=null&&Math.round(av-.01)===v?`<i class="av">dernier</i>`:""}${piCone(v)}<small>${sgn(v-V.cible)||"0"}</small></button>`}
-  if(hz)for(let i=1;i<=V.cfg.nPT;i++)q+=`<button class="pi-p${V.pt===i?" on":""}" data-pi="pt:${i}" aria-label="Témoin passé ${mFmt(ptDist(i))} après la zone">${piCone(i)}<small>${mFmt(ptDist(i))}</small></button>`;
-  const n=v1-v0+1;
-  return [n,`<div class="pi-l"></div><span class="pi-tt">${hz?"Après la zone : où le témoin est-il passé ?":V.cfg.ecart?`Arrivée, au bout de ${fmt(DSP().T)} secondes`:"Arrivée"}</span>${hz?`<div class="pi-g pi-hz" style="grid-template-columns:repeat(var(--ct),minmax(0,1fr))">${q}</div>`:""}<div class="pi-g pi-ar" style="grid-template-columns:repeat(var(--ca),minmax(0,1fr))">${h}</div>`];
-}
-function piTab(V){
-  const L=V.e1&&V.e2&&!V.fin?lastPairCourse(V.e1.id,V.e2.id):null,c=(k,t,b,i,x)=>`<div class="pi-c ${k}"><small>${t}</small><b>${b}</b>${i?`<i>${i}</i>`:""}${x||""}</div>`,p=V.pm!=null?piPied(pmDist(V.pm)):0;
-  let h=c("v","Projet",fmt(V.cible),`<span class="un">km/h</span>`);
-  if(V.cfg.ecart)h+=c("","Arrivée",V.real==null?"–":fmt(V.real),V.real==null?"":sgn(V.ecart)||"pile");if(V.cfg.ecart&&V.real!=null&&!V.fin)h+=`<div class="pi-h"><button data-pi="mi:-" aria-label="Un demi-plot avant">−½</button><button data-pi="mi:+" aria-label="Un demi-plot après">+½</button></div>`;
-  if(V.cfg.pm)h+=c("v mq","Marque",V.pm==null?"–":mFmt(pmDist(V.pm)),p?`${p} pieds`:"");
-  if(!V.fin&&chMode())h+=c("t de","Temps",`<span class="pi-tps">${piTps()}</span>`,"s");
-  if(L)h+=c("v de","Dernier essai",typeof L.realise==="number"?fmt(L.realise):"–",has(L.zone)&&L.zone!==NR?esc(L.zone):"");
-  if(V.fin){const k=PI.fin.c,u=UNDO&&UNDO.cid===k.cid&&Date.now()<UNDO.until;h+=`<div class="pi-c fx"><i>Course n°${k.n} enregistrée</i></div>${u?`<div class="pi-h"><button data-pi="corrige" style="width:auto;padding:0 16px">Corriger</button></div>`:""}`}
-  return `<div class="pi-tab${(V.ecart!=null||V.zone?" ap":"")+(PI.run&&PI.run.st==="run"?" ru":"")}">${h}</div>`;
-}
-function piConseil(c,tone,recul,pm,act){const r=[];
-  const s=pmDit(c,recul,pm,CFG().nPM,act);if(s)r.push(s+".");
-  const d=DIAG["Zone 1"];if(c===d.msg)r.push("Il faut "+d.list.map(x=>x.charAt(0).toLowerCase()+x.slice(1)).join(", ")+". "+d.asks.join(" "));
-  return `<div class="pi-dit ${tone==="ok"?"ok":tone?"ko":""}"><b>${esc(c)}</b>${r.length?`<span>${esc(r.join(" "))}</span>`:""}`}
-function piQuest(){const d=DIAG[zK(ST.zone)],b=(o,t,s)=>`<button data-pi="q:${esc(JSON.stringify(o))}">${esc(t)}${s?`<small>${esc(s)}</small>`:""}</button>`;
-  if(d.seq)return `<div class="pi-q un"><b>${esc(d.intro)} Et le receveur ?</b><div>${b({zr:"Oui"},d.seq[0][2][0])}${b({zr:"Non",za:"Oui"},d.seq[1][2][0])}${b({zr:"Non",za:"Non"},d.ok[0])}</div></div>`;
-  return `<div class="pi-q${d.oui?" dx":""}"><b>${d.intro?esc(d.intro)+" ":""}${esc(d.q1)}</b><div><em>Oui</em>${d.oui?d.oui.map(w=>b({dv:"Oui",dw:w[0]},w[0],w[3])).join(""):b({dv:"Oui",de:"Non"},d.bien[0])+b({dv:"Oui",de:"Oui"},d.err[0],Q_ERR_SUB)}</div><div><em>Non</em>${d.whys.map(w=>b({dv:"Non",dw:w[0]},w[0],w[3])).join("")}</div></div>`}
+const piDit=(t,s,x)=>`<div class="pi-dit"><h3>${t}</h3>${s?`<p>${s}</p>`:""}${x||""}</div>`;
+const piMq=V=>V.pm==null?"":`Marque au plot ${V.pm}${piPied(pmDist(V.pm))?`, à ${piPied(pmDist(V.pm))} pieds`:""}`;
+function piDep(V){return V.cfg.dep?`<div class="pi-sg" role="group" aria-label="Départ du receveur">${V.cfg.deps.map(x=>`<button data-pi="dep:${esc(x)}" class="${V.dep===x?"on":""}">${esc(x)}</button>`).join("")}</div>`:""}
+/* questions : textes de l'enseignant (DIAG), les deux questions en un appui */
+function piQuest(){const d=DIAG[zK(ST.zone)],b=(o,t,s)=>`<button data-pi="q:${esc(JSON.stringify(o))}">${esc(t)}${s?`<small>${esc(s)}</small>`:""}</button>`,g=(t,L)=>`<div style="--n:${L.length}">${t?`<em>${t}</em>`:""}${L.join("")}</div>`;
+  if(d.seq)return piDit("Et le receveur ?","",`<div class="pi-q">${g("",[b({zr:"Oui"},d.seq[0][2][0]),b({zr:"Non",za:"Oui"},d.seq[1][2][0]),b({zr:"Non",za:"Non"},d.ok[0])])}</div>`);
+  return piDit(esc(d.q1),"",`<div class="pi-q">${g("Oui",d.oui?d.oui.map(w=>b({dv:"Oui",dw:w[0]},w[0],w[3])):[b({dv:"Oui",de:"Non"},d.bien[0]),b({dv:"Oui",de:"Oui"},d.err[0])])}${g("Non",d.whys.map(w=>b({dv:"Non",dw:w[0]},w[0],w[3])))}</div>`)}
 function piBas(V,P){
-  let h=piTab(V);const T=chMode()?DSP().T:0,part=T?PI.run&&PI.run.st==="run"?`<button class="pi-go" data-pi="stop">${PI_I.st}Arrêter</button>`:`<button class="pi-go" data-pi="partez">${PI_I.go}<span>Partez<small>${fmt(T)} secondes</small></span></button>`:"";
-  const dit=(t,s)=>`<div class="pi-dit"><b>${t}</b>${s?`<span>${s}</span>`:""}</div>`;
-  if(P.k==="q")return h+`<div class="pi-act">${piQuest()}</div>`;
-  if(P.k==="ok"){const r=diagResult(),re=r.active&&!(DIAG[zK(ST.zone)]||{}).msg;
-    return h+`<div class="pi-act co">${r.active&&r.conseil&&V.cfg.zone?piConseil(r.conseil,r.tone,r.recul,ST.pm,r.act)+(re?`<button class="pi-lien" data-pi="requete">Changer ma réponse</button>`:"")+"</div>":dit("La course est complète.","")}<button class="pi-go" data-pi="save">${PI_I.ok}Enregistrer</button></div>`}
-  return h+`<div class="pi-act">${dit(PI.run&&PI.run.st==="run"?"Courez !":P.t,P.s)}${["pm","dep","go"].includes(P.k)&&ST.ecart===null&&!ST.zone?part:""}</div>`;
+  const c=V.cfg,m=markFor(V.e1.id,V.e2.id),demi=V.real!=null?`<div class="pi-sg"><button data-pi="mi:-" aria-label="Un demi-plot avant">−½</button><button data-pi="mi:+" aria-label="Un demi-plot après">+½</button></div>`:"",
+    rap=[piMq(V),V.dep?"départ "+esc(String(V.dep).toLowerCase()):""].filter(Boolean).join(", "),chg=rap?`<button class="pi-lien" data-pi="av">${rap.charAt(0).toUpperCase()+rap.slice(1)}</button>`:"";
+  if(PI.v==="av"||P==="pm"||P==="dep"||P==="go"){
+    const fini=PI.v==="av"||P==="go",t=c.pm?piMq(V)||(psPend()&&V.real==null?"Touchez le plot de la marque":"Où était la marque ?"):"Comment le receveur est-il parti ?";
+    return piDit(t,c.pm&&V.pm==null&&m&&m.np!=null?`Conseil de la dernière course : plot ${m.np}.`:P==="dep"&&c.pm?"Et le départ du receveur ?":"",c.pm&&V.pm==null?"":piDep(V))+(PI.v==="av"?`<button class="pi-go" data-pi="av0">C'est bon</button>`:P==="go"?`<button class="pi-go" data-pi="partez">Partez</button>`:"")}
+  if(P==="grp")return piDit("Complétez d'abord le groupe, en haut.","");
+  if(P==="run")return piDit(`<span class="pi-tps">${piTps()}</span> secondes`,"")+`<button class="pi-sec" data-pi="stop">Arrêter</button>`;
+  if(P==="ecart"){const L=lastPairCourse(V.e1.id,V.e2.id),d=L&&typeof L.realise==="number"?`Dernière course ensemble : plot ${fmt(L.realise)}${has(L.zone)&&L.zone!==NR?", "+esc(String(L.zone).toLowerCase()):""}.`:"";return piDit("Touchez le plot atteint",d,chg)}
+  if(P==="zone")return piDit("Où le témoin est-il passé ?","Touchez la zone. Arrivée entre deux plots : un demi en moins ou en plus.",demi);
+  if(P==="pt")return piDit("À quel plot après la zone ?","Un plot tous les mètres.");
+  if(P==="q")return piQuest();
+  const r=diagResult(),co=r.active&&r.conseil&&c.zone;
+  return piDit(co?esc(r.conseil):"La course est complète",co?esc(pmDit(r.conseil,r.recul,ST.pm,c.nPM,r.act)):"",chg+(co&&!(DIAG[zK(ST.zone)]||{}).msg?` &nbsp; <button class="pi-lien" data-pi="requete">Changer ma réponse</button>`:""))+`<button class="pi-go" data-pi="save">Enregistrer</button>`;
 }
-function piFinBas(V){const c=PI.fin.c,nm=(a,b)=>`${esc(pnm(byId(a)))} → ${esc(pnm(byId(b)))}`,lg=(a,b)=>nm(a,b).length>22?" lg":"",T=piProps().find(x=>!(x.a===c.i1&&x.b===c.i2)&&!(x.a===c.i2&&x.b===c.i1)),sw=piPeut(c.i2,c.i1); 
-  let sl="";try{const s=SITS.find(x=>x.id===sitFor(c.conseil,c.act,c.dk));if(s&&teachOn())sl=`<button class="pi-lien" data-sitgo="${s.id}" data-sitadv="1">Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
-  const dit=c.conseil?piConseil(c.conseil,c.tone,c.recul,V.pm,c.act):`<div class="pi-dit ok"><b>C'est noté.</b>`;
-  return piTab(V)+`<div class="pi-act fi">${dit}${sl}</div><div class="pi-suite">`
-    +(T?`<button class="pi-go${lg(T.a,T.b)}" data-pi="va:${T.a},${T.b}"><span><small>Au tour de</small>${nm(T.a,T.b)}</span></button>`:"")
-    +`<button class="${T?"pi-sec":"pi-go"}${lg(c.i1,c.i2)}" data-pi="va:${c.i1},${c.i2}"><span><small>Même duo</small>${nm(c.i1,c.i2)}</span></button>`
-    +(sw?`<button class="pi-sec${lg(c.i1,c.i2)}" data-pi="va:${c.i2},${c.i1}"><span><small>Échanger les rôles</small>${nm(c.i2,c.i1)}</span></button>`:"")
-    +`<button class="pi-sec" data-pi="duo">Changer de duo</button></div></div>`}
+function piFinBas(V){const c=PI.fin.c,nm=(a,b)=>`${esc(pnm(byId(a)))} → ${esc(pnm(byId(b)))}`,T=piProps().find(x=>!(x.a===c.i1&&x.b===c.i2)&&!(x.a===c.i2&&x.b===c.i1)),sw=piPeut(c.i2,c.i1),u=UNDO&&UNDO.cid===c.cid&&Date.now()<UNDO.until;
+  let sl="";try{const s=SITS.find(x=>x.id===sitFor(c.conseil,c.act,c.dk));if(s&&teachOn())sl=` &nbsp; <button class="pi-lien" data-sitgo="${s.id}" data-sitadv="1">Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
+  const b=(k,a,b2,t)=>`<button class="${k}" data-pi="va:${a},${b2}"><small>${t}</small>${nm(a,b2)}</button>`;
+  return piDit(c.conseil?esc(c.conseil):"C'est noté",c.conseil?esc(pmDit(c.conseil,c.recul,V.pm,V.cfg.nPM,c.act)):"",(u?`<button class="pi-lien" data-pi="corrige">Corriger la course n°${c.n}</button>`:"")+sl)
+    +`<div class="pi-su">${T?b("pi-go",T.a,T.b,"Conseil, les suivants"):""}${b(T?"pi-sec":"pi-go",c.i1,c.i2,"Les mêmes")}${sw?b("pi-sec",c.i2,c.i1,"Rôles échangés"):""}<button class="pi-sec" data-pi="duo">Autres coureurs</button></div>`}
 /* binômes conseillés (ordre de passage de l'appli), sans les dispensés */
 function piProps(){const D={},d=id=>id in D?D[id]:D[id]=!!dispOf(byId(id));return turnCands().filter(x=>!d(x.a)&&!d(x.b))}
 function piPeut(a,b){return !!$(`#r-r1 option[value="${a}"]`)&&!!$(`#r-r2 option[value="${b}"]`)}
+/* qui a couru ? le groupe (tablette commune), puis celui qui a donné et celui qui a reçu ; pas de binôme fixe */
 function piQui(){
-  const cg=CURG(),G=GR(),par=cg==="all"&&G.length>0,C=piProps(),tg=tabGrp(),w=x=>x?`<span class="w"><b>${esc(pnm(byId(x.a)))}</b>donne à<b>${esc(pnm(byId(x.b)))}</b></span>`:`<span class="w">Choisissez les coureurs</span>`;
-  const li=(n,q,s,x,g,t)=>`<div class="pi-li${t?" tour":""}"><button class="g" data-pi="${x?`va:${x.a},${x.b}`:"man"}" data-pg="${g||""}"><span class="n">${n}</span>${q?`<span class="q">${esc(q)}${s?`<small>${s}</small>`:""}</span>`:""}${w(x)}</button>${q?`<button class="a" data-pi="man" data-pg="${g||""}">Autres coureurs</button>`:""}</div>`;
-  let L="";
-  if(par){const first=C[0]&&C[0].g;L=G.map((g,i)=>{const x=C.find(c=>c.g===g.name),t=x&&first===g.name;const k=CO().filter(c=>c.gid===g.id).length;return li((g.name.match(/\d+/)||[i+1])[0],g.name,t?"à vous de courir":k?k+" course"+(k>1?"s":""):"",x,g.id,t)}).join("")}
-  else{const A=[],B=[],U=[];C.forEach(x=>{if(U.length>=(PI.w==="s"?4:5)||A.includes(x.a)||B.includes(x.b))return;A.push(x.a);B.push(x.b);U.push(x)});L=U.map((x,i)=>li(i+1,"","",x,"",!i)).join("")}
-  if(L)for(let i=(L.match(/class="pi-li/g)||[]).length;i<(PI.w==="s"?0:4);i++)L+=`<div class="pi-li"></div>`;
-  const sj=sitsDay().find(id=>SITS.some(s=>s.id===id)),g=G.find(x=>x.id===cg),col=(!par?`<button data-pi="man">Autres coureurs</button>`:"")+(g&&(teachOn()||!tg)?`<button data-pi="grp">Changer de groupe</button>`:"");
-  return `<div class="pi-qt"><button class="pi-ic" data-pi="lecon" aria-label="Ma leçon">${PI_I.r}</button><h3>Qui court ?</h3><span>${PI.keep?"Le résultat noté est gardé : touchez les bons coureurs.":par?"Touchez votre couloir.":esc(g?g.name:CL().name)}</span>${sj?`<button data-sitgo="${esc(sj)}">Situations</button>`:""}${col}</div>${L||`<div class="pi-li"><span class="g" style="padding-left:16px">Aucun binôme possible : il manque des vitesses. Demandez à votre enseignant.</span></div>`}`;
+  const cg=CURG(),G=GR(),par=cg==="all"&&G.length>0,tg=tabGrp(),ret=`<button class="pi-ic" data-pi="lecon" aria-label="Ma leçon">${PI_I.r}</button>`,sj=sitsDay().find(id=>SITS.some(s=>s.id===id));
+  const dr=`<span class="pi-dr">${sj?`<button class="pi-lien" data-sitgo="${esc(sj)}">Situations</button>`:""}<button class="pi-lien" data-chrono>Chrono</button><button class="pi-lien" data-vid>Filmer</button></span>`;
+  if(par)return `<div class="pi-qt">${ret}<h3>Quel groupe ?</h3>${dr}</div><div class="pi-li">${G.map(g=>`<button data-pi="g:${g.id}"><b>${esc(g.name)}</b><span>${groupMembers(g).map(e=>esc(pnm(e))).join(", ")}</span></button>`).join("")}</div>`;
+  const ids=n=>[...$("#r-r"+n).children].filter(o=>o.tagName==="OPTION"&&o.value!=="").map(o=>o.value),g=G.find(x=>x.id===cg);
+  if(PI.a&&!ids(1).includes(PI.a))PI.a="";
+  const L=PI.a?[PI.a,...ids(2).filter(x=>x!==PI.a)].sort((x,y)=>pnm(byId(+x)).localeCompare(pnm(byId(+y)),"fr")):ids(1),C=piProps()[0];
+  return `<div class="pi-qt">${ret}<h3>${PI.a?esc(pnm(byId(+PI.a)))+" a donné. À qui ?":"Qui a donné le témoin ?"}</h3>${dr}</div><div class="pi-nms">${L.map(x=>`<button data-pi="n:${x}" class="${x===PI.a?"on":""}">${esc(pnm(byId(+x)))}</button>`).join("")||"Il manque des vitesses : demandez à votre enseignant."}</div>
+    <div class="pi-pied">${C&&!PI.a?`<button class="pi-sec" data-pi="va:${C.a},${C.b}"><small>Conseil, les suivants</small>${esc(pnm(byId(C.a)))} → ${esc(pnm(byId(C.b)))}</button>`:""}${g?`<button class="pi-lien" data-pi="man">Élève d'un autre groupe</button>`:""}${g&&(teachOn()||!tg)?`<button class="pi-lien" data-pi="grp">Changer de groupe</button>`:""}</div>`;
 }
 function piTps(){const r=PI.run,t=!r?DSP().T:r.st==="run"?Math.max(0,r.T-(performance.now()-r.t0)/1000):0;return t.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})}
 
@@ -6166,40 +6001,17 @@ function piRender(){
   if(PI.e!=="course"&&PI.run)piStop();
   box.dataset.e=PI.e;v.classList.toggle("pi-man",PI.e==="man");
   const duo=piE(".pi-duo"),sol=piE(".pi-sol"),qui=piE(".pi-qui"),bas=piE(".pi-bas"),tr=PI.e==="course"||PI.e==="fin";
-  duo.hidden=sol.hidden=bas.hidden=!tr;qui.hidden=tr;
-  [duo,sol,bas,qui].forEach(x=>x.style.display=x.hidden?"none":"");
+  [duo,sol,bas].forEach(x=>x.style.display=tr?"":"none");qui.style.display=tr?"none":"";
   v.querySelector(".gcard").classList.toggle("pi-need",tr&&piNeedGroup());
-  if(!tr){if(PI.e==="man"){const g=GR().find(x=>x.id===CURG());piPut(".pi-qui",`<div class="pi-qt"><button class="pi-ic" data-pi="man0" aria-label="Retour aux binômes proposés">${PI_I.r}</button><h3>Qui court ?</h3><span>${esc(g?g.name:CL().name)} : touchez le donneur, puis le receveur.</span></div>`)}else piPut(".pi-qui",piQui());piH();return}
-  const V=piVM();if(!V.e1||!V.e2)return;const m=markFor(V.e1.id,V.e2.id),P=V.fin?{k:"fin"}:piPas(V),hz=V.cfg.pt&&(V.fin?V.pt!=null:ptNeeded());
-  piPut(".pi-duo",piDuoHTML(V));piE(".pi-dep")&&piE(".pi-dep").classList.toggle("need",P.k==="dep");
-  const M=piE(".pi-m"),Z=piE(".pi-z"),B=piE(".pi-b"),s=PI.w==="s";
-  const cols=piCols,rg=n=>s?Math.ceil(n/cols(n)):1;
-  M.hidden=!V.cfg.pm;M.style.display=M.hidden?"none":"";Z.hidden=!V.cfg.zone;Z.style.display=Z.hidden?"none":"";piE(".pi-a").style.cssText=V.cfg.pm&&V.cfg.zone?"":V.cfg.pm||V.cfg.zone?"grid-template-columns:1fr;grid-template-rows:1fr":"display:none";
-  if(V.cfg.pm){piPut(".pi-m",piMarks(V,m));M.style.setProperty("--cm",cols(V.cfg.nPM));M.style.setProperty("--rg",rg(V.cfg.nPM))}
-  if(V.cfg.zone)piPut(".pi-z",piZones(V));
-  const A=piArr(V,hz);piPut(".pi-b",A[1]);B.style.setProperty("--ca",cols(A[0]));B.style.setProperty("--ct",cols(V.cfg.nPT));B.style.setProperty("--rg",rg(A[0]));B.classList.toggle("hz",!!hz);
-  M.classList.toggle("pi-need",P.k==="pm");Z.classList.toggle("pi-need",P.k==="zone");B.classList.toggle("pi-need",P.k==="pt"||P.k==="ecart"&&!hz);piE(".pi-ar").classList.toggle("pi-need",P.k==="ecart");
-  piPut(".pi-bas",V.fin?piFinBas(V):piBas(V,P));
-  PI.P=P.k;[1,2].forEach(n=>piPut(".pi-f.f"+n,`<b>${esc((n===1?V.e1:V.e2).prenom)}</b>`+piRun(n,n===1?"#fff":"#BFE0FF")));
-  piH();piPose(V);
+  if(PI.e!=="qui")PI.a="";if(PI.e!=="course")PI.v="";
+  if(!tr){piPut(".pi-qui",PI.e==="man"?`<div class="pi-qt"><button class="pi-ic" data-pi="man0" aria-label="Retour">${PI_I.r}</button><h3>Qui a donné, qui a reçu ?</h3></div>`:piQui());piH();return}
+  const V=piVM();if(!V.e1||!V.e2)return;const P=V.fin?"fin":piPas(V);PI.P=P;
+  piPut(".pi-duo",piDuoHTML(V));piPut(".pi-sol",piSol(V,P));bas.className="pi-bas"+(V.fin?" fi":P==="ok"?" co":"");piPut(".pi-bas",V.fin?piFinBas(V):piBas(V,P));piH();
 }
 function piH(){const b=$("#piste"),h=Math.max(0,innerHeight-Math.round(b.getBoundingClientRect().top+scrollY));b.style.setProperty("--h",h+"px");b.dataset.h=h<650?"c":""}
-/* place les coureurs là où la course s'est passée : départ, zone touchée, plot d'arrivée touché */
-function piXY(el,fx){const S=piE(".pi-sol").getBoundingClientRect(),r=el.getBoundingClientRect(),t=el.closest(".pi-m,.pi-z,.pi-b")||el,l=t.querySelector(".pi-l").getBoundingClientRect();return [r.left-S.left+r.width*fx,l.bottom-S.top-4]}
-function piMet(f,p,d){const s=piE(".pi-f.f"+f);s.style.transition=d?`transform ${d}s linear`:s.style.transform?"":"none";s.style.transform=`translate(${Math.round(p[0])}px,${Math.round(p[1])}px)`}
-function piPts(V){const M=piE(".pi-m"),Z=piE(".pi-z"),B=piE(".pi-b"),o=M.hidden?(Z.hidden?B:Z):M,W=PI.w==="s"?34:46;
-  const a=piXY(o,0);a[0]+=W;const z=Z.hidden?null:piXY(Z,0);if(z)z[0]+=M.hidden?W*2.6:W;return {a,z:z||[a[0]+W*2,a[1]],B,Z}}
-function piPose(V){if(PI.run&&(PI.run.st==="run"||V.real==null&&!V.zone))return;const Q=piPts(V),z=piE(".pi-zo.on:not(.hz)"),r=piE(".pi-ar .pi-p.on"),mi=piE(".pi-ar .pi-p.mi"),h=piE(".pi-hz .pi-p.on"),arr=r?piXY(r,.5):mi?piXY(mi,1):null,
-    bs=innerHeight<=560||$("#piste").dataset.h==="c"&&PI.w==="l",tz=h?piXY(h,.5):z?piXY(z,bs?.45:.5):null,D=PI.w==="s"?17:z&&!h&&PI.w==="l"?22:30;
-  [1,2].forEach(n=>piE(".pi-f.f"+n).classList.toggle("pe",PI.w!=="s"&&(!!h||Q.Z.querySelector(".pi-l")&&Q.Z.querySelector(".pi-l").offsetHeight<90||(!!z&&PI.w==="l"&&(n===1||!arr)))));piE(".pi-f.f1").classList.toggle("a",!V.zone);piE(".pi-f.f2").classList.toggle("a",!!V.zone);
-  piMet(1,tz?[tz[0]-(arr?0:D),tz[1]]:Q.a);piMet(2,arr||(tz?[tz[0]+D,tz[1]]:Q.z))}
 /* ---- « Partez » : décompte du dispositif (12 s), bip au départ et à la fin ; une aide, rien n'est enregistré ---- */
-function piStop(){if(PI.iv)clearInterval(PI.iv);PI.iv=0;(PI.to||[]).forEach(clearTimeout);PI.to=[];PI.run=null;document.querySelectorAll("#piste .pi-f").forEach(x=>x.classList.remove("co"))}
+function piStop(){if(PI.iv)clearInterval(PI.iv);PI.iv=0;(PI.to||[]).forEach(clearTimeout);PI.to=[];PI.run=null;}
 function piPartez(){const V=piVM(),T=DSP().T;piStop();PI.run={st:"run",t0:performance.now(),T};chBip(880,350);onCourse();
-  if(chOn("aff_anim")&&!matchMedia("(prefers-reduced-motion:reduce)").matches)try{const Q=piPts(V),d=DSP(),li=PI.w!=="l"&&!piE(".pi-m").hidden&&!piE(".pi-z").hidden,sp=V.cible/3.6,t1=Math.min(T*.7,(d.zs+d.ze)/2/sp+.6),td=Math.max(.3,t1-(d.ze-d.zs)/2/sp-.3),zz=piE('.pi-zo[data-pi="zone:Zone 100"]')||piE(".pi-zo"),p=zz?piXY(zz,.4):Q.z,c=[...document.querySelectorAll("#piste .pi-ar .pi-p")],f=c.find(x=>x.querySelector(".dp")),e=f?piXY(f,.5):null,f1=piE(".pi-f.f1"),f2=piE(".pi-f.f2"),b0=piXY(Q.B,0);
-    f1.classList.add("co");const saut=(n,a,b,s)=>{const f=n===1?f1:f2;piMet(n,a,0);f.style.transition="none";f.getBoundingClientRect();requestAnimationFrame(()=>piMet(n,b,s))},tz=Math.max(.3,Math.min(t1*.75,d.zs/sp+.4));
-    if(li){const m=piXY(piE(".pi-m"),1);requestAnimationFrame(()=>piMet(1,[m[0]+40,m[1]],tz));PI.to.push(setTimeout(()=>{const q=piXY(piE(".pi-z"),0);saut(1,[q[0]-40,q[1]],p,t1-tz)},tz*1000))}else requestAnimationFrame(()=>piMet(1,p,t1));
-    PI.to.push(setTimeout(()=>{f2.classList.add("co");piMet(2,[p[0]+26,p[1]],t1-td)},td*1000),setTimeout(()=>{f1.classList.remove("co","a");f2.classList.add("a");if(e)saut(2,[b0[0]-60,b0[1]],e,T-t1)},t1*1000))}catch(x){console.warn(x)}
   PI.iv=setInterval(()=>{const t=piE(".pi-tps");if(!PI.run)return;if(t)t.textContent=piTps();if((performance.now()-PI.run.t0)/1000>=T){piStop();PI.run={st:"stop"};chBip(1320,900);onCourse();guide()}},100)}
 
 /* ---- ce qui ne change pas n'est pas ressaisi : même marque si le conseil est de la garder, même départ du receveur ---- */
@@ -6220,10 +6032,14 @@ function piVide(){$("#r-r1").value="";$("#r-r2").value="";resetST();PI.fin=null;
 $("#piste").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;const i=b.dataset.pi.indexOf(":"),k=i<0?b.dataset.pi:b.dataset.pi.slice(0,i),v=i<0?"":b.dataset.pi.slice(i+1),[a1,a2]=piSel();
   if(e.detail>1&&performance.now()-PI.te<600)return; /* double appui d'un élève pressé : le second ne touche pas l'écran qui vient d'arriver */
   GID_AT=Date.now();
-  if(PI.e==="fin"&&["pm","zone","arr","pt","dep"].includes(k)){const s=piE(".pi-suite");if(s){s.animate([{transform:"none"},{transform:"translateY(-8px)"},{transform:"none"}],{duration:300});toast("Choisissez d'abord qui court")}return}
-  if(k==="pm"){ST.pm=+v;onCourse();guide()}
+  if(PI.e==="fin"&&["pm","zone","arr","pt","dep"].includes(k)){const s=piE(".pi-su");if(s){s.animate([{transform:"none"},{transform:"translateY(-8px)"},{transform:"none"}],{duration:300});toast("Choisissez d'abord qui court")}return}
+  if(k==="g"){const x=document.querySelector(`#r-g [data-g="${v}"]`);PI.a="";if(x)x.click()}
+  else if(k==="n"){if(v===PI.a){PI.a="";piRender()}else if(PI.a)piDuo(PI.a,v);else{PI.a=v;piRender()}}
+  else if(k==="av"){PI.v="av";piRender()}
+  else if(k==="av0"){PI.v="";piRender()}
+  else if(k==="pm"){ST.pm=+v;onCourse();guide()}
   else if(k==="dep"){ST.dep=v;onCourse();guide()}
-  else if(k==="zone"){if(PI.run)piStop();setZone(v)}
+  else if(k==="zone"){if(PI.run)piStop();PI.v="";if(v===HZ&&ST.zone===HZ&&ptNeeded()){ST.pt=null;onCourse()}else setZone(v)}
   else if(k==="pt"){ST.pt=+v;onCourse();guide()}
   else if(k==="arr"){if(PI.run)piStop();ST.ecart=Math.round((+v-piVM().cible)*100)/100;onCourse();guide()}
   else if(k==="mi")$(v==="+"?"#r-plus":"#r-minus").click();
@@ -6241,16 +6057,13 @@ $("#piste").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");i
   else if(k==="lecon"){PI.keep=null;go("home")}
   else if(k==="corrige")courseUndo();
 });
-/* petit écran : la page se place sur ce qu'il reste à toucher, au-dessus du tableau d'affichage */
-function piGuide(){if(PI.e!=="course"&&PI.e!=="fin")return;setTimeout(()=>{const b=piE(".pi-bas"),fx=getComputedStyle(b).position==="sticky",bas=fx?"":".pi-bas",el={q:bas,ok:bas,fin:bas,pm:".pi-m",zone:".pi-z",ecart:".pi-b",go:".pi-b",pt:".pi-b",dep:".pi-duo",grp:".pi-duo"}[PI.P],x=el&&piE(el);if(!x)return;
-  const st=fx?b.offsetHeight:0,r=x.getBoundingClientRect(),H=innerHeight-st;if(r.top>=0&&r.bottom<=H+2)return;
-  window.scrollTo({top:Math.max(0,scrollY+(PI.P==="grp"?-400:r.top<0||r.height>H?r.top-8:r.bottom-H+6)),behavior:"smooth"})},60)}
+function piGuide(){if(scrollY>4)window.scrollTo({top:0,behavior:"smooth"})} /* tout tient sur l'écran de la tablette */
 function piFin(c){if(!pisteOn())return false;PI.fin={c};PI.man=0;PI.keep=null;clearTimeout(PI.ut);PI.ut=setTimeout(()=>{if(PI.e==="fin")piRender()},60500);return true}
 new MutationObserver(()=>piVue()).observe($("#v-course"),{attributes:true,attributeFilter:["class"]});
 addEventListener("resize",()=>{clearTimeout(PI.rt);PI.rt=setTimeout(()=>{try{piRender()}catch(e){}},80)});
 try{document.fonts.ready.then(()=>{if(PI.e)piRender()})}catch(e){}
 setInterval(()=>{const s=pisteOn()?1:0;if(PI.on!==undefined&&PI.on!==s&&$("#v-course").classList.contains("on")){PI.sig={};onCourse();if(!s)piVue()}PI.on=s},3000);
-function piBascule(v){if(!teachOn())return;EPSP.set("ecran_course",v);PI.on=v===2?1:0;PI.sig={};onCourse();piVue();try{renderNow()}catch(e){}window.scrollTo(0,0);toast(["Écran d'avant","La piste, vue d'ensemble","La piste, grands plots"][v]+", sur toutes les tablettes")}
+function piBascule(v){if(!teachOn())return;EPSP.set("ecran_course",v);PI.on=v===2?1:0;PI.sig={};onCourse();piVue();try{renderNow()}catch(e){}window.scrollTo(0,0);toast(["Écran d'avant","La piste, vue d'ensemble","La piste épurée"][v]+", sur toutes les tablettes")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pibas]");if(b)piBascule(+b.dataset.pibas)});
 
 /* 🧩 Outils à manipuler (13/12/2026 ; 👁 Vue élève → « 🧩 Outils », eps-home.js outilsOpen / outilSeq) : chaque outil s'ouvre par la suite d'appuis qu'un élève ferait
@@ -6260,7 +6073,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pibas]");i
   /* 🏟 la piste : groupe (un couloir), duo proposé ; sinon les étapes de l'écran d'avant */
   P=f=>()=>PST()?true:f(), duo=()=>!PST()||psR()?true:O().un("[data-ps-duo]")||O().un("[data-ps-e]"), g2=()=>O().un("[data-psg]")||grp(), acc=()=>PST()&&viewNow()==="course"?O().un("#v-course .back"):true;
  window.epsOutils=()=>[
-  {id:"course",ico:"🏃",nom:"Enregistrer une course",sub:"Donneur, receveur, marque, zone de transmission, écart : la saisie d'une course",get seq(){return pisteOn()?[lec,()=>O().un("#piste .pi-li .g[data-pi^=va]")]:[lec,g2,duo,P(r1),P(r2),P(()=>O().un("#c-go"))]}},
+  {id:"course",ico:"🏃",nom:"Enregistrer une course",sub:"Donneur, receveur, marque, zone de transmission, écart : la saisie d'une course",get seq(){return pisteOn()?[lec,()=>PI.e==="course"?true:O().un("#piste [data-pi^=va]")||O().un("#piste .pi-li button")&&(O().un("#piste .pi-li button").click(),null)]:[lec,g2,duo,P(r1),P(r2),P(()=>O().un("#c-go"))]}},
   {id:"chrono",ico:"⏱",nom:"Le chrono",sub:"Décompte, départ et arrivée, temps cible du binôme",get seq(){return pisteOn()?[lec,mai,grp,r1,r2,()=>O().txt("Chrono")]:[lec,g2,duo,P(r1),P(r2),()=>O().un("[data-chrono]")||O().txt("Chrono")]}},
   {id:"vitesses",ico:"📊",nom:"Consulter les vitesses",sub:"Le tableau des vitesses et des courses de chacun",get seq(){return pisteOn()?[lec,mai,()=>O().un("[data-go=liste]")]:[lec,acc,()=>O().un("[data-go=liste]")]}},
   {id:"dispositif",ico:"📐",nom:"Le dispositif du relais",sub:"Le schéma de la piste, des marques et de la zone",seq:[()=>O().txt("Dispositif")]}];})();
