@@ -44,7 +44,12 @@ with sync_playwright() as pw:
     def piste(p, CAS=CAS, DUOS=None):
         go(p); tap(p, "[data-psg]"); p.wait_for_timeout(150)
         for i, (ec, z, dep, pm, Q, pt) in enumerate(CAS):
-            if DUOS or not i: u, w = (DUOS or [(0, 1)])[i]; tap(p, "[data-ps-n]", u); tap(p, "[data-ps-n]", w)
+            if DUOS or not i:
+                u, w = (DUOS or [(0, 1)])[i]; I = p.evaluate("[...$('#r-r1').children].filter(o=>o.tagName==='OPTION'&&o.value!=='').map(o=>o.value)"); I2 = p.evaluate("[...$('#r-r2').children].filter(o=>o.tagName==='OPTION'&&o.value!=='').map(o=>o.value)")
+                if i: tap(p, f"[data-ps-n='{I[u]}']") # depuis la piste : toucher un autre prénom = nouveau donneur
+                for n, x in ((1, I[u]), (2, I2[w])):
+                    if p.locator(f"[data-ps-c='{n}|{x}'].on").count() == 0: tap(p, f"[data-ps-c='{n}|{x}']")
+                tap(p, "[data-ps=noter]")
             cib = p.evaluate("psR().cible")
             if p.evaluate("ST.pm") != pm: tap(p, f"[data-ps-pm='{pm}']")
             if cib + ec == int(cib + ec): tap(p, f"[data-ps-v='{int(cib + ec)}']")
@@ -61,7 +66,7 @@ with sync_playwright() as pw:
     for i, (x, y) in enumerate(zip(A, N)): ok(f"course {i + 1} : exactement la même donnée", x == y, [(k, x.get(k), y.get(k)) for k in set(x) | set(y) if x.get(k) != y.get(k)])
     ok("mêmes calculs : évaluation de l'élève", p.evaluate("(()=>{const s=evStats(byId(CO()[0].i1));return s.n===6&&s.pZ100!=null})()"))
     # ---- duo gardé, conseil, annulation, rôles, ordre de passage
-    t = p.inner_text("#r-piste"); ok("trois derniers essais, un couloir chacun, et projet à l'écran", [x.strip() for x in p.locator(".ps-es em").all_inner_texts()] == ["essai 6", "essai 5", "essai 4"] and "à atteindre" in t and "Nos 6 essais" in t, (t, p.locator(".ps-es em").all_inner_texts()))
+    t = p.inner_text("#r-piste"); ok("trois derniers essais, un couloir chacun, et projet à l'écran", [x.strip() for x in p.locator(".ps-es em").all_inner_texts()] == ["essai 6", "essai 5", "essai 4"] and "Vitesse cible" in t and "Nos 6 essais" in t, (t, p.locator(".ps-es em").all_inner_texts()))
     tap(p, "[data-ps=essais]"); p.wait_for_timeout(150); x = p.inner_text("#femodal"); ok("nos essais : tous, avec leur nombre", "6 essais" in x and "essai 1" in x and "nos essais" in x, x); tap(p, "#fe-close")
     tap(p, "[data-ps=undo]"); p.wait_for_timeout(100); ok("annuler la course : retirée et saisie remise", p.evaluate("CO().length===5&&ST.ecart===-0.5&&ST.zone==='Zone 10'")); tap(p, "[data-ps=save]"); p.wait_for_timeout(100)
     d0 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); tap(p, "[data-ps=swap]"); d1 = p.evaluate("[$('#r-r1').value,$('#r-r2').value,ST.pm]"); ok("échanger les rôles : un appui, marque gardée", d1 == [d0[1], d0[0], d0[2]], (d0, d1))
@@ -77,7 +82,7 @@ with sync_playwright() as pw:
     # ---- groupe de 4 : deux coureurs différents à chaque course (prénoms toujours à l'écran)
     # ---- bilan : personne par personne (carnet de l'élève, fiche de l'enseignant)
     DU = [(0, 1), (2, 0), (3, 2)]; c, p = page(1280, 800, piste=0); avant(p, S3, DU); na = p._n; A = p.evaluate(NET); c.close(); c, p = page(1280, 800); piste(p, S3, DU); nn = p._n; ok(f"groupe de 4, coureurs différents à chaque course : {na} appuis avant, {nn} sur la piste, mêmes données", nn <= na - 4 and p.evaluate(NET) == A, (na, nn, [(i, k, x[k], y.get(k)) for i, (x, y) in enumerate(zip(A, p.evaluate(NET))) for k in x if x[k] != y.get(k)]))
-    v = p.evaluate("psR().cible"); tap(p, "[data-ps-pm='4']"); tap(p, f"[data-ps-v='{int(v)}']"); tap(p, "[data-ps-z='Zone 10']"); x = p.evaluate("ps2(psR().cible+ST.ecart)"); tap(p, "[data-ps-n]", 3); tap(p, "[data-ps-n]", 0); y = p.evaluate("[ps2(psR().cible+ST.ecart),ST.zone,ST.pm,psR().e1.prenom,psR().e2.prenom]"); ok("prénom corrigé après coup : plot atteint, zone et marque gardés", y[0] == x and y[1] == "Zone 10" and y[2] == 4, (x, y))
+    v = p.evaluate("psR().cible"); tap(p, "[data-ps-pm='4']"); tap(p, f"[data-ps-v='{int(v)}']"); tap(p, "[data-ps-z='Zone 10']"); x = p.evaluate("ps2(psR().cible+ST.ecart)"); tap(p, "[data-ps-n]", 3); tap(p, "[data-ps-c^='2|']", 0); tap(p, "[data-ps=noter]"); y = p.evaluate("[ps2(psR().cible+ST.ecart),ST.zone,ST.pm,psR().e1.prenom,psR().e2.prenom]"); ok("prénom corrigé après coup : plot atteint, zone et marque gardés", y[0] == x and y[1] == "Zone 10" and y[2] == 4, (x, y))
     h = p.evaluate("(()=>{const e=byId(CO()[0].i1),h=epsCarnetApp(CL().name,(e.prenom+' '+e.nom).trim()),d=document.createElement('div');d.innerHTML=h;return [d.innerText||d.textContent,ficheHTML(e).includes('Ses essais avec chaque personne')]})()"); ok("bilan de l'élève : deux personnes, rôle et nombre d'essais", "Hugo donne à Inès" in h[0] and "Léa donne à Hugo" in h[0] and h[0].count("1 essai") >= 2 and h[1], h)
     # chiffres du bilan recalculés ici, à part, d'après les courses
     L = p.evaluate("CO()"); k = L[0]["i1"]; M = [x for x in L if k in (x["i1"], x["i2"])]; ec = [x["ecart"] for x in M]; q = p.evaluate("(()=>{const e=byId(CO()[0].i1);return essSt(evCourses(e),ekey(e))})()")
@@ -91,17 +96,17 @@ with sync_playwright() as pw:
             if w >= 800 and h > 600 and t != "groupe" and p.evaluate("Math.round(document.querySelector('#ps-b').getBoundingClientRect().bottom+scrollY)") > h + 1: E.append((t, "dépasse en bas"))
             if x or y: E.append((t, x, y))
             if SHOT: p.screenshot(path=f"{SHOT}{w}_{t}.png")
-        voir("groupe"); tap(p, "[data-psg]"); voir("duo"); tap(p, "[data-ps-duo]"); voir("marque"); tap(p, "[data-ps-pm='5']"); voir("pret")
+        voir("groupe"); tap(p, "[data-psg]"); voir("duo"); voir("choix"); tap(p, "[data-ps-duo]"); voir("cible"); tap(p, "[data-ps=noter]"); voir("marque"); tap(p, "[data-ps-pm='5']"); voir("pret")
         tap(p, "[data-ps-v]", 3); voir("zone"); tap(p, "[data-ps-z='Hors zone']"); voir("hors"); tap(p, "[data-ps-q]", 0); voir("plot"); tap(p, "[data-ps-pt='2']"); voir("depart"); tap(p, "[data-ps-dep]"); voir("complet"); tap(p, "[data-ps=save]"); voir("apres")
         ok(f"{n} : lisible, boutons de 48 px au moins, rien ne dépasse", not E and not p._e, (E[:2], p._e)); c.close()
     # ---- réglages de la leçon
     for nom, cfg, att in (("zones en liste", "CLE().cfg.zoneImg=false", "ST.zone==='Zone 2'"), ("sans marque ni départ", "CLE().cfg.pm=false;CLE().cfg.dep=false", "ST.zone==='Zone 10'")):
-        c, p = page(1280, 800, cfg=cfg); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]")
+        c, p = page(1280, 800, cfg=cfg); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]"); tap(p, "[data-ps=noter]")
         if p.locator("[data-ps-pm]:visible").count(): tap(p, "[data-ps-pm='4']")
         tap(p, "[data-ps-v]", 4); tap(p, ".ps-z", 1); ok(f"{nom} : bonne zone", p.evaluate(att), p.evaluate("ST")); tap(p, "[data-ps-q]", 0)
         if p.locator("[data-ps-dep]:visible").count(): tap(p, "[data-ps-dep]")
         tap(p, "[data-ps=save]"); ok(f"{nom} : enregistrée", p.evaluate("CO().length") == 1 and not p._e, p._e); c.close()
-    c, p = page(1280, 800, cfg="0"); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]"); tap(p, "[data-ps-pm='4']"); ok("après la course (habituel) : pas de « Partez », plot à toucher tout de suite", not p.is_visible("[data-ps=go]") and p.evaluate("psNext()") == "ecart"); c.close()
+    c, p = page(1280, 800, cfg="0"); go(p); tap(p, "[data-psg]"); tap(p, "[data-ps-duo]"); tap(p, "[data-ps=noter]"); tap(p, "[data-ps-pm='4']"); ok("après la course (habituel) : pas de « Partez », plot à toucher tout de suite", not p.is_visible("[data-ps=go]") and p.evaluate("psNext()") == "ecart"); c.close()
     # ---- retour à l'écran d'avant
     c, p = page(1280, 800, teach=1); p.evaluate("DATA.lecon='lj';go('course')"); p.wait_for_timeout(300); ok("enseignant : la piste et le bouton « Écran d'avant »", p.is_visible("#ps-bascule") and p.is_visible("#r-piste")); tap(p, "#ps-bascule"); p.wait_for_timeout(200)
     ok("un appui : l'écran d'avant revient", not p.is_visible("#r-piste") and p.is_visible("#card-ecart") and p.evaluate("EPSP.get('ecran_course',1)") == 0); tap(p, "#ps-bascule"); p.wait_for_timeout(200); ok("un appui : la piste revient", p.is_visible("#r-piste") and not p.is_visible("#card-ecart") and not p._e, p._e); c.close()

@@ -1,0 +1,24 @@
+# Relais, arrivée de l'élève (02/01/2027) : leçon lancée → la tablette va seule au groupe (ni classe, ni « Leçon en cours ») ; donneur et receveur, vitesse cible ; marque d'avant en bleu ;
+# retour à l'accueil respecté ; leçon pas encore reçue : rien n'est créé en double. python3 t_relais_arrivee.py <racine>
+import sys, subprocess, time, json
+from playwright.sync_api import sync_playwright
+PORT = 8889; srv = subprocess.Popen([sys.executable, "-I", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", sys.argv[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+U = f"http://127.0.0.1:{PORT}/eps-autonomie-numerique/relais/"; R = []
+def ok(n, c, d=""): R.append(bool(c)); print(("OK  " if c else "ÉCHEC ") + n + ("" if c else "  → " + str(d)[:300]), flush=True)
+SEED = """window.EPS_TR=1;(()=>{try{localStorage.setItem('eps.console.ask','0');if(localStorage.getItem('relais-vitesse-data-v3'))return;const V=[[28,30],[27,30],[24,27],[22,25]],P=['Hugo','Inès','Léo','Maya','Noah','Zoé','Adam','Lina'];
+const mk=(i,b)=>({id:i+1+b,prenom:P[i],nom:'TEST'+String.fromCharCode(65+i),ea:[],ma:V[i%4][0],el:[],ml:V[i%4][1]}),E=P.map((_,i)=>mk(i,0)),g=[{id:'g1',name:'Groupe 1',members:[1,2,3,4]},{id:'g2',name:'Groupe 2',members:[5,6,7,8]}];
+localStorage.setItem('relais-vitesse-data-v3',JSON.stringify({classes:[{id:'c1',name:'1STMG1',eleves:E,groupes:g,lecons:[],courses:[],curg:'all'},{id:'c2',name:'2GT3',eleves:E.slice(0,4),groupes:[],lecons:[],courses:[],curg:'all'}],cur:null,lecon:null}));
+localStorage.setItem('eps.lists.v1',JSON.stringify({items:{c1:{id:'c1',nom:'1STMG1',el:E.map(e=>e.prenom+' '+e.nom),u:1},c2:{id:'c2',nom:'2GT3',el:E.slice(0,4).map(e=>e.prenom+' '+e.nom),u:1}},pend:{},since:0}));localStorage.setItem('eps.teach.until',String(Date.now()+12*3600e3));localStorage.setItem('eps.console.trust','1')}catch(e){}})();"""
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=["--no-sandbox"]); c = b.new_context(viewport=dict(width=1280, height=800), service_workers="block"); c.add_init_script(SEED); p = c.new_page(); p.set_default_timeout(6000); E = []; p.on("pageerror", lambda x: E.append(str(x)[:200]))
+    t = lambda q, i=0: p.locator(q).locator("visible=true").nth(i).click()
+    p.goto(U); p.wait_for_timeout(3000); p.evaluate("DATA.cur='c1';DATA.lecon=null;persist();go('live')"); p.wait_for_timeout(1000); t("[data-lvc=start]"); p.wait_for_timeout(1500); p.evaluate("localStorage.removeItem('eps.teach.until')")
+    p.goto(U); p.wait_for_timeout(4000); ok("leçon lancée : la tablette est déjà au choix du groupe", p.evaluate("viewNow()") == "course" and not p.query_selector(".epsg") and p.is_visible("text=Quel est ton groupe ?") and p.evaluate("CL().name") == "1STMG1", p.evaluate("viewNow()"))
+    t("[data-psg]"); ok("donneur et receveur, comme avant", p.locator(".ps-cx h3").all_inner_texts()[0].startswith("Donneur") and p.locator(".ps-cx h3").all_inner_texts()[1].startswith("Receveur")); t("[data-ps-c='2|2']"); t("[data-ps-c='1|1']"); ok("vitesse cible en grand, dans n'importe quel ordre", p.inner_text(".ps-cx .ci b").replace("\n", "").startswith("29"), p.inner_text(".ps-cx .ci"))
+    t("[data-ps-c='1|2']"); ok("même élève touché des deux côtés : pas deux fois le même", p.evaluate("$('#r-r1').value!==$('#r-r2').value")); t("[data-ps-c='2|1']"); ok("et l'autre sens : 28,5", "28,5" in p.inner_text(".ps-cx .ci"), p.inner_text(".ps-cx .ci"))
+    t("[data-ps=noter]"); ok("cible écrite sur la piste", "Cible 28,5" in p.inner_text("#ps-tr")); t("[data-ps-pm='4']"); t("[data-ps-v='30']"); t("[data-ps-z='Zone 10']"); t("[data-ps-q]"); t("[data-ps-dep]"); t("[data-ps=save]"); p.wait_for_timeout(300)
+    ok("course suivante : marque d'avant en bleu (4), nouvelle en jaune (5)", p.get_attribute(".ps-p.av", "data-ps-pm") == "4" and p.get_attribute(".ps-s.m .ps-p.on", "data-ps-pm") == "5" and "la dernière fois" in p.inner_text(".ps-s.m .ps-c"))
+    p.evaluate("epsAppHome()"); p.wait_for_timeout(2600); ok("retour à l'accueil : pas renvoyé de force sur la piste", p.evaluate("viewNow()") == "wait", p.evaluate("viewNow()"))
+    t("text=1STMG1"); p.wait_for_timeout(500); ok("classe touchée : directement la piste", p.evaluate("viewNow()") == "course")
+    p.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('relais-vitesse-data-v3'));d.classes[0].lecons=[];d.classes[0].courses=[];d.cur=null;d.lecon=null;window.persist=()=>{};localStorage.setItem('relais-vitesse-data-v3',JSON.stringify(d))})()"); p.goto(U); p.wait_for_timeout(3800); ok("leçon pas encore reçue : on attend, rien n'est créé", p.evaluate("viewNow()") == "wait" and p.evaluate("DATA.classes[0].lecons.length") == 0, p.evaluate("[viewNow(),DATA.classes[0].lecons.length]")); ok("aucune erreur", not E, E); b.close()
+srv.terminate(); print(f"{sum(R)} / {len(R)}"); sys.exit(0 if all(R) else 1)
