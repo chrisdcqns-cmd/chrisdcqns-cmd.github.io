@@ -105,3 +105,7 @@ Ce qui change par rapport à la vue d'ensemble : plots deux à trois fois plus g
 - Hauteurs fixes : rien ne bouge quand on touche. Trois largeurs (`data-w` l / m / s, mesurées sur le bloc, pas sur l'écran : rail de l'enseignant), écran bas `data-h=c`. Double appui : le second est ignoré sur l'écran qui arrive.
 - Course lancée ou notée, pas enregistrée : la tablette commune attend 5 min avant de revenir au choix (règle du chrono), sinon `tab_relance`.
 - Appuis pour 3 courses, mesurés depuis la classe choisie : trois duos 34 → 22 ; même duo 36 → 18. Test : `../outils/tests/t_relais_piste2.py` (mêmes données que l'écran d'avant champ par champ, appuis, six tailles d'écran, options de la leçon, bascule).
+
+## Marque de départ du receveur (définition de l'enseignant, 02/01/2027)
+- Le receveur attend au début de la zone de transmission, les pieds dedans. Sa marque est un plot posé **derrière**, du côté du donneur : quand le donneur passe dessus, le receveur s'élance, pour que les deux vitesses coïncident et que le témoin passe à pleine vitesse.
+- Distance mesurée **depuis l'entrée de la zone** : 1er plot à 3 m (le minimum habituel), puis tous les mètres. **Reculer** = vers le donneur = partir plus tôt. **Avancer** = vers la zone = partir plus tard.

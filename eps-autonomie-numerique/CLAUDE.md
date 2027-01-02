@@ -9,6 +9,10 @@ Ces règles valent pour **toutes** les applications du dossier (CCF, Escalade, O
 - Aucun nom d'élève dans le dépôt public : les listes restent sur les tablettes (localStorage / IndexedDB) et dans les Google Sheets ; ce qui part en ligne est chiffré (AES-GCM, clé secrète du partage).
 
 
+## 🎮 Jeux volley et badminton : la suite voulue par l'enseignant (02/01/2027)
+- Pour l'instant, les jeux restent visibles par l'enseignant seul (« Outils à manipuler », `jeu3d_eleves` = 0). **Ne pas les ouvrir aux élèves sans sa demande** ; il pense les mettre plus tard dans l'espace élève.
+- Ensuite : adapter **ses situations d'apprentissage** pour que les élèves les retrouvent dans le jeu. Deux entrées : rejouer ce qui a été travaillé dans les leçons précédentes, ou préparer la consigne de la semaine suivante. Partir de la séquence et des fiches de leçon de la classe, pas d'une liste à part.
+
 ## 🏁 Fin de leçon sur la tablette du groupe (02/01/2027)
 - Un seul écran (`finScreen`, eps-home.js), trois gestes : **1. Rangez** = le rangement que l'enseignant a attribué au groupe en terminant la leçon (« qui range quoi », `v.rg` ; Volley : `epsGrpMeApp().tasks`), à garder absolument (sa demande du 01/01/2027) ; **2. Votre leçon** = réussi / à revoir en un appui (`bl` dans le signal du groupe) ; **3. Ramenez la tablette**. L'enseignant lit les réponses dans le 📊 bilan (« Les groupes en fin de leçon », `grpFin`). Test : `t_tablettes_groupe.py`.
 
