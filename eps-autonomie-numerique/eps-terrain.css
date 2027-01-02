@@ -88,7 +88,7 @@ html.eps-tr .tr-rail>*{height:92px;flex:none;display:flex;flex-direction:column;
 html.tr-rl body{padding-left:106px!important}html.tr-rl .epst-dock,html.tr-rl .epst-vue{left:106px!important;width:auto!important;right:0!important}
 @media print{.tr-rail{display:none!important}html.tr-rl body{padding-left:0!important}}
 html.tr-rl .eps-1b .epst-nav.in-bar>button[data-t],html.tr-rl .eps-1b .epst-nav.in-bar>[data-1bil]{display:none!important}
-html.tr-rl[data-tr-g=prep] .eps-1b .epst-nav.in-bar>button:is([data-t=seq],[data-t=bib]):not([style*="none"]),html.tr-rl[data-tr-g=live] .eps-1b .epst-nav.in-bar>button:is([data-t=suivi],[data-t=cls]):not([style*="none"]),html.tr-rl[data-tr-g=eval] .eps-1b .epst-nav.in-bar>button:is([data-t=eval],[data-1bil]):not([style*="none"]){display:flex!important}
+html.tr-rl[data-tr-g=prep] .eps-1b .epst-nav.in-bar>button:is([data-t=seq],[data-t=bib],[data-t=conf]):not([style*="none"]),html.tr-rl[data-tr-g=live] .eps-1b .epst-nav.in-bar>button:is([data-t=suivi],[data-t=cls]):not([style*="none"]),html.tr-rl[data-tr-g=eval] .eps-1b .epst-nav.in-bar>button:is([data-t=eval],[data-1bil]):not([style*="none"]){display:flex!important}
 /* ---- barre de l'enseignant */
 html.eps-tr:not([data-tr=ccf]) .eps-1b{background:#fff;color:var(--encre);box-shadow:inset 0 -5px 0 var(--sol)}
 html.eps-tr:not([data-tr=ccf]) .eps-1b .eps-1t{font-size:20px!important;font-weight:800!important;font-stretch:118%;border-right:0;color:var(--encre)}html.eps-tr .eps-1b .eps-1t i{background:var(--sol)}

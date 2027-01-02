@@ -1,5 +1,5 @@
 /* EPS – Autonomie et numérique : espace enseignant commun (mêmes onglets, même ordre, dans toutes les applis).
-   Onglets : 📅 Séquence · 📡 Suivi · 👁 Vue élève · 📚 Bibliothèque · 📋 Évaluer · 📜 CCF · 👥 Classe · 📄 Bilans · ⚙ Réglages.
+   Onglets : 📅 Séquence · 📡 Suivi · 👁 Vue élève · 📚 Bibliothèque · 🛠 Configurer · 📋 Évaluer · 📜 CCF · 👥 Classe · 📄 Bilans · ⚙ Réglages.
    📋 Évaluer (27/11/2026) : trois entrées, toujours les mêmes et dans le même ordre, dans toutes les applis d'activité :
      📅 Leçons du jour (EPSLC.evalJour) · 🏁 Évaluation finale (tabs.eval.go | panel) · 📤 Bilan et export (tabs.eval.bilan {go|panel, on, actions},
      sinon l'évaluation commune EPSE.store montée sur « bilan », sinon tabs.bil).
@@ -16,7 +16,7 @@
    sans quitter le mode enseignant. */
 (function () {
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/eps-shell\.js.*$/, "");
-  var ORDER = [["seq", "🧭", "Préparation"], ["suivi", "📡", "Suivi"], ["pres", "✍", "Présence"] /* CCF seulement (C.tabs.pres), 14/12/2026 */, ["vue", "👁", "Vue élève"], ["bib", "📚", "Bibliothèque"], ["eval", "📋", "Évaluer"], ["ccf", "📜", "CCF"], ["cls", "👥", "Classe"], ["bil", "📄", "Bilans"], ["reg", "⚙", "Réglages"]];
+  var ORDER = [["seq", "🧭", "Préparation"], ["suivi", "📡", "Suivi"], ["pres", "✍", "Présence"] /* CCF seulement (C.tabs.pres), 14/12/2026 */, ["vue", "👁", "Vue élève"], ["bib", "📚", "Bibliothèque"], ["conf", "🛠", "Configurer"] /* 02/01/2027, demande de l'enseignant : situations proposées à travailler, questions et conseils ; enseignant seulement */, ["eval", "📋", "Évaluer"], ["ccf", "📜", "CCF"], ["cls", "👥", "Classe"], ["bil", "📄", "Bilans"], ["reg", "⚙", "Réglages"]];
   var VUE = /[?&]vue=eleve\b/.test(location.search);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function css() {
@@ -117,14 +117,14 @@
        gardent l'action « Pilotage de leçon » de Séquence). Le bouton est toujours créé mais reste caché tant que l'appli n'a pas déclaré epsCtlOwn.
        Dans ces applis, le suivi n'est plus une action de Séquence ni de Classe. */
     var EVON0 = C.app !== "ccf" && !!(C.tabs && C.tabs.eval) && C.evalTabs !== false; /* 📄 Bilans retiré (27/11/2026) : tout est dans 📋 Évaluer → 📤 Bilan et export */
-    var tabs = ORDER.filter(function (t) { if (t[0] === "bil" && EVON0) return false; return t[0] === "vue" || t[0] === "bib" || t[0] === "reg" || (t[0] === "suivi" && !!(C.tabs && C.tabs.seq) && (C.app !== "ccf" || C.suivi === true) && C.suivi !== false) /* CCF : suivi: true depuis le 07/12/2026 (écran de suivi de l'épreuve) */ || (t[0] === "ccf" && !!(C.tabs && C.tabs.eval) && C.tabs.ccf !== false) || (C.tabs && C.tabs[t[0]]); });
+    var tabs = ORDER.filter(function (t) { if (t[0] === "bil" && EVON0) return false; return t[0] === "vue" || t[0] === "bib" || t[0] === "reg" || (t[0] === "conf" && !VUE && C.app !== "ccf" && C.lecons !== false) || (t[0] === "suivi" && !!(C.tabs && C.tabs.seq) && (C.app !== "ccf" || C.suivi === true) && C.suivi !== false) /* CCF : suivi: true depuis le 07/12/2026 (écran de suivi de l'épreuve) */ || (t[0] === "ccf" && !!(C.tabs && C.tabs.eval) && C.tabs.ccf !== false) || (C.tabs && C.tabs[t[0]]); });
     /* applis d'activité (même liste qu'eps-home.js pour eps-lecons.js) : 📡 Suivi affiché dès le premier dessin (02/12/2026 : en Danse et
        Cross-training il apparaissait à l'arrivée d'eps-lecons.js et décalait les onglets de 90 px) */
     var LCAPP = /\/(escalade|relais|volley|badminton|danse|acrosport|orientation|ccf|crosstraining|basket|biathlon|natation|tennistable|handball|ultimate|step)\//.test(location.pathname);
     /* 🧱 Refonte du 07/12/2026 (maquettes validées par l'enseignant) : six onglets « Leçon · Équipes · Situations · Évaluer · Suivi · Bilan » ;
        Vue élève, CCF et Réglages passent dans le menu ⋯ de la barre unique (rien n'est supprimé). Paramètre « onglets_refonte » (0 = onglets d'avant). */
     var RF = false; try { RF = !VUE && !!window.EPSP && EPSP.p && +EPSP.p({ id: "onglets_refonte", sec: "Affichage", label: "Onglets de la refonte : Leçon · Équipes · Situations · Évaluer · Suivi · Bilan (1) ou onglets d'avant (0)", type: "number", def: 1 }) !== 0; } catch (e) {}
-    var RFL = { seq: "Leçon", cls: "Équipes", bib: "Situations", eval: "Évaluer", suivi: "Suivi" }, RFO = ["seq", "cls", "bib", "eval", "suivi"];
+    var RFL = { seq: "Leçon", cls: "Équipes", bib: "Situations", conf: "Configurer", eval: "Évaluer", suivi: "Suivi" }, RFO = ["seq", "cls", "bib", "conf", "eval", "suivi"];
     /* 📅 CCF (13/12/2026, remarque de l'enseignant : « pour le CCF, il ne s'agit pas d'une leçon ») : C.lecons === false = aucune leçon commune
        (pas d'actions d'eps-lecons.js, pas de « Leçon du jour », pas de situations) ; C.labels = {onglet: [icône, intitulé]} remplace les intitulés ; Bilan = onglet de l'appli. */
     var NOLEC = C.lecons === false, LBL = C.labels || {};
@@ -386,19 +386,20 @@
     function bindCards(root, L, keepTab) { root.querySelectorAll(".epst-card[data-i]").forEach(function (b) { b.onclick = function () { var x = L[+b.dataset.i]; closePanel(); mark(keepTab); run(x); }; }); }
     /* 🎛 page commune des paramètres déclarés par l'appli (EPSP.p, eps-lists.js) */
     var REGC = null; /* écran ⚙ Réglages affiché (EPSR.view) : 🎛 Paramètres s'y ouvre à droite */
-    function params(q0, host) {
-      var D = EPSP.defs, secs = [], K = "eps.param.v1"; q0 = typeof q0 === "string" ? q0 : "";
+    function params(q0, host, flt, tete) { /* flt : une partie des réglages seulement (🛠 Configurer) ; tete : titre de cette partie */
+      var D = flt ? EPSP.defs.filter(flt) : EPSP.defs, secs = [], K = "eps.param.v1"; q0 = typeof q0 === "string" ? q0 : "";
       D.forEach(function (d) { var x = d.sec || "Général"; if (secs.indexOf(x) < 0) secs.push(x); });
       var cur = function (d) { return EPSP.get(d.id, d.def); }, txt = function (v) { return Array.isArray(v) ? v.join("\n") : String(v == null ? "" : v); };
-      var h = "<h2>🎛 Paramètres de " + esc(C.nom) + '</h2><p class="mut">Tout ce qui est modifiable dans l\'appli. Listes : ＋ pour ajouter, ✕ pour retirer. Les changements valent sur toutes tes tablettes.</p>' +
-        '<input type="search" data-pq value="' + esc(q0) + '" placeholder="🔎 Chercher un réglage (ex. coefficient, seuil, rôles)…" aria-label="Chercher un réglage" style="width:100%;box-sizing:border-box;height:46px;border:2px solid #E6E1D6;border-radius:6px;padding:0 12px;font:16px system-ui;margin:0 0 4px"><p class="mut" data-pqm style="margin:0 0 6px"></p>' +
-        /* 01/01/2027 (« dans les réglages, plein de choses s'accumulent ») : les sections sont des cases fermées, avec le nombre de réglages ; une seule ouverte à la fois */
-        '<div class="epst-secs">' + secs.map(function (x) { var DX = D.filter(function (d) { return (d.sec || "Général") === x; }), nm = DX.filter(function (d) { return JSON.stringify(cur(d)) !== JSON.stringify(d.def); }).length; return '<details class="epst-sec"' + (secs.length < 3 ? " open" : "") + '><summary><b>' + esc(x) + "</b><small>" + DX.length + " réglage" + (DX.length > 1 ? "s" : "") + (nm ? " · " + nm + " modifié" + (nm > 1 ? "s" : "") : "") + "</small></summary>" + DX.map(function (d) {
+      function secsHtml() { return '<div class="epst-secs">' + secs.map(function (x) { var DX = D.filter(function (d) { return (d.sec || "Général") === x; }), nm = DX.filter(function (d) { return JSON.stringify(cur(d)) !== JSON.stringify(d.def); }).length; return '<details class="epst-sec"' + (secs.length < 3 ? " open" : "") + '><summary><b>' + esc(x) + "</b><small>" + DX.length + " réglage" + (DX.length > 1 ? "s" : "") + (nm ? " · " + nm + " modifié" + (nm > 1 ? "s" : "") : "") + "</small></summary>" + DX.map(function (d) {
           var v = cur(d), mod = JSON.stringify(v) !== JSON.stringify(d.def);
           return '<div data-pc="' + esc(d.id) + '" style="background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:10px 12px;margin:0 0 8px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">' + esc(d.label) + (mod ? ' <span style="color:#9A7400;font-size:12px">· modifié</span>' : "") + '</b><button type="button" data-def="' + esc(d.id) + '" style="height:32px;border-radius:10px;border:1.5px solid #E6E1D6;background:#fff;font-weight:700">↺ Défaut</button></div>' +
             (d.aide || d.fixed ? '<div class="mut" style="font-size:13px">' + esc(d.aide || "") + (d.fixed ? " (" + d.fixed + " lignes, dans cet ordre : renommer seulement)" : "") + "</div>" : "") +
             (d.type === "list" ? '<textarea data-p="' + esc(d.id) + '" rows="' + Math.min(10, Math.max(3, (v || []).length + 1)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;border:2px solid #E6E1D6;border-radius:10px;padding:8px;font:15px/1.4 system-ui">' + esc(txt(v)) + "</textarea>"
-              : '<input data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + (d.opts ? ' data-eps-opts="' + esc(d.opts.join("|")) + '" data-eps-optl="' + esc((d.optl || d.opts).join("|")) + '"' : "") + ' value="' + esc(txt(v)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:2px solid #E6E1D6;border-radius:10px;padding:0 10px;font:15px system-ui">') + "</div>"; }).join("") + "</details>"; }).join("") + "</div>" +
+              : '<input data-p="' + esc(d.id) + '"' + (d.type === "number" ? ' type="number" step="any"' : "") + (d.opts ? ' data-eps-opts="' + esc(d.opts.join("|")) + '" data-eps-optl="' + esc((d.optl || d.opts).join("|")) + '"' : "") + ' value="' + esc(txt(v)) + '" style="width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:2px solid #E6E1D6;border-radius:10px;padding:0 10px;font:15px system-ui">') + "</div>"; }).join("") + "</details>"; }).join("") + "</div>"; }
+      var h = (tete != null ? tete + '<div hidden><input data-pq value=""><p data-pqm></p></div>' + secsHtml() : "<h2>🎛 Paramètres de " + esc(C.nom) + '</h2><p class="mut">Tout ce qui est modifiable dans l\'appli. Listes : ＋ pour ajouter, ✕ pour retirer. Les changements valent sur toutes tes tablettes.</p>' +
+        '<input type="search" data-pq value="' + esc(q0) + '" placeholder="🔎 Chercher un réglage (ex. coefficient, seuil, rôles)…" aria-label="Chercher un réglage" style="width:100%;box-sizing:border-box;height:46px;border:2px solid #E6E1D6;border-radius:6px;padding:0 12px;font:16px system-ui;margin:0 0 4px"><p class="mut" data-pqm style="margin:0 0 6px"></p>' +
+        /* 01/01/2027 (« dans les réglages, plein de choses s'accumulent ») : les sections sont des cases fermées, avec le nombre de réglages ; une seule ouverte à la fois */
+        secsHtml()) +
         '<div class="epst-svb"><button type="button" data-save style="height:46px;border-radius:12px;border:0;background:' + C.color + ';color:#fff;font:800 15px system-ui;padding:0 18px">💾 Enregistrer et appliquer</button><button type="button" data-undo style="height:46px;border-radius:4px;border:1.5px solid #C9C4B8;background:#fff;font:700 15px system-ui;padding:0 16px">↩ Annuler mes changements</button></div><p class="mut" data-msg></p>';
       var el = host ? (host.innerHTML = h, host) : panel(h), msg = el.querySelector("[data-msg]");
       try { if (window.EPSLE) EPSLE.all(el, D); } catch (e) {} /* listes en lignes ＋ / ✕ (04/12/2026) */
@@ -415,7 +416,7 @@
       function store(id, val) { var V; try { V = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {} V = V && V.items ? V : { items: {}, pend: {}, since: 0 }; V.pend = V.pend || {};
         var k = EPSP.app + "|" + id, o = V.items[k], u = Math.max(Date.now(), ((o && o.u) || 0) + 1); V.items[k] = val === null ? { id: k, del: 1, u: u } : { id: k, v: val, u: u }; V.pend[k] = u; localStorage.setItem(K, JSON.stringify(V)); }
       el.querySelectorAll("[data-def]").forEach(function (b) { b.onclick = function () { var d = D.filter(function (x) { return x.id === b.dataset.def; })[0], f = el.querySelector('[data-p="' + d.id + '"]'); f.value = txt(d.def); if (f._leSet) f._leSet(); }; });
-      el.querySelector("[data-undo]").onclick = function () { params(pq.value, host); }; /* ↩ tout reprendre comme enregistré (04/12/2026) */
+      el.querySelector("[data-undo]").onclick = function () { params(pq.value, host, flt, tete); }; /* ↩ tout reprendre comme enregistré (04/12/2026) */
       el.querySelector("[data-save]").onclick = function () { var n = 0;
         D.forEach(function (d) { var f = el.querySelector('[data-p="' + d.id + '"]'); if (!f) return; var v = d.type === "list" ? f.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean) : d.type === "number" ? Number(String(f.value).trim().replace(",", ".")) : f.value;
           if (n < 0) return;
@@ -501,6 +502,8 @@
           var rp = panel('<div data-epsr></div>'); REGC = EPSR.view(rp.querySelector("[data-epsr]"), { app: AI, nom: C.nom, color: C.color, key: C.app || location.pathname }); return; }
         var q = panel("<h2>⚙ Réglages</h2><p class=\"mut\">Réglages de " + esc(C.nom) + " et réglages communs à toutes les applis.</p>" + cards(R)); bindCards(q, R, "reg"); return;
       }
+      if (id === "conf") { var fp = panel('<p class="mut">Chargement…</p>'), fd = function () { if (M.cur !== "conf" || !C.isTeacher()) return; fp.innerHTML = ""; window.EPSCF.ouvrir(fp, { nom: C.nom, color: C.color, params: params , sortir: function (f) { closePanel(); try { f(); } catch (e) { console.warn(e); } } }); };
+        if (window.EPSCF) fd(); else { var fs = document.createElement("script"); fs.src = BASE + "eps-configurer.js"; fs.onload = fd; fs.onerror = function () { fp.innerHTML = '<p class="mut">Cet écran n\'est pas encore sur la tablette : ouvre-le une fois avec internet.</p>'; fs.remove(); }; document.head.appendChild(fs); } return; }
       if (id === "ccf") { var cp = panel(window.EPSLC ? "" : '<p class="mut">Chargement…</p>'); if (!window.EPSLC) { setTimeout(function () { if (M.cur === "ccf") go("ccf"); }, 1200); return; } try { EPSLC.ccfPanel(cp); } catch (e) { console.warn(e); } return; }
       if (t && t.panel) { var el = panel(""); try { t.panel(el); } catch (e) { console.warn(e); } if (id === "seq") seqHome(); return; }
       /* 🧹 arrivée (29/11/2026) : si l'appli montre déjà l'écran de cet onglet, on ne le redemande pas (avant : le même écran dessiné deux fois de suite) */

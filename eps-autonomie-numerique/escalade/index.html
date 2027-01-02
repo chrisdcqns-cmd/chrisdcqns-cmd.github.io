@@ -2230,6 +2230,8 @@ if(window.EPS_VUE_ELEVE&&/[?&]apercu=1\b/.test(location.search)){/* aperçu : au
   if(!D||n>60){clearInterval(ap);if(!sw)voile.textContent="La classe fictive n'a pas pu s'ouvrir sur cette tablette : ferme l'aperçu et réessaie (Réglages communs → classe fictive).";else voile.remove();return}if(!CF.sea||n<8||!/^D[ÉE]MO/i.test((cls()||{}).nom||''))return;/* 29/11/2026 (remarque de l'enseignant : l'aperçu tombait sur une vraie classe) : on attend que la vue élève soit passée sur la classe fictive */const Ls=LEC().find(l=>l.id==CF.sea.id);['cr','req','ind','sit','obj','href','min'].forEach(k=>{if(D[k]!==undefined){CF.sea[k]=JSON.parse(JSON.stringify(D[k]));if(Ls)Ls[k]=JSON.parse(JSON.stringify(D[k]))}});
   if(!sw){sw=n;try{document.querySelectorAll('.epsg').forEach(x=>x.remove())}catch(e){}S.t='gr';F.step=0;render();scrollTo(0,0);voile.remove()}else if(n-sw===4){render()}if(n-sw>8)clearInterval(ap)},300)}
 /* espace enseignant commun (eps-shell.js) : Séquence · Vue élève · Bibliothèque · Évaluation · Classe · Bilans · Réglages */
+/* 🛠 Configurer → Questions et conseils : les conseils donnés quand une voie n'est pas finie ont déjà leur écran */
+window.EPSCONF={liens:[{t:"Conseils quand la voie n'est pas terminée",sub:"« J'ai eu peur », « J'étais fatigué(e) »… : ce que l'appli répond à l'élève",go:()=>{S.t='ped';render();scrollTo(0,0)}}]};
 window.EPSTESC=window.EPST?EPST.init({app:'esc',nom:'Escalade',color:'#2E7D4F',isTeacher:()=>!!S.T,anchor:'header',main:'#m,#nav',home:'seq',
  tabs:{
   seq:{go:()=>{S.t='set';/* 06/12/2026 : jamais « Choisis la classe » (tablette de contrôle, 📡 Suivi) sous 🧭 Préparation */S.ce=null;render();scrollTo(0,0)},on:()=>['set','ped','tcl'].includes(S.t),

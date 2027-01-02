@@ -3764,49 +3764,76 @@ $("#a-ok").addEventListener("click",()=>{$("#amodal").classList.remove("on");gui
 let ST;function resetST(){ST={ecart:null,zone:null,dep:null,pt:null,pm:null,dv:null,dw:null,de:null,zr:null,za:null}}resetST();
 /* ===== Bulle de diagnostic selon la zone de transmission ===== */
 const REPOS="Recommence la course après t'être reposé(e)";
-const Q_ERR="Y a-t-il eu une erreur de transmission du témoin ?";
-const Q_ERR_SUB="Difficulté à le prendre, partage du couloir";
-const DIAG={
-  /* hors zone = après la zone. La distance seule ne dit pas dans quel sens bouger la marque : c'est la cause qui le dit (demande de l'enseignant, 02/01/2027).
-     Une cause = [réponse, conseil, recul (1 = un plot), précision]. Le donneur attend → reculer ; le receveur est trop loin → avancer ; erreur de course ou de geste → même marque. */
-  [HZ]:{q1:"La transmission s'est-elle faite à pleine vitesse ?",pq:"Pourquoi après la zone ?",whys:[
-      ["Le donneur a ralenti",REPOS+", avec la même marque, et vas-y à fond !"],
-      ["Le receveur était trop loin devant et a dû ralentir","Avance ta prise de marque d'un plot"],
-      ["Le receveur n'est pas parti au bon moment",REPOS+" et regarde bien ta marque",0,"Avant ou après le passage du donneur"]],
-    oui:[
-      ["Le donneur était derrière et a attendu","Recule ta prise de marque d'un plot",1,"Le receveur n'était pas encore lancé"],
-      ["Le donneur a mis du temps à rattraper le receveur","Avance ta prise de marque d'un plot",0,"Le receveur était trop loin devant"],
-      ["Erreur de transmission",REPOS+", avec la même marque, et annonce « Hop » plus tôt",0,"« Hop » trop tard, témoin mal pris"]]},
-  "Zone 10":{intro:"Bravo !",q1:"La transmission s'est-elle faite à pleine vitesse ?",whys:[
-      ["Le donneur a donné trop tôt",REPOS+" et retarde la transmission !"],
-      ["Le receveur était trop loin devant et a dû ralentir","Avance ta prise de marque"],
-      ["Le receveur n'est pas parti au bon moment",REPOS+" et regarde bien ta marque"]],final:"Recule ta prise de marque pour atteindre la zone 100"},
-  "Zone 100":{intro:"Zone 100 !",seq:[
-      ["zr","Le receveur a-t-il ralenti pour récupérer le témoin ?","La course n'est pas bonne : le receveur ne doit pas ralentir. Avance ta prise de marque."],
-      ["za","Le receveur a-t-il accéléré avec le témoin dans la main ?","La transmission n'est pas bonne : le receveur doit déjà être à pleine vitesse quand il reçoit le témoin. Recule ta prise de marque."]],
-    ok:"Bravo ! Vous êtes dans la zone idéale !"},
-  "Zone 1":{msg:"Tu as transmis trop tôt !",tone:"warn",list:["Transmettre à pleine vitesse","En fin de zone de transmission"],asks:["Es-tu parti trop tard ?","Le donneur a-t-il ralenti en voyant le receveur ?"]}
-};
-/* Résultat du diagnostic : done = conseil final atteint */
+/* Questions et conseils après la course : textes d'origine. L'enseignant les change dans 🛠 Configurer (EPSP « diag_txt », partagé entre ses tablettes) :
+   {t:{<texte>:"…"}, r:{<réponse>:{r,p,c,act,off}}, add:{<liste>:[{id,r,p,c,act}]}}. Une réponse = {id, r réponse, p précision, c conseil, act effet sur la marque}.
+   act : "recule" | "avance" (un plot) | "garde" ; c'est lui qui décide de la marque suivante, pas les mots du conseil.
+   Hors zone = après la zone. La distance seule ne dit pas dans quel sens bouger la marque : c'est la cause qui le dit (demande de l'enseignant, 02/01/2027).
+   Le donneur attend → reculer ; le receveur est trop loin → avancer ; erreur de course ou de geste → même marque. */
+const DIAG_ACT=[["recule","Reculer d'un plot"],["avance","Avancer d'un plot"],["garde","Même marque"]];
+const DIAG_DEF=[
+  {id:"hz",t:"Hors zone",txt:{hz_q:["Question","La transmission s'est-elle faite à pleine vitesse ?"],hz_p:["Deuxième question (si les réponses ne tiennent pas dans la première)","Pourquoi après la zone ?"]},g:[
+    {id:"hz_oui",t:"Réponses si oui",add:1,r:[
+      {id:"hz4",r:"Le donneur était derrière et a attendu",p:"Le receveur n'était pas encore lancé",c:"Recule ta prise de marque d'un plot",act:"recule"},
+      {id:"hz5",r:"Le donneur a mis du temps à rattraper le receveur",p:"Le receveur était trop loin devant",c:"Avance ta prise de marque d'un plot",act:"avance"},
+      {id:"hz6",r:"Erreur de transmission",p:"« Hop » trop tard, témoin mal pris",c:REPOS+", avec la même marque, et annonce « Hop » plus tôt",act:"garde"}]},
+    {id:"hz_non",t:"Réponses si non",add:1,r:[
+      {id:"hz1",r:"Le donneur a ralenti",p:"",c:REPOS+", avec la même marque, et vas-y à fond !",act:"garde"},
+      {id:"hz2",r:"Le receveur était trop loin devant et a dû ralentir",p:"",c:"Avance ta prise de marque d'un plot",act:"avance"},
+      {id:"hz3",r:"Le receveur n'est pas parti au bon moment",p:"Avant ou après le passage du donneur",c:REPOS+" et regarde bien ta marque",act:"garde"}]}]},
+  {id:"z10",t:"Zone 10",txt:{z10_i:["Premier mot","Bravo !"],z10_q:["Question","La transmission s'est-elle faite à pleine vitesse ?"],z10_e:["Question suivante, si oui","Y a-t-il eu une erreur de transmission du témoin ?"],z10_es:["Précision","Difficulté à le prendre, partage du couloir"]},g:[
+    {id:"z10_oui",t:"Conseils si oui",r:[
+      {id:"z1b",r:"Témoin bien transmis",p:"",c:"Recule ta prise de marque pour atteindre la zone 100",act:"recule"},
+      {id:"z1e",r:"Erreur de transmission",p:"",c:REPOS,act:"garde",np:1}]},
+    {id:"z10_non",t:"Réponses si non",add:1,r:[
+      {id:"z11",r:"Le donneur a donné trop tôt",p:"",c:REPOS+" et retarde la transmission !",act:"garde"},
+      {id:"z12",r:"Le receveur était trop loin devant et a dû ralentir",p:"",c:"Avance ta prise de marque",act:"avance"},
+      {id:"z13",r:"Le receveur n'est pas parti au bon moment",p:"",c:REPOS+" et regarde bien ta marque",act:"garde"}]}]},
+  {id:"z100",t:"Zone 100",txt:{z100_i:["Premier mot","Zone 100 !"],z100_r:["Première question","Le receveur a-t-il ralenti pour récupérer le témoin ?"],z100_a:["Deuxième question, si non","Le receveur a-t-il accéléré avec le témoin dans la main ?"]},g:[
+    {id:"z100_c",t:"Conseils",r:[
+      {id:"zr",r:"Il a ralenti pour récupérer le témoin",p:"",c:"La course n'est pas bonne : le receveur ne doit pas ralentir. Avance ta prise de marque.",act:"avance"},
+      {id:"za",r:"Il a accéléré avec le témoin dans la main",p:"",c:"La transmission n'est pas bonne : le receveur doit déjà être à pleine vitesse quand il reçoit le témoin. Recule ta prise de marque.",act:"recule"},
+      {id:"zo",r:"Ni l'un ni l'autre : il était à pleine vitesse",p:"",c:"Bravo ! Vous êtes dans la zone idéale !",act:"garde"}]}]},
+  {id:"z1",t:"Zone 1",txt:{z1_m:["Message","Tu as transmis trop tôt !"],z1_l:["Il faut (une ligne par point)","Transmettre à pleine vitesse\nEn fin de zone de transmission"],z1_a:["Questions à se poser (une par ligne)","Es-tu parti trop tard ?\nLe donneur a-t-il ralenti en voyant le receveur ?"]},g:[]}];
+let DIAG={},Q_ERR="",Q_ERR_SUB="";
+function diagPerso(){const o=EPSP.get("diag_txt",null);return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}
+/* les réponses d'une liste, avec les changements de l'enseignant ; tout : y compris celles qu'il a masquées */
+function diagRows(g,tout){const P=diagPerso(),r0=P.r||{},L=g.r.map(x=>Object.assign({},x,r0[x.id]||{})).concat(g.add?((P.add||{})[g.id]||[]).map(x=>Object.assign({p:"",act:"garde"},x,{perso:1})):[]);
+  return tout?L:L.filter(x=>!x.off&&String(x.r||"").trim())}
+function diagBuild(){const P=diagPerso(),B={},tx={};DIAG_DEF.forEach(b=>{for(const k in b.txt){const v=(P.t||{})[k];tx[k]=typeof v==="string"&&v.trim()?v:b.txt[k][1]}b.g.forEach(g=>{const L=diagRows(g);B[g.id]=L.length?L:g.r})}); /* liste vidée par erreur : réponses d'origine, l'élève n'est jamais bloqué */
+  const all={};DIAG_DEF.forEach(b=>b.g.forEach(g=>diagRows(g,1).forEach(x=>{all[x.id]=x})));
+  const w=x=>[x.r,x.c,x.act==="recule"?1:0,x.p||"",x.id,x.act],li=s=>s.split("\n").map(x=>x.trim()).filter(Boolean);
+  Q_ERR=tx.z10_e;Q_ERR_SUB=tx.z10_es;
+  DIAG={[HZ]:{q1:tx.hz_q,pq:tx.hz_p,whys:B.hz_non.map(w),oui:B.hz_oui.map(w)},
+    "Zone 10":{intro:tx.z10_i,q1:tx.z10_q,whys:B.z10_non.map(w),bien:w(all.z1b),err:w(all.z1e)},
+    "Zone 100":{intro:tx.z100_i,seq:[["zr",tx.z100_r,w(all.zr)],["za",tx.z100_a,w(all.za)]],ok:w(all.zo)},
+    "Zone 1":{msg:tx.z1_m,tone:"warn",list:li(tx.z1_l),asks:li(tx.z1_a)}}}
+diagBuild();
+/* 🛠 Configurer (eps-configurer.js, enseignant seulement) */
+window.EPSCONF={nom:"Après la course",aide:"Ce que l'appli demande aux élèves selon la zone, et le conseil qu'elle donne.",acts:DIAG_ACT,actLab:"Effet sur la marque",
+  blocs:()=>{const P=diagPerso();return DIAG_DEF.map(b=>({id:b.id,t:b.t,txt:Object.entries(b.txt).map(([k,[l,d]])=>({id:k,l,d,v:typeof (P.t||{})[k]==="string"?P.t[k]:d,multi:/\n/.test(d)})),g:b.g.map(g=>({id:g.id,t:g.t,add:!!g.add,r:diagRows(g,1).map(x=>Object.assign({d:g.r.find(y=>y.id===x.id)||null},x))}))}))},
+  lire:()=>clone(diagPerso()),ecrire:o=>{EPSP.set("diag_txt",o&&(Object.keys(o.t||{}).length||Object.keys(o.r||{}).length||Object.values(o.add||{}).some(x=>x.length))?o:null);diagBuild();try{onCourse()}catch(e){}}};
+addEventListener("storage",e=>{if(e.key==="eps.param.v1")try{diagBuild()}catch(x){}});
+
 function diagResult(){
-  const d=DIAG[zK(ST.zone)],cfg=CFG();
+  const d=DIAG[zK(ST.zone)],fin=(w,tone)=>({active:true,done:true,conseil:w[1],tone:tone||(w[5]==="recule"?"red":"warn"),recul:w[5]==="recule"?1:undefined,act:w[5],dk:w[4]});
   if(!d)return {active:false,done:true};
-  if(d.msg)return {active:true,done:true,conseil:d.msg,tone:d.tone};
-  if(d.seq){for(const [k,,bad] of d.seq){if(ST[k]==null)return {active:true,done:false};if(ST[k]==="Oui")return {active:true,done:true,conseil:bad,tone:"warn"}}
-    return {active:true,done:true,conseil:d.ok,tone:"ok"}}
+  if(d.msg)return {active:true,done:true,conseil:d.msg,tone:d.tone,act:"garde",dk:"z1m"};
+  if(d.seq){for(const [k,,bad] of d.seq){if(ST[k]==null)return {active:true,done:false};if(ST[k]==="Oui")return fin(bad,"warn")}
+    return fin(d.ok,"ok")}
   if(ST.dv===null)return {active:true,done:false};
   const wl=ST.dv==="Non"?d.whys:d.oui;
-  if(wl){const w=wl.find(x=>x[0]===ST.dw);if(!w)return {active:true,done:false};return {active:true,done:true,conseil:w[1],tone:/^Recule/.test(w[1])?"red":"warn",recul:w[2]||undefined}}
+  if(wl){const w=wl.find(x=>x[0]===ST.dw);return w?fin(w):{active:true,done:false}}
   if(ST.de===null)return {active:true,done:false};
-  if(ST.de==="Oui")return {active:true,done:true,conseil:REPOS,tone:"warn"};
-  return {active:true,done:true,conseil:d.final,tone:"red"};
+  return fin(ST.de==="Oui"?d.err:d.bien);
 }
 /* plot de marque suivant d'après un conseil : un plot à la fois (anciennes courses : recul enregistré en mètres) */
-function pmNext(t,recul,pm){if(typeof pm!=="number")return null;t=String(t||"");return /Recule/.test(t)?pm+Math.max(1,Math.round(recul||1)):/Avance/.test(t)?Math.max(1,pm-1):null}
-function pmDit(t,recul,pm,nPM){const np=pmNext(t,recul,pm);return np==null?"":np===pm?"Déjà au plot 1 : essayez dans l'autre ordre":`Nouvelle prise de marque : plot ${np} (${mFmt(pmDist(np))})${nPM&&np>nPM?" — ajoute des plots":""}`}
+function pmNext(t,recul,pm,act){if(typeof pm!=="number")return null;t=String(t||"");if(!act)act=/Recule/.test(t)?"recule":/Avance/.test(t)?"avance":"";
+  return act==="recule"?pm+Math.max(1,Math.round(recul||1)):act==="avance"?Math.max(1,pm-1):null}
+function pmDit(t,recul,pm,nPM,act){const np=pmNext(t,recul,pm,act);return np==null?"":np===pm?"Déjà au plot 1 : essayez dans l'autre ordre":`Nouvelle prise de marque : plot ${np} (${mFmt(pmDist(np))})${nPM&&np>nPM?" — ajoute des plots":""}`}
 function yn(key,val){return ["Oui","Non"].map(v=>`<button data-d="${key}" data-v="${v}" class="${val===v?"on":""}">${v}</button>`).join("")}
 /* situation de la bibliothèque qui correspond au conseil donné */
-function sitFor(t){t=String(t||"");
+const DK_SIT={hz1:"relache",hz3:"departreceveur",hz6:"transarret",z1e:"transarret",z11:"trans100",z13:"departreceveur",z1m:"trans100",zo:"gaintemoin"};
+function sitFor(t,act,dk){t=String(t||"");if(dk&&DK_SIT[dk])return DK_SIT[dk];if(act==="recule")return "departreceveur";if(act==="avance")return "chatsouris";
   if(/Bravo/.test(t))return "gaintemoin";
   if(/vas-y à fond/.test(t))return "relache";
   if(/« Hop »/.test(t))return "transarret";
@@ -3819,9 +3846,9 @@ function sitFor(t){t=String(t||"");
   return null}
 function conseilHTML(r,pm,cfg){
   if(!r||!r.conseil)return "";
-  const sub=cfg?pmDit(r.conseil,r.recul,pm,cfg.nPM):"";
+  const sub=cfg?pmDit(r.conseil,r.recul,pm,cfg.nPM,r.act):"";
   const ico=r.tone==="ok"?"★":r.tone==="red"?"↩":"!";
-  let sl="";try{const sid=sitFor(r.conseil),s=sid&&SITS.find(x=>x.id===sid);if(s)sl=`<button class="btn ghost sm sitlink" data-sitgo="${s.id}" data-sitadv="1">📚 Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
+  let sl="";try{const sid=sitFor(r.conseil,r.act,r.dk),s=sid&&SITS.find(x=>x.id===sid);if(s)sl=`<button class="btn ghost sm sitlink" data-sitgo="${s.id}" data-sitadv="1">📚 Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
   return `<div class="cons ${r.tone||""}"><div class="adv-ico">${ico}</div><div><div class="adv-big">${esc(r.conseil)}</div>${sub?`<div class="adv-sub">${sub}</div>`:""}${sl}</div></div>`;
 }
 function renderDiag(){
@@ -3904,6 +3931,7 @@ function renderFields(){
 /* Plot de transmission : demandé seulement si la transmission est hors zone (ou si la zone n'est pas saisie) */
 function ptNeeded(){const cfg=CFG();if(!cfg.pt)return false;if(!cfg.zone)return true;return ST.zone===HZ}
 function onCourse(){
+  try{diagBuild()}catch(e){} /* textes changés sur une autre tablette */
   try{piPre()}catch(e){console.warn(e)} /* 🏃 la piste : même marque et même départ repris */
   const r=pair("r"),cfg=CFG();
   try{renderGoalReminder()}catch(e){}
@@ -3963,7 +3991,7 @@ $("#r-save").addEventListener("click",()=>{
     cible:r.cible,ecart:on("ecart",num?ST.ecart:NR),realise:cfg.ecart&&num?r.cible+ST.ecart:null,
     zone:on("zone",ST.zone),dep:on("dep",ST.dep),
     pt:cfg.pt?(ptNeeded()?ST.pt:null):NR,ptd:cfg.pt&&ptNeeded()&&typeof ST.pt==="number"?ptDist(ST.pt):null,
-    ...(()=>{const r=diagResult();return {recul:r.recul||null,dv:r.active&&!DIAG[zK(ST.zone)].msg&&!DIAG[zK(ST.zone)].seq?ST.dv:null,zr:r.active&&DIAG[zK(ST.zone)].seq?ST.zr:null,za:r.active&&DIAG[zK(ST.zone)].seq&&ST.zr==="Non"?ST.za:null,dw:ST.dv?ST.dw:null,de:ST.dv==="Oui"?ST.de:null,conseil:r.conseil||null,tone:r.tone||null}})(),
+    ...(()=>{const r=diagResult();return {recul:r.recul||null,act:r.act||null,dk:r.dk||null,dv:r.active&&!DIAG[zK(ST.zone)].msg&&!DIAG[zK(ST.zone)].seq?ST.dv:null,zr:r.active&&DIAG[zK(ST.zone)].seq?ST.zr:null,za:r.active&&DIAG[zK(ST.zone)].seq&&ST.zr==="Non"?ST.za:null,dw:ST.dv?ST.dw:null,de:ST.dv==="Oui"?ST.de:null,conseil:r.conseil||null,tone:r.tone||null}})(),
     pm:on("pm",ST.pm),pmd:cfg.pm&&typeof ST.pm==="number"?pmDist(ST.pm):null
   });
   const last=CO()[CO().length-1],pmPrev=ST.pm,res=diagResult();
@@ -3975,7 +4003,7 @@ $("#r-save").addEventListener("click",()=>{
   shQueue(last.cid,"up");shFlush();
   if(PI){toast("Course n°"+last.n+" enregistrée ✓");psGuide(1)} /* conseil affiché sous la piste, sans fenêtre */
   else if(surPiste)guide();
-  else if(last.conseil){$("#a-body").innerHTML=conseilHTML({conseil:last.conseil,tone:last.tone,recul:last.recul},typeof pmPrev==="number"?pmPrev:null,cfg);$("#a-who").textContent=last.p1+" & "+last.p2+" · course n°"+last.n;$("#amodal").classList.add("on")}
+  else if(last.conseil){$("#a-body").innerHTML=conseilHTML({conseil:last.conseil,tone:last.tone,recul:last.recul,act:last.act,dk:last.dk},typeof pmPrev==="number"?pmPrev:null,cfg);$("#a-who").textContent=last.p1+" & "+last.p2+" · course n°"+last.n;$("#amodal").classList.add("on")}
   else{toast("Course n°"+last.n+" enregistrée ✓");guide()}
   if(cfg.goalOn){const done=[byId(last.i1),byId(last.i2)].filter(e=>e&&goalStatus(e,cfg,CO()).done).map(e=>e.prenom);if(done.length)setTimeout(()=>toast("🎯 Objectif atteint : "+done.join(" et ")),last.conseil?50:1400)}
 });
@@ -4745,7 +4773,7 @@ function lastPairCourse(i1,i2){const C=CL();if(!C)return null;const ld=id=>{cons
   return ALLCO().filter(c=>c.i1===i1&&c.i2===i2).sort((a,b)=>ld(a.lid).localeCompare(ld(b.lid))||(a.n||0)-(b.n||0)).pop()||null}
 function markFor(i1,i2){const c=lastPairCourse(i1,i2);if(!c)return null;const t=String(c.conseil||""),pm=typeof c.pm==="number"?c.pm:null;
   let np=pm,act="garde";
-  {const x=pmNext(t,c.recul,pm);if(x!=null&&x!==pm){np=x;act=x>pm?"recule":"avance"}}
+  {const x=pmNext(t,c.recul,pm,c.act);if(x!=null&&x!==pm){np=x;act=x>pm?"recule":"avance"}}
   return {c,pm,np,act,t}}
 function markHTML(p){
   const a=$(`#${p}-r1`).value,b=$(`#${p}-r2`).value;if(a===""||b===""||!CL())return "";
@@ -4836,12 +4864,13 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ===== Tableau de bord en direct (enseignant) ===== */
 const zCls=z=>(z=zK(z))==="Zone 100"?"z100":z==="Zone 10"?"z10":z==="Zone 1"?"z1":z===HZ?"hz":"";
 function hmAgo(h){if(!CLE()||CLE().date!==todayISO()||!/^\d\d:\d\d$/.test(h||""))return null;const n=new Date(),[H,M]=h.split(":").map(Number);return Math.max(0,n.getHours()*60+n.getMinutes()-H*60-M)}
-const consShort=t=>{t=String(t||"");return /Bravo/.test(t)?"réussie":/Avance/.test(t)?"marque à avancer":/Recule/.test(t)?"marque à reculer":/retarde|trop tôt/i.test(t)?"transmission trop tôt":/vas-y à fond/.test(t)?"donneur qui ralentit":/« Hop »/.test(t)?"transmission ratée":/regarde bien ta marque|bon moment/.test(t)?"départ du receveur mal réglé":/Recommence/.test(t)?"fatigue":t?t.slice(0,40):""};
+const DK_COURT={hz1:"donneur qui ralentit",hz3:"départ du receveur mal réglé",z13:"départ du receveur mal réglé",hz6:"transmission ratée",z1e:"transmission ratée",z11:"transmission trop tôt",z1m:"transmission trop tôt",zo:"réussie"};
+const consShort=(t,c)=>{t=String(t||"");if(c&&c.act==="recule")return "marque à reculer";if(c&&c.act==="avance")return "marque à avancer";if(c&&DK_COURT[c.dk])return DK_COURT[c.dk];return /Bravo/.test(t)?"réussie":/Avance/.test(t)?"marque à avancer":/Recule/.test(t)?"marque à reculer":/retarde|trop tôt/i.test(t)?"transmission trop tôt":/vas-y à fond/.test(t)?"donneur qui ralentit":/« Hop »/.test(t)?"transmission ratée":/regarde bien ta marque|bon moment/.test(t)?"départ du receveur mal réglé":/Recommence/.test(t)?"fatigue":t?t.slice(0,40):""};
 function liveData(){
   const cfg=CFG(),CS=CO(),N=cfg.goalN||4,dispo=e=>e.ma==="DISP"||!!dispOf(e);
   const st=EL().map(e=>{const mine=CS.filter(c=>c.i1===e.id||c.i2===e.id);return {e,mine,cnt:roleCounts(e,CS),g:cfg.goalOn?goalStatus(e,cfg,CS):null,disp:dispo(e)}});
   const pairs={};CS.forEach(c=>{const k=c.i1+">"+c.i2;(pairs[k]=pairs[k]||[]).push(c)});
-  const rep=[];Object.values(pairs).forEach(L=>{const last=L.slice(-3),m={};last.forEach(c=>{const s=consShort(c.conseil);if(s&&s!=="réussie")m[s]=(m[s]||0)+1});
+  const rep=[];Object.values(pairs).forEach(L=>{const last=L.slice(-3),m={};last.forEach(c=>{const s=consShort(c.conseil,c);if(s&&s!=="réussie")m[s]=(m[s]||0)+1});
     Object.entries(m).forEach(([s,n])=>{if(n>=2)rep.push({c:L[L.length-1],s,n,of:last.length})})});
   return {cfg,CS,N,st,pairs,rep};
 }
@@ -4903,7 +4932,7 @@ setInterval(()=>{try{if(viewNow()!=="live")return;const t=$("#lv-tleft"),K=lvCtl
    Situations de la banque commune (eps-banque.js, SITS.rel). Seuils proposés par Claude, à ajuster. Jamais affiché aux élèves. */
 window.epsConseil=(nom)=>{try{const C=DATA.classes.find(x=>nrm(x.name)===nrm(nom));if(!C)return [];const L=(C.lecons||[]).filter(l=>(C.courses||[]).some(c=>c.lid===l.id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).pop();if(!L)return [];
   const B={},R=[],nmE=id=>{const e=C.eleves.find(x=>x.id===id);return e?pnm(e):""};(C.courses||[]).filter(c=>c.lid===L.id&&c.i1&&c.i2).forEach(c=>{(B[c.i1+"|"+c.i2]=B[c.i1+"|"+c.i2]||[]).push(c)});
-  Object.keys(B).forEach(k=>{const X=B[k],n=X.length;if(n<2)return;const z=X.map(c=>zK(c.zone)),hz=z.filter(x=>x===HZ).length,z1=z.filter(x=>x==="Zone 1").length,T=X.map(c=>String(c.conseil||"")),mq=T.filter(t=>/Recule|Avance/.test(t)).length,dp=T.filter(t=>/bon moment|trop tôt|trop tard/.test(t)).length;let r=null;
+  Object.keys(B).forEach(k=>{const X=B[k],n=X.length;if(n<2)return;const z=X.map(c=>zK(c.zone)),hz=z.filter(x=>x===HZ).length,z1=z.filter(x=>x==="Zone 1").length,T=X.map(c=>String(c.conseil||"")),mq=X.filter(c=>c.act?c.act!=="garde":/Recule|Avance/.test(String(c.conseil||""))).length,dp=X.filter(c=>c.dk?/^(hz3|z13|z11|z1m)$/.test(c.dk):/bon moment|trop tôt|trop tard/.test(String(c.conseil||""))).length;let r=null;
     if(hz*2>=n)r=[hz+" transmission"+(hz>1?"s":"")+" hors zone sur "+n,"Zone de transmission"];else if(mq>=2)r=["Prise de marque à corriger "+mq+" fois sur "+n,"Repère juste"];else if(dp>=2||z1>=2)r=[(z1>=2?z1+" transmissions trop tôt (Zone 1)":"Départ du receveur à revoir "+dp+" fois")+" sur "+n,"Départ réactif"];
     if(r){const [a,b]=k.split("|");R.push({qui:nmE(a)+" → "+nmE(b),pb:r[0],sit:r[1]})}});return R}catch(e){return []}};
 window.epsCtlOwn={ctl:1,on:()=>{try{return viewNow()==="live"}catch(e){return false}},open:cls=>{const c=cls&&DATA.classes.find(x=>nrm(x.name)===nrm(cls));if(c&&c.id!==DATA.cur){DATA.cur=c.id;DATA.lecon=null;persist()}go("live")}};
@@ -4959,7 +4988,7 @@ function lvHist(){const box=$("#lv-hist");if(!box||!CL())return;
     <div><b>${zs.length?cnt("Zone 100")+" / "+zs.length:"–"}</b><span>en Zone 100</span></div><div><b>${zs.length?Math.round((zs.length-cnt(HZ))/zs.length*100)+" %":"–"}</b><span>dans la zone</span></div>
     <div><b>${em==null?"–":(em>0?"+":"")+fmt(em)+" km/h"}</b><span>écart moyen à la cible</span></div><div><b>${best.length?fmt(Math.max(...best))+" km/h":"–"}</b><span>meilleure vitesse</span></div>
     ${E?`<div><b>${pms.length?pms[0].pm+" pieds":"–"}</b><span>marque actuelle</span></div>`:""}</div>`;
-  const rows=L.map(c=>`<tr><td>${esc(c.heure||"")}${LVH.per==="seq"?`<br><small>${esc(c.date||"")}</small>`:""}</td><td><b${lvMsgA(c.i1)}>${esc(c.p1)}</b> → <span${lvMsgA(c.i2)}>${esc(c.p2)}</span></td><td>${typeof c.pm==="number"?c.pm+" pieds":"–"}</td><td class="lvz ${lvZc(c.zone)}">${esc(typeof zK(c.zone)==="string"&&zK(c.zone)!==NR?zK(c.zone):"–")}</td><td>${typeof c.cible==="number"?fmt(c.cible)+" km/h":"–"}</td><td class="lvz ${lvEc(c.ecart)}">${typeof c.ecart==="number"?(c.ecart>0?"+":"")+fmt(c.ecart):"–"}</td><td>${esc(consShort(c.conseil)||"–")}</td></tr>`).join("");
+  const rows=L.map(c=>`<tr><td>${esc(c.heure||"")}${LVH.per==="seq"?`<br><small>${esc(c.date||"")}</small>`:""}</td><td><b${lvMsgA(c.i1)}>${esc(c.p1)}</b> → <span${lvMsgA(c.i2)}>${esc(c.p2)}</span></td><td>${typeof c.pm==="number"?c.pm+" pieds":"–"}</td><td class="lvz ${lvZc(c.zone)}">${esc(typeof zK(c.zone)==="string"&&zK(c.zone)!==NR?zK(c.zone):"–")}</td><td>${typeof c.cible==="number"?fmt(c.cible)+" km/h":"–"}</td><td class="lvz ${lvEc(c.ecart)}">${typeof c.ecart==="number"?(c.ecart>0?"+":"")+fmt(c.ecart):"–"}</td><td>${esc(consShort(c.conseil,c)||"–")}</td></tr>`).join("");
   const zone=`<div class="lvh-z"><h3>Zones de transmission · ${esc(lbl)}</h3><div class="lvzs"><div class="d2"><span>Zone 1</span><b>${cnt("Zone 1")}</b></div><div class="d3"><span>Zone 10</span><b>${cnt("Zone 10")}</b></div><div class="d4"><span>Zone 100</span><b>${cnt("Zone 100")}</b></div></div><p>Hors zone : <b>${cnt(HZ)}</b> · sens de course →</p></div>`;
   let pt="";if(E){const P={};L.forEach(c=>{const k=c.p1+" → "+c.p2;(P[k]=P[k]||[]).push(c)});
     pt=`<div class="lvh-z"><h3>${esc(pnm(E))} avec ses partenaires</h3><table class="lvt"><tr><th>Binôme</th><th>Zones (5 dernières)</th><th>Marque</th></tr>${Object.entries(P).map(([k,M])=>`<tr><td>${esc(k)}</td><td><span class="lvsq">${M.slice(0,5).map(c=>`<i class="${lvZc(c.zone)}"></i>`).join("")}</span></td><td>${typeof M[0].pm==="number"?M[0].pm+" p.":"–"}${M[0].conseil?" · "+esc(consShort(M[0].conseil)):""}</td></tr>`).join("")}</table></div>`}
@@ -4978,7 +5007,7 @@ function lvPrompt(A){
   let t=`Leçon de relais-vitesse du ${fmtShort(CLE().date)}. Vitesse cible = moyenne des vitesses du donneur (départ arrêté) et du receveur (départ lancé).`
     +(cfg.goalOn?` Objectif : ${cfg.goalN||4} courses ${cfg.goalMode==="both"?"comme donneur et comme receveur":"dans son meilleur rôle"}.`:"")
     +`\n${CS.length} courses. Zones : ${Object.entries(zc).map(([z,n])=>z+" "+n).join(", ")||"non saisies"}.\nBinômes (donneur>receveur : nb de courses ; zones ; écart moyen à la cible ; conseils de l'appli) :\n`;
-  Object.values(D.pairs).forEach(L=>{const z={},k={};L.forEach(x=>{const zx=zK(x.zone),zz=zx===HZ?"HZ":zx==="Zone 100"?"Z100":zx==="Zone 10"?"Z10":zx==="Zone 1"?"Z1":"";if(zz)z[zz]=(z[zz]||0)+1;const s=consShort(x.conseil);if(s)k[s]=(k[s]||0)+1});
+  Object.values(D.pairs).forEach(L=>{const z={},k={};L.forEach(x=>{const zx=zK(x.zone),zz=zx===HZ?"HZ":zx==="Zone 100"?"Z100":zx==="Zone 10"?"Z10":zx==="Zone 1"?"Z1":"";if(zz)z[zz]=(z[zz]||0)+1;const s=consShort(x.conseil,x);if(s)k[s]=(k[s]||0)+1});
     const ec=L.map(x=>x.ecart).filter(v=>typeof v==="number"),m=ec.length?ec.reduce((a,b)=>a+b,0)/ec.length:null;
     t+=`${c(L[0].i1)}>${c(L[0].i2)} : ${L.length} ; ${Object.entries(z).map(([a,b])=>a+"×"+b).join(" ")||"-"} ; ${m==null?"-":(m>0?"+":"")+fmt(m)+" km/h"} ; ${Object.entries(k).map(([a,b])=>a+(b>1?" ×"+b:"")).join(", ")||"-"}\n`});
   const zero=D.st.filter(x=>!x.disp&&!x.mine.length).map(x=>c(x.e.id)),di=D.st.filter(x=>x.disp).map(x=>c(x.e.id));
@@ -5176,7 +5205,8 @@ function essSt(L,k){const V=L.filter(x=>typeof x.c.ecart==="number"),Z=L.filter(
   return {n:L.length,d:n(L,x=>ekey({prenom:x.c.p1,nom:x.c.n1})===k),nv:V.length,at:n(V,x=>x.c.ecart>=0),dp:n(V,x=>x.c.ecart>0),ec:V.length?V.reduce((s,x)=>s+x.c.ecart,0)/V.length:null,mx:V.length?Math.max(...V.map(x=>x.c.ecart)):null,nz:Z.length,z100:n(Z,x=>essZ(x.c.zone)===2),hz:n(Z,x=>essZ(x.c.zone)===3),b}}
 const ESS_B="display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;outline:3px solid #421504;outline-offset:-3px;font-size:19px;font-weight:800;cursor:pointer;list-style:none";
 /* le dernier conseil en quelques mots (demande de l'enseignant : « l'élève ne veut pas lire énormément de texte, il veut un retour rapide ») */
-function essCourt(k){k=String(k||"");return /« Hop »/.test(k)?"Prochaine fois : annonce « Hop » plus tôt":/Recule/.test(k)?"Prochaine fois : recule ta marque":/Avance/.test(k)?"Prochaine fois : avance ta marque":/trop tôt|retarde/i.test(k)?"Prochaine fois : donne le témoin plus tard":/Bravo/.test(k)?"Bravo, garde cette marque":/ta marque/.test(k)?"Prochaine fois : pars au bon moment":/à fond/.test(k)?"Prochaine fois : cours à fond":/repos/.test(k)?"Repose-toi, puis recommence":""}
+const DK_ESS={hz6:"annonce « Hop » plus tôt",z11:"donne le témoin plus tard",z1m:"donne le témoin plus tard",hz3:"pars au bon moment",z13:"pars au bon moment",hz1:"cours à fond"};
+function essCourt(k,c){k=String(k||"");if(c&&c.act==="recule")return "Prochaine fois : recule ta marque";if(c&&c.act==="avance")return "Prochaine fois : avance ta marque";if(c&&c.dk==="zo")return "Bravo, garde cette marque";if(c&&DK_ESS[c.dk])return "Prochaine fois : "+DK_ESS[c.dk];return /« Hop »/.test(k)?"Prochaine fois : annonce « Hop » plus tôt":/Recule/.test(k)?"Prochaine fois : recule ta marque":/Avance/.test(k)?"Prochaine fois : avance ta marque":/trop tôt|retarde/i.test(k)?"Prochaine fois : donne le témoin plus tard":/Bravo/.test(k)?"Bravo, garde cette marque":/ta marque/.test(k)?"Prochaine fois : pars au bon moment":/à fond/.test(k)?"Prochaine fois : cours à fond":/repos/.test(k)?"Repose-toi, puis recommence":""}
 /* retour rapide (demande de l'enseignant : « ce qui a été positif, ce qui est à retravailler, les élèves avec qui il a mieux réussi et son historique de course ») :
    deux lignes courtes au plus par rubrique, seuils de l'évaluation (cible PERF_PART, zone 70 %) */
 const essMoi=(x,k)=>ekey({prenom:x.c.p1,nom:x.c.n1})===k;
@@ -5202,7 +5232,7 @@ function essChiffres(e,prof){const k=ekey(e),L=evCourses(e).sort((a,b)=>a.date.l
   const TB=(t,c0,R)=>`${TT(t)}<div style="overflow-x:auto"><table data-eps-nosort data-eps-nofreeze style="width:100%;border-collapse:collapse;font-size:16px"><tr>${[c0,"Courses","Cible atteinte","Écart moyen","Zone 100","Meilleur plot"].map((h,i)=>`<th style="text-align:${i?"center":"left"};font-size:clamp(11px,2.9vw,14px);line-height:1.15;padding:6px 2px;letter-spacing:0;text-transform:none;vertical-align:bottom;border-bottom:3px solid #B0380F">${h}</th>`).join("")}</tr>${R.map(([n,q,sub])=>`<tr>${[`<b style="font-size:clamp(15px,4vw,17px)">${n}</b>${sub?`<br><span style="font-size:13px">${sub}</span>`:""}`,`<b style="${F}">${q.n}</b>`,PA(q.at,q.nv),`<b style="${F};${co(q.ec==null?null:Math.round(q.ec*10)/10)}">${e1(q.ec)}</b>`,PA(q.z100,q.nz),q.b?`<b style="${F}">${psKm(q.b.c.realise)}</b>`:"–"].map((v,i)=>`<td style="text-align:${i?"center":"left"};padding:9px 2px;border-bottom:1px solid #E3CFC5;line-height:1.2">${v}</td>`).join("")}</tr>`).join("")}</table></div>`;
   let h="";
   if(!prof){const av=S.b?(ekey({prenom:S.b.c.p1,nom:S.b.c.n1})===k?S.b.c.p2:S.b.c.p1):"";
-    const dc=[...L].reverse().find(x=>x.c.conseil&&x.c.conseil!==NR),q=dc?essCourt(dc.c.conseil):"";
+    const dc=[...L].reverse().find(x=>x.c.conseil&&x.c.conseil!==NR),q=dc?essCourt(dc.c.conseil,dc.c):"";
     h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(max(120px,21%),1fr));gap:18px 12px;background:#B0380F;padding:18px 14px 20px;${X}">${N(p1(S.at,S.nv),"cible atteinte")+N(e1(S.ec),"km/h d'écart")+N(p1(S.z100,S.nz),"en Zone 100")+N(S.b?psKm(S.b.c.realise):"–","meilleur plot")}</div>${essRetour(L,k,S,q)}`;
     h+=`<details style="margin-top:14px"><summary style="${ESS_B}">Mes courses (${S.n})</summary>${essHisto(L,k)}</details><details style="margin-top:8px"><summary style="${ESS_B}">Avec chaque personne</summary>${essHTML(e,1)}</details><details style="margin-top:8px"><summary style="${ESS_B}">Tous mes chiffres</summary><p style="font-size:17px;line-height:1.5;margin:14px 0 0">${S.n} course${s(S.n)} : ${S.d} en donneur, ${S.n-S.d} en receveur.<br>Départ arrêté ${km(e.ma)} km/h, départ lancé ${km(e.ml)} km/h.</p>`}
   const J=[...new Set(L.map(x=>x.date))].map(d=>[fmtShort(d).slice(0,5),essSt(L.filter(x=>x.date===d),k)]);
@@ -5261,12 +5291,12 @@ function psInfo(r,nx){
   h+=psProj(r,cfg,c);
   const E=nx==="run"?[]:psEssL();
   if(c)h+=(E.length&&PSS.n<4?`<div class="ps-mi">${essRows(E)}</div>`:"")+(c.conseil?psCons(c,c.pm,cfg,1):"");
-  const un=UNDO&&nx!=="run"&&CO().some(x=>x.cid===UNDO.cid)?`<button type="button" class="ps-lk" data-ps="undo">Annuler la course n°${UNDO.n}</button>`:"",si=c&&c.conseil?psSitu(c.conseil):"",ne=c?essDuo(r.e1.id,r.e2.id).length:0,tt=ne?`<button type="button" class="ps-lk" data-ps="essais">${ne>1?`Voir nos ${ne} essais`:"Voir notre essai"}</button>`:"";
+  const un=UNDO&&nx!=="run"&&CO().some(x=>x.cid===UNDO.cid)?`<button type="button" class="ps-lk" data-ps="undo">Annuler la course n°${UNDO.n}</button>`:"",si=c&&c.conseil?psSitu(c):"",ne=c?essDuo(r.e1.id,r.e2.id).length:0,tt=ne?`<button type="button" class="ps-lk" data-ps="essais">${ne>1?`Voir nos ${ne} essais`:"Voir notre essai"}</button>`:"";
   return h+(un||si||tt?`<div class="ps-ls">${tt}${un}${si}</div>`:"")+psDep(cfg)}
 function psProj(r){const pm=ST.pm;return `<p class="pj">Projet : plot ${psKm(r.cible)}${typeof pm==="number"?`, marque au plot ${pm} (${psPied(pmDist(pm))} pieds)`:""}</p>`}
-function psSitu(k){try{const id=sitFor(k),s=id&&SITS.find(x=>x.id===id);return s?`<button type="button" class="ps-lk" data-sitgo="${s.id}" data-sitadv="1" aria-label="Situation conseillée : ${esc(s.t)}">Situation pour progresser</button>`:""}catch(e){return ""}}
-function psCons(q,pm,cfg,seul){const s=pmDit(q.conseil,q.recul,pm,cfg.nPM);
-  return `<div class="co ${q.tone||""}">${esc(q.conseil)}${s?`<small>${s}</small>`:""}</div>${seul?"":psSitu(q.conseil)}`}
+function psSitu(q){try{const id=sitFor(q.conseil,q.act,q.dk),s=id&&SITS.find(x=>x.id===id);return s?`<button type="button" class="ps-lk" data-sitgo="${s.id}" data-sitadv="1" aria-label="Situation conseillée : ${esc(s.t)}">Situation pour progresser</button>`:""}catch(e){return ""}}
+function psCons(q,pm,cfg,seul){const s=pmDit(q.conseil,q.recul,pm,cfg.nPM,q.act);
+  return `<div class="co ${q.tone||""}">${esc(q.conseil)}${s?`<small>${s}</small>`:""}</div>${seul?"":psSitu(q)}`}
 function psDep(cfg){return cfg.dep?`<div class="ps-q dp"><span>Départ du receveur</span>${cfg.deps.map(d=>`<button type="button" data-ps-dep="${esc(d)}" class="${ST.dep===d?"on":""}">${esc(d)}</button>`).join("")}</div>`:""}
 function psObj(r,cfg){if(!cfg.goalOn)return "";const f=(e,k)=>{const s=goalStatus(e,cfg,CO());let w="";if(cfg.goalMode==="best"){const b=bestRole(e);if(b&&b.r!==k)w=" (cette course ne compte pas : son meilleur rôle est "+roleName(b.r)+")"}return esc(pnm(e))+" "+s.lines.map(([l,v,n])=>l.toLowerCase()+" "+Math.min(v,n)+"/"+n).join(", ")+w};
   return `<p>Objectif : ${f(r.e1,"D")} ; ${f(r.e2,"R")}</p>`}
@@ -5535,14 +5565,14 @@ function remList(){
   /* courses : par binôme et par élève */
   const pairs={};CS.forEach(c=>{(pairs[c.i1+">"+c.i2]=pairs[c.i1+">"+c.i2]||[]).push(c)});
   Object.entries(pairs).forEach(([k,L])=>{const last=L.slice(-6),w=`${nm(L[0].i1)} → ${nm(L[0].i2)}`,n=f=>last.filter(f).length;
-    const tt=n(c=>zK(c.zone)==="Zone 1"||c.dw==="Le donneur a donné trop tôt");if(tt>=2)add("tropTot",k,w,`${tt} fois sur les ${last.length} dernières courses du binôme.`);
-    const rl=n(c=>c.zr==="Oui"||/trop loin devant|mis du temps à rattraper/.test(c.dw||""));if(rl>=2)add("recevLoin",k,w,`${rl} fois sur les ${last.length} dernières courses : receveur trop loin devant ou qui ralentit.`);
-    const ra=n(c=>c.za==="Oui"||/derrière et a attendu/.test(c.dw||""));if(ra>=2)add("recevAccel",k,w,`${ra} fois sur les ${last.length} dernières courses : le receveur n'est pas encore à pleine vitesse quand il reçoit le témoin.`);
+    const tt=n(c=>zK(c.zone)==="Zone 1"||(c.dk?c.dk==="z11":c.dw==="Le donneur a donné trop tôt"));if(tt>=2)add("tropTot",k,w,`${tt} fois sur les ${last.length} dernières courses du binôme.`);
+    const rl=n(c=>c.zr==="Oui"||(c.dk?/^(hz2|hz5|z12)$/.test(c.dk):/trop loin devant|mis du temps à rattraper/.test(c.dw||"")));if(rl>=2)add("recevLoin",k,w,`${rl} fois sur les ${last.length} dernières courses : receveur trop loin devant ou qui ralentit.`);
+    const ra=n(c=>c.za==="Oui"||(c.dk?c.dk==="hz4":/derrière et a attendu/.test(c.dw||"")));if(ra>=2)add("recevAccel",k,w,`${ra} fois sur les ${last.length} dernières courses : le receveur n'est pas encore à pleine vitesse quand il reçoit le témoin.`);
     const hz=n(c=>c.zone===HZ);if(hz>=2)add("horsZone",k,w,`${hz} transmissions hors zone sur les ${last.length} dernières courses.`);
     if(cfg.pm&&L.length>=3&&!L.some(c=>typeof c.pm==="number"))add("sansMarque",k,w,`${L.length} courses sans plot de marque noté.`)});
   E.forEach(e=>{const asD=CS.filter(c=>c.i1===e.id).slice(-6),asR=CS.filter(c=>c.i2===e.id).slice(-6),mine=CS.filter(c=>c.i1===e.id||c.i2===e.id);
-    const dr=asD.filter(c=>c.dw==="Le donneur a ralenti").length;if(dr>=2)add("donneur",e.id,e.prenom,`${dr} fois « le donneur a ralenti » sur ses ${asD.length} dernières courses comme donneur.`);
-    const rm=asR.filter(c=>/pas parti au bon moment/.test(c.dw||"")).length;if(rm>=2)add("recevMoment",e.id,e.prenom,`${rm} fois « le receveur n'est pas parti au bon moment » sur ses ${asR.length} dernières courses comme receveur.`);
+    const dr=asD.filter(c=>c.dk?c.dk==="hz1":c.dw==="Le donneur a ralenti").length;if(dr>=2)add("donneur",e.id,e.prenom,`${dr} fois « le donneur a ralenti » sur ses ${asD.length} dernières courses comme donneur.`);
+    const rm=asR.filter(c=>c.dk?/^(hz3|z13)$/.test(c.dk):/pas parti au bon moment/.test(c.dw||"")).length;if(rm>=2)add("recevMoment",e.id,e.prenom,`${rm} fois « le receveur n'est pas parti au bon moment » sur ses ${asR.length} dernières courses comme receveur.`);
     const ec=mine.map(c=>c.ecart).filter(v=>typeof v==="number"),parts=new Set(mine.map(c=>c.i1===e.id?c.i2:c.i1));
     if(ec.length>=4&&parts.size>=2){const m=ec.reduce((a,b)=>a+b,0)/ec.length,ok=ec.filter(v=>v>=0).length;if(m<=-1.2&&ok/ec.length<=.25)add("cible",e.id,e.prenom,`Écart moyen ${fmt(m)} km/h sur ${ec.length} courses avec ${parts.size} partenaires ; cible atteinte ${ok} fois.`)}
     if(ec.length>=5){const sd=remSd(ec.slice(-8));if(sd>=1.3)add("stab",e.id,e.prenom,`Écarts à la cible très dispersés (écart-type ${fmt(sd)} km/h sur ${Math.min(8,ec.length)} courses).`)}});
@@ -5709,7 +5739,7 @@ function chDiagHTML(){const d=DIAG[zK(CH.lieu)],r=chDiag();if(!d||!r)return"";co
     if(g.dv==="Oui"&&!d.oui)h+=`<p class="dq">${esc(Q_ERR)} <small>${esc(Q_ERR_SUB)}</small></p>${yn2("de")}`;
     if(zK(CH.lieu)===HZ&&r.done){const n=CFG().nPT||DEFCFG.nPT;
       h+=`<p class="dq">Plot de transmission hors zone <small>(1 plot tous les mètres après la zone)</small></p><div class="ch-plots">${Array.from({length:n},(_,i)=>i+1).map(x=>`<button data-chpt="${x}" style="${g.pt===x?"background:#14171C;color:#fff":""}">${x}<small>${esc(chM(ptDist(x)))} après</small></button>`).join("")}<button data-chpt="nr" style="${g.pt===NR?"background:#14171C;color:#fff":""}">?<small>non mesuré</small></button></div>`}}
-  if(r.done&&r.conseil){const np=pmNext(r.conseil,r.recul,CH.pm),sub=np==null?"":np===CH.pm?"Déjà au plot 1 : essayez dans l'autre ordre":`Nouvelle prise de marque : plot ${np} (${esc(chM(chPmD(np)))} avant la zone)${np>DSP().pmN?" — ajoute des plots":""}`;
+  if(r.done&&r.conseil){const np=pmNext(r.conseil,r.recul,CH.pm,r.act),sub=np==null?"":np===CH.pm?"Déjà au plot 1 : essayez dans l'autre ordre":`Nouvelle prise de marque : plot ${np} (${esc(chM(chPmD(np)))} avant la zone)${np>DSP().pmN?" — ajoute des plots":""}`;
     h+=`<div class="ch-cons ${r.tone||""}"><span>${r.tone==="ok"?"★":r.tone==="red"?"↩":"!"}</span><div><b>${esc(r.conseil)}</b>${sub?`<small>${sub}</small>`:""}</div></div>`}
   return h+`</div>`}
 /* ---- son ---- */
@@ -5838,10 +5868,10 @@ function chDone(){const R=chRes(),e1=chEl(CH.r1),e2=chEl(CH.r2),d=new Date();
   CH.hist.push({ord:++CH.ord,h:d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),m:CH.mode,who:e1&&e2?pnm(e1)+" → "+pnm(e2):"",vm:R.vm,lv:R.lv,z:"",cid:null,n:null});CH.cur=CH.hist[CH.hist.length-1]}
 /* ---- enregistrement comme course ---- */
 /* champs de la course tirés du lieu et des réponses (mêmes noms que la saisie des courses) */
-function chDgFields(){const o={pt:NR,ptd:null,recul:null,dv:null,zr:null,za:null,dw:null,de:null,conseil:null,tone:null};const r=chDiag(),g=CH.dg||{},d=DIAG[zK(CH.lieu)];
+function chDgFields(){const o={act:null,dk:null,pt:NR,ptd:null,recul:null,dv:null,zr:null,za:null,dw:null,de:null,conseil:null,tone:null};const r=chDiag(),g=CH.dg||{},d=DIAG[zK(CH.lieu)];
   if(!r||!d)return o;o.dv=!d.msg&&!d.seq?g.dv||null:null;o.dw=g.dw||null;o.de=g.dv==="Oui"?g.de||null:null;o.zr=d.seq?g.zr||null:null;o.za=d.seq&&g.zr==="Non"?g.za||null:null;
   if(zK(CH.lieu)===HZ){o.pt=typeof g.pt==="number"?g.pt:NR;o.ptd=typeof g.pt==="number"?ptDist(g.pt):null}
-  if(r.done){o.conseil=r.conseil||null;o.tone=r.tone||null;o.recul=r.recul||null}return o}
+  if(r.done){o.conseil=r.conseil||null;o.tone=r.tone||null;o.recul=r.recul||null;o.act=r.act||null;o.dk=r.dk||null}return o}
 /* la course déjà enregistrée suit les corrections (lieu, réponses, prise de marque) */
 function chSync(){if(!CH.saved)return;const C=chCls(),co=C&&(C.courses||[]).find(x=>x.cid===CH.saved);if(!co)return;
   Object.assign(co,{zone:chOn("lieu")&&CH.lieu?CH.lieu:NR},chDgFields());persist();try{shQueue(co.cid,"up");shFlush()}catch(x){}try{renderRes()}catch(x){}}
@@ -6086,24 +6116,24 @@ function piTab(V){
   if(V.fin){const k=PI.fin.c,u=UNDO&&UNDO.cid===k.cid&&Date.now()<UNDO.until;h+=`<div class="pi-c fx"><i>Course n°${k.n} enregistrée</i></div>${u?`<div class="pi-h"><button data-pi="corrige" style="width:auto;padding:0 16px">Corriger</button></div>`:""}`}
   return `<div class="pi-tab${(V.ecart!=null||V.zone?" ap":"")+(PI.run&&PI.run.st==="run"?" ru":"")}">${h}</div>`;
 }
-function piConseil(c,tone,recul,pm){const r=[];
-  const s=pmDit(c,recul,pm,CFG().nPM);if(s)r.push(s+".");
+function piConseil(c,tone,recul,pm,act){const r=[];
+  const s=pmDit(c,recul,pm,CFG().nPM,act);if(s)r.push(s+".");
   const d=DIAG["Zone 1"];if(c===d.msg)r.push("Il faut "+d.list.map(x=>x.charAt(0).toLowerCase()+x.slice(1)).join(", ")+". "+d.asks.join(" "));
   return `<div class="pi-dit ${tone==="ok"?"ok":tone?"ko":""}"><b>${esc(c)}</b>${r.length?`<span>${esc(r.join(" "))}</span>`:""}`}
 function piQuest(){const d=DIAG[zK(ST.zone)],b=(o,t,s)=>`<button data-pi="q:${esc(JSON.stringify(o))}">${esc(t)}${s?`<small>${esc(s)}</small>`:""}</button>`;
-  if(d.seq)return `<div class="pi-q un"><b>${esc(d.intro)} Et le receveur ?</b><div>${b({zr:"Oui"},"Il a ralenti pour récupérer le témoin")}${b({zr:"Non",za:"Oui"},"Il a accéléré avec le témoin dans la main")}${b({zr:"Non",za:"Non"},"Ni l'un ni l'autre : il était à pleine vitesse")}</div></div>`;
-  return `<div class="pi-q${d.oui?" dx":""}"><b>${d.intro?esc(d.intro)+" ":""}${esc(d.q1)}</b><div><em>Oui</em>${d.oui?d.oui.map(w=>b({dv:"Oui",dw:w[0]},w[0],w[3])).join(""):b({dv:"Oui",de:"Non"},"Témoin bien transmis")+b({dv:"Oui",de:"Oui"},"Erreur de transmission",Q_ERR_SUB)}</div><div><em>Non</em>${d.whys.map(w=>b({dv:"Non",dw:w[0]},w[0],w[3])).join("")}</div></div>`}
+  if(d.seq)return `<div class="pi-q un"><b>${esc(d.intro)} Et le receveur ?</b><div>${b({zr:"Oui"},d.seq[0][2][0])}${b({zr:"Non",za:"Oui"},d.seq[1][2][0])}${b({zr:"Non",za:"Non"},d.ok[0])}</div></div>`;
+  return `<div class="pi-q${d.oui?" dx":""}"><b>${d.intro?esc(d.intro)+" ":""}${esc(d.q1)}</b><div><em>Oui</em>${d.oui?d.oui.map(w=>b({dv:"Oui",dw:w[0]},w[0],w[3])).join(""):b({dv:"Oui",de:"Non"},d.bien[0])+b({dv:"Oui",de:"Oui"},d.err[0],Q_ERR_SUB)}</div><div><em>Non</em>${d.whys.map(w=>b({dv:"Non",dw:w[0]},w[0],w[3])).join("")}</div></div>`}
 function piBas(V,P){
   let h=piTab(V);const T=chMode()?DSP().T:0,part=T?PI.run&&PI.run.st==="run"?`<button class="pi-go" data-pi="stop">${PI_I.st}Arrêter</button>`:`<button class="pi-go" data-pi="partez">${PI_I.go}<span>Partez<small>${fmt(T)} secondes</small></span></button>`:"";
   const dit=(t,s)=>`<div class="pi-dit"><b>${t}</b>${s?`<span>${s}</span>`:""}</div>`;
   if(P.k==="q")return h+`<div class="pi-act">${piQuest()}</div>`;
   if(P.k==="ok"){const r=diagResult(),re=r.active&&!(DIAG[zK(ST.zone)]||{}).msg;
-    return h+`<div class="pi-act co">${r.active&&r.conseil&&V.cfg.zone?piConseil(r.conseil,r.tone,r.recul,ST.pm)+(re?`<button class="pi-lien" data-pi="requete">Changer ma réponse</button>`:"")+"</div>":dit("La course est complète.","")}<button class="pi-go" data-pi="save">${PI_I.ok}Enregistrer</button></div>`}
+    return h+`<div class="pi-act co">${r.active&&r.conseil&&V.cfg.zone?piConseil(r.conseil,r.tone,r.recul,ST.pm,r.act)+(re?`<button class="pi-lien" data-pi="requete">Changer ma réponse</button>`:"")+"</div>":dit("La course est complète.","")}<button class="pi-go" data-pi="save">${PI_I.ok}Enregistrer</button></div>`}
   return h+`<div class="pi-act">${dit(PI.run&&PI.run.st==="run"?"Courez !":P.t,P.s)}${["pm","dep","go"].includes(P.k)&&ST.ecart===null&&!ST.zone?part:""}</div>`;
 }
 function piFinBas(V){const c=PI.fin.c,nm=(a,b)=>`${esc(pnm(byId(a)))} → ${esc(pnm(byId(b)))}`,lg=(a,b)=>nm(a,b).length>22?" lg":"",T=piProps().find(x=>!(x.a===c.i1&&x.b===c.i2)&&!(x.a===c.i2&&x.b===c.i1)),sw=piPeut(c.i2,c.i1); 
-  let sl="";try{const s=SITS.find(x=>x.id===sitFor(c.conseil));if(s&&teachOn())sl=`<button class="pi-lien" data-sitgo="${s.id}" data-sitadv="1">Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
-  const dit=c.conseil?piConseil(c.conseil,c.tone,c.recul,V.pm):`<div class="pi-dit ok"><b>C'est noté.</b>`;
+  let sl="";try{const s=SITS.find(x=>x.id===sitFor(c.conseil,c.act,c.dk));if(s&&teachOn())sl=`<button class="pi-lien" data-sitgo="${s.id}" data-sitadv="1">Situation conseillée : ${esc(s.t)}</button>`}catch(e){}
+  const dit=c.conseil?piConseil(c.conseil,c.tone,c.recul,V.pm,c.act):`<div class="pi-dit ok"><b>C'est noté.</b>`;
   return piTab(V)+`<div class="pi-act fi">${dit}${sl}</div><div class="pi-suite">`
     +(T?`<button class="pi-go${lg(T.a,T.b)}" data-pi="va:${T.a},${T.b}"><span><small>Au tour de</small>${nm(T.a,T.b)}</span></button>`:"")
     +`<button class="${T?"pi-sec":"pi-go"}${lg(c.i1,c.i2)}" data-pi="va:${c.i1},${c.i2}"><span><small>Même duo</small>${nm(c.i1,c.i2)}</span></button>`
